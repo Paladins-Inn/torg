@@ -72,3 +72,9 @@ Feature: Editing a mission
       | orga  |
       | judge |
       | admin |
+
+  Scenario: Editing the period of a mission with the period picker
+    Given a mission with the period P1Y2M10D
+    When an orga opens the form to edit the mission
+    Then the period picker shows 14 months, 1 week, and 3 days
+    And the start shows the date of the start in the time zone of the user

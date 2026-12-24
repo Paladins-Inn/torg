@@ -1,0 +1,1 @@
+****** xref:04_solution_strategy/core/data-objects.adoc[]

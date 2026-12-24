@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema master changelog of DCIS (ADR-047): every schema changeset of dcis-data-schema in production order, without
-# any data, plus the shared image function (ADR-042), which keeps its own torg_image table in the DCIS database. Each
-# variant master (open, closed, test) includes this master first, so the schema is applied completely and in the same
-# order everywhere; a guard in each variant module checks this.
+# any data, plus the shared image function (ADR-042), which keeps its own torg_image table in the DCIS database, and
+# the shared system information (ADR-059). Each variant master (open, closed, test) includes this master first, so the
+# schema is applied completely and in the same order everywhere; a guard in each variant module checks this.
 databaseChangeLog:
   - include:
       file: 2026-12-17-001-baseline.yaml
@@ -70,6 +70,54 @@ databaseChangeLog:
   - include:
       # Consents of the owner and of the commander to the registrations of briefings and reports.
       file: 2026-12-23-002-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # API keys of the user profiles (ADR-061).
+      file: 2026-12-24-600-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-24-601-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Time zone of the user profiles (ADR-044, ADR-056).
+      file: 2026-12-24-100-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Time zone of the commander of a briefing (ADR-044).
+      file: 2026-12-24-101-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Shared system information (ADR-059), shipped inside the torg-content jar. Absent where torg-content is not on
+      # the classpath (the tests of the data modules); the application dcis and the schema image carry it.
+      file: db/changelog/torg-system-information/torg-system-information.changelog.yaml
+      errorIfMissing: false
+  - include:
+      # Arbitrations (ADR-060).
+      file: 2026-12-24-400-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Parties of the arbitrations (ADR-060).
+      file: 2026-12-24-401-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Arbitration-blocklist entries (ADR-060).
+      file: 2026-12-24-402-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Decision points of the campaign and the XP accounts of the factions (ADR-062).
+      file: 2026-12-24-700-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Logo, favicon, and symbol image of the factions (ADR-042, ADR-043).
+      file: 2026-12-24-200-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Roles, rate limit, and keyed digest of the API keys (ADR-061).
+      file: 2026-12-24-602-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Roles of the API keys of the first version (ADR-061).
+      file: 2026-12-24-603-migrate.yaml
       relativeToChangelogFile: true
   - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.

@@ -266,6 +266,27 @@ include::attachment$bdd/dcis/briefing-create.feature[lines=90..100,indent=0]
 include::attachment$bdd/dcis/briefing-create.feature[lines=103..106,indent=0]
 ----
 
+==== Entering the date and time of a new briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=109..113,indent=0]
+----
+
+==== Saving the date of a briefing in UTC with the time zone of the commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=116..119,indent=0]
+----
+
+==== Creating a briefing with a minute outside the raster or an unknown time zone
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=122..129,indent=0]
+----
+
 === Adding an operative to a briefing
 
 [quote]
@@ -698,6 +719,13 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=308..314,indent=0]
 include::attachment$bdd/dcis/briefing-edit.feature[lines=318..321,indent=0]
 ----
 
+==== Editing the date of a briefing in the time zone of the commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=324..330,indent=0]
+----
+
 === Listing briefings
 
 [quote]
@@ -855,4 +883,11 @@ include::attachment$bdd/dcis/briefing-view.feature[lines=38..43,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-view.feature[lines=46..48,indent=0]
+----
+
+==== Showing the date of a briefing in the time zone of the reader
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-view.feature[lines=51..56,indent=0]
 ----

@@ -1,0 +1,304 @@
+= Level 3: System Information
+include::partial$config.adoc[]
+
+This page describes the system information, a message of the administrators that the Torg Codex and the DCIS show as a
+fixed bar above the content of every page ({adr-059}). The function is shared by the core modules `torg-domain`,
+`torg-application`, and `torg-content`, and each application keeps its own tables in its own schema. The data object
+is described in xref:04_solution_strategy/core/data-objects.adoc[Shared Data Objects], and the administrators find the
+instructions in xref:ROOT:for-administrators/system-information.adoc[].
+
+== Building Blocks
+
+The following table lists the building blocks of the function.
+
+.Building Blocks of the System Information
+[cols="<.<4h,<.<8a",options="header",frame="topbot",grid="rows"]
+|===
+| Building block | Responsibility
+
+| `SystemInformation`, `SystemInformationPolicy` (`torg-domain`)
+| The message with its texts per language, its time window, its state, and its version; the rules of the texts and the
+  window.
+
+| `SystemInformationService` (`torg-application`)
+| The use cases behind the driving ports `SystemInformationQuery` and `SystemInformationCommand`: at most one current
+  message, old messages that stay stored, the reactivation of an old message, and the check of the admin caller.
+
+| `JpaSystemInformationPersistenceAdapter` (`torg-content`)
+| Stores the messages in `torg_system_information` and `torg_system_information_text`, and turns a stale version or a
+  second current message into a conflict.
+
+| `TransactionalSystemInformationUseCases` (`torg-content`)
+| Runs each use case in one transaction: queries read only, commands read and write ({adr-049}).
+
+| `SystemInformationBar` (`torg-content`)
+| The bar of every page with a memo of at most 60 seconds per pod. It checks the time window on every page and renders
+  each language once with the `ArticleRenderer`.
+
+| `SystemInformationController` (`torg-content`)
+| The REST API for administrators below `torg.system-information.api-path`, in UTC.
+
+| `SystemInformationViews` and the fragments `torg/system-information/*.jte` (`torg-content`)
+| The view models and the JTE template sources of the bar, the admin form, the history list, and the detail view.
+  The application places them in its own layout and pages.
+|===
+
+== Features
+
+=== Showing the System Information
+
+[quote]
+____
+As a visitor of the application
+I want to see the system information of the administrators on every page
+So that I learn about events such as maintenance windows
+____
+
+xref:attachment$bdd/shared/system-information-bar.feature[Feature File]
+
+==== Showing the current message within its time window
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=7..11,indent=0]
+----
+
+==== Showing the default language when the language of the visitor has no text
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=14..17,indent=0]
+----
+
+==== Showing the bar to anonymous visitors
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=20..22,indent=0]
+----
+
+==== Hiding the bar outside the time window
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=25..28,indent=0]
+----
+
+==== Hiding the bar without a current message
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=31..33,indent=0]
+----
+
+==== Removing HTML from the text
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-bar.feature[lines=36..38,indent=0]
+----
+
+=== Creating the System Information
+
+[quote]
+____
+As an administrator
+I want to create a system information
+So that all visitors see my message in a fixed bar above the content
+____
+
+xref:attachment$bdd/shared/system-information-create.feature[Feature File]
+
+==== Creating the first system information
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=7..14,indent=0]
+----
+
+==== Replacing the current system information
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=17..21,indent=0]
+----
+
+==== Creating a system information without a time window
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=24..26,indent=0]
+----
+
+==== Creating a system information without the text in the default language
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=29..32,indent=0]
+----
+
+==== Creating a system information with an end before the start
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=35..37,indent=0]
+----
+
+==== Creating a system information without the admin role
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=40..43,indent=0]
+----
+
+==== Creating a system information with the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=46..49,indent=0]
+----
+
+==== Creating a system information with a local time in the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-create.feature[lines=52..54,indent=0]
+----
+
+=== Editing the System Information
+
+[quote]
+____
+As an administrator
+I want to change a system information, current or old
+So that I can correct a message or show an old message again
+____
+
+xref:attachment$bdd/shared/system-information-edit.feature[Feature File]
+
+==== Correcting the text of the current system information
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=7..11,indent=0]
+----
+
+==== Correcting an old message without changing its dates
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=14..19,indent=0]
+----
+
+==== Showing an old message again by moving its time window
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=22..26,indent=0]
+----
+
+==== Moving the time window of an old message into the past
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=29..32,indent=0]
+----
+
+==== Keeping the exact time of a window that was set with the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=35..38,indent=0]
+----
+
+==== Editing a message that somebody else changed in the meantime
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=41..45,indent=0]
+----
+
+==== Editing a system information with the REST API without its version
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-edit.feature[lines=48..50,indent=0]
+----
+
+=== Deleting the System Information
+
+[quote]
+____
+As an administrator
+I want to delete the current system information
+So that the bar disappears before the end of its time window
+____
+
+xref:attachment$bdd/shared/system-information-delete.feature[Feature File]
+
+==== Deleting the current system information
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-delete.feature[lines=7..13,indent=0]
+----
+
+==== Deleting without a current system information
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-delete.feature[lines=16..19,indent=0]
+----
+
+==== Old messages are never purged
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-delete.feature[lines=22..24,indent=0]
+----
+
+=== History of the System Information
+
+[quote]
+____
+As an administrator
+I want to see the old messages of the system information
+So that I can look up, correct, or show again what the visitors were told
+____
+
+xref:attachment$bdd/shared/system-information-history.feature[Feature File]
+
+==== Listing the old messages
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-history.feature[lines=7..12,indent=0]
+----
+
+==== Opening an old message
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-history.feature[lines=15..17,indent=0]
+----
+
+==== Opening the form of an old message
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-history.feature[lines=20..22,indent=0]
+----
+
+==== Listing the old messages with the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-history.feature[lines=25..27,indent=0]
+----
+
+==== Reading the history without the admin role
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/system-information-history.feature[lines=30..32,indent=0]
+----

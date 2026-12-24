@@ -1,0 +1,21 @@
+{
+  "name": "redirect-with-slow-body",
+  "request": {
+    "method": "GET",
+    "url": "/moved-slowly.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "/symbol.png"
+    },
+    "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "chunkedDribbleDelay": {
+      "numberOfChunks": 8,
+      "totalDuration": 4000
+    }
+  },
+  "metadata": {
+    "comment": "A redirect whose body drips for seconds; it must never be read."
+  }
+}

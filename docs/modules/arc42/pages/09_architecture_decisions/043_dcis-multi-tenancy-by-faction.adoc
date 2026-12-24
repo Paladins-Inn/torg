@@ -78,7 +78,8 @@ different factions must be separated, but a single user may act in several facti
 . **Data separation** by the column `faction_slug`. Every use-case port takes the tenant explicitly; every query is
   scoped to it. Missions and notes to operatives are assigned to a set of factions and belong to each of them. A
   briefing and a report belong to exactly one faction; the faction of a briefing is one of the factions of its
-  mission. A debrief has no faction of its own: it belongs to the faction of its briefing. An operative of another
+  mission. A decision point of the campaign spans one or more factions like a mission, and its evaluation reads the
+  data of all its factions ({adr-062}). A debrief has no faction of its own: it belongs to the faction of its briefing. An operative of another
   faction may register for a briefing or a report. It takes part only with the consents of its handler and of the
   commander, or with the confirmation of a judge or an admin; every confirmation and every addition explicitly
   acknowledges the mismatch. An orga never confirms. The application service resolves the tenant from the request
@@ -111,9 +112,11 @@ different factions must be separated, but a single user may act in several facti
     of the error.
   * An unknown object, an unknown faction, and an object that the caller may not see lead to `not-found` in the UI.
     The target is the last page: the page of the header `Referer`, if it has the scheme, host, and port of the
-    request, lies below the context path, is a page of the UI, and is not the failing page itself. Otherwise, and for
-    every HTMX request, the target is the home page. The target is a relative path, and a `notice` parameter in it is
-    replaced, never repeated. An unknown object and an object that the caller may not see give the same answer.
+    request, lies below the context path, is a page of the UI, and is not the failing page itself. Otherwise the
+    target is the home page. The target is a relative path, and a `notice` parameter in it is replaced, never
+    repeated. An unknown object and an object that the caller may not see give the same answer.
+  * An HTMX request that finds nothing stays on its page: it receives `404` with the header `HX-Trigger`, and the page
+    shows the toast `not-found` with an error mark at the affected place ({adr-024}).
   * After a delete, the UI leads a caller who may not read the deleted entry to the list, not to the deleted entry.
   * The REST API keeps its 401 and 404 answers, and so do static resources and `/actuator/**`. The answer 403 does
     not change. The 404 answers of the points above hold for the API only.
@@ -133,7 +136,7 @@ different factions must be separated, but a single user may act in several facti
   faction of the moment of the bookmark. Bookmarks of one object always work.
 * There is no asynchronous processing yet; once there is, the tenant and security context propagation rule of the
   constitution (section II) applies.
-* Images ({adr-042}) and the reference lists are outside the tenant.
+* Images ({adr-042}), arbitrations ({adr-060}), and the reference lists are outside the tenant.
 * See the multi-tenancy concept for the operational rules.
 
 == Changelog
@@ -144,6 +147,14 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Decision points of the campaign span one or more factions like missions, and their evaluation reads the data of all
+their factions ({adr-062}).
+| 2026-12-24
+| An HTMX request that finds nothing stays on its page and shows the notice `not-found` in place, instead of leading to
+the home page.
+| 2026-12-24
+| Arbitrations are outside the tenant ({adr-060}).
 | 2026-12-23
 | An operative of another faction takes part with the consents of its handler and of the commander, or with the confirmation of a judge or an admin; every confirmation and every addition acknowledges the mismatch, and an orga never confirms.
 | 2026-12-23

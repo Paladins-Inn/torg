@@ -20,8 +20,8 @@ The machine-readable OpenAPI document is available at `/v3/api-docs` (DCIS: `/op
 The Torg Codex documents its REST API (`/api/**`) and the Discord interactions endpoint (`/discord/**`).
 
 NOTE: Reading the documentation is public, but calling a protected endpoint from Swagger UI still needs the usual
-credentials (for example the `ApiKey` header for the Torg Codex REST API). Calls to the Discord endpoint fail
-without a valid Discord signature.
+credentials (for example the `ApiKey` header for the Torg Codex REST API, or a bearer token or an API key for the
+DCIS). Calls to the Discord endpoint fail without a valid Discord signature.
 
 If you put the application behind a reverse proxy and do not want the documentation to be public, block
 `/swagger-ui.html`, `/swagger-ui/**` and `/v3/api-docs/**` at the proxy.
@@ -42,8 +42,8 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 
 | `GET /api/operative/+{id}+` | anonymous
 | Detail with description and hired/modified/retired. `owner` (the ID of the user profile) and `ownerName` (its name)
-  only for the owner and ORGA/ADMIN, `notes` only for ORGA/ADMIN, never `money`. A pseudonymized operative has no
-  owner.
+  only for the owner, `ORGA`, `JUDGE`, and `ADMIN`, `notes` only for ORGA/ADMIN, never `money`. A pseudonymized
+  operative has no owner.
 
 | `POST /api/operative?faction` | login | Create; `201` with `Location`
 | `PUT /api/operative/+{id}+` | login | Update by the owner, `ORGA`, or `ADMIN`; `409` while the operative is frozen
@@ -56,6 +56,12 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
   still without an owner and with its pseudonym.
 | `DELETE /api/operative/+{id}+` | login
 | Pseudonymize by the owner, `JUDGE`, or `ADMIN`; `204`. `ORGA` gets `403`. `409` while the operative is frozen
+| `PUT /api/operative/+{id}+/owner` | `Judge`, `Admin`
+| Give an active operative without owner a new owner from `owner` (the ID of an active user profile with the role
+  `HANDLER`) and the optional `historyEntry`; `200` with the detail. The history entry `Assigned operative to a new
+  owner` does not name the owner. Other users get `403`. An operative with an owner or a retired one answers `409`
+  (`Operative not assignable`). A missing, unknown, or deactivated profile, a profile without `HANDLER`, or a profile
+  that owns an operative of the same name answers `422`.
 
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to
@@ -65,11 +71,16 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 
 | `POST /api/operative/+{id}+/history` | login
 | Add a history entry (`type`, `data`). `JUDGE` and `ADMIN` may add every type, `ORGA` `private` and `secret`,
-  `HANDLER` `public` and `private`. Other users get `403`.
+  `HANDLER` `public` and `private`. Other users get `403`. A frozen operative takes entries of `ADMIN`, `JUDGE`, and
+  `ORGA` only; a handler gets `409`.
 |===
 
 A pseudonymized operative that is still retired is frozen ({adr-041}). Every change of it answers `409` with the
-problem `Operative pseudonymized`, except its reactivation. Reactivate it first.
+problem `Operative pseudonymized`, except its reactivation and the history entries of `ADMIN`, `JUDGE`, and `ORGA`.
+Reactivate it first.
+
+* The API carries no version of an operative or a faction. A change that another user saves at the same moment answers
+  `409` with the problem `Changed concurrently` (`concurrent-change`); read the data again and repeat the change.
 
 * A name that another operative of the same owner already has answers `422` with the violation code
   `violation.name-taken` for the field `name`. The comparison is exact, like the unique constraint of the database: it
@@ -86,9 +97,9 @@ the slug of the faction on the same path.
 | Method and path | Access | Purpose
 
 | `GET /api/faction?page&size` | anonymous
-| Page of the factions that are not deleted, ordered by slug (`content` with `slug`, `name`, and `cosm`, `page`, `size`,
+| Page of the factions that are not deleted, ordered by slug (`content` with `slug`, `name`, `cosm`, and `xp`, `page`, `size`,
   `totalElements`, `totalPages`); at most 100 per page
-| `GET /api/faction/+{id}+` | anonymous | Detail by UUID or slug (`id`, `slug`, `name`, `description`, `cosm`, `cosmId`, `systemName`, `created`, `modified`)
+| `GET /api/faction/+{id}+` | anonymous | Detail by UUID or slug (`id`, `slug`, `name`, `description`, `cosm`, `cosmId`, `systemName`, `created`, `modified`, `xp`)
 | `POST /api/faction` | `Orga`, `Admin`
 | Create from `slug`, `name`, `description`, `cosm`, `systemName`, and `historyEntry`; `201` with a `Location` that ends in
   `/api/faction/<slug>`
@@ -96,6 +107,12 @@ the slug of the faction on the same path.
 | Replace `name`, `description`, and `systemName`, with `historyEntry`; slug and cosm stay, and a `slug` or `cosm` in
   the body is ignored
 | `DELETE /api/faction/+{id}+` | `Orga`, `Admin` | Soft delete; `204`
+| `GET /api/faction/+{slug}+/xp` | anonymous
+| XP account of the faction (`faction`, `balance`, `version`, `modified`); a faction without a booking has the balance
+  `0` and no `version`
+| `PUT /api/faction/+{slug}+/xp` | `Judge`, `Orga`, `Admin`
+| Set the balance from `balance` (`0` to `10000000`), with `version` and `historyEntry`; the history entry of the
+  faction is `historyEntry` or `Changed XP from <old> to <new>`
 |===
 
 * A UUID has the shape 8-4-4-4-12 of lowercase hexadecimal digits. A slug starts with a letter and has two to 63
@@ -114,6 +131,9 @@ the slug of the faction on the same path.
 * Anonymous callers get `401` on the write calls, and other roles get `403`.
 * The `name` in the answers is the translation of the catalog in the language of the request. A faction without a
   translation shows its stored name.
+* `xp` is the XP balance of the faction ({adr-062}); it is read-only in the faction representations. A balance never
+  becomes negative. A changed XP account answers `409` to a `PUT` with an outdated `version`, and a balance outside the
+  range answers `422` with `violation.range`.
 
 === User Profiles
 
@@ -135,23 +155,23 @@ profile decides who owns operatives and who commands briefings and reports.
   `ADMIN` only; all other callers get `403`, `ORGA` included ({adr-056}).
 | `GET /api/user-profile/me` | login | The own profile; `404` if the DCIS could not store the profile of the user
 | `GET /api/user-profile/+{id}+` | anonymous
-| Detail with `version`, `userName`, `created`, and `modified`. `email` and `discordId` only for the owner and `ADMIN`,
+| Detail with `userName`, `created`, and `modified`. `email` and `discordId` only for the owner and `ADMIN`,
   `issuer` and `subject` only for `ADMIN`, and `blacklist` (`id` and `name`) only for the owner, `JUDGE`, and `ADMIN`.
   A blocked profile that the caller may not see has no `name`.
   A profile that is not public or deactivated answers `404` for all other callers, exactly like a missing profile; so
   do all requests below `/api/user-profile/+{id}+` for such a profile. A visible profile that the caller may not change
   answers `403`.
 | `PUT /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
-| Replace `name`, `publiclyVisible`, and `blacklist`, with `version` and `historyEntry`. The optional `commanderFactions`
+| Replace `name`, `publiclyVisible`, and `blacklist`, with `historyEntry`. The optional `commanderFactions`
   (faction slugs) replaces the factions for which a commander runs missions and notes to operatives; only the owner and
   `Admin` may send it, and only for a profile with the role `COMMANDER`
 | `DELETE /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
 | Deactivate (soft delete); `204`, also for a profile that does not exist or that the caller may not see
 | `POST /api/user-profile/+{id}+/restore` | owner, `Judge`, `Admin` | Activate again
 | `PUT /api/user-profile/+{id}+/roles` | `Admin`, `Orga` (`JUDGE` only), owner (`HANDLER`, `COMMANDER`)
-| Set the `roles`, with `version` and `historyEntry`; a role that the caller may not set answers `403`
-| `PUT /api/user-profile/+{id}+/own-roles` | owner | Set the own `HANDLER` and `COMMANDER`, with `version`
-| `POST /api/user-profile/+{id}+/resign` | owner | Resign the own `JUDGE` or `ORGA` (`role`, `version`)
+| Set the `roles`, with `historyEntry`; a role that the caller may not set answers `403`
+| `PUT /api/user-profile/+{id}+/own-roles` | owner | Set the own `HANDLER` and `COMMANDER`
+| `POST /api/user-profile/+{id}+/resign` | owner | Resign the own `JUDGE` or `ORGA` (`role`)
 | `POST /api/user-profile/+{id}+/roles/reload` | `Judge`, `Admin` | Read the roles from Keycloak
 | `GET /api/user-profile/+{id}+/operatives?faction&page&size` | anonymous
 | The operatives that the profile owns in the faction (default faction if absent), ordered by name; retired ones are
@@ -168,7 +188,7 @@ profile decides who owns operatives and who commands briefings and reports.
 | `POST /api/user-profile/+{id}+/history` | login | Add a history entry, as for operatives
 |===
 
-* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* The user profile has no `version` in the API. A change that another user saves at the same moment answers `409`.
 * A rule violation answers `422` with violation codes, as for operatives: `violation.required` and `violation.length`,
   `violation.blacklist-self`, `violation.unknown-user` (also for a profile that the caller may not see, unless it is
   blocked already), `violation.base-role-required` (the roles lack `HANDLER`), and
@@ -177,22 +197,228 @@ profile decides who owns operatives and who commands briefings and reports.
   A change that keeps the roles does not call Keycloak.
 * `ORGA` has no rights on the profiles of other users.
 
+=== Missions
+
+A mission is an official operation that commanders offer in briefings. It is assigned to one or more factions
+({adr-043}). The rules are the same as in the web UI: published missions are public, `ORGA`, `JUDGE`, and `ADMIN` also
+read unpublished missions, and only `ORGA` and `ADMIN` create and delete missions.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/mission?faction&q&includeDeleted&page&size` | anonymous
+| Page of the missions of the faction (default faction if absent) that the caller may see, the latest start first
+  (`id`, `name`, `factions`, `start`, `end`, `period`, `published`, `imageUrl`, `deleted`, `deletedAt`); at most 100
+  per page. `includeDeleted=true` is for `ORGA`, `JUDGE`, and `ADMIN`; all other callers get `403`.
+| `GET /api/mission/+{id}+?faction&includeDeleted` | anonymous
+| Detail with `version`, `description`, `driveThruUrl`, the three success criteria, `created`, and `modified`. An
+  unpublished mission answers `404` for all callers apart from `ORGA`, `JUDGE`, and `ADMIN`. A deleted mission answers
+  `404` unless one of them asks with `includeDeleted=true`.
+| `POST /api/mission?faction` | `Orga`, `Admin`
+| Create; `201` with `Location`. Without `factions` in the body, the mission is assigned to the faction of the request.
+  The history entry is `historyEntry` or `Created mission`.
+| `PUT /api/mission/+{id}+` | `Orga`, `Judge`, `Admin`
+| Change, with `version` and `historyEntry`. `factions`, `start`, `period`, and `published` keep their value when
+  absent. A deleted mission answers `404`.
+| `DELETE /api/mission/+{id}+` | `Orga`, `Admin`
+| Soft delete: the mission gets the deletion timestamp and the history entry `Deleted mission`; `204`, also for a
+  mission that does not exist or is deleted already. `Judge` and all other roles get `403`.
+| `POST /api/mission/+{id}+/restore` | `Orga`, `Judge`, `Admin`
+| Restore a deleted mission; an active mission stays unchanged
+|===
+
+* A `faction` parameter that names a faction the mission is not assigned to answers `404`, like a missing mission.
+* All timestamps are UTC with seconds and the suffix `Z`, for example `2027-01-15T18:00:00Z`. The period is an ISO 8601
+  period, for example `P3M`. The `start` of a body may have any offset; the DCIS stores it in UTC.
+* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* A rule violation answers `422` with violation codes: `violation.required`, `violation.length`, `violation.period` (no
+  positive ISO 8601 period), `violation.url` (no `https` URL), `violation.pattern` and `violation.unknown-faction` (a
+  faction slug), and `violation.image-url` and `violation.image-foreign` (the title image).
+
+=== Decision Points
+
+A decision point is an event of the campaign at which the organisers rate the factions with XP ({adr-062}). It spans
+one or more factions, so the requests take no tenant; `faction` only filters the list. The rules are the same as in the
+web UI: a rated decision point that is not deleted is public with its missions and evaluation numbers, an unrated one
+answers `404` to every caller apart from `ORGA`, `JUDGE`, and `ADMIN`, and only `ORGA` and `ADMIN` change and rate
+decision points.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/history?faction&q&state&includeDeleted&page&size` | anonymous
+| Page of the decision points that the caller may see, the latest target time first (`id`, `name`, `shortDescription`,
+  `imageUrl`, `earliestStart`, `target`, `factions`, `state`, `rated`, `deleted`); at most 100 per page. `state` is
+  `open`, `due`, or `rated`. `includeDeleted=true` is for `ORGA`, `JUDGE`, and `ADMIN`; all other callers get `403`.
+| `GET /api/history/+{id}+?includeDeleted` | anonymous
+| Detail with `version`, `longText`, `image`, `awards` (`faction`, `xp`, `balanceAfter`), `created`, `modified`, and
+  `deletedAt`
+| `POST /api/history` | `Orga`, `Admin`
+| Create from `name`, `shortDescription`, `longText`, `image` (the id of a stored image), `earliestStart`, `target`,
+  `factions`, and `historyEntry`; `201` with `Location`
+| `PUT /api/history/+{id}+` | `Orga`, `Admin`
+| Change, with `version` and `historyEntry`; `earliestStart`, `target`, and `factions` keep their value when absent
+| `DELETE /api/history/+{id}+` | `Orga`, `Admin` | Soft delete; `204`, also when there is nothing to delete
+| `POST /api/history/+{id}+/restore` | `Orga`, `Admin` | Restore a deleted decision point
+| `PUT /api/history/+{id}+/rating` | `Orga`, `Admin`
+| Rate or rate again from `xp` (XP per faction slug), with `version` and `historyEntry`
+| `GET /api/history/+{id}+/evaluation` | anonymous
+| Debriefs per success level, missions without result, reports per success level, and the totals
+| `GET /api/history/+{id}+/missions?page&size` | anonymous
+| Page of the missions of the decision point; published ones only for callers without a reading role
+| `GET /api/history/+{id}+/outcomes?outcome&source&target&page&size` | `Orga`, `Judge`, `Admin`
+| Page of the rows of the debriefs and reports; `outcome` filters the result of the row
+| `GET /api/history/+{id}+/operatives?outcome&source&target&page&size` | `Orga`, `Judge`, `Admin`
+| Page of the operatives of the rows with their own `success`; `outcome` filters the success level of the operative
+|===
+
+* All timestamps are UTC with seconds and the suffix `Z`. The `earliestStart` and `target` of a body may have any
+  offset; the DCIS stores them in UTC.
+* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* A rule violation answers `422` with violation codes, among them `violation.time-order`, `violation.not-in-future`,
+  `violation.decision-point-not-due`, `violation.decision-point-rated`, `violation.range`, `violation.image-url`, and
+  `violation.xp-negative` (a new rating would make a balance negative; field `xp.<faction>`).
+* Callers without a reading role get `403` on the rows and operatives of a rated decision point and `404` on those of
+  an unrated one; anonymous callers get `401`.
+
+=== Arbitrations
+
+An arbitration is a conflict that a judge decides ({adr-060}). Arbitrations are global: they belong to no faction, so
+the requests have no `faction` parameter. Every request needs a login; there are no anonymous reads. The rules are the
+same as in the web UI: parties and the user who started an arbitration read it, `Judge` and `Admin` read every
+arbitration, and the preceding judge and `Admin` change, conclude, and restore it.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/arbitration?includeConcluded&includeDeleted&page&size` | any login
+| Page of the arbitrations that the caller may see, the newest first (`id`, `name`, `subject`, `judge`, `judgeName`,
+  `concluded`, `created`, `modified`, `deleted`, `deletedAt`); at most 100 per page. Without `includeConcluded=true`,
+  only active arbitrations are listed. `includeDeleted=true` is for `Orga`, `Judge`, and `Admin`; all other callers get
+  `403`.
+| `GET /api/arbitration/may-start?type&id&first&second` | any login
+| `{"allowed": true}` if the caller may start an arbitration for the subject. `type` is `DEBRIEF`, `REPORT`, `JUDGE`, or
+  `BLOCKLIST_ENTRY`; `first` and `second` are needed for `BLOCKLIST_ENTRY` only.
+| `GET /api/arbitration/+{id}+?includeDeleted` | any login
+| Detail with `version`, `claim`, `judgment`, `judgeAssignedAt`, `startedBy`, the `parties`, and the `blocklist`. An
+  arbitration that does not exist, is deleted, or that the caller may not read answers `404`.
+| `POST /api/arbitration` | involved user, `Orga`
+| Start an arbitration from `name`, `claim`, `subject` (`type`, `id`, and for `BLOCKLIST_ENTRY` also `first` and
+  `second`), and `historyEntry`; `201` with `Location`. The involvement of the caller decides the roles of the parties:
+  `parties` of the body is ignored. An unknown subject, or a subject in which the caller is not involved, answers `404`.
+| `PUT /api/arbitration/+{id}+` | preceding judge, `Admin`
+| Change `name`, `claim`, and `parties`, with `version` and `historyEntry`; `parties` keeps its value when absent.
+| `POST /api/arbitration/+{id}+/conclude` | preceding judge, `Admin`
+| Record the `judgment`, with `version` and `historyEntry`; the arbitration is concluded afterwards.
+| `DELETE /api/arbitration/+{id}+` | `Admin`
+| Soft delete; `204`, also for an arbitration that does not exist or is deleted already.
+| `POST /api/arbitration/+{id}+/restore` | preceding judge, `Admin`
+| Restore a deleted arbitration; an active arbitration stays unchanged.
+| `PUT /api/arbitration/+{id}+/judge` | `Admin`
+| Make the user profile `judge` the preceding judge, with `version`. A judge who is barred from the arbitration answers
+  `409` without details.
+| `POST /api/arbitration/+{id}+/blocklist` | `Judge`, `Admin`
+| Add the pair `first` and `second` to the arbitration-blocklist; both must be different parties.
+| `DELETE /api/arbitration/+{id}+/blocklist?first&second` | `Judge`, `Admin`
+| Remove the pair from the arbitration-blocklist.
+|===
+
+* All timestamps are UTC with seconds and the suffix `Z`.
+* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* A rule violation answers `422` with violation codes, for example `violation.required` (name, claim, subject, or
+  judgment) and `violation.no-judge` (the challenged arbitration has no judge).
+
 Outside the tenant: `GET /api/factions` (faction list, read from the same table) and `GET /api/cosms` (cosm list) are
 anonymous; `POST /api/images` (image upload, multipart part `file`) needs a login. Images are read with
 `GET /images/+{id}+`.
 
+=== System Information
+
+The system information is a message of the administrators that the DCIS shows as a bar above the content of every page
+({adr-059}). The REST API serves the same functions as the admin pages. Every call needs the role `ADMIN`: `401`
+without a valid token and `403` for every other role. The instructions for administrators are in
+xref:for-administrators/system-information.adoc[].
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/system-information/current` | `Admin`
+| The current message, whether its time window has started or not; `404` without a current message.
+
+| `POST /api/system-information` | `Admin`
+| Create a new current message; `201` with `Location`. The former current message becomes an old message.
+
+| `DELETE /api/system-information/current` | `Admin`
+| Delete the current message; `204`, or `404` without a current message. It stays stored as an old message.
+
+| `GET /api/system-information/history?page&size` | `Admin`
+| Page of the old messages, the most recently archived first; `size` is at most 100.
+
+| `GET /api/system-information/+{id}+` | `Admin`
+| One message, current or old.
+
+| `PUT /api/system-information/+{id}+` | `Admin`
+| Change one message. The body carries the `version` that the caller read; another version answers `409`.
+|===
+
+* A body has the fields `texts` (language code to Markdown), `start`, `end`, and, for a change, `version`.
+* All timestamps are UTC with seconds and the suffix `Z`, for example `2026-12-24T23:59:59Z`. The API rejects other
+  offsets with `violation.date-time`. The time zone of the user applies in the web UI only.
+* A rule violation answers `400` with the codes `violation.required`, `violation.length`,
+  `violation.unknown-language`, `violation.period`, and `violation.date-time`.
+
 === Authentication and media type
 
-* Write calls need a bearer JWT issued by Keycloak: `Authorization: Bearer <token>`. The service validates the token
+* A request authenticates with a bearer token or with an API key, never with both; a request with both answers `401`
+  ({adr-061}).
+* Write calls need a bearer JWT issued by Keycloak: `Authorization: Bearer <token>`, or an API key. The service validates the token
   against the issuer configured in `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`SSO_ISSUER`); without an
   issuer the API answers `401`. The token's `aud` claim must contain `SSO_API_AUDIENCE`
   (`spring.security.oauth2.resourceserver.jwt.audiences`); tokens of the realm for other clients get `401`. The
   Keycloak setup, including the audience mapper, is described in xref:for-administrators/dcis-keycloak-setup.adoc[].
   Roles come from the Keycloak groups of the token.
+* An API key travels in the header `X-API-Key: <key>`. The user creates it in the tab **API keys** of the own profile
+  (xref:for-gamers/dcis-user-profiles.adoc#api-keys[API Keys]). The request has the roles of the key that the owner
+  still holds in the profile; the DCIS checks the roles of the profile at Keycloak again when the last check is older
+  than `dcis.api-keys.role-check-interval` (default 15 minutes) or the owner logs in to the web UI. An expired,
+  revoked, wrong, or malformed key, the key of a deactivated profile, a key whose digest key is no longer configured,
+  and a key whose account is disabled or cannot be checked answer `401` with `WWW-Authenticate: ApiKey`, also on a
+  call that needs no login. Without a Keycloak admin client, a key works only within the interval after the last
+  check of its profile. A key request creates no session. The API has no endpoints for keys: they are managed in the
+  web UI only.
+* A key with a rate limit answers `429 Too Many Requests` with the header `Retry-After` (seconds) and no body when its
+  requests in the current minute exceed the limit. The DCIS counts in the memory of each pod, so with several pods a
+  key gets up to the limit at each pod. Only an admin sets the limit of a key in the web UI; `-1` means no limit.
+* The DCIS stores a key as HMAC-SHA-256 digest with a sub-key derived from the keys of the field encryption
+  (`dcis.encryption.current-key`, `dcis.encryption.keys.<key id>`; {adr-009}, {adr-061}). Keep an old key of the field
+  encryption configured while API keys with its key id exist; removing it revokes these keys in effect. Without a
+  current key, users cannot create API keys.
 * Media type: `application/vnd.1.3.6.1.4.1.33132.1.v1+json`.
-* Errors are `application/problem+json` (RFC 9457) with `400/422`, `403`, `404`, `409`, and `503`.
+* Errors are `application/problem+json` (RFC 9457) with `400/422`, `403`, `404`, `409`, and `503`. The answers `401`
+  and `429` of the API key filter have no body.
 * Texts are localised from the `Accept-Language` header (en-GB, de, fr, es-ES); the response carries `Content-Language`.
   Slugs and violation codes are language neutral.
+
+=== Signing In to Swagger UI
+
+The OpenAPI document of the DCIS declares two security schemes: `bearerAuth` (a bearer token of Keycloak) and `apiKey`
+(an API key in the header `X-API-Key`). Each operation shows a lock. An operation that also works without a login, for
+example `GET /api/operative`, lists "no credential" as a first alternative, so it runs anonymously as well.
+
+To call the API from Swagger UI with an API key:
+
+. Create an API key in the tab **API keys** of your profile and copy it.
+. Open Swagger UI at `https://<dcis-host>/swagger-ui.html`.
+. Click **Authorize**.
+. Paste the key into the field of `apiKey (apiKey)` and click **Authorize**. Leave `bearerAuth` empty.
+. Click **Close**, and call the operations. Swagger UI sends the key with every call.
+
+To remove the key from Swagger UI, click **Authorize** and then **Logout**. The browser keeps the key only while the
+page is open.
 
 === Configuration
 
@@ -201,12 +427,30 @@ anonymous; `POST /api/images` (image upload, multipart part `file`) needs a logi
 | Key | Meaning
 
 | `dcis.catalog.default-faction` | Faction used when a request names none (default `delphi-council`)
+| `dcis.api-keys.role-check-interval` | How long the stored roles of a profile count for an API key before the DCIS
+  checks them at Keycloak again (default `PT15M`)
+| `dcis.api-keys.max-lifetime.standard` | The maximum lifetime of an API key with only `HANDLER`, `COMMANDER`, or no
+  role, counted from its creation or change (default `P2Y`)
+| `dcis.api-keys.max-lifetime.privileged` | The maximum lifetime of an API key with `JUDGE`, `ADMIN`, or `ORGA`
+  (default `P3M`)
 | `dcis.catalog.cosms` | List of cosm slugs (the 19 Codex cosms)
 | `torg.images.max-size` | Maximum image size (default 1MB)
 | `torg.images.upload-path` | Upload path (default `/api/images`; the Torg Codex uses `/admin/images`)
 | `torg.images.privileged-roles` | Roles that may delete foreign images (default `ORGA, ADMIN`)
 | `torg.i18n.supported-locales` | Supported languages (default `en-GB, de, fr, es-ES`)
 | `torg.i18n.default-locale` | Fallback language (default `en-GB`)
-| `torg.i18n.time-zone` | Zone for displayed dates (default `Europe/Berlin`)
+| `torg.i18n.time-zone` | Zone of the web UI if neither the user nor the browser supplies one (default `UTC`)
+| `torg.i18n.time-zone-cookie-name` | Cookie with the time zone of the browser (default `TORG_TZ`)
 | `torg.i18n.cookie-name`, `torg.i18n.param-name` | Language cookie (`TORG_LANG`) and request parameter (`lang`)
 |===
+
+== Torg Codex System Information API
+
+The administrators of the Torg Codex maintain the system information ({adr-059}) through the editorial API in the base
+path `/api/admin/system-information`. The path belongs to the editorial API chain `/api/admin/**`: the call is
+stateless, needs no CSRF token, and takes a bearer token of the editorial identity provider with the role
+`ROLE_CHIEF_EDITOR`. A missing token answers `401`, and a token of another editor answers `403`. The methods, the
+bodies, and the violation codes are the same as in the DCIS and are described in
+xref:for-administrators/system-information.adoc[]. All timestamps are UTC with the suffix `Z`, whatever the time zone
+of the browser is. The OpenAPI contract of the shared function is `system-information-api.openapi.yaml` in
+`torg-content`.

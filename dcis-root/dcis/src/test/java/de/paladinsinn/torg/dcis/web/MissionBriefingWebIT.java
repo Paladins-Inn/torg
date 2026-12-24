@@ -150,7 +150,7 @@ class MissionBriefingWebIT {
     void orgaRunsTheLifeCycleOfAMission() throws Exception {
         mvc.perform(get("/missions/new").with(login("it-orga", "ORGA")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"period\"")))
+                .andExpect(content().string(containsString("name=\"periodMonths\"")))
                 .andExpect(content().string(containsString("name=\"factions\"")));
         mvc.perform(post("/missions/new").with(login("it-orga", "ORGA")).with(csrf())
                         .param("name", "Invented Mission").param("start", "not-a-date").param("period", "P1X"))
@@ -159,7 +159,7 @@ class MissionBriefingWebIT {
 
         MvcResult created = mvc.perform(post("/missions/new").with(login("it-orga", "ORGA")).with(csrf())
                         .param("name", "Invented Mission").param("description", "Made up.")
-                        .param("start", "2027-01-15T18:00").param("period", "P2M").param("published", "true")
+                        .param("start", "2027-01-15").param("period", "P2M").param("published", "true")
                         .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                         .param("outstandingSuccessCriteria", "Three").param("factions", "delphi-council")
                         .param("historyEntry", ""))
@@ -175,11 +175,11 @@ class MissionBriefingWebIT {
                     .andExpect(content().string(containsString("name=\"_csrf\"")));
             mvc.perform(get("/missions/" + id + "/edit").with(login("it-orga", "ORGA")))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("value=\"2027-01-15T18:00\"")))
+                    .andExpect(content().string(containsString("value=\"2027-01-15\"")))
                     .andExpect(content().string(containsString("name=\"version\"")));
             mvc.perform(post("/missions/" + id + "/edit").with(login("it-orga", "ORGA")).with(csrf())
                             .param("version", "0").param("name", "Invented Mission II").param("description", "Made up.")
-                            .param("start", "2027-01-15T18:00").param("period", "P2M").param("published", "true")
+                            .param("start", "2027-01-15").param("period", "P2M").param("published", "true")
                             .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                             .param("outstandingSuccessCriteria", "Three").param("factions", "delphi-council"))
                     .andExpect(status().isSeeOther());
@@ -222,7 +222,7 @@ class MissionBriefingWebIT {
         // The synthetic mission runs from 2026-01-01 for three months; a briefing must lie before its end.
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-02-01T19:00").param("location", "Invented table 9")
+                        .param("date", "2026-02-01").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 9")
                         .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
@@ -249,7 +249,7 @@ class MissionBriefingWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Changing the faction")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-02-01T19:30")
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-02-01").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 10")
                         .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther());
@@ -411,7 +411,7 @@ class MissionBriefingWebIT {
     void aHandlerNeitherReadsNorRegistersForABriefingOfAnUnpublishedMission() throws Exception {
         MvcResult mission = mvc.perform(post("/missions/new").with(login("it-orga", "ORGA")).with(csrf())
                         .param("name", "Invented Draft").param("description", "Made up.")
-                        .param("start", "2027-03-15T18:00").param("period", "P1M")
+                        .param("start", "2027-03-15").param("period", "P1M")
                         .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                         .param("outstandingSuccessCriteria", "Three").param("factions", "delphi-council"))
                 .andExpect(status().isSeeOther())
@@ -421,14 +421,14 @@ class MissionBriefingWebIT {
             String own = operative("delphi-council", "it-player-c", "Ica Solo").getId().toString();
             MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                             .param("mission", missionId).param("faction", "delphi-council")
-                            .param("date", "2027-03-20T19:00").param("location", "Invented table 7")
+                            .param("date", "2027-03-20").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 7")
                             .param("maxOperatives", "5").param("reservedPlaces", "0"))
                     .andReturn();
             if (created.getResponse().getStatus() != 303) {
                 // the commander may not read an unpublished mission; an orga creates the briefing instead
                 created = mvc.perform(post("/briefings/new").with(login("it-orga", "ORGA")).with(csrf())
                                 .param("mission", missionId).param("faction", "delphi-council")
-                                .param("date", "2027-03-20T19:00").param("location", "Invented table 7")
+                                .param("date", "2027-03-20").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 7")
                             .param("maxOperatives", "5").param("reservedPlaces", "0"))
                         .andExpect(status().isSeeOther())
                         .andReturn();
@@ -454,7 +454,7 @@ class MissionBriefingWebIT {
                 .andExpect(content().string(not(containsString("/missions/new"))));
         MvcResult created = mvc.perform(post("/missions/new").with(login("it-orga", "ORGA")).with(csrf())
                         .param("name", "Invented Judged").param("description", "Made up.")
-                        .param("start", "2027-04-15T18:00").param("period", "P1M")
+                        .param("start", "2027-04-15").param("period", "P1M")
                         .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                         .param("outstandingSuccessCriteria", "Three").param("factions", "delphi-council"))
                 .andExpect(status().isSeeOther())
@@ -471,7 +471,7 @@ class MissionBriefingWebIT {
             // a mission needs at least one faction
             mvc.perform(post("/missions/new").with(login("it-orga", "ORGA")).with(csrf())
                             .param("name", "Invented Lonely").param("description", "Made up.")
-                            .param("start", "2027-04-15T18:00").param("period", "P1M")
+                            .param("start", "2027-04-15").param("period", "P1M")
                             .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                             .param("outstandingSuccessCriteria", "Three"))
                     .andExpect(status().isUnprocessableContent())
@@ -485,7 +485,7 @@ class MissionBriefingWebIT {
     void aCommanderRestoresTheOwnDeletedBriefingFromTheList() throws Exception {
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-03-01T19:00").param("location", "Invented table 3")
+                        .param("date", "2026-03-01").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 3")
                         .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
@@ -518,7 +518,7 @@ class MissionBriefingWebIT {
     void theCommanderFillsAReservedPlaceAndAHandlerCannotRegisterForAFullBriefing() throws Exception {
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-03-02T19:00").param("location", "Invented table 4")
+                        .param("date", "2026-03-02").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 4")
                         .param("maxOperatives", "2").param("reservedPlaces", "1"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
@@ -534,12 +534,12 @@ class MissionBriefingWebIT {
                 .andExpect(content().string(containsString("name=\"maxOperatives\"")))
                 .andExpect(content().string(containsString("name=\"reservedPlaces\"")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02T19:30")
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 4").param("maxOperatives", "many")
                         .param("reservedPlaces", "1"))
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02T19:30")
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 4").param("maxOperatives", "2")
                         .param("reservedPlaces", "1"))
                 .andExpect(status().isSeeOther());
@@ -600,7 +600,7 @@ class MissionBriefingWebIT {
     void theCommanderAddsAnOperativeOfAnotherFactionOnlyWithTheAcknowledgement() throws Exception {
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-03-03T19:00").param("location", "Invented table 5")
+                        .param("date", "2026-03-03").param("hour", "19").param("minute", "00").param("timeZone", "UTC").param("location", "Invented table 5")
                         .param("maxOperatives", "3").param("reservedPlaces", "1"))
                 .andExpect(status().isSeeOther())
                 .andReturn();

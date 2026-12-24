@@ -1,0 +1,13 @@
+# Screenshots written by the UI tests with the Maven profile ui-screenshots (ADR-058).
+# Every generated image is ignored by default: the full set is large and changes with every run.
+# To put a screenshot into the documentation, add one line "!<area>/<file>.png" to the list below, and then include
+# the image with image:: in a page. The path is relative to this directory. Add only a few desktop images.
+*
+!*/
+!.gitignore
+
+# --- Unignored screenshots: the documentation references each of them ---
+!operatives/list-handler-desktop.png
+!operatives/detail-handler-desktop.png
+!reports/list-commander-desktop.png
+!missions-briefings/briefing-detail-commander-desktop.png

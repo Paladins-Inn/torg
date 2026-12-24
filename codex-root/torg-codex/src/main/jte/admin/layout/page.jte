@@ -64,6 +64,7 @@
                 @template.admin.fragments.toasts(toasts = effectiveRegion.initialToasts())
             @endif
         </div>
+        @template.torg.system-information.bar(bar = de.paladinsinn.torg.codex.systeminformation.CodexSystemInformation.bar())
         <main id="admin-main" class="codex-main container-fluid py-4" tabindex="-1">
             <div class="card codex-admin-surface">
                 <div class="card-body p-3 p-lg-4">
@@ -75,6 +76,7 @@
 </div>
 <script src="/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
+<script src="/torg/js/time-zone.js" defer></script>
 <script src="/js/csrf.js"></script>
 <script src="/js/notifications.js"></script>
 @if(scripts != null)

@@ -31,6 +31,8 @@ import java.util.List;
  * @param historyUrl    the history fragment of the History modal; {@code null} when creating.
  * @param deleteUrl     the target of the delete confirmation; {@code null} when creating.
  * @param errors        the errors to show at the top of the form.
+ * @param version       the version the form was opened with, carried back in a hidden field and never shown (to-do
+ *                      37); {@code null} when creating.
  */
 public record FactionFormView(
         Frame frame,
@@ -52,6 +54,7 @@ public record FactionFormView(
         String historyEntry,
         String historyUrl,
         String deleteUrl,
-        List<String> errors
+        List<String> errors,
+        String version
 ) {
 }

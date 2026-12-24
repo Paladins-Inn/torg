@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -22,6 +23,7 @@ import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -252,12 +254,30 @@ public class DataObjectHistoryPagesController {
             command.add(owner, OperativeHistoryPagesController.type(type), data, caller);
             render(request, model, caller, owner, path, id, null, false, 1, null, List.of());
         } catch (InvalidDataException invalid) {
-            if (htmx == null) {
-                response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            }
-            render(request, model, caller, owner, path, id, null, false, 1, data, PageSupport.messages(invalid, t));
+            rejected(request, response, model, caller, owner, path, id, data, htmx, PageSupport.messages(invalid, t));
+        } catch (InvalidOperativeException invalid) {
+            // The history rejects an entry with the exception of the operatives (HistoryService, ADR-053).
+            rejected(request, response, model, caller, owner, path, id, data, htmx, invalid.violationCodes().stream()
+                    .map(violation -> ViolationMessages.message(violation, t)).toList());
         }
         return VIEW;
+    }
+
+    private void rejected(
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model,
+            final OperativeCaller caller,
+            final HistoryOwner owner,
+            final String path,
+            final UUID id,
+            final String data,
+            final String htmx,
+            final List<String> errors) {
+        if (htmx == null) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        }
+        render(request, model, caller, owner, path, id, null, false, 1, data, errors);
     }
 
     private void render(

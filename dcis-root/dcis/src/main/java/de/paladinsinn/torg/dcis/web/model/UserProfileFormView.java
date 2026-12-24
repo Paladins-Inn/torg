@@ -21,6 +21,7 @@ import java.util.List;
  * @param historyEntry    the History entry input, prefilled with the default text (ADR-053).
  * @param historyUrl      the history fragment of the History modal.
  * @param errors          the errors to show at the top of the form.
+ * @param zones           the options of the time zone select (ADR-044), the zone of the profile selected.
  */
 public record UserProfileFormView(
         Frame frame,
@@ -33,6 +34,7 @@ public record UserProfileFormView(
         List<Option> blacklist,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        List<Option> zones
 ) {
 }

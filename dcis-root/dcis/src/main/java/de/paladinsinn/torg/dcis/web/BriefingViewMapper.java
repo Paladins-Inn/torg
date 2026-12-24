@@ -6,6 +6,10 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.time.DateTimeFields;
+import de.paladinsinn.torg.core.i18n.time.PeriodParts;
+import de.paladinsinn.torg.core.i18n.time.TimeForms;
+import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
@@ -15,8 +19,6 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
-import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
@@ -54,10 +56,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -84,6 +92,10 @@ public class BriefingViewMapper {
     /** Entries per list page. */
     public static final int PAGE_SIZE = 12;
     private static final int DAYS_PER_WEEK = 7;
+    /** The hours of the hour select of a briefing. */
+    private static final int HOURS = 24;
+    /** The minutes of an hour; the minute select offers them in steps of five. */
+    private static final int MINUTES = 60;
     /** The HTML id of the briefings and reports in the Briefings tab of an operative. */
     static final String OPERATIVE_ACTIVITIES = "dcis-activities";
     /** The query that asks an embedded list of briefings for its calendar. */
@@ -173,7 +185,7 @@ public class BriefingViewMapper {
      */
     public MissionTileView missionTile(final Frame frame, final Mission mission) {
         return new MissionTileView(frame.missionUrl(mission.getId()), mission.getName(),
-                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()), t.date(mission.getStart()),
+                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()), dates.time().date(mission.getStart()),
                 mission.isPublished(), factionNames(mission.getFactions()), mission.isDeleted());
     }
 
@@ -217,12 +229,12 @@ public class BriefingViewMapper {
                 : List.of();
         String drive = mission.getDriveThruUrl();
         return new MissionDetailView(frame, mission.getId().toString(), mission.getName(), mission.getDescription(),
-                t.date(mission.getStart()), t.date(mission.getEnd()),
+                dates.time().date(mission.getStart()), dates.time().date(mission.getEnd()),
                 mission.getPeriod() == null ? null : mission.getPeriod().toString(), mission.isPublished(),
                 drive != null && drive.startsWith("https://") ? drive : null, mission.getSuccessCriteria(),
                 mission.getGoodSuccessCriteria(), mission.getOutstandingSuccessCriteria(),
                 factionNames(mission.getFactions()), mission.isDeleted(),
-                MissionVisibility.canManage(caller), assign,
+                MissionVisibility.canManage(caller), MissionVisibility.canDelete(caller) && !mission.isDeleted(), assign,
                 BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
                 !caller.isAnonymous(), missionBriefings(frame, mission.getId(), briefings), operatives, commanders,
                 assignable, errors, PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
@@ -277,7 +289,7 @@ public class BriefingViewMapper {
         String base = create ? frame.url(Frame.MISSIONS) : frame.missionUrl(mission.getId());
         return new MissionFormView(frame, create, create ? frame.url(Frame.MISSIONS + "/new") : base + "/edit",
                 base, create ? null : mission.getId().toString(), values.version(), values.name(),
-                values.description(), values.start(), values.period(), Boolean.TRUE.equals(values.published()),
+                values.description(), values.start(), periodPicker(values), Boolean.TRUE.equals(values.published()),
                 values.driveThruUrl(),
                 values.successCriteria(), values.goodSuccessCriteria(), values.outstandingSuccessCriteria(),
                 MissionVisibility.canAssignFactions(caller), factionOptions(chosen),
@@ -288,11 +300,68 @@ public class BriefingViewMapper {
     }
 
     private MissionFormInput stored(final Mission mission) {
-        return new MissionFormInput(mission.getName(), mission.getDescription(), dates.format(mission.getStart()),
-                mission.getPeriod() == null ? null : mission.getPeriod().toString(), mission.isPublished(),
-                mission.getDriveThruUrl(), mission.getSuccessCriteria(), mission.getGoodSuccessCriteria(),
-                mission.getOutstandingSuccessCriteria(), List.copyOf(mission.getFactions()), null,
-                mission.getVersion());
+        Period period = mission.getPeriod();
+        PeriodParts parts = period == null ? null : PeriodParts.of(period);
+        return new MissionFormInput(mission.getName(), mission.getDescription(),
+                dates.time().dateField(mission.getStart()), period == null ? null : period.toString(),
+                mission.isPublished(), mission.getDriveThruUrl(), mission.getSuccessCriteria(),
+                mission.getGoodSuccessCriteria(), mission.getOutstandingSuccessCriteria(),
+                List.copyOf(mission.getFactions()), null, mission.getVersion(), null, null, null,
+                parts == null ? "" : String.valueOf(parts.months()), parts == null ? "" : String.valueOf(parts.weeks()),
+                parts == null ? "" : String.valueOf(parts.days()));
+    }
+
+    /**
+     * The period picker of the mission form (ADR-044): the months, weeks, and days of the input, or of the ISO text of
+     * an older caller, and the end of the mission for the start and the period.
+     */
+    private MissionFormView.PeriodPicker periodPicker(final MissionFormInput values) {
+        if (values.picksPeriod()) {
+            Period period = dates.time().parsePeriod(values.periodMonths(), values.periodWeeks(), values.periodDays())
+                    .value().orElse(null);
+            return new MissionFormView.PeriodPicker(emptyIfNull(values.periodMonths()),
+                    emptyIfNull(values.periodWeeks()), emptyIfNull(values.periodDays()),
+                    endsOn(values.start(), period));
+        }
+        Period period = isoPeriod(values.period());
+        PeriodParts parts = period == null ? null : PeriodParts.of(period);
+        return new MissionFormView.PeriodPicker(parts == null ? "" : String.valueOf(parts.months()),
+                parts == null ? "" : String.valueOf(parts.weeks()), parts == null ? "" : String.valueOf(parts.days()),
+                endsOn(values.start(), period));
+    }
+
+    /**
+     * @param start  the value of the start field.
+     * @param period the period; {@code null} if unknown.
+     * @return the text of the end of the mission: the start plus the period, at 00:00 of that day (the end is
+     *         exclusive); the text of an unknown end if start or period is missing or malformed.
+     */
+    String endsOn(final String start, final Period period) {
+        if (start == null || period == null || period.isZero() || period.isNegative()) {
+            return t.text("mission.period.ends.unknown");
+        }
+        try {
+            LocalDate end = LocalDate.parse(start.strip()).plus(period);
+            return t.text("mission.period.ends",
+                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(t.locale()).format(end));
+        } catch (DateTimeException malformed) {
+            return t.text("mission.period.ends.unknown");
+        }
+    }
+
+    private static Period isoPeriod(final String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Period.parse(text.strip());
+        } catch (DateTimeParseException malformed) {
+            return null;
+        }
+    }
+
+    private static String emptyIfNull(final String value) {
+        return value == null ? "" : value;
     }
 
     // ---- briefings ----
@@ -384,7 +453,8 @@ public class BriefingViewMapper {
         return new BriefingDetailView(frame, briefing.getId().toString(),
                 missionName == null ? t.text("briefing.mission.unknown") : missionName,
                 missionName == null ? null : frame.missionUrl(briefing.getMission()),
-                factionLabel(briefing.getFaction()), t.date(briefing.getDate()), briefing.getLocation(),
+                factionLabel(briefing.getFaction()), t.date(briefing.getDate()), commanderDate(briefing),
+                briefing.getLocation(),
                 briefing.getMaxOperatives(), briefing.getReservedPlaces(), briefing.openPlaces(), briefing.isFull(),
                 commanderLabel(t, commander, briefing.getCommanderName()),
                 commander == null ? null : frame.commanderUrl(commander),
@@ -396,30 +466,7 @@ public class BriefingViewMapper {
                 !active ? List.<OptionGroup>of() : otherFactionGroups(briefing, addable),
                 debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
                         successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
-                active && editor && debrief.isEmpty(), false, errors);
-    }
-
-    /**
-     * The narrow view of a handler who may register an operative, but may not read the briefing.
-     *
-     * @param frame        the layout data.
-     * @param registration the narrow view of the briefing.
-     * @param myOperatives the operatives of the reader that can be registered.
-     * @param errors       the localised errors of the last action.
-     * @return the detail page without team, debrief, and history.
-     */
-    public BriefingDetailView briefingRegistration(final Frame frame, final RegistrationView registration,
-                                                   final List<Operative> myOperatives, final List<String> errors) {
-        ProfileName commander = registration.commander();
-        return new BriefingDetailView(frame, registration.id().toString(), registration.name(), null,
-                factionLabel(registration.faction()), t.date(registration.date()), registration.location(),
-                null, null, null, false,
-                commander == null ? null : commanderLabel(t, commander.id(), commander.name()),
-                commander == null ? null : frame.commanderUrl(commander.id()),
-                false, false, List.of(),
-                myOperatives.stream().map(operative -> new Option(operative.getId().toString(), operative.getName(),
-                        false)).toList(),
-                List.of(), List.of(), null, false, true, errors);
+                active && editor && debrief.isEmpty(), errors);
     }
 
     /** {@code true} if the operative belongs to the faction of the briefing. */
@@ -457,24 +504,74 @@ public class BriefingViewMapper {
         boolean create = briefing == null;
         BriefingFormInput values = input != null ? input : stored(briefing, frame.faction());
         String base = create ? frame.url(Frame.BRIEFINGS) : frame.briefingUrl(briefing.getId());
+        String zone = values.timeZone() == null || values.timeZone().isBlank() ? dates.time().zoneId()
+                : values.timeZone();
         return new BriefingFormView(frame, create, create ? base + "/new" : base + "/edit", base,
                 create ? null : briefing.getId().toString(), values.version(), missions,
                 missionName == null ? t.text("briefing.mission.unknown") : missionName,
                 factionOptions(values.faction() == null ? Set.of() : Set.of(values.faction())),
                 values.date(), values.location(), values.maxOperatives(), values.reservedPlaces(),
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.BRIEFING, create),
-                create ? null : base + "/history", errors);
+                create ? null : base + "/history", errors,
+                numberOptions(values.hour(), HOURS, 1), numberOptions(values.minute(), MINUTES, TimeForms.MINUTE_STEP),
+                zoneOptions(zone));
     }
 
+    /**
+     * The values of the date fields: a new briefing starts in the zone of the user, a stored one shows its date in the
+     * zone in which the commander entered it (ADR-044).
+     */
     private BriefingFormInput stored(final Briefing briefing, final String defaultFaction) {
         if (briefing == null) {
             return new BriefingFormInput(null, defaultFaction, null, null,
-                    String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null);
+                    String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null, null, null,
+                    dates.time().zoneId());
         }
-        return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(),
-                dates.format(briefing.getDate()), briefing.getLocation(),
-                String.valueOf(briefing.getMaxOperatives()), String.valueOf(briefing.getReservedPlaces()), null,
-                briefing.getVersion());
+        DateTimeFields fields = dates.time().fields(briefing.getDate(), zoneOf(briefing));
+        return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(), fields.date(),
+                briefing.getLocation(), String.valueOf(briefing.getMaxOperatives()),
+                String.valueOf(briefing.getReservedPlaces()), null, briefing.getVersion(), fields.hour(),
+                fields.minute(), fields.zone());
+    }
+
+    /**
+     * The options of the hour or minute select: an empty choice while there is no value, and {@code 00} up to the
+     * limit in the given steps, the value selected.
+     */
+    private List<Option> numberOptions(final String value, final int count, final int step) {
+        List<Option> options = new ArrayList<>();
+        if (value == null || value.isBlank()) {
+            options.add(new Option("", t.text("form.choose"), true));
+        }
+        for (int number = 0; number < count; number += step) {
+            String text = "%02d".formatted(number);
+            options.add(new Option(text, text, text.equals(value)));
+        }
+        return List.copyOf(options);
+    }
+
+    /** The options of the time zone select, labelled in the language of the user, the given zone selected. */
+    private List<Option> zoneOptions(final String selected) {
+        return dates.time().zoneOptions().stream()
+                .map(option -> new Option(option.id(), option.label(), option.id().equals(selected)))
+                .toList();
+    }
+
+    /** The zone in which the commander entered the date; UTC if the stored id is unknown. */
+    private static ZoneId zoneOf(final Briefing briefing) {
+        return TimeZones.parse(briefing.getTimeZone()).orElse(ZoneOffset.UTC);
+    }
+
+    /**
+     * @return the date and time in the zone of the commander with the id of the zone, for example
+     *         {@code 15 Dec 2026, 19:00 CET (Europe/Berlin)}; {@code null} if the reader uses the same zone.
+     */
+    private String commanderDate(final Briefing briefing) {
+        ZoneId zone = zoneOf(briefing);
+        if (briefing.getDate() == null || zone.equals(dates.time().zone())) {
+            return null;
+        }
+        return t.text("briefing.date.commander", dates.time().dateTime(briefing.getDate(), zone), zone.getId());
     }
 
     /**
@@ -720,7 +817,7 @@ public class BriefingViewMapper {
                                        final Page<Activity> page, final boolean deleted,
                                        final boolean mayIncludeDeleted, final boolean calendar) {
         return new ActivityListView(url, id, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
-                deleted, mayIncludeDeleted, frame.csrf(),
+                deleted, mayIncludeDeleted, frame.manager(), frame.csrf(),
                 paging(page, number -> pageUrl(url, deleted, Map.of(), number)), calendar ? url + CALENDAR_VIEW : null);
     }
 

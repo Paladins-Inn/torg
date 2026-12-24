@@ -68,3 +68,8 @@ Feature: Editing a note to operatives
     When the user attempts to modify a note
     Then the user is led to the home page with the notice that a login is needed
     And the note remains unchanged
+
+  Scenario: Editing the dates of a note in the time zone of the user
+    Given a note to operatives
+    When an orga opens the form to edit the note
+    Then the publish date and the start show the days in the time zone of the user

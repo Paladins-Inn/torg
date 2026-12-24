@@ -17,9 +17,11 @@ import java.util.Set;
  * @param name     the full name of the user, may be {@code null}.
  * @param email    the email address of the user, may be {@code null}.
  * @param roles    the role names of the token without {@code ROLE_} prefix, for example {@code COMMANDER}.
+ * @param timeZone the IANA time zone id of the browser of a web login (ADR-044), for a new profile; {@code null} if
+ *                 it is unknown, for example for a bearer token of the REST API.
  */
 public record LoginIdentity(String issuer, String subject, String userName, String name, String email,
-                            Set<String> roles) {
+                            Set<String> roles, String timeZone) {
     /**
      * Validates and normalizes the identity.
      *
@@ -29,11 +31,18 @@ public record LoginIdentity(String issuer, String subject, String userName, Stri
      * @param name     the full name of the user.
      * @param email    the email address of the user.
      * @param roles    the role names of the token.
+     * @param timeZone the IANA time zone id of the browser; {@code null} if unknown.
      */
     public LoginIdentity {
         Objects.requireNonNull(issuer, "issuer");
         Objects.requireNonNull(subject, "subject");
         Objects.requireNonNull(userName, "userName");
         roles = roles == null ? Set.of() : Set.copyOf(roles);
+    }
+
+    // Explicit constructor: an identity without the time zone of the browser (REST API, tests); the zone is unknown.
+    public LoginIdentity(final String issuer, final String subject, final String userName, final String name,
+                         final String email, final Set<String> roles) {
+        this(issuer, subject, userName, name, email, roles, null);
     }
 }

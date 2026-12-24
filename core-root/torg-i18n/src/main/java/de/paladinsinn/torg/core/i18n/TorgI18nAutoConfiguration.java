@@ -5,6 +5,11 @@
 
 package de.paladinsinn.torg.core.i18n;
 
+import de.paladinsinn.torg.core.i18n.time.TimeZoneResolver;
+import de.paladinsinn.torg.core.i18n.time.TorgTimeZoneResolver;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.core.i18n.time.UserTimeZoneProvider;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -16,8 +21,12 @@ import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.time.Clock;
+
 /**
- * Locale resolution, language headers and the {@link MessageLocalizer} for servlet web applications (ADR-044).
+ * Locale resolution, language headers, the {@link MessageLocalizer}, the time zone resolution
+ * ({@link TimeZoneResolver}), and the time functions of the web UI ({@link UserTime}) for servlet web applications
+ * (ADR-044). {@link UserTime} uses the {@link Clock} bean of the application, else the system clock in UTC.
  * Runs before Spring MVC's own configuration so the {@code localeResolver} bean defined here wins.
  */
 @AutoConfiguration(beforeName = "org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration")
@@ -41,6 +50,18 @@ public class TorgI18nAutoConfiguration implements WebMvcConfigurer {
     @ConditionalOnMissingBean
     MessageLocalizer messageLocalizer(MessageSource messageSource) {
         return new MessageLocalizer(messageSource, properties);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    TimeZoneResolver timeZoneResolver(ObjectProvider<UserTimeZoneProvider> providers) {
+        return new TorgTimeZoneResolver(properties, providers.orderedStream().toList());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    UserTime userTime(TimeZoneResolver timeZoneResolver, ObjectProvider<Clock> clock) {
+        return new UserTime(timeZoneResolver, properties, clock.getIfAvailable(Clock::systemUTC));
     }
 
     @Override

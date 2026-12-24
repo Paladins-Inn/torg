@@ -19,7 +19,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -30,6 +29,8 @@ import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
 import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import de.paladinsinn.torg.dcis.web.model.BriefingDetailView;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
@@ -119,12 +120,12 @@ class BriefingPagesControllerTest {
         selection = mock(FactionSelection.class);
         views = mock(DcisViewMapper.class);
         mapper = mock(BriefingViewMapper.class);
-        dates = mock(FormDates.class);
         Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
+        dates = new FormDates(new UserTime(request -> ZoneId.of("UTC"), new TorgI18nProperties(), clock)
+                .withZone(ZoneId.of("UTC"), java.util.Locale.UK));
         controller = new BriefingPagesController(briefings, command, missions, debriefs, operatives, callers,
                 selection, views, mapper, dates, new CalendarMonths(dates, clock), TestLocalizer.create());
         when(selection.current(request)).thenReturn(FACTION);
-        when(dates.zone()).thenReturn(ZoneId.of("UTC"));
         when(views.frame(any(), any(), any())).thenReturn(frame);
         when(callers.from(authentication)).thenReturn(commander);
         when(briefings.findByIdForRequest(eq(briefingId), any(), anyBoolean(), any()))
@@ -298,27 +299,6 @@ class BriefingPagesControllerTest {
     }
 
     @Test
-    void aHandlerWithoutReadAccessSeesTheNarrowRegistrationView() {
-        BriefingDetailView view = mock(BriefingDetailView.class);
-        RegistrationView registration = new RegistrationView(ActivityType.BRIEFING, briefingId, "Mission One",
-                FACTION, NOW, "Somewhere", null);
-        Operative mine = Operative.builder().id(UUID.randomUUID()).name("Mine").build();
-        when(callers.from(authentication)).thenReturn(player);
-        when(briefings.findByIdForRequest(briefingId, null, false, player)).thenReturn(Optional.empty());
-        when(briefings.findForRegistration(briefingId, null, player)).thenReturn(Optional.of(registration));
-        when(operatives.findByOwner(BOB)).thenReturn(List.of(mine));
-        when(briefings.mayRegister(null, briefingId, mine.getId(), player)).thenReturn(true);
-        when(mapper.briefingRegistration(any(), any(), any(), any())).thenReturn(view);
-
-        String name = controller.detail(briefingId, null, authentication, request, model);
-
-        assertThat(name).isEqualTo("dcis/pages/briefingDetail");
-        assertThat(model.getAttribute("view")).isSameAs(view);
-        verify(mapper).briefingRegistration(frame, registration, List.of(mine), List.of());
-        verify(briefings, never()).participants(any(), any(), anyBoolean(), any());
-    }
-
-    @Test
     void anActionOnABriefingThatIsNeitherReadableNorRegistrableIsNotFound() {
         when(callers.from(authentication)).thenReturn(player);
         when(briefings.findByIdForRequest(briefingId, null, false, player)).thenReturn(Optional.empty());
@@ -327,22 +307,6 @@ class BriefingPagesControllerTest {
                 authentication, request, response, model)).isInstanceOf(BriefingNotFoundException.class);
 
         verify(command, never()).register(any(), any(), any(), any());
-    }
-
-    @Test
-    void aHandlerWithoutReadAccessMayStillRegister() {
-        UUID operative = UUID.randomUUID();
-        when(callers.from(authentication)).thenReturn(player);
-        when(briefings.findByIdForRequest(briefingId, null, false, player)).thenReturn(Optional.empty());
-        when(briefings.findForRegistration(briefingId, null, player)).thenReturn(Optional.of(
-                new RegistrationView(ActivityType.BRIEFING, briefingId, "Mission One", FACTION, NOW, "Somewhere",
-                        null)));
-
-        String result = controller.register(briefingId, null, operative.toString(), authentication, request,
-                response, model);
-
-        assertThat(result).isEqualTo("redirect:/briefings/" + briefingId);
-        verify(command).register(null, briefingId, operative, player);
     }
 
     @Test
@@ -397,10 +361,9 @@ class BriefingPagesControllerTest {
     @Test
     void createSavesTheBriefingAndRedirects() {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
-        when(dates.parse("2026-03-01T18:00")).thenReturn(Optional.of(date));
         when(command.create(any(), any(), any())).thenReturn(briefing);
-        BriefingFormInput input = new BriefingFormInput(missionId.toString(), "other-faction", "2026-03-01T18:00",
-                "Berlin", "7", "2", "created", null);
+        BriefingFormInput input = new BriefingFormInput(missionId.toString(), "other-faction", "2026-03-01",
+                "Berlin", "7", "2", "created", null, "18", "00", "UTC");
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -435,7 +398,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         when(missions.search(any(), any(), any(), any())).thenReturn(page(List.of()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, null);
+        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, null, "18", "00", "UTC");
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -522,9 +485,8 @@ class BriefingPagesControllerTest {
     @Test
     void editUpdatesTheBriefingAndRedirects() {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
-        when(dates.parse("2026-03-01T18:00")).thenReturn(Optional.of(date));
-        BriefingFormInput input = new BriefingFormInput("ignored", "other-faction", "2026-03-01T18:00",
-                "Hamburg", " 9 ", "4", "changed", 3);
+        BriefingFormInput input = new BriefingFormInput("ignored", "other-faction", "2026-03-01",
+                "Hamburg", " 9 ", "4", "changed", 3, "18", "00", "UTC");
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -576,7 +538,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         mission("Mission One");
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, 1);
+        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, 1, "18", "00", "UTC");
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -822,11 +784,11 @@ class BriefingPagesControllerTest {
     @Test
     void theMissionOptionsFollowTheDateAndKeepTheChosenMission() {
         OffsetDateTime date = NOW.plusDays(3);
-        when(dates.parse("2026-12-24T10:00")).thenReturn(Optional.of(date));
         when(missions.selectableForBriefing(FACTION, date, commander))
                 .thenReturn(List.of(Mission.builder().id(missionId).name("SYN Mission").build()));
 
-        assertThat(controller.missionOptions("2026-12-24T10:00", missionId.toString(), authentication, request, model))
+        assertThat(controller.missionOptions("2026-12-24", "10", "00", "UTC", missionId.toString(), authentication, request,
+                model))
                 .isEqualTo("dcis/fragments/selectOptions");
         @SuppressWarnings("unchecked")
         List<Option> options = (List<Option>) model.getAttribute("options");

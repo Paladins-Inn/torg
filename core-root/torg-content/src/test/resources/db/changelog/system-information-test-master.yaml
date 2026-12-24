@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+databaseChangeLog:
+  # An application that enables the system information (ADR-059): its own table plus the shared changelogs of
+  # torg-content, included the way a schema master of the data modules includes them (ADR-047).
+  - changeSet:
+      id: probe
+      author: paladins-inn
+      changes:
+        - createTable:
+            tableName: probe
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+  - include:
+      file: classpath:db/changelog/torg-images/torg-images.changelog.yaml
+  - include:
+      file: classpath:db/changelog/torg-system-information/torg-system-information.changelog.yaml

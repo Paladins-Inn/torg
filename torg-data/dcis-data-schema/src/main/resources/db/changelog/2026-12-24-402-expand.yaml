@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Arbitration-blocklist of an arbitration (ADR-060): pairs of two different users that may not share a gaming session.
+# The application stores the pair in a fixed order, so one pair has one row; the pair applies in either order. Expand
+# step only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-402-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Creates the table of the arbitration-blocklist entries.
+      changes:
+        - createTable:
+            tableName: dcis_arbitration_block
+            remarks: "The entries of the arbitration-blocklists (user pairs that may not share a gaming session)."
+            columns:
+              - column: {name: arbitration_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: first_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: second_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: added_by_profile_id, type: uuid, remarks: "The judge or admin who added the entry."}
+        - addPrimaryKey: {tableName: dcis_arbitration_block, columnNames: "arbitration_id, first_profile_id, second_profile_id", constraintName: dcis_arbitration_block_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: arbitration_id, constraintName: dcis_arbitration_block_arbitration_fk, referencedTableName: dcis_arbitration, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: first_profile_id, constraintName: dcis_arbitration_block_first_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: second_profile_id, constraintName: dcis_arbitration_block_second_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: added_by_profile_id, constraintName: dcis_arbitration_block_added_by_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_arbitration_block, indexName: dcis_arbitration_block_first_idx, columns: [{column: {name: first_profile_id}}]}
+        - createIndex: {tableName: dcis_arbitration_block, indexName: dcis_arbitration_block_second_idx, columns: [{column: {name: second_profile_id}}]}

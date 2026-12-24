@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Operatives API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     REST API of the Delphi Council Information System. The faction (tenant) is never part of the path. Lists,
     searches, and creation take the optional query parameter faction; without it, the configured default faction
@@ -146,7 +146,7 @@ paths:
       operationId: getOperative
       tags: [operatives]
       summary: >-
-        Reads an operative. Public. The owner is only present for the owner and ORGA/ADMIN, the notes only for
+        Reads an operative. Public. The owner is only present for the owner, ORGA, JUDGE, and ADMIN, the notes only for
         ORGA/ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -187,7 +187,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Frozen'}
+        '409': {$ref: '#/components/responses/FrozenOrChanged'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     delete:
       operationId: pseudonymizeOperative
@@ -247,6 +247,35 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /api/operative/{id}/owner:
+    put:
+      operationId: assignOperativeOwner
+      tags: [operatives]
+      summary: >-
+        Gives an active operative without owner, for example a pseudonymized operative after its reactivation, a new
+        owner: the user profile of a handler. Writes the history entry "Assigned operative to a new owner" or the text
+        of the request; the entry does not name the owner. JUDGE and ADMIN only. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/OperativeOwnerWrite'}
+      responses:
+        '200':
+          description: The operative with its new owner.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/NotAssignable'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
   /api/operative/{id}/history:
     get:
       operationId: listOperativeHistory
@@ -281,7 +310,8 @@ paths:
       tags: [history]
       summary: >-
         Adds a manual history entry; the caller is its creator. JUDGE and ADMIN add every type, ORGA private and
-        secret entries, HANDLER public and private entries; everyone else gets 403. Needs a bearer token.
+        secret entries, HANDLER public and private entries; everyone else gets 403. A pseudonymized and retired
+        operative takes entries of ADMIN, JUDGE, and ORGA only; a handler gets 409. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -301,6 +331,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Frozen'}
         '422': {$ref: '#/components/responses/Unprocessable'}
 components:
   headers:
@@ -359,12 +390,26 @@ components:
     Forbidden:
       description: >-
         The caller may not change this operative. The owner, ORGA, and ADMIN edit and retire operatives; the owner,
-        JUDGE, and ADMIN delete and reactivate them.
+        JUDGE, and ADMIN delete and reactivate them; JUDGE and ADMIN assign a new owner.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Frozen:
       description: The operative is pseudonymized and retired, so it cannot be changed. It must be reactivated first.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    FrozenOrChanged:
+      description: >-
+        The operative is pseudonymized and retired, so it cannot be changed before its reactivation
+        (operative-pseudonymized), or another user changed it while this change was saved (concurrent-change).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotAssignable:
+      description: >-
+        The operative has an owner or is retired, so it gets no new owner (operative-not-assignable), or another user
+        changed it while the owner was assigned (concurrent-change).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -440,11 +485,12 @@ components:
           type: string
           format: uuid
           description: >-
-            The id of the user profile owning the operative. Only for the owner and ORGA/ADMIN, and absent for an
-            operative of the organisation.
+            The id of the user profile owning the operative. Only for the owner, ORGA, JUDGE, and ADMIN, and absent
+            for an operative of the organisation.
         ownerName:
           type: string
-          description: The name of the user profile owning the operative. Only for the owner and ORGA/ADMIN.
+          description: >-
+            The name of the user profile owning the operative. Only for the owner, ORGA, JUDGE, and ADMIN.
         notes:
           type: string
           description: Internal notes. Only for ORGA/ADMIN.
@@ -477,6 +523,20 @@ components:
           description: >-
             Text of the history entry of the change. Absent or blank selects the default text, for example Created
             operative or Modified operative.
+    OperativeOwnerWrite:
+      type: object
+      additionalProperties: false
+      required: [owner]
+      properties:
+        owner:
+          type: string
+          format: uuid
+          description: The id of the user profile of the new owner; an active profile with the role HANDLER.
+        historyEntry:
+          type: string
+          description: >-
+            Text of the history entry of the change. Absent or blank selects the default text Assigned operative to a
+            new owner.
     HistoryType:
       type: string
       enum: [public, private, secret]

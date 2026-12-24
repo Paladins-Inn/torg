@@ -122,6 +122,13 @@ include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=42..55,ind
 include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=58..63,indent=0]
 ----
 
+==== Entering the publish date and the start of a note as dates
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=66..69,indent=0]
+----
+
 === Deleting a note to operatives
 
 [quote]
@@ -226,6 +233,13 @@ include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=52..64,inden
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=67..70,indent=0]
+----
+
+==== Editing the dates of a note in the time zone of the user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=73..75,indent=0]
 ----
 
 === Listing notes to operatives

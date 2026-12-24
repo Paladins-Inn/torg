@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
@@ -53,7 +52,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
 
 import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -96,7 +94,6 @@ public class ReportPagesController {
     private final FactionSelection selection;
     private final DcisViewMapper views;
     private final ReportViewMapper reports;
-    private final TorgI18nProperties properties;
     private final MessageLocalizer t;
     private final ImageFields imageFields;
     private final NoteViewMapper notes;
@@ -132,8 +129,8 @@ public class ReportPagesController {
         boolean manager = MissionVisibility.canManage(caller);
         Optional<UserProfile> selected = manager ? commanders.commander(commander, caller) : Optional.empty();
         ReportFilter filter = new ReportFilter(selected.map(UserProfile::getId).orElse(null),
-                FormDates.day(from, properties.getTimeZone(), false),
-                FormDates.day(to, properties.getTimeZone(), true), includeDeleted);
+                reports.time().startOfDay(from).value().orElse(null),
+                reports.time().endOfDay(to).value().orElse(null), includeDeleted);
         var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, ReportViewMapper.PAGE_SIZE),
                 caller);
         List<Option> commanderOptions = manager
@@ -240,12 +237,7 @@ public class ReportPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         String scope = faction == null || faction.isBlank() ? selection.current(request) : faction;
-        OffsetDateTime day;
-        try {
-            day = date == null || date.isBlank() ? null : FormDates.parse(date, properties.getTimeZone());
-        } catch (DateTimeParseException invalid) {
-            day = null;
-        }
+        OffsetDateTime day = reports.time().startOfDay(date).value().orElse(null);
         List<Option> options = new ArrayList<>();
         List<NoteToOperatives> found = notesOf(scope, day, caller);
         boolean kept = found.stream().anyMatch(candidate -> candidate.getId().toString().equals(note));
@@ -587,10 +579,9 @@ public class ReportPagesController {
             final Model model,
             final BiFunction<Report, String, Report> save) {
         List<String> errors = new ArrayList<>();
-        OffsetDateTime date = null;
-        try {
-            date = FormDates.parse(input.date() == null ? "" : input.date(), properties.getTimeZone());
-        } catch (DateTimeParseException invalid) {
+        // A date field (type="date"): the start of the day in the zone of the user (ADR-044).
+        OffsetDateTime date = reports.time().startOfDay(input.date()).value().orElse(null);
+        if (date == null) {
             errors.add(t.text("reports.error.date-invalid"));
         }
         ReportSuccess success = ReportViewMapper.successOf(input.success());

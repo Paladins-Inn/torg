@@ -105,6 +105,20 @@
       <artifactId>spring-boot-starter-liquibase</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The REST API of the system information against its OpenAPI contract (ADR-006, ADR-059). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-test-support</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Renders the shared JTE fragments of the system information in the tests (ADR-054, ADR-059); the applications
+         compile the template sources themselves. -->
+    <dependency>
+      <groupId>gg.jte</groupId>
+      <artifactId>jte</artifactId>
+      <version>3.2.5</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-testcontainers</artifactId>

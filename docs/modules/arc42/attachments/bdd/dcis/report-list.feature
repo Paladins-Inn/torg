@@ -36,7 +36,7 @@ Feature: Listing reports
     And each entry shows only the name, date, faction, success state, and the deleted marker
     And no team, no debrief texts, and no note to operatives details are shown
     And each entry offers a restoration action
-    And the entry offers no detail page to the commander
+    And following the entry loads no detail page but shows the toast that the page does not exist
 
   Scenario: Listing deleted reports as another user
     Given a user is logged in
@@ -63,3 +63,7 @@ Feature: Listing reports
     Given a user is not logged in
     When the user requests the report list
     Then the user is led to the home page with the notification that a login is needed
+
+  Scenario: Filtering reports by days in the time zone of the user
+    Given a user filters the reports from one day to another day
+    Then the filter starts at 00:00 of the first day and ends at 23:59:59 of the last day in the time zone of the user

@@ -146,7 +146,7 @@ class ReportsTemplatesTest {
         String edit = render("dcis/pages/reportForm.jte", reports.form(frame(false), team(), null,
                 List.of(note()), ORGA, null, List.of("Bad <input>")));
 
-        assertThat(create).contains("name=\"shownFor\" value=\"" + HOME + "\"").contains("datetime-local")
+        assertThat(create).contains("name=\"shownFor\" value=\"" + HOME + "\"").contains("type=\"date\"")
                 .doesNotContain("name=\"version\"").contains("Rumour &lt;b&gt;");
         assertThat(edit).contains("name=\"version\" value=\"2\"").contains("Bad &lt;input&gt;")
                 .contains("dcis-history-modal").doesNotContain("<i>on</i>");

@@ -2,40 +2,8 @@
 = Campaigns
 include::partial$config.adoc[]
 
-NOTE: The campaign is planned and not implemented yet; see
-xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign].
-
-include::partial$wireframes/dcis/campaign-edit.adoc[]
-
-[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
-|===
-| Field | Mand. | Type | Description
-
-| ID | {mand}
-| UUID
-| Unique identifier of the campaign
-
-| Name | {mand}
-| String
-| Name of the campaign
-
-| Created | {mand}
-| DateTime
-| Date and time of the creation of the campaign
-
-| Modified | {mand}
-| DateTime
-| Date and time of the last modification of the campaign
-
-| Deleted |
-| DateTime
-| Date and time of the deletion of the campaign.
-Empty as long as the campaign is not deleted.
-
-| History |
-| Set<HistoryEntry>
-| History of the campaign.
-The system adds the first entry, with the text `Created`, when it creates the campaign.
-The field is not mandatory, because the system writes the entry after the campaign itself.
-
-|===
+The campaign is the set of its decision points and has no data object of its own ({adr-062}).
+The fields of a decision point are on the page
+xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-decision-points[Decision Points].
+The history of the campaign objects uses the owner type `DECISION_POINT` ({adr-053}).
+See xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] for the specification.

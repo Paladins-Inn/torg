@@ -1,0 +1,65 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Arbitration Details
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/arbitrationDetail.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg), signed in as ADMIN, active arbitration.
+' A party or the starter sees the same page without the forms; the button Request arbitration shows where
+' ArbitrationQuery.mayStart allows it.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Arbitration Details (desktop, ADMIN)
+{+
+{
+!include arc42:image$wireframes/dcis/fragments/sidebar.iuml
+} | {
+    {
+      <b><size:14><&book> Dispute about the debrief</size></b> | <b>Active</b> | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
+    }
+    {/ <b>Details | History }
+    {
+      Subject | <u>Debrief</u>
+      Started by | SYN Claimant
+      Preceding judge | SYN Judge | [<&book> Request arbitration about the judge]
+      Created | 2026-12-24 10:30
+      Modified | 2026-12-24 11:12
+    }
+    {
+      <b>Claim</b>
+      {+
+        The commander rated the operation as a failure.
+      }
+    }
+    {
+      <b>Parties</b>
+      User | Role
+      SYN Claimant | Claimant
+      SYN Commander | Respondent
+    }
+    {
+      <b>Arbitration-blocklist</b>
+      SYN Claimant and SYN Commander | [Request arbitration] | [<&x> Remove]
+      First user ^SYN Claimant^ | Second user ^SYN Commander^ | [<&plus> Add pair]
+    }
+    {
+      <b>Assign the preceding judge</b>
+      Preceding judge | ^SYN Judge^ | [Assign judge]
+    }
+    {
+      <b>Record the judgment</b>
+      {+
+        .
+      }
+      History entry | "                    "
+      [<&check> Save judgment]
+    }
+    {
+      [<&pencil> Edit] | [<&trash> Delete]
+    }
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
+  }
+}
+@endsalt

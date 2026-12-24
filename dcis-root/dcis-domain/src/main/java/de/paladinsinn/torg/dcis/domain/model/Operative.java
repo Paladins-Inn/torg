@@ -40,6 +40,11 @@ public class Operative {
     public static final String PSEUDONYM_PREFIX = "pseudonym-";
 
     private final UUID id;
+    /**
+     * The version of the stored operative for optimistic locking; {@code null} for a new operative. It never leaves the
+     * DCIS: neither the REST API nor the UI shows it, the forms only carry it back hidden (to-do 37).
+     */
+    private final Integer version;
     private final OffsetDateTime created;
     private final OffsetDateTime modified;
     /** Set when the operative has been retired. */
@@ -179,6 +184,30 @@ public class Operative {
      */
     public boolean isOwnedBy(final UUID profile) {
         return owner != null && owner.equals(profile);
+    }
+
+    /**
+     * @return {@code true} if the operative may get a new owner: it is active and nobody owns it, for example a
+     *         pseudonymized operative after its reactivation (ADR-041).
+     */
+    public boolean isAssignable() {
+        return owner == null && !isRetired();
+    }
+
+    /**
+     * Gives the operative a new owner (ADR-041). Everything else stays as it is; a pseudonymized operative keeps its
+     * pseudonym until the new owner renames it. The caller checks that the operative is {@link #isAssignable()}.
+     *
+     * @param newOwner the id of the user profile of the new owner.
+     * @param clock    the clock to read the time of the change from.
+     * @return the copy of this operative with the new owner.
+     */
+    public Operative assignOwner(final UUID newOwner, final Clock clock) {
+        return toBuilder()
+                .owner(newOwner)
+                .ownerName(null)
+                .modified(OffsetDateTime.now(clock))
+                .build();
     }
 
     /**

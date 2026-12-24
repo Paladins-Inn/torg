@@ -48,6 +48,10 @@ It is database-agnostic, integrates seamlessly with JPA entities, and simplifies
 * Database backups remain encrypted
 * Key management must be handled securely in the application
 * Slight performance overhead in the application layer
+* The DCIS derives the key of the digest of its API keys from each key of the field encryption
+  (`HMAC-SHA-256(<key>, "dcis-api-key-digest-v1")`, {adr-061}); it never uses a key of the field encryption itself
+  for the digest. A key of the field encryption stays configured as long as stored values or API key digests use its
+  key id.
 
 == Options
 
@@ -86,3 +90,15 @@ It is database-agnostic, integrates seamlessly with JPA entities, and simplifies
 * https://www.postgresql.org/docs/current/pgcrypto.html[PostgreSQL: pgcrypto]
 * https://docs.spring.io/spring-data/jpa/docs/current/reference/html/#jpa.entity-persistence.converters[Spring Data JPA: AttributeConverter]
 * https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html#mapping-column-transformer[Hibernate: @ColumnTransformer]
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-009
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| The keys of the field encryption of the DCIS also derive the keys of the API key digest ({adr-061}).
+|===

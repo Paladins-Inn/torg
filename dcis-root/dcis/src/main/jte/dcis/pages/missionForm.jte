@@ -26,17 +26,49 @@
             <label class="form-label" for="f-name">${t.text("mission.name")}</label>
             <input class="form-control" id="f-name" name="name" type="text" maxlength="100" value="${view.name()}" required>
         </div>
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="f-start">${t.text("mission.start")}</label>
-                <input class="form-control" id="f-start" name="start" type="datetime-local" value="${view.start()}" required>
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="f-period">${t.text("mission.period")}</label>
-                <input class="form-control" id="f-period" name="period" type="text" value="${view.period()}" aria-describedby="f-period-help" required>
-                <div class="form-text" id="f-period-help">${t.text("mission.period.hint")}</div>
-            </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-start">${t.text("mission.start")}</label>
+            <input class="form-control" id="f-start" name="start" type="date" value="${view.start()}" required
+                   aria-describedby="f-start-hint">
+            <div class="form-text" id="f-start-hint">${t.text("mission.start.hint")}</div>
         </div>
+        <%-- The period picker (ADR-044): months, weeks, and days. Without JavaScript the three fields work alone and the
+             server shows the end after saving; with JavaScript the quick picks fill the fields, and the end follows
+             every change and is announced through the live region of the layout (dcis.announce). --%>
+        <fieldset class="mb-3" data-period-picker data-start="f-start" aria-describedby="f-period-help f-period-end">
+            <legend class="form-label fs-6 mb-1">${t.text("mission.period")}</legend>
+            <div class="row g-2">
+                <div class="col-4 col-md-2">
+                    <label class="form-label small" for="f-period-months">${t.text("mission.period.months")}</label>
+                    <input class="form-control" id="f-period-months" name="periodMonths" type="number" min="0" step="1"
+                           inputmode="numeric" value="${view.period().months()}">
+                </div>
+                <div class="col-4 col-md-2">
+                    <label class="form-label small" for="f-period-weeks">${t.text("mission.period.weeks")}</label>
+                    <input class="form-control" id="f-period-weeks" name="periodWeeks" type="number" min="0" step="1"
+                           inputmode="numeric" value="${view.period().weeks()}">
+                </div>
+                <div class="col-4 col-md-2">
+                    <label class="form-label small" for="f-period-days">${t.text("mission.period.days")}</label>
+                    <input class="form-control" id="f-period-days" name="periodDays" type="number" min="0" step="1"
+                           inputmode="numeric" value="${view.period().days()}">
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="${t.text("mission.period.quick")}">
+                <button type="button" class="btn btn-sm btn-outline-secondary" hidden data-period-quick
+                        data-months="0" data-weeks="1" data-days="0">${t.text("mission.period.quick.week")}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" hidden data-period-quick
+                        data-months="0" data-weeks="2" data-days="0">${t.text("mission.period.quick.weeks")}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" hidden data-period-quick
+                        data-months="1" data-weeks="0" data-days="0">${t.text("mission.period.quick.month")}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" hidden data-period-quick
+                        data-months="3" data-weeks="0" data-days="0">${t.text("mission.period.quick.months")}</button>
+            </div>
+            <div class="form-text" id="f-period-help">${t.text("mission.period.picker.hint")}</div>
+            <p class="form-text mb-0" id="f-period-end" data-period-end
+               data-template="${t.text("mission.period.ends", "{0}")}"
+               data-unknown="${t.text("mission.period.ends.unknown")}">${view.period().endsOn()}</p>
+        </fieldset>
         <div class="mb-3 form-check">
             <input class="form-check-input" id="f-published" name="published" type="checkbox" value="true" checked="${view.published()}">
             <label class="form-check-label" for="f-published">${t.text("mission.published")}</label>
@@ -113,4 +145,5 @@
             </div>
         </div>
     @endif
+    <script src="${view.frame().ctx()}/js/period-picker.js" defer></script>
 `)

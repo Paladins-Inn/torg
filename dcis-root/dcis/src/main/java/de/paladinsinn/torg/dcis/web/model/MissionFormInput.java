@@ -14,8 +14,10 @@ import java.util.List;
  *
  * @param name               the name.
  * @param description        the description.
- * @param start              the start as value of a date-time field.
- * @param period             the period as ISO 8601 text.
+ * @param start              the start as value of a date field ({@code yyyy-MM-dd}): 00:00 of the day in the zone
+ *                           of the user (ADR-044).
+ * @param period             the period as ISO 8601 text; read only if the period picker sent none of its fields
+ *                           (older callers).
  * @param published          whether the mission is published; {@code null} if the checkbox is missing.
  * @param driveThruUrl       the DriveThruRPG URL.
  * @param successCriteria    the criteria of a success.
@@ -27,6 +29,9 @@ import java.util.List;
  * @param imageUrl           the external URL or the stored URL of the title image; blank for none.
  * @param imageFile          the uploaded title image, if any; it replaces the URL.
  * @param imageRemove        whether the user removes the title image; {@code null} if the check box is missing.
+ * @param periodMonths       the months of the period picker; blank counts as zero.
+ * @param periodWeeks        the weeks of the period picker, seven days each; blank counts as zero.
+ * @param periodDays         the days of the period picker; blank counts as zero.
  */
 public record MissionFormInput(
         String name,
@@ -43,7 +48,10 @@ public record MissionFormInput(
         Integer version,
         String imageUrl,
         MultipartFile imageFile,
-        Boolean imageRemove
+        Boolean imageRemove,
+        String periodMonths,
+        String periodWeeks,
+        String periodDays
 ) {
     // Explicit constructor: it keeps the form without image fields (tests, older callers) and leaves them empty.
     public MissionFormInput(final String name, final String description, final String start, final String period,
@@ -52,6 +60,27 @@ public record MissionFormInput(
                             final List<String> factions, final String historyEntry, final Integer version) {
         this(name, description, start, period, published, driveThruUrl, successCriteria, goodSuccessCriteria,
                 outstandingSuccessCriteria, factions, historyEntry, version, null, null, null);
+    }
+
+    // Explicit constructor: it keeps the form without the fields of the period picker (tests, older callers), which
+    // send the period as ISO 8601 text.
+    @SuppressWarnings("java:S107") // the fields of one form; a parameter object would only repeat them
+    public MissionFormInput(final String name, final String description, final String start, final String period,
+                            final Boolean published, final String driveThruUrl, final String successCriteria,
+                            final String goodSuccessCriteria, final String outstandingSuccessCriteria,
+                            final List<String> factions, final String historyEntry, final Integer version,
+                            final String imageUrl, final MultipartFile imageFile, final Boolean imageRemove) {
+        this(name, description, start, period, published, driveThruUrl, successCriteria, goodSuccessCriteria,
+                outstandingSuccessCriteria, factions, historyEntry, version, imageUrl, imageFile, imageRemove, null,
+                null, null);
+    }
+
+    /**
+     * @return whether the period picker sent at least one of its fields; otherwise the ISO text {@link #period()}
+     *         applies.
+     */
+    public boolean picksPeriod() {
+        return periodMonths != null || periodWeeks != null || periodDays != null;
     }
 
     /**

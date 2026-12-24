@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableE
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -31,6 +32,12 @@ public class UnconfiguredRoleAdapter implements IdentityProviderRolePort {
 
     @Override
     public Set<UserRole> replaceRoles(final String subject, final Set<UserRole> roles) {
+        throw new IdentityProviderUnavailableException(NOT_CONFIGURED);
+    }
+
+    @Override
+    public Optional<Set<UserRole>> activeRoles(final String subject) {
+        // Fail closed: without an admin client, an API key works only while the stored roles are recent (ADR-061).
         throw new IdentityProviderUnavailableException(NOT_CONFIGURED);
     }
 }

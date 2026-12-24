@@ -37,8 +37,8 @@ Nach der Anmeldung mit einem DriveThruRPG-API-Key zeigt er zusätzlich die Inhal
 DriveThruRPG erworben hast.
 Der Bot ermöglicht es, Einträge des Torg Codex in Discord abzufragen und als Karte anzuzeigen; § 9 regelt ihn näher.
 
-(2) Das DCIS verwaltet die gemeinsame Kampagne des Delphi Council: Fraktionen, Operatives, Missionen, Briefings,
-Debriefs, Berichte, Notes to Operatives und Nutzerprofile.
+(2) Das DCIS verwaltet die gemeinsame Kampagne des Delphi Council: Fraktionen, Agenten, Missionen, Briefings,
+Debriefs, Berichte, Notizen an Agenten und Nutzerprofile.
 Jede Fraktion hat ihre eigenen Daten.
 Die öffentlichen Daten der Kampagne kannst du ohne Anmeldung lesen; für alle Änderungen brauchst du ein Konto.
 
@@ -65,12 +65,12 @@ beleidigend ist.
 
 ## § 4 Rollen
 
-(1) Im DCIS gibt es die Rollen Handler, Commander, Orga, Judge und Admin.
-Jedes Konto hat die Rolle Handler.
-Handler führen ihre eigenen Operatives, Commander leiten Missionen in Briefings, Orgas organisieren die gemeinsame
+(1) Im DCIS gibt es die Rollen Führungsoffizier, Commander, Orga, Judge und Admin.
+Jedes Konto hat die Rolle Führungsoffizier.
+Führungsoffiziere führen ihre eigenen Agenten, Commander leiten Missionen in Briefings, Orgas organisieren die gemeinsame
 Kampagne, Judges schlichten Konflikte und Admins betreiben das System.
 
-(2) Rollen außer Handler vergeben wir nach eigenem Ermessen; ein Anspruch auf eine Rolle besteht nicht.
+(2) Rollen außer Führungsoffizier vergeben wir nach eigenem Ermessen; ein Anspruch auf eine Rolle besteht nicht.
 Wir dürfen eine Rolle jederzeit wieder entziehen.
 
 (3) Nutze die Befugnisse einer Rolle nur für ihre Aufgabe in der Kampagne.
@@ -80,7 +80,7 @@ weitergeben.
 ## § 5 Inhalte der Nutzer
 
 (1) Du bist für die Inhalte verantwortlich, die du auf der Plattform einstellst, zum Beispiel Namen, Beschreibungen
-und Porträts von Operatives, Briefings, Debriefs, Berichte und Einträge in Historien (im Folgenden „Beiträge“).
+und Porträts von Agenten, Briefings, Debriefs, Berichte und Einträge in Historien (im Folgenden „Beiträge“).
 
 (2) Deine Beiträge dürfen nicht gegen geltendes Recht oder die Rechte Dritter verstoßen.
 Insbesondere darfst du nur Bilder hochladen oder verlinken, an denen du die nötigen Rechte hast, und keine
@@ -101,7 +101,7 @@ einschließlich der angemessenen Kosten der Rechtsverteidigung, soweit du den Ve
 ## § 6 Gemeinsame Kampagne und Nutzungsrecht an deinen Beiträgen
 
 (1) Das DCIS führt eine Kampagne, die alle Teilnehmenden gemeinsam schreiben.
-Deine Beiträge sind mit den Beiträgen anderer verbunden: Ein Briefing nennt die Operatives seines Teams, ein Debrief
+Deine Beiträge sind mit den Beiträgen anderer verbunden: Ein Briefing nennt die Agenten seines Teams, ein Debrief
 hält Ergebnisse fest, und die Historie zeigt, wie sich die Kampagne entwickelt hat.
 Die Kampagne bleibt nur dann verständlich und widerspruchsfrei, wenn diese Beiträge erhalten bleiben.
 
@@ -124,7 +124,7 @@ Eine Pflicht, deine Beiträge zu nutzen, besteht nicht.
 (3) Das Nutzungsrecht besteht auch nach dem Schließen oder der Löschung deines Kontos fort.
 Bei der Löschung deines Kontos pseudonymisieren wir nur die Angaben, die dich als Person kennzeichnen, insbesondere
 deinen Namen, und lösen deine Beiträge von deinem Konto.
-Die übrigen Inhalte der Kampagne bleiben erhalten, insbesondere die Teilnahme von Operatives an Missionen, Briefings,
+Die übrigen Inhalte der Kampagne bleiben erhalten, insbesondere die Teilnahme von Agenten an Missionen, Briefings,
 Debriefs, Berichte, Ergebnisse und Historie.
 Die Einzelheiten beschreibt die [Datenschutzerklärung](/articles/data-protection).
 
@@ -137,8 +137,8 @@ Deine Rechte nach der Datenschutz-Grundverordnung bleiben ebenfalls unberührt.
 (5) Soweit ein Beitrag nicht urheberrechtlich geschützt ist, gestattest du uns und den anderen Teilnehmenden seine
 Nutzung im Umfang der Absätze 2 bis 4.
 
-(6) Wenn du nicht möchtest, dass deine Operatives erhalten bleiben, lösche sie vor dem Schließen deines Kontos.
-Das Löschen eines Operatives pseudonymisiert es.
+(6) Wenn du nicht möchtest, dass deine Agenten erhalten bleiben, lösche sie vor dem Schließen deines Kontos.
+Das Löschen eines Agenten pseudonymisiert ihn.
 
 ## § 7 Rechte an den Spielinhalten
 

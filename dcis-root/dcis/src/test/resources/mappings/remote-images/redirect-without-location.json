@@ -1,0 +1,13 @@
+{
+  "name": "redirect-without-location",
+  "request": {
+    "method": "GET",
+    "url": "/no-location.png"
+  },
+  "response": {
+    "status": 302
+  },
+  "metadata": {
+    "comment": "A redirect without target."
+  }
+}

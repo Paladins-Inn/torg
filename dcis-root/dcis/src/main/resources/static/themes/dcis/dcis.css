@@ -89,9 +89,11 @@ body.dcis-theme {
  * class dcis-cosm-<slug> on the body). Each cosm has an accent (buttons, borders; white text on it), a bright accent
  * (links and marks on the marble), and the darker link colours for the parchment (also as RGB values, which Bootstrap
  * needs for the colour of links). The colours are chosen from the cosm badge colours and checked for the contrast of
- * WCAG AA (4.5:1). Without a faction the red above stays.
+ * WCAG AA (4.5:1). Without a faction the red above stays. An entry of the timeline of the decision points carries the
+ * class of the cosm of its leading faction, so its box takes the same accent.
  */
-body.dcis-theme.dcis-cosm-aysle {
+body.dcis-theme.dcis-cosm-aysle,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-aysle {
     --dcis-accent: #c0392b;
     --dcis-accent-rgb: 192, 57, 43;
     --dcis-accent-bright: #ff9a8d;
@@ -104,7 +106,8 @@ body.dcis-theme.dcis-cosm-aysle {
     --dcis-link-hover-rgb: 73, 22, 16;
 }
 
-body.dcis-theme.dcis-cosm-core-earth {
+body.dcis-theme.dcis-cosm-core-earth,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-core-earth {
     --dcis-accent: #5f6b78;
     --dcis-accent-rgb: 95, 107, 120;
     --dcis-accent-bright: #bcc6d2;
@@ -117,7 +120,8 @@ body.dcis-theme.dcis-cosm-core-earth {
     --dcis-link-hover-rgb: 36, 41, 46;
 }
 
-body.dcis-theme.dcis-cosm-cyberpapacy {
+body.dcis-theme.dcis-cosm-cyberpapacy,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-cyberpapacy {
     --dcis-accent: #7b3bb5;
     --dcis-accent-rgb: 123, 59, 181;
     --dcis-accent-bright: #d4aaff;
@@ -130,7 +134,8 @@ body.dcis-theme.dcis-cosm-cyberpapacy {
     --dcis-link-hover-rgb: 47, 22, 69;
 }
 
-body.dcis-theme.dcis-cosm-living-land {
+body.dcis-theme.dcis-cosm-living-land,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-living-land {
     --dcis-accent: #4f772d;
     --dcis-accent-rgb: 79, 119, 45;
     --dcis-accent-bright: #a9d77b;
@@ -143,7 +148,8 @@ body.dcis-theme.dcis-cosm-living-land {
     --dcis-link-hover-rgb: 30, 45, 17;
 }
 
-body.dcis-theme.dcis-cosm-nile-empire {
+body.dcis-theme.dcis-cosm-nile-empire,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-nile-empire {
     --dcis-accent: #8a6508;
     --dcis-accent-rgb: 138, 101, 8;
     --dcis-accent-bright: #f0c75e;
@@ -156,7 +162,8 @@ body.dcis-theme.dcis-cosm-nile-empire {
     --dcis-link-hover-rgb: 52, 38, 3;
 }
 
-body.dcis-theme.dcis-cosm-orrorsh {
+body.dcis-theme.dcis-cosm-orrorsh,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-orrorsh {
     --dcis-accent: #555a66;
     --dcis-accent-rgb: 85, 90, 102;
     --dcis-accent-bright: #d0d3da;
@@ -169,7 +176,8 @@ body.dcis-theme.dcis-cosm-orrorsh {
     --dcis-link-hover-rgb: 32, 34, 39;
 }
 
-body.dcis-theme.dcis-cosm-pan-pacifica {
+body.dcis-theme.dcis-cosm-pan-pacifica,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-pan-pacifica {
     --dcis-accent: #0d7377;
     --dcis-accent-rgb: 13, 115, 119;
     --dcis-accent-bright: #5fd0d4;
@@ -182,7 +190,8 @@ body.dcis-theme.dcis-cosm-pan-pacifica {
     --dcis-link-hover-rgb: 5, 44, 45;
 }
 
-body.dcis-theme.dcis-cosm-tharkold {
+body.dcis-theme.dcis-cosm-tharkold,
+.dcis-theme .dcis-timeline-entry.dcis-cosm-tharkold {
     --dcis-accent: #7d2222;
     --dcis-accent-rgb: 125, 34, 34;
     --dcis-accent-bright: #e88f8f;
@@ -886,9 +895,9 @@ body.dcis-theme.dcis-cosm-tharkold {
 /*
  * Notification toasts (ADR-020, ADR-024, ADR-043): the presentation of the Torg Codex toasts. They sit at the top
  * centre of the content column (right of the desktop sidebar, below the mobile top bar) on a solid severity colour
- * instead of the parchment, so they stand out from the page content. INFO uses the counter colour of the DCIS, the
- * red of the separator line between sidebar and content (--dcis-accent, #b3261e), as the Torg Codex uses its gold:
- * white text reaches about 6.5:1. WARNING carries dark text on amber. All text colours meet WCAG AA (4.5:1).
+ * instead of the parchment, so they stand out from the page content. INFO uses the dark brand colour of the sidebar
+ * and the top bar (--dcis-brand-bg, #1b2432): white text reaches about 15:1, and the red stays free for errors.
+ * WARNING carries dark text on amber. All text colours meet WCAG AA (4.5:1).
  */
 .dcis-toast-region {
     z-index: 1085;
@@ -924,7 +933,9 @@ body.dcis-theme.dcis-cosm-tharkold {
 }
 
 .dcis-theme .dcis-toast-info {
-    --dcis-toast-bg: var(--dcis-accent);
+    --dcis-toast-bg: var(--dcis-brand-bg);
+    /* The brand colour is the colour of the sidebar too: a light edge separates the toast from it on narrow screens. */
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .dcis-theme .dcis-toast-warning {
@@ -951,7 +962,7 @@ body.dcis-theme.dcis-cosm-tharkold {
     border-color: rgba(0, 0, 0, 0.18) !important;
 }
 
-/* Light close button on the red INFO surface; WARNING keeps Bootstrap's dark one. */
+/* Light close button on the dark INFO surface; WARNING keeps Bootstrap's dark one. */
 .dcis-toast-info .dcis-toast-close {
     --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
     --bs-btn-close-opacity: 0.85;
@@ -975,5 +986,349 @@ body.dcis-theme.dcis-cosm-tharkold {
 @media (prefers-reduced-motion: reduce) {
     .dcis-toast.show {
         animation: none;
+    }
+}
+
+/*
+ * Error mark (ADR-024): an HTMX request that found nothing marks the affected place with an icon and a text, next to
+ * the toast. Dark red on the parchment reaches more than 7:1; the text never relies on the colour alone.
+ */
+.dcis-error-mark {
+    display: block;
+    margin: 0.25rem 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--dcis-link-hover);
+}
+
+/*
+ * Language bar of the sidebar (ADR-044): the flags of torg-content as links. The current language carries a bright
+ * frame and an underline, so it is not marked by colour alone (WCAG 1.4.1); every flag is a target of at least
+ * 32 x 24 px plus padding (WCAG 2.5.8).
+ */
+.dcis-language-flag {
+    display: inline-block;
+    padding: 0.2rem;
+    border: 2px solid transparent;
+    border-radius: 0.35rem;
+    color: var(--dcis-on-dark);
+    text-decoration: none;
+}
+
+.dcis-language-flag img {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.dcis-language-flag:hover,
+.dcis-language-flag:focus {
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.dcis-language-flag.active {
+    border-color: var(--dcis-accent-bright);
+    box-shadow: inset 0 -3px 0 var(--dcis-accent-bright);
+}
+
+/* The name of the signed-in user is the link to the own user profile. */
+.dcis-sidebar .dcis-user-link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/*
+ * Faction images (ADR-042, ADR-043): images of articles never overflow the article, the images on the detail page of a
+ * faction keep their aspect ratio, and the preview of the form shows the whole image instead of a 16:9 crop.
+ */
+.dcis-article img {
+    max-width: 100%;
+    height: auto;
+}
+
+.dcis-faction-image {
+    max-height: 12rem;
+    object-fit: contain;
+}
+
+.dcis-faction-image-preview {
+    aspect-ratio: auto;
+    min-height: 6rem;
+}
+
+.dcis-faction-image-preview img {
+    max-width: 100%;
+    max-height: 12rem;
+    object-fit: contain;
+}
+ * The pie charts of the evaluation of a decision point (ADR-062): server-generated SVG that scales with the width of
+ * its figure and never grows wider than the page, so a phone shows it without horizontal scrolling.
+ */
+.dcis-pie-figure {
+    flex: 1 1 22rem;
+    max-width: 36rem;
+    min-width: 0;
+}
+
+.dcis-pie-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/*
+ * The timeline of the decision points (ADR-062). The server places each entry (TimelineLayout): the position of its
+ * stem on the axis (--dcis-tl-x), its side (dcis-timeline-above or dcis-timeline-below), and its level on that side
+ * (--dcis-tl-level); the track gets the number of levels above and below the axis and the smallest width of the axis.
+ * The box width is the same as TimelineLayout.BOX_REM. The graphic has no background of its own: the axis and the
+ * stems take the text colour of the surface (at least 3:1 on the parchment and on the marble), and only the axis, the
+ * stems, the boxes, the date labels, and the badges carry colour. The box takes the accent of the cosm of its leading
+ * faction (dcis-timeline-coloured plus dcis-cosm-<slug>, see the accent colours per cosm above), else the dark brand
+ * colour; both carry white text with at least 4.5:1. Below the breakpoint lg, the timeline is a vertical list.
+ */
+.dcis-timeline {
+    --dcis-tl-box: 12rem;
+    --dcis-tl-box-h: 4.5rem;
+    --dcis-tl-level-h: 5.25rem;
+    --dcis-tl-base: 1.25rem;
+    --dcis-tl-axis-h: 1.6rem;
+    --dcis-tl-line: var(--bs-body-color);
+    --dcis-tl-on-line: var(--dcis-ink);
+    background: transparent;
+}
+
+.dcis-paper .dcis-timeline {
+    --dcis-tl-on-line: var(--dcis-parchment);
+}
+
+.dcis-timeline-scroll {
+    overflow-x: auto;
+    padding: 0.25rem 0.5rem 0.5rem;
+    scroll-behavior: smooth;
+}
+
+.dcis-timeline-track {
+    --dcis-tl-axis-top: calc(var(--dcis-tl-above) * var(--dcis-tl-level-h) + var(--dcis-tl-base));
+    position: relative;
+    width: max(100%, calc(var(--dcis-tl-axis-w) + var(--dcis-tl-box)));
+    height: calc((var(--dcis-tl-above) + var(--dcis-tl-below)) * var(--dcis-tl-level-h) + 2 * var(--dcis-tl-base)
+        + var(--dcis-tl-axis-h));
+}
+
+.dcis-timeline-area {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: var(--dcis-tl-box);
+}
+
+.dcis-timeline-axis {
+    position: absolute;
+    top: var(--dcis-tl-axis-top);
+    left: -0.25rem;
+    right: calc(-0.5 * var(--dcis-tl-box));
+    height: var(--dcis-tl-axis-h);
+    border-radius: 0.3rem;
+    background-color: var(--dcis-tl-line);
+}
+
+.dcis-timeline-tick {
+    position: absolute;
+    top: 0;
+    left: var(--dcis-tl-x);
+    height: 100%;
+    padding-left: 0.3rem;
+    border-left: 2px solid var(--dcis-tl-on-line);
+    color: var(--dcis-tl-on-line);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: var(--dcis-tl-axis-h);
+    white-space: nowrap;
+}
+
+.dcis-timeline-entries {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dcis-timeline-entry {
+    --dcis-tl-colour: var(--dcis-brand-bg);
+    position: absolute;
+    left: var(--dcis-tl-x);
+    display: flex;
+    flex-direction: column;
+    width: var(--dcis-tl-box);
+    height: calc(var(--dcis-tl-box-h) + var(--dcis-tl-base) + var(--dcis-tl-level) * var(--dcis-tl-level-h));
+}
+
+.dcis-timeline-entry.dcis-timeline-coloured {
+    --dcis-tl-colour: var(--dcis-accent);
+}
+
+.dcis-timeline-above {
+    top: calc(var(--dcis-tl-axis-top) - var(--dcis-tl-box-h) - var(--dcis-tl-base)
+        - var(--dcis-tl-level) * var(--dcis-tl-level-h));
+}
+
+.dcis-timeline-below {
+    top: calc(var(--dcis-tl-axis-top) + var(--dcis-tl-axis-h));
+    justify-content: flex-end;
+}
+
+.dcis-timeline-stem {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background-color: var(--dcis-tl-line);
+}
+
+.dcis-timeline-box {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: var(--dcis-tl-box-h);
+    overflow: hidden;
+    border-radius: 0.2rem;
+    text-decoration: none;
+}
+
+.dcis-timeline-name {
+    display: -webkit-box;
+    overflow: hidden;
+    padding: 0.25rem 0.4rem;
+    background-color: var(--dcis-tl-colour);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.dcis-timeline-box:hover .dcis-timeline-name,
+.dcis-timeline-box:focus-visible .dcis-timeline-name {
+    text-decoration: underline;
+}
+
+/* The date label: a light tint of the colour of the box with dark text (more than 10:1). */
+.dcis-timeline-meta {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 0;
+    padding: 0.15rem 0.4rem;
+    background-color: color-mix(in srgb, var(--dcis-tl-colour) 16%, #ffffff);
+    color: var(--dcis-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.dcis-timeline-state {
+    font-weight: 400;
+    font-style: italic;
+}
+
+.dcis-timeline-badges {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    margin-left: auto;
+}
+
+.dcis-timeline-badge {
+    width: 1.25rem;
+    height: 1.25rem;
+    object-fit: contain;
+}
+
+.dcis-timeline-badge-text {
+    display: inline-block;
+    max-width: 5.5rem;
+    overflow: hidden;
+    padding: 0 0.3rem;
+    border: 1px solid var(--dcis-rule);
+    border-radius: 1rem;
+    background-color: #ffffff;
+    color: var(--dcis-ink);
+    font-size: 0.65rem;
+    line-height: 1.15rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+    .dcis-timeline-scroll {
+        overflow-x: visible;
+        padding: 0;
+    }
+
+    .dcis-timeline-track {
+        width: auto;
+        height: auto;
+        padding-left: 1.75rem;
+    }
+
+    .dcis-timeline-track::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0.5rem;
+        width: 4px;
+        border-radius: 2px;
+        background-color: var(--dcis-tl-line);
+    }
+
+    .dcis-timeline-area {
+        position: static;
+    }
+
+    .dcis-timeline-axis {
+        display: none;
+    }
+
+    .dcis-timeline-entries {
+        position: static;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .dcis-timeline-entry {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: auto;
+        max-width: 30rem;
+        height: auto;
+    }
+
+    .dcis-timeline-stem {
+        top: 50%;
+        bottom: auto;
+        left: -1.25rem;
+        width: 1.25rem;
+        height: 2px;
+    }
+
+    .dcis-timeline-box {
+        height: auto;
+    }
+
+    .dcis-timeline-name {
+        display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dcis-timeline-scroll {
+        scroll-behavior: auto;
     }
 }

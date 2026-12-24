@@ -8,6 +8,8 @@ include::partial$wireframes/dcis/faction-details.adoc[]
 
 include::partial$wireframes/dcis/faction-edit.adoc[]
 
+include::partial$wireframes/dcis/faction-images.adoc[]
+
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -55,6 +57,31 @@ The default is the ID of `core-earth`. The UI and the REST API show it read-only
 Empty or missing selects the default name `DCIS`.
 The UI shows it in the brand and in the title of every page.
 
+| XP balance | {mand}
+| Number
+| Experience points of the faction, a whole number that starts at `0` and never becomes negative.
+Ratings of decision points add XP, and `Judge`, `Orga`, and `Admin` may set the balance directly ({adr-062}).
+Everybody sees it, anonymous visitors included, and the faction list shows it.
+The balance lives in the table `dcis_faction_xp` with its own version, so that a change of the faction and a
+booking of XP never conflict.
+Each change writes a public history entry of the faction.
+
+| Logo |
+| FactionImage
+| Logo of the faction, shown in the brand next to the system name ({adr-042}).
+Without a logo the brand shows the logo of the cosm.
+
+| Favicon |
+| FactionImage
+| Favicon of the faction, shown in the browser tab; a square PNG image.
+Without a favicon the browser tab shows the logo of the cosm.
+The URL of the image contains its ID, which changes with every new image, so browsers never keep an old favicon.
+
+| Symbol |
+| FactionImage
+| Large symbol image of the faction for articles, referenced as `![Alt](faction:symbol)` for the selected faction
+or `![Alt](faction:<slug>:symbol)` for this faction ({adr-054}).
+
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the faction
@@ -70,13 +97,45 @@ Empty as long as the faction is not deleted.
 
 | Version | {mand}
 | Number
-| Version counter for optimistic locking
+| Version counter for optimistic locking.
+The UI and the REST API never show it; the edit form carries it back in a hidden field.
+A change of an outdated version fails with a conflict (`ConcurrentChangeException`): the UI shows the page
+**Changed by another user**, and the REST API answers `409` (`concurrent-change`).
 
 | History |
 | Set<HistoryEntry>
 | History of the faction.
 The system adds the first entry, with the text `Created faction`, when it creates the faction.
 The field is not mandatory, because the system writes the entry after the faction itself.
+
+|===
+
+=== FactionImage
+
+An image of a faction is a copy in the shared image function ({adr-042}), never a link to another website.
+The three images map to the columns `<kind>_image_id`, `<kind>_source_url`, and `<kind>_alt` of `dcis_faction`
+(`<kind>` is `logo`, `favicon`, or `symbol`); all three columns empty mean no image.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ImageId | {mand}
+| UUID
+| ID of the image in the shared image function (`torg_image`); the image URL is `/images/<uuid>`.
+The image is PNG, JPEG, or WebP, detected by magic bytes, and at most `torg.images.max-size` (1 MiB) large.
+
+| SourceUrl |
+| String (2000)
+| `https` URL from which the system downloaded the image once when it was saved; empty for an upload.
+The system keeps it for traceability only, without user information, query, and fragment, because these may carry
+credentials or tokens. It never links it and never loads it again. Only `Orga` and `Admin` see it, in the UI and in
+the REST API.
+
+| Alt |
+| String (250)
+| Alternative text of the image for screen readers.
+An article image without its own alternative text uses this text.
 
 |===
 
@@ -88,10 +147,18 @@ The field is not mandatory, because the system writes the entry after the factio
 * The slug `new` is reserved ({adr-043}). The UI uses `/factions/new` as the path of the create form, so no faction
   has this slug. Creating it answers 400 with the violation code `violation.reserved`, and the `CHECK` constraint of
   `dcis_faction` rejects it as well. The same rule applies to every data object with a slug.
-* `Orga` and `Admin` create, update, and delete factions. Everybody may read them.
+* `Orga` and `Admin` create, update, and delete factions and set their images. Everybody may read them.
+* An image is uploaded, attached from an own earlier upload (`POST /api/images`), or given as `https` URL. The system
+  downloads such a URL once, only from public servers: every resolved address and every redirect target is checked,
+  the connection is pinned to the checked address, redirects and time are limited, and the image passes the same
+  checks as an upload. The REST resource is `/api/faction/+{id}+/images/+{kind}+` (`PUT`, `DELETE`).
+* A replaced or removed image is deleted when no data object uses it anymore.
 * An update changes the name, the description, and the system name only. The slug, the cosm, and the cosm ID never
   change.
 * The cosm of a new faction comes from the cosms of {codex} that have an ID in the DCIS catalog (`dcis.catalog.cosm-ids`).
   A cosm without such an ID answers 400 with the violation code `violation.unknown-cosm`.
 * A delete is a soft delete: it sets `Deleted`. It answers 409 while active operatives belong to the faction.
 * The history of the faction follows {adr-053}.
+* The XP balance changes by the rating of a decision point or by a direct change of `Judge`, `Orga`, or `Admin`; an
+  update of the faction does not change it. The texts of the history entries are `Booked <xp> XP for decision point
+  <id>, balance <balance>` and `Changed XP from <old> to <new>`.

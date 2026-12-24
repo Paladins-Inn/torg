@@ -400,9 +400,12 @@ named `*UiIT`.
 
 === Devices
 
-Each test names the device on which it opens a page. The role matrices run on `desktop`. The device list and the layout
-rules for `phone` and `tablet` are available, but no layout test uses them yet. The tests write no screenshots yet,
-and the user documentation shows none.
+Each test names the device on which it opens a page. The role matrices run on `desktop`. The layout test of the DCIS
+(`ResponsiveLayoutUiIT`) opens every documented page on `phone`, `tablet`, and `desktop`, as the persona who uses it,
+and asserts the layout rules: the page does not scroll sideways, the tiles of a list sit in as many columns as the
+grid of the style sheet allows at that width, and every visible form field and the submit button lie inside the
+viewport. With the profile `ui-screenshots`, the same test writes the screenshots of all three devices. The user
+documentation includes only a few of them, with `image::` and a descriptive alt text (see **`ui-screenshots`** below).
 
 === Switches
 
@@ -415,6 +418,20 @@ and the user documentation shows none.
 * **`ui-screenshots`.** The profile sets `torg.ui.screenshots.dir` to `docs/modules/ROOT/images`. Only with this
   profile, a UI test writes screenshots to `<app>/<area>/<page>-<role>-<device>.png`. A test never asserts a
   screenshot.
+** **Size.** The desktop screenshot shows the full page. The phone and the tablet screenshots show the viewport only,
+   because a full page at the pixel density of a phone is very large. After each capture, `PngQuantizer` of
+   `torg-test-support` reduces the PNG to a palette (median cut, pure Java; 256 colours on the desktop, 128 on phone
+   and tablet). A quarter of the palette goes to the colours with the largest error, so small saturated areas keep
+   their hue. The text stays legible, and the file gets much smaller.
+** **Switched on by a parameter.** By default, no build writes screenshots, neither locally nor in CI. Locally, they
+   need `-Pui-screenshots`. In CI, they need a manual run of the workflow "SonarQube Cloud" with the input
+   `screenshots`; the run uploads the images as the artifact `ui-screenshots` and commits nothing. Copy the images for
+   the documentation from the artifact, and unignore them as described below.
+** **Ignored by default.** Git ignores every generated screenshot: the `.gitignore` in `docs/modules/ROOT/images/<app>/`
+   ignores all files. To put a screenshot into the documentation, add the line `!<area>/<file>.png` to the marked list
+   at the end of that `.gitignore`, and include the image with `image::`. A page of the user documentation MUST
+   reference only unignored screenshots. `DocumentedScreenshotsTest` of the DCIS checks that every `image::dcis/`
+   reference has a line in the list and a line in the list is referenced.
 * **CI.** The workflows `dcis-container.yml`, `torg-codex-container.yml`, and `sonarqube-cloud.yml` cache
   `~/.cache/ms-playwright` with the key `playwright-<os>-<version>`. They install the operating system libraries of
   Chromium on every run that builds and tests, with `npx playwright@<version> install-deps chromium`. No workflow

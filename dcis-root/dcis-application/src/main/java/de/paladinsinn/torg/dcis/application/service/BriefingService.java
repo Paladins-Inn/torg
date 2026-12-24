@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingCommand;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
@@ -26,7 +25,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
@@ -247,24 +245,6 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     }
 
     @Override
-    public Optional<RegistrationView> findForRegistration(
-            final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
-        if (caller.isAnonymous()) {
-            return Optional.empty();
-        }
-        return stored(requestedFaction, briefing)
-                .filter(found -> !found.isDeleted())
-                .flatMap(found -> {
-                    // The view of a handler is the briefing as the handler sees it, so the commander stays masked.
-                    Optional<Briefing> shown = BriefingVisibility.canEdit(found, caller) ? Optional.of(found)
-                            : hasActiveOperative(caller) ? visible(found, caller) : Optional.empty();
-                    return shown.map(view -> new RegistrationView(ActivityType.BRIEFING, view.getId(),
-                            missions.findById(view.getMission()).map(Mission::getName).orElse(null),
-                            view.getFaction(), view.getDate(), view.getLocation(), commanderOf(view)));
-                });
-    }
-
-    @Override
     public boolean mayRegister(
             final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
         Optional<Briefing> found = stored(requestedFaction, briefing).filter(stored -> !stored.isDeleted());
@@ -329,12 +309,6 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                 operative -> target.participant(operative.getId())
                         .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
                         .isEmpty());
-    }
-
-    /** {@code true} if the caller owns an operative that is not retired. */
-    private boolean hasActiveOperative(final OperativeCaller caller) {
-        return operatives.findByOwner(caller.viewer()).stream()
-                .anyMatch(operative -> !operative.isRetired() && caller.owns(operative.getOwner()));
     }
 
     // ---- changing ----
@@ -664,12 +638,6 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         return missions.findById(briefing.getMission())
                 .filter(mission -> BriefingVisibility.canRead(briefing, mission, handles, caller))
                 .map(mission -> withVisibleCommander(briefing, handles, caller));
-    }
-
-    /** The commander as the registration view names it; {@code null} if the briefing shows none. */
-    private static ProfileName commanderOf(final Briefing briefing) {
-        return briefing.getCommander() == null ? null
-                : new ProfileName(briefing.getCommander(), briefing.getCommanderName());
     }
 
     /** The briefing as the caller may see it; a handler who declined the last registration no longer sees the commander. */

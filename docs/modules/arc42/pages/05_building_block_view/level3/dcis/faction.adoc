@@ -2,7 +2,8 @@
 include::partial$config.adoc[]
 
 These features specify the faction management and the participation across factions.
-Orga users and admins create, edit, and delete factions and assign notes to one or more factions.
+Orga users and admins create, edit, and delete factions, set their logo, favicon, and symbol image, and assign
+notes to one or more factions.
 Orga users, judges, and admins assign missions to one or more factions.
 Briefings and reports have one faction; debriefs inherit their briefing's faction.
 For a mission assigned to several factions, the commander must explicitly choose one for each briefing.
@@ -116,6 +117,91 @@ include::attachment$bdd/dcis/faction-edit.feature[lines=31..33,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/faction-edit.feature[lines=36..38,indent=0]
+----
+
+==== Editing a faction that another user changed in the meantime
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-edit.feature[lines=41..47,indent=0]
+----
+
+=== Images of a faction
+
+[quote]
+____
+As an orga or admin
+I want to give a faction a logo, a favicon, and a symbol image
+So that the DCIS shows the identity of the faction
+____
+
+The images are copies in the shared image function ({adr-042}).
+An image given as URL of another website is downloaded once when it is saved; visitors never load it from there.
+Articles reference the images with the standard Markdown image syntax and own URL schemes ({adr-054}).
+
+xref:attachment$bdd/dcis/faction-images.feature[Feature File]
+
+==== Uploading the images of a faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=7..17,indent=0]
+----
+
+==== Importing an image from another website
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=20..24,indent=0]
+----
+
+==== Importing an image from an address that is not public
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=27..30,indent=0]
+----
+
+==== An image that breaks the rules of the image function
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=33..36,indent=0]
+----
+
+==== Changing the images without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=39..42,indent=0]
+----
+
+==== The logo and the favicon of the selected faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=45..49,indent=0]
+----
+
+==== A faction without logo or favicon
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=52..54,indent=0]
+----
+
+==== Image references in articles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=57..60,indent=0]
+----
+
+==== An image reference that cannot be resolved
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-images.feature[lines=63..65,indent=0]
 ----
 
 === Registering an operative with a faction

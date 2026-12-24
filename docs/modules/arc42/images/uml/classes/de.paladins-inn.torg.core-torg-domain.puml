@@ -143,6 +143,93 @@ enum SuccessState {
 }
 
 
+class SystemInformation {
+	{field} {static} +MAX_AUTHOR_LENGTH : int
+	{field} -archived : OffsetDateTime
+	{field} -author : String
+	{field} -created : OffsetDateTime
+	{field} -end : OffsetDateTime
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{field} -texts : Map
+	{field} -version : Long
+	{method}  {static} +builder () : SystemInformationBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hasWindow ( otherStart : OffsetDateTime , otherEnd : OffsetDateTime ) : boolean
+	{method} +hashCode () : int
+	{method} +isCurrent () : boolean
+	{method} +isShownAt ( now : OffsetDateTime ) : boolean
+	{method} +languageFor ( language : String , defaultLanguage : String ) : Optional
+	{method}  {static} -sameInstant ( left : OffsetDateTime , right : OffsetDateTime ) : boolean
+	{method} +textFor ( language : String , defaultLanguage : String ) : Optional
+	{method} +toBuilder () : SystemInformationBuilder
+	{method} +toString () : String
+	{method}  {static} +utc ( value : OffsetDateTime ) : OffsetDateTime
+}
+
+
+class SystemInformationBuilder {
+	{field} -archived : OffsetDateTime
+	{field} -author : String
+	{field} -created : OffsetDateTime
+	{field} -end : OffsetDateTime
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{field} -texts : Map
+	{field} -version : Long
+	{method} +archived ( archived : OffsetDateTime ) : SystemInformationBuilder
+	{method} +author ( author : String ) : SystemInformationBuilder
+	{method} +build () : SystemInformation
+	{method} +created ( created : OffsetDateTime ) : SystemInformationBuilder
+	{method} +end ( end : OffsetDateTime ) : SystemInformationBuilder
+	{method} +id ( id : UUID ) : SystemInformationBuilder
+	{method} +modified ( modified : OffsetDateTime ) : SystemInformationBuilder
+	{method} +start ( start : OffsetDateTime ) : SystemInformationBuilder
+	{method} +status ( status : SystemInformationStatus ) : SystemInformationBuilder
+	{method} +texts ( texts : Map ) : SystemInformationBuilder
+	{method} +toString () : String
+	{method} +version ( version : Long ) : SystemInformationBuilder
+}
+
+
+class SystemInformationPolicy {
+	{field} {static} +DEFAULT_MAX_LENGTH : int
+	{field} -defaultLanguage : String
+	{field} -languages : List
+	{field} -maxLength : int
+	{method}  {static} +language ( tag : String ) : String
+	{method} +normalise ( texts : Map ) : Map
+	{method} +violations ( texts : Map , start : OffsetDateTime , end : OffsetDateTime ) : List
+}
+
+
+enum SystemInformationStatus {
+	{field} +ARCHIVED
+	{field} +CURRENT
+}
+
+
+class SystemInformationViolation {
+	{field} {static} +DATE_TIME : String
+	{field} {static} +LENGTH : String
+	{field} {static} +PERIOD : String
+	{field} {static} +REQUIRED : String
+	{field} {static} +UNKNOWN_LANGUAGE : String
+	{field} -code : String
+	{field} -field : String
+	{field} -message : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
 class T20 {
 	{method} +roll () : DieResult
 }
@@ -167,6 +254,8 @@ abstract class TorgD20Base {
 
 BD ..|>  Die
 BonusChart ..|>  LookupTable
+SystemInformation *--  SystemInformationStatus : status
+SystemInformationBuilder -->  SystemInformationStatus : status
 T20 --|>  TorgD20Base
 T20M --|>  TorgD20Base
 TorgD20Base ..|>  Die

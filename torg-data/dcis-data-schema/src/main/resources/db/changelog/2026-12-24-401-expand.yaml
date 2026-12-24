@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Parties of an arbitration (ADR-060): the user profiles involved, each at most once, with their role. Expand step
+# only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-401-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Creates the table of the parties of the arbitrations.
+      changes:
+        - createTable:
+            tableName: dcis_arbitration_party
+            remarks: The parties of the arbitrations with their roles.
+            columns:
+              - column: {name: arbitration_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: role, type: varchar(16), remarks: "CLAIMANT, RESPONDENT, WITNESS, EXPERT, or OTHER.", constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_arbitration_party, columnNames: "arbitration_id, profile_id", constraintName: dcis_arbitration_party_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_party, baseColumnNames: arbitration_id, constraintName: dcis_arbitration_party_arbitration_fk, referencedTableName: dcis_arbitration, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_party, baseColumnNames: profile_id, constraintName: dcis_arbitration_party_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_arbitration_party, indexName: dcis_arbitration_party_profile_idx, columns: [{column: {name: profile_id}}]}

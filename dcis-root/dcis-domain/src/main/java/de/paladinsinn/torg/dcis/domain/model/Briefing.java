@@ -70,8 +70,14 @@ public class Briefing {
      * stored with the briefing. {@code null} if the briefing has no commander or the name is unknown.
      */
     private final String commanderName;
-    /** The date and time of the gaming table. */
+    /** The date and time of the gaming table, stored in UTC. */
     private final OffsetDateTime date;
+    /**
+     * The IANA id of the time zone in which the commander entered the date, for example {@code Europe/Berlin}
+     * (ADR-044); {@value TimeZoneIds#UTC} if not set. It keeps the meant local time of the commander and is shown as
+     * additional information; every reader sees the date in the own zone.
+     */
+    private final String timeZone;
     /** The location of the gaming table. */
     private final String location;
     /** The number of operatives the briefing seeks; {@value #DEFAULT_MAX_OPERATIVES} unless set. */
@@ -107,8 +113,17 @@ public class Briefing {
     }
 
     /**
-     * Takes the editable data of the changes: faction, date, location, the number of operatives sought, and the number
-     * of reserved places. Id, version, mission, commander, team, and the lifecycle timestamps stay.
+     * @return the IANA id of the time zone in which the commander entered the date; {@value TimeZoneIds#UTC} if none
+     *         is set.
+     */
+    public String getTimeZone() {
+        return timeZone == null ? TimeZoneIds.UTC : timeZone;
+    }
+
+    /**
+     * Takes the editable data of the changes: faction, date, time zone, location, the number of operatives sought, and
+     * the number of reserved places. Changes without time zone keep the stored one, for example a change by the REST
+     * API, which knows no zone. Id, version, mission, commander, team, and the lifecycle timestamps stay.
      *
      * @param changes the changed briefing.
      * @param clock   the clock to read the time of the change from.
@@ -118,6 +133,7 @@ public class Briefing {
         return toBuilder()
                 .faction(changes.getFaction())
                 .date(changes.getDate())
+                .timeZone(changes.timeZone == null ? timeZone : changes.timeZone)
                 .location(changes.getLocation())
                 .maxOperatives(changes.getMaxOperatives())
                 .reservedPlaces(changes.getReservedPlaces())

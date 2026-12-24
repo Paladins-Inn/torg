@@ -10,7 +10,7 @@
 <nav class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mb-3" aria-label="${t.text("calendar.navigation")}">
     <a class="btn btn-outline-secondary btn-sm text-nowrap" href="${view.previousUrl()}"
        hx-get="${hxTarget != null ? view.previousUrl() : null}" hx-target="${hxTarget}" hx-swap="${hxTarget != null ? "outerHTML" : null}"><i class="bi bi-chevron-left" aria-hidden="true"></i> ${t.text("list.previous")}</a>
-    <strong aria-live="polite">${view.month()}</strong>
+    <strong data-announce="${view.month()}">${view.month()}</strong>
     <a class="btn btn-outline-secondary btn-sm text-nowrap" href="${view.nextUrl()}"
        hx-get="${hxTarget != null ? view.nextUrl() : null}" hx-target="${hxTarget}" hx-swap="${hxTarget != null ? "outerHTML" : null}">${t.text("list.next")} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
     <a class="btn btn-outline-secondary btn-sm text-nowrap" href="${view.todayUrl()}"

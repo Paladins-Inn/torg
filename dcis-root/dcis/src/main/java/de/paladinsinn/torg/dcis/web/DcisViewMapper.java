@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
+import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
@@ -19,8 +21,10 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.PortraitUrls;
+import de.paladinsinn.torg.dcis.web.model.AssignOwnerView;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.CsrfViewModel;
@@ -39,6 +43,8 @@ import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import de.paladinsinn.torg.dcis.web.model.Tile;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -61,10 +67,24 @@ public class DcisViewMapper {
     /** What the history shows instead of a creator the reader may not see (ADR-053). */
     static final String NO_CREATOR = "—";
 
+    /** The role of the administrators, without prefix; it shows the admin menu (ADR-059). */
+    static final String ADMIN_ROLE = "ADMIN";
+
     private final MessageLocalizer t;
     private final Factions factions;
     private final FactionQuery factionQuery;
     private final HistoryQuery history;
+    /** The bar of the system information (ADR-059); absent where the function is off. */
+    private ObjectProvider<SystemInformationBar> systemInformation;
+
+    /**
+     * @param bar the bar of the system information, if the function is on.
+     */
+    // Setter injection: the bar is optional and the constructor of this class is the one of its tests.
+    @Autowired(required = false)
+    void setSystemInformation(final ObjectProvider<SystemInformationBar> bar) {
+        this.systemInformation = bar;
+    }
 
     /**
      * @param request the current request.
@@ -93,7 +113,14 @@ public class DcisViewMapper {
                 request.getContextPath());
         return new Frame(t, request.getContextPath(), faction, brand, factionOptions, languages, !caller.isAnonymous(),
                 caller.isPrivileged(), caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
-                request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null));
+                request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null),
+                DeletedEntries.mayInclude(caller), systemInformationBar(), caller.roles().contains(ADMIN_ROLE));
+    }
+
+    /** The bar for the language of the page: every visitor sees it, anonymous visitors too (ADR-059). */
+    private SystemInformationBarView systemInformationBar() {
+        SystemInformationBar bar = systemInformation == null ? null : systemInformation.getIfAvailable();
+        return bar == null ? null : bar.forLocale(t.locale()).orElse(null);
     }
 
     /**
@@ -120,7 +147,7 @@ public class DcisViewMapper {
      * @param frame the layout data.
      * @param url   the URL of the fragment, target of the paging.
      * @param page  the operatives of the handler (zero based page).
-     * @return the tiles of the Handler tab of a user profile.
+     * @return the tiles of the Operatives tab of a user profile.
      */
     public OperativeTilesView handlerOperatives(final Frame frame, final String url, final Page<Operative> page) {
         return new OperativeTilesView(t, page.content().stream().map(operative -> tile(frame, operative)).toList(),
@@ -192,7 +219,9 @@ public class DcisViewMapper {
                 !operative.isFrozen() && OperativeVisibility.canEdit(operative, caller), base + "/edit",
                 base + "/history",
                 operative.isRetired() && OperativeVisibility.canReactivate(operative, caller), base + "/reactivate",
-                !operative.isFrozen() && OperativeVisibility.canDelete(operative, caller), base + "/pseudonymize");
+                !operative.isFrozen() && OperativeVisibility.canDelete(operative, caller), base + "/pseudonymize",
+                // Only an active operative without owner gets a new owner, from JUDGE or ADMIN (ADR-041).
+                operative.isAssignable() && OperativeVisibility.canAssignOwner(operative, caller), base + "/owner");
     }
 
     /**
@@ -240,7 +269,38 @@ public class DcisViewMapper {
                 values.name(), cosms, values.occupation(), values.portraitUrl(),
                 create ? null : PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                 values.description(), values.xp(), values.notes(), caller.isPrivileged(), historyEntry,
-                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError);
+                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError,
+                // The version the form was opened with goes back hidden; a submitted form keeps its own (to-do 37).
+                create ? null : values.version());
+    }
+
+    /**
+     * The page that gives an active operative without owner a new owner (ADR-041). The candidates are shown by the
+     * name and the user name of their profile; JUDGE and ADMIN, the only users of the page, manage every profile
+     * (ADR-056).
+     *
+     * @param frame        the layout data.
+     * @param operative    the operative.
+     * @param candidates   the active user profiles with the role HANDLER.
+     * @param selected     the chosen profile to show again; {@code null} for none.
+     * @param historyEntry the submitted text of the history entry; {@code null} for the default text.
+     * @param errors       the localized errors.
+     * @param ownerError   the localized error of the owner field; {@code null} for none.
+     * @return the page.
+     */
+    public AssignOwnerView assignOwner(final Frame frame, final Operative operative, final List<UserProfile> candidates,
+                                       final String selected, final String historyEntry, final List<String> errors,
+                                       final String ownerError) {
+        String base = frame.operativeUrl(operative.getId());
+        List<Option> options = candidates.stream()
+                .map(profile -> new Option(profile.getId().toString(),
+                        profile.getName() + " (" + profile.getUserName() + ")",
+                        profile.getId().toString().equals(selected)))
+                .toList();
+        return new AssignOwnerView(frame, operative.getId().toString(), operative.getName(), base + "/owner", base,
+                options, historyEntry != null ? historyEntry
+                : history.defaultText(HistoryOwnerType.OPERATIVE, HistoryAction.OWNER_ASSIGNED),
+                errors, ownerError);
     }
 
     /**
@@ -259,8 +319,10 @@ public class DcisViewMapper {
                                final OperativeCaller caller, final HistoryType filter, final boolean includeDeleted,
                                final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
                                final List<String> errors) {
+        // A frozen operative takes manual entries of ADMIN, JUDGE, and ORGA only, so nobody else gets the form (ADR-041).
+        Set<HistoryType> types = OperativeVisibility.canAddHistory(operative, caller) ? addTypes : Set.of();
         return history(request, request.getContextPath() + Frame.OPERATIVES + "/" + operative.getId() + "/history",
-                caller, filter, includeDeleted, entries, addTypes, data, errors);
+                caller, filter, includeDeleted, entries, types, data, errors);
     }
 
     /**
@@ -295,6 +357,10 @@ public class DcisViewMapper {
                 Paging.of(entries, number -> historyUrl(url, filter, includeDeleted, number)),
                 addTypes.stream().map(type -> new Option(type.getSlug(), typeLabel(type), false)).toList(),
                 data, errors);
+    }
+
+    private static String versionOf(final Operative operative) {
+        return operative.getVersion() == null ? null : operative.getVersion().toString();
     }
 
     private String typeLabel(final HistoryType type) {
@@ -342,13 +408,13 @@ public class DcisViewMapper {
     private static OperativeFormInput stored(final Operative operative) {
         return new OperativeFormInput(operative.getName(), operative.getCosm(), operative.getOccupation(),
                 operative.getPortraitUrl(), operative.getDescription(), String.valueOf(operative.getXp()),
-                operative.getNotes(), null);
+                operative.getNotes(), null, versionOf(operative));
     }
 
     /**
      * @return the default values of the form to register a new operative.
      */
     public static OperativeFormInput defaults() {
-        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null, null);
+        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null, null, null);
     }
 }

@@ -12,6 +12,14 @@ include::partial$wireframes/dcis/operative-edit.adoc[]
 | UUID
 | Unique identifier of the operative
 
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+The UI and the REST API never show it; the edit form carries it back in a hidden field.
+A change of an outdated version fails with a conflict (`ConcurrentChangeException`): the UI shows the page
+**Changed by another user**, and the REST API answers `409` (`concurrent-change`). Without a version, for example from
+the REST API, the use case compares the state it reads, and the persistence compares that version again when it saves.
+
 | Name | {mand}
 | String
 | Name of the operative.
@@ -23,7 +31,9 @@ persistence adapter translates a violation of the constraint into the same rule 
 | UserProfile
 | The user profile of the handler of the operative ({adr-056}).
 Empty if the operative belongs to the organisation, for example after a pseudonymization ({adr-041}).
-The owner is visible only to the owner and to `ORGA` and `ADMIN`.
+The owner is visible only to the owner, `ORGA`, `JUDGE`, and `ADMIN`.
+`JUDGE` and `ADMIN` give an active operative without owner a new owner: an active user profile with the role
+`HANDLER` that owns no other operative of the same name ({adr-041}).
 
 | Cosm | {mand}
 | cosm-slug
@@ -61,6 +71,7 @@ The system does not calculate the points from debriefs.
 | Status of the operative.
 Retiring sets the deletion date, and reactivating removes it again.
 A pseudonymized operative stays `retired` and frozen until a judge or an admin reactivates it ({adr-041}).
+A frozen operative takes manual history entries of `ADMIN`, `JUDGE`, and `ORGA` only.
 
 | Creation Date | {mand}
 | DateTime
@@ -107,6 +118,7 @@ The personnel file has no entries of its own.
 The system adds the first entry, with the default text `Created operative`, when it creates the operative.
 Every change of a registration of the operative adds a `private` entry, for example
 `Confirmed the registration for briefing <id>`, with the acting user profile as its creator.
+The owner assignment adds the entry `Assigned operative to a new owner` without the name of the new owner.
 The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

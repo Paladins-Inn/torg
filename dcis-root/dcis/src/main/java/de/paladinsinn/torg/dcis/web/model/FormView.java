@@ -35,6 +35,8 @@ import java.util.List;
  * @param historyUrl   the history fragment of the History modal; {@code null} on the create form.
  * @param errors       the errors to show at the top of the form.
  * @param nameError    the error to show at the name field; {@code null} if the name is valid.
+ * @param version      the version the form was opened with, carried back in a hidden field and never shown (to-do
+ *                     37); {@code null} when creating.
  */
 public record FormView(
         Frame frame,
@@ -60,6 +62,7 @@ public record FormView(
         String historyEntry,
         String historyUrl,
         List<String> errors,
-        String nameError
+        String nameError,
+        String version
 ) {
 }

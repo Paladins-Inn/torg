@@ -19,13 +19,17 @@ import java.util.List;
  * @param missions     the missions to choose from (when creating).
  * @param missionName  the name of the mission (when editing).
  * @param factions     the factions to choose from.
- * @param date         the date as value of a date-time field.
+ * @param date         the date as value of a date field ({@code yyyy-MM-dd}) in the zone of {@code zones}.
  * @param location     the location.
  * @param maxOperatives  the number of operatives the briefing seeks.
  * @param reservedPlaces the places kept for operatives the commander adds.
  * @param historyEntry the text of the history entry.
  * @param historyUrl   the history fragment; {@code null} when creating.
  * @param errors       the localised errors.
+ * @param hours        the options of the hour select (00 to 23), the hour of the date selected (ADR-044).
+ * @param minutes      the options of the minute select (00, 05, ... 55), the minute of the date selected.
+ * @param zones        the options of the time zone select, the zone of the date selected: the zone of the user for a
+ *                     new briefing, the zone of the commander for a stored one.
  */
 public record BriefingFormView(
         Frame frame,
@@ -43,6 +47,9 @@ public record BriefingFormView(
         String reservedPlaces,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        List<Option> hours,
+        List<Option> minutes,
+        List<Option> zones
 ) {
 }

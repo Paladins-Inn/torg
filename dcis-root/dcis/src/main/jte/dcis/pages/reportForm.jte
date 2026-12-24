@@ -63,7 +63,7 @@
                 <div class="mb-3">
                     <label class="form-label" for="f-date">${t.text("reports.date")}</label>
                     <%-- The notes follow the date: only notes that are active on the day are offered (HTMX). --%>
-                    <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required
+                    <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required
                            aria-controls="f-note"
                            hx-get="${view.frame().url("/reports/note-options")}?faction=${view.frame().faction()}"
                            hx-trigger="change" hx-include="#f-note" hx-target="#f-note" hx-swap="innerHTML">

@@ -7,12 +7,14 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.DecisionPointVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
+import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
@@ -26,6 +28,7 @@ import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
 import de.paladinsinn.torg.dcis.web.model.FactionFormView;
 import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
+import de.paladinsinn.torg.dcis.web.model.FactionXpView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.Paging;
@@ -33,7 +36,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.text.NumberFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -87,9 +92,21 @@ public class FactionViewMapper {
      * @return the list page.
      */
     public FactionListView list(final Frame frame, final Page<Faction> page) {
+        return list(frame, page, null);
+    }
+
+    /**
+     * @param frame    the layout data.
+     * @param page     the found factions.
+     * @param balances the XP accounts of the factions by slug (ADR-062); {@code null} shows no balances.
+     * @return the list with the XP balance of every faction; a faction without a booking has {@code 0}.
+     */
+    public FactionListView list(final Frame frame, final Page<Faction> page, final Map<String, FactionXp> balances) {
         List<FactionRow> rows = page.content().stream()
                 .map(faction -> new FactionRow(frame.factionPageUrl(faction.getSlug()), faction.getSlug(),
-                        name(faction), cosm(faction)))
+                        name(faction), cosm(faction), balances == null ? null
+                        : number(balances.containsKey(faction.getSlug())
+                        ? balances.get(faction.getSlug()).getBalance() : 0)))
                 .toList();
         // Only ORGA and ADMIN create factions (ADR-043).
         return new FactionListView(frame, rows, frame.privileged(), Paging.of(page, number -> pageUrl(frame, number)));
@@ -106,10 +123,32 @@ public class FactionViewMapper {
      * @return the read-only detail page.
      */
     public FactionDetailView detail(final Frame frame, final Faction faction, final OperativeCaller caller) {
+        return detail(frame, faction, caller, null, null, List.of());
+    }
+
+    /**
+     * @param frame   the layout data.
+     * @param faction the faction.
+     * @param caller  the viewer.
+     * @param account the XP account of the faction (ADR-062); {@code null} shows no balance.
+     * @param value   the submitted balance to show again after an error; {@code null} for the stored balance.
+     * @param errors  the localised errors of the last change of the balance.
+     * @return the detail page with the XP balance and, for JUDGE, ORGA, and ADMIN, the form that changes it.
+     */
+    public FactionDetailView detail(final Frame frame, final Faction faction, final OperativeCaller caller,
+                                    final FactionXp account, final String value, final List<String> errors) {
         String base = frame.factionPageUrl(faction.getSlug());
+        FactionXpView xp = account == null ? null : new FactionXpView(number(account.getBalance()),
+                value != null ? value : String.valueOf(account.getBalance()), account.getVersion(),
+                DecisionPointVisibility.canChangeXp(caller), base + "/xp", errors);
         return new FactionDetailView(frame, faction.getId().toString(), faction.getSlug(), name(faction),
                 faction.getDescription(), cosm(faction), faction.getCosmId().toString(), faction.getSystemName(), t.date(faction.getCreated()),
-                t.date(faction.getModified()), caller.isPrivileged(), base + "/edit", base + "/delete", base + "/history");
+                t.date(faction.getModified()), caller.isPrivileged(), base + "/edit", base + "/delete", base + "/history",
+                xp);
+    }
+
+    private String number(final int value) {
+        return NumberFormat.getIntegerInstance(t.locale()).format(value);
     }
 
     /**
@@ -124,7 +163,8 @@ public class FactionViewMapper {
         boolean create = faction == null;
         FactionFormInput values = input != null ? input : (create ? new FactionFormInput(null, null, null, Faction.DEFAULT_COSM, null, null)
                 : new FactionFormInput(faction.getSlug(), faction.getName(), faction.getDescription(),
-                faction.getCosm(), faction.getSystemName(), null));
+                faction.getCosm(), faction.getSystemName(), null,
+                faction.getVersion() == null ? null : faction.getVersion().toString()));
         // The History entry input starts with the default text of the change (ADR-053).
         String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.FACTION,
                 create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
@@ -132,7 +172,7 @@ public class FactionViewMapper {
             return new FactionFormView(frame, true, frame.newFactionUrl(), frame.factionListUrl(), null,
                     values.slug(), FactionSlug.MAX_LENGTH, null, null, values.name(), values.description(),
                     values.cosm(), cosmOptions(values.cosm()), null, null, values.systemName(), historyEntry, null, null,
-                    errors);
+                    errors, null);
         }
         String base = frame.factionPageUrl(faction.getSlug());
         // The slug never changes, so the form shows the stored one even after a submission.
@@ -140,7 +180,9 @@ public class FactionViewMapper {
                 FactionSlug.MAX_LENGTH, t.date(faction.getCreated()), t.date(faction.getModified()), values.name(),
                 values.description(), faction.getCosm(), List.of(), cosm(faction), faction.getCosmId().toString(),
                 values.systemName(), historyEntry,
-                base + "/history", base + "/delete", errors);
+                base + "/history", base + "/delete", errors,
+                // The version the form was opened with goes back hidden; a submitted form keeps its own (to-do 37).
+                values.version());
     }
 
     private List<Option> cosmOptions(final String selected) {

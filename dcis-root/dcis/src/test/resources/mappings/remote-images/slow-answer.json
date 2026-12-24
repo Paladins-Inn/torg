@@ -1,0 +1,15 @@
+{
+  "name": "slow-answer",
+  "request": {
+    "method": "GET",
+    "url": "/slow.png"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "remote-images/symbol.png",
+    "fixedDelayMilliseconds": 2500
+  },
+  "metadata": {
+    "comment": "An answer slower than the read timeout."
+  }
+}

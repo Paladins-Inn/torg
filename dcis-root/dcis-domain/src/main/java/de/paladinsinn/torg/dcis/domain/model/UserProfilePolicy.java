@@ -12,8 +12,9 @@ import java.util.Set;
 /**
  * DCIS rules of a user profile (ADR-056): the name has 1 to {@value #NAME_MAX_LENGTH} characters, the optional email
  * address at most {@value #EMAIL_MAX_LENGTH}, the optional Discord ID at most {@value #DISCORD_ID_MAX_LENGTH}, a
- * profile never blocks itself, and a change of the roles names the new roles. No role is fixed: a change may remove
- * every role, {@code HANDLER} included (ADR-056). Validated in the use case per constitution §I.
+ * profile never blocks itself, the time zone is a known IANA zone id ({@link TimeZoneIds}), and a change of the
+ * roles names the new roles. No role is fixed: a change may remove every role, {@code HANDLER} included (ADR-056).
+ * Validated in the use case per constitution §I.
  *
  * @author klenkes74
  * @since 2.0.1
@@ -56,6 +57,9 @@ public class UserProfilePolicy {
         }
         if (profile.getDiscordId() != null && profile.getDiscordId().length() > DISCORD_ID_MAX_LENGTH) {
             result.add(Violation.of("discordId", Violation.LENGTH, 0, DISCORD_ID_MAX_LENGTH));
+        }
+        if (!TimeZoneIds.isKnown(profile.getTimeZone())) {
+            result.add(Violation.of("timeZone", Violation.TIME_ZONE));
         }
         if (profile.getBlacklist().contains(profile.getId())) {
             result.add(Violation.of("blacklist", BLACKLIST_SELF));

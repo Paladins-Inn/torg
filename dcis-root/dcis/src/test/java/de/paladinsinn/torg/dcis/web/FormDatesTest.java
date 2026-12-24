@@ -6,52 +6,26 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The conversion between the values of the date and date-time fields and the stored timestamps, in the time zone of
- * the UI or a given zone.
+ * The time functions of the web UI: they follow the zone of the user, or the configured default zone without a
+ * request.
  */
 class FormDatesTest {
-    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
-
     private final TorgI18nProperties properties = new TorgI18nProperties();
     private final FormDates dates = new FormDates(properties);
 
-    @Test
-    void blankAndMissingValuesGiveNothing() {
-        assertThat(dates.parse(null)).isEmpty();
-        assertThat(dates.parse("")).isEmpty();
-        assertThat(dates.parse("   ")).isEmpty();
-    }
-
-    @Test
-    void aValidValueIsReadInTheZoneOfTheUi() {
-        assertThat(dates.parse("2026-03-14T19:30").map(OffsetDateTime::toInstant))
-                .contains(OffsetDateTime.of(2026, 3, 14, 18, 30, 0, 0, ZoneOffset.UTC).toInstant());
-        assertThat(dates.parse(" 2026-07-01T12:00 ").map(OffsetDateTime::toInstant))
-                .contains(OffsetDateTime.of(2026, 7, 1, 10, 0, 0, 0, ZoneOffset.UTC).toInstant());
-    }
-
-    @Test
-    void anInvalidValueGivesNothing() {
-        assertThat(dates.parse("tomorrow")).isEmpty();
-        assertThat(dates.parse("2026-13-40T99:99")).isEmpty();
-    }
-
-    @Test
-    void aTimestampIsShownInTheZoneOfTheUi() {
-        assertThat(dates.format(OffsetDateTime.of(2026, 3, 14, 18, 30, 0, 0, ZoneOffset.UTC)))
-                .isEqualTo("2026-03-14T19:30");
-        assertThat(dates.format(null)).isEmpty();
+    {
+        properties.setTimeZone(ZoneId.of("Europe/Berlin"));
     }
 
     @Test
@@ -61,53 +35,41 @@ class FormDatesTest {
         properties.setTimeZone(ZoneId.of("UTC"));
 
         assertThat(dates.zone()).isEqualTo(ZoneId.of("UTC"));
-        assertThat(dates.format(OffsetDateTime.of(2026, 3, 14, 18, 30, 0, 0, ZoneOffset.UTC)))
-                .isEqualTo("2026-03-14T18:30");
-        assertThat(dates.parse("2026-03-14T18:30"))
-                .contains(OffsetDateTime.of(2026, 3, 14, 18, 30, 0, 0, ZoneOffset.UTC));
     }
 
     @Test
-    void anInstantIsShownInTheZoneOfThePages() {
-        assertThat(FormDates.format(OffsetDateTime.of(2026, 12, 1, 10, 30, 0, 0, ZoneOffset.UTC), BERLIN))
-                .isEqualTo("2026-12-01T11:30");
+    void theTimeFunctionsUseTheConfiguredZone() {
+        assertThat(dates.time().zoneId()).isEqualTo("Europe/Berlin");
+        assertThat(dates.time().startOfDay("2026-12-01").value())
+                .hasValueSatisfying(start -> assertThat(start.toInstant())
+                        .isEqualTo(java.time.Instant.parse("2026-11-30T23:00:00Z")));
     }
 
     @Test
-    void noInstantIsShownAsEmptyInput() {
-        assertThat(FormDates.format(null, BERLIN)).isEmpty();
-    }
+    void theZoneOfTheGivenTimeFunctionsIsUsed() {
+        FormDates utc = new FormDates(new UserTime(request -> ZoneId.of("UTC"), properties, Clock.systemUTC())
+                .withZone(ZoneId.of("UTC"), java.util.Locale.UK));
 
-    @Test
-    void anInputIsReadInTheZoneOfThePages() {
-        assertThat(FormDates.parse(" 2026-12-01T11:30 ", BERLIN).toInstant())
-                .isEqualTo(OffsetDateTime.of(2026, 12, 1, 10, 30, 0, 0, ZoneOffset.UTC).toInstant());
-    }
-
-    @Test
-    void aMalformedInputIsRejected() {
-        assertThatThrownBy(() -> FormDates.parse("tomorrow", BERLIN)).isInstanceOf(DateTimeParseException.class);
+        assertThat(utc.zone()).isEqualTo(ZoneId.of("UTC"));
+        assertThat(utc.time().zoneId()).isEqualTo("UTC");
     }
 
     @Test
     void aDayStartsAtMidnightAndEndsBeforeTheNextOne() {
-        assertThat(FormDates.day("2026-12-01", BERLIN, false).toInstant())
+        ZoneId berlin = ZoneId.of("Europe/Berlin");
+
+        assertThat(FormDates.day("2026-12-01", berlin, false).toInstant())
                 .isEqualTo(OffsetDateTime.of(2026, 11, 30, 23, 0, 0, 0, ZoneOffset.UTC).toInstant());
-        assertThat(FormDates.day("2026-12-01", BERLIN, true).toInstant())
+        assertThat(FormDates.day("2026-12-01", berlin, true).toInstant())
                 .isEqualTo(OffsetDateTime.of(2026, 12, 1, 22, 59, 59, 999_000_000, ZoneOffset.UTC).toInstant());
     }
 
     @Test
     void aBlankOrMalformedDayShowsNoFilter() {
-        assertThat(FormDates.day(null, BERLIN, false)).isNull();
-        assertThat(FormDates.day(" ", BERLIN, false)).isNull();
-        assertThat(FormDates.day("soon", BERLIN, true)).isNull();
-    }
+        ZoneId berlin = ZoneId.of("Europe/Berlin");
 
-    @Test
-    void aFilterBoundIsShownAsDay() {
-        assertThat(FormDates.dayOf(OffsetDateTime.of(2026, 12, 1, 23, 30, 0, 0, ZoneOffset.UTC), BERLIN))
-                .isEqualTo("2026-12-02");
-        assertThat(FormDates.dayOf(null, BERLIN)).isNull();
+        assertThat(FormDates.day(null, berlin, false)).isNull();
+        assertThat(FormDates.day(" ", berlin, false)).isNull();
+        assertThat(FormDates.day("soon", berlin, true)).isNull();
     }
 }

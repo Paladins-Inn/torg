@@ -1,0 +1,54 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Decision points of the campaign and the XP accounts of the factions (ADR-062). A decision point spans one or more
+# factions (by slug, like a mission) and stores the XP of its latest rating and the balance of each faction after the
+# booking. Its missions, reports, and notes to operatives are computed from its time window and its factions, so there
+# is no table of links. The XP account of a faction has a table and a version of its own, so a change of the faction
+# and a booking never conflict. Expand step only: three new tables, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-700-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Adds the decision points of the campaign with their factions and ratings, and the XP accounts of the factions (ADR-062).
+      changes:
+        - createTable:
+            tableName: dcis_decision_point
+            remarks: The decision points of the shared campaign (ADR-062).
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_decision_point_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the decision point has been deleted."}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: short_description, type: varchar(500), constraints: {nullable: false}}
+              - column: {name: long_text, type: varchar(20000), remarks: "The world history of the decision point; mandatory for a rating."}
+              - column: {name: image_id, type: uuid, remarks: "The ID of an image of the shared image function (ADR-042); NULL if none."}
+              - column: {name: earliest_start, type: timestamp with time zone, remarks: "The start of the time window, included.", constraints: {nullable: false}}
+              - column: {name: target, type: timestamp with time zone, remarks: "The target time, the end of the time window, included.", constraints: {nullable: false}}
+              - column: {name: rated, type: timestamp with time zone, remarks: "The time of the latest rating; NULL while unrated."}
+        - createIndex: {tableName: dcis_decision_point, indexName: dcis_decision_point_target_idx, columns: [{column: {name: target}}]}
+        - createTable:
+            tableName: dcis_decision_point_faction
+            remarks: The factions of a decision point with the XP of its latest rating.
+            columns:
+              - column: {name: decision_point_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: xp, type: integer, remarks: "The XP of the latest rating; NULL while unrated."}
+              - column: {name: balance_after, type: integer, remarks: "The XP balance of the faction after the booking of the latest rating; NULL while unrated."}
+        - addPrimaryKey: {tableName: dcis_decision_point_faction, columnNames: "decision_point_id, faction_slug", constraintName: dcis_decision_point_faction_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_decision_point_faction, baseColumnNames: decision_point_id, constraintName: dcis_decision_point_faction_point_fk, referencedTableName: dcis_decision_point, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_decision_point_faction, indexName: dcis_decision_point_faction_faction_idx, columns: [{column: {name: faction_slug}}]}
+        - createTable:
+            tableName: dcis_faction_xp
+            remarks: The XP account of a faction (ADR-062); a faction without a row has the balance 0.
+            columns:
+              - column: {name: faction_id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_faction_xp_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: balance, type: integer, defaultValueNumeric: 0, remarks: "The XP balance of the faction.", constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_faction_xp, baseColumnNames: faction_id, constraintName: dcis_faction_xp_faction_fk, referencedTableName: dcis_faction, referencedColumnNames: id, onDelete: CASCADE}

@@ -104,3 +104,26 @@ Feature: Creating a briefing
     When the user opens the form for a new briefing
     Then the faction field shows the faction selected in the sidebar
     And the field offers every faction, but only a faction of the mission passes the validation
+
+  Scenario: Entering the date and time of a new briefing
+    Given a user is logged in as a commander
+    When the user opens the form for a new briefing
+    Then the form offers a date field, an hour select from 00 to 23, a minute select from 00 to 55 in steps of five minutes, and a searchable time zone select
+    And the time zone select shows the time zone of the user
+    And all of them work without JavaScript
+
+  Scenario: Saving the date of a briefing in UTC with the time zone of the commander
+    Given a user is logged in as a commander
+    When the user creates a briefing on 28 March 2027 at 19:05 in the time zone America/New_York
+    Then the briefing stores the date 2027-03-28T23:05:00Z
+    And the briefing stores the time zone America/New_York of the commander
+
+  Scenario Outline: Creating a briefing with a minute outside the raster or an unknown time zone
+    Given a user is logged in as a commander
+    When the user submits a briefing with the minute <minute> and the time zone <zone>
+    Then the form shows the errors of all invalid date and time fields at once and no briefing is created
+
+    Examples:
+      | minute | zone          |
+      | 07     | Europe/Berlin |
+      | 05     | Mars/Base     |

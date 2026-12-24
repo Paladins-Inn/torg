@@ -1,0 +1,17 @@
+{
+  "name": "streamed-too-large",
+  "request": {
+    "method": "GET",
+    "url": "/streamed.png"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "image/png"
+    },
+    "bodyFileName": "remote-images/large.bin"
+  },
+  "metadata": {
+    "comment": "A chunked body above the limit, without Content-Length."
+  }
+}

@@ -5,10 +5,14 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.article.ArticleLanguage;
+import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 
-
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -20,15 +24,21 @@ import java.util.UUID;
  *                    operative.
  * @param brand       the system name and the cosm logo of the faction.
  * @param factions    the faction select box.
- * @param languages   the language select box.
+ * @param languages   the supported languages: the tag, the name in the language itself, and whether it is the
+ *                    current one; the source of {@link #languageLinks()}.
  * @param signedIn    whether a user is signed in.
  * @param privileged  whether the user may change every data object, factions included (ORGA, ADMIN).
  * @param userName    the name of the signed in user.
  * @param csrf        the CSRF token; only for signed in users, so anonymous browsing creates no session.
  * @param currentUrl  the URL of the current page, target of the language switch.
- * @param keptParams  the query parameters preserved by the language switch.
+ * @param keptParams  the query parameters preserved by the language links.
  * @param notice      the notification that the page shows, for example after a redirect to the home page;
  *                    {@code null} for none.
+ * @param manager     whether the user reads deleted entries (ORGA, JUDGE, ADMIN; ADR-007). For another user, the tile
+ *                    of a deleted entry loads no detail page but shows the notification {@link Notice#NOT_FOUND}.
+ * @param systemInformation the bar of the system information above the content (ADR-059), for every visitor;
+ *                    {@code null} without a message in its time window.
+ * @param admin       whether the user is an administrator and sees the admin menu (the role {@code ADMIN} only).
  */
 public record Frame(
         MessageLocalizer t,
@@ -43,16 +53,23 @@ public record Frame(
         CsrfViewModel csrf,
         String currentUrl,
         List<Option> keptParams,
-        Notice notice
+        Notice notice,
+        boolean manager,
+        SystemInformationBarView systemInformation,
+        boolean admin
 ) {
     /** The path of the home page. */
     public static final String HOME = "/";
+    /** The path of the admin pages of the system information (ADR-059); they are for the role ADMIN only. */
+    public static final String SYSTEM_INFORMATION = "/admin/system-information";
     /** The path of the operative pages; the tenant is never part of a URL (ADR-043). */
     public static final String OPERATIVES = "/operative";
     /** The path of the faction pages (ADR-043). */
     public static final String FACTIONS = "/factions";
     /** The path of the mission pages. */
     public static final String MISSIONS = "/missions";
+    /** The decision points of the campaign (ADR-062). */
+    public static final String DECISION_POINTS = "/history";
     /** The path of the briefing pages. */
     public static final String BRIEFINGS = "/briefings";
     /** The path of the debrief pages. */
@@ -63,6 +80,41 @@ public record Frame(
     public static final String NOTES_TO_OPERATIVES = "/notes-to-operatives";
     /** The path of the user profile pages; a commander and a handler are user profiles, named by id (ADR-056). */
     public static final String USER_PROFILES = "/user-profile";
+    /** The path of the arbitration pages; arbitrations are global and need a login (ADR-060). */
+    public static final String ARBITRATIONS = "/arbitrations";
+    /** The path of the own user profile; it needs a login (ADR-056). */
+    public static final String OWN_USER_PROFILE = USER_PROFILES + "/me";
+    /** The request parameter that switches the language (ADR-044). */
+    public static final String LANGUAGE = "lang";
+    /** The path of the flags of the languages, served by {@code torg-content} (ADR-054). */
+    public static final String FLAGS = "/torg/flags";
+
+    /**
+     * The layout data of a page without a bar of the system information and for a user who is no administrator.
+     *
+     * @param t          the localizer for every visible text.
+     * @param ctx        the context path, prefixed to every absolute URL.
+     * @param faction    the faction (tenant) of the page.
+     * @param brand      the system name and the cosm logo of the faction.
+     * @param factions   the faction select box.
+     * @param languages  the supported languages, the source of {@link #languageLinks()}.
+     * @param signedIn   whether a user is signed in.
+     * @param privileged whether the user may change every data object, factions included (ORGA, ADMIN).
+     * @param userName   the name of the signed in user.
+     * @param csrf       the CSRF token; only for signed in users.
+     * @param currentUrl the URL of the current page, target of the language switch.
+     * @param keptParams the query parameters preserved by the language links.
+     * @param notice     the notification that the page shows; {@code null} for none.
+     * @param manager    whether the user reads deleted entries.
+     */
+    // Explicit constructor: it is a record overload that fills the system information and the admin flag.
+    public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
+                 final List<Option> factions, final List<Option> languages, final boolean signedIn,
+                 final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
+                 final List<Option> keptParams, final Notice notice, final boolean manager) {
+        this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
+                notice, manager, null, false);
+    }
 
     /**
      * The layout data of a page without a notification.
@@ -72,7 +124,7 @@ public record Frame(
      * @param faction    the faction (tenant) of the page.
      * @param brand      the system name and the cosm logo of the faction.
      * @param factions   the faction select box.
-     * @param languages  the language select box.
+     * @param languages  the supported languages, the source of {@link #languageLinks()}.
      * @param signedIn   whether a user is signed in.
      * @param privileged whether the user may change every data object, factions included (ORGA, ADMIN).
      * @param userName   the name of the signed in user.
@@ -80,13 +132,70 @@ public record Frame(
      * @param currentUrl the URL of the current page, target of the language switch.
      * @param keptParams the query parameters preserved by the language switch.
      */
-    // Explicit constructor: it is a record overload that fills the omitted notification with null.
+    // Explicit constructor: it is a record overload that fills the omitted notification with null and the manager
+    // flag with the privilege.
     public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
                  final List<Option> factions, final List<Option> languages, final boolean signedIn,
                  final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
                  final List<Option> keptParams) {
         this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
-                null);
+                null, privileged);
+    }
+
+    /**
+     * The layout data of a page whose user reads deleted entries exactly when privileged.
+     *
+     * @param t          the localizer for every visible text.
+     * @param ctx        the context path, prefixed to every absolute URL.
+     * @param faction    the faction (tenant) of the page.
+     * @param brand      the system name and the cosm logo of the faction.
+     * @param factions   the faction select box.
+     * @param languages  the supported languages, the source of {@link #languageLinks()}.
+     * @param signedIn   whether a user is signed in.
+     * @param privileged whether the user may change every data object, factions included (ORGA, ADMIN); also the
+     *                   manager flag.
+     * @param userName   the name of the signed in user.
+     * @param csrf       the CSRF token; only for signed in users.
+     * @param currentUrl the URL of the current page, target of the language switch.
+     * @param keptParams the query parameters preserved by the language links.
+     * @param notice     the notification that the page shows; {@code null} for none.
+     */
+    // Explicit constructor: it is a record overload that fills the omitted manager flag with the privilege.
+    public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
+                 final List<Option> factions, final List<Option> languages, final boolean signedIn,
+                 final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
+                 final List<Option> keptParams, final Notice notice) {
+        this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
+                notice, privileged);
+    }
+
+    /**
+     * The language bar of the sidebar: one link for each supported language to the current page in that language. The
+     * links keep the query parameters of a GET page ({@link #keptParams}) and add the parameter {@value #LANGUAGE};
+     * they need no JavaScript. The flags come from {@code torg-content} below {@code /torg/flags} (ADR-054).
+     *
+     * @return the entries in the order of the supported languages.
+     */
+    public List<LanguageLink> languageLinks() {
+        StringBuilder query = new StringBuilder();
+        for (Option kept : keptParams) {
+            query.append(encode(kept.value())).append('=').append(encode(kept.label())).append('&');
+        }
+        String base = (currentUrl == null ? "" : currentUrl) + "?" + query + LANGUAGE + "=";
+        return languages.stream()
+                .map(language -> new LanguageLink(language.value(), language.label(),
+                        base + encode(language.value()), flagUrl(language), language.selected()))
+                .toList();
+    }
+
+    private String flagUrl(final Option language) {
+        String flag = new ArticleLanguage(Locale.forLanguageTag(language.value()).getLanguage(), language.label(),
+                language.selected()).flag();
+        return flag == null ? null : ctx + FLAGS + "/" + flag;
+    }
+
+    private static String encode(final String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     /**
@@ -172,6 +281,14 @@ public record Frame(
     }
 
     /**
+     * @param id the id of the decision point.
+     * @return the detail page of the decision point (ADR-062).
+     */
+    public String decisionPointUrl(final Object id) {
+        return ctx + DECISION_POINTS + "/" + id;
+    }
+
+    /**
      * @param id the id of the briefing.
      * @return the detail page of the briefing.
      */
@@ -197,7 +314,7 @@ public record Frame(
 
     /**
      * @param profile the id of the user profile.
-     * @return the fragment with the operatives of the profile, loaded into the Handler tab.
+     * @return the fragment with the operatives of the profile, loaded into the Operatives tab.
      */
     public String profileOperativesUrl(final UUID profile) {
         return ctx + USER_PROFILES + "/" + profile + "/operatives";

@@ -412,6 +412,11 @@ class MailOptions {
 }
 
 
+class MailSenderMissingException {
+	{field} {static} ~MESSAGE : String
+}
+
+
 class MarkdownEscapingOutput {
 	{field} {static} -CAPACITY_MARGIN : int
 	{field} -target : StringBuilder
@@ -730,6 +735,7 @@ class TextRenderer {
 
 
 class TorgNotificationsAutoConfiguration {
+	{method} ~notificationChannelRequirement ( channels : ObjectProvider ) : NotificationChannelRequirement
 	{method} ~notificationExecutor () : NotificationExecutor
 	{method} ~notificationMessageLocalizer ( messageSource : MessageSource , i18n : TorgI18nProperties ) : MessageLocalizer
 	{method} ~notificationSenderProfiles () : SenderProfiles
@@ -740,6 +746,7 @@ class TorgNotificationsAutoConfiguration {
 
 
 class TorgNotificationsProperties {
+	{field} +requireChannel : boolean
 }
 
 

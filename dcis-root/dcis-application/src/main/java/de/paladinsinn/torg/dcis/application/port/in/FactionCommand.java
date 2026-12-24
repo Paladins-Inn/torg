@@ -77,6 +77,46 @@ public interface FactionCommand {
                          OperativeCaller caller);
 
     /**
+     * Changes a faction like {@link #update(UUID, String, String, String, String, OperativeCaller)}, but only if it is
+     * still in the version the user opened (optimistic locking, to-do 37). The version is never shown to the user; the
+     * form carries it back hidden.
+     *
+     * @param id           the id of the faction.
+     * @param version      the version the user opened; {@code null} to compare with the state the use case reads.
+     * @param name         the new name.
+     * @param description  the new description, may be {@code null}.
+     * @param systemName   the new system name, {@code null} or blank for the default.
+     * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
+     * @param caller       the caller changing the faction.
+     * @return the changed faction.
+     * @throws OperativeAccessDeniedException if the caller is not privileged.
+     * @throws FactionNotFoundException       if the faction does not exist or has been deleted.
+     * @throws InvalidFactionException        if the data or the text violates the rules.
+     * @throws ConcurrentChangeException      if the faction was changed by another user in the meantime.
+     */
+    Faction update(UUID id, Integer version, String name, String description, String systemName, String historyEntry,
+                   OperativeCaller caller);
+
+    /**
+     * Changes a faction like {@link #update(UUID, Integer, String, String, String, String, OperativeCaller)}.
+     *
+     * @param slug         the slug of the faction.
+     * @param version      the version the user opened; {@code null} to compare with the state the use case reads.
+     * @param name         the new name.
+     * @param description  the new description, may be {@code null}.
+     * @param systemName   the new system name, {@code null} or blank for the default.
+     * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
+     * @param caller       the caller changing the faction.
+     * @return the changed faction.
+     * @throws OperativeAccessDeniedException if the caller is not privileged.
+     * @throws FactionNotFoundException       if the faction does not exist or has been deleted.
+     * @throws InvalidFactionException        if the data or the text violates the rules.
+     * @throws ConcurrentChangeException      if the faction was changed by another user in the meantime.
+     */
+    Faction updateBySlug(String slug, Integer version, String name, String description, String systemName,
+                         String historyEntry, OperativeCaller caller);
+
+    /**
      * Deletes a faction (soft delete); its slug stays taken.
      *
      * @param id     the id of the faction.

@@ -1,44 +1,245 @@
 = Level 3: Campaign
 include::partial$config.adoc[]
 
-The campaign is the shared timeline of world history events across the whole system.
-It consists of decision points (`decision_points`) with a planning timeline, a deadline, and a faction scope.
-Several decision points may run at the same time or share a deadline.
-Their planning timelines may overlap, including when their start times and deadlines differ.
-Each point applies to one faction, several factions, or all factions.
+The campaign is the set of decision points ({adr-062}).
+It is no data object of its own.
+A decision point is a campaign object: the organisers decide at a fixed time how the world changes, and they reward one
+or more factions with experience points (XP).
 
-Only orga users and admins may create, modify, delete, restore, or rate decision points.
-Upcoming points are published while unrated.
-Their public data includes the missions to be rated, the timeline leading to the decision, and its deadline.
-Draft rating text, outcome analysis, and secret activity associations are not public.
-Anonymous users and logged-in users of every role may read selected planning data and published ratings.
-Deleted points remain available to orga users and admins for restoration.
+This page specifies the decision points and the faction XP account in all layers: domain, application, persistence,
+REST API, and web UI.
 
-Orga users and admins preassign missions and notes to operatives (NTO) to upcoming unrated points.
-NTO are public rumour documents, modelled on aviation notices to airmen.
-They are not private messages or formal missions.
-Their links to decision points remain secret, even though the documents themselves are public.
+== Decision Points
 
-At the deadline, the point is due for rating.
-Orga users and admins review mission success results and reports as a list or statistics grouped by faction.
-Only outcomes of factions within the point's scope are eligible.
-Mission debriefs and reports of rumour investigations may provide evidence.
-Orga users are not bound to this evidence and may rate a point without reported outcomes.
+A decision point has a name, a short description, a long text, an optional image, an earliest start, a target time, and
+one or more factions.
+The long text is the world history.
+The xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-decision-points[data objects] list all fields.
 
-Rating publishes the world history text and assigns experience points (XP) to involved factions within the scope.
-The system saves the text and XP together, then marks the point as rated.
-It does not calculate XP or publish a rating automatically when the deadline arrives.
-The public timeline does not expose non-public briefings, debriefs, reports, or NTO associations.
+A decision point spans factions, like a mission, and the evaluation reads the data of all its factions together
+({adr-043}).
+The xref:08_concepts/multi-tenancy.adoc[Multi-Tenancy] concept still governs all other data.
 
-These features specify planned workflows, not implemented application functionality.
-Implementation requires approved architecture and multi-tenancy rules for the shared campaign.
-The current tenant isolation remains governed by {adr-043} and the
-xref:08_concepts/multi-tenancy.adoc[Multi-Tenancy] concept.
+=== States
+
+The state follows from the clock and is never stored.
+
+.States of a decision point
+[cols="<.<2h,<.<8a", options="header", frame="topbot", grid="rows"]
+|===
+| State | Meaning
+| `open` | The decision point is not rated, and the target time lies in the future.
+| `due` | The decision point is not rated, and the target time has been reached.
+| `rated` | The decision point has a rating.
+|===
+
+The system does nothing at the target time.
+It neither rates the point nor books XP.
+
+=== Assignment by Time and Faction
+
+Nobody assigns missions, reports, or notes to operatives (NTO) to a decision point.
+The queries compute the assignment from the time window of the point, from its earliest start to its target time with
+both limits included, and from its factions.
+All times are compared in UTC.
+There is no link table, so a change of a date moves the object into or out of the point at once.
+Deleted objects never count.
+
+.Assignment to a decision point
+[cols="<.<2h,<.<8a", options="header", frame="topbot", grid="rows"]
+|===
+| Object | Rule
+| Mission | The end of the mission (start plus period) lies in the window, and the mission has at least one faction of the point.
+| Report | The date of the report lies in the window, and the faction of the report is a faction of the point.
+| Note to operatives | The end of the note (start plus period) lies in the window, and the note has at least one faction of the point.
+| Debrief | The debrief belongs to a briefing of an assigned mission, and the briefing has a faction of the point.
+|===
+
+=== Evaluation
+
+The evaluation counts results.
+For missions, it counts the debriefs per success level (`success`, `good`, and `outstanding`) and the assigned missions
+without a debrief as "without result".
+This row is part of the table and not of the chart.
+For reports, it counts the assigned reports per success level (`failed`, `success`, `good`, and `outstanding`).
+Both parts have totals.
+The result of the debrief or report is the outcome; the debriefs of single operatives play no role in the numbers.
+
+Two paged lists complete the evaluation.
+The rows list shows the debriefs and reports, newest first, and filters them by success level, by source (mission or
+report), and by one mission or report.
+Its success level filter applies the result of the debrief or report.
+The operatives list shows the operatives with a debrief of their own in the debrief and the operatives with a
+confirmed registration for the report, each with the success level of the operative itself.
+Source and target select the rows of the operatives as in the rows list.
+The success level filter of the operatives list applies the success level of the operative itself, not the result of
+the debrief or report.
+An operative of a report whose debrief the commander has not written yet has no success level, so this filter never
+selects it.
+
+=== Rating and XP Booking
+
+Only `ORGA` and `ADMIN` rate a decision point.
+
+* The first rating needs the state `due`; a rated point may be rated again at any time.
+* A rating gives `0` to `100000` XP to every faction of the point, and the long text must not be empty.
+* The first rating adds the XP to the XP account of each faction.
+  A new rating books the difference to the previous one.
+* There are no negative XP.
+  A new rating whose difference would make the balance of a faction negative is refused with the violation
+  `violation.xp-negative` on the field `xp.<faction>`, and nothing is booked.
+* Each booking writes a public history entry of the faction.
+  The rating stores, for each faction, the XP and the balance after the booking.
+* The rating, the bookings, and their history entries share one transaction.
+* After the first rating, the factions of the point no longer change.
+* Deleting or restoring a rated point books nothing.
+
+The history of a decision point has the owner type `DECISION_POINT` ({adr-053}).
+The texts are `Created decision point`, `Modified decision point`, `Deleted decision point`,
+`Restored decision point`, `Rated decision point`, and `Changed the rating of decision point`.
+A booking writes `Booked <xp> XP for decision point <id>, balance <balance>` in the history of the faction.
+
+=== Faction XP Account
+
+Each faction has an XP balance, a whole number that starts at `0` and never becomes negative.
+It lives in a table of its own with its own version, so that a change of the faction and a booking never conflict.
+Everybody sees the balances.
+`JUDGE`, `ORGA`, and `ADMIN` set a balance directly, from `0` to `10000000`; the change checks the version and writes
+the public history entry `Changed XP from <old> to <new>`.
+
+=== Visibility
+
+.Visibility of decision points by role
+[cols="<.<5h,^.<2,^.<2,^.<2,^.<2", options="header", frame="topbot", grid="rows"]
+|===
+| Data | Anonymous, `HANDLER`, `COMMANDER` | `JUDGE` | `ORGA`, `ADMIN`
+| Rated decision point: data, evaluation charts and tables, XP table | yes | yes | yes
+| Unrated decision point (answers like a missing one for the others) | no | yes | yes
+| Deleted decision point ({adr-007}) | no | yes | yes
+| Assigned missions | published only | all | all
+| Assigned reports, rows, and operatives | no | yes | yes
+| Assigned notes to operatives and their links | no | yes | yes
+| Create, change, delete, restore, and rate | no | no | yes
+| Set the XP balance of a faction | no | yes | yes
+|===
+
+The evaluation numbers count all assigned missions, unpublished ones included, so that all readers see the same
+numbers.
+
+== Web UI
+
+The sidebar links the list of the decision points (`/history`) for every visitor.
+The list shows the decision points as tiles with image, name, short description, target time, factions, and state.
+It filters by name, faction, and state; `ORGA`, `JUDGE`, and `ADMIN` also list deleted decision points ({adr-007}).
+`ORGA` and `ADMIN` find the action **New decision point** above the list.
+The pages of the decision points live below `/history`; the nested history fragments of the data objects
+(`/missions/<id>/history` and the like, {adr-053}) are other routes.
+
+=== Timeline
+
+The action **Timeline** above the list opens the timeline of the decision points (`/history/timeline`).
+It shows the decision points that the reader may see in the list, deleted ones excluded, at their target time.
+The sidebar has no entry of its own for it.
+
+* On a wide screen, the timeline is a horizontal axis with ticks.
+  The tick unit follows the span of the entries: years for two years or more, months for 90 days or more, weeks for
+  21 days or more, else days.
+  The axis starts and ends at whole units in the time zone of the user ({adr-044}).
+* Each entry sits on a stem at the proportional position of its target time.
+  The entries alternate above and below the axis.
+  On each side, the server gives an entry the lowest level whose boxes end before its own box starts, so no boxes
+  overlap; a higher level has a longer stem.
+  The overlap is computed for the smallest width of the axis; a wider screen adds space only.
+  If the entries do not fit, the timeline scrolls sideways inside its own labelled region, which the keyboard reaches.
+* Below the breakpoint `lg` of Bootstrap (phones and tablets in portrait), the timeline is a vertical axis on the left
+  with the entries stacked; the page does not scroll sideways.
+* An entry is a box with the name and the date of the target time, as a date in the zone of the user.
+  The whole box is a link to the detail page; its accessible name is the name and the date, and its description names
+  the factions.
+  Readers who see unrated decision points also see the state of open and due ones.
+* The box has the colour of the cosm of the leading faction: the accent colour of the cosm in the theme, with white
+  text.
+  A faction without a cosm colour gives the dark brand colour.
+  Interim rule until the user decides (class `TimelineColourPolicy`): a rated decision point takes the faction with the
+  most XP of the latest rating, the first slug on a tie; an unrated one takes its first faction by slug.
+* The box shows a small badge for each faction: the logo of the faction, else the logo of its cosm (as the brand of
+  the page, {adr-042}).
+  A logo that several factions share appears once, and its text alternative names all of them.
+  A faction without any logo gets a text badge with its name.
+* The graphic has no background of its own; the axis and the stems take the text colour of the surface, and only the
+  axis, the stems, the boxes, the date labels, and the badges carry colour.
+* The list in the HTML is an ordered list in chronological order, so a screen reader reads a plain list; the axis, the
+  ticks, and the stems are hidden from assistive technology.
+  Without any visible decision point, the page shows a short text.
+
+.Tabs of the detail page of a decision point
+[cols="<.<2h,<.<6a,<.<2", options="header", frame="topbot", grid="rows"]
+|===
+| Tab | Content | Readers
+| Details | Image, short description, state, time window, factions, the world history as sanitised Markdown, and the table of the factions with the XP of the rating and the balance after the booking. | everybody
+| Missions | The assigned missions as a paged list; readers without a reading role see the published ones only. | everybody
+| Reports | The assigned reports as a paged list. | `ORGA`, `JUDGE`, `ADMIN`
+| Notes to operatives | The assigned notes to operatives as a paged list; the link is secret. | `ORGA`, `JUDGE`, `ADMIN`
+| Evaluation | Two pie charts and a table beside each chart: the debriefs and the reports per success level. | everybody
+| Debriefs and reports | The rows with the filters success level, source, and one mission or report, paged. | `ORGA`, `JUDGE`, `ADMIN`
+| Operatives | The operatives of the rows with the same filters; the success level is the one of the operative itself. | `ORGA`, `JUDGE`, `ADMIN`
+|===
+
+The paged lists and the filters swap the list in place with HTMX ({adr-021}).
+Without JavaScript, the same addresses (`/history/<id>/<tab>`) answer with the whole page and the tab open.
+
+The server renders each pie chart as SVG without a library and without a script.
+The chart has `role="img"`, a title, and a description that names each slice with its count and percentage.
+Each slice shows its percentage and its count as text and has a pattern in addition to its colour.
+The colours are one blue ramp from light (`failed`) to dark (`outstanding`), because the success levels are ordered.
+The missions without a debrief are a row of the table and no slice of the chart.
+An evaluation without any count shows an empty ring with a text.
+
+`ORGA` and `ADMIN` create and change a decision point in a form.
+The earliest start and the target are date fields in the zone of the user ({adr-044}).
+The window starts at 00:00 of the first day and ends at the end of the day of the target.
+The image is an image of the shared image function ({adr-042}): an upload, or the id or address `/images/<id>` of a
+stored image.
+The rating form takes the XP of each faction and the text of the history entry; it warns while the world history is
+empty.
+Deleting and restoring ask for a confirmation.
+
+The home page shows the rated decision points of the faction of the session as tiles below the article.
+The faction list shows the XP balance of each faction, and the faction detail page shows the balance with a form to
+set it for `JUDGE`, `ORGA`, and `ADMIN`.
+
+== REST API
+
+The resource `/api/history` follows the contract `decision-points-api.openapi.yaml` ({adr-006}, {adr-008}).
+It has the same rights as the web UI, and every timestamp is UTC.
+
+.Operations of the decision point resource
+[cols="<.<4m,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Operation | Meaning
+| GET /api/history | The decision points that the caller may see, filtered by faction, text, and state, paged. Public.
+| POST /api/history | Creates a decision point. `ORGA`, `ADMIN`.
+| GET /api/history/{id} | One decision point with its awards. Public for rated ones.
+| PUT /api/history/{id} | Changes a decision point. `ORGA`, `ADMIN`.
+| DELETE /api/history/{id} | Deletes a decision point (soft delete). `ORGA`, `ADMIN`.
+| POST /api/history/{id}/restore | Restores a deleted decision point. `ORGA`, `ADMIN`.
+| PUT /api/history/{id}/rating | Rates a decision point or changes its rating. `ORGA`, `ADMIN`.
+| GET /api/history/{id}/evaluation | The evaluation numbers. Public for rated ones.
+| GET /api/history/{id}/missions | The assigned missions. Public for rated ones; published missions only for readers without a reading role.
+| GET /api/history/{id}/outcomes | The rows of the debriefs and reports, filtered and paged. `ORGA`, `JUDGE`, `ADMIN`.
+| GET /api/history/{id}/operatives | The operatives of the rows, filtered and paged. `ORGA`, `JUDGE`, `ADMIN`.
+|===
+
+The faction resource carries the XP balance in its representations (contract `factions-api.openapi.yaml`, version
+`1.2.0`).
+`GET /api/faction/{slug}/xp` reads the XP account of a faction with its version, and `PUT /api/faction/{slug}/xp` sets
+the balance for `JUDGE`, `ORGA`, and `ADMIN`.
 
 == Decision Point Workflow
 
 Each decision point follows this workflow independently.
-The final validation rejects outcomes or XP assignments outside its faction scope.
+Sharing a target time does not merge points, ratings, or XP.
+Overlapping time windows create no conflict.
 
 .Planning and Rating a Decision Point (BPMN)
 [bpmn, dcis-decision-point-workflow, svg]
@@ -48,17 +249,18 @@ include::attachment$bpmn/dcis/decision-point-workflow.bpmn[]
 
 xref:attachment$bpmn/dcis/decision-point-workflow.bpmn[BPMN Model]
 
-Sharing a deadline does not merge points, ratings, or faction XP assignments.
-Overlapping timelines do not create a scheduling conflict or combine the points.
+See also {adr-062}, {adr-043}, and {adr-053}.
 
 == Features
+
+All scenarios are implemented.
 
 === Viewing the shared campaign timeline
 
 [quote]
 ____
 As an anonymous or logged-in user
-I want to view the campaign as a timeline of decision points
+I want to view the campaign as a timeline of rated decision points
 So that I can follow the history of the whole world
 ____
 
@@ -68,63 +270,84 @@ xref:attachment$bdd/dcis/campaign-view.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=7..19,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=6..21,indent=0]
 ----
 
 ==== Viewing the same campaign with any logged-in role
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=22..36,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=23..29,indent=0]
 ----
 
-==== Managing the campaign through its decision points
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/campaign-view.feature[lines=39..42,indent=0]
-----
-
-==== Viewing the timeline leading to an upcoming decision
+==== Viewing the campaign with the roles that read everything or manage it
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=45..52,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=37..43,indent=0]
+----
+
+==== Keeping unrated decision points out of the public timeline
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/campaign-view.feature[lines=51..56,indent=0]
 ----
 
 ==== Viewing concurrent decision points
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=55..57,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=58..62,indent=0]
 ----
 
-==== Viewing overlapping planning timelines
+==== Viewing overlapping time windows
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=60..66,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=64..71,indent=0]
+----
+
+==== Showing the entries on the time axis in the colour of their factions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/campaign-view.feature[lines=73..82,indent=0]
+----
+
+==== Opening a decision point from the timeline
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/campaign-view.feature[lines=84..87,indent=0]
+----
+
+==== Viewing the timeline on a phone
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/campaign-view.feature[lines=89..93,indent=0]
 ----
 
 ==== Keeping internal campaign records private
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=69..73,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=95..100,indent=0]
 ----
 
-==== Viewing a campaign without decision points
+==== Viewing a campaign without rated decision points
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=76..79,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=102..106,indent=0]
 ----
 
 ==== Viewing the campaign when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/campaign-view.feature[lines=82..84,indent=0]
+include::attachment$bdd/dcis/campaign-view.feature[lines=108..111,indent=0]
 ----
 
 === Creating a campaign decision point
@@ -132,8 +355,8 @@ include::attachment$bdd/dcis/campaign-view.feature[lines=82..84,indent=0]
 [quote]
 ____
 As an orga or admin
-I want to announce an upcoming decision point with a timeline and deadline
-So that I can later rate faction outcomes and publish an event in world history
+I want to define a decision point with a time window and its factions
+So that the system assigns the missions and reports of that time and I can later rate the factions
 ____
 
 xref:attachment$bdd/dcis/decision-point-create.feature[Feature File]
@@ -142,56 +365,63 @@ xref:attachment$bdd/dcis/decision-point-create.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=7..21,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=6..17,indent=0]
 ----
 
 ==== Creating a decision point with one faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=24..27,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=24..28,indent=0]
 ----
 
 ==== Creating a decision point for all factions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=30..34,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=30..35,indent=0]
 ----
 
-==== Creating a point whose planning timeline overlaps another
+==== Creating a decision point with an image
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/decision-point-create.feature[lines=37..42,indent=0]
 ----
 
+==== Creating a decision point whose time window overlaps another
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-create.feature[lines=44..51,indent=0]
+----
+
 ==== Creating a decision point without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=45..54,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=53..56,indent=0]
 ----
 
 ==== Creating a decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=57..59,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=65..68,indent=0]
 ----
 
 ==== Creating a decision point with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=62..74,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=70..74,indent=0]
 ----
 
 ==== Creating a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-create.feature[lines=77..80,indent=0]
+include::attachment$bdd/dcis/decision-point-create.feature[lines=91..95,indent=0]
 ----
 
 === Editing a campaign decision point
@@ -199,66 +429,73 @@ include::attachment$bdd/dcis/decision-point-create.feature[lines=77..80,indent=0
 [quote]
 ____
 As an orga or admin
-I want to modify decision point planning or published history
-So that its timeline, faction scope, and world history stay current
+I want to change the data of a decision point
+So that its time window, factions, and world history stay current
 ____
 
 xref:attachment$bdd/dcis/decision-point-edit.feature[Feature File]
 
-==== Editing a decision point successfully
+==== Editing an unrated decision point successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=7..20,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=6..16,indent=0]
 ----
 
-==== Editing a rated decision point's published history
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=23..27,indent=0]
-----
-
-==== Changing a decision point's place in the timeline
+==== Editing a rated decision point
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=30..34,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=23..29,indent=0]
+----
+
+==== Changing the factions of a rated decision point
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=31..36,indent=0]
+----
+
+==== Changing the time window moves the assigned objects
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=38..45,indent=0]
 ----
 
 ==== Editing a decision point without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=37..46,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=47..50,indent=0]
 ----
 
 ==== Editing a decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=49..51,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=59..62,indent=0]
 ----
 
 ==== Editing a decision point with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=54..66,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=64..68,indent=0]
 ----
 
 ==== Saving a decision point changed by another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=69..73,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=82..87,indent=0]
 ----
 
 ==== Editing a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-edit.feature[lines=76..78,indent=0]
+include::attachment$bdd/dcis/decision-point-edit.feature[lines=89..92,indent=0]
 ----
 
 === Deleting a campaign decision point
@@ -267,7 +504,7 @@ include::attachment$bdd/dcis/decision-point-edit.feature[lines=76..78,indent=0]
 ____
 As an orga or admin
 I want to delete a decision point
-So that it no longer appears in the active campaign history
+So that it no longer appears in the campaign
 ____
 
 xref:attachment$bdd/dcis/decision-point-delete.feature[Feature File]
@@ -276,35 +513,42 @@ xref:attachment$bdd/dcis/decision-point-delete.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-delete.feature[lines=7..17,indent=0]
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=6..12,indent=0]
+----
+
+==== Deleting a rated decision point books nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=19..24,indent=0]
 ----
 
 ==== Deleting a decision point without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-delete.feature[lines=20..29,indent=0]
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=26..29,indent=0]
 ----
 
 ==== Deleting a decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-delete.feature[lines=32..34,indent=0]
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=38..41,indent=0]
 ----
 
 ==== Deleting a decision point that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-delete.feature[lines=37..39,indent=0]
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=43..46,indent=0]
 ----
 
 ==== Deleting a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-delete.feature[lines=42..44,indent=0]
+include::attachment$bdd/dcis/decision-point-delete.feature[lines=48..51,indent=0]
 ----
 
 === Undeleting a campaign decision point
@@ -322,35 +566,42 @@ xref:attachment$bdd/dcis/decision-point-undelete.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-undelete.feature[lines=7..17,indent=0]
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=6..12,indent=0]
+----
+
+==== Undeleting a rated decision point books nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=19..24,indent=0]
 ----
 
 ==== Undeleting a decision point without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-undelete.feature[lines=20..29,indent=0]
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=26..29,indent=0]
 ----
 
 ==== Undeleting a decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-undelete.feature[lines=32..34,indent=0]
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=38..41,indent=0]
 ----
 
 ==== Undeleting a decision point that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-undelete.feature[lines=37..39,indent=0]
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=43..46,indent=0]
 ----
 
 ==== Undeleting a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-undelete.feature[lines=42..45,indent=0]
+include::attachment$bdd/dcis/decision-point-undelete.feature[lines=48..52,indent=0]
 ----
 
 === Listing campaign decision points
@@ -359,7 +610,7 @@ include::attachment$bdd/dcis/decision-point-undelete.feature[lines=42..45,indent
 ____
 As an anonymous or logged-in user
 I want to browse decision points as a list or tiles
-So that I can explore the world's history and faction experience points
+So that I can explore the world's history and the faction experience points
 ____
 
 xref:attachment$bdd/dcis/decision-point-list.feature[Feature File]
@@ -368,56 +619,70 @@ xref:attachment$bdd/dcis/decision-point-list.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=7..12,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=6..12,indent=0]
 ----
 
-==== Browsing decision points with any logged-in role
+==== Browsing decision points with the roles without management rights
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=15..33,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=14..19,indent=0]
+----
+
+==== Browsing all decision points as judge, orga, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-list.feature[lines=30..35,indent=0]
 ----
 
 ==== Viewing decision point tiles anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=36..41,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=46..51,indent=0]
 ----
 
 ==== Including deleted decision points for management
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=44..52,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=53..57,indent=0]
+----
+
+==== Restricting the list to one faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-list.feature[lines=65..69,indent=0]
 ----
 
 ==== Excluding deleted decision points from public browsing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=55..58,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=71..75,indent=0]
 ----
 
 ==== Listing decision points when none exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=61..64,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=77..81,indent=0]
 ----
 
 ==== Listing decision points when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=67..69,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=83..86,indent=0]
 ----
 
 ==== Listing several decision points at the same time
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-list.feature[lines=72..74,indent=0]
+include::attachment$bdd/dcis/decision-point-list.feature[lines=88..91,indent=0]
 ----
 
 === Viewing a campaign decision point
@@ -425,193 +690,312 @@ include::attachment$bdd/dcis/decision-point-list.feature[lines=72..74,indent=0]
 [quote]
 ____
 As an anonymous or logged-in user
-I want to view a decision point and its faction experience points
+I want to view a rated decision point with its evaluation and the faction experience points
 So that I can understand an event in the world's history
 ____
 
 xref:attachment$bdd/dcis/decision-point-view.feature[Feature File]
 
-==== Viewing a decision point anonymously
+==== Viewing a rated decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=7..12,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=6..14,indent=0]
 ----
 
-==== Viewing an upcoming unrated decision point anonymously
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=15..23,indent=0]
-----
-
-==== Viewing a decision point with any logged-in role
+==== Viewing an unrated decision point without the right to read it
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=26..42,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=16..20,indent=0]
+----
+
+==== Viewing an unrated decision point anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-view.feature[lines=28..33,indent=0]
+----
+
+==== Viewing an unrated decision point as judge, orga, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-view.feature[lines=35..41,indent=0]
+----
+
+==== Viewing a rated decision point with any logged-in role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-view.feature[lines=49..57,indent=0]
+----
+
+==== Viewing the secret parts of a rated decision point
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-view.feature[lines=68..73,indent=0]
 ----
 
 ==== Viewing a decision point that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=45..47,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=75..78,indent=0]
 ----
 
-==== Viewing a deleted decision point without management permission
+==== Viewing a deleted decision point without the right to read deleted entries
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=50..53,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=80..84,indent=0]
 ----
 
 ==== Viewing a deleted decision point for restoration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=56..65,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=86..91,indent=0]
 ----
 
 ==== Viewing a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-view.feature[lines=68..70,indent=0]
+include::attachment$bdd/dcis/decision-point-view.feature[lines=99..102,indent=0]
 ----
 
-=== Assigning activities to an upcoming decision point
+=== Assigning activities to a decision point
 
 [quote]
 ____
 As an orga or admin
-I want to preassign missions and secretly link notes to an unrated decision point
-So that their reported outcomes can inform its later rating
+I want the missions, reports, and notes to operatives of a decision point to follow from its time window and factions
+So that nobody has to assign them by hand and the evaluation always uses the current data
 ____
 
 xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Feature File]
 
-==== Preassigning missions for the published planning
+==== Assigning missions by the end of the mission and the faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=7..20,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=6..23,indent=0]
 ----
 
-==== Secretly preassigning notes to operatives
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=23..35,indent=0]
-----
-
-==== Assigning a mission outside the decision point's faction scope
+==== Computing the end of a mission from its start and period
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=38..42,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=30..35,indent=0]
 ----
 
 ==== Assigning a multi-faction mission with a matching faction
 
 [source,gherkin]
 ----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=37..43,indent=0]
+----
+
+==== Excluding a mission of another faction
+
+[source,gherkin]
+----
 include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=45..50,indent=0]
 ----
 
-==== Assigning activities without permission
+==== Excluding deleted objects
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=53..61,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=52..57,indent=0]
 ----
 
-==== Assigning activities anonymously
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=64..72,indent=0]
-----
-
-==== Assigning an unknown activity
+==== Assigning reports by date and faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=75..77,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=59..69,indent=0]
+----
+
+==== Assigning notes to operatives secretly
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=71..77,indent=0]
+----
+
+==== Moving an object by changing its date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=85..90,indent=0]
+----
+
+==== Assigning one object to several decision points
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=92..96,indent=0]
+----
+
+==== Reading the assigned objects without the right to read them
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=98..103,indent=0]
+----
+
+==== Showing only published missions to readers without management rights
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=111..116,indent=0]
+----
+
+==== Reading the assigned objects anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=118..123,indent=0]
 ----
 
 ==== Assigning activities when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=80..82,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=125..128,indent=0]
 ----
 
-=== Reviewing faction outcomes for a decision point
+=== Evaluating a decision point
 
 [quote]
 ____
-As an orga or admin
-I want mission success results and faction statistics for a decision point
-So that I can judge faction performance before deciding its history and XP
+As an orga, admin, or judge
+I want the results of the debriefs and reports of a decision point as numbers, rows, and operatives
+So that I can judge the performance of the factions before I rate the decision point
 ____
 
 xref:attachment$bdd/dcis/decision-point-results.feature[Feature File]
 
-==== Reviewing eligible outcomes as a list or statistics
+==== Counting the debriefs of the assigned missions per success level
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=7..29,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=6..23,indent=0]
 ----
 
-==== Including reported outcomes of assigned missions and rumour investigations
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=32..38,indent=0]
-----
-
-==== Reviewing outcomes for a decision point assigned to all factions
+==== Leaving the missions without a debrief out of the chart
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=41..45,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=31..36,indent=0]
 ----
 
-==== Rechecking faction scope after an outcome changes faction
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=48..52,indent=0]
-----
-
-==== Reviewing a point without reported outcomes
+==== Counting the assigned reports per success level
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=55..59,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=38..48,indent=0]
 ----
 
-==== Reviewing outcome analysis without management permission
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=62..65,indent=0]
-----
-
-==== Reviewing outcome analysis anonymously
+==== Counting only the debriefs of the factions of the decision point
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=68..71,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=50..56,indent=0]
 ----
 
-==== Reviewing outcomes when the system fails
+==== Evaluating a decision point of several factions together
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=74..76,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=58..62,indent=0]
+----
+
+==== Showing the evaluation as charts and tables
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=64..70,indent=0]
+----
+
+==== Evaluating a decision point without debriefs and reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=72..77,indent=0]
+----
+
+==== Keeping the evaluation of a rated decision point current
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=79..84,indent=0]
+----
+
+==== Listing the rows of the debriefs and reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=86..93,indent=0]
+----
+
+==== Filtering the rows
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=101..106,indent=0]
+----
+
+==== Listing the operatives of the debriefs and reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=117..123,indent=0]
+----
+
+==== Filtering the operatives by their own success level
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=125..130,indent=0]
+----
+
+==== Reading the evaluation of a rated decision point without the right to read the lists
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=132..137,indent=0]
+----
+
+==== Reading the evaluation of a rated decision point anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=145..150,indent=0]
+----
+
+==== Reading the evaluation of an unrated decision point without the right to read it
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=152..156,indent=0]
+----
+
+==== Counting unpublished missions for all readers
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=164..170,indent=0]
+----
+
+==== Evaluating a decision point when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-results.feature[lines=172..175,indent=0]
 ----
 
 === Rating a campaign decision point
@@ -619,64 +1003,215 @@ include::attachment$bdd/dcis/decision-point-results.feature[lines=74..76,indent=
 [quote]
 ____
 As an orga or admin
-I want to publish history text and assign faction XP when a point reaches its deadline
-So that the campaign reacts to faction success without binding my judgement to reports
+I want to give XP to the factions of a decision point when it is due
+So that the campaign rewards the factions and the world history is published
 ____
 
 xref:attachment$bdd/dcis/decision-point-rate.feature[Feature File]
 
-==== Rating a decision point at its deadline
+==== Rating a due decision point
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=7..23,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=6..24,indent=0]
 ----
 
-==== Rating without being bound to reported outcomes
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=26..31,indent=0]
-----
-
-==== Reaching a deadline without a completed rating
+==== Rating with the value 0
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=31..37,indent=0]
 ----
 
-==== Rating before the deadline
+==== Rating without being bound to the evaluation
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=40..43,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=39..45,indent=0]
+----
+
+==== Reaching the target time without a rating
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=47..51,indent=0]
+----
+
+==== Rating before the target time
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=53..57,indent=0]
+----
+
+==== Rating again
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=59..67,indent=0]
+----
+
+==== Rating again with a lower value
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=69..74,indent=0]
+----
+
+==== Rating again after other changes of the balance
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=76..81,indent=0]
+----
+
+==== Rating again would make a balance negative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=83..89,indent=0]
+----
+
+==== Rating again at any time
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=91..95,indent=0]
+----
+
+==== Keeping the factions of a rated decision point
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=97..101,indent=0]
 ----
 
 ==== Publishing an invalid rating
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=46..60,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=103..108,indent=0]
+----
+
+==== Rating a decision point that is not due and not rated
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=121..125,indent=0]
 ----
 
 ==== Rating without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=63..72,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=127..130,indent=0]
 ----
 
 ==== Rating anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=75..77,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=139..142,indent=0]
+----
+
+==== Rating a decision point changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=144..149,indent=0]
 ----
 
 ==== Rating when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-rate.feature[lines=80..84,indent=0]
+include::attachment$bdd/dcis/decision-point-rate.feature[lines=151..156,indent=0]
+----
+
+=== Managing the XP balance of a faction
+
+[quote]
+____
+As a judge, orga, or admin
+I want to set the XP balance of a faction directly
+So that corrections and awards outside a decision point are possible
+____
+
+xref:attachment$bdd/dcis/faction-xp.feature[Feature File]
+
+==== Viewing the XP balances
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=6..10,indent=0]
+----
+
+==== Starting a new faction with the balance 0
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=22..25,indent=0]
+----
+
+==== Setting the XP balance directly
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=27..33,indent=0]
+----
+
+==== Setting the XP balance while a decision point books XP
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=41..46,indent=0]
+----
+
+==== Changing a faction while the XP balance changes
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=48..52,indent=0]
+----
+
+==== Saving a balance changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=54..59,indent=0]
+----
+
+==== Setting an invalid XP balance
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=61..65,indent=0]
+----
+
+==== Setting the XP balance without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=74..77,indent=0]
+----
+
+==== Setting the XP balance anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=85..88,indent=0]
+----
+
+==== Setting the XP balance of a faction that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=90..93,indent=0]
+----
+
+==== Setting the XP balance when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-xp.feature[lines=95..99,indent=0]
 ----

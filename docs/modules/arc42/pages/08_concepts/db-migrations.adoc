@@ -290,6 +290,10 @@ changelogs.
   in the same order. A master changelog holds no changesets, so its file name is not recorded.
 * *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-content`
   ({adr-042}). Its table `torg_image` lives in the schema of the system that includes it.
+* *System information.* A system that enables the shared system information includes the changelog
+  `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content` in its schema
+  master the same way ({adr-059}). Its tables `torg_system_information` and `torg_system_information_text` live in the
+  schema of that system.
 * *Two images.* `<system>-data-schema` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the
   data image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the
   `open` image of the open data version that it names.

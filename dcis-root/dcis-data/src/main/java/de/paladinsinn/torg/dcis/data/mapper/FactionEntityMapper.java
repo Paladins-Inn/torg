@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.data.mapper;
 
+import de.paladinsinn.torg.dcis.data.model.FactionImageColumns;
+import de.paladinsinn.torg.dcis.domain.model.FactionImage;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -45,4 +47,28 @@ public interface FactionEntityMapper {
     @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     void update(de.paladinsinn.torg.dcis.domain.model.Faction model,
                 @MappingTarget de.paladinsinn.torg.dcis.data.model.Faction entity);
+
+    /**
+     * @param columns the columns of one image of the faction; {@code null} or without image id for none.
+     * @return the image of the faction; {@code null} for none (ADR-042).
+     */
+    default FactionImage toImage(final FactionImageColumns columns) {
+        return columns == null || columns.getImageId() == null ? null
+                : new FactionImage(columns.getImageId(), columns.getSourceUrl(), columns.getAlt());
+    }
+
+    /**
+     * @param image the image of the faction; {@code null} for none.
+     * @return the columns of the image; {@code null} for none, so that all columns are {@code NULL}.
+     */
+    default FactionImageColumns toColumns(final FactionImage image) {
+        if (image == null) {
+            return null;
+        }
+        FactionImageColumns columns = new FactionImageColumns();
+        columns.setImageId(image.imageId());
+        columns.setSourceUrl(image.sourceUrl());
+        columns.setAlt(image.alt());
+        return columns;
+    }
 }

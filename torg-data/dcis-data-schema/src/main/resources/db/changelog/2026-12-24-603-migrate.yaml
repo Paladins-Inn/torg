@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the roles of the API keys (ADR-061): a key of the first version worked with all roles of its owner, so
+# it gets the current roles of its owner and keeps working as before. A key without an expiry counts as expired at its
+# creation plus the maximum lifetime of these roles. Runs after 2026-12-24-602-expand.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-603-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Gives the API keys of the first version the current roles of their owners (ADR-061).
+      changes:
+        - sql:
+            comment: The roles of the owners become the roles of their keys that have no role yet.
+            sql: >-
+              INSERT INTO dcis_api_key_role (api_key_id, role)
+              SELECT k.id, r.role FROM dcis_api_key k
+              JOIN dcis_user_profile_role r ON r.user_profile_id = k.owner_profile_id
+              WHERE NOT EXISTS (SELECT 1 FROM dcis_api_key_role x WHERE x.api_key_id = k.id)

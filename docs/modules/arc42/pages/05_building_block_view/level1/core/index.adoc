@@ -68,13 +68,18 @@ The following table describes these modules.
   and `BD`, based on `Die`, `DieResult`, and `LookupTable`) and the `BonusChart`, ported from `kp-rpg-torg`. The
   randomness is injected as a `RandomGenerator`. The value ranges are `1` to `20` and `1` to `6`, respectively.
   The package of the dice is `de.paladinsinn.torg.core.domain.dice`.
-  The module also owns the image model `Image` and its validation policy `ImagePolicy` ({adr-042}).
+  The module also owns the image model `Image` and its validation policy `ImagePolicy` ({adr-042}), the article record
+  `Article` ({adr-054}), and the system information `SystemInformation` with its rules `SystemInformationPolicy`
+  ({adr-059}).
 | Java 25, Lombok
 
 | **torg-application**
 | Generic Torg use cases in `de.paladinsinn.torg.core.application`.
   The image ports `ImageCommand`, `ImageQuery`, and `ImagePersistencePort` and their implementation `ImageService`
   manage image upload, retrieval, and deletion. `ImageUrls` builds image URLs ({adr-042}).
+  The ports `SystemInformationQuery`, `SystemInformationCommand`, `SystemInformationPersistencePort`, and
+  `SystemInformationChangeListener` and the service `SystemInformationService` keep at most one current system
+  information and the old messages ({adr-059}).
 | Java 25, Spring Context
 
 | **torg-content**
@@ -86,11 +91,19 @@ The following table describes these modules.
   The article function has `ArticleFileParser`, `ClassPathArticleRepository` with language variants
   `<slug>.<lang>.md`, `ArticleRenderer`, and the shared JTE template source `torg/articles/article.jte`.
   `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).
+  The system information function has the JPA entity `SystemInformationEntity`, its persistence adapter, the REST
+  controller `SystemInformationController`, the bar `SystemInformationBar` with a local memo, the view models of
+  `SystemInformationViews`, and the JTE template sources `torg/system-information/*.jte`. Its Liquibase changelog
+  creates `torg_system_information` and `torg_system_information_text` in the schema of the application.
+  `TorgSystemInformationAutoConfiguration` wires it into an application that enables it ({adr-059}).
 | Java 25, Spring Web, Spring Data JPA, MapStruct, Liquibase, PostgreSQL, flexmark-java, OWASP HTML Sanitizer
 
 | **torg-i18n**
 | Locale resolution and JTE localisation through `MessageLocalizer` and `SlugLabels`.
-  `TorgI18nAutoConfiguration` registers the locale resolver and language interceptors ({adr-044}).
+  Time zone resolution of the web UI (`TimeZoneResolver`, `UserTimeZoneProvider`, script `/torg/js/time-zone.js`) and
+  the date, time, and period functions of `UserTime`.
+  `TorgI18nAutoConfiguration` registers the locale resolver, the language interceptors, the time zone resolver, and
+  `UserTime` ({adr-044}).
 | Java 25, Spring Web MVC, JTE
 
 | **torg-observability**

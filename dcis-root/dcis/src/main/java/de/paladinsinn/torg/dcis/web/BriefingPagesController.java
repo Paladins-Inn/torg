@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.time.FormResult;
+import de.paladinsinn.torg.core.i18n.time.TimeForms;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingCommand;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
@@ -19,7 +21,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -47,6 +48,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -163,6 +165,9 @@ public class BriefingPagesController {
      * chosen if it is still among them.
      *
      * @param date           the date of the briefing; blank or malformed for now.
+     * @param hour           the hour of the briefing; blank for 00.
+     * @param minute         the minute of the briefing; blank for 00.
+     * @param timeZone       the time zone of the date; blank for the zone of the user.
      * @param mission        the chosen mission.
      * @param authentication the signed in user.
      * @param request        the request.
@@ -172,18 +177,28 @@ public class BriefingPagesController {
     @GetMapping(LIST + "/mission-options")
     public String missionOptions(
             @RequestParam(required = false) final String date,
+            @RequestParam(required = false) final String hour,
+            @RequestParam(required = false) final String minute,
+            @RequestParam(required = false) final String timeZone,
             @RequestParam(required = false) final String mission,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = requireCommander(authentication);
-        List<Option> found = missionOptions(selection.current(request), mission, dates.parse(date).orElse(null),
-                caller);
+        List<Option> found = missionOptions(selection.current(request), mission,
+                missionDate(date, hour, minute, timeZone), caller);
         List<Option> options = new ArrayList<>();
         options.add(new Option("", t.text("form.choose"), found.stream().noneMatch(Option::selected)));
         options.addAll(found);
         model.addAttribute("options", options);
         return VIEW_OPTIONS;
+    }
+
+    // Explicit overload: the options for a date without hour, minute, and zone (tests, older callers): 00:00 in the
+    // zone of the user.
+    public String missionOptions(final String date, final String mission, final Authentication authentication,
+                                 final HttpServletRequest request, final Model model) {
+        return missionOptions(date, null, null, null, mission, authentication, request, model);
     }
 
     /**
@@ -263,7 +278,8 @@ public class BriefingPagesController {
         Frame frame = views.frame(request, caller, faction);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", mapper.briefingForm(frame, null, input,
-                missionOptions(faction, input.mission(), dates.parse(input.date()).orElse(null), caller), null,
+                missionOptions(faction, input.mission(),
+                        missionDate(input.date(), input.hour(), input.minute(), input.timeZone()), caller), null,
                 errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, mission.orElse(null), caller));
         return VIEW_FORM;
@@ -507,8 +523,7 @@ public class BriefingPagesController {
             final Change change) {
         OperativeCaller caller = callers.from(authentication);
         // The briefing has to be open to the caller before anything else happens; otherwise it looks like a missing one.
-        if (briefings.findByIdForRequest(id, faction, false, caller).isEmpty()
-                && briefings.findForRegistration(id, faction, caller).isEmpty()) {
+        if (briefings.findByIdForRequest(id, faction, false, caller).isEmpty()) {
             throw new BriefingNotFoundException(faction, id);
         }
         Optional<UUID> target = uuid(operative);
@@ -528,8 +543,7 @@ public class BriefingPagesController {
     }
 
     /**
-     * Shows the briefing to a reader, or the narrow view to a handler who may only register an operative. A briefing
-     * that neither is open to the caller looks like a missing one.
+     * Shows the briefing to a reader. A briefing that is not open to the caller looks like a missing one.
      */
     private String renderDetail(
             final HttpServletRequest request,
@@ -540,15 +554,7 @@ public class BriefingPagesController {
             final List<String> errors) {
         Optional<Briefing> readable = briefings.findByIdForRequest(id, requestedFaction,
                 DeletedEntries.mayInclude(caller), caller);
-        if (readable.isEmpty()) {
-            RegistrationView registration = briefings.findForRegistration(id, requestedFaction, caller)
-                    .orElseThrow(() -> new BriefingNotFoundException(requestedFaction, id));
-            model.addAttribute("view", mapper.briefingRegistration(
-                    views.frame(request, caller, registration.faction()), registration,
-                    registrable(id, requestedFaction, caller), errors));
-            return VIEW_DETAIL;
-        }
-        Briefing briefing = readable.get();
+        Briefing briefing = readable.orElseThrow(() -> new BriefingNotFoundException(requestedFaction, id));
         List<ParticipantTile> team = briefings.participants(id, requestedFaction, briefing.isDeleted(), caller);
         var debrief = briefing.isDeleted() ? Optional.<Debrief>empty()
                 : debriefs.findByBriefing(id, requestedFaction, caller);
@@ -595,17 +601,47 @@ public class BriefingPagesController {
     }
 
     private Briefing.BriefingBuilder details(final BriefingFormInput input, final List<String> errors) {
-        Optional<OffsetDateTime> date = dates.parse(input.date());
-        if (date.isEmpty() && PageSupport.blankToNull(input.date()) != null) {
-            errors.add(ViolationMessages.message(Violation.of("date", Violation.REQUIRED), t));
-        }
         Briefing.BriefingBuilder builder = Briefing.builder()
                 .faction(PageSupport.blankToNull(input.faction()))
-                .date(date.orElse(null))
                 .location(PageSupport.blankToNull(input.location()));
+        date(input, errors).ifPresent(date -> builder.date(TimeForms.utc(date)).timeZone(date.getZone().getId()));
         number("maxOperatives", input.maxOperatives(), errors).ifPresent(builder::maxOperatives);
         number("reservedPlaces", input.reservedPlaces(), errors).ifPresent(builder::reservedPlaces);
         return builder;
+    }
+
+    /**
+     * The date of the briefing from date, hour, minute, and zone (ADR-044); the server checks the 5-minute raster. A
+     * form without date, hour, and minute leaves the date out, so the use case reports it as missing; every other
+     * error of the fields is reported at once.
+     */
+    private Optional<ZonedDateTime> date(final BriefingFormInput input, final List<String> errors) {
+        if (PageSupport.blankToNull(input.date()) == null && PageSupport.blankToNull(input.hour()) == null
+                && PageSupport.blankToNull(input.minute()) == null) {
+            return Optional.empty();
+        }
+        FormResult<ZonedDateTime> parsed = dates.time().parseDateTime(input.date(), input.hour(), input.minute(),
+                input.timeZone());
+        parsed.errors().forEach(error -> errors.add(t.text("briefing.date") + ": " + dates.time().message(error)));
+        return parsed.value();
+    }
+
+    /**
+     * The date for the missions a new briefing may choose: date, hour, and minute in the zone of the form, missing
+     * hour and minute as 00, and a missing zone as the zone of the user; {@code null} (now) without a valid date.
+     */
+    private OffsetDateTime missionDate(final String date, final String hour, final String minute,
+                                       final String timeZone) {
+        if (PageSupport.blankToNull(date) == null) {
+            return null;
+        }
+        return dates.time().parseDateTime(date, orZero(hour), orZero(minute),
+                        PageSupport.blankToNull(timeZone) == null ? dates.time().zoneId() : timeZone)
+                .value().map(TimeForms::utc).orElse(null);
+    }
+
+    private static String orZero(final String value) {
+        return PageSupport.blankToNull(value) == null ? "0" : value;
     }
 
     /** A number of the form; a blank or malformed value is a violation, like a missing date. */

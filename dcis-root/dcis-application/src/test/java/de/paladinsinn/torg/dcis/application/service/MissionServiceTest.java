@@ -417,7 +417,7 @@ class MissionServiceTest {
         Mission stored = stored(true, ALPHA);
         known(stored);
 
-        service.delete(ALPHA, stored.getId(), JUDGE);
+        service.delete(ALPHA, stored.getId(), ORGA);
 
         ArgumentCaptor<Mission> mission = ArgumentCaptor.forClass(Mission.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
@@ -425,7 +425,7 @@ class MissionServiceTest {
         assertThat(mission.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted mission");
         assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
-        assertThat(entry.getValue().getCreator()).isEqualTo(ServiceFixtures.JUDGE_ID);
+        assertThat(entry.getValue().getCreator()).isEqualTo(ServiceFixtures.ORGA_ID);
     }
 
     @Test

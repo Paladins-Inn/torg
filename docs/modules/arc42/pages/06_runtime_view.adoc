@@ -128,6 +128,12 @@ comma-separated slugs.
 contract `dcis-root/dcis/src/test/resources/contracts/user-profiles-api.openapi.yaml` describes the endpoints. A role
 change answers `503` if Keycloak is unavailable and `409` for an outdated version.
 
+.2+h| DCIS missions | GET\|PUT\|POST\|DELETE | /api/mission/...
+| Reading published missions is anonymous; the rules of `MissionVisibility`; create and delete `ORGA` and `ADMIN`
+3+a| Lists, reads, creates, changes, deletes (soft delete), and restores missions. The OpenAPI contract
+`dcis-root/dcis/src/test/resources/contracts/missions-api.openapi.yaml` describes the endpoints. A change answers `409`
+for an outdated version.
+
 |===
 
 `resource` is one of `items`, `miracle-lists`, `perks`, `power-lists`, `shards`,

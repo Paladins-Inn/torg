@@ -15,7 +15,7 @@
 
   <artifactId>torg-i18n</artifactId>
   <name>torg-i18n</name>
-  <description>Shared internationalization: locale resolution, message localizer for JTE and slug labels as a Spring Boot auto-configuration (ADR-044).</description>
+  <description>Shared internationalization: locale resolution, message localizer for JTE, slug labels, time zone resolution, and date, time, and period functions of the web UI as a Spring Boot auto-configuration (ADR-044).</description>
 
   <properties>
     <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
@@ -71,6 +71,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-webmvc</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Completeness check of the time bundles (ResourceBundleCompleteness, ADR-044). -->
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-test-support</artifactId>
+      <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

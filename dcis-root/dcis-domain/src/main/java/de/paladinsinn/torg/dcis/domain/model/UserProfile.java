@@ -75,6 +75,17 @@ public class UserProfile {
      * operatives; empty by default.
      */
     private final Set<String> commanderFactions;
+    /**
+     * When the DCIS last checked the roles and the account at the identity provider for a request with an API key
+     * (ADR-061); {@code null} if it never did. An API key works with the stored roles only while this check is recent.
+     */
+    private final OffsetDateTime rolesVerified;
+    /**
+     * The IANA id of the time zone in which the web UI shows times to the user, for example {@code Europe/Berlin}
+     * (ADR-044); {@value TimeZoneIds#UTC} if not set. A new profile takes the zone of the browser of the first login
+     * if it is known; profiles created before the time zones existed have UTC.
+     */
+    private final String timeZone;
 
     /**
      * Creates the profile of a user at their first login.
@@ -86,7 +97,7 @@ public class UserProfile {
      * @param email    the email address of the login, may be {@code null}.
      * @param roles    the roles of the new profile, exactly as given; {@code null} for none.
      * @param clock    the clock to read the creation time from.
-     * @return a new, not yet persisted profile with a fresh id; not publicly visible.
+     * @return a new, not yet persisted profile with a fresh id; not publicly visible; time zone UTC.
      */
     public static UserProfile newFor(
             final String issuer,
@@ -95,6 +106,32 @@ public class UserProfile {
             final String name,
             final String email,
             final Set<UserRole> roles,
+            final Clock clock) {
+        return newFor(issuer, subject, userName, name, email, roles, null, clock);
+    }
+
+    /**
+     * Creates the profile of a user at their first login, in the time zone of the browser of the login.
+     *
+     * @param issuer   the OpenID Connect issuer.
+     * @param subject  the OpenID Connect subject.
+     * @param userName the {@code preferred_username} of the login.
+     * @param name     the name of the profile; the user name if {@code null} or blank.
+     * @param email    the email address of the login, may be {@code null}.
+     * @param roles    the roles of the new profile, exactly as given; {@code null} for none.
+     * @param timeZone the IANA time zone id of the browser; {@code null}, blank, or unknown for UTC.
+     * @param clock    the clock to read the creation time from.
+     * @return a new, not yet persisted profile with a fresh id; not publicly visible.
+     */
+    @SuppressWarnings("java:S107") // the data of a login; a parameter object would only repeat them
+    public static UserProfile newFor(
+            final String issuer,
+            final String subject,
+            final String userName,
+            final String name,
+            final String email,
+            final Set<UserRole> roles,
+            final String timeZone,
             final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return UserProfile.builder()
@@ -108,6 +145,7 @@ public class UserProfile {
                 .roles(copyOf(roles))
                 .blacklist(Set.of())
                 .commanderFactions(Set.of())
+                .timeZone(TimeZoneIds.orUtc(timeZone))
                 .created(now)
                 .modified(now)
                 .build();
@@ -136,6 +174,13 @@ public class UserProfile {
     }
 
     /**
+     * @return the IANA id of the time zone of the user; {@value TimeZoneIds#UTC} if none is set.
+     */
+    public String getTimeZone() {
+        return timeZone == null ? TimeZoneIds.UTC : timeZone;
+    }
+
+    /**
      * @param role the role.
      * @return {@code true} if the profile has the role.
      */
@@ -154,10 +199,27 @@ public class UserProfile {
      */
     public UserProfile withDetails(
             final String name, final boolean publiclyVisible, final Set<UUID> blacklist, final Clock clock) {
+        return withDetails(name, publiclyVisible, blacklist, null, clock);
+    }
+
+    /**
+     * Changes the data that the owner, a judge, or an admin edits, the time zone included; identity, email, and roles
+     * stay.
+     *
+     * @param name            the new name.
+     * @param publiclyVisible whether the profile is public.
+     * @param blacklist       the ids of the blocked profiles.
+     * @param newTimeZone     the IANA id of the new time zone, stripped; {@code null} keeps the stored zone.
+     * @param clock           the clock to read the time of the change from.
+     * @return the changed copy of this profile.
+     */
+    public UserProfile withDetails(final String name, final boolean publiclyVisible, final Set<UUID> blacklist,
+                                   final String newTimeZone, final Clock clock) {
         return toBuilder()
                 .name(name == null ? null : name.strip())
                 .publiclyVisible(publiclyVisible)
                 .blacklist(blacklist == null ? Set.of() : Set.copyOf(blacklist))
+                .timeZone(newTimeZone == null ? timeZone : newTimeZone.strip())
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }
@@ -184,9 +246,12 @@ public class UserProfile {
      * @return the changed copy of this profile.
      */
     public UserProfile withRoles(final Set<UserRole> newRoles, final Clock clock) {
+        // New roles from a token or a manager are not verified at the identity provider: the next API key request
+        // checks them again (ADR-061), so a role that a stale token brings back cannot live on through an API key.
         return toBuilder()
                 .roles(copyOf(newRoles))
                 .modified(OffsetDateTime.now(clock))
+                .rolesVerified(null)
                 .build();
     }
 

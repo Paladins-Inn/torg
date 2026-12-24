@@ -1,0 +1,8 @@
+= Shared Data Objects
+include::partial$config.adoc[]
+
+This page describes the data objects of the shared core modules (`core-root/`). Each application that uses such a data
+object keeps it in its own tables in its own schema ({adr-047}), so the data objects are shared as a structure, not as
+data.
+
+include::./_data-objects-system-information.adoc[leveloffset=+1]

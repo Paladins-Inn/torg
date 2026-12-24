@@ -10,6 +10,36 @@ class ArticleFileParser {
 }
 
 
+class ArticleImage {
+	{field} -alt : String
+	{field} -id : UUID
+	{method} +alt () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +toString () : String
+}
+
+
+class ArticleImageReference {
+	{field} {static} -SCHEME : Pattern
+	{field} -path : String
+	{field} -scheme : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +parse ( url : String ) : Optional
+	{method} +path () : String
+	{method} +scheme () : String
+	{method} +toString () : String
+}
+
+
+interface ArticleImageResolver {
+	{method}  {abstract} +resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional
+	{method}  {abstract} +supports ( scheme : String ) : boolean
+}
+
+
 class ArticleLanguage {
 	{field} -current : boolean
 	{field} -label : String
@@ -28,12 +58,30 @@ class ArticleLanguage {
 }
 
 
+class ArticleRenderContext {
+	{field} -attributes : Map
+	{field} -contextPath : String
+	{method} +attribute ( name : String ) : Optional
+	{method} +attributes () : Map
+	{method} +contextPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArticleRenderer {
 	{field} {static} -BULLET_POINT : Pattern
+	{field} {static} -LOCAL_IMAGE : Pattern
 	{field} {static} -POLICY : PolicyFactory
+	{field} {static} -log : Logger
 	{field} -parser : Parser
 	{field} -renderer : HtmlRenderer
 	{method} +render ( markdown : String ) : String
+	{method} +render ( markdown : String , context : ArticleRenderContext ) : String
+	{method} -resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional
+	{method} -resolveImages ( document : Document , context : ArticleRenderContext ) : void
+	{method}  {static} -unwrap ( image : Image ) : void
 }
 
 
@@ -50,6 +98,29 @@ class ClassPathArticleRepository {
 	{method} +findAll () : List
 	{method}  {static} -read ( resource : Resource ) : String
 	{method} -resources ( pattern : String ) : Resource[]
+}
+
+
+class DateOnlySystemInformationFormTimes {
+	{field} {static} -END_OF_DAY : LocalTime
+	{method} +dateOf ( value : OffsetDateTime , zone : ZoneId ) : LocalDate
+	{method} +endOf ( date : LocalDate , zone : ZoneId ) : OffsetDateTime
+	{method} +startOf ( date : LocalDate , zone : ZoneId ) : OffsetDateTime
+}
+
+
+class DefaultSystemInformationAuthorResolver {
+	{method} +authorName ( authentication : Authentication ) : String
+}
+
+
+class ImageArticleImageResolver {
+	{field} {static} +SCHEME : String
+	{field} {static} -UUID_SHAPE : Pattern
+	{field} -images : ImageQuery
+	{field} {static} -log : Logger
+	{method} +resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional
+	{method} +supports ( scheme : String ) : boolean
 }
 
 
@@ -96,6 +167,12 @@ interface ImageEntityRepository {
 }
 
 
+class InvalidTimestampException {
+	{field} -field : String
+	{method} +field () : String
+}
+
+
 class JpaImagePersistenceAdapter {
 	{method} +deleteById ( id : UUID ) : void
 	{method} +findById ( id : UUID ) : Optional
@@ -103,15 +180,395 @@ class JpaImagePersistenceAdapter {
 }
 
 
+class JpaSystemInformationPersistenceAdapter {
+	{field} {static} -HISTORY_ORDER : Sort
+	{method} +findArchived ( page : int , size : int ) : SystemInformationPage
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findCurrent () : Optional
+	{method} +save ( message : SystemInformation ) : SystemInformation
+}
+
+
+interface SystemInformationAuthorResolver {
+	{method}  {abstract} +authorName ( authentication : Authentication ) : String
+}
+
+
+class SystemInformationBar {
+	{field} -clock : Clock
+	{field} -current : Supplier
+	{field} -defaultLanguage : String
+	{field} {static} -log : Logger
+	{field} -memo : Memo
+	{field} -ttl : Duration
+	{method} +changed () : void
+	{method} +forLocale ( locale : Locale ) : Optional
+	{method} -memo ( now : Instant ) : Memo
+	{method} -read () : Optional
+}
+
+
+class SystemInformationBarView {
+	{field} -html : String
+	{field} -language : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +language () : String
+	{method} +toString () : String
+}
+
+
+class SystemInformationController {
+	{field} {static} -BY_ID : String
+	{field} {static} +MEDIA_TYPE : String
+	{field} -adminAuthority : String
+	{field} -apiPath : String
+	{field} -clock : Clock
+	{field} -command : SystemInformationCommand
+	{field} -defaultLanguage : String
+	{field} -query : SystemInformationQuery
+	{method} -caller ( authentication : Authentication ) : SystemInformationCaller
+	{method} ~conflict ( exception : SystemInformationConflictException ) : ResponseEntity
+	{method} +current ( authentication : Authentication ) : ResponseEntity
+	{method} +edit ( id : UUID , body : SystemInformationWriteDto , authentication : Authentication ) : SystemInformationDetailDto
+	{method} ~forbidden () : ResponseEntity
+	{method} +get ( id : UUID , authentication : Authentication ) : SystemInformationDetailDto
+	{method} +history ( page : int , size : int , authentication : Authentication ) : SystemInformationPageDto
+	{method} ~invalid ( exception : InvalidSystemInformationException ) : ResponseEntity
+	{method} ~invalidTimestamp ( exception : InvalidTimestampException ) : ResponseEntity
+	{method} ~noCurrentMessage ( exception : NoCurrentMessageException ) : ResponseEntity
+	{method} ~notFound ( exception : SystemInformationNotFoundException ) : ResponseEntity
+	{method} -now () : OffsetDateTime
+	{method}  {static} -problem ( status : HttpStatus , title : String , detail : String , violations : List ) : ResponseEntity
+	{method} +publish ( body : SystemInformationWriteDto , authentication : Authentication ) : ResponseEntity
+	{method}  {static} -requireAdmin ( caller : SystemInformationCaller ) : void
+	{method} ~unauthenticated () : ResponseEntity
+	{method} +withdraw ( authentication : Authentication ) : ResponseEntity
+}
+
+
+class SystemInformationDetailDto {
+	{field} -archived : String
+	{field} -author : String
+	{field} -created : String
+	{field} -end : String
+	{field} -id : UUID
+	{field} -modified : String
+	{field} -shown : boolean
+	{field} -start : String
+	{field} -status : String
+	{field} -texts : Map
+	{field} -version : Long
+	{method} +archived () : String
+	{method} +author () : String
+	{method} +created () : String
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : String
+	{method} +shown () : boolean
+	{method} +start () : String
+	{method} +status () : String
+	{method} +texts () : Map
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+class SystemInformationDetailView {
+	{field} -archived : String
+	{field} -author : String
+	{field} -backUrl : String
+	{field} -created : String
+	{field} -csrfParameter : String
+	{field} -csrfToken : String
+	{field} -current : boolean
+	{field} -deleteAction : String
+	{field} -editUrl : String
+	{field} -end : String
+	{field} -id : UUID
+	{field} -modified : String
+	{field} -shown : boolean
+	{field} -start : String
+	{method} +archived () : String
+	{method} +author () : String
+	{method} +backUrl () : String
+	{method} +created () : String
+	{method} +csrfParameter () : String
+	{method} +csrfToken () : String
+	{method} +current () : boolean
+	{method} +deleteAction () : String
+	{method} +editUrl () : String
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : String
+	{method} +shown () : boolean
+	{method} +start () : String
+	{method} +texts () : List
+	{method} +toString () : String
+}
+
+
+interface SystemInformationDtoMapper {
+	{method} +end ( value : String ) : OffsetDateTime
+	{method} +start ( value : String ) : OffsetDateTime
+	{method} +status ( status : SystemInformationStatus ) : String
+	{method} +timestamp ( value : OffsetDateTime ) : String
+	{method}  {abstract} +toDetail ( message : SystemInformation , now : OffsetDateTime ) : SystemInformationDetailDto
+	{method}  {abstract} +toDraft ( body : SystemInformationWriteDto ) : SystemInformationDraft
+	{method} +toPage ( page : SystemInformationPage , defaultLanguage : String ) : SystemInformationPageDto
+	{method}  {abstract} +toSummary ( message : SystemInformation , defaultLanguage : String ) : SystemInformationSummaryDto
+}
+
+
+class SystemInformationDtoMapperImpl {
+	{method} +toDetail ( message : SystemInformation , now : OffsetDateTime ) : SystemInformationDetailDto
+	{method} +toDraft ( body : SystemInformationWriteDto ) : SystemInformationDraft
+	{method} +toSummary ( message : SystemInformation , defaultLanguage : String ) : SystemInformationSummaryDto
+}
+
+
+class SystemInformationEntity {
+	{field} {static} -AUTHOR_LENGTH : int
+	{field} {static} -LANGUAGE_LENGTH : int
+	{field} {static} -STATUS_LENGTH : int
+	{field} {static} -TEXT_LENGTH : int
+	{field} +archived : OffsetDateTime
+	{field} +author : String
+	{field} +created : OffsetDateTime
+	{field} +end : OffsetDateTime
+	{field} +id : UUID
+	{field} +modified : OffsetDateTime
+	{field} +start : OffsetDateTime
+	{field} +status : SystemInformationStatus
+	{field} +texts : Map
+	{field} +version : Long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+}
+
+
+interface SystemInformationEntityMapper {
+	{method}  {abstract} +toDomain ( entity : SystemInformationEntity ) : SystemInformation
+	{method}  {abstract} +toEntity ( message : SystemInformation ) : SystemInformationEntity
+}
+
+
+class SystemInformationEntityMapperImpl {
+	{method} +toDomain ( entity : SystemInformationEntity ) : SystemInformation
+	{method} +toEntity ( message : SystemInformation ) : SystemInformationEntity
+}
+
+
+interface SystemInformationEntityRepository {
+	{method}  {abstract} +findByStatus ( status : SystemInformationStatus , pageable : Pageable ) : Page
+	{method}  {abstract} +findFirstByStatus ( status : SystemInformationStatus ) : Optional
+}
+
+
+class SystemInformationExcerpts {
+	{field} {static} +LENGTH : int
+	{field} {static} -WHITE_SPACE : Pattern
+	{method}  {static} +of ( message : SystemInformation , defaultLanguage : String ) : String
+}
+
+
+class SystemInformationForm {
+	{field} +endDate : LocalDate
+	{field} +startDate : LocalDate
+	{field} +texts : Map
+	{field} +version : Long
+}
+
+
+interface SystemInformationFormTimes {
+	{method}  {abstract} +dateOf ( value : OffsetDateTime , zone : ZoneId ) : LocalDate
+	{method}  {abstract} +endOf ( date : LocalDate , zone : ZoneId ) : OffsetDateTime
+	{method}  {abstract} +startOf ( date : LocalDate , zone : ZoneId ) : OffsetDateTime
+}
+
+
+class SystemInformationFormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -csrfParameter : String
+	{field} -csrfToken : String
+	{field} -endDate : String
+	{field} -endError : String
+	{field} -errors : List
+	{field} -maxLength : int
+	{field} -startDate : String
+	{field} -startError : String
+	{field} -version : Long
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +csrfParameter () : String
+	{method} +csrfToken () : String
+	{method} +endDate () : String
+	{method} +endError () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +hashCode () : int
+	{method} +maxLength () : int
+	{method} +startDate () : String
+	{method} +startError () : String
+	{method} +texts () : List
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+class SystemInformationPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class SystemInformationRow {
+	{field} -archived : String
+	{field} -author : String
+	{field} -current : boolean
+	{field} -detailUrl : String
+	{field} -editUrl : String
+	{field} -end : String
+	{field} -excerpt : String
+	{field} -id : UUID
+	{field} -start : String
+	{method} +archived () : String
+	{method} +author () : String
+	{method} +current () : boolean
+	{method} +detailUrl () : String
+	{method} +editUrl () : String
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +excerpt () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +start () : String
+	{method} +toString () : String
+}
+
+
+class SystemInformationSummaryDto {
+	{field} -archived : String
+	{field} -author : String
+	{field} -created : String
+	{field} -end : String
+	{field} -excerpt : String
+	{field} -id : UUID
+	{field} -modified : String
+	{field} -start : String
+	{field} -status : String
+	{method} +archived () : String
+	{method} +author () : String
+	{method} +created () : String
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +excerpt () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : String
+	{method} +start () : String
+	{method} +status () : String
+	{method} +toString () : String
+}
+
+
+class SystemInformationTextBlock {
+	{field} -html : String
+	{field} -label : String
+	{field} -language : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +label () : String
+	{method} +language () : String
+	{method} +toString () : String
+}
+
+
+class SystemInformationTextField {
+	{field} -error : String
+	{field} -label : String
+	{field} -language : String
+	{field} -required : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error () : String
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +label () : String
+	{method} +language () : String
+	{method} +required () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class SystemInformationTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class SystemInformationViews {
+	{field} {static} -TEXT_FIELD_PREFIX : String
+	{field} {static} -VIOLATION_PREFIX : String
+	{field} -clock : Clock
+	{field} -policy : SystemInformationPolicy
+	{method}  {static} -date ( value : LocalDate ) : String
+	{method} +detail ( message : SystemInformation , format : Function , editUrl : String , deleteAction : String , backUrl : String , csrfParameter : String , csrfToken : String ) : SystemInformationDetailView
+	{method} +draft ( form : SystemInformationForm , zone : ZoneId , original : SystemInformation ) : SystemInformationDraft
+	{method}  {static} -fieldOf ( field : String ) : String
+	{method} +form ( message : SystemInformation , zone : ZoneId ) : SystemInformationForm
+	{method} +formView ( form : SystemInformationForm , action : String , cancelUrl : String , violations : List , text : Function , csrfParameter : String , csrfToken : String ) : SystemInformationFormView
+	{method}  {static} -formatted ( value : OffsetDateTime , format : Function ) : String
+	{method} -keep ( date : LocalDate , original : OffsetDateTime , zone : ZoneId , start : boolean ) : OffsetDateTime
+	{method}  {static} +label ( language : String ) : String
+	{method} +row ( message : SystemInformation , format : Function , detailUrl : String , editUrl : String ) : SystemInformationRow
+}
+
+
+class SystemInformationWriteDto {
+	{field} -end : String
+	{field} -start : String
+	{field} -texts : Map
+	{field} -version : Long
+	{method} +end () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +start () : String
+	{method} +texts () : Map
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
 class TorgArticlesAutoConfiguration {
 	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
-	{method} ~articleRenderer () : ArticleRenderer
+	{method} ~articleRenderer ( resolvers : ObjectProvider ) : ArticleRenderer
 	{method} ~articleRepository ( location : String ) : ArticleRepositoryPort
 	{method} ~articleViewObserver () : ArticleViewObserver
 }
 
 
 class TorgImagesAutoConfiguration {
+	{method} ~torgImageArticleImageResolver ( images : ImageQuery ) : ImageArticleImageResolver
 	{method} ~torgImagePersistenceAdapter ( repository : ImageEntityRepository ) : JpaImagePersistenceAdapter
 	{method} ~torgImagePolicy ( properties : TorgImagesProperties ) : ImagePolicy
 	{method} ~torgImageService ( persistence : ImagePersistencePort , policy : ImagePolicy , clock : ObjectProvider ) : ImageService
@@ -125,11 +582,77 @@ class TorgImagesProperties {
 }
 
 
+class TorgSystemInformationAutoConfiguration {
+	{method} ~torgSystemInformationAuthorResolver () : SystemInformationAuthorResolver
+	{method} ~torgSystemInformationBar ( query : ObjectProvider , renderer : ObjectProvider , properties : TorgSystemInformationProperties , clock : ObjectProvider ) : SystemInformationBar
+	{method} ~torgSystemInformationFormTimes () : SystemInformationFormTimes
+	{method} ~torgSystemInformationPersistenceAdapter ( repository : SystemInformationEntityRepository ) : JpaSystemInformationPersistenceAdapter
+	{method} ~torgSystemInformationPolicy ( properties : TorgSystemInformationProperties ) : SystemInformationPolicy
+	{method} ~torgSystemInformationUseCases ( persistence : SystemInformationPersistencePort , policy : SystemInformationPolicy , bar : SystemInformationBar , transactionManager : PlatformTransactionManager , clock : ObjectProvider ) : TransactionalSystemInformationUseCases
+	{method} ~torgSystemInformationViews ( renderer : ObjectProvider , policy : SystemInformationPolicy , times : SystemInformationFormTimes , clock : ObjectProvider ) : SystemInformationViews
+}
 
 
+class TorgSystemInformationProperties {
+	{field} {static} +DEFAULT_CACHE_TTL : Duration
+	{field} {static} +MAX_CACHE_TTL : Duration
+	{field} {static} +PREFIX : String
+	{field} +adminAuthority : String
+	{field} +apiPath : String
+	{field} +cacheTtl : Duration
+	{field} +defaultLanguage : String
+	{field} +enabled : boolean
+	{field} +languages : List
+	{field} +maxTextLength : int
+}
+
+
+class TransactionalSystemInformationUseCases {
+	{field} -afterWrite : SystemInformationChangeListener
+	{field} -command : SystemInformationCommand
+	{field} -query : SystemInformationQuery
+	{field} -reads : TransactionTemplate
+	{field} -writes : TransactionTemplate
+	{method} +edit ( id : UUID , version : Long , draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method} +findById ( id : UUID , caller : SystemInformationCaller ) : Optional
+	{method} +findCurrent () : Optional
+	{method} +findHistory ( page : int , size : int , caller : SystemInformationCaller ) : SystemInformationPage
+	{method} +findShown () : Optional
+	{method} +publish ( draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method} -read ( useCase : Supplier ) : Object
+	{method} +withdraw ( caller : SystemInformationCaller ) : Optional
+	{method} -write ( useCase : Supplier ) : Object
+}
+
+
+class UtcTimestamps {
+	{method}  {static} +format ( value : OffsetDateTime ) : String
+	{method}  {static} +parse ( field : String , value : String ) : OffsetDateTime
+}
+
+
+
+
+ArticleRenderContext *--  ArticleRenderContext : EMPTY
+ArticleRenderer "1" o-- "0..*"  ArticleImageResolver : resolvers
+DateOnlySystemInformationFormTimes ..|>  SystemInformationFormTimes
+DefaultSystemInformationAuthorResolver ..|>  SystemInformationAuthorResolver
+ImageArticleImageResolver ..|>  ArticleImageResolver
 ImageEntityMapperImpl ..|>  ImageEntityMapper
 JpaImagePersistenceAdapter *--  ImageEntityMapper : mapper
 JpaImagePersistenceAdapter *--  ImageEntityRepository : repository
+JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityMapper : mapper
+JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityRepository : repository
+SystemInformationBar *--  ArticleRenderer : renderer
+SystemInformationController *--  SystemInformationAuthorResolver : authors
+SystemInformationController *--  SystemInformationDtoMapper : mapper
+SystemInformationDetailView "1" o-- "0..*"  SystemInformationTextBlock : texts
+SystemInformationDtoMapperImpl ..|>  SystemInformationDtoMapper
+SystemInformationEntityMapperImpl ..|>  SystemInformationEntityMapper
+SystemInformationFormView "1" o-- "0..*"  SystemInformationTextField : texts
+SystemInformationPageDto "1" o-- "0..*"  SystemInformationSummaryDto : content
+SystemInformationViews *--  ArticleRenderer : renderer
+SystemInformationViews *--  SystemInformationFormTimes : times
 
 hide methods
 

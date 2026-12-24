@@ -38,6 +38,7 @@ Editorial access does not require reader ownership of those publications.
 | Editorial sign-in with `ROLE_CHIEF_EDITOR`.
 | Maintain the catalog across all publications without publication-specific permissions.
 Create publications, change storefront identifiers, and maintain tag definitions.
+Maintain the system information, the message of the administrators above the content of every page ({adr-059}).
 Reader access still follows actual product ownership.
 |===
 
@@ -82,6 +83,11 @@ a|
 |
 * xref:attachment$bdd/codex/article-read.feature[Read an Article]
 * xref:attachment$bdd/codex/censoring.feature[Censor Ownership-Dependent Passages]
+
+a|
+* See the system information of the administrators in a bar above the content
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
 |===
 
 === DriveThruRPG Readers
@@ -222,6 +228,16 @@ a|
 * Change the display names of all editors
 |
 * xref:attachment$bdd/codex/editorial-display-name.feature[Maintain Editor Display Names]
+
+a|
+* Create, replace, and delete the current system information
+* Change a message and look up the history of old messages
+|
+* xref:attachment$bdd/codex/system-information-access.feature[Restrict the System Information to the Editor-in-Chief]
+* xref:attachment$bdd/shared/system-information-create.feature[Create System Information]
+* xref:attachment$bdd/shared/system-information-edit.feature[Change System Information]
+* xref:attachment$bdd/shared/system-information-delete.feature[Delete the Current System Information]
+* xref:attachment$bdd/shared/system-information-history.feature[Look Up the History]
 |===
 
 Inline tag creation is available to any editor who may save the entry.
@@ -248,6 +264,10 @@ It does not grant real ownership, change the reader security context, or save th
 
 Discord and API clients are access channels, not additional roles.
 Their reader access follows product ownership; Discord-specific channel behaviour is defined in {adr-038}.
+The bar of the system information is visible to every reader, anonymous readers included.
+Only the authority `ROLE_CHIEF_EDITOR` changes it, in the administration at `/admin/system-information` and through the
+REST API at `/api/admin/system-information`.
+Other editors get status `403`.
 DCIS roles such as Handler, Commander, Orga, Judge, and Admin grant no extra Codex permissions.
 
 == Related Documentation

@@ -90,7 +90,7 @@ It shows an entry only if the reader may see the briefing or report.
 | Commanders create briefings and hand in reports.
 They confirm or decline the registrations of operatives that the handler or a third party registered, write the debriefs, and see data of operatives (including their history) when the operatives are registered for their briefings or reports.
 A commander sees notes to operatives from their `PublishDate`.
-A commander lists and restores the own deleted briefings and reports and the deleted debriefs of the own briefings in a narrow view, without the detail pages.
+A commander restores the own deleted briefings and reports and the deleted debriefs of the own briefings (see the exception for deleted entries below).
 Whoever registers gives the consent of the own side, and the side that consented is not asked again; a commander who registers an own operative of the faction of the briefing or report gives both consents, across factions only the consent of the owner.
 Every confirmation of a registration of an operative of another faction needs the acknowledgement of the mismatch.
 
@@ -111,11 +111,11 @@ An orga never confirms or declines a registration of an operative.
 | A Judge is an arbiter.
 If there are conflicts that can't be resolved between the parties themself, a judge may be called to decide.
 A judge has access to all data and can block, unblock and delete almost any data to execute on their decision.
-`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions, assign their factions, and see unpublished missions.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, and restore missions, assign their factions, and see unpublished missions. Only `ORGA` and `ADMIN` delete missions (soft delete); a judge does not.
 They also manage briefings, debriefs, and reports, and see deleted entries with their detail pages ({adr-007}).
 A judge does not create missions.
 `JUDGE` and `ADMIN` confirm and decline every registration of an operative at once, also across factions with the acknowledgement of the mismatch.
-The commander exception for deleted entries is a decided exception to {adr-007}: handlers and anonymous users see no deleted entries.
+The exception for deleted entries is a decided exception to {adr-007}: every signed-in user lists and restores the own deleted entries in a narrow view without the detail pages, managers list all of them, and anonymous users see none.
 
 | Admin
 | Torganized Play Organization
@@ -206,7 +206,8 @@ into both the browser client's signed ID token and the access tokens.
 
 | `ROLE_CHIEF_EDITOR`
 | Every catalog record, publication creation, storefront identifiers and tags
-  (articles are files since {adr-045}). Needs no UMA permission.
+  (articles are files since {adr-045}). Needs no UMA permission. It is also the admin authority of the system
+  information, the message above every page ({adr-059}); no other role changes it.
 
 | `ROLE_EDITOR_<codex-id>`
 | Records whose every assigned and condition-referenced publication is covered.

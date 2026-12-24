@@ -1,9 +1,10 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
-' Fragment: DCIS sidebar. The logo leads to the home page; each entry is one link to a list, except User Profiles (create, calendar, and
+' Fragment: DCIS sidebar. The logo leads to the home page; each entry is one link to a list (create, calendar, and
 ' history actions sit in the title bar of the pages). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
-' The faction select box is the tenant switch: all operations are scoped to the selected faction.
-' Select options (see legends of the pages): faction = all factions; language = English (UK), Deutsch, Francais, Espanol.
+' The faction select box is the tenant switch: all operations are scoped to the selected faction. It stands above the
+' user block; "Signed in as <user>" links to the own user profile. The language bar is a row of flag links
+' (English (UK), Deutsch, Espanol, Francais); the current language is framed.
   {
     <b><size:16>DCIS</size></b>  <i>(logo)</i>
     ..
@@ -14,16 +15,14 @@
       + <&person> <b>Operatives
       + <&flag> <b>Factions
       + <&person> <b>User Profiles
-      ++ <&list> List User Profiles (signed in)
-      ++ <&person> My Profile (signed in)
     }
     .
     --
-    <&person> Jane-Doe
-    [<&key> Log out]
-    --
     Faction
     ^Delphi Council^
-    Language
-    ^English (UK)^
+    --
+    <&person> <u>Signed in as Jane-Doe</u>
+    [<&key> Log out]
+    --
+    { [GB] | [DE] | [ES] | [FR] }
   } |

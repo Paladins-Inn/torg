@@ -92,7 +92,8 @@ public interface OperativeApiMapper {
 
     /**
      * Applies the submitted fields to an operative. Name, occupation, portrait and description are replaced; cosm, XP
-     * and notes keep their value when absent.
+     * and notes keep their value when absent. The API carries no version (to-do 37), so the result has none: the use
+     * case compares the state it reads itself, which also avoids a version read from the read-only database.
      *
      * @param dto         the submitted fields.
      * @param base        the operative to change.
@@ -101,6 +102,7 @@ public interface OperativeApiMapper {
      */
     default Operative apply(final OperativeWriteDto dto, final Operative base, final String contextPath) {
         Operative.OperativeBuilder builder = base.toBuilder()
+                .version(null)
                 .name(dto.name())
                 .occupation(dto.occupation())
                 .portraitUrl(PortraitUrls.relativize(dto.portraitUrl(), contextPath))

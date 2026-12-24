@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 
 import java.util.UUID;
@@ -26,6 +28,8 @@ public interface OperativeCommand {
      * @throws OperativeAccessDeniedException  if the caller may not change the operative.
      * @throws InvalidOperativeException       if the operative violates the naming rules.
      * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
+     * @throws ConcurrentChangeException       if the operative carries a version and the stored one differs, or if
+     *                                         another user changed it while it was saved.
      */
     Operative save(Operative operative, OperativeCaller caller);
 
@@ -84,6 +88,10 @@ public interface OperativeCommand {
      * @throws OperativeAccessDeniedException  if the caller may not change the operative.
      * @throws InvalidOperativeException       if the operative violates the rules or the text is too long.
      * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
+     * @throws ConcurrentChangeException       if the operative carries a version and the stored one differs (the user
+     *                                         opened an older state), or if another user changed it while it was saved.
+     *                                         An operative without version is compared with the state the use case
+     *                                         reads.
      */
     Operative save(String faction, Operative operative, String historyEntry, OperativeCaller caller);
 
@@ -127,4 +135,21 @@ public interface OperativeCommand {
      * @throws OperativePseudonymizedException if the operative is pseudonymized and retired already (ADR-041).
      */
     Operative pseudonymize(String faction, UUID id, OperativeCaller caller);
+
+    /**
+     * Adds a manual entry to the history of an operative (ADR-053). The history decides which types the caller adds. A
+     * frozen (pseudonymized and retired) operative accepts manual entries of ADMIN, JUDGE, and ORGA only (ADR-041).
+     *
+     * @param operative the operative; its stored state decides.
+     * @param type      the type of the entry.
+     * @param data      the text of the entry.
+     * @param caller    the caller.
+     * @return the stored entry.
+     * @throws OperativeNotFoundException      if the operative does not exist.
+     * @throws OperativePseudonymizedException if the operative is frozen and the caller is neither ADMIN, JUDGE, nor
+     *                                         ORGA.
+     * @throws OperativeAccessDeniedException  if the caller may not add an entry of the type.
+     * @throws InvalidOperativeException       if type or text are missing or the text is too long.
+     */
+    HistoryEntry addHistory(Operative operative, HistoryType type, String data, OperativeCaller caller);
 }

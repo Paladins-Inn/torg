@@ -6,16 +6,25 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
+import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidMissionException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
@@ -42,9 +51,17 @@ import java.util.Map;
 @Slf4j
 @RestControllerAdvice(assignableTypes = {OperativeApiController.class, OperativeHistoryApiController.class,
         CatalogReferenceApiController.class, FactionApiController.class,
+        // The faction images (ADR-042).
+        FactionImageApiController.class,
         // The user profile resource (ADR-056).
         UserProfileApiController.class, UserProfileHistoryApiController.class,
-        UserProfileActivitiesApiController.class})
+        UserProfileActivitiesApiController.class,
+        // The mission resource.
+        MissionApiController.class,
+        // The arbitration resource (ADR-060).
+        ArbitrationApiController.class,
+        // The decision points of the campaign and the XP accounts of the factions (ADR-062).
+        DecisionPointApiController.class, FactionXpApiController.class})
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
     private final MessageLocalizer t;
@@ -110,6 +127,16 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> pseudonymized(final OperativePseudonymizedException exception) {
         log.info("API operative pseudonymized. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.CONFLICT, "operative-pseudonymized"));
+    }
+
+    /**
+     * @param exception the operative that has an owner or is retired, so it gets no new owner (ADR-041).
+     * @return 409.
+     */
+    @ExceptionHandler(OperativeNotAssignableException.class)
+    public ResponseEntity<ProblemDetail> notAssignable(final OperativeNotAssignableException exception) {
+        log.info("API operative not assignable. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.CONFLICT, "operative-not-assignable"));
     }
 
     /**
@@ -181,6 +208,104 @@ public class ApiExceptionHandler {
     }
 
     // --- End of the user profiles ----------------------------------------------------------------------------------
+
+    // --- Missions ----------------------------------------------------------------------------------------------------
+
+    /**
+     * @param exception the violated rules of a mission, an unknown faction among them.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidMissionException.class)
+    public ResponseEntity<ProblemDetail> invalidMission(final InvalidMissionException exception) {
+        log.debug("API mission invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-mission"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the unknown mission, a mission of another faction, or a mission the caller may not see.
+     * @return 404.
+     */
+    @ExceptionHandler(MissionNotFoundException.class)
+    public ResponseEntity<ProblemDetail> missionNotFound(final MissionNotFoundException exception) {
+        log.debug("API mission not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "mission-not-found"));
+    }
+
+    // --- End of the missions -----------------------------------------------------------------------------------------
+
+    // --- Arbitrations (ADR-060) ----------------------------------------------------------------------------------------
+
+    /**
+     * @param exception the violated rules of an arbitration.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidArbitrationException.class)
+    public ResponseEntity<ProblemDetail> invalidArbitration(final InvalidArbitrationException exception) {
+        log.debug("API arbitration invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-arbitration"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the unknown arbitration, or one the caller may not see.
+     * @return 404.
+     */
+    @ExceptionHandler(ArbitrationNotFoundException.class)
+    public ResponseEntity<ProblemDetail> arbitrationNotFound(final ArbitrationNotFoundException exception) {
+        log.debug("API arbitration not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "arbitration-not-found"));
+    }
+
+    /**
+     * @param exception the subject that does not exist, or that the caller may not challenge.
+     * @return 404.
+     */
+    @ExceptionHandler(ArbitrationSubjectNotFoundException.class)
+    public ResponseEntity<ProblemDetail> arbitrationSubjectNotFound(
+            final ArbitrationSubjectNotFoundException exception) {
+        log.debug("API arbitration subject not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "arbitration-subject-not-found"));
+    }
+
+    /**
+     * The answer names no detail: it never tells who is barred from the arbitration and why.
+     *
+     * @param exception the judge who is barred from the arbitration.
+     * @return 409.
+     */
+    @ExceptionHandler(ArbitrationJudgeConflictException.class)
+    public ResponseEntity<ProblemDetail> arbitrationJudgeConflict(final ArbitrationJudgeConflictException exception) {
+        log.info("API arbitration judge conflict. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.CONFLICT, "arbitration-judge-conflict"));
+    }
+
+    // --- End of the arbitrations -------------------------------------------------------------------------------------
+
+    // --- Decision points (ADR-062) -------------------------------------------------------------------------------------
+
+    /**
+     * @param exception the violated rules of a decision point, of its rating, or of a change of an XP balance.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidDecisionPointException.class)
+    public ResponseEntity<ProblemDetail> invalidDecisionPoint(final InvalidDecisionPointException exception) {
+        log.debug("API decision point invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-decision-point"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the unknown decision point, a deleted one, or an unrated one the caller may not see.
+     * @return 404.
+     */
+    @ExceptionHandler(DecisionPointNotFoundException.class)
+    public ResponseEntity<ProblemDetail> decisionPointNotFound(final DecisionPointNotFoundException exception) {
+        log.debug("API decision point not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "decision-point-not-found"));
+    }
+
+    // --- End of the decision points --------------------------------------------------------------------------------
 
     private ProblemDetail withViolations(final ProblemDetail problem, final List<Violation> codes) {
         List<Map<String, Object>> violations = codes.stream()

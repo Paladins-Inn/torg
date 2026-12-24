@@ -117,7 +117,7 @@ class NoteViewMapperTest {
         assertThat(create.historyEntry()).isEqualTo("Created entry");
         assertThat(create.historyUrl()).isNull();
         assertThat(create.period()).isEqualTo("P1M");
-        assertThat(create.publishDate()).isEqualTo("2026-12-01T10:30");
+        assertThat(create.publishDate()).isEqualTo("2026-12-01");
 
         var edit = mapper.form(frame, note(), null, null, List.of());
         assertThat(edit.version()).isEqualTo("3");

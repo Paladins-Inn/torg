@@ -94,6 +94,112 @@ class InvalidImageException {
 }
 
 
+class InvalidSystemInformationException {
+	{field} -violations : List
+	{method} +violations () : List
+}
+
+
+class SystemInformationAccessDeniedException {
+}
+
+
+class SystemInformationCaller {
+	{field} -admin : boolean
+	{field} -name : String
+	{method} +admin () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+interface SystemInformationChangeListener {
+	{method}  {abstract} +changed () : void
+}
+
+
+interface SystemInformationCommand {
+	{method}  {abstract} +edit ( id : UUID , version : Long , draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method}  {abstract} +publish ( draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method}  {abstract} +withdraw ( caller : SystemInformationCaller ) : Optional
+}
+
+
+class SystemInformationConflictException {
+}
+
+
+class SystemInformationDraft {
+	{field} -end : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{field} -texts : Map
+	{method} +end () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +start () : OffsetDateTime
+	{method} +texts () : Map
+	{method} +toString () : String
+}
+
+
+class SystemInformationNotFoundException {
+}
+
+
+class SystemInformationPage {
+	{field} -content : List
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+interface SystemInformationPersistencePort {
+	{method}  {abstract} +findArchived ( page : int , size : int ) : SystemInformationPage
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findCurrent () : Optional
+	{method}  {abstract} +save ( message : SystemInformation ) : SystemInformation
+}
+
+
+interface SystemInformationQuery {
+	{method}  {abstract} +findById ( id : UUID , caller : SystemInformationCaller ) : Optional
+	{method}  {abstract} +findCurrent () : Optional
+	{method}  {abstract} +findHistory ( page : int , size : int , caller : SystemInformationCaller ) : SystemInformationPage
+	{method}  {abstract} +findShown () : Optional
+}
+
+
+class SystemInformationService {
+	{field} {static} +MAX_PAGE_SIZE : int
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} -policy : SystemInformationPolicy
+	{method} -archiveCurrent ( now : OffsetDateTime , editor : String ) : Optional
+	{method} +edit ( id : UUID , version : Long , draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method} +findById ( id : UUID , caller : SystemInformationCaller ) : Optional
+	{method} +findCurrent () : Optional
+	{method} +findHistory ( page : int , size : int , caller : SystemInformationCaller ) : SystemInformationPage
+	{method} +findShown () : Optional
+	{method} -now () : OffsetDateTime
+	{method} +publish ( draft : SystemInformationDraft , caller : SystemInformationCaller ) : SystemInformation
+	{method}  {static} -reactivates ( existing : SystemInformation , draft : SystemInformationDraft , now : OffsetDateTime ) : boolean
+	{method}  {static} -requireAdmin ( caller : SystemInformationCaller ) : void
+	{method} -validTexts ( draft : SystemInformationDraft ) : Map
+	{method} +withdraw ( caller : SystemInformationCaller ) : Optional
+}
+
+
 
 
 ArticleQueryService *--  ArticleRepositoryPort : repository
@@ -103,6 +209,11 @@ ArticleViewObserver *--  ArticleViewObserver : NO_OP
 ImageService *--  ImagePersistencePort : persistence
 ImageService ..|>  ImageCommand
 ImageService ..|>  ImageQuery
+SystemInformationChangeListener *--  SystemInformationChangeListener : NO_OP
+SystemInformationService *--  SystemInformationChangeListener : listener
+SystemInformationService *--  SystemInformationPersistencePort : persistence
+SystemInformationService ..|>  SystemInformationCommand
+SystemInformationService ..|>  SystemInformationQuery
 
 hide methods
 

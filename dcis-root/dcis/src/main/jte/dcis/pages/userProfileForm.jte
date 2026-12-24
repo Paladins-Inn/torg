@@ -1,6 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The edit form of a user profile (ADR-056): name, visibility, and blacklist; the roles are changed on the detail page. --%>
+<%-- The edit form of a user profile (ADR-056): name, visibility, time zone, and blacklist; the roles are changed on the detail page. --%>
 @param de.paladinsinn.torg.dcis.web.model.UserProfileFormView view
 
 !{var t = view.frame().t();}
@@ -44,6 +44,16 @@
                    checked="${view.publiclyVisible()}" aria-describedby="up-visible-hint">
             <label class="form-check-label" for="up-visible">${t.text("userProfiles.visibility.public")}</label>
             <div class="form-text" id="up-visible-hint">${t.text("userProfiles.visibility.hint")}</div>
+        </div>
+        <%-- The time zone of the web UI (ADR-044): a long select that becomes searchable with JavaScript. --%>
+        <div class="mb-3">
+            <label class="form-label" for="up-time-zone">${t.text("userProfiles.timeZone")}</label>
+            <select class="form-select" id="up-time-zone" name="timeZone" required aria-describedby="up-time-zone-hint">
+                @for(var option : view.zones())
+                    <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                @endfor
+            </select>
+            <div class="form-text" id="up-time-zone-hint">${t.text("userProfiles.timeZone.hint")}</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="up-blacklist">${t.text("userProfiles.blacklist")}</label>

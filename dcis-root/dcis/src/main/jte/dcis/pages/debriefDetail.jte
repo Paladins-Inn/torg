@@ -1,6 +1,9 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.DebriefDetailView view
+<%-- The button "Request arbitration" (ADR-060), from ArbitrationStartAdvice: the start form for a user who may challenge
+     the debrief; else null. --%>
+@param String arbitrationStartUrl = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -52,6 +55,11 @@
                 </div>
             @endif
         </section>
+        @if(arbitrationStartUrl != null)
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <a class="btn btn-outline-warning" href="${arbitrationStartUrl}" data-dcis-arbitration-start="debrief"><i class="bi bi-bank me-1" aria-hidden="true"></i>${t.text("arbitration.action.start.debrief")}</a>
+            </div>
+        @endif
         @if(view.canEdit())
             <div class="d-flex flex-wrap gap-2 mb-4">
                 @if(!view.deleted())

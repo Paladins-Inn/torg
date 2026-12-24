@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.controller;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.api.dto.OperativeDetailDto;
+import de.paladinsinn.torg.dcis.api.dto.OperativeOwnerWriteDto;
 import de.paladinsinn.torg.dcis.api.dto.OperativePageDto;
 import de.paladinsinn.torg.dcis.api.dto.OperativeWriteDto;
 import de.paladinsinn.torg.dcis.api.mapper.ApiContext;
@@ -17,6 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -58,6 +60,7 @@ public class OperativeApiController {
 
     private final OperativeQuery query;
     private final OperativeCommand command;
+    private final OperativeOwnerCommand owners;
     private final OperativeApiMapper mapper;
     private final OperativeCallerFactory callers;
     private final Factions factions;
@@ -189,6 +192,28 @@ public class OperativeApiController {
             final Authentication authentication) {
         command.reactivate(require(id, faction).getFaction(), id, callers.from(authentication));
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Gives an active operative without owner a new owner (ADR-041); JUDGE and ADMIN only.
+     *
+     * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
+     * @param body           the id of the user profile of the new owner and the optional text of the history entry.
+     * @param authentication the caller.
+     * @param request        the request.
+     * @return the operative with its new owner.
+     */
+    @PutMapping(value = "/{id}/owner", consumes = {MEDIA_TYPE, "application/json"})
+    public OperativeDetailDto assignOwner(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestBody final OperativeOwnerWriteDto body,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        Operative assigned = owners.assignOwner(require(id, faction).getFaction(), id, body.owner(),
+                body.historyEntry(), callers.from(authentication));
+        return mapper.toDetail(assigned, context(authentication, request));
     }
 
     /**

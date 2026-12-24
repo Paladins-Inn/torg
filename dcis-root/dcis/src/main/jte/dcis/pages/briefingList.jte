@@ -35,7 +35,7 @@
         <div class="dcis-tile-grid dcis-tile-grid-wide">
             @for(var tile : view.tiles())
                 <div>
-                    @template.dcis.fragments.briefingTile(tile = tile, t = t)
+                    @template.dcis.fragments.briefingTile(tile = tile, t = t, locked = tile.deleted() && !view.frame().manager())
                     @if(tile.deleted() && view.restorable().contains(tile.url()))
                         <form method="post" action="${tile.url()}/restore" class="mt-1">
                             @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif

@@ -9,6 +9,7 @@ import de.paladinsinn.torg.core.application.article.ArticleQuery;
 import de.paladinsinn.torg.core.application.article.ArticleQueryService;
 import de.paladinsinn.torg.core.application.article.ArticleRepositoryPort;
 import de.paladinsinn.torg.core.application.article.ArticleViewObserver;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -17,7 +18,8 @@ import org.springframework.context.annotation.Bean;
 /**
  * Auto-configuration of the shared file-based articles (ADR-045, ADR-054): the read-only store over the class path and
  * the optional directory {@value ClassPathArticleRepository#LOCATION_PROPERTY}, the read use case, and the renderer.
- * An application replaces a part by declaring its own bean, for example an {@link ArticleViewObserver} that counts the
+ * The renderer asks every {@link ArticleImageResolver} bean of the application for the image references of an
+ * article, in bean order. An application replaces a part by declaring its own bean, for example an {@link ArticleViewObserver} that counts the
  * views.
  */
 @AutoConfiguration
@@ -44,7 +46,7 @@ public class TorgArticlesAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(ArticleRenderer.class)
-    ArticleRenderer articleRenderer() {
-        return new ArticleRenderer();
+    ArticleRenderer articleRenderer(final ObjectProvider<ArticleImageResolver> resolvers) {
+        return new ArticleRenderer(resolvers.orderedStream().toList());
     }
 }

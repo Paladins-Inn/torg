@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
+import org.springframework.beans.factory.annotation.Autowired;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -37,7 +39,6 @@ import de.paladinsinn.torg.dcis.web.model.ReportRegistrationView;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
 import de.paladinsinn.torg.dcis.web.model.TeamMemberView;
 import de.paladinsinn.torg.dcis.web.model.Paging;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -56,17 +57,49 @@ import de.paladinsinn.torg.dcis.support.PortraitUrls;
  * slugs and enum values are never shown raw.
  */
 @Component
-@RequiredArgsConstructor
 public class ReportViewMapper {
     /** Reports per list page. */
     public static final int PAGE_SIZE = 12;
 
     private final MessageLocalizer t;
     private final Factions factions;
-    private final TorgI18nProperties properties;
     private final HistoryQuery history;
     private final NoteViewMapper notes;
     private final TileViewMapper tileMapper;
+    /** The time functions in the zone of the user (ADR-044). */
+    private final UserTime time;
+
+    /**
+     * @param t          the localizer.
+     * @param factions   the factions.
+     * @param history    the history texts.
+     * @param notes      the mapper of the notes to operatives.
+     * @param tileMapper the mapper of the tiles.
+     * @param time       the time functions in the zone of the user.
+     */
+    @Autowired
+    public ReportViewMapper(final MessageLocalizer t, final Factions factions, final HistoryQuery history,
+                            final NoteViewMapper notes, final TileViewMapper tileMapper, final UserTime time) {
+        this.t = t;
+        this.factions = factions;
+        this.history = history;
+        this.notes = notes;
+        this.tileMapper = tileMapper;
+        this.time = time;
+    }
+
+    // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
+    public ReportViewMapper(final MessageLocalizer t, final Factions factions, final TorgI18nProperties properties,
+                            final HistoryQuery history, final NoteViewMapper notes, final TileViewMapper tileMapper) {
+        this(t, factions, history, notes, tileMapper, FormDates.configured(properties));
+    }
+
+    /**
+     * @return the time functions in the zone of the user, for the date fields of the report form and filter.
+     */
+    public UserTime time() {
+        return time;
+    }
 
     /**
      * @param frame     the layout data.
@@ -85,7 +118,7 @@ public class ReportViewMapper {
      */
     public ActivityView tile(final Frame frame, final Report report) {
         return new ActivityView("report", t.text("activity.type.report"),
-                frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), t.date(report.getDate()), null,
+                frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), time.date(report.getDate()), null,
                 null, null, successLabel(report.getSuccess()), factionLabel(report.getFaction()), false,
                 report.isDeleted(), PortraitUrls.resolve(report.getImageUrl(), frame.ctx()));
     }
@@ -102,8 +135,7 @@ public class ReportViewMapper {
                                final OperativeCaller caller, final Page<Report> page) {
         String list = frame.ctx() + ReportPagesController.LIST;
         return new ReportListView(frame, commanders,
-                FormDates.dayOf(filter.from(), properties.getTimeZone()),
-                FormDates.dayOf(filter.to(), properties.getTimeZone()), filter.includeDeleted(),
+                day(filter.from()), day(filter.to()), filter.includeDeleted(),
                 MissionVisibility.canManage(caller), BriefingVisibility.canCreate(caller),
                 BriefingVisibility.canCreate(caller), list + "/new", list,
                 page.content().stream().map(report -> new ReportEntry(tile(frame, report),
@@ -117,10 +149,10 @@ public class ReportViewMapper {
             builder.queryParam("commander", "{commander}");
         }
         if (filter.from() != null) {
-            builder.queryParam("from", FormDates.dayOf(filter.from(), properties.getTimeZone()));
+            builder.queryParam("from", day(filter.from()));
         }
         if (filter.to() != null) {
-            builder.queryParam("to", FormDates.dayOf(filter.to(), properties.getTimeZone()));
+            builder.queryParam("to", day(filter.to()));
         }
         if (filter.includeDeleted()) {
             builder.queryParam("includeDeleted", true);
@@ -175,7 +207,7 @@ public class ReportViewMapper {
         return new ReportDetailView(frame, report.getId().toString(), report.getName(),
                 BriefingViewMapper.commanderLabel(t, report.getCommander(), report.getCommanderName()),
                 commanderUrl(frame, report.getCommander()), factionLabel(report.getFaction()),
-                t.date(report.getDate()), successLabel(report.getSuccess()), successClass(report.getSuccess()),
+                time.date(report.getDate()), successLabel(report.getSuccess()), successClass(report.getSuccess()),
                 t.date(report.getCreated()), t.date(report.getModified()),
                 report.isDeleted() ? t.date(report.getDeleted()) : null,
                 note.map(found -> notes.tile(frame.ctx(), found)).orElse(null), team, registerable, edit,
@@ -232,7 +264,7 @@ public class ReportViewMapper {
         List<Option> taken = own.stream().filter(op -> !registerable.contains(op.getId()))
                 .map(op -> new Option(op.getId().toString(), op.getName(), false)).toList();
         return new ReportRegistrationView(frame, found.id().toString(), found.name(),
-                factionLabel(found.faction()), t.date(found.date()),
+                factionLabel(found.faction()), time.date(found.date()),
                 found.commander() == null ? null
                         : BriefingViewMapper.commanderLabel(t, found.commander().id(), found.commander().name()),
                 found.commander() == null ? null : commanderUrl(frame, found.commander().id()), free, taken,
@@ -284,20 +316,24 @@ public class ReportViewMapper {
                 imageUrl, create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()));
     }
 
+    /** The value of a date field of the filter; {@code null} for no bound. */
+    private String day(final java.time.OffsetDateTime bound) {
+        return bound == null ? null : time.dateField(bound);
+    }
+
     /**
      * @param faction the faction of the session.
-     * @return the default values of the form to hand in a report: now, in the faction.
+     * @return the default values of the form to hand in a report: today in the zone of the user, in the faction.
      */
     public ReportFormInput defaults(final String faction) {
-        return new ReportFormInput(null, faction, null,
-                FormDates.format(java.time.OffsetDateTime.now(), properties.getTimeZone()),
-                ReportSuccess.SUCCESS.name(), null, null);
+        return new ReportFormInput(null, faction, null, time.today().toString(), ReportSuccess.SUCCESS.name(), null,
+                null);
     }
 
     private ReportFormInput inputOf(final Report report) {
         return new ReportFormInput(report.getName(), report.getFaction(),
                 report.getNote() == null ? null : report.getNote().toString(),
-                FormDates.format(report.getDate(), properties.getTimeZone()), report.getSuccess().name(), null, null);
+                time.dateField(report.getDate()), report.getSuccess().name(), null, null);
     }
 
     /**

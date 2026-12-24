@@ -45,6 +45,5 @@
         </div>
     </form>
 
-    <div class="visually-hidden" aria-live="polite" id="dcis-status"></div>
     @template.dcis.fragments.userProfileResults(view = view)
 `)

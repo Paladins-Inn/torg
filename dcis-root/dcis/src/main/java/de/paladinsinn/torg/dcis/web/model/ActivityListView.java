@@ -17,6 +17,8 @@ import java.util.List;
  * @param tiles             the activities of the page, newest first.
  * @param includeDeleted    whether deleted activities are listed.
  * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+ * @param manager           whether the reader opens deleted activities (ORGA, JUDGE, ADMIN); for another reader the
+ *                          tile of a deleted activity loads no detail page but shows a toast.
  * @param csrf              the CSRF token of the reader for the restore actions; {@code null} for anonymous readers.
  * @param paging            the paging of the list.
  * @param calendarUrl       the URL of the calendar of the briefings of the list; {@code null} if the list offers none,
@@ -29,6 +31,7 @@ public record ActivityListView(
         List<ActivityView> tiles,
         boolean includeDeleted,
         boolean mayIncludeDeleted,
+        boolean manager,
         CsrfViewModel csrf,
         Paging paging,
         String calendarUrl

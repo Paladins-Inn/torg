@@ -157,16 +157,11 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         return response;
     }
 
-    private int version(final String id, final String user) throws Exception {
-        return JsonPath.read(call(owner(get(BASE + "/" + id), user, "handler"), 200).getContentAsString(),
-                "$.version");
-    }
-
     private void publish(final String id, final String user, final String name, final String... blacklist)
             throws Exception {
         String list = blacklist.length == 0 ? "" : "\"" + String.join("\",\"", blacklist) + "\"";
         call(owner(put(BASE + "/" + id), user, "handler").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
-                .content("{\"version\":" + version(id, user) + ",\"name\":\"" + name
+                .content("{\"name\":\"" + name
                         + "\",\"publiclyVisible\":true,\"blacklist\":[" + list + "]}"), 200);
     }
 
@@ -386,26 +381,19 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         // Only a profile that the caller may see can be blocked (ADR-056).
         publish(blocked, blockedUser, "SYN Blocked " + run);
         String id = signIn(ownerUser, "SYN Owner " + run, "HANDLER");
-        int version = version(id, ownerUser);
 
         String changed = call(owner(put(BASE + "/" + id), ownerUser, "handler").contentType(MEDIA_TYPE)
-                .accept(MEDIA_TYPE).content("{\"version\":" + version + ",\"name\":\"SYN Renamed " + run
+                .accept(MEDIA_TYPE).content("{\"name\":\"SYN Renamed " + run
                         + "\",\"publiclyVisible\":true,\"blacklist\":[\"" + blocked
                         + "\"],\"historyEntry\":\"Synthetic rename\"}"), 200).getContentAsString();
         assertThat((String) JsonPath.read(changed, "$.name")).isEqualTo("SYN Renamed " + run);
         assertThat((Boolean) JsonPath.read(changed, "$.publiclyVisible")).isTrue();
         assertThat((List<String>) JsonPath.read(changed, "$.blacklist[*].id")).containsExactly(blocked);
-        assertThat((Integer) JsonPath.read(changed, "$.version")).isGreaterThan(version);
+        assertThat(changed).doesNotContain("\"version\"");
         assertThat(call(owner(get(BASE + "/" + id + "/history"), ownerUser, "handler"), 200).getContentAsString())
                 .contains("Synthetic rename");
 
-        // An outdated version is a concurrent change.
-        MockHttpServletResponse conflict = call(owner(put(BASE + "/" + id), ownerUser, "handler")
-                .contentType(MEDIA_TYPE).header("Accept-Language", "en-GB")
-                .content("{\"version\":" + version + ",\"name\":\"SYN Stale\",\"publiclyVisible\":true}"), 409);
-        assertThat((String) JsonPath.read(conflict.getContentAsString(), "$.title")).isEqualTo("Changed concurrently");
-
-        // JUDGE and ADMIN manage every profile; without a version the check is skipped, and no blacklist clears it.
+        // JUDGE and ADMIN manage every profile; no blacklist clears it.
         for (String role : List.of("judge", "admin")) {
             String managed = call(bearer(put(BASE + "/" + id), user(role), role).contentType(MEDIA_TYPE)
                     .content("{\"name\":\"SYN By " + role + "\"}"), 200).getContentAsString();
@@ -465,7 +453,7 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         // Without a change, the identity provider is not asked.
         String unchanged = call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin")
                 .contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
-                .content("{\"version\":" + version(handler, handlerUser) + ",\"roles\":[\"HANDLER\"]}"), 200)
+                .content("{\"roles\":[\"HANDLER\"]}"), 200)
                 .getContentAsString();
         assertThat((List<String>) JsonPath.read(unchanged, "$.roles")).containsExactly("HANDLER");
         assertThat((String) JsonPath.read(unchanged, "$.issuer")).isEqualTo(ISSUER);
@@ -499,8 +487,6 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         assertThat((List<String>) JsonPath.read(own.getContentAsString(), "$.violations[*].code"))
                 .containsExactly("violation.own-admin-role");
 
-        call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin").contentType(MEDIA_TYPE)
-                .content("{\"version\":" + (version(handler, handlerUser) + 1) + ",\"roles\":[\"HANDLER\"]}"), 409);
         call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin").contentType(MEDIA_TYPE)
                 .content("{\"roles\":[\"HANDLER\",\"PLAYER\"]}"), 400);
     }

@@ -28,7 +28,7 @@ Feature: Listing debriefs
     And each entry shows only the mission, date, success, and the deleted marker
     And no team, no debrief texts, and no note to operatives details are shown
     And each entry offers a restoration action
-    And the entry offers no detail page to the commander
+    And following the entry loads no detail page but shows the toast that the page does not exist
 
   Scenario: Listing deleted debriefs as another user
     Given a user is logged in

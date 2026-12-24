@@ -1,0 +1,20 @@
+.Wireframe of the details page of an arbitration in the {dcis} module.
+[plantuml, arbitration-details-wireframe]
+----
+include::image$wireframes/dcis/arbitration-details.puml[]
+----
+
+Details page::
+* The page needs a login. The parties, the user who started the arbitration, every judge, and every admin open it;
+  every other user gets the answer of a missing page ({adr-060}).
+* It shows the subject as a link, the starter, the preceding judge, **Created**, **Modified**, the claim, the judgment
+  of a concluded arbitration, the parties with their roles, and the arbitration-blocklist. A deactivated user profile
+  shows as **Deactivated user profile**.
+* **Request arbitration about the judge** and **Request arbitration** at a blocklist entry open the start form; they
+  show only for the users who may start such an arbitration.
+* The preceding judge and `Admin` see **Edit** and **Record the judgment**. `Admin` also sees **Assign the preceding
+  judge** and **Delete**, which asks for confirmation first. Every judge and admin who is no party judge sees the forms
+  of the arbitration-blocklist.
+
+History::
+* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]).

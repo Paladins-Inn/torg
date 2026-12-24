@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
@@ -16,6 +17,7 @@ import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
@@ -25,6 +27,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
@@ -115,6 +118,14 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
         de.paladinsinn.torg.dcis.data.model.Operative entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            // Optimistic locking (to-do 37): the operative carries the version it was read with. A stored operative
+            // with another version was changed by another user in the meantime; the old state must not overwrite it.
+            if (operative.getVersion() != null && !operative.getVersion().equals(entity.getVersion())) {
+                log.info("Operative not saved: changed by another user. id={}, expected={}, actual={}",
+                        entity.getId(), operative.getVersion(), entity.getVersion());
+                throw new ConcurrentChangeException(HistoryOwnerType.OPERATIVE, entity.getId(),
+                        operative.getVersion(), entity.getVersion());
+            }
             mapper.update(operative, entity);
             log.debug("Updating operative. id={}", entity.getId());
         } else {
@@ -124,6 +135,11 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
 
         try {
             return mapper.toDomain(repository.saveAndFlush(entity));
+        } catch (ObjectOptimisticLockingFailureException changed) {
+            // Another transaction committed a change after the entity was read in this one (@Version of DcisEntity).
+            log.info("Operative not saved: changed by another user while saving. id={}", entity.getId());
+            throw new ConcurrentChangeException(HistoryOwnerType.OPERATIVE, entity.getId(), operative.getVersion(),
+                    null);
         } catch (DataIntegrityViolationException conflict) {
             if (!isNameConflict(conflict)) {
                 throw conflict;

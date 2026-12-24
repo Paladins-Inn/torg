@@ -18,11 +18,16 @@ package "Articles" {
   usecase "Read public articles\nwith ownership-based censoring" as UC5
 }
 
+package "Site" {
+  usecase "See the system information\nof the administrators in a bar\nabove the content" as UC6
+}
+
 Anon --> UC1
 Anon --> UC2
 Anon --> UC3
 Anon --> UC4
 Anon --> UC5
+Anon --> UC6
 note right of UC4
   Unowned product entries answer 403 with a teaser.
   Entries without publication assignment answer 404.

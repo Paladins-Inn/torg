@@ -64,6 +64,10 @@ public class Briefing extends DcisEntity {
     @Column(name = "session_date", nullable = false)
     private OffsetDateTime date;
 
+    /** The IANA time zone id in which the commander entered the date (ADR-044); UTC by default. */
+    @Column(name = "time_zone", length = 64, nullable = false)
+    private String timeZone = "UTC";
+
     @Column(name = "location", length = 200, nullable = false)
     private String location;
 

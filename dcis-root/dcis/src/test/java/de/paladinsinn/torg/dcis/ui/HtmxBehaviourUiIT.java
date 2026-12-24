@@ -66,7 +66,7 @@ class HtmxBehaviourUiIT extends DcisUiTestSupport {
 
         // The date reloads the options of the note; after that swap the note select reloads its tile.
         Request tile = page.waitForRequest(request -> request.url().contains(NOTE_TILE),
-                () -> page.locator("#f-date").fill("2026-12-01T10:00"));
+                () -> page.locator("#f-date").fill("2026-12-01"));
 
         assertThat(tile.method()).isEqualTo("GET");
     }
@@ -87,7 +87,7 @@ class HtmxBehaviourUiIT extends DcisUiTestSupport {
 
         // The options request fails, so htmx swaps nothing and the note select must not reload its tile.
         Response options = page.waitForResponse(response -> response.url().contains("/reports/note-options"),
-                () -> page.locator("#f-date").fill("2026-12-01T10:00"));
+                () -> page.locator("#f-date").fill("2026-12-01"));
         page.waitForTimeout(QUIET_MILLIS);
 
         assertThat(options.status()).isEqualTo(500);

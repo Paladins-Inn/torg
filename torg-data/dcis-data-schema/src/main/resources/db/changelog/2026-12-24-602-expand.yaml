@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Roles, rate limit, and keyed digest of the API keys (ADR-061). A key carries roles of its own, chosen by the owner from
+# the own roles; a request uses only those that the owner still holds. An admin limits the requests of a key per minute;
+# -1 means no limit. The digest of a new key is an HMAC-SHA-256 with a server key derived from the key of the field
+# encryption (ADR-009); the column digest_key_id names that key, NULL marks a plain SHA-256 hash of the first version.
+# Expand step only: one new table and two new columns with defaults, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-602-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Adds the roles, the rate limit, and the key id of the digest to the API keys (ADR-061).
+      changes:
+        - addColumn:
+            tableName: dcis_api_key
+            columns:
+              - column: {name: rate_limit, type: integer, defaultValueNumeric: -1, remarks: "The most requests per minute; -1 for no limit.", constraints: {nullable: false}}
+              - column: {name: digest_key_id, type: varchar(32), remarks: "The id of the server key of the digest; NULL for a plain SHA-256 hash."}
+        - createTable:
+            tableName: dcis_api_key_role
+            remarks: The roles of the API keys.
+            columns:
+              - column: {name: api_key_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: role, type: varchar(16), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: dcis_api_key_role
+            columnNames: api_key_id, role
+            constraintName: dcis_api_key_role_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_api_key_role
+            baseColumnNames: api_key_id
+            constraintName: dcis_api_key_role_key_fk
+            referencedTableName: dcis_api_key
+            referencedColumnNames: id
+            onDelete: CASCADE

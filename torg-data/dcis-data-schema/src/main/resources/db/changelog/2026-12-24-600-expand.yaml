@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# API keys of the user profiles (ADR-061): a request to the REST API with a key works with the permissions of the user of
+# the profile. The table holds no secret: only the SHA-256 hash of the whole key (unique) and its non-secret prefix
+# dcis_<id>, by which the DCIS finds the key. Deleting a profile deletes its keys. Expand step only: a new table, nothing
+# else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-600-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Creates the table of the API keys of the user profiles (ADR-061).
+      changes:
+        - createTable:
+            tableName: dcis_api_key
+            remarks: The API keys of the user profiles; only hashes, never a secret.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_api_key_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: owner_profile_id, type: uuid, remarks: "The user profile whose permissions the key carries.", constraints: {nullable: false}}
+              - column: {name: prefix, type: varchar(13), remarks: "The non-secret prefix dcis_<id> of the key.", constraints: {nullable: false}}
+              - column: {name: secret_hash, type: varchar(64), remarks: "The SHA-256 hash of the whole key in hexadecimal digits.", constraints: {nullable: false}}
+              - column: {name: description, type: varchar(200), remarks: "What the owner uses the key for.", constraints: {nullable: false}}
+              - column: {name: expires, type: timestamp with time zone, remarks: "The end of the validity; NULL for no expiry."}
+              - column: {name: last_used, type: timestamp with time zone, remarks: "The last use, updated at most once per minute; NULL if never used."}
+        - addUniqueConstraint:
+            tableName: dcis_api_key
+            columnNames: secret_hash
+            constraintName: dcis_api_key_secret_hash_uk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_api_key
+            baseColumnNames: owner_profile_id
+            constraintName: dcis_api_key_owner_fk
+            referencedTableName: dcis_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: dcis_api_key
+            indexName: dcis_api_key_owner_idx
+            columns:
+              - column: {name: owner_profile_id}
+        - createIndex:
+            tableName: dcis_api_key
+            indexName: dcis_api_key_prefix_idx
+            columns:
+              - column: {name: prefix}

@@ -14,8 +14,9 @@ import java.util.Set;
  *
  * <ul>
  *     <li>Only {@code ORGA} and {@code ADMIN} create missions; a mission has at least one faction.</li>
- *     <li>{@code ORGA}, {@code JUDGE}, and {@code ADMIN} manage missions: they change, delete, and restore them, assign
- *     them to factions, and see unpublished missions.</li>
+ *     <li>{@code ORGA}, {@code JUDGE}, and {@code ADMIN} manage missions: they change and restore them, assign them to
+ *     factions, and see unpublished missions.</li>
+ *     <li>Only {@code ORGA} and {@code ADMIN} delete missions (soft delete); {@code JUDGE} does not.</li>
  *     <li>Everybody, anonymous callers included, sees published missions.</li>
  * </ul>
  *
@@ -43,6 +44,14 @@ public final class MissionVisibility {
      * @return {@code true} for {@code ORGA} and {@code ADMIN}: they create missions.
      */
     public static boolean canCreate(final OperativeCaller caller) {
+        return caller.isPrivileged();
+    }
+
+    /**
+     * @param caller the caller.
+     * @return {@code true} for {@code ORGA} and {@code ADMIN}: they delete missions (soft delete).
+     */
+    public static boolean canDelete(final OperativeCaller caller) {
         return caller.isPrivileged();
     }
 

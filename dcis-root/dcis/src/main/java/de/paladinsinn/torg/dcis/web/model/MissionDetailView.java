@@ -25,6 +25,7 @@ import java.util.List;
  * @param factions           the localised names of the assigned factions, joined.
  * @param deleted            whether the mission is deleted.
  * @param canEdit            whether the reader may change the mission.
+ * @param canDelete          whether the reader may delete the mission: {@code ORGA} and {@code ADMIN} only.
  * @param canAssign          whether the reader may assign factions.
  * @param canCreateBriefing  whether the reader may create a briefing for the mission.
  * @param signedIn           whether the reader is signed in; briefings are shown to signed in readers only.
@@ -51,6 +52,7 @@ public record MissionDetailView(
         String factions,
         boolean deleted,
         boolean canEdit,
+        boolean canDelete,
         boolean canAssign,
         boolean canCreateBriefing,
         boolean signedIn,

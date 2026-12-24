@@ -6,6 +6,9 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.TimeZoneOption;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -31,7 +34,7 @@ import de.paladinsinn.torg.dcis.web.model.UserProfileFormView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileListView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileRow;
 import de.paladinsinn.torg.dcis.web.model.Paging;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -47,7 +50,6 @@ import java.util.UUID;
  * model, so the templates can not show it by mistake.
  */
 @Component
-@RequiredArgsConstructor
 public class UserProfileViewMapper {
     /** Profiles per list page. */
     public static final int PAGE_SIZE = 20;
@@ -56,6 +58,25 @@ public class UserProfileViewMapper {
 
     private final MessageLocalizer t;
     private final HistoryQuery history;
+    /** The time functions of the user: the options of the time zone select (ADR-044). */
+    private final UserTime time;
+
+    /**
+     * @param t       the localizer.
+     * @param history the history texts.
+     * @param time    the time functions in the zone and language of the user.
+     */
+    @Autowired
+    public UserProfileViewMapper(final MessageLocalizer t, final HistoryQuery history, final UserTime time) {
+        this.t = t;
+        this.history = history;
+        this.time = time;
+    }
+
+    // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
+    public UserProfileViewMapper(final MessageLocalizer t, final HistoryQuery history) {
+        this(t, history, FormDates.configured(new TorgI18nProperties()));
+    }
 
     /**
      * @param role the role.
@@ -145,6 +166,7 @@ public class UserProfileViewMapper {
                 roles(profile), profile.isPubliclyVisible(), t.date(profile.getCreated()), t.date(profile.getModified()),
                 profile.isDeleted() ? t.date(profile.getDeleted()) : null,
                 contact ? profile.getEmail() : null, contact ? profile.getDiscordId() : null, contact,
+                manages ? zoneLabel(profile.getTimeZone()) : null,
                 identity ? profile.getIssuer() : null, identity ? profile.getSubject() : null,
                 manages ? blacklisted.stream().map(this::label).toList() : null,
                 manages, roleChoices, UserProfileVisibility.reloadsRoles(caller), profile.getVersion(),
@@ -189,8 +211,10 @@ public class UserProfileViewMapper {
         if (commanderTabs && UserProfileDetailView.TAB_REPORTS.equals(tab)) {
             return UserProfileDetailView.TAB_REPORTS;
         }
-        return handlerTab && UserProfileDetailView.TAB_HANDLER.equals(tab)
-                ? UserProfileDetailView.TAB_HANDLER : UserProfileDetailView.TAB_DETAILS;
+        // ?tab=handler is the former name of the Operatives tab and keeps working.
+        return handlerTab && (UserProfileDetailView.TAB_OPERATIVES.equals(tab)
+                || UserProfileDetailView.TAB_HANDLER.equals(tab))
+                ? UserProfileDetailView.TAB_OPERATIVES : UserProfileDetailView.TAB_DETAILS;
     }
 
     /**
@@ -212,11 +236,21 @@ public class UserProfileViewMapper {
         // The History entry input starts with the default text of the change (ADR-053).
         String historyEntry = input != null ? input.historyEntry()
                 : history.defaultText(HistoryOwnerType.USER_PROFILE, HistoryAction.MODIFIED);
+        String zone = input != null && input.timeZone() != null ? input.timeZone() : profile.getTimeZone();
         return new UserProfileFormView(frame, profile.getId().toString(), base + "/edit", base,
                 input != null ? input.version() : profile.getVersion(),
                 input != null ? input.name() : profile.getName(),
                 input != null ? input.visible() : profile.isPubliclyVisible(),
-                blacklist, historyEntry, base + "/history", errors);
+                blacklist, historyEntry, base + "/history", errors,
+                time.zoneOptions().stream()
+                        .map(option -> new Option(option.id(), option.label(), option.id().equals(zone)))
+                        .toList());
+    }
+
+    /** The label of a time zone with its current offset, for example {@code Europe/Berlin – ... (UTC+01:00)}. */
+    private String zoneLabel(final String zone) {
+        return time.zoneOptions().stream().filter(option -> option.id().equals(zone)).map(TimeZoneOption::label)
+                .findFirst().orElse(zone);
     }
 
     /** A blocked profile the viewer may not see shows its id only (ADR-056). */

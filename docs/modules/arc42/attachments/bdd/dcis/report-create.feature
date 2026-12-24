@@ -52,3 +52,10 @@ Feature: Creating a report
     And the user is a commander
     When the user hands in a report that answers a note to operatives that is not active on the day of the report
     Then the user receives a validation error that the note is not active and no report is saved
+
+  Scenario: Entering the date of a report as a date
+    Given a user is logged in as a commander
+    When the user opens the form for a new report
+    Then the date field shows today in the time zone of the user
+    When the user saves the report
+    Then the report date is 00:00 of that day in the time zone of the user, stored in UTC

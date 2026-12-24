@@ -69,7 +69,11 @@ The following tools were considered:
   ({adr-050}). UI tests are Failsafe tests named `*UiIT`.
 . **Screenshots for the user documentation.** In the Maven profile `ui-screenshots`, UI tests write screenshots to
   `docs/modules/ROOT/images/<app>/<area>/<page>-<role>-<device>.png`. Without the profile, a UI test writes no file.
-  A screenshot shows synthetic data only.
+  A screenshot shows synthetic data only. The desktop screenshot shows the full page, and the phone and tablet
+  screenshots show the viewport only. The build reduces every screenshot to a palette that keeps small saturated areas in colour. Git
+  ignores generated screenshots by default; the documentation uses only those that a `.gitignore` in the image
+  directory of the application names explicitly. No build writes screenshots by default: locally they need
+  `-Pui-screenshots`, and in CI a manual run of the workflow "SonarQube Cloud" with the input `screenshots`.
 . **Existing browser tests.** The CDP-based browser tests of the Torg Codex stay until a separate decision moves them
   to Playwright.
 
@@ -85,8 +89,8 @@ The following tools were considered:
 * UI tests make the build slower. One shared context per application and one browser per test JVM limit the cost.
 * A role that cannot be issued by the stand-in, such as a grant of Keycloak Authorization Services, cannot be tested
   this way. The DCIS reads its roles from the group claim and has no such grant.
-* The user documentation gets screenshots that the build can regenerate. Their file names are stable, so the pages
-  that include them do not change.
+* The user documentation gets a few screenshots that the build can regenerate. Their file names are stable, so the
+  pages that include them do not change.
 * Chromium with device emulation does not prove the behaviour of Safari. A later change of this ADR can add WebKit.
 
 == Changelog
@@ -102,6 +106,10 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-23
 | The consequence about the CI workflows names what they do: they cache the browser directory and install the
   operating system libraries, and the test tooling downloads the browser.
+| 2026-12-24
+| Screenshots: the desktop shows the full page, phone and tablet show the viewport, every screenshot is reduced to a
+  palette, and Git ignores generated screenshots unless a `.gitignore` names them. CI writes screenshots only in a
+  manual run with the input `screenshots`.
 |===
 
 <<<

@@ -18,7 +18,7 @@ import java.util.List;
 public final class PageRequests {
     /** The paths below the context path that are no pages, and the paths below them. */
     private static final List<String> OTHER = List.of("/api", "/actuator", "/swagger-ui", "/v3/api-docs", "/images",
-            "/webjars", "/themes", "/torg/flags", "/js", "/css", "/error", "/oauth2", "/login", "/logout");
+            "/webjars", "/themes", "/torg/flags", "/torg/js", "/js", "/css", "/error", "/oauth2", "/login", "/logout");
     /** The header that HTMX sends with each of its requests (ADR-021). */
     private static final String HX_REQUEST = "HX-Request";
 

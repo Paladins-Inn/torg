@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
@@ -80,7 +82,7 @@ import static org.mockito.Mockito.when;
  */
 class MissionPagesControllerTest {
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final OffsetDateTime START = OffsetDateTime.parse("2026-03-01T10:00:00Z");
+    private static final OffsetDateTime START = OffsetDateTime.parse("2026-03-01T00:00:00Z");
 
     private final MissionQuery missions = mock(MissionQuery.class);
     private final MissionCommand command = mock(MissionCommand.class);
@@ -90,8 +92,10 @@ class MissionPagesControllerTest {
     private final DcisViewMapper views = mock(DcisViewMapper.class);
     private final BriefingViewMapper mapper = mock(BriefingViewMapper.class);
     private final TileViewMapper tiles = mock(TileViewMapper.class);
-    private final FormDates dates = mock(FormDates.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
+    private final FormDates dates = new FormDates(
+            new UserTime(request -> ZoneId.of("UTC"), new TorgI18nProperties(), clock)
+                .withZone(ZoneId.of("UTC"), java.util.Locale.UK));
     private final MissionPagesController controller = new MissionPagesController(missions, command, briefings,
             callers, selection, views, mapper, tiles, dates, TestLocalizer.create(),
             new ImageFields(mock(ImageCommand.class), TestLocalizer.create()), new CalendarMonths(dates, clock));
@@ -289,12 +293,11 @@ class MissionPagesControllerTest {
     @Test
     void anOrgaCreatesAMissionFromTheForm() {
         OperativeCaller caller = as("ORGA");
-        when(dates.parse("2026-03-01T10:00")).thenReturn(Optional.of(START));
         Mission saved = mission("f");
         ArgumentCaptor<Mission> captor = ArgumentCaptor.forClass(Mission.class);
         when(command.create(captor.capture(), eq("entry"), eq(caller))).thenReturn(saved);
 
-        String result = controller.create(input("2026-03-01T10:00", " P3M ", List.of("x")), auth, request, response,
+        String result = controller.create(input("2026-03-01", " P3M ", List.of("x")), auth, request, response,
                 model);
 
         expectRedirect(result, "/missions/" + ID);
@@ -546,7 +549,6 @@ class MissionPagesControllerTest {
         Mission mission = mission("a", "b");
         Briefing first = Briefing.builder().id(UUID.randomUUID()).build();
         Briefing second = Briefing.builder().id(UUID.randomUUID()).build();
-        when(dates.zone()).thenReturn(ZoneId.of("UTC"));
         when(missions.findByIdForRequest(ID, "a", false, caller)).thenReturn(Optional.of(mission));
         BriefingFilter march = new BriefingFilter(ID, null, OffsetDateTime.parse("2026-03-01T00:00:00Z"),
                 OffsetDateTime.parse("2026-04-01T00:00:00Z"), false);

@@ -10,9 +10,9 @@ import de.paladinsinn.torg.dcis.api.dto.HistoryEntryWriteDto;
 import de.paladinsinn.torg.dcis.api.dto.HistoryPageDto;
 import de.paladinsinn.torg.dcis.api.mapper.HistoryApiMapper;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -34,7 +34,8 @@ import java.util.UUID;
 /**
  * The history of an operative as sub-resource of the operative (ADR-006, ADR-008, ADR-043, ADR-053). The operative
  * decides the faction; a request that names another faction gets 404. Thin controller: the history service decides
- * which entries the caller reads and which entries the caller adds.
+ * which entries the caller reads and which entries the caller adds; the operative use case adds the rule of the frozen
+ * operative (ADR-041).
  */
 @RestController
 @RequestMapping(
@@ -44,7 +45,7 @@ import java.util.UUID;
 public class OperativeHistoryApiController {
     private final OperativeQuery operatives;
     private final HistoryQuery query;
-    private final HistoryCommand command;
+    private final OperativeCommand command;
     private final HistoryApiMapper mapper;
     private final OperativeCallerFactory callers;
 
@@ -86,8 +87,8 @@ public class OperativeHistoryApiController {
             @RequestParam(required = false) final String faction,
             @RequestBody final HistoryEntryWriteDto body,
             final Authentication authentication) {
-        return mapper.toDto(command.add(HistoryOwner.of(require(id, faction)), mapper.toType(body.type()),
-                body.data(), callers.from(authentication)));
+        return mapper.toDto(command.addHistory(require(id, faction), mapper.toType(body.type()), body.data(),
+                callers.from(authentication)));
     }
 
     private Operative require(final UUID id, final String faction) {

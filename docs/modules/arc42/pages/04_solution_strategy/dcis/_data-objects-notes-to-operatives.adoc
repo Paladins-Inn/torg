@@ -41,11 +41,13 @@ No other role sees it.
 
 | PublishDate | {mand}
 | DateTime
-| Date and time when the rumour is published to the handlers and commanders.
+| Date when the rumour is published to the handlers and commanders, stored in UTC.
+The form takes a date only: 00:00 of that day in the time zone of the user ({adr-044}).
 
 | Start | {mand}
 | DateTime
-| Start date and time of the note to operatives.
+| Start of the note to operatives, stored in UTC.
+The form takes a date only: 00:00 of that day in the time zone of the user ({adr-044}).
 
 | Period | {mand}
 | Period

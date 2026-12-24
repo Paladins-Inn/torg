@@ -63,7 +63,6 @@ public interface UserProfileApiMapper {
      * @return the detail representation.
      */
     @Mapping(target = "id", source = "profile.id")
-    @Mapping(target = "version", source = "profile.version")
     @Mapping(target = "name", source = "profile.name")
     @Mapping(target = "userName", source = "profile.userName")
     @Mapping(target = "publiclyVisible", source = "profile.publiclyVisible")
@@ -81,6 +80,8 @@ public interface UserProfileApiMapper {
     @Mapping(target = "subject",
             expression = "java(UserProfileVisibility.seesIdentity(caller) ? profile.getSubject() : null)")
     @Mapping(target = "blacklist", source = "blacklist")
+    @Mapping(target = "timeZone",
+            expression = "java(UserProfileVisibility.manages(caller, profile) ? profile.getTimeZone() : null)")
     UserProfileDetailDto toDetail(UserProfile profile, List<BlacklistEntry> blacklist, @Context OperativeCaller caller);
 
     /**
@@ -97,9 +98,13 @@ public interface UserProfileApiMapper {
 
     /**
      * @param dto the submitted fields.
-     * @return the changes of the use case; a missing visibility counts as not public, a missing blacklist as empty.
+     * @return the changes of the use case; a missing visibility counts as not public, a missing blacklist as empty, a
+     *         missing or blank time zone keeps the stored zone.
      */
+    @Mapping(target = "version", ignore = true)
     @Mapping(target = "publiclyVisible", expression = "java(Boolean.TRUE.equals(dto.publiclyVisible()))")
+    @Mapping(target = "timeZone",
+            expression = "java(dto.timeZone() == null || dto.timeZone().isBlank() ? null : dto.timeZone().strip())")
     UserProfileChanges toChanges(UserProfileWriteDto dto);
 
     /**

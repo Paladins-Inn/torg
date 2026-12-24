@@ -19,7 +19,7 @@ public interface UserProfileLogin {
      *
      * <ul>
      *     <li>A new user gets a profile with the name, the email address, and the roles of the login plus
-     *     {@code HANDLER}.</li>
+     *     {@code HANDLER}, in the time zone of the browser of the login, or UTC if it is unknown (ADR-044).</li>
      *     <li>A known user gets the roles and the user name of the login; name, email address, visibility, and
      *     blacklist stay. A deactivated profile stays deactivated.</li>
      *     <li>A change writes a history entry. A login without changes writes none.</li>
@@ -39,7 +39,7 @@ public interface UserProfileLogin {
     /**
      * Creates or updates the profile of the user of a bearer token of the REST API, just in time, with the same rules
      * as {@link #signIn(LoginIdentity)}, but without any request to the identity provider: the REST API never writes
-     * roles to the identity provider, and a new profile gets exactly the roles of the token.
+     * roles to the identity provider, and a new profile gets exactly the roles of the token and the time zone UTC.
      *
      * @param identity the verified identity of the bearer token.
      * @return the profile and its roles.

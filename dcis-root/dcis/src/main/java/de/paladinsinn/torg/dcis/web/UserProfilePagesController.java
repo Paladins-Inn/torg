@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Notice;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormInput;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
 
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -123,9 +125,9 @@ public class UserProfilePagesController {
 
     /**
      * @param id             the id of the profile.
-     * @param tab            the tab to show first ({@code briefings}, {@code reports}, or {@code handler};
-     *                       {@code commander} is an alias of {@code briefings}); the details if missing, unknown, or
-     *                       not available.
+     * @param tab            the tab to show first ({@code briefings}, {@code reports}, or {@code operatives};
+     *                       {@code commander} is an alias of {@code briefings}, {@code handler} one of
+     *                       {@code operatives}); the details if missing, unknown, or not available.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param model          the model.
@@ -186,9 +188,15 @@ public class UserProfilePagesController {
         OperativeCaller caller = callers.from(authentication);
         visible(id, caller);
         try {
+            Set<UUID> added = new HashSet<>(input.blocked());
+            added.removeAll(visible(id, caller).getBlacklist());
             command.update(id, new UserProfileChanges(input.version(), input.name(), input.visible(),
-                    Set.copyOf(input.blocked())), input.historyEntry(), caller);
-            return redirect(request, LIST + "/" + id);
+                    Set.copyOf(input.blocked()), PageSupport.blankToNull(input.timeZone())), input.historyEntry(),
+                    caller);
+            // A judge on the new blacklist keeps the arbitrations of the user: the toast says so (ADR-060).
+            boolean judgeStays = !added.isEmpty() && !query.arbitrationsKeepingJudge(id, added, caller).isEmpty();
+            return redirect(request, judgeStays ? Notice.ARBITRATION_JUDGE_STAYS.at(LIST + "/" + id)
+                    : LIST + "/" + id);
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", profiles.form(frame(request, caller), visible(id, caller),

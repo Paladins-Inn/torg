@@ -86,6 +86,7 @@ class MessageLocalizerTest {
     @Test
     void datesAreFormattedInTheCurrentLanguageAndConfiguredZone() {
         var instant = OffsetDateTime.parse("2026-12-14T23:30:00Z");
+        properties.setTimeZone(ZoneId.of("Europe/Berlin"));
         assertThat(localizer.date(instant)).isEqualTo("15.12.2026, 00:30:00");
         properties.setTimeZone(ZoneId.of("UTC"));
         LocaleContextHolder.setLocale(Locale.UK);

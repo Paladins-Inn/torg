@@ -50,6 +50,7 @@ link.
 
 It is only displayed to the user this profile belongs to and to a user with role `ADMIN`.
 It is stored encrypted ({adr-009}).
+The DCIS uses it as the fallback destination of the notifications of arbitrations ({adr-055}, {adr-060}).
 
 | Discord ID |
 | String
@@ -60,6 +61,18 @@ Planned: the user registers it with a Discord OAuth2 login, and a change is conf
 the system sends through Discord.
 It is stored encrypted ({adr-009}) and only displayed to the user this profile belongs to and to a user with role
 `ADMIN`.
+The DCIS uses it as the first destination of the notifications of arbitrations ({adr-055}, {adr-060}): a Discord direct
+message, with the email as the fallback.
+
+| Time zone | {mand}
+| String (IANA time zone id)
+| The time zone in which the web UI shows every date and time to the user, for example `Europe/Berlin` ({adr-044}).
+The first login of the web UI takes the time zone of the browser, if the browser sent it; otherwise, and for profiles
+created by a bearer token of the REST API, the profile gets `UTC`.
+Profiles created before the time zones existed have `UTC`.
+The user changes it on the edit page with a searchable select.
+It is only displayed to the user this profile belongs to and to users with the role `JUDGE` or `ADMIN`.
+The REST API keeps its timestamps in UTC; the time zone is a setting of the web UI only.
 
 | Publicly visible | {mand}
 | Boolean
@@ -78,6 +91,20 @@ The field is empty by default and only used for a user profile with the role `CO
 The owner and `ADMIN` change it on the tab *Missions* of the user profile.
 Each slug names a known faction ({adr-043}).
 
+| API keys |
+| List<ApiKey>
+| The API keys of the user (<<data-objects-api-keys,API Keys>>, {adr-061}).
+Only the owner creates them; the owner, `JUDGE`, and `ADMIN` see and revoke them.
+
+| Roles verified |
+| DateTime
+| When the system last checked the roles and the account at Keycloak for a request with an API key, or the user last
+logged in to the web UI, which brings fresh roles ({adr-061}).
+Empty if neither happened.
+An API key works with the stored roles only while this check is more recent than the role check interval of 15
+minutes; otherwise the system checks the roles again first.
+The check changes neither the version nor the time of the last modification of the profile.
+
 | Arbitrations |
 | List<Arbitration>
 | A selection of arbitrations that the user is involved in as party.
@@ -89,7 +116,7 @@ Keycloak leads the roles: at every login, the system takes them from the OIDC to
 A new profile starts with the role `HANDLER`; no role is fixed afterwards.
 
 The user adds and removes the roles `HANDLER` and `COMMANDER` of the own profile.
-A profile without `HANDLER` keeps its operatives, but the Handler tab no longer shows.
+A profile without `HANDLER` keeps its operatives, but the Operatives tab no longer shows.
 A user with the role `ADMIN` sets every role of every profile.
 A user with the role `ORGA` grants and removes the role `JUDGE` of the profiles of other users, but no other role.
 Nobody gives themselves the role `JUDGE`, `ORGA`, or `ADMIN`; only the holder resigns `JUDGE` or `ORGA` of the own
@@ -127,7 +154,8 @@ The field is not mandatory, because the system writes the entry after the user p
 * The system creates the user profile at the first login of the user in the web UI or at the first request of the
   user to the REST API; there is no form that creates it. The pair of issuer and subject identifies the profile and
   decides who owns it ({adr-056}).
-* The REST API takes the roles of a request only from its token and writes no roles to Keycloak.
+* The REST API takes the roles of a request with a bearer token only from its token and writes no roles to Keycloak.
+  A request with an API key takes the roles stored in the profile ({adr-061}).
 * The user profile is outside the tenant: it is global, like the roles ({adr-043}).
 * An active, publicly visible user profile is visible to everyone. The owner, `JUDGE`, and `ADMIN` see and manage
   every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.

@@ -46,3 +46,11 @@ Feature: Viewing a briefing
     Given a user is not logged in
     When the user opens the briefing detail page
     Then the user is led to the home page with the notification that a login is needed
+
+  Scenario: Showing the date of a briefing in the time zone of the reader
+    Given a briefing that its commander entered for 19:00 in the time zone Europe/Berlin
+    And a reader whose time zone is America/New_York
+    When the reader opens the briefing
+    Then the date shows 13:00 with the abbreviation of the time zone of the reader
+    And the page also shows the date in the time zone of the commander with the id Europe/Berlin
+    And a reader in the time zone of the commander sees no second date

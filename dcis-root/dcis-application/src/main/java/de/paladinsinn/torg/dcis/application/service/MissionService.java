@@ -175,7 +175,12 @@ public class MissionService implements MissionQuery, MissionCommand {
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
         log.debug("Deleting mission. mission={}, caller={}", id, caller.logId());
-        authorizeManager(id, caller);
+        if (!MissionVisibility.canDelete(caller)) {
+            // Only ORGA and ADMIN delete missions (decision of 2026-12-24); JUDGE and everybody else are refused.
+            log.info("Mission not deleted: the caller is neither orga nor admin. caller={}, mission={}",
+                    caller.logId(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
+        }
         Optional<Mission> stored = stored(requestedFaction, id).filter(mission -> !mission.isDeleted());
         if (stored.isEmpty()) {
             log.info("Mission not deleted: not found or deleted already. mission={}", id);

@@ -2,9 +2,14 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The detail page of a user profile (ADR-056): the view model carries only the fields the viewer may see. --%>
 @param de.paladinsinn.torg.dcis.web.model.UserProfileDetailView view
+<%-- The API keys tab (ADR-061), from ApiKeyTabAdvice: the fragment URL for the owner, judges, and admins; else null. --%>
+@param String apiKeysUrl = null
+@param boolean apiKeysActive = false
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
+!{var keysTab = apiKeysUrl != null && apiKeysActive;}
+!{var detailsTab = view.active("details") && !keysTab;}
 @template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>${t.text("userProfiles.detail.heading")}</h1>
@@ -24,8 +29,8 @@
 
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link${view.active("details") ? " active" : ""}" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
-                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="${view.active("details") ? "true" : "false"}">${t.text("detail.tab.details")}</button>
+            <button class="nav-link${detailsTab ? " active" : ""}" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="${detailsTab ? "true" : "false"}">${t.text("detail.tab.details")}</button>
         </li>
         @if(view.hasCommanderTabs())
         <li class="nav-item" role="presentation">
@@ -41,12 +46,20 @@
                     hx-target="#dcis-commander-reports-slot" hx-swap="innerHTML">${t.text("detail.tab.reports")}</button>
         </li>
         @endif
-        @if(view.hasHandlerTab())
+        @if(view.hasOperativesTab())
         <li class="nav-item" role="presentation">
-            <button class="nav-link${view.active("handler") ? " active" : ""}" id="dcis-tab-handler" data-bs-toggle="tab" data-bs-target="#dcis-pane-handler"
-                    type="button" role="tab" aria-controls="dcis-pane-handler" aria-selected="${view.active("handler") ? "true" : "false"}"
-                    hx-get="${view.operativesUrl()}" hx-trigger="${view.active("handler") ? "load" : "click once"}"
-                    hx-target="#dcis-handler-slot" hx-swap="innerHTML">${t.text("detail.tab.handler")}</button>
+            <button class="nav-link${view.active("operatives") ? " active" : ""}" id="dcis-tab-operatives" data-bs-toggle="tab" data-bs-target="#dcis-pane-operatives"
+                    type="button" role="tab" aria-controls="dcis-pane-operatives" aria-selected="${view.active("operatives") ? "true" : "false"}"
+                    hx-get="${view.operativesUrl()}" hx-trigger="${view.active("operatives") ? "load" : "click once"}"
+                    hx-target="#dcis-operatives-slot" hx-swap="innerHTML">${t.text("detail.tab.operatives")}</button>
+        </li>
+        @endif
+        @if(apiKeysUrl != null)
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${keysTab ? " active" : ""}" id="dcis-tab-api-keys" data-bs-toggle="tab" data-bs-target="#dcis-pane-api-keys"
+                    type="button" role="tab" aria-controls="dcis-pane-api-keys" aria-selected="${keysTab ? "true" : "false"}"
+                    hx-get="${apiKeysUrl}" hx-trigger="${keysTab ? "load" : "click once"}"
+                    hx-target="#dcis-api-keys-slot" hx-swap="innerHTML">${t.text("detail.tab.api-keys")}</button>
         </li>
         @endif
         <li class="nav-item" role="presentation">
@@ -58,7 +71,7 @@
     </ul>
 
     <div class="tab-content">
-    <div class="tab-pane fade${view.active("details") ? " show active" : ""}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+    <div class="tab-pane fade${detailsTab ? " show active" : ""}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("userProfiles.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
             <dt class="col-sm-3">${t.text("userProfiles.userName")}</dt><dd class="col-sm-9"><code>${view.userName()}</code></dd>
@@ -79,6 +92,9 @@
             @if(view.showContact())
                 <dt class="col-sm-3">${t.text("userProfiles.email")}</dt><dd class="col-sm-9">${view.email() == null ? t.text("operative.none") : view.email()}</dd>
                 <dt class="col-sm-3">${t.text("userProfiles.discordId")}</dt><dd class="col-sm-9">${view.discordId() == null ? t.text("operative.none") : view.discordId()}</dd>
+            @endif
+            @if(view.timeZone() != null)
+                <dt class="col-sm-3">${t.text("userProfiles.timeZone")}</dt><dd class="col-sm-9">${view.timeZone()}</dd>
             @endif
             @if(view.issuer() != null)
                 <dt class="col-sm-3">${t.text("userProfiles.issuer")}</dt><dd class="col-sm-9"><code>${view.issuer()}</code></dd>
@@ -248,9 +264,14 @@
         </section>
     </div>
     @endif
-    @if(view.hasHandlerTab())
-    <div class="tab-pane fade${view.active("handler") ? " show active" : ""}" id="dcis-pane-handler" role="tabpanel" aria-labelledby="dcis-tab-handler" tabindex="0">
-        <div id="dcis-handler-slot" aria-live="polite"></div>
+    @if(view.hasOperativesTab())
+    <div class="tab-pane fade${view.active("operatives") ? " show active" : ""}" id="dcis-pane-operatives" role="tabpanel" aria-labelledby="dcis-tab-operatives" tabindex="0">
+        <div id="dcis-operatives-slot" aria-live="polite"></div>
+    </div>
+    @endif
+    @if(apiKeysUrl != null)
+    <div class="tab-pane fade${keysTab ? " show active" : ""}" id="dcis-pane-api-keys" role="tabpanel" aria-labelledby="dcis-tab-api-keys" tabindex="0">
+        <div id="dcis-api-keys-slot" aria-live="polite"></div>
     </div>
     @endif
     <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">

@@ -1,5 +1,131 @@
 @startuml
 
+class ApiKey {
+	{field} +created : OffsetDateTime
+	{field} +description : String
+	{field} +digestKeyId : String
+	{field} +expires : OffsetDateTime
+	{field} +id : UUID
+	{field} +lastUsed : OffsetDateTime
+	{field} +modified : OffsetDateTime
+	{field} +ownerProfileId : UUID
+	{field} +prefix : String
+	{field} +rateLimit : int
+	{field} +roles : Set
+	{field} +secretHash : String
+	{field} +version : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} #prePersist () : void
+	{method} #preUpdate () : void
+	{method} +toString () : String
+}
+
+
+interface ApiKeyEntityMapper {
+	{method}  {abstract} +toDomain ( entity : ApiKey ) : ApiKey
+	{method}  {abstract} +toEntity ( model : ApiKey ) : ApiKey
+	{method}  {abstract} +update ( model : ApiKey , entity : ApiKey ) : void
+}
+
+
+class ApiKeyEntityMapperImpl {
+	{method} +toDomain ( entity : ApiKey ) : ApiKey
+	{method} +toEntity ( model : ApiKey ) : ApiKey
+	{method} +update ( model : ApiKey , entity : ApiKey ) : void
+}
+
+
+interface ApiKeyRepository {
+	{method}  {abstract} +findByOwnerProfileIdOrderByCreatedDescIdAsc ( ownerProfileId : UUID ) : List
+	{method}  {abstract} +findByPrefix ( prefix : String ) : List
+	{method}  {abstract} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : int
+}
+
+
+class Arbitration {
+	{field} +claim : String
+	{field} +judge : UUID
+	{field} +judgeAssignedAt : OffsetDateTime
+	{field} +judgment : String
+	{field} +name : String
+	{field} +startedBy : UUID
+	{field} +subjectFirst : UUID
+	{field} +subjectId : UUID
+	{field} +subjectSecond : UUID
+	{field} +subjectType : ArbitrationSubjectType
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArbitrationBlock {
+	{field} +addedBy : UUID
+	{field} +first : UUID
+	{field} +second : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ArbitrationEntityMapper {
+	{method} +subjectOf ( entity : Arbitration ) : ArbitrationSubject
+	{method}  {abstract} +toDomain ( entity : Arbitration ) : Arbitration
+	{method} +toDomain ( block : ArbitrationBlock ) : ArbitrationBlock
+	{method}  {abstract} +toDomain ( party : ArbitrationParty ) : ArbitrationParty
+	{method}  {abstract} +toEntity ( model : Arbitration ) : Arbitration
+	{method}  {abstract} +toEntity ( block : ArbitrationBlock ) : ArbitrationBlock
+	{method}  {abstract} +toEntity ( party : ArbitrationParty ) : ArbitrationParty
+	{method}  {abstract} +update ( model : Arbitration , entity : Arbitration ) : void
+}
+
+
+class ArbitrationEntityMapperImpl {
+	{method} #arbitrationBlockSetToArbitrationBlockCollection ( set : Set ) : Collection
+	{method} #arbitrationBlockSetToArbitrationBlockSet ( set : Set ) : Set
+	{method} #arbitrationPartySetToArbitrationPartyCollection ( set : Set ) : Collection
+	{method} #arbitrationPartySetToArbitrationPartySet ( set : Set ) : Set
+	{method} -modelSubjectFirst ( arbitration : Arbitration ) : UUID
+	{method} -modelSubjectId ( arbitration : Arbitration ) : UUID
+	{method} -modelSubjectSecond ( arbitration : Arbitration ) : UUID
+	{method} -modelSubjectType ( arbitration : Arbitration ) : ArbitrationSubjectType
+	{method} +toDomain ( entity : Arbitration ) : Arbitration
+	{method} +toDomain ( party : ArbitrationParty ) : ArbitrationParty
+	{method} +toEntity ( model : Arbitration ) : Arbitration
+	{method} +toEntity ( block : ArbitrationBlock ) : ArbitrationBlock
+	{method} +toEntity ( party : ArbitrationParty ) : ArbitrationParty
+	{method} +update ( model : Arbitration , entity : Arbitration ) : void
+}
+
+
+class ArbitrationParty {
+	{field} +profile : UUID
+	{field} +role : ArbitrationPartyRole
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ArbitrationRepository {
+	{method}  {abstract} +activeProfileNames ( ids : Collection ) : List
+	{method}  {abstract} +findActiveBlocksOf ( profiles : Collection ) : List
+	{method}  {abstract} +findByJudgeAndDeletedIsNullAndJudgmentIsNullOrderByCreatedAscIdAsc ( judge : UUID ) : List
+	{method}  {abstract} +lastAssignments ( judges : Collection ) : List
+}
+
+
+class ArbitrationSpecifications {
+	{method}  {static} +arbitrations ( filter : ArbitrationFilter , viewer : UUID ) : Specification
+}
+
+
 class Briefing {
 	{field} +commander : UUID
 	{field} -commanderName : String
@@ -9,6 +135,7 @@ class Briefing {
 	{field} +maxOperatives : int
 	{field} +mission : UUID
 	{field} +reservedPlaces : int
+	{field} +timeZone : String
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -132,6 +259,60 @@ interface DebriefRepository {
 }
 
 
+class DecisionPoint {
+	{field} +earliestStart : OffsetDateTime
+	{field} +image : UUID
+	{field} +longText : String
+	{field} +name : String
+	{field} +rated : OffsetDateTime
+	{field} +shortDescription : String
+	{field} +target : OffsetDateTime
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface DecisionPointEntityMapper {
+	{method} +awards ( entity : DecisionPoint ) : List
+	{method} +factionRows ( model : DecisionPoint ) : Set
+	{method} +factionSlugs ( entity : DecisionPoint ) : Set
+	{method}  {abstract} +toDomain ( entity : DecisionPoint ) : DecisionPoint
+	{method}  {abstract} +toEntity ( model : DecisionPoint ) : DecisionPoint
+	{method} +transfer ( model : DecisionPoint , entity : DecisionPoint ) : void
+	{method}  {abstract} +update ( model : DecisionPoint , entity : DecisionPoint ) : void
+}
+
+
+class DecisionPointEntityMapperImpl {
+	{method} +toDomain ( entity : DecisionPoint ) : DecisionPoint
+	{method} +toEntity ( model : DecisionPoint ) : DecisionPoint
+	{method} +update ( model : DecisionPoint , entity : DecisionPoint ) : void
+}
+
+
+class DecisionPointFaction {
+	{field} +balanceAfter : Integer
+	{field} +faction : String
+	{field} +xp : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface DecisionPointRepository {
+	{method}  {abstract} +existsByImage ( image : UUID ) : boolean
+}
+
+
+class DecisionPointSpecifications {
+	{method}  {static} +search ( filter : DecisionPointFilter , ratedOnly : boolean , now : OffsetDateTime ) : Specification
+}
+
+
 annotation EnableDcisData
 
 class EncryptedStringConverter {
@@ -155,8 +336,10 @@ class Faction {
 
 
 interface FactionEntityMapper {
+	{method} +toColumns ( image : FactionImage ) : FactionImageColumns
 	{method}  {abstract} +toDomain ( entity : Faction ) : Faction
 	{method}  {abstract} +toEntity ( model : Faction ) : Faction
+	{method} +toImage ( columns : FactionImageColumns ) : FactionImage
 	{method}  {abstract} +update ( model : Faction , entity : Faction ) : void
 }
 
@@ -168,11 +351,56 @@ class FactionEntityMapperImpl {
 }
 
 
+class FactionImageColumns {
+	{field} +alt : String
+	{field} +imageId : UUID
+	{field} +sourceUrl : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 interface FactionRepository {
 	{method}  {abstract} +existsBySlug ( slug : String ) : boolean
 	{method}  {abstract} +findByDeletedIsNull ( pageable : Pageable ) : Page
 	{method}  {abstract} +findByDeletedIsNull ( sort : Sort ) : List
 	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +usesImage ( imageId : UUID ) : boolean
+}
+
+
+class FactionXpAccount {
+	{field} +balance : int
+	{field} +created : OffsetDateTime
+	{field} +faction : UUID
+	{field} +modified : OffsetDateTime
+	{field} +version : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} ~prePersist () : void
+	{method} ~preUpdate () : void
+	{method} +toString () : String
+}
+
+
+interface FactionXpAccountRepository {
+}
+
+
+interface FactionXpEntityMapper {
+	{method}  {abstract} +toDomain ( entity : FactionXpAccount ) : FactionXp
+	{method}  {abstract} +toEntity ( model : FactionXp ) : FactionXpAccount
+	{method}  {abstract} +update ( model : FactionXp , entity : FactionXpAccount ) : void
+}
+
+
+class FactionXpEntityMapperImpl {
+	{method} +toDomain ( entity : FactionXpAccount ) : FactionXp
+	{method} +toEntity ( model : FactionXp ) : FactionXpAccount
+	{method} +update ( model : FactionXp , entity : FactionXpAccount ) : void
 }
 
 
@@ -242,6 +470,34 @@ class HistoryEntrySpecifications {
 }
 
 
+class JpaApiKeyPersistenceAdapter {
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +create ( key : ApiKey , entry : HistoryEntry ) : ApiKey
+	{method} +delete ( key : ApiKey , entry : HistoryEntry ) : void
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByOwner ( profileId : UUID ) : List
+	{method} +findByPrefix ( prefix : String ) : List
+	{method} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : void
+	{method} +update ( key : ApiKey , entry : HistoryEntry ) : Optional
+}
+
+
+class JpaArbitrationPersistenceAdapter {
+	{field} {static} -NEWEST_FIRST : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findActiveBlocksOf ( profiles : Collection ) : Set
+	{method} +findActiveByJudge ( judge : UUID ) : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +lastJudgeAssignments ( judges : Collection ) : Map
+	{method} -named ( arbitrations : List ) : List
+	{method} +save ( arbitration : Arbitration , entry : HistoryEntry ) : Arbitration
+	{method} +search ( filter : ArbitrationFilter , viewer : UUID , request : PageRequest ) : Page
+	{method} -store ( arbitration : Arbitration ) : Arbitration
+}
+
+
 class JpaBriefingPersistenceAdapter {
 	{field} {static} -EARLIEST_FIRST : Sort
 	{field} {static} -LATEST_FIRST : Sort
@@ -268,6 +524,47 @@ class JpaDebriefPersistenceAdapter {
 }
 
 
+class JpaDecisionPointAssignmentAdapter {
+	{field} {static} -DEBRIEFS : String
+	{field} {static} -MISSIONS : String
+	{field} {static} -MISSION_END : String
+	{field} {static} -NOTES : String
+	{field} {static} -NOTE_END : String
+	{field} {static} -OPERATIVE_COLUMNS : int
+	{field} {static} -REPORTS : String
+	{field} {static} -ROWS : String
+	{field} {static} -ROW_COLUMNS : String
+	{field} -entityManager : EntityManager
+	{field} {static} -log : Logger
+	{method} -byIds ( scope : DecisionPointScope , where : String , alias : String , order : String , request : PageRequest , repository : JpaRepository , mapper : Function ) : Page
+	{method} +evaluation ( scope : DecisionPointScope ) : DecisionPointEvaluation
+	{method} -filtered ( sql : String , scope : DecisionPointScope , filter : OutcomeFilter ) : Query
+	{method} +missions ( scope : DecisionPointScope , publishedOnly : boolean , request : PageRequest ) : Page
+	{method} +notes ( scope : DecisionPointScope , request : PageRequest ) : Page
+	{method}  {static} -number ( value : Object ) : long
+	{method} +operatives ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
+	{method}  {static} ~outcome ( value : Object ) : CampaignOutcome
+	{method} +outcomes ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
+	{method}  {static} -paged ( query : Query , request : PageRequest ) : Query
+	{method} -query ( sql : String , scope : DecisionPointScope ) : Query
+	{method} +reports ( scope : DecisionPointScope , request : PageRequest ) : Page
+	{method}  {static} -row ( row : Object[] , offset : int ) : OutcomeRow
+	{method}  {static} -rows ( query : Query ) : List
+	{method}  {static} ~time ( value : Object ) : OffsetDateTime
+	{method}  {static} -where ( filter : OutcomeFilter , withOutcome : boolean ) : String
+}
+
+
+class JpaDecisionPointPersistenceAdapter {
+	{field} {static} -LATEST_TARGET : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findById ( id : UUID ) : Optional
+	{method} +save ( point : DecisionPoint , entry : HistoryEntry ) : DecisionPoint
+	{method} +search ( filter : DecisionPointFilter , ratedOnly : boolean , now : OffsetDateTime , request : PageRequest ) : Page
+}
+
+
 class JpaFactionPersistenceAdapter {
 	{field} {static} -BY_SLUG : Sort
 	{field} -history : HistoryPersistencePort
@@ -282,6 +579,15 @@ class JpaFactionPersistenceAdapter {
 }
 
 
+class JpaFactionXpPersistenceAdapter {
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +find ( faction : UUID ) : Optional
+	{method} +findAll () : List
+	{method} +save ( account : FactionXp , entry : HistoryEntry ) : FactionXp
+}
+
+
 class JpaHistoryPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
 	{field} {static} -log : Logger
@@ -292,6 +598,8 @@ class JpaHistoryPersistenceAdapter {
 
 
 class JpaImageReferenceAdapter {
+	{field} {static} -UPLOADED : String
+	{method}  {static} -imageId ( canonical : String ) : Optional
 	{method} +isReferenced ( url : String ) : boolean
 }
 
@@ -361,6 +669,7 @@ class JpaUserProfilePersistenceAdapter {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method} +findByUserName ( userName : String ) : Optional
+	{method} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : void
 	{method} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
 }
 
@@ -571,7 +880,9 @@ class UserProfile {
 	{field} +name : String
 	{field} +publiclyVisible : boolean
 	{field} +roles : Set
+	{field} +rolesVerified : OffsetDateTime
 	{field} +subject : String
+	{field} +timeZone : String
 	{field} +userName : String
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -597,6 +908,7 @@ class UserProfileEntityMapperImpl {
 interface UserProfileRepository {
 	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : int
 }
 
 
@@ -607,6 +919,12 @@ class UserProfileSpecifications {
 
 
 
+ApiKeyEntityMapperImpl ..|>  ApiKeyEntityMapper
+Arbitration "1" o-- "0..*"  ArbitrationBlock : blocklist
+Arbitration "1" o-- "0..*"  ArbitrationParty : parties
+Arbitration "1" o-- "0..*"  HistoryEntry : historyEntries
+Arbitration --|>  DcisEntity
+ArbitrationEntityMapperImpl ..|>  ArbitrationEntityMapper
 Briefing "1" o-- "0..*"  BriefingParticipant : team
 Briefing "1" o-- "0..*"  HistoryEntry : historyEntries
 Briefing --|>  DcisEntity
@@ -615,20 +933,44 @@ Debrief "1" o-- "0..*"  HistoryEntry : historyEntries
 Debrief "1" o-- "0..*"  OperativeDebrief : team
 Debrief --|>  DcisEntity
 DebriefEntityMapperImpl ..|>  DebriefEntityMapper
+DecisionPoint "1" o-- "0..*"  DecisionPointFaction : factions
+DecisionPoint "1" o-- "0..*"  HistoryEntry : historyEntries
+DecisionPoint --|>  DcisEntity
+DecisionPointEntityMapperImpl ..|>  DecisionPointEntityMapper
 EncryptedStringConverter *--  FieldEncryption : encryption
 Faction "1" o-- "0..*"  HistoryEntry : historyEntries
+Faction -->  FactionImageColumns : favicon
+Faction -->  FactionImageColumns : logo
+Faction -->  FactionImageColumns : symbol
 Faction --|>  DcisEntity
 FactionEntityMapperImpl ..|>  FactionEntityMapper
+FactionXpEntityMapperImpl ..|>  FactionXpEntityMapper
 HistoryEntryEntityMapperImpl ..|>  HistoryEntryEntityMapper
+JpaApiKeyPersistenceAdapter *--  ApiKeyEntityMapper : mapper
+JpaApiKeyPersistenceAdapter *--  ApiKeyRepository : repository
+JpaArbitrationPersistenceAdapter *--  ArbitrationEntityMapper : mapper
+JpaArbitrationPersistenceAdapter *--  ArbitrationRepository : repository
 JpaBriefingPersistenceAdapter *--  BriefingEntityMapper : mapper
 JpaBriefingPersistenceAdapter *--  BriefingRepository : repository
 JpaDebriefPersistenceAdapter *--  DebriefEntityMapper : mapper
 JpaDebriefPersistenceAdapter *--  DebriefRepository : repository
+JpaDecisionPointAssignmentAdapter *--  MissionEntityMapper : missionMapper
+JpaDecisionPointAssignmentAdapter *--  MissionRepository : missions
+JpaDecisionPointAssignmentAdapter *--  NoteToOperativesEntityMapper : noteMapper
+JpaDecisionPointAssignmentAdapter *--  NoteToOperativesRepository : notes
+JpaDecisionPointAssignmentAdapter *--  ReportEntityMapper : reportMapper
+JpaDecisionPointAssignmentAdapter *--  ReportRepository : reports
+JpaDecisionPointPersistenceAdapter *--  DecisionPointEntityMapper : mapper
+JpaDecisionPointPersistenceAdapter *--  DecisionPointRepository : repository
 JpaFactionPersistenceAdapter *--  FactionEntityMapper : mapper
 JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaFactionPersistenceAdapter *--  OperativeRepository : operatives
+JpaFactionXpPersistenceAdapter *--  FactionXpAccountRepository : repository
+JpaFactionXpPersistenceAdapter *--  FactionXpEntityMapper : mapper
 JpaHistoryPersistenceAdapter *--  HistoryEntryEntityMapper : mapper
 JpaHistoryPersistenceAdapter *--  HistoryEntryRepository : repository
+JpaImageReferenceAdapter *--  DecisionPointRepository : decisionPoints
+JpaImageReferenceAdapter *--  FactionRepository : factions
 JpaImageReferenceAdapter *--  MissionRepository : missions
 JpaImageReferenceAdapter *--  NoteToOperativesRepository : notes
 JpaImageReferenceAdapter *--  OperativeRepository : operatives

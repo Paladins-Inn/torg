@@ -1,0 +1,16 @@
+{
+  "name": "redirect-relative",
+  "request": {
+    "method": "GET",
+    "url": "/moved.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "/symbol.png"
+    }
+  },
+  "metadata": {
+    "comment": "A relative redirect to the image on the same server."
+  }
+}

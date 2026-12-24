@@ -32,7 +32,7 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
 == Decision
 
 . **Every data object has a history.** Every DCIS data object has a direct `Set<HistoryEntry>`: operatives, factions,
-  user profiles, handlers, commanders, judges, orgas, campaigns, missions, notes to operatives, reports, briefings,
+  user profiles, handlers, commanders, judges, orgas, decision points, missions, notes to operatives, reports, briefings,
   debriefs, and arbitrations. The fields of a `HistoryEntry` are defined on the data object page
   `_data-objects-history.adoc`: ID, creator, type (`public`, `private`, or `secret`), data, created, modified, and
   deleted. A history entry is immutable: `modified` equals `created`.
@@ -63,6 +63,11 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   `Concluded arbitration`, together with the data of the conclusion. The default text of the common operations stays
   in one place, the history service of `dcis-application`.
   * Restoring a deleted object writes `Restored <type>`.
+  * An arbitration writes `Concluded arbitration` for its first judgment, and entries of its own for the judge
+    assignment and the arbitration-blocklist; the entries of the automatic judge assignment have no creator
+    ({adr-060}).
+  * Giving an operative without an owner a new owner writes `Assigned operative to a new owner` ({adr-041}). The entry
+    does not name the new owner, because the owner of an operative is not visible to everyone.
   * A change of the team of a briefing or a report writes an entry of the briefing or report: `Registered operative
     <id>`, `Approved operative <id>`, `Confirmed operative <id>`, `Declined operative <id>`, `Unregistered operative
     <id>`, `Added operative <id>`, or `Debriefed operative <id>`. The entry names the operative by its id, because the
@@ -148,6 +153,14 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The owner type `DECISION_POINT` replaces the unused owner type `CAMPAIGN`; the campaign has no data object of its
+own ({adr-062}).
+| 2026-12-24
+| An arbitration writes entries of its own for the judgment, the judge assignment, and the arbitration-blocklist
+({adr-060}).
+| 2026-12-24
+| The owner assignment of an operative writes the default text `Assigned operative to a new owner`.
 | 2026-12-23
 | Every change of a registration also writes one or two `private` entries: in the history of the operative and, if the
 acting user has a user profile, in the history of that profile. The history of an operative shows the profile that

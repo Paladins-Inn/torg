@@ -58,12 +58,38 @@ as a service or a shared table.
   * A mission, a report, or a note attaches a new uploaded image only if the caller uploaded it, or, for a report, its
     commander. Any other upload is rejected with the violation `violation.image-foreign`.
   * When a change replaces or removes an uploaded image, or an operative is pseudonymised, the DCIS deletes the image
-    only if no operative, mission, report, or note uses the URL anymore, deleted ones included, in any case of the
-    letters. So a change of one data object never deletes the portrait of an operative or the title image of another
-    object.
+    only if no operative, mission, report, note, or faction uses the URL anymore, deleted ones included, in any case
+    of the letters. So a change of one data object never deletes the portrait of an operative or the title image of
+    another object.
   * The deletion runs on behalf of the users who may own the image: the owner of the operative; the commander of the
     report and the caller; or the caller for a mission or a note, because these have no owner. The image function
     refuses to delete the image of another user, so a foreign image stays.
+. **Images of the factions.** A faction of the DCIS has three optional images: a logo, a favicon, and a large symbol
+  image. Only `ORGA` and `ADMIN` change them, like the other fields of a faction ({adr-043}).
+  * Each image is a copy in the image function, never a link: the faction stores the image id, the source URL, and an
+    alternative text of at most 250 characters. An image is uploaded, attached from an own earlier upload, or given
+    as `https` URL of another website.
+  * The server downloads such a URL once, when the image is saved, and stores a copy. A visitor's browser never
+    contacts the other website.
+  * The source URL is kept for traceability only, without user information, query, and fragment, because these may
+    carry credentials or tokens. Only `ORGA` and `ADMIN` see it; logs and error messages never contain the full URL.
+  * The download contacts only public servers. The URL MUST be `https` without user information, on an allowed port
+    (443 by default). The host name MUST NOT be a single label or a local or cluster domain. Every resolved address
+    MUST be public: no unspecified, loopback, private, shared, link-local, unique-local, multicast, documentation,
+    reserved, or IPv6 transition address, and no address of the configured cluster networks
+    (`dcis.factions.images.import.blocked-networks`). One address that is not public refuses the host.
+  * The HTTP client connects only to the checked addresses, so a second DNS answer cannot redirect it (DNS rebinding).
+    The adapter follows at most three redirects itself and checks every hop like the first URL. The body of a redirect
+    or of an error answer is never read.
+  * Short connect and read timeouts and a deadline for the whole download apply; a timer cancels the request at the
+    deadline wherever it is. Header lines and the number of headers are limited. At most the size limit of the image
+    function is read.
+  * A downloaded image passes the same checks as an upload: the image policy by magic bytes and the size limit.
+  * The favicon MUST be a square PNG image.
+  * The logo replaces the cosm logo in the brand of the DCIS, the favicon replaces the cosm logo as icon of the browser
+    tab. Without them the cosm logo stays. The image URL contains the id of the image, which changes with every new
+    image, so it serves as the version of the favicon against browser caches.
+  * A replaced or removed faction image is deleted when no data object uses it anymore, as above.
 
 == Consequences
 
@@ -80,6 +106,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Factions of the DCIS get a logo, a favicon, and a symbol image as copies in the image function. An image given as URL
+is downloaded once with safeguards against server-side request forgery and is never linked. Faction images count as
+users of an image.
 | 2026-12-22
 | Missions, reports, and notes to operatives of the DCIS get a title image like the portrait of an operative. A data
 object attaches only an upload of the caller or of its owner, and a replaced upload is deleted only when no data object

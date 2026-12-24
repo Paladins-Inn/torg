@@ -16,9 +16,16 @@ import java.util.UUID;
  * @param publiclyVisible the check box; {@code null} if not checked.
  * @param blacklist       the ids of the blocked profiles; {@code null} if none is selected.
  * @param historyEntry    the text of the history entry; blank for the default text (ADR-053).
+ * @param timeZone        the IANA id of the time zone of the web UI (ADR-044); {@code null} keeps the stored zone.
  */
 public record UserProfileFormInput(Integer version, String name, Boolean publiclyVisible, List<UUID> blacklist,
-                                   String historyEntry) {
+                                   String historyEntry, String timeZone) {
+    // Explicit constructor: it keeps the form without time zone (tests, older callers); the stored zone stays.
+    public UserProfileFormInput(final Integer version, final String name, final Boolean publiclyVisible,
+                                final List<UUID> blacklist, final String historyEntry) {
+        this(version, name, publiclyVisible, blacklist, historyEntry, null);
+    }
+
     /**
      * @return whether the check box was checked.
      */

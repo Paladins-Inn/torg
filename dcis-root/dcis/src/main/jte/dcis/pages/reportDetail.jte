@@ -1,6 +1,9 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.ReportDetailView view
+<%-- The button "Request arbitration" (ADR-060), from ArbitrationStartAdvice: the start form for a user who may challenge
+     the report; else null. --%>
+@param String arbitrationStartUrl = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -51,6 +54,11 @@
                         <dt class="col-sm-4">${t.text("reports.deleted")}</dt><dd class="col-sm-8">${view.deleted()}</dd>
                     @endif
                 </dl>
+                @if(arbitrationStartUrl != null)
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <a class="btn btn-outline-warning" href="${arbitrationStartUrl}" data-dcis-arbitration-start="report"><i class="bi bi-bank me-1" aria-hidden="true"></i>${t.text("arbitration.action.start.report")}</a>
+                    </div>
+                @endif
                 @if(view.canEdit())
                     <div class="d-flex flex-wrap gap-2">
                         @if(view.deleted() == null)

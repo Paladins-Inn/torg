@@ -13,6 +13,5 @@
         </div>
     </div>
 
-    <div class="visually-hidden" aria-live="polite" id="dcis-status"></div>
     @template.dcis.fragments.factionResults(view = view)
 `)

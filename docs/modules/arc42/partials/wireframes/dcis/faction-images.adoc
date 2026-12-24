@@ -1,0 +1,14 @@
+.Wireframe of the image form of a faction in the {dcis} module.
+[plantuml, faction-images-wireframe]
+----
+include::image$wireframes/dcis/faction-images.puml[]
+----
+
+Image form::
+* Only `Orga` and `Admin` open the page `/factions/<slug>/images` (also by UUID) from the button **Edit images** of
+  the detail page ({adr-042}, {adr-043}).
+* Each of the three images shows a preview, a file input, a URL input, a check box **Remove the image** (only if
+  there is an image), and an alternative text. The file input of the favicon accepts PNG only.
+* Per image the form applies, in this order: **Remove the image**, else the uploaded file, else a URL that differs
+  from the stored source URL (downloaded once), else only the alternative text changes.
+* Errors show at their image; the form keeps the URLs and the alternative texts. All changes write one history entry.

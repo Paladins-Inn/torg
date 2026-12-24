@@ -158,6 +158,17 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
     }
 
     /**
+     * Stores a prepared entry on its own, for a change of another data object that does not change the owner of the
+     * entry (ADR-053). The entry joins the transaction of the calling use case.
+     *
+     * @param entry the entry, prepared by one of the {@code ...EntryFor} methods.
+     * @return the stored entry.
+     */
+    public HistoryEntry record(final HistoryEntry entry) {
+        return persistence.append(entry);
+    }
+
+    /**
      * Prepares the {@code public} entry of a change; the calling service stores it together with the change.
      *
      * @param owner  the changed data object.
@@ -189,6 +200,52 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
             final HistoryOwner owner, final HistoryAction action, final UUID operative, final OperativeCaller caller) {
         String data = texts.text(action.key(), texts.text("history.owner." + owner.type().getSlug()), operative);
         return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), HistoryType.PUBLIC, data, clock);
+    }
+
+    /**
+     * Prepares the {@code public} entry of a use case with a default text of its own that names other objects by their
+     * ids (ADR-053), for example {@code Assigned preceding judge <id>} of an arbitration (ADR-060). The text has the
+     * display name of the type of the owner as argument {@code {0}} and the given arguments from {@code {1}} on.
+     *
+     * @param owner     the changed data object.
+     * @param action    the use case.
+     * @param caller    the user who changes the data object; a caller without user profile writes an entry of the
+     *                  organisation.
+     * @param arguments the ids of the objects that the entry names.
+     * @return the entry, not yet stored.
+     */
+    public HistoryEntry actionEntryFor(
+            final HistoryOwner owner, final HistoryAction action, final OperativeCaller caller,
+            final Object... arguments) {
+        return actionEntryOf(owner, action, HistoryType.PUBLIC, caller, arguments);
+    }
+
+    /**
+     * Prepares the {@code private} entry of a use case with a default text of its own, like
+     * {@link #actionEntryFor(HistoryOwner, HistoryAction, OperativeCaller, Object...)}, for a fact that only
+     * {@code ADMIN}, {@code JUDGE}, {@code ORGA}, and the creator of the entry may read (ADR-053): for example that a
+     * party put the presiding judge on its own blacklist, because a blacklist is private (ADR-056, ADR-060).
+     *
+     * @param owner     the data object.
+     * @param action    the use case.
+     * @param caller    the user who acts; the creator of the entry.
+     * @param arguments the ids of the objects that the entry names.
+     * @return the entry, not yet stored.
+     */
+    public HistoryEntry privateActionEntryFor(
+            final HistoryOwner owner, final HistoryAction action, final OperativeCaller caller,
+            final Object... arguments) {
+        return actionEntryOf(owner, action, HistoryType.PRIVATE, caller, arguments);
+    }
+
+    private HistoryEntry actionEntryOf(
+            final HistoryOwner owner, final HistoryAction action, final HistoryType type, final OperativeCaller caller,
+            final Object... arguments) {
+        Object[] values = new Object[arguments.length + 1];
+        values[0] = texts.text("history.owner." + owner.type().getSlug());
+        System.arraycopy(arguments, 0, values, 1, arguments.length);
+        return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), type, texts.text(action.key(), values),
+                clock);
     }
 
     /**

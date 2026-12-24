@@ -68,3 +68,10 @@ Feature: Editing an arbitration
     When the user attempts to add a user pair to the blocklist without an arbitration
     Then the user receives an error stating that an arbitration is required
     And no blocklist entry is created
+
+  Scenario: Changing the arbitration-blocklist as a judge who is a party
+    Given a user is logged in
+    And the user is a judge but not an admin
+    And the user is a party to the arbitration
+    When the user attempts to add or remove a user pair in the blocklist
+    Then access is denied because of the conflict of interest

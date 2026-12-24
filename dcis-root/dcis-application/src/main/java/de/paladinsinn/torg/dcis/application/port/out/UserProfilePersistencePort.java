@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -65,4 +66,14 @@ public interface UserProfilePersistencePort {
      * @return the persisted profile.
      */
     UserProfile save(UserProfile profile, HistoryEntry entry);
+
+    /**
+     * Records the time of the last check of the roles and the account at the identity provider for an API key
+     * (ADR-061); changes neither the version nor the time of the last change of the profile, and writes no history
+     * entry.
+     *
+     * @param id       the id of the profile.
+     * @param verified the time of the check.
+     */
+    void recordRolesVerified(UUID id, OffsetDateTime verified);
 }

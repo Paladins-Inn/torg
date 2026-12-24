@@ -12,6 +12,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executors;
@@ -79,6 +80,7 @@ class MessageLocalizerExplicitLocaleTest {
     @Test
     void datesUseTheExplicitLocale() {
         var instant = OffsetDateTime.parse("2026-12-14T23:30:00Z");
+        properties.setTimeZone(ZoneId.of("Europe/Berlin"));
         assertThat(localizer.forLocale(Locale.GERMAN).date(instant)).isEqualTo("15.12.2026, 00:30:00");
     }
 

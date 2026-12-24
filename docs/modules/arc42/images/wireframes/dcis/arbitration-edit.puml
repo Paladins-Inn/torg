@@ -1,7 +1,14 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
 ' Wireframe: DCIS - Arbitrations (edit)
-' Placeholder: the wireframe is not drawn yet.
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/arbitrationForm.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg), signed in as the preceding judge or ADMIN.
+' The start form (Request arbitration) has the same name, claim, and history entry, but no parties and no History.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Arbitrations (edit)
 {+
@@ -9,11 +16,29 @@ title DCIS - Arbitrations (edit)
 !include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
   {
-    <b><size:14><&pencil> Edit Arbitration</size></b> | [<&clock> History] | . | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
+    <b><size:14><&pencil> Edit arbitration</size></b> | [<&clock> History] | . | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
   }
-  .
+  {
+    Subject | <u>Debrief</u>
+  }
+  {
+    Name | "Dispute about the debrief       "
+    Claim | {+
+      The commander rated the operation as a failure.
+      .
+    }
+  }
+  {
+    <b>Parties</b>
+    SYN Claimant | ^Claimant^
+    SYN Commander | ^Respondent^
+    New party | ^No new party^ | Role | ^Witness^
+  }
   {
     History entry | "Modified arbitration                    "
+  }
+  {
+    [<&check> Save] | [Cancel]
   }
   !include arc42:image$wireframes/dcis/fragments/footer.iuml
 }

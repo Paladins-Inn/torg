@@ -89,6 +89,16 @@ public class TorgNotificationsAutoConfiguration {
                 new MailHtmlRenderer(engines.frames()));
     }
 
+    /**
+     * Fails the start when {@code torg.notifications.require-channel} is set and no delivery channel exists. The
+     * check reads the beans of the context at startup and has no condition, so a native build runs it as well; the
+     * channels in the context are those that the build fixed (ADR-051).
+     */
+    @Bean
+    NotificationChannelRequirement notificationChannelRequirement(ObjectProvider<NotificationChannel> channels) {
+        return new NotificationChannelRequirement(properties.isRequireChannel(), channels.stream().count());
+    }
+
     @Bean
     NotificationExecutor notificationExecutor() {
         return new NotificationExecutor(properties.getDelivery().getThreads());
@@ -111,8 +121,12 @@ public class TorgNotificationsAutoConfiguration {
     @ConditionalOnProperty(prefix = "torg.notifications.mail", name = "enabled", havingValue = "true")
     static class MailChannelConfiguration {
         @Bean
-        MailNotificationChannel mailNotificationChannel(JavaMailSender sender) {
-            return new MailNotificationChannel(sender);
+        MailNotificationChannel mailNotificationChannel(ObjectProvider<JavaMailSender> sender) {
+            var available = sender.getIfAvailable();
+            if (available == null) {
+                throw new MailSenderMissingException();
+            }
+            return new MailNotificationChannel(available);
         }
     }
 

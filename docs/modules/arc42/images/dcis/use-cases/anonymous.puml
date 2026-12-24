@@ -1,0 +1,24 @@
+@startuml
+title DCIS - Anonymous Use Cases
+skinparam actorStyle awesome
+
+actor "Anonymous" as Anonymous
+
+package "Public Campaign" as PublicCampaignCases {
+  usecase "View the campaign timeline\nof rated decision points" as PublicTimeline
+  usecase "View a rated decision point with\nits evaluation and the XP table" as PublicDecisionPoints
+  usecase "View the XP balances\nof the factions" as PublicXp
+  usecase "Browse published missions as\nlists of tiles and view their details" as PublicMissions
+  usecase "See the rated decision points of the\nselected faction as tiles on the home page" as PublicHomeTiles
+
+  PublicTimeline -[hidden]down- PublicDecisionPoints
+  PublicDecisionPoints -[hidden]down- PublicXp
+  PublicXp -[hidden]down- PublicMissions
+  PublicMissions -[hidden]down- PublicHomeTiles
+
+  rectangle "An unrated decision point looks like a missing one.\nA rated point shows its data, the evaluation charts,\nthe XP table, and only its published missions.\nReports, rows, operatives, and NTO links are\nfor orga, admin, and judge only.\nAll writes require login." as PublicCampaignInfo
+  PublicTimeline .right. PublicCampaignInfo
+}
+
+Anonymous -[norank]- PublicCampaignCases
+@enduml

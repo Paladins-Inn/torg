@@ -2,8 +2,19 @@
 = Arbitrations
 include::partial$config.adoc[]
 
-NOTE: Arbitrations are planned and not implemented yet; see
+An arbitration is a conflict that a judge decides ({adr-060}). Arbitrations are global: they belong to no faction
+({adr-043}). An arbitration is active while it is neither deleted nor has a judgment; with a judgment it is concluded.
+The domain model, the use cases, the persistence, the REST API, and the web UI exist, see
 xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration].
+
+The database stores an arbitration in the tables `dcis_arbitration`, `dcis_arbitration_party`, and
+`dcis_arbitration_block`. The subject is stored in the columns `subject_type`, `subject_id`, and, for a blocklist entry,
+`subject_first_profile_id` and `subject_second_profile_id`. The subject ID has no foreign key, because it names a debrief,
+a report, or another arbitration. Every other reference to a user is a foreign key to the user profile. The names of the
+judge, of the user who started the arbitration, and of the parties are never stored: the reads take them from the active
+user profiles. The status is not stored either. The history uses the owner type `ARBITRATION` in `history_entry`.
+
+include::partial$wireframes/dcis/arbitration-details.adoc[]
 
 include::partial$wireframes/dcis/arbitration-edit.adoc[]
 
@@ -16,26 +27,52 @@ include::partial$wireframes/dcis/arbitration-edit.adoc[]
 | UUID
 | Unique identifier of the arbitration
 
+| Version | {mand}
+| Integer
+| Version for optimistic locking. A change of an outdated version is refused.
+
 | Name | {mand}
-| String
+| String (1 to 100 characters)
 | Name of the arbitration
+
+| Subject | {mand}
+| ArbitrationSubject
+| What the arbitration is about: a debrief, a report, the judge of another arbitration, or an entry of the
+arbitration-blocklist of another arbitration (type `DEBRIEF`, `REPORT`, `JUDGE`, or `BLOCKLIST_ENTRY`, and the ID;
+a blocklist entry also names its two user profiles). The subject never changes.
 
 | Judge |
 | UserProfile
-| The preciding judge of the arbitration.
-The judge is a user profile with the role `Judge`.
+| The preceding judge of the arbitration: a user profile with the role `JUDGE`, never a party.
+Empty while no judge is assigned, for example when no judge was free of conflicts.
+
+| JudgeAssignedAt |
+| DateTime
+| Date and time of the assignment of the current judge; empty without a judge.
+The automatic assignment gives the next case to the judge who has gone longest without an assignment and reads the last
+assignment of each judge from this field ({adr-060}).
+
+| Started by | {mand}
+| UserProfile
+| The user profile that started the arbitration. It may read the arbitration, also when it is no party, for example an
+orga.
 
 | Parties |
 | Set<ArbitrationParty>
-| Set of user profiles with the role within the arbitration.
+| Set of user profiles with their role within the arbitration, each profile at most once.
 
 | Claim | {mand}
-| Text
+| Text (1 to 5000 characters)
 | Statement of claim of the arbitration.
 
 | Judgment |
-| Text
-| The result of the arbitration, i.e. the decision of the arbitrator.
+| Text (up to 5000 characters)
+| The decision of the preceding judge. Recording it concludes the arbitration. It is text only and changes no other data
+object.
+
+| Arbitration-blocklist |
+| Set<ArbitrationBlock>
+| The user pairs that may not share a gaming session because of this arbitration.
 
 | Created | {mand}
 | DateTime
@@ -53,11 +90,11 @@ Empty as long as the arbitration is not deleted.
 | History |
 | Set<HistoryEntry>
 | History of the arbitration.
-The system adds the first entry, with the text `Created`, when it creates the arbitration.
+The system adds the first entry, with the text `Created arbitration`, when it creates the arbitration.
 The field is not mandatory, because the system writes the entry after the arbitration itself.
+The judgment, the judge assignment, and the arbitration-blocklist write entries of their own ({adr-053}, {adr-060}).
 
 |===
-
 
 .Data object: Arbitration Parties
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
@@ -71,5 +108,28 @@ The field is not mandatory, because the system writes the entry after the arbitr
 | Role | {mand}
 | Enum `Claimant`, `Respondent`, `Witness`, `Expert`, `Other`
 | The role of the party in the arbitration.
+An involved user who starts the arbitration is the claimant; the challenged users are respondents.
+The involved users of an arbitration of an orga have the role `Other`.
+
+|===
+
+.Data object: Arbitration-Blocklist Entry
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| First user | {mand}
+| UserProfile
+| One user of the pair; a party of the arbitration.
+
+| Second user | {mand}
+| UserProfile
+| The other user of the pair; a party of the arbitration, never the first user.
+The pair applies in either order.
+
+| Added by |
+| UserProfile
+| The judge or admin who added the entry.
+A challenge of the entry makes this user a party of the new arbitration.
 
 |===

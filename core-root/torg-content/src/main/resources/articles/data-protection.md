@@ -237,7 +237,8 @@ Who sees your profile:
 * Orgas have no rights on the profiles of other users.
 
 **Purpose:** Your account in the DCIS, linking your operatives and contributions to you, and checking your rights.
-The email address and the Discord ID serve to contact you about your account.\
+The email address and the Discord ID serve to contact you about your account and to send you the notifications described in the section
+"Notifications".\
 **Legal basis:** Art. 6(1)(b) GDPR.\
 **Storage period:** As long as your account exists; for closing and deleting, see below.
 
@@ -466,8 +467,37 @@ If you do not want this, use the Bot in a direct message.
 
 ## Notifications
 
-In the future, the platform may send you notifications by email or as a direct message in Discord; we extend this
-privacy policy before that starts.
+The DCIS can send you notifications by email or as a direct message in Discord.
+The operator switches the delivery on; as long as it is off, the DCIS sends nothing.
+The Torg Codex sends no notifications by email or Discord.
+
+* **Occasion:** The DCIS notifies you about the arbitrations that concern you: you learn that an arbitration with you
+  as a party was created, that an arbitration was assigned to you as judge, and that an arbitration was concluded.
+  If no judge is free for an arbitration, the DCIS notifies the admins.
+* **Data:** The message contains the name of the arbitration, your role in it, and a link to the arbitration, but
+  neither the claim nor the judgment; you see the details only after signing in.
+  To deliver the message, the DCIS reads the email address and the Discord ID from your user profile.
+  If both are stored, the DCIS sends the direct message in Discord first and uses the email address if the direct
+  message is not possible.
+  A user profile without an email address and without a Discord ID receives no message.
+* **Recipients:** For emails, this is the mail relay (SMTP server) of the operator of the platform; for direct
+  messages, it is Discord (see "Recipients"). The DCIS has a Discord bot of its own for this, and the direct message
+  needs a Discord server that you share with the bot.
+* **Storage period:** The DCIS stores neither the message nor a copy.
+  A message whose delivery fails is retried a few times in memory; it is lost when the service restarts.
+  The logs name the notification number, the template, and the outcome, but no email address, no Discord ID, and no
+  content.
+  After delivery, the retention periods of your email provider or of Discord apply.
+* **No tracking:** The emails contain no tracking pixels and load no images from foreign servers.
+* **Opting out:** You cannot switch off the notifications for single occasions.
+  If you do not want to receive them, remove the email address and the Discord ID from your user profile or write to
+  the address in the section "Controller".
+
+**Legal basis:** Art. 6(1)(b) GDPR, insofar as we inform you about changes to the system and transmit status changes
+of your arbitrations, which you caused as a user of the DCIS or which concern you there.
+Art. 6(1)(f) GDPR, insofar as we need to reach you in special situations.
+Our legitimate interest is to reach you even when you are not signed in.
+You can object at any time to processing under point (f) (see "Your Rights").
 
 ## Recipients
 
@@ -477,6 +507,9 @@ Your data is transmitted to the following recipients, insofar as this is necessa
   services of the platform run, as a processor under Art. 28 GDPR.
 * **Discord** (Discord Inc., USA, or the company named in Discord's privacy policy for your place of residence):
   Discord transmits the interactions to the Bot and delivers its replies. Discord is itself responsible for this.
+  Discord also delivers the direct messages of the DCIS (see "Notifications").
+* **Mail relay of the operator of the platform**: Delivery of the email notifications of the DCIS to the address in your
+  user profile, as a processor under Art. 28 GDPR.
 * **DriveThruRPG** (operator of the DriveThruRPG platform, USA): Recipient of your API key when you sign in to the
   Torg Codex or the Bot, and source of your library data. DriveThruRPG is itself responsible for this.
 * **Operators of external image servers**: If a portrait in the DCIS is embedded through an external address, that
@@ -497,6 +530,10 @@ Commission (Art. 45 GDPR).
 Where a recipient is not certified, the transfer takes place because it is necessary for providing the service you
 requested (Art. 49(1)(b) GDPR): without a transfer to Discord, the Bot cannot reply; without a transfer to
 DriveThruRPG, the Torg Codex cannot read your library.
+A direct message of the DCIS is delivered by Discord; the transfer is necessary to notify you about the changes to the
+system and the status changes (Art. 49(1)(b) GDPR, where there is no adequacy decision).
+An email goes through the mail relay of the operator of the platform to your mailbox; the provider of your mailbox may
+be in a third country, which we cannot influence.
 
 ## Storage Periods at a Glance
 
@@ -504,6 +541,7 @@ DriveThruRPG, the Torg Codex cannot read your library.
 * Library in the cache and registration in the Bot: at most 12 hours.
 * Notices about the loading of the library: at most one hour.
 * Counter and name suggestions of the Bot: one minute and two minutes.
+* Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
 * Cookie `TORG_LANG`: one year.
 * Technical logs: 90 days.
 * Editorial accounts: until three years after closing.

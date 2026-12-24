@@ -66,12 +66,17 @@ class DcisMigrationIT {
                             "2026-12-21-006-expand", "2026-12-21-007-contract", "2026-12-21-010-expand",
                             "2026-12-21-011-expand", "2026-12-21-012-migrate", "2026-12-21-013-contract",
                             "2026-12-22-001-expand", "2026-12-22-002-expand", "2026-12-23-001-expand",
-                            "2026-12-23-002-expand",
+                            "2026-12-23-002-expand", "2026-12-24-600-expand", "2026-12-24-601-expand",
+                            "2026-12-24-100-expand", "2026-12-24-101-expand", "2026-12-24-400-expand",
+                            "2026-12-24-401-expand", "2026-12-24-402-expand", "2026-12-24-700-expand",
+                            "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
-                    .containsExactly("dcis_briefing", "dcis_briefing_participant", "dcis_debrief", "dcis_faction",
-                            "dcis_mission", "dcis_mission_faction", "dcis_note_to_operatives",
+                    .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",
+                            "dcis_arbitration_block", "dcis_arbitration_party", "dcis_briefing",
+                            "dcis_briefing_participant", "dcis_debrief", "dcis_decision_point",
+                            "dcis_decision_point_faction", "dcis_faction", "dcis_faction_xp", "dcis_mission", "dcis_mission_faction", "dcis_note_to_operatives",
                             "dcis_note_to_operatives_faction", "dcis_operative", "dcis_operative_debrief",
                             "dcis_report", "dcis_report_participant", "dcis_user_profile",
                             "dcis_user_profile_blacklist", "dcis_user_profile_commander_faction",
@@ -153,7 +158,7 @@ class DcisMigrationIT {
                     "outstanding_success_criteria", "image_url");
             assertThat(columns(connection, "dcis_briefing")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "mission_id", "faction_slug",
-                    "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places");
+                    "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places", "time_zone");
             assertThat(columns(connection, "dcis_briefing_participant"))
                     .containsExactly("briefing_id", "operative_id", "status", "owner_consent", "commander_consent");
             assertThat(columns(connection, "dcis_debrief")).containsExactly(
@@ -328,7 +333,9 @@ class DcisMigrationIT {
 
             // the factions (ADR-043): UUID, immutable slug, name, description, and the audit fields
             assertThat(columns(connection, "dcis_faction")).containsExactly(
-                    "id", "version", "created", "modified", "deleted", "slug", "name", "description", "cosm", "system_name", "cosm_id");
+                    "id", "version", "created", "modified", "deleted", "slug", "name", "description", "cosm", "system_name", "cosm_id",
+                    "logo_image_id", "logo_source_url", "logo_alt", "favicon_image_id", "favicon_source_url", "favicon_alt",
+                    "symbol_image_id", "symbol_source_url", "symbol_alt");
             // the schema holds no data; the seed faction is open data of dcis-data-open (ADR-047)
             assertThat(count(connection, "SELECT count(*) FROM dcis_faction")).isZero();
 

@@ -5,7 +5,7 @@
 @param de.paladinsinn.torg.dcis.web.model.HomeBriefingsView view
 
 !{var t = view.t();}
-<div id="${view.id()}">
+<div id="${view.id()}" data-announce="${t.text("briefing.list.found", view.paging().total())}">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <div class="ms-auto">
             @template.dcis.fragments.viewToggle(t = t, calendar = false, listUrl = view.listUrl(),

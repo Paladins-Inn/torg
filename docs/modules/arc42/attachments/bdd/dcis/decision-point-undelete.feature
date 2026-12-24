@@ -7,14 +7,21 @@ Feature: Undeleting a campaign decision point
     Given a user is logged in with only the <role> role
     And the decision point is deleted
     When the user undeletes the decision point
-    Then it is active and visible again at its place in the campaign timeline
-    And its history and faction XP assignments are restored without duplication
-    And its previous unrated or rated state, deadline, and activity associations are preserved
+    Then it is active and visible again according to its state
+    And its rating and awards are unchanged
+    And its history has the entry "Restored decision point"
 
     Examples:
       | role  |
       | orga  |
       | admin |
+
+  Scenario: Undeleting a rated decision point books nothing
+    Given a user is logged in as an orga or admin
+    And the decision point is rated and deleted
+    When the user undeletes the decision point
+    Then the XP balances of the factions remain unchanged
+    And the history of the factions has no new entry
 
   Scenario Outline: Undeleting a decision point without permission
     Given a user is logged in with only the <role> role

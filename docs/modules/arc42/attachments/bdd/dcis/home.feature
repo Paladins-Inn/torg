@@ -103,8 +103,11 @@ Feature: Home page of the DCIS
 
   Scenario: Loading a fragment that does not exist with HTMX
     Given a user is logged in
-    When a fragment of an object that does not exist is requested with HTMX
-    Then the browser loads the home page with the toast that the page does not exist
+    When a fragment of an object that does not exist, or that the user may not see, is requested with HTMX
+    Then the user stays on the page
+    And the page shows the toast that the page does not exist
+    And the place that the fragment would fill, or else the element of the request, shows an error mark with an icon
+      and a text
 
   Scenario: Failing to log in
     Given a visitor started the login at the single sign-on

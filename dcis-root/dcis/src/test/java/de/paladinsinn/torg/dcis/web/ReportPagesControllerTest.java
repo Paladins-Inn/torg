@@ -108,7 +108,7 @@ class ReportPagesControllerTest {
         var mapper = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history(), notes, new TileViewMapper(t));
         controller = new ReportPagesController(query, command, noteQuery, operatives, new CommanderFilter(profiles),
-                activities, callers, selection, views, mapper, ReportsWebFixtures.properties(), t,
+                activities, callers, selection, views, mapper, t,
                 new ImageFields(mock(ImageCommand.class), t), notes);
         when(callers.from(authentication)).thenReturn(COMMANDER);
         when(selection.current(request)).thenReturn(HOME);
@@ -294,7 +294,7 @@ class ReportPagesControllerTest {
     @Test
     void handingInAReportRedirectsToTheNewReport() {
         when(command.create(any(), any(), eq(COMMANDER))).thenReturn(report());
-        ReportFormInput input = new ReportFormInput("Raid", "tpi", NOTE_ID.toString(), "2026-12-01T10:30", "GOOD",
+        ReportFormInput input = new ReportFormInput("Raid", "tpi", NOTE_ID.toString(), "2026-12-01", "GOOD",
                 "entry", null);
 
         String view = controller.create(HOME, input, authentication, request, response, model);
@@ -313,7 +313,7 @@ class ReportPagesControllerTest {
 
     @Test
     void aFormShownForAnotherFactionIsRejected() {
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01T10:30", "GOOD", null, null);
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null);
 
         assertThatThrownBy(() -> controller.create("tpi", input, authentication, request, response, model))
                 .isInstanceOf(RejectedFormException.class);
@@ -338,7 +338,7 @@ class ReportPagesControllerTest {
     void theViolationsOfTheUseCaseAreTranslated() {
         when(command.create(any(), any(), any())).thenThrow(new InvalidReportException(
                 List.of(Violation.of("name", Violation.REQUIRED))));
-        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01T10:30", "GOOD", null, "x");
+        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01", "GOOD", null, "x");
 
         controller.create(HOME, input, authentication, request, response, model);
 
@@ -350,7 +350,7 @@ class ReportPagesControllerTest {
     void aConcurrentChangeAnswersWithConflict() {
         when(command.update(any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
                 de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType.REPORT, REPORT_ID, 1, 2));
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01T10:30", "GOOD", null, "1");
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, "1");
 
         controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
@@ -361,7 +361,7 @@ class ReportPagesControllerTest {
     @Test
     void editingUsesTheFactionOfTheStoredReportAndTheVersionOfTheForm() {
         when(command.update(any(), any(), any(), any(), any())).thenReturn(report());
-        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01T10:30", "FAILED", null, "2");
+        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01", "FAILED", null, "2");
 
         String view = controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
@@ -535,7 +535,7 @@ class ReportPagesControllerTest {
         NoteToOperatives note = NoteToOperatives.builder().id(chosen).name("SYN Note").build();
         when(noteQuery.selectableForReport(eq("syn-other"), any(), eq(COMMANDER))).thenReturn(List.of(note));
 
-        assertThat(controller.noteOptions("2026-12-24T10:00", chosen.toString(), "syn-other", authentication, request,
+        assertThat(controller.noteOptions("2026-12-24", chosen.toString(), "syn-other", authentication, request,
                 model)).isEqualTo("dcis/fragments/selectOptions");
         @SuppressWarnings("unchecked")
         List<Option> options = (List<Option>) model.get("options");

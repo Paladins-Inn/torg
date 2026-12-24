@@ -1,5 +1,342 @@
 @startuml
 
+class ApiKey {
+	{field} {static} +LAST_USED_RESOLUTION : Duration
+	{field} {static} +MAX_DESCRIPTION_LENGTH : int
+	{field} {static} +MAX_RATE_LIMIT : int
+	{field} {static} +UNLIMITED : int
+	{field} -created : OffsetDateTime
+	{field} -description : String
+	{field} -digestKeyId : String
+	{field} -expires : OffsetDateTime
+	{field} -id : UUID
+	{field} -lastUsed : OffsetDateTime
+	{field} -modified : OffsetDateTime
+	{field} -ownerProfileId : UUID
+	{field} -prefix : String
+	{field} -rateLimit : int
+	{field} -secretHash : String
+	{field} -version : Integer
+	{method}  {static} +builder () : ApiKeyBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method}  {static} -copyOf ( source : Set ) : Set
+	{method} +effectiveRoles ( ownerRoles : Set ) : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +expiresAt ( lifetime : ApiKeyLifetime ) : OffsetDateTime
+	{method} +hashCode () : int
+	{method} +isExpired ( now : OffsetDateTime , lifetime : ApiKeyLifetime ) : boolean
+	{method} +isRateLimited () : boolean
+	{method}  {static} +issue ( ownerProfileId : UUID , secret : ApiKeySecret , digest : ApiKeyDigest , description : String , roles : Set , expires : OffsetDateTime , clock : Clock ) : ApiKey
+	{method} +matches ( presented : ApiKeySecret , digest : ApiKeyDigest ) : boolean
+	{method} +needsUsageUpdate ( now : OffsetDateTime ) : boolean
+	{method}  {static} -strip ( text : String ) : String
+	{method} +toBuilder () : ApiKeyBuilder
+	{method} +toString () : String
+	{method} +usedAt ( now : OffsetDateTime ) : ApiKey
+	{method} +withDetails ( newDescription : String , newRoles : Set , newExpires : OffsetDateTime , clock : Clock ) : ApiKey
+	{method} +withRateLimit ( newRateLimit : int , clock : Clock ) : ApiKey
+}
+
+
+class ApiKeyBuilder {
+	{field} -created : OffsetDateTime
+	{field} -description : String
+	{field} -digestKeyId : String
+	{field} -expires : OffsetDateTime
+	{field} -id : UUID
+	{field} -lastUsed : OffsetDateTime
+	{field} -modified : OffsetDateTime
+	{field} -ownerProfileId : UUID
+	{field} -prefix : String
+	{field} -rateLimit : int
+	{field} -secretHash : String
+	{field} -version : Integer
+	{method} +build () : ApiKey
+	{method} +created ( created : OffsetDateTime ) : ApiKeyBuilder
+	{method} +description ( description : String ) : ApiKeyBuilder
+	{method} +digestKeyId ( digestKeyId : String ) : ApiKeyBuilder
+	{method} +expires ( expires : OffsetDateTime ) : ApiKeyBuilder
+	{method} +id ( id : UUID ) : ApiKeyBuilder
+	{method} +lastUsed ( lastUsed : OffsetDateTime ) : ApiKeyBuilder
+	{method} +modified ( modified : OffsetDateTime ) : ApiKeyBuilder
+	{method} +ownerProfileId ( ownerProfileId : UUID ) : ApiKeyBuilder
+	{method} +prefix ( prefix : String ) : ApiKeyBuilder
+	{method} +rateLimit ( rateLimit : int ) : ApiKeyBuilder
+	{method} +roles ( roles : Set ) : ApiKeyBuilder
+	{method} +secretHash ( secretHash : String ) : ApiKeyBuilder
+	{method} +toString () : String
+	{method} +version ( version : Integer ) : ApiKeyBuilder
+}
+
+
+interface ApiKeyDigest {
+	{method}  {abstract} +digest ( secret : ApiKeySecret ) : Digest
+	{method}  {static} +equalInConstantTime ( computed : String , stored : String ) : boolean
+	{method}  {abstract} +matches ( secret : ApiKeySecret , keyId : String , stored : String ) : boolean
+	{method}  {static} +sha256 () : ApiKeyDigest
+}
+
+
+class ApiKeyLifetime {
+	{field} {static} +DEFAULT_PRIVILEGED : Period
+	{field} {static} +DEFAULT_STANDARD : Period
+	{field} -privileged : Period
+	{field} -standard : Period
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +latestExpiry ( roles : Collection , from : OffsetDateTime ) : OffsetDateTime
+	{method} +maximum ( roles : Collection ) : Period
+	{method} +privileged () : Period
+	{method}  {static} -requirePositive ( period : Period , name : String ) : void
+	{method} +standard () : Period
+	{method} +toString () : String
+}
+
+
+class ApiKeySecret {
+	{field} {static} -FORM : Pattern
+	{field} {static} -ID_BYTES : int
+	{field} {static} +LENGTH : int
+	{field} {static} +MARKER : String
+	{field} {static} +PREFIX_LENGTH : int
+	{field} {static} -REDACTED : String
+	{field} {static} -SECRET_BYTES : int
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +generate ( random : SecureRandom ) : ApiKeySecret
+	{method} +hash () : String
+	{method} +hashCode () : int
+	{method}  {static} ~hashOf ( text : String ) : String
+	{method}  {static} ~hashOf ( text : String , algorithm : String ) : String
+	{method} +matches ( storedHash : String ) : boolean
+	{method}  {static} +parse ( presented : String ) : Optional
+	{method} +prefix () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Arbitration {
+	{field} -claim : String
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -judge : UUID
+	{field} -judgeAssignedAt : OffsetDateTime
+	{field} -judgeName : String
+	{field} -judgment : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -startedBy : UUID
+	{field} -startedByName : String
+	{field} -version : Integer
+	{method} +asNew ( starter : UUID , newParties : Collection , clock : Clock ) : Arbitration
+	{method} +block ( one : UUID , other : UUID ) : Optional
+	{method}  {static} +builder () : ArbitrationBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +conclude ( text : String , clock : Clock ) : Arbitration
+	{method} +delete ( clock : Clock ) : Arbitration
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isActive () : boolean
+	{method} +isConcluded () : boolean
+	{method} +isParty ( profile : UUID ) : boolean
+	{method} +isPresidedBy ( profile : UUID ) : boolean
+	{method} +partyIds () : Set
+	{method} +restore ( clock : Clock ) : Arbitration
+	{method} +toBuilder () : ArbitrationBuilder
+	{method} +toString () : String
+	{method} +withBlock ( block : ArbitrationBlock , clock : Clock ) : Arbitration
+	{method} +withDetailsOf ( changes : Arbitration , clock : Clock ) : Arbitration
+	{method} +withJudge ( newJudge : UUID , clock : Clock ) : Arbitration
+	{method} +withoutBlock ( one : UUID , other : UUID , clock : Clock ) : Arbitration
+	{method} +withoutJudge ( clock : Clock ) : Arbitration
+}
+
+
+class ArbitrationBlock {
+	{field} -addedBy : UUID
+	{field} -first : UUID
+	{field} -second : UUID
+	{method} +addedBy () : UUID
+	{method} +equals ( other : Object ) : boolean
+	{method} +first () : UUID
+	{method} +hashCode () : int
+	{method} +involves ( profile : UUID ) : boolean
+	{method} +isPair ( one : UUID , other : UUID ) : boolean
+	{method}  {static} +of ( one : UUID , other : UUID , addedBy : UUID ) : ArbitrationBlock
+	{method} +other ( profile : UUID ) : UUID
+	{method} +second () : UUID
+	{method} +toString () : String
+}
+
+
+class ArbitrationBuilder {
+	{field} -claim : String
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -judge : UUID
+	{field} -judgeAssignedAt : OffsetDateTime
+	{field} -judgeName : String
+	{field} -judgment : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -startedBy : UUID
+	{field} -startedByName : String
+	{field} -version : Integer
+	{method} +block ( block : ArbitrationBlock ) : ArbitrationBuilder
+	{method} +blocklist ( blocklist : Collection ) : ArbitrationBuilder
+	{method} +build () : Arbitration
+	{method} +claim ( claim : String ) : ArbitrationBuilder
+	{method} +clearBlocklist () : ArbitrationBuilder
+	{method} +clearParties () : ArbitrationBuilder
+	{method} +created ( created : OffsetDateTime ) : ArbitrationBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : ArbitrationBuilder
+	{method} +id ( id : UUID ) : ArbitrationBuilder
+	{method} +judge ( judge : UUID ) : ArbitrationBuilder
+	{method} +judgeAssignedAt ( judgeAssignedAt : OffsetDateTime ) : ArbitrationBuilder
+	{method} +judgeName ( judgeName : String ) : ArbitrationBuilder
+	{method} +judgment ( judgment : String ) : ArbitrationBuilder
+	{method} +modified ( modified : OffsetDateTime ) : ArbitrationBuilder
+	{method} +name ( name : String ) : ArbitrationBuilder
+	{method} +parties ( parties : Collection ) : ArbitrationBuilder
+	{method} +party ( party : ArbitrationParty ) : ArbitrationBuilder
+	{method} +startedBy ( startedBy : UUID ) : ArbitrationBuilder
+	{method} +startedByName ( startedByName : String ) : ArbitrationBuilder
+	{method} +subject ( subject : ArbitrationSubject ) : ArbitrationBuilder
+	{method} +toString () : String
+	{method} +version ( version : Integer ) : ArbitrationBuilder
+}
+
+
+class ArbitrationConcluded {
+	{field} -arbitration : UUID
+	{method} +arbitration () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArbitrationCreated {
+	{field} -arbitration : UUID
+	{method} +arbitration () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArbitrationJudgeAssigned {
+	{field} -arbitration : UUID
+	{field} -automatic : boolean
+	{field} -judge : UUID
+	{method} +arbitration () : UUID
+	{method} +automatic () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +judge () : UUID
+	{method} +toString () : String
+}
+
+
+class ArbitrationJudgeNeeded {
+	{field} -arbitration : UUID
+	{field} -excludedJudge : UUID
+	{method} +arbitration () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +excluded () : Optional
+	{method} +excludedJudge () : UUID
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArbitrationParty {
+	{field} -name : String
+	{field} -profile : UUID
+	{method}  {static} +builder () : ArbitrationPartyBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( profile : UUID , role : ArbitrationPartyRole ) : ArbitrationParty
+	{method} +toBuilder () : ArbitrationPartyBuilder
+	{method} +toString () : String
+	{method} +withoutName () : ArbitrationParty
+}
+
+
+class ArbitrationPartyBuilder {
+	{field} -name : String
+	{field} -profile : UUID
+	{method} +build () : ArbitrationParty
+	{method} +name ( name : String ) : ArbitrationPartyBuilder
+	{method} +profile ( profile : UUID ) : ArbitrationPartyBuilder
+	{method} +role ( role : ArbitrationPartyRole ) : ArbitrationPartyBuilder
+	{method} +toString () : String
+}
+
+
+enum ArbitrationPartyRole {
+	{field} +CLAIMANT
+	{field} +EXPERT
+	{field} +OTHER
+	{field} +RESPONDENT
+	{field} +WITNESS
+}
+
+
+class ArbitrationPolicy {
+	{field} {static} +BLOCK_NOT_PARTY : String
+	{field} {static} +BLOCK_SELF : String
+	{field} {static} +CONCLUDED : String
+	{field} {static} +JUDGE_IS_PARTY : String
+	{field} {static} +NAME_MAX_LENGTH : int
+	{field} {static} +NOT_A_JUDGE : String
+	{field} {static} +NO_JUDGE : String
+	{field} {static} +TEXT_MAX_LENGTH : int
+	{method}  {static} -text ( result : List , field : String , value : String , maxLength : int , mandatory : boolean ) : void
+	{method} +violationsOf ( arbitration : Arbitration ) : List
+}
+
+
+class ArbitrationSubject {
+	{field} -first : UUID
+	{field} -id : UUID
+	{field} -second : UUID
+	{method}  {static} +blocklistEntry ( arbitration : UUID , one : UUID , other : UUID ) : ArbitrationSubject
+	{method}  {static} +debrief ( debrief : UUID ) : ArbitrationSubject
+	{method} +equals ( o : Object ) : boolean
+	{method} +first () : UUID
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +isComplete () : boolean
+	{method}  {static} +judge ( arbitration : UUID ) : ArbitrationSubject
+	{method}  {static} +report ( report : UUID ) : ArbitrationSubject
+	{method} +second () : UUID
+	{method} +toString () : String
+	{method} +type () : ArbitrationSubjectType
+}
+
+
+enum ArbitrationSubjectType {
+	{field} +BLOCKLIST_ENTRY
+	{field} +DEBRIEF
+	{field} +JUDGE
+	{field} +REPORT
+}
+
+
+class ArbitrationWithoutJudge {
+	{field} -arbitration : UUID
+	{method} +arbitration () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class Briefing {
 	{field} {static} +DEFAULT_MAX_OPERATIVES : int
 	{field} -commander : UUID
@@ -14,6 +351,7 @@ class Briefing {
 	{field} -mission : UUID
 	{field} -modified : OffsetDateTime
 	{field} -reservedPlaces : int
+	{field} -timeZone : String
 	{field} -version : Integer
 	{method}  {static} -$default$maxOperatives () : int
 	{method}  {static} -$default$reservedPlaces () : int
@@ -53,6 +391,7 @@ class BriefingBuilder {
 	{field} -modified : OffsetDateTime
 	{field} -reservedPlaces$set : boolean
 	{field} -reservedPlaces$value : int
+	{field} -timeZone : String
 	{field} -version : Integer
 	{method} +build () : Briefing
 	{method} +clearTeam () : BriefingBuilder
@@ -70,6 +409,7 @@ class BriefingBuilder {
 	{method} +participant ( participant : OperativeParticipant ) : BriefingBuilder
 	{method} +reservedPlaces ( reservedPlaces : int ) : BriefingBuilder
 	{method} +team ( team : Collection ) : BriefingBuilder
+	{method} +timeZone ( timeZone : String ) : BriefingBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : BriefingBuilder
 }
@@ -80,6 +420,18 @@ class BriefingPolicy {
 	{field} {static} +MAX_OPERATIVES_MAX : int
 	{field} {static} +MAX_OPERATIVES_MIN : int
 	{method} +violationsOf ( briefing : Briefing ) : List
+}
+
+
+enum CampaignOutcome {
+	{field} +FAILED
+	{field} +GOOD
+	{field} +OUTSTANDING
+	{field} +SUCCESS
+}
+
+
+interface DcisEvent {
 }
 
 
@@ -143,6 +495,109 @@ enum DebriefSuccess {
 }
 
 
+class DecisionPoint {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -earliestStart : OffsetDateTime
+	{field} -factions : Set
+	{field} -id : UUID
+	{field} -image : UUID
+	{field} -longText : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -rated : OffsetDateTime
+	{field} -shortDescription : String
+	{field} -target : OffsetDateTime
+	{field} -version : Integer
+	{method} +asNew ( clock : Clock ) : DecisionPoint
+	{method} +award ( faction : String ) : Optional
+	{method}  {static} +builder () : DecisionPointBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +covers ( time : OffsetDateTime ) : boolean
+	{method} +delete ( clock : Clock ) : DecisionPoint
+	{method} +equals ( o : Object ) : boolean
+	{method} +hasReachedTarget ( clock : Clock ) : boolean
+	{method} +hashCode () : int
+	{method} +isAssignedTo ( faction : String ) : boolean
+	{method} +isPublic () : boolean
+	{method} +restore ( clock : Clock ) : DecisionPoint
+	{method} +state ( clock : Clock ) : DecisionPointState
+	{method} +toBuilder () : DecisionPointBuilder
+	{method} +toString () : String
+	{method} +withDetailsOf ( changes : DecisionPoint , clock : Clock ) : DecisionPoint
+	{method} +withRating ( awards : Collection , clock : Clock ) : DecisionPoint
+}
+
+
+class DecisionPointBuilder {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -earliestStart : OffsetDateTime
+	{field} -factions : ArrayList
+	{field} -id : UUID
+	{field} -image : UUID
+	{field} -longText : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -rated : OffsetDateTime
+	{field} -shortDescription : String
+	{field} -target : OffsetDateTime
+	{field} -version : Integer
+	{method} +award ( award : FactionAward ) : DecisionPointBuilder
+	{method} +awards ( awards : Collection ) : DecisionPointBuilder
+	{method} +build () : DecisionPoint
+	{method} +clearAwards () : DecisionPointBuilder
+	{method} +clearFactions () : DecisionPointBuilder
+	{method} +created ( created : OffsetDateTime ) : DecisionPointBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : DecisionPointBuilder
+	{method} +earliestStart ( earliestStart : OffsetDateTime ) : DecisionPointBuilder
+	{method} +faction ( faction : String ) : DecisionPointBuilder
+	{method} +factions ( factions : Collection ) : DecisionPointBuilder
+	{method} +id ( id : UUID ) : DecisionPointBuilder
+	{method} +image ( image : UUID ) : DecisionPointBuilder
+	{method} +longText ( longText : String ) : DecisionPointBuilder
+	{method} +modified ( modified : OffsetDateTime ) : DecisionPointBuilder
+	{method} +name ( name : String ) : DecisionPointBuilder
+	{method} +rated ( rated : OffsetDateTime ) : DecisionPointBuilder
+	{method} +shortDescription ( shortDescription : String ) : DecisionPointBuilder
+	{method} +target ( target : OffsetDateTime ) : DecisionPointBuilder
+	{method} +toString () : String
+	{method} +version ( version : Integer ) : DecisionPointBuilder
+}
+
+
+class DecisionPointPolicy {
+	{field} {static} +LONG_TEXT_MAX_LENGTH : int
+	{field} {static} +MAX_XP : int
+	{field} {static} +NAME_MAX_LENGTH : int
+	{field} {static} +SHORT_DESCRIPTION_MAX_LENGTH : int
+	{field} {static} +XP_FIELD : String
+	{method}  {static} -text ( result : List , field : String , value : String , required : boolean , maxLength : int ) : void
+	{method} +violationsOf ( point : DecisionPoint ) : List
+	{method} +violationsOfChange ( stored : DecisionPoint , changed : DecisionPoint ) : List
+	{method} +violationsOfNew ( point : DecisionPoint , clock : Clock ) : List
+	{method} +violationsOfRating ( point : DecisionPoint , xp : Map , clock : Clock ) : List
+}
+
+
+enum DecisionPointState {
+	{field} +DUE
+	{field} +OPEN
+	{field} +RATED
+}
+
+
+class Digest {
+	{field} -keyId : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +keyId () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
 class Faction {
 	{field} {static} +DEFAULT_COSM : String
 	{field} {static} +DEFAULT_COSM_ID : UUID
@@ -156,6 +611,7 @@ class Faction {
 	{field} -name : String
 	{field} -slug : String
 	{field} -systemName : String
+	{field} -version : Integer
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method}  {static} +builder () : FactionBuilder
 	{method} #canEqual ( other : Object ) : boolean
@@ -163,10 +619,25 @@ class Faction {
 	{method} +displaySystemName ( defaultName : String ) : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +image ( kind : FactionImageKind ) : FactionImage
 	{method}  {static} +newFor ( slug : String , name : String , description : String , cosm : String , cosmId : UUID , systemName : String , clock : Clock ) : Faction
 	{method} +toBuilder () : FactionBuilder
 	{method} +toString () : String
 	{method} +withDetails ( name : String , description : String , systemName : String , clock : Clock ) : Faction
+	{method} +withImage ( kind : FactionImageKind , image : FactionImage , clock : Clock ) : Faction
+}
+
+
+class FactionAward {
+	{field} -balanceAfter : int
+	{field} -faction : String
+	{field} -xp : int
+	{method} +balanceAfter () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +xp () : int
 }
 
 
@@ -181,18 +652,64 @@ class FactionBuilder {
 	{field} -name : String
 	{field} -slug : String
 	{field} -systemName : String
+	{field} -version : Integer
 	{method} +build () : Faction
 	{method} +cosm ( cosm : String ) : FactionBuilder
 	{method} +cosmId ( cosmId : UUID ) : FactionBuilder
 	{method} +created ( created : OffsetDateTime ) : FactionBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : FactionBuilder
 	{method} +description ( description : String ) : FactionBuilder
+	{method} +favicon ( favicon : FactionImage ) : FactionBuilder
 	{method} +id ( id : UUID ) : FactionBuilder
+	{method} +logo ( logo : FactionImage ) : FactionBuilder
 	{method} +modified ( modified : OffsetDateTime ) : FactionBuilder
 	{method} +name ( name : String ) : FactionBuilder
 	{method} +slug ( slug : String ) : FactionBuilder
+	{method} +symbol ( symbol : FactionImage ) : FactionBuilder
 	{method} +systemName ( systemName : String ) : FactionBuilder
 	{method} +toString () : String
+	{method} +version ( version : Integer ) : FactionBuilder
+}
+
+
+class FactionImage {
+	{field} -alt : String
+	{field} -imageId : UUID
+	{field} -sourceUrl : String
+	{method} +alt () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +imageId () : UUID
+	{method} +sourceUrl () : String
+	{method} +toString () : String
+	{method} +withAlt ( newAlt : String ) : FactionImage
+}
+
+
+enum FactionImageKind {
+	{field} +FAVICON
+	{field} +LOGO
+	{field} +SYMBOL
+}
+
+
+class FactionImagePolicy {
+	{field} {static} +ALT_MAX_LENGTH : int
+	{field} {static} -HEIGHT : int
+	{field} {static} -IHDR : byte[]
+	{field} {static} -IHDR_END : int
+	{field} {static} -IHDR_TYPE : int
+	{field} {static} -PNG : byte[]
+	{field} {static} +SOURCE_URL_MAX_LENGTH : int
+	{field} {static} -WIDTH : int
+	{method}  {static} +displayed ( url : String ) : String
+	{method}  {static} -isHttpsUrl ( url : String ) : boolean
+	{method} +isSquarePng ( data : byte[] ) : boolean
+	{method}  {static} -readInt ( data : byte[] , offset : int ) : int
+	{method}  {static} +sourceOf ( url : String ) : String
+	{method}  {static} -startsWith ( data : byte[] , offset : int , prefix : byte[] ) : boolean
+	{method} +violationsOfAlt ( field : String , alt : String ) : List
+	{method} +violationsOfSourceUrl ( field : String , url : String ) : List
 }
 
 
@@ -214,6 +731,42 @@ class FactionSlug {
 	{field} {static} -SLUG : Pattern
 	{field} {static} +UUID_PATTERN : String
 	{method}  {static} +isValid ( slug : String ) : boolean
+}
+
+
+class FactionXp {
+	{field} {static} +MAX_BALANCE : int
+	{field} -balance : int
+	{field} -faction : UUID
+	{field} -modified : OffsetDateTime
+	{field} -slug : String
+	{field} -version : Integer
+	{method} +book ( xp : int , clock : Clock ) : FactionXp
+	{method}  {static} +builder () : FactionXpBuilder
+	{method} +canBook ( xp : int ) : boolean
+	{method} #canEqual ( other : Object ) : boolean
+	{method}  {static} +empty ( faction : UUID , slug : String ) : FactionXp
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : FactionXpBuilder
+	{method} +toString () : String
+	{method} +withBalance ( newBalance : int , clock : Clock ) : FactionXp
+}
+
+
+class FactionXpBuilder {
+	{field} -balance : int
+	{field} -faction : UUID
+	{field} -modified : OffsetDateTime
+	{field} -slug : String
+	{field} -version : Integer
+	{method} +balance ( balance : int ) : FactionXpBuilder
+	{method} +build () : FactionXp
+	{method} +faction ( faction : UUID ) : FactionXpBuilder
+	{method} +modified ( modified : OffsetDateTime ) : FactionXpBuilder
+	{method} +slug ( slug : String ) : FactionXpBuilder
+	{method} +toString () : String
+	{method} +version ( version : Integer ) : FactionXpBuilder
 }
 
 
@@ -270,9 +823,9 @@ class HistoryEntryBuilder {
 enum HistoryOwnerType {
 	{field} +ARBITRATION
 	{field} +BRIEFING
-	{field} +CAMPAIGN
 	{field} +COMMANDER
 	{field} +DEBRIEF
+	{field} +DECISION_POINT
 	{field} +FACTION
 	{field} +HANDLER
 	{field} +JUDGE
@@ -299,6 +852,25 @@ class ImageUrlPolicy {
 	{field} {static} -UPLOADED_PREFIX : String
 	{method}  {static} +canonical ( url : String ) : String
 	{method}  {static} +violationsOf ( field : String , url : String , code : String ) : List
+}
+
+
+class JudgeAssignmentPolicy {
+	{method}  {static} -blacklistOf ( profiles : Map , judge : UUID ) : Set
+	{method} +choose ( arbitration : Arbitration , judges : Collection , parties : Collection , blocks : Collection , lastAssigned : Map , excluded : UUID ) : Optional
+	{method} +choose ( arbitration : Arbitration , judges : Collection , parties : Collection , blocks : Collection , lastAssigned : Map , excluded : UUID , judgeProfiles : Map ) : Optional
+	{method} +hasStandingConflict ( judge : UUID , arbitration : Arbitration , blocks : Collection ) : boolean
+	{method} +isBarred ( judge : UUID , arbitration : Arbitration , parties : Collection , blocks : Collection ) : boolean
+	{method} +isBarred ( judge : UUID , arbitration : Arbitration , parties : Collection , blocks : Collection , judgeBlacklist : Set ) : boolean
+}
+
+
+class JudgeRoleLost {
+	{field} -judge : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +judge () : UUID
+	{method} +toString () : String
 }
 
 
@@ -484,14 +1056,17 @@ class Operative {
 	{field} -owner : UUID
 	{field} -ownerName : String
 	{field} -portraitUrl : String
+	{field} -version : Integer
 	{field} -xp : long
 	{method}  {static} -$default$cosm () : String
 	{method}  {static} -$default$faction () : String
+	{method} +assignOwner ( newOwner : UUID , clock : Clock ) : Operative
 	{method}  {static} +builder () : OperativeBuilder
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
 	{method} +hashCode () : int
+	{method} +isAssignable () : boolean
 	{method} +isFrozen () : boolean
 	{method} +isOwnedBy ( profile : UUID ) : boolean
 	{method} +isPseudonymized () : boolean
@@ -524,6 +1099,7 @@ class OperativeBuilder {
 	{field} -owner : UUID
 	{field} -ownerName : String
 	{field} -portraitUrl : String
+	{field} -version : Integer
 	{field} -xp : long
 	{method} +build () : Operative
 	{method} +cosm ( cosm : String ) : OperativeBuilder
@@ -541,6 +1117,7 @@ class OperativeBuilder {
 	{method} +ownerName ( ownerName : String ) : OperativeBuilder
 	{method} +portraitUrl ( portraitUrl : String ) : OperativeBuilder
 	{method} +toString () : String
+	{method} +version ( version : Integer ) : OperativeBuilder
 	{method} +xp ( xp : long ) : OperativeBuilder
 }
 
@@ -769,6 +1346,14 @@ enum ReportSuccess {
 }
 
 
+class TimeZoneIds {
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +UTC : String
+	{method}  {static} +isKnown ( id : String ) : boolean
+	{method}  {static} +orUtc ( id : String ) : String
+}
+
+
 class UserProfile {
 	{field} -blacklist : Set
 	{field} -commanderFactions : Set
@@ -781,7 +1366,9 @@ class UserProfile {
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -publiclyVisible : boolean
+	{field} -rolesVerified : OffsetDateTime
 	{field} -subject : String
+	{field} -timeZone : String
 	{field} -userName : String
 	{field} -version : Integer
 	{method}  {static} +builder () : UserProfileBuilder
@@ -792,11 +1379,13 @@ class UserProfile {
 	{method} +hasRole ( role : UserRole ) : boolean
 	{method} +hashCode () : int
 	{method}  {static} +newFor ( issuer : String , subject : String , userName : String , name : String , email : String , roles : Set , clock : Clock ) : UserProfile
+	{method}  {static} +newFor ( issuer : String , subject : String , userName : String , name : String , email : String , roles : Set , timeZone : String , clock : Clock ) : UserProfile
 	{method} +restore ( clock : Clock ) : UserProfile
 	{method} +toBuilder () : UserProfileBuilder
 	{method} +toString () : String
 	{method} +withCommanderFactions ( factionSlugs : Set , clock : Clock ) : UserProfile
 	{method} +withDetails ( name : String , publiclyVisible : boolean , blacklist : Set , clock : Clock ) : UserProfile
+	{method} +withDetails ( name : String , publiclyVisible : boolean , blacklist : Set , newTimeZone : String , clock : Clock ) : UserProfile
 	{method} +withRoles ( newRoles : Set , clock : Clock ) : UserProfile
 	{method} +withUserName ( newUserName : String , clock : Clock ) : UserProfile
 }
@@ -814,7 +1403,9 @@ class UserProfileBuilder {
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -publiclyVisible : boolean
+	{field} -rolesVerified : OffsetDateTime
 	{field} -subject : String
+	{field} -timeZone : String
 	{field} -userName : String
 	{field} -version : Integer
 	{method} +blacklist ( blacklist : Set ) : UserProfileBuilder
@@ -830,7 +1421,9 @@ class UserProfileBuilder {
 	{method} +name ( name : String ) : UserProfileBuilder
 	{method} +publiclyVisible ( publiclyVisible : boolean ) : UserProfileBuilder
 	{method} +roles ( roles : Set ) : UserProfileBuilder
+	{method} +rolesVerified ( rolesVerified : OffsetDateTime ) : UserProfileBuilder
 	{method} +subject ( subject : String ) : UserProfileBuilder
+	{method} +timeZone ( timeZone : String ) : UserProfileBuilder
 	{method} +toString () : String
 	{method} +userName ( userName : String ) : UserProfileBuilder
 	{method} +version ( version : Integer ) : UserProfileBuilder
@@ -863,17 +1456,27 @@ enum UserRole {
 
 class Violation {
 	{field} {static} +BRIEFING_FULL : String
+	{field} {static} +DECISION_POINT_NOT_DUE : String
+	{field} {static} +DECISION_POINT_RATED : String
 	{field} {static} +FACTION_MISMATCH : String
+	{field} {static} +FACTION_NOT_IN_DECISION_POINT : String
 	{field} {static} +FACTION_NOT_IN_MISSION : String
 	{field} {static} +FACTION_NOT_IN_NOTE : String
+	{field} {static} +FAVICON : String
 	{field} {static} +IMAGE_FOREIGN : String
+	{field} {static} +IMAGE_IMPORT_FAILED : String
+	{field} {static} +IMAGE_IMPORT_FORBIDDEN : String
+	{field} {static} +IMAGE_INVALID : String
+	{field} {static} +IMAGE_UNKNOWN : String
 	{field} {static} +IMAGE_URL : String
 	{field} {static} +LENGTH : String
 	{field} {static} +MISSION_ENDED : String
 	{field} {static} +MISSION_WITHOUT_FACTION : String
 	{field} {static} +NAME_TAKEN : String
 	{field} {static} +NOTE_NOT_ACTIVE : String
+	{field} {static} +NOT_A_HANDLER : String
 	{field} {static} +NOT_A_PARTICIPANT : String
+	{field} {static} +NOT_IN_FUTURE : String
 	{field} {static} +PATTERN : String
 	{field} {static} +PERIOD : String
 	{field} {static} +PORTRAIT_URL : String
@@ -883,11 +1486,14 @@ class Violation {
 	{field} {static} +RESERVED : String
 	{field} {static} +RETIRED : String
 	{field} {static} +SLUG : String
+	{field} {static} +TIME_ORDER : String
+	{field} {static} +TIME_ZONE : String
 	{field} {static} +UNKNOWN_COSM : String
 	{field} {static} +UNKNOWN_FACTION : String
 	{field} {static} +UNKNOWN_MISSION : String
 	{field} {static} +UNKNOWN_NOTE : String
 	{field} {static} +URL : String
+	{field} {static} +XP_NEGATIVE : String
 	{field} -args : List
 	{field} -code : String
 	{field} -field : String
@@ -904,16 +1510,44 @@ class Violation {
 
 
 
+ApiKey "1" o-- "0..*"  UserRole : roles
+ApiKeyBuilder "1" o-- "0..*"  UserRole : roles
+ApiKeyDigest *--  ApiKeyDigest : SHA_256
+ApiKeyLifetime "1" o-- "0..*"  UserRole : PRIVILEGED_ROLES
+ApiKeyLifetime *--  ApiKeyLifetime : DEFAULT
+Arbitration "1" o-- "0..*"  ArbitrationBlock : blocklist
+Arbitration "1" o-- "0..*"  ArbitrationParty : parties
+Arbitration *--  ArbitrationSubject : subject
+ArbitrationBuilder "1" o-- "0..*"  ArbitrationBlock : blocklist
+ArbitrationBuilder "1" o-- "0..*"  ArbitrationParty : parties
+ArbitrationBuilder -->  ArbitrationSubject : subject
+ArbitrationConcluded ..|>  DcisEvent
+ArbitrationCreated ..|>  DcisEvent
+ArbitrationJudgeAssigned ..|>  DcisEvent
+ArbitrationJudgeNeeded ..|>  DcisEvent
+ArbitrationParty *--  ArbitrationPartyRole : role
+ArbitrationPartyBuilder -->  ArbitrationPartyRole : role
+ArbitrationSubject *--  ArbitrationSubjectType : type
+ArbitrationWithoutJudge ..|>  DcisEvent
 Briefing "1" o-- "0..*"  OperativeParticipant : team
 BriefingBuilder "1" o-- "0..*"  OperativeParticipant : team
 Debrief "1" o-- "0..*"  OperativeDebrief : team
 Debrief *--  DebriefSuccess : success
 DebriefBuilder "1" o-- "0..*"  OperativeDebrief : team
 DebriefBuilder -->  DebriefSuccess : success
+DecisionPoint "1" o-- "0..*"  FactionAward : awards
+DecisionPointBuilder "1" o-- "0..*"  FactionAward : awards
+Faction *--  FactionImage : favicon
+Faction *--  FactionImage : logo
+Faction *--  FactionImage : symbol
+FactionBuilder -->  FactionImage : favicon
+FactionBuilder -->  FactionImage : logo
+FactionBuilder -->  FactionImage : symbol
 HistoryEntry *--  HistoryOwnerType : ownerType
 HistoryEntry *--  HistoryType : type
 HistoryEntryBuilder -->  HistoryOwnerType : ownerType
 HistoryEntryBuilder -->  HistoryType : type$value
+JudgeRoleLost ..|>  DcisEvent
 OperativeDebrief *--  DebriefSuccess : success
 OperativeDebriefBuilder -->  DebriefSuccess : success
 OperativeParticipant *--  ParticipationStatus : status

@@ -12,7 +12,7 @@ Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
 Open the list at `https://<dcis-host>/reports`. The sidebar has no entry for reports. You also reach your reports from the
 tab **Reports** of your user profile and from the personnel file of an operative.
 The list shows the reports of the selected faction as tiles, each marked as a report. A report with a title image shows it at the top of the tile.
-Filter by first and last day; managers (**ORGA**, **JUDGE**, **ADMIN**) also filter by commander.
+Filter by first and last day (from 00:00 of the first day to 23:59:59 of the last day in your time zone); managers (**ORGA**, **JUDGE**, **ADMIN**) also filter by commander.
 The commander filter takes the ID of the user profile of the commander. It accepts only profiles that you may see;
 any other ID is rejected.
 Every signed-in user may include deleted reports: commanders see their own deleted reports, managers see all of them.
@@ -21,7 +21,7 @@ You see the reports that you command and the reports in which one of your operat
 === Handing in a Report
 
 1. Click the create button of the list; only commanders, ORGA, JUDGE, and ADMIN see it.
-2. Enter the name, the date, and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
+2. Enter the name, the date (a day without time, today by default, in your time zone), and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
 3. Optionally select the note to operatives that the report answers. The form offers the notes that are active on the day
    of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note
    as a tile at the right of the fields. A note is active on every day from its start until its period ends. A list
@@ -73,6 +73,16 @@ Managers also see the internal note.
 The **Reports** tab lists all reports that answer the note.
 
 **ORGA** and **ADMIN** create (create button of the list), edit, delete, and restore notes.
+The publish date and the start are days without time: the note is published and starts at 00:00 of these days in the
+time zone of the editor.
 A note can have a title image; see xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images].
 The period is an ISO 8601 period, for example `P1M` for one month.
 On the detail page, **Assign** adds further factions without removing the existing ones.
+
+== Screenshots
+
+The screenshots show the pages with invented data on a desktop screen.
+
+=== Report List
+
+image::dcis/reports/list-commander-desktop.png[The list of reports with one tile for each report and the filter above them, on a desktop screen, as seen by the role commander]

@@ -36,18 +36,30 @@ include::partial$config.adoc[]
 == Use Cases within the {dcis} system
 
 The faction management, the faction assignments, and the participation across factions are implemented.
-The faction membership of an operative (register, unregister, and transfer) and the campaign use cases are planned and
-not implemented.
+The faction membership of an operative (register, unregister, and transfer) is planned and not implemented.
+The campaign use cases are implemented with REST API and web UI; only the campaign timeline is planned (its scenarios
+carry the tag `@planned`).
 xref:05_building_block_view/level3/dcis/faction.adoc[Faction] links their feature specifications.
 xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] defines the shared timeline and its decision points.
 
 Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
 They can start every available arbitration type.
-Only orga users and admins change decision points; anonymous and all logged-in users may view active decision points.
-Upcoming unrated points publish selected planning data, mission assignments, a leading timeline, and a deadline.
-Orga users and admins privately review faction outcomes, then publish history text and faction XP at the deadline.
-They may use independent judgement instead of relying on reported outcomes.
-NTO associations remain secret, and only in-scope faction outcomes may inform the rating.
+The button **Request arbitration** starts an arbitration from its subject: on the page of a debrief, of a report, of
+the preceding judge of an arbitration, and of an entry of an arbitration-blocklist. It shows only for the users who may
+start the arbitration ({adr-060}).
+The sidebar entry **Arbitrations** lists the arbitrations that a signed-in user may see.
+Only orga users and admins create, change, delete, restore, and rate decision points ({adr-062}).
+Judges read everything about decision points, unrated and deleted ones included, and change none.
+Anonymous users, handlers, and commanders see a decision point only after its rating; before that, it looks like a
+missing one.
+After the rating, they see its evaluation charts, the XP of its factions, and its published missions.
+A rating never makes an XP balance negative.
+Missions, reports, and notes to operatives belong to a decision point by time window and faction, never by manual
+assignment.
+The links between decision points and notes to operatives are secret: only orga users, admins, and judges see them.
+Orga users and admins rate a due decision point with the world history and the XP of each faction, and the booking
+changes the XP balance of the factions.
+Judges, orga users, and admins set the XP balance of a faction directly; everybody sees it.
 
 Notes to operatives are campaign rumour documents, modelled on aviation notices to airmen.
 They are neither public nor anonymous, and they are not private messages directed to a specific operative.
@@ -59,7 +71,8 @@ Signed-in commanders see it as well.
 Only orga users and admins change notes and assign their factions.
 
 Only orga users and admins create missions.
-Orga users, judges, and admins read, change, delete, and restore missions and assign factions to them.
+Orga users, judges, and admins read, change, and restore missions and assign factions to them.
+Only orga users and admins delete missions; deleting is a soft delete, and the mission can be restored.
 Every mission has at least one faction.
 Only orga users, judges, and admins see unpublished missions.
 
@@ -77,12 +90,17 @@ Handlers and anonymous users see no deleted entries ({adr-007}).
 | Use Case | Features
 
 a|
-* View the shared world history timeline
-* Browse and view active decision points with faction experience points
+* View the shared world history timeline of rated decision points
+* Browse and view rated decision points with their evaluation charts, their published missions, and the faction XP
+  table
+* See the rated decision points of the selected faction on the home page
+* View the XP balances of the factions
 |
 * xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
 * xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
 * xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Evaluate a Decision Point]
+* xref:attachment$bdd/dcis/faction-xp.feature[Manage the XP Balance of a Faction]
 
 a|
 * Browse published missions as a list of tiles and view their details
@@ -90,6 +108,12 @@ a|
 * xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
 |===
+
+.Use Case Diagram for {dcis} anonymous users
+[plantuml,dcis-uc-anonymous]
+----
+include::image$dcis/use-cases/anonymous.puml[]
+----
 
 .Use Case Diagram for {dcis} handlers
 [plantuml,dcis-uc-handler]
@@ -191,6 +215,12 @@ a|
 * xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
 * xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
 * xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
+
+a|
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===
 
 .Use case diagram for {dcis} operatives
@@ -256,6 +286,12 @@ a|
 * xref:attachment$bdd/dcis/faction-transfer-operative.feature[Transfer between Factions]
 * xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
 * xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
+
+a|
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===
 
 .Use case diagram for {dcis} commanders
@@ -374,6 +410,12 @@ a|
 |
 * xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
 * xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
+
+a|
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===
 
 .Use Case Diagram for {dcis} Orga
@@ -417,7 +459,8 @@ a|
 
 a|
 * View and edit operative details
-* Retire operatives, but neither delete nor reactivate them
+* Retire operatives, but neither delete nor reactivate them, nor assign a new owner
+* Add manual history entries, also to frozen operatives
 |
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
@@ -458,15 +501,17 @@ a|
 
 a|
 * Manage factions and mission and note assignments
+* Set the logo, the favicon, and the symbol image of a faction
 |
 * xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
 * xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
+* xref:attachment$bdd/dcis/faction-images.feature[Set the Images of a Faction]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
 * xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Notes to Factions]
 
 a|
 * Manage the shared campaign through its decision points
-* Assign experience points to one or more factions for each decision point
+* Set the XP balance of a faction directly
 |
 * xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
 * xref:attachment$bdd/dcis/decision-point-create.feature[Create a Decision Point]
@@ -477,18 +522,28 @@ a|
 * xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
 
 a|
-* Preassign missions and secretly link notes to upcoming decision points
-* Review eligible mission outcomes and faction statistics
-* Rate decision points at their deadline with published text and faction XP
+* Read the missions, reports, and secret notes to operatives that belong to a decision point by time and faction
+* Evaluate a decision point: numbers, rows, and operatives
+* Rate due decision points with the world history and XP for each faction, and rate them again
 |
-* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Preassign Missions and Notes]
-* xref:attachment$bdd/dcis/decision-point-results.feature[Review Faction Outcomes and Statistics]
+* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Assign Activities by Time and Faction]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Evaluate a Decision Point]
 * xref:attachment$bdd/dcis/decision-point-rate.feature[Rate a Decision Point]
+* xref:attachment$bdd/dcis/faction-xp.feature[Manage the XP Balance of a Faction]
 
 a|
 * Start arbitrations about any debrief, report, judge, or arbitration-blocklist entry
+* List and view the arbitrations they started, deleted ones included
 |
 * xref:attachment$bdd/dcis/arbitration-create.feature[Start an Arbitration]
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+
+a|
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===
 
 .Use case diagram for {dcis} judges
@@ -505,12 +560,16 @@ The following table links the judge use cases to their feature specifications.
 | Use Case | Features
 
 a|
+* View operative details with the owner
 * Delete operatives by pseudonymising them
 * Reactivate retired operatives, pseudonymized ones included
+* Assign a new owner to an active operative without owner
+* Add manual history entries, also to frozen operatives
 |
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign a New Owner to an Operative]
 
 a|
 * List or browse tiles of all active and deleted arbitrations
@@ -530,12 +589,23 @@ a|
 * xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
 
 a|
-* View, edit, delete, and restore official missions, including unpublished ones
+* Read all decision points, unrated and deleted ones included, but change none
+* Read the evaluation, the rows, the operatives, and the secret note assignments of a decision point
+* Set the XP balance of a faction directly
+|
+* xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
+* xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Assign Activities by Time and Faction]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Evaluate a Decision Point]
+* xref:attachment$bdd/dcis/faction-xp.feature[Manage the XP Balance of a Faction]
+
+a|
+* View, edit, and restore official missions, including unpublished ones, but not delete them
 * Assign missions to one or more factions, but not create missions
 |
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
 * xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
-* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
+* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission (refused for judges)]
 * xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
 * xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
@@ -597,6 +667,12 @@ a|
 * View public operative details
 |
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+
+a|
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===
 
 .Use case diagram for {dcis} administrators
@@ -629,12 +705,15 @@ a|
 * View and edit operative details
 * Retire or reactivate operatives
 * Delete operatives by pseudonymising them
+* Assign a new owner to an active operative without owner
+* Add manual history entries, also to frozen operatives
 |
 * xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign a New Owner to an Operative]
 
 a|
 * Manage notes to operatives
@@ -693,7 +772,7 @@ a|
 * View, edit, delete, or restore any arbitration
 * List or browse tiles of all active and deleted arbitrations
 * Manage user pairs in the arbitration-blocklist
-* Assign a preceding judge to an unassigned arbitration
+* Assign or replace the preceding judge of an arbitration
 * Challenge an arbitration-blocklist entry involving own user
 |
 * xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
@@ -706,17 +785,19 @@ a|
 
 a|
 * Create and modify factions
+* Set the logo, the favicon, and the symbol image of a faction
 * Assign missions to one or more factions
 * Assign notes to operatives to one or more factions
 |
 * xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
 * xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
+* xref:attachment$bdd/dcis/faction-images.feature[Set the Images of a Faction]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Mission Factions]
 * xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Note Factions]
 
 a|
 * Manage the shared campaign through its decision points
-* Assign experience points to each decision point faction
+* Set the XP balance of a faction directly
 |
 * xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
 * xref:attachment$bdd/dcis/decision-point-create.feature[Create a Decision Point]
@@ -727,11 +808,23 @@ a|
 * xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
 
 a|
-* Preassign missions and secretly link notes to upcoming decision points
-* Review eligible mission outcomes and faction statistics
-* Rate decision points at their deadline with published text and faction XP
+* Read the missions, reports, and secret notes to operatives that belong to a decision point by time and faction
+* Evaluate a decision point: numbers, rows, and operatives
+* Rate due decision points with the world history and XP for each faction, and rate them again
 |
-* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Preassign Missions and Notes]
-* xref:attachment$bdd/dcis/decision-point-results.feature[Review Faction Outcomes and Statistics]
+* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Assign Activities by Time and Faction]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Evaluate a Decision Point]
 * xref:attachment$bdd/dcis/decision-point-rate.feature[Rate a Decision Point]
+* xref:attachment$bdd/dcis/faction-xp.feature[Manage the XP Balance of a Faction]
+
+a|
+* Maintain system information
+* Everyone sees the system information
+|
+* xref:attachment$bdd/shared/system-information-create.feature[Create System Information]
+* xref:attachment$bdd/shared/system-information-edit.feature[Edit System Information]
+* xref:attachment$bdd/shared/system-information-delete.feature[Delete System Information]
+* xref:attachment$bdd/shared/system-information-history.feature[Read the History of the System Information]
+* xref:attachment$bdd/shared/system-information-bar.feature[Show the System Information]
+* xref:attachment$bdd/dcis/system-information.feature[Maintain the System Information in the DCIS]
 |===

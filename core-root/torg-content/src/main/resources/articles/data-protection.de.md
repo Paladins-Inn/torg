@@ -16,7 +16,7 @@ Sie gilt für alle Dienste der Torg-Plattform:
 * den **Torg Codex**, ein Nachschlagewerk für das Rollenspiel *Torg Eternity*, mit seinem Web-Reader, seiner
   Lese-Schnittstelle (API) und dem Discord-Bot „Torg Codex“ (im Folgenden „Bot“),
 * das **Delphi Council Information System (DCIS)**, die Verwaltung der gemeinsamen Kampagne mit Fraktionen,
-  Operatives, Missionen, Briefings, Debriefs, Berichten und Notes to Operatives.
+  Agenten, Missionen, Briefings, Debriefs, Berichten und Notizen an Agenten.
 
 Weitere Dienste, zum Beispiel Torgen, nehmen wir in diese Datenschutzerklärung auf, bevor sie in Betrieb gehen.
 Für Discord gilt die Datenschutzerklärung von Discord, für DriveThruRPG die Datenschutzerklärung von DriveThruRPG.
@@ -241,15 +241,16 @@ Wer dein Profil sieht:
   Aussteller und Subject sehen nur Admins.
 * Orgas haben keine Rechte an den Profilen anderer Nutzer.
 
-**Zweck:** Dein Konto im DCIS, die Zuordnung deiner Operatives und Beiträge und die Prüfung deiner Rechte.
-Die E-Mail-Adresse und die Discord-ID dienen der Kontaktaufnahme in Fragen deines Kontos.\
+**Zweck:** Dein Konto im DCIS, die Zuordnung deiner Agenten und Beiträge und die Prüfung deiner Rechte.
+Die E-Mail-Adresse und die Discord-ID dienen der Kontaktaufnahme in Fragen deines Kontos und dem Versand der Benachrichtigungen, die im Abschnitt
+„Benachrichtigungen“ beschrieben sind.\
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
 **Speicherdauer:** Solange dein Konto besteht; zum Schließen und Löschen siehe unten.
 
 ### Rollen und Abgleich mit dem Anmeldedienst
 
-Die Rollen im DCIS sind Handler, Commander, Orga, Judge und Admin.
-Jedes Profil hat die Rolle Handler.
+Die Rollen im DCIS sind Führungsoffizier, Commander, Orga, Judge und Admin.
+Jedes Profil hat die Rolle Führungsoffizier.
 Der Anmeldedienst legt die Rollen fest: Bei jeder Anmeldung übernimmt das DCIS die Rollen aus dem Token.
 Fehlt dir die Gruppe `handler`, trägt das DCIS sie bei deiner ersten Anmeldung im Web-Interface beim Anmeldedienst ein.
 Nur Admins ändern Rollen; das DCIS schreibt die Änderung zuerst in den Anmeldedienst und dann in dein Profil.
@@ -277,13 +278,13 @@ Deine Rollen gelten dagegen für alle Fraktionen.
 
 In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein können:
 
-* **Operatives**, die Spielfiguren der Handler: Name, Beschreibung, Beruf, Porträt, Kosmos, Fraktion,
-  Erfahrungspunkte und interne Notizen; Eigentümer ist das Profil des Handlers.
-* **Briefings** einer Mission: Commander, Datum, Ort und Team, also die Anmeldungen der Operatives mit ihrem Status.
-* **Debriefs** eines Briefings: Ergebnis, Beschreibung und Ergebnisse der Operatives.
-* **Berichte**: Name, Commander, Datum, Bezug zu einer Note to Operatives, Ergebnis und Team.
-* **Missionen** und **Notes to Operatives**, die Orgas anlegen; sie enthalten in der Regel keine Daten über dich.
-* die **Personalakte** eines Operatives: die Liste seiner Briefings und Berichte; sie fügt keine eigenen Daten hinzu.
+* **Agenten**, die Spielfiguren der Führungsoffiziere: Name, Beschreibung, Beruf, Porträt, Kosmos, Fraktion,
+  Erfahrungspunkte und interne Notizen; Eigentümer ist das Profil des Führungsoffiziers.
+* **Briefings** einer Mission: Commander, Datum, Ort und Team, also die Anmeldungen der Agenten mit ihrem Status.
+* **Debriefs** eines Briefings: Ergebnis, Beschreibung und Ergebnisse der Agenten.
+* **Berichte**: Name, Commander, Datum, Bezug zu einer Notiz an Agenten, Ergebnis und Team.
+* **Missionen** und **Notizen an Agenten**, die Orgas anlegen; sie enthalten in der Regel keine Daten über dich.
+* die **Personalakte** eines Agenten: die Liste seiner Briefings und Berichte; sie fügt keine eigenen Daten hinzu.
 * die **Historie** jedes Datenobjekts: Wer hat wann was angelegt, geändert, gelöscht oder wiederhergestellt, und welche
   Einträge haben Nutzer von Hand hinzugefügt.
   Ein Eintrag nennt als Ersteller dein Profil.
@@ -294,21 +295,21 @@ In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein k
 
 Wer was sehen kann:
 
-* Die Liste der Operatives und ihre Detailseiten sind öffentlich.
-  Den Eigentümer eines Operatives sehen nur der Eigentümer selbst, Orgas und Admins; die internen Notizen sehen nur
+* Die Liste der Agenten und ihre Detailseiten sind öffentlich.
+  Den Eigentümer eines Agenten sehen nur der Eigentümer selbst, Orgas und Admins; die internen Notizen sehen nur
   Orgas und Admins.
 * Angemeldete Nutzer sehen die Briefings veröffentlichter Missionen.
-  Den Commander eines Briefings sehen nur Orgas, Judges, Admins, der Commander selbst und die Handler angemeldeter
-  Operatives.
+  Den Commander eines Briefings sehen nur Orgas, Judges, Admins, der Commander selbst und die
+  Führungsoffiziere angemeldeter Agenten.
 * Berichte und Debriefs sind nicht öffentlich.
-  Sie sehen nur Orgas, Judges, Admins, der Commander und die Handler von Operatives mit bestätigter Anmeldung.
+  Sie sehen nur Orgas, Judges, Admins, der Commander und die Führungsoffiziere von Agenten mit bestätigter Anmeldung.
 * Einträge der Historie sind öffentlich, privat oder geheim.
   Öffentliche Einträge sieht jeder, der das Datenobjekt sieht.
   Private Einträge sehen Orgas, Judges, Admins, der Ersteller und der Nutzer, dem das Datenobjekt gehört.
   Geheime Einträge sehen nur Orgas, Judges und Admins.
   Den Ersteller eines Eintrags sehen nur Orgas, Judges, Admins, der Nutzer, dem das Datenobjekt gehört, und der
   Ersteller selbst.
-* Die interne Notiz einer Note to Operatives sehen nur Orgas, Judges und Admins.
+* Die interne Notiz einer Notiz an Agenten sehen nur Orgas, Judges und Admins.
 
 **Zweck:** Führung der gemeinsamen Kampagne, die Zusammenarbeit der Teilnehmenden und eine nachvollziehbare
 Geschichte der Kampagne.\
@@ -317,7 +318,7 @@ Interesse und das Interesse der anderen Teilnehmenden an einer nachvollziehbaren
 
 ### Löschmarkierung
 
-Wenn du im DCIS ein Briefing, einen Debrief, einen Bericht oder ein anderes Datenobjekt außer einem Operative löschst,
+Wenn du im DCIS ein Briefing, einen Debrief, einen Bericht oder ein anderes Datenobjekt außer einem Agenten löschst,
 wird es nicht entfernt, sondern als gelöscht markiert.
 Ein markiertes Objekt erscheint in keiner Liste, keiner Detailseite und keiner Historie mehr.
 Nur Orgas, Judges und Admins können markierte Objekte ausdrücklich anzeigen und wiederherstellen.
@@ -334,21 +335,21 @@ gelöscht werden; sie bleiben pseudonymisiert erhalten, ohne Verbindung zu dir.
 Bis dahin bleiben markierte Objekte mit Markierung gespeichert.
 Du kannst die Löschung von Daten über dich jederzeit verlangen (siehe „Deine Rechte“).
 
-### Pseudonymisierung von Operatives
+### Pseudonymisierung von Agenten
 
-Das Löschen eines Operatives pseudonymisiert es, statt es zu entfernen:
+Das Löschen eines Agenten pseudonymisiert ihn, statt ihn zu entfernen:
 
-* Die Verbindung zu deinem Profil wird entfernt; das Operative gehört danach der Organisation der Kampagne.
+* Die Verbindung zu deinem Profil wird entfernt; der Agent gehört danach der Organisation der Kampagne.
 * Der Name wird durch ein Pseudonym der Form `pseudonym-<Kennung>` ersetzt.
 * Beschreibung und Porträt werden entfernt; ein hochgeladenes Porträt wird gelöscht.
-* Das Operative wird in den Ruhestand versetzt.
+* Der Agent wird in den Ruhestand versetzt.
   Seine Fraktion und seine Historie bleiben erhalten.
 * Die Einträge seiner Historie, die du geschrieben hast, verlieren ihren Ersteller und erhalten den Text
   `Removed by pseudonymization`.
 
-Briefings und Berichte nennen ein Operative nur mit seiner Kennung.
+Briefings und Berichte nennen einen Agenten nur mit seiner Kennung.
 Nach der Pseudonymisierung erscheint dort und in der Personalakte das Pseudonym.
-Operatives im Ruhestand bleiben für alle lesbar, weil Spieler die Operatives ihrer Kampagne nachschlagen und die
+Agenten im Ruhestand bleiben für alle lesbar, weil Spieler die Agenten ihrer Kampagne nachschlagen und die
 Pseudonymisierung die personenbezogenen Daten bereits entfernt hat.
 
 **Zweck:** Entfernung deiner personenbezogenen Daten bei Erhalt einer widerspruchsfreien Kampagne.\
@@ -371,17 +372,17 @@ Bei der Löschung deines Kontos
 
 * löschen wir deine E-Mail-Adresse, deine Discord-ID, deine Anmeldekennung, deinen Benutzernamen und deine Sperrliste,
 * ersetzen wir deinen Namen im Profil durch ein Pseudonym,
-* entfernen wir die Verbindung deiner Operatives, Briefings, Debriefs, Berichte und Historieneinträge zu deinem
+* entfernen wir die Verbindung deiner Agenten, Briefings, Debriefs, Berichte und Historieneinträge zu deinem
   Profil; diese Beiträge gehören danach der Organisation der Kampagne, und dein Name erscheint nicht mehr bei ihnen,
-* löschen wir die Bilder, die du hochgeladen hast; Operatives verlieren damit ihr hochgeladenes Porträt.
+* löschen wir die Bilder, die du hochgeladen hast; Agenten verlieren damit ihr hochgeladenes Porträt.
 
-Die übrigen Inhalte der Kampagne bleiben erhalten: die Teilnahme von Operatives an Missionen, Briefings, Debriefs,
+Die übrigen Inhalte der Kampagne bleiben erhalten: die Teilnahme von Agenten an Missionen, Briefings, Debriefs,
 Berichte, Ergebnisse und Historie.
 Ohne sie würden die Geschichte der Kampagne und die Beiträge der anderen Teilnehmenden lückenhaft und widersprüchlich.
 Nach der Löschung sind diese Inhalte mit keinem Konto mehr verbunden.
 Wenn ein Freitext, den du geschrieben hast, deinen Namen oder andere Daten über dich enthält, entfernen wir diese
 Angaben auf deinen Wunsch.
-Wenn du nicht möchtest, dass deine Operatives erhalten bleiben, lösche sie vor dem Schließen deines Kontos; das Löschen
+Wenn du nicht möchtest, dass deine Agenten erhalten bleiben, lösche sie vor dem Schließen deines Kontos; das Löschen
 pseudonymisiert sie, wie oben beschrieben.
 Die Nutzungsbedingungen regeln die Rechte an deinen Beiträgen.
 
@@ -478,8 +479,40 @@ Wenn du das nicht möchtest, benutze den Bot in einer Direktnachricht.
 
 ## Benachrichtigungen
 
-Die Plattform kann dir künftig Benachrichtigungen per E-Mail oder als Direktnachricht in Discord senden; bevor das
-beginnt, ergänzen wir diese Datenschutzerklärung.
+Das DCIS kann dir Benachrichtigungen per E-Mail oder als Direktnachricht in Discord senden.
+Der Betreiber schaltet den Versand ein; solange er ausgeschaltet ist, versendet das DCIS nichts.
+Der Torg Codex versendet keine Benachrichtigungen per E-Mail oder Discord.
+
+* **Anlass:** Das DCIS benachrichtigt dich über die Schiedsverfahren (Arbitrations), die dich betreffen: Du erfährst,
+  dass ein Schiedsverfahren mit dir als Partei angelegt wurde, dass dir ein Schiedsverfahren als Richter zugewiesen
+  wurde und dass ein Schiedsverfahren abgeschlossen wurde.
+  Wenn für ein Schiedsverfahren kein Richter frei ist, benachrichtigt das DCIS die Admins.
+* **Daten:** Die Nachricht enthält den Namen des Schiedsverfahrens, deine Rolle darin und einen Link zum Schiedsverfahren,
+  aber weder die Klage noch das Urteil; die Einzelheiten siehst du erst nach der Anmeldung.
+  Zum Zustellen liest das DCIS die E-Mail-Adresse und die Discord-ID aus deinem Nutzerprofil.
+  Wenn beides hinterlegt ist, sendet das DCIS zuerst die Direktnachricht in Discord und nutzt die E-Mail-Adresse,
+  wenn die Direktnachricht nicht möglich ist.
+  Ein Nutzerprofil ohne E-Mail-Adresse und ohne Discord-ID erhält keine Nachricht.
+* **Empfänger:** Für E-Mails ist das der Mail-Relay (SMTP-Server) des Betreibers der Plattform, für Direktnachrichten
+  Discord (siehe „Empfänger“). Das DCIS hat dafür einen eigenen Discord-Bot, und die Direktnachricht setzt voraus,
+  dass du mit dem Bot einen gemeinsamen Discord-Server hast.
+* **Speicherdauer:** Das DCIS speichert weder die Nachricht noch eine Kopie.
+  Eine Nachricht, deren Zustellung scheitert, wiederholt das DCIS im Arbeitsspeicher einige Male; sie geht beim
+  Neustart des Dienstes verloren.
+  Die Protokolle nennen die Nummer der Benachrichtigung, die Vorlage und das Ergebnis, aber keine E-Mail-Adresse,
+  keine Discord-ID und keinen Inhalt.
+  Nach der Zustellung gelten die Aufbewahrungsfristen deines E-Mail-Anbieters beziehungsweise von Discord.
+* **Keine Nachverfolgung:** Die E-Mails enthalten keine Zählpixel und laden keine Bilder von fremden Servern nach.
+* **Abmeldung:** Du kannst die Benachrichtigungen nicht je Anlass abschalten.
+  Wenn du sie nicht erhalten möchtest, entferne die E-Mail-Adresse und die Discord-ID aus deinem Nutzerprofil oder
+  schreibe an die Adresse im Abschnitt „Verantwortlicher“.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO, soweit wir dich über Änderungen am System informieren und dir
+Statusänderungen deiner Schiedsverfahren übermitteln, die du als Nutzer des DCIS veranlasst hast oder die dich dort
+betreffen.
+Art. 6 Abs. 1 lit. f DSGVO, soweit wir dich in besonderen Situationen erreichen müssen.
+Unser berechtigtes Interesse liegt darin, dich auch dann zu erreichen, wenn du nicht angemeldet bist.
+Gegen eine Verarbeitung nach lit. f kannst du jederzeit Widerspruch einlegen (siehe „Deine Rechte“).
 
 ## Empfänger
 
@@ -490,6 +523,9 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
 * **Discord** (Discord Inc., USA, bzw. die in der Discord-Datenschutzerklärung für deinen Wohnsitz genannte
   Gesellschaft): Discord übermittelt die Interaktionen an den Bot und stellt dessen Antworten zu. Discord ist dafür
   selbst verantwortlich.
+  Discord stellt außerdem die Direktnachrichten des DCIS zu (siehe „Benachrichtigungen“).
+* **Mail-Relay des Betreibers der Plattform**: Zustellung der E-Mail-Benachrichtigungen des DCIS an die Adresse in deinem
+  Nutzerprofil, als Auftragsverarbeiter nach Art. 28 DSGVO.
 * **DriveThruRPG** (Betreiber der Plattform DriveThruRPG, USA): Empfänger deines API-Keys bei der Anmeldung im
   Torg Codex oder im Bot und Quelle deiner Bibliotheksdaten. DriveThruRPG ist dafür selbst verantwortlich.
 * **Betreiber externer Bildserver**: Wenn ein Porträt im DCIS über eine externe Adresse eingebunden ist, erhält dieser
@@ -510,6 +546,11 @@ der Europäischen Kommission (Art. 45 DSGVO).
 Soweit ein Empfänger nicht zertifiziert ist, erfolgt die Übermittlung, weil sie für die Erbringung des von dir
 angeforderten Dienstes erforderlich ist (Art. 49 Abs. 1 lit. b DSGVO): Ohne Übermittlung an Discord kann der Bot nicht
 antworten, ohne Übermittlung an DriveThruRPG kann der Torg Codex deine Bibliothek nicht lesen.
+Eine Direktnachricht des DCIS stellt Discord zu; die Übermittlung ist erforderlich, um dich über die Änderungen am
+System und die Statusänderungen zu benachrichtigen (Art. 49 Abs. 1 lit. b DSGVO, soweit kein Angemessenheitsbeschluss
+besteht).
+Eine E-Mail geht über den Mail-Relay des Betreibers der Plattform an dein E-Mail-Postfach; der Anbieter deines
+Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 
 ## Speicherdauer im Überblick
 
@@ -517,6 +558,8 @@ antworten, ohne Übermittlung an DriveThruRPG kann der Torg Codex deine Biblioth
 * Bibliothek im Zwischenspeicher und Anmeldung im Bot: höchstens 12 Stunden.
 * Hinweise zum Laden der Bibliothek: höchstens eine Stunde.
 * Zähler und Namensvorschläge des Bots: eine Minute und zwei Minuten.
+* Benachrichtigungen des DCIS: keine Speicherung; eine fehlgeschlagene Zustellung wird nur im Arbeitsspeicher
+  wiederholt.
 * Cookie `TORG_LANG`: ein Jahr.
 * Technische Protokolle: 90 Tage.
 * Konten der Redaktion: bis drei Jahre nach dem Schließen.

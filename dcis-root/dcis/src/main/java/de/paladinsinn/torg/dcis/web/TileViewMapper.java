@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
@@ -18,7 +20,7 @@ import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.ParticipantView;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;
@@ -29,9 +31,25 @@ import java.util.UUID;
  * without an image. Briefings and reports of the other pages use the same mapper, so all tiles look alike.
  */
 @Component
-@RequiredArgsConstructor
 public class TileViewMapper {
     private final MessageLocalizer t;
+    /** The time functions in the zone of the user; reports show their date without time and zone. */
+    private final UserTime time;
+
+    /**
+     * @param t    the localizer.
+     * @param time the time functions in the zone of the user.
+     */
+    @Autowired
+    public TileViewMapper(final MessageLocalizer t, final UserTime time) {
+        this.t = t;
+        this.time = time;
+    }
+
+    // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
+    public TileViewMapper(final MessageLocalizer t) {
+        this(t, FormDates.configured(new TorgI18nProperties()));
+    }
 
     /**
      * @param frame the layout data.
@@ -67,7 +85,7 @@ public class TileViewMapper {
                 t.text("activity.type." + slug),
                 frame.ctx() + path + "/" + activity.id(),
                 activity.name(),
-                t.date(activity.date()),
+                briefing ? t.date(activity.date()) : time.date(activity.date()),
                 activity.location(),
                 activity.status() == null ? null : statusLabel(activity.status()),
                 activity.status() == null ? null : statusCss(activity.status()),

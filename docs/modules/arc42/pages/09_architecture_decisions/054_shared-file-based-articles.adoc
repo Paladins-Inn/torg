@@ -65,6 +65,20 @@ drift apart, and so would the templates that show an article.
   as the last two stages of that pipeline ({adr-010}): flexmark-java with the CommonMark emulation profile, then the
   OWASP HTML sanitizer. It has no game tokens, entity references, and censoring. The Torg Codex passes the result of
   its own pipeline and its censoring ({adr-019}) to the shared fragment.
+. **Image references.** An article shows images with the standard Markdown image syntax and a URL scheme of its own,
+  for example `![Map](image:<uuid>)`. The renderer of `torg-content` asks the beans of the service provider interface
+  `ArticleImageResolver` for a scheme in bean order; the first answer wins. A resolver answers with an image of the
+  shared image function ({adr-042}), never with a URL, and the renderer builds the URL `<context path>/images/<uuid>`.
+  `torg-content` resolves `image:<uuid>` to an uploaded image. The DCIS resolves `faction:symbol` and `faction:logo`
+  to the image of the faction selected in the session, and `faction:<slug>:symbol` and `faction:<slug>:logo` to the
+  image of the named faction. The application passes the context of the request (context path and attributes, for
+  example the faction) to the renderer.
+  * A reference that no resolver resolves, and every other image, an external `https` image included, renders no
+    image: the article keeps the alternative text as plain text, so the page never shows a broken image and a reader's
+    browser never contacts another website. The sanitizer allows `img` only with such a local image URL.
+  * An image without alternative text in the article gets the stored alternative text of the image.
+  * The rendering depends on the context, so the renderer keeps no cache of rendered HTML; only the parsed article
+    files are cached. A cache of rendered articles MUST include the context in its key.
 . **One template for the article.** The fragment `torg/articles/article.jte` shows breadcrumb, title, and the already
   sanitized content. Each application keeps its own page that includes the fragment in its layout, because the layouts
   differ. The template source lives in `torg-content` below `src/main/resources/torg-jte/`. Each application
@@ -123,6 +137,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Articles reference images with own URL schemes, resolved through the service provider interface
+`ArticleImageResolver` to images of the shared image function; an unresolved reference keeps its alternative text.
 | 2026-12-23
 | An unknown article slug of the DCIS leads back to the last page with a notice, as every missing page does
 ({adr-043}).

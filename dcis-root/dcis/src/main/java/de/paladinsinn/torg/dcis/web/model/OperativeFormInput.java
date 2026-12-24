@@ -17,6 +17,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param xp          the XP (ORGA/ADMIN only).
  * @param notes        the internal notes (ORGA/ADMIN only).
  * @param historyEntry the text of the history entry of the change; blank for the default text (ADR-053).
+ * @param version      the version the edit form was opened with, carried back hidden and never shown (to-do 37);
+ *                     blank for a new operative.
  */
 public record OperativeFormInput(
         String name,
@@ -26,6 +28,7 @@ public record OperativeFormInput(
         String description,
         String xp,
         String notes,
-        String historyEntry
+        String historyEntry,
+        String version
 ) {
 }

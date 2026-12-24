@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -102,5 +103,16 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller) {
      */
     public static HistoryOwner of(final Debrief debrief, final Briefing briefing) {
         return new HistoryOwner(HistoryOwnerType.DEBRIEF, debrief.getId(), briefing.getCommander());
+    }
+
+    /**
+     * Nobody controls an arbitration: {@code JUDGE} and {@code ADMIN}, who handle arbitrations, read every entry anyway
+     * (ADR-053, ADR-060).
+     *
+     * @param arbitration the arbitration.
+     * @return the arbitration as owner of its history; nobody controls it.
+     */
+    public static HistoryOwner of(final Arbitration arbitration) {
+        return new HistoryOwner(HistoryOwnerType.ARBITRATION, arbitration.getId(), null);
     }
 }

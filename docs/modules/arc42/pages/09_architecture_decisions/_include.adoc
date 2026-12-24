@@ -56,3 +56,7 @@
 :adr-056: xref:arc42:page$09_architecture_decisions/056_dcis-user-profiles-and-role-synchronisation.adoc[&uparrow;ADR-056]
 :adr-057: xref:arc42:page$09_architecture_decisions/057_sonarqube-cloud-code-analysis.adoc[&uparrow;ADR-057]
 :adr-058: xref:arc42:page$09_architecture_decisions/058_automated-ui-tests-with-playwright.adoc[&uparrow;ADR-058]
+:adr-059: xref:arc42:page$09_architecture_decisions/059_system-information.adoc[&uparrow;ADR-059]
+:adr-060: xref:arc42:page$09_architecture_decisions/060_dcis-arbitrations-and-judge-assignment.adoc[&uparrow;ADR-060]
+:adr-061: xref:arc42:page$09_architecture_decisions/061_dcis-api-keys.adoc[&uparrow;ADR-061]
+:adr-062: xref:arc42:page$09_architecture_decisions/062_campaign-and-decision-points.adoc[&uparrow;ADR-062]

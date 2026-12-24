@@ -1,0 +1,27 @@
+[[data-objects-codex-system-information]]
+= System Information
+include::partial$config.adoc[]
+
+The system information is a message of the administrators that the Torg Codex shows as a fixed bar above the content
+of every page ({adr-059}). The Torg Codex keeps its messages in its own tables `torg_system_information` and
+`torg_system_information_text` in the schema `codex`. The fields, the types, and the rules are the same in all
+applications, so they are described once in xref:04_solution_strategy/core/data-objects.adoc[Shared Data Objects].
+
+[cols="<.<4h,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Item | Value in the Torg Codex
+
+| Maintained by
+| The editor-in-chief (`ROLE_CHIEF_EDITOR`), in the administration at `/admin/system-information` and through the REST
+API at `/api/admin/system-information`.
+
+| Languages
+| `en`, `de`, `fr`, and `es`; the text in `en` is required.
+
+| Time window
+| The form takes dates in the time zone of the browser, otherwise UTC. The application stores UTC.
+
+| Changelog
+| `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content`, included by the schema
+master of `codex-data-schema`.
+|===

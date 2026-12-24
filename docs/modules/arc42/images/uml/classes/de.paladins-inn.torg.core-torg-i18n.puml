@@ -1,5 +1,40 @@
 @startuml
 
+class DateTimeFields {
+	{field} -date : String
+	{field} -hour : String
+	{field} -minute : String
+	{field} -zone : String
+	{method} +date () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +hour () : String
+	{method} +minute () : String
+	{method} +toString () : String
+	{method} +zone () : String
+}
+
+
+interface FormResult {
+	{method}  {abstract} +errors () : List
+	{method}  {static} +invalid ( errors : List ) : FormResult
+	{method}  {abstract} +isValid () : boolean
+	{method}  {static} +valid ( value : Object ) : FormResult
+	{method}  {abstract} +value () : Optional
+}
+
+
+class Invalid {
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +failures () : List
+	{method} +hashCode () : int
+	{method} +isValid () : boolean
+	{method} +toString () : String
+	{method} +value () : Optional
+}
+
+
 class LanguageHeadersInterceptor {
 	{method} +preHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object ) : boolean
 }
@@ -26,15 +61,130 @@ class MessageLocalizer {
 }
 
 
+class PeriodParts {
+	{field} {static} +DAYS_PER_WEEK : int
+	{field} -days : int
+	{field} -months : int
+	{field} -weeks : int
+	{method} +days () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +months () : int
+	{method}  {static} +of ( period : Period ) : PeriodParts
+	{method} +toPeriod () : Period
+	{method} +toString () : String
+	{method} +weeks () : int
+}
+
+
 class SlugLabels {
 	{method}  {static} +humanize ( slug : String ) : String
+}
+
+
+class TimeFormats {
+	{field} {static} +BUNDLE : String
+	{field} {static} -NO_FALLBACK : Control
+	{method}  {static} -add ( texts : ArrayList , key : String , value : int , locale : Locale ) : void
+	{method}  {static} -count ( key : String , value : int , locale : Locale ) : String
+	{method}  {static} +date ( value : Instant , zone : ZoneId , locale : Locale ) : String
+	{method}  {static} +date ( value : OffsetDateTime , zone : ZoneId , locale : Locale ) : String
+	{method}  {static} +dateTime ( value : Instant , zone : ZoneId , locale : Locale ) : String
+	{method}  {static} +dateTime ( value : OffsetDateTime , zone : ZoneId , locale : Locale ) : String
+	{method}  {static} +message ( error : TimeInputError , locale : Locale ) : String
+	{method}  {static} +period ( period : Period , locale : Locale ) : String
+	{method}  {static} -text ( key : String , locale : Locale ) : String
+}
+
+
+class TimeForms {
+	{field} {static} +END_OF_DAY : LocalTime
+	{field} {static} -MAX_HOUR : int
+	{field} {static} -MAX_MINUTE : int
+	{field} {static} +MINUTE_STEP : int
+	{method}  {static} -count ( value : String , part : TimeInputPart , invalid : String , errors : List ) : int
+	{method}  {static} -date ( value : String , errors : List ) : Optional
+	{method}  {static} +dateField ( value : OffsetDateTime , zone : ZoneId ) : String
+	{method}  {static} +dateTime ( date : String , hour : String , minute : String , zoneId : String ) : FormResult
+	{method}  {static} -day ( date : String , zone : ZoneId , time : LocalTime ) : FormResult
+	{method}  {static} +endOfDay ( date : String , zone : ZoneId ) : FormResult
+	{method}  {static} +fields ( value : OffsetDateTime , zone : ZoneId ) : DateTimeFields
+	{method}  {static} -integer ( value : String ) : Optional
+	{method}  {static} -number ( value : String , part : TimeInputPart , required : String , invalid : String , max : int , errors : List ) : Optional
+	{method}  {static} +period ( months : String , weeks : String , days : String ) : FormResult
+	{method}  {static} +startOfDay ( date : String , zone : ZoneId ) : FormResult
+	{method}  {static} +utc ( value : ZonedDateTime ) : OffsetDateTime
+	{method}  {static} -zone ( value : String , errors : List ) : Optional
+}
+
+
+class TimeInputError {
+	{field} {static} +DATE_INVALID : String
+	{field} {static} +DATE_REQUIRED : String
+	{field} {static} +DAYS_INVALID : String
+	{field} {static} +HOUR_INVALID : String
+	{field} {static} +HOUR_REQUIRED : String
+	{field} {static} +MINUTE_INVALID : String
+	{field} {static} +MINUTE_RASTER : String
+	{field} {static} +MINUTE_REQUIRED : String
+	{field} {static} +MONTHS_INVALID : String
+	{field} {static} +PERIOD_EMPTY : String
+	{field} {static} +WEEKS_INVALID : String
+	{field} {static} +ZONE_INVALID : String
+	{field} {static} +ZONE_REQUIRED : String
+	{field} -code : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +missing () : boolean
+	{method} +part () : TimeInputPart
+	{method} +toString () : String
+}
+
+
+enum TimeInputPart {
+	{field} +DATE
+	{field} +DAYS
+	{field} +HOUR
+	{field} +MINUTE
+	{field} +MONTHS
+	{field} +PERIOD
+	{field} +WEEKS
+	{field} +ZONE
+}
+
+
+class TimeZoneOption {
+	{field} -id : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+interface TimeZoneResolver {
+	{method}  {abstract} +resolveTimeZone ( request : HttpServletRequest ) : ZoneId
+}
+
+
+class TimeZones {
+	{field} {static} -REGION : Pattern
+	{field} {static} +UTC : String
+	{method}  {static} +label ( zone : ZoneId , at : Instant , locale : Locale ) : String
+	{method}  {static} +options ( at : Instant , locale : Locale , selected : ZoneId ) : List
+	{method}  {static} +parse ( id : String ) : Optional
 }
 
 
 class TorgI18nAutoConfiguration {
 	{method} +addInterceptors ( registry : InterceptorRegistry ) : void
 	{method} ~messageLocalizer ( messageSource : MessageSource ) : MessageLocalizer
+	{method} ~timeZoneResolver ( providers : ObjectProvider ) : TimeZoneResolver
 	{method} ~torgLocaleResolver () : LocaleResolver
+	{method} ~userTime ( timeZoneResolver : TimeZoneResolver , clock : ObjectProvider ) : UserTime
 }
 
 
@@ -46,6 +196,7 @@ class TorgI18nProperties {
 	{field} +paramName : String
 	{field} +supportedLocales : List
 	{field} +timeZone : ZoneId
+	{field} +timeZoneCookieName : String
 }
 
 
@@ -59,12 +210,74 @@ class TorgLocaleResolver {
 }
 
 
+class TorgTimeZoneResolver {
+	{field} {static} ~REQUEST_ATTRIBUTE : String
+	{method} -browserZone ( request : HttpServletRequest ) : Optional
+	{method}  {static} -decode ( value : String ) : Optional
+	{method} -resolve ( request : HttpServletRequest ) : ZoneId
+	{method} +resolveTimeZone ( request : HttpServletRequest ) : ZoneId
+}
 
 
+class UserTime {
+	{field} -clock : Clock
+	{field} -fixedLocale : Locale
+	{field} -fixedZone : ZoneId
+	{method} +date ( value : Instant ) : String
+	{method} +date ( value : OffsetDateTime ) : String
+	{method} +dateField ( value : OffsetDateTime ) : String
+	{method} +dateTime ( value : Instant ) : String
+	{method} +dateTime ( value : OffsetDateTime ) : String
+	{method} +dateTime ( value : OffsetDateTime , zone : ZoneId ) : String
+	{method} +endOfDay ( date : String ) : FormResult
+	{method} +fields ( value : OffsetDateTime ) : DateTimeFields
+	{method} +fields ( value : OffsetDateTime , zone : ZoneId ) : DateTimeFields
+	{method} +locale () : Locale
+	{method} +message ( error : TimeInputError ) : String
+	{method} +parseDateTime ( date : String , hour : String , minute : String , zoneId : String ) : FormResult
+	{method} +parsePeriod ( months : String , weeks : String , days : String ) : FormResult
+	{method} +period ( period : Period ) : String
+	{method} +startOfDay ( date : String ) : FormResult
+	{method} +today () : LocalDate
+	{method} +withZone ( zone : ZoneId , locale : Locale ) : UserTime
+	{method} +zone () : ZoneId
+	{method} +zoneId () : String
+	{method} +zoneOptions () : List
+}
+
+
+interface UserTimeZoneProvider {
+	{method}  {abstract} +timeZoneId ( request : HttpServletRequest ) : Optional
+}
+
+
+class Valid {
+	{field} -result : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +hashCode () : int
+	{method} +isValid () : boolean
+	{method} +result () : Object
+	{method} +toString () : String
+	{method} +value () : Optional
+}
+
+
+
+
+Invalid "1" o-- "0..*"  TimeInputError : failures
+Invalid ..|>  FormResult
 LanguageParamInterceptor *--  TorgI18nProperties : properties
 MessageLocalizer *--  TorgI18nProperties : properties
+TimeInputError *--  TimeInputPart : part
 TorgI18nAutoConfiguration *--  TorgI18nProperties : properties
 TorgLocaleResolver *--  TorgI18nProperties : properties
+TorgTimeZoneResolver "1" o-- "0..*"  UserTimeZoneProvider : providers
+TorgTimeZoneResolver *--  TorgI18nProperties : properties
+TorgTimeZoneResolver ..|>  TimeZoneResolver
+UserTime *--  TimeZoneResolver : resolver
+UserTime *--  TorgI18nProperties : properties
+Valid ..|>  FormResult
 
 hide methods
 

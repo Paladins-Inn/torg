@@ -1,0 +1,83 @@
+[[data-objects-system-information]]
+= System Information
+include::partial$config.adoc[]
+
+A system information is a message of the administrators that the application shows as a fixed bar above the content
+of every page ({adr-059}). The Torg Codex and the DCIS each keep their messages in their own schema.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the message
+
+| Texts | {mand}
+| Map<Language, String>
+| The Markdown text of the message per ISO 639 language code in lower case, for example `en` and `de`.
+The text in the default language (`torg.system-information.default-language`, default `en`) is required.
+Other configured languages (`torg.system-information.languages`) are optional; a blank text counts as missing.
+A text has at most 5000 characters (`torg.system-information.max-text-length`).
+The bar shows the text in the language of the visitor, or the text in the default language if that language has none.
+The application renders the Markdown and removes all HTML that the sanitizer does not allow.
+
+| Start |
+| DateTime
+| Start of the time window in UTC, with seconds.
+Empty shows the message at once.
+The admin form sets 00:00:00 of the chosen day in the time zone of the user.
+
+| End |
+| DateTime
+| End of the time window in UTC, with seconds; the end belongs to the window.
+Empty shows the message until it is deleted or replaced.
+It MUST be after the start.
+The admin form sets 23:59:59 of the chosen day in the time zone of the user.
+
+| Status | {mand}
+| Enum
+| `CURRENT` for the current message, `ARCHIVED` for an old message.
+At most one message is `CURRENT`.
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the message, in UTC
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last change of the message, in UTC
+
+| Archived |
+| DateTime
+| Date and time when the message stopped being current, in UTC.
+Empty for the current message.
+
+| Version | {mand}
+| Number
+| Version counter for optimistic locking
+
+| Author |
+| String (at most 200 characters)
+| Display name of the creator of the message; after a change, of the last editor.
+The admin who deletes the current message becomes the author of the old message.
+A replacement keeps the author of the replaced message.
+Empty for messages that were stored before the author was recorded.
+
+|===
+
+== Rules
+
+* The database tables are `torg_system_information` and `torg_system_information_text` (primary key: message and
+  language). The changelog `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of
+  `torg-content` creates them in the schema of the application that includes it ({adr-047}). A unique partial index
+  allows one row with the status `CURRENT` only, and a check constraint allows the two states only.
+* Only the authority `torg.system-information.admin-authority` of the application creates, changes, and deletes
+  messages and reads old messages. Every visitor, anonymous visitors included, sees the bar.
+* Creating a message makes it the current message. The former current message becomes `ARCHIVED`.
+* Deleting the current message makes it `ARCHIVED`. Old messages are never purged.
+* A change of an old message changes that message. It becomes `CURRENT` again only if the change moves its time window
+  and the new window has not ended; the former current message then becomes `ARCHIVED`.
+* A change names the version that the administrator read; another version answers `409`.
+* A message has no history entries ({adr-053} does not apply).
+* The REST API takes and gives all timestamps in UTC with the suffix `Z`.

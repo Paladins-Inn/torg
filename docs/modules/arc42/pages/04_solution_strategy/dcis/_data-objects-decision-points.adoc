@@ -1,0 +1,100 @@
+[[data-objects-decision-points]]
+= Decision Points
+include::partial$config.adoc[]
+
+NOTE: The domain, application, and persistence parts are specified here. The REST API and the web UI are planned; see
+xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] and {adr-062}.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the decision point.
+The decision point is reached by its ID; the faction is no part of its URL.
+
+| Version | {mand}
+| Number
+| Version counter for optimistic locking.
+A change of an outdated version fails with a conflict (`ConcurrentChangeException`).
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the decision point
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the decision point
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the decision point.
+Empty as long as the decision point is not deleted.
+
+| Name | {mand}
+| String
+| Name of the decision point, 1 to 100 characters.
+
+| Short description | {mand}
+| String
+| Short description, 1 to 500 characters.
+
+| Long text |
+| Text
+| The world history, 0 to 20000 characters.
+It is mandatory for a rating, so that a rated point always has a long text.
+There is no separate result text.
+
+| Image |
+| UUID
+| ID of an image of the shared image function ({adr-042}).
+
+| Earliest start | {mand}
+| DateTime
+| Start of the time window, included.
+
+| Target time | {mand}
+| DateTime
+| End of the time window, included.
+It lies after the earliest start and, at creation, in the future.
+
+| Factions | {mand}
+| Set<String>
+| The slugs of one or more factions.
+Every faction exists.
+The set cannot change after the first rating.
+
+| Rated |
+| DateTime
+| Time of the latest rating.
+Empty as long as the decision point is not rated.
+
+| Awards |
+| Set<FactionAward>
+| One entry for each faction of the point after a rating, with the XP of the rating (`0` to `100000`) and the XP
+balance of the faction after the booking.
+A new rating replaces the entries.
+
+| History |
+| Set<HistoryEntry>
+| History of the decision point ({adr-053}), with the owner type `DECISION_POINT`.
+The system adds the first entry, with the text `Created decision point`, when it creates the decision point.
+The field is not mandatory, because the system writes the entry after the decision point itself.
+
+|===
+
+== Rules
+
+* The state is derived from the clock and the rating and is never stored: `open` (not rated, target time in the
+  future), `due` (not rated, target time reached), and `rated`.
+* The system computes the assigned missions, reports, and notes to operatives from the time window and the factions
+  of the point. There is no table of links ({adr-062}).
+* `Orga` and `Admin` create, change, delete, restore, and rate decision points.
+  `Judge` reads all decision points, unrated and deleted ones included.
+* Anonymous visitors, handlers, and commanders see only rated decision points that are not deleted, with their
+  evaluation, the XP of the factions, and the published assigned missions.
+* The first rating needs the state `due`; a re-rating is possible at any time.
+  A rating requires a non-empty long text and gives each faction of the point `0` to `100000` XP.
+* A rating books the XP on the XP account of each faction ({adr-062}); deleting or restoring books nothing.
+  A new rating books the difference to the previous one and is refused if it would make a balance negative.

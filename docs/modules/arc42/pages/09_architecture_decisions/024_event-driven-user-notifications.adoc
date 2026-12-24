@@ -83,13 +83,21 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      content column, a solid severity colour, a stronger shadow, and a short slide-in that is off under
      `prefers-reduced-motion`. The dismissal of decision 4 applies: `INFO` toasts close themselves after `6000 ms`,
      `WARNING` toasts stay until closed, and every toast can be closed by hand.
-   * `INFO` toasts use the counter colour of the DCIS, the red of the separator line between sidebar and content, with
-     white text (WCAG AA), as the Torg Codex uses its gold.
-   * `INFO` toasts have the role `status` with a polite live region, `WARNING` toasts the role `alert` with an
-     assertive live region. A toast never takes the focus, and its close button has a localised label.
+   * `INFO` toasts use the dark brand colour of the DCIS (`--dcis-brand-bg`, the colour of the sidebar) with white
+     text (WCAG AA). The red stays free for errors.
+   * A toast has no live role of its own. Every page has one polite live region in the shared layout, and the script
+     announces the title and the text of each toast once through it, so a screen reader never hears a toast twice. A
+     toast never takes the focus, and its close button has a localised label.
    * The DCIS takes over the presentation only. Its notifications are the notices of a redirect ({adr-043}): the server
      renders them into the page from a fixed code, with the text from the bundles ({adr-044}). The DCIS has no SSE
      stream, no buffer, no acknowledgement, and no notification history.
+   * An HTMX request that finds nothing, or an object that the user may not see, stays on its page. The answer is
+     `404` with the header `HX-Trigger` and the event `dcis-notice`, which names the fixed code. The page shows the
+     toast from a template of the shared layout and puts an error mark with an icon and a text at the affected place:
+     the element that the answer would have filled, otherwise the element of the request. The answer is the same for
+     a missing object and for one that the user may not see.
+   * The tile of a deleted entry that the user may not open loads no detail page: it sends an HTMX request, and the
+     list shows the toast `not-found` with an error mark at the tile.
    * The DCIS keeps its own copy of the markup, the styles, and the script, as {adr-020} requires.
 
 == Benefits for {system}
@@ -135,6 +143,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Changed decision 7: `INFO` toasts of the DCIS use the dark brand colour; toasts are announced once through the one
+live region of the layout instead of their own live role; an HTMX request that finds nothing shows the toast with an
+error mark in place; the tile of a deleted entry that the user may not open shows the toast instead of the detail page.
 | 2026-12-23
 | Added the notifications of the DCIS (decision 7): toasts with the presentation of the Torg Codex, without SSE.
 | 2026-12-21

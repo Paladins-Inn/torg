@@ -24,6 +24,12 @@ import java.util.Map;
 @Setter
 @ConfigurationProperties("torg.notifications")
 public class TorgNotificationsProperties {
+    /**
+     * Requires at least one delivery channel: if it is {@code true} and neither
+     * {@code torg.notifications.mail.enabled} nor {@code torg.notifications.discord.enabled} is {@code true}, the
+     * application start fails.
+     */
+    private boolean requireChannel;
     /** The email delivery channel. */
     private Mail mail = new Mail();
     /** The Discord delivery channel and the invitations. */

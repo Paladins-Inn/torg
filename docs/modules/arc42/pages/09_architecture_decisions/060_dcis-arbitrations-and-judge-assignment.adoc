@@ -1,0 +1,224 @@
+:adr-title: DCIS Arbitrations and the Assignment of the Preceding Judge
+:adr-state: Accepted
+:adr-date: 2026-12-24
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 060
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR defines the arbitration of the Delphi Council Information System (DCIS): the data object, who may see and
+change it, how it gets its preceding judge, and how the use cases tell each other about a judge assignment.
+
+== Context
+
+A judge decides conflicts of the Torganized Play: a handler challenges the debrief or report of a commander, a party
+challenges the judge of an arbitration, and a user challenges an entry of the arbitration-blocklist. The page
+xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration], the feature files, and the page
+xref:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS] specify the workflows. The data object page
+xref:04_solution_strategy/dcis/data-objects.adoc[Data Objects] names the fields.
+
+The specification leaves these questions open:
+
+* Does an arbitration belong to a faction ({adr-043})?
+* When is an arbitration active, and when is it concluded?
+* Which judge gets a new case? The feature files asked for the judge with the fewest active arbitrations and a random
+  choice in a tie. A random choice is not reproducible, and the count of active cases punishes judges who close their
+  cases fast.
+* How does a resigning judge ({adr-056}) reach the arbitrations of the judge without coupling the user profiles to the
+  arbitrations?
+* Where does the arbitration-blocklist live?
+
+== Decision
+
+. **The data object.** An arbitration has an ID, a version, the timestamps `created`, `modified`, and `deleted`, a name,
+  a subject, a claim, an optional judgment, the preceding judge, the time of the judge assignment `judgeAssignedAt`,
+  the user profile that started it (`startedBy`), the parties, and the arbitration-blocklist. The data object page
+  `_data-objects-arbitrations.adoc` defines the fields. Every reference to a user is the ID of a user profile
+  ({adr-056}).
+. **Arbitrations are global.** An arbitration belongs to no faction. Debriefs and reports belong to factions, but a
+  conflict about them is a matter of the whole Torganized Play. No request names a faction for an arbitration, and the
+  parameter `faction` does not apply ({adr-043}).
+. **Status.** An arbitration is active while it is neither deleted nor has a judgment. With a judgment it is concluded.
+  There is no status field: the status follows from `deleted` and `judgment`.
+. **The judgment is text only.** Recording the judgment concludes the arbitration. It changes no other data object:
+  a challenged debrief or report stays as it is. The preceding judge or an admin records the judgment, and recording it
+  again replaces it. A judgment cannot be removed.
+. **Subjects and parties.** The subject is a debrief, a report, the judge of another arbitration, or an entry of the
+  arbitration-blocklist of another arbitration. The use case derives the parties from the subject.
+  * Debrief: the owners of the debriefed operatives are involved; the commander of the briefing is challenged.
+  * Report: the owners of the operatives with a confirmed registration are involved; the commander is challenged.
+  * Judge: the parties of the arbitration are involved; its preceding judge is challenged.
+  * Blocklist entry: the two users of the pair are involved; the other user and the user who added the entry are
+    challenged.
+  * An involved user who starts the arbitration becomes the `CLAIMANT`, and the challenged users become `RESPONDENT`.
+  * `ORGA` starts arbitrations about every subject without being involved. The involved users then become parties with
+    the role `OTHER`, and the orga is no party.
+  * A subject that does not exist or is deleted answers `404`. A caller who is neither involved nor an orga gets the
+    same answer, so the answer never reveals an arbitration, a blocklist entry, a debrief, or a report. A challenge of
+    an arbitration without a judge is rejected with the violation `violation.no-judge`.
+  * The preceding judge and an admin change the parties later, for example to add witnesses and experts. The preceding
+    judge is never a party (`violation.judge-is-party`).
+. **Rights** (`ArbitrationVisibility`).
+  * `JUDGE` and `ADMIN` read every arbitration. The parties and the user who started an arbitration read it as well.
+    Nobody else does. An arbitration that the caller may not see answers like a missing one.
+  * The preceding judge, while the judge holds the role `JUDGE`, and `ADMIN` edit, conclude, and restore an
+    arbitration.
+  * Only `ADMIN` deletes an arbitration and assigns or replaces its preceding judge by hand.
+  * Every `JUDGE` and `ADMIN` adds and removes entries of the arbitration-blocklist of every arbitration. This grants no
+    other right on the arbitration. A judge who is a party of the arbitration never changes its blocklist (conflict of
+    interest); an admin may.
+  * A judge acts only while the user profile of the judge is active and holds the role `JUDGE`. A deactivated judge
+    with an old session changes no arbitration.
+  * Deleted arbitrations follow {adr-007}: `includeDeleted=true` is for `ADMIN`, `JUDGE`, and `ORGA`, and an orga sees
+    only the arbitrations that the orga started.
+  * Lists show active arbitrations by default; concluded and deleted ones only on request.
+. **The arbitration-blocklist.** Each entry is a pair of two different parties of the arbitration, stored with the
+  ID of the user profile that added it. The pair applies in either order. An entry keeps the two users out of the same
+  gaming session; the checks of briefings and reports use it. Removing an entry changes neither the blacklists of the
+  user profiles nor the entries of other arbitrations. Every entry belongs to an arbitration: a change without an
+  arbitration is rejected.
+. **Conflicts of a judge** (`JudgeAssignmentPolicy`). A judge is barred from an arbitration if the judge is a party, if
+  a party has the judge on the blacklist of its user profile, if the judge has a party on the blacklist of the
+  judge's own user profile, or if the judge and a party form a pair on the arbitration-blocklist of an active arbitration. A manual assignment of a barred judge answers `409` and names no
+  reason.
+. **The automatic assignment.** The judge who has gone longest without an assignment gets the next case.
+  * The candidates are the active user profiles with the role `JUDGE`, without the barred judges and without the
+    excluded judge.
+  * Judges who were never assigned come first. Then the judge with the oldest last assignment wins. A tie is broken by
+    the ID of the user profile, so the choice is deterministic.
+  * Every assignment counts: automatic and manual ones, and ones to deleted or concluded arbitrations.
+  * The basis is `judgeAssignedAt`: the time of the assignment of the current judge of each arbitration. The last
+    assignment of a judge is the latest `judgeAssignedAt` of all arbitrations of the judge.
+  * If no judge is free, the arbitration has no preceding judge, and its history records the error message
+    `No judge could be assigned to the arbitration: no judge is free of conflicts`. An admin assigns a judge by hand.
+. **Triggers of the automatic assignment.**
+  * The creation of an arbitration.
+  * The restoration of an active arbitration whose judge no longer holds the role `JUDGE`, or that has no judge. The
+    former judge is excluded.
+  * A judge who loses the role `JUDGE` ({adr-056}): by resignation, by a change of an admin or an orga, by a reload of
+    the roles, by the synchronisation at the login, or by the deactivation of the user profile. Each active arbitration
+    of the judge loses the judge, its history records `Removed preceding judge <id>, who no longer holds the role
+    JUDGE`, and it gets a new judge. The former judge never gets the case back.
+  * A change of the parties that bars the preceding judge, and the restoration of an arbitration whose judge became
+    barred. The arbitration loses the judge, its history records `Removed preceding judge <id> because of a conflict of
+    interest`, and it gets a new judge without the former one. The entry names no reason of the conflict.
+. **Domain events.** The use cases tell each other about a judge assignment with domain events of `dcis-domain`
+  (package `de.paladinsinn.torg.dcis.domain.event`).
+  * `ArbitrationJudgeNeeded(arbitration, excludedJudge)`: an arbitration needs a judge; the optional excluded judge
+    never gets it. The same event serves the first assignment and the reassignment.
+  * `JudgeRoleLost(judge)`: a user profile lost the role `JUDGE`.
+  * `ArbitrationCreated`, `ArbitrationJudgeAssigned`, `ArbitrationWithoutJudge`, and `ArbitrationConcluded` inform
+    later listeners, for example the notifications of {adr-055}: the new judge, the parties, and the admins when no
+    judge is free.
+. **Notifications.** The adapter `ArbitrationNotificationListener` of the module `dcis` turns the events into
+  notification requests of {adr-055}, if the switch `dcis.notifications.enabled` is on.
+  * `ArbitrationCreated` and `ArbitrationConcluded`: every active party.
+  * `ArbitrationJudgeAssigned`: the new judge, whether the assignment was automatic or by an admin.
+  * `ArbitrationWithoutJudge`: every active admin, because no judge is free.
+  * A user gets the Discord DM first and the email as the fallback. A user without a Discord ID and without an email
+    address gets nothing. The messages name the arbitration and the role of the recipient, but not the claim or the
+    judgment. The notifications of arbitrations have no opt-out: they are part of the procedure
+    (xref:08_concepts/data-protection.adoc[Data Protection]).
+. **Synchronous events in the same transaction.** The use cases publish the events through the driven port
+  `DcisEventPort` of `dcis-application`, so they stay free of frameworks ({adr-005}). The adapter
+  `SpringDcisEventAdapter` of the module `dcis` publishes them as Spring events. The listener
+  `ArbitrationEventListener` calls the driving port `ArbitrationAssignmentCommand` synchronously, in the thread and the
+  transaction of the publishing use case. There is no `@Async`: the tenant and security context stay with the call
+  (constitution section II), and a failing listener rolls the change back. A role change at Keycloak is then set back by
+  the compensation of {adr-056}.
+. **History.** The history of an arbitration follows {adr-053} with the owner type `ARBITRATION`. Nobody controls an
+  arbitration in the sense of {adr-053}. The use cases write `Created`, `Modified`, `Deleted`, and `Restored
+  arbitration`, `Concluded arbitration` for the first judgment, and `Assigned preceding judge <id>`. A removed judge
+  writes `Removed preceding judge <id>, who no longer holds the role JUDGE` or `Removed preceding judge <id> because of
+  a conflict of interest`. The automatic assignment writes its error message. The arbitration-blocklist writes `Added
+  user pair <id> and <id> to the arbitration-blocklist` or `Removed user pair <id> and <id> from the
+  arbitration-blocklist`. The entries of the automatic assignment have no creator: they belong to the organisation.
+. **Concurrent changes.** An arbitration has a version for optimistic locking from the start. A change of an outdated
+  version answers `409` (`ConcurrentChangeException`). The changes of the arbitration-blocklist take no version: adding
+  a listed pair or removing a missing pair changes nothing.
+. **Hexagonal split** ({adr-005}).
+  * `dcis-domain`: `Arbitration`, `ArbitrationParty`, `ArbitrationPartyRole`, `ArbitrationSubject`,
+    `ArbitrationSubjectType`, `ArbitrationBlock`, `ArbitrationPolicy`, `JudgeAssignmentPolicy`, and the domain events.
+  * `dcis-application`: the driving ports `ArbitrationQuery`, `ArbitrationCommand`, and `ArbitrationAssignmentCommand`;
+    the driven ports `ArbitrationPersistencePort` and `DcisEventPort`; the services `ArbitrationService`,
+    `ArbitrationAssignmentService`, and `ArbitrationSubjects`.
+  * `dcis-data`: the JPA entities, the repository, the MapStruct mapper, and the persistence adapter.
+  * `dcis`: the event adapter, the listener, the REST controller, and the web UI.
+
+== Consequences
+
+* The choice of the judge is reproducible and testable. Judges who close cases fast get new cases as often as the
+  others.
+* A judge who replaces another judge on an arbitration overwrites `judgeAssignedAt` of that arbitration. The former
+  judge then counts from the last arbitration that the former judge still presides over. Replacements happen only by
+  hand or after a loss of the role, so the effect on the order is small.
+* The user profiles know nothing about arbitrations. They only publish `JudgeRoleLost`; the arbitrations react to it.
+* A judge assignment runs in the transaction of the change that caused it. A slow assignment slows down the
+  resignation or the login of a former judge, and a failing assignment makes the change fail.
+* A judgment has no automatic effect. A judge who wants to change a debrief or report does so with the use cases of
+  that data object.
+* Arbitrations need no faction filter. The arbitration-blocklist applies across all factions.
+
+== Rejected Alternatives
+
+=== The Judge with the Fewest Active Arbitrations
+
+The feature files asked for the judge with the fewest active arbitrations and a random choice in a tie. A judge who
+concludes cases fast would get every new case. A random choice cannot be tested and cannot be explained to a party.
+
+=== Asynchronous Events
+
+The listener could run with `@Async` or through RabbitMQ. The tenant and security context would need explicit
+propagation, and a failed assignment would leave an arbitration without a judge and without an error entry. The DCIS
+has no second system that needs the events.
+
+=== A Direct Call from the User Profiles
+
+`UserProfileService` could call the arbitration use cases directly. The user profiles would depend on the arbitrations,
+and every new reaction to a lost role would change the user profiles again.
+
+=== Arbitrations per Faction
+
+An arbitration could belong to the faction of its debrief or report. A challenge of a judge or of a blocklist entry has
+no faction, and a conflict between users of two factions would belong to neither of them.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-060
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| A party that puts the presiding judge of an active arbitration on its blacklist after the assignment changes nothing for
+the assignment. The history of each affected arbitration notes the new blacklist entry, naming the party and the judge by
+their IDs, and the party gets one toast that the assignment stays. The entry is private (ADR-053), because a blacklist
+is private ({adr-056}).
+| 2026-12-24
+| The blacklist counts in both directions: a party on the blacklist of the judge bars the judge as well.
+A presiding judge with a conflict that a party cannot create alone, the judge being a party or a pair on the
+arbitration-blocklist, changes and concludes nothing: the request answers `409`. The blacklists of the user profiles count
+when the judge is assigned and when the parties change, not later, so that a party cannot block the judgment by a later
+blacklist entry.
+| 2026-12-24
+| Notifications on the events added: recipients, destinations, and the switch of the DCIS.
+| 2026-12-24
+| Decision accepted.
+|===
+
+<<<

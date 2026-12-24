@@ -61,3 +61,9 @@ Feature: Creating a note to operatives
       | alpha   |
       | bravo   |
     Then access is denied and no note or explicit faction assignments are created
+
+  Scenario: Entering the publish date and the start of a note as dates
+    Given a user is logged in as an orga
+    When the user creates a note to operatives with a publish date and a start
+    Then both fields are date fields without time
+    And the note is published and starts at 00:00 of these days in the time zone of the user

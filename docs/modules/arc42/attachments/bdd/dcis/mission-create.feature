@@ -72,3 +72,40 @@ Feature: Creating a mission
       | orga  | with an empty faction list   |
       | admin | without any faction          |
       | admin | with an empty faction list   |
+
+  Scenario: Entering the start of a mission as a date
+    Given a user is logged in as an orga
+    When the user creates a mission with the start 1 January 2027
+    Then the mission starts at 00:00 of 1 January 2027 in the time zone of the user
+    And the start is stored in UTC
+
+  Scenario Outline: Choosing the period of a mission with the period picker
+    Given a user is logged in as an orga
+    When the user enters <months> months, <weeks> weeks, and <days> days
+    Then the mission is stored with the period <period>
+    And the form shows the end of the mission for the start and the period
+
+    Examples:
+      | months | weeks | days | period |
+      | 3      | 0     | 0    | P3M    |
+      | 0      | 2     | 0    | P14D   |
+      | 1      | 1     | 3    | P1M10D |
+
+  Scenario Outline: Choosing a period with a quick pick
+    Given a user is logged in as an orga
+    And JavaScript is available
+    When the user chooses the quick pick <pick>
+    Then the fields months, weeks, and days show <months>, <weeks>, and <days>
+    And the end of the mission is shown and announced through the live region
+
+    Examples:
+      | pick     | months | weeks | days |
+      | 1 week   | 0      | 1     | 0    |
+      | 2 weeks  | 0      | 2     | 0    |
+      | 1 month  | 1      | 0     | 0    |
+      | 3 months | 3      | 0     | 0    |
+
+  Scenario: Creating a mission with an empty or invalid period
+    Given a user is logged in as an orga
+    When the user enters a period whose months, weeks, and days are all zero, or a field that is no whole number of zero or more
+    Then the form shows the error at the period and no mission is created

@@ -69,6 +69,10 @@
                         <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("action.reactivate")}</button>
                     </form>
                 @endif
+                @if(view.canAssignOwner())
+                    <%-- JUDGE and ADMIN give an active operative without owner a new owner (ADR-041). --%>
+                    <a class="btn btn-outline-primary" href="${view.assignOwnerUrl()}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>${t.text("operative.owner.assign")}</a>
+                @endif
                 @if(view.canDelete())
                     <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-pseudonymize-modal">
                         <i class="bi bi-person-x me-1" aria-hidden="true"></i>${t.text("action.pseudonymize")}

@@ -138,6 +138,29 @@ class Persona {
 }
 
 
+class PngQuantizer {
+	{field} {static} -BLUE : int
+	{field} {static} -CHANNELS : int[]
+	{field} {static} -CHANNEL_MASK : int
+	{field} {static} -COLOUR_MASK : int
+	{field} {static} -GREEN : int
+	{field} {static} +MAX_COLOURS : int
+	{field} {static} -RED : int
+	{field} {static} -RESERVE_DIVISOR : int
+	{method}  {static} -addFarColours ( histogram : TreeMap , palette : int[] , from : int ) : void
+	{method}  {static} -average ( box : List ) : int
+	{method}  {static} -channel ( colour : int , shift : int ) : int
+	{method}  {static} -distance ( first : int , second : int ) : long
+	{method}  {static} -nearest ( palette : int[] , colour : int , size : int ) : int
+	{method}  {static} -palette ( histogram : TreeMap , maxColours : int ) : int[]
+	{method}  {static} -population ( box : List ) : long
+	{method}  {static} +quantize ( source : BufferedImage , maxColours : int ) : BufferedImage
+	{method}  {static} +quantize ( file : Path , maxColours : int ) : void
+	{method}  {static} -split ( box : List , boxes : List ) : void
+	{method}  {static} -widestChannelShift ( box : List ) : int
+}
+
+
 class ResourceBundleCompleteness {
 	{field} {static} -PLACEHOLDER : Pattern
 	{method}  {static} -compare ( baseName : String , locale : Locale , base : Map , bundle : Map , problems : List ) : void
@@ -174,11 +197,14 @@ enum UiDevice {
 
 
 class UiScreenshots {
+	{field} {static} ~DESKTOP_COLOURS : int
 	{field} {static} +DIRECTORY_PROPERTY : String
+	{field} {static} ~VIEWPORT_COLOURS : int
 	{field} -targetDirectory : Optional
 	{method} +capture ( page : Page , app : String , area : String , pageName : String , role : String , device : UiDevice ) : Optional
 	{method}  {static} +fromSystemProperty () : UiScreenshots
-	{method}  {static} -write ( page : Page , file : Path ) : Path
+	{method}  {static} +fullPage ( device : UiDevice ) : boolean
+	{method}  {static} -write ( page : Page , file : Path , device : UiDevice ) : Path
 }
 
 

@@ -10,7 +10,7 @@ import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import java.util.List;
 
 /**
- * The operatives of a handler as tiles: the Handler tab of the user profile.
+ * The operatives of a handler as tiles: the Operatives tab of the user profile.
  *
  * @param t      the localizer.
  * @param tiles  the operatives of the page.

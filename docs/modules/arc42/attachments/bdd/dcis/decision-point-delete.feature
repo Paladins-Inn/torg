@@ -1,20 +1,27 @@
 Feature: Deleting a campaign decision point
   As an orga or admin
   I want to delete a decision point
-  So that it no longer appears in the active campaign history
+  So that it no longer appears in the campaign
 
   Scenario Outline: Deleting a decision point successfully
     Given a user is logged in with only the <role> role
     And the decision point is active
     When the user deletes the decision point
-    Then it is marked as deleted and excluded from the public list and campaign timeline
-    And its planning, deadline, rating state, history, and faction XP assignments are retained for restoration
-    And its mission and secret note associations are retained without public disclosure
+    Then it is marked as deleted and excluded from all lists and the campaign timeline of users who may not read deleted entries
+    And its data, factions, rating, and awards are retained for restoration
+    And its history has the entry "Deleted decision point"
 
     Examples:
       | role  |
       | orga  |
       | admin |
+
+  Scenario: Deleting a rated decision point books nothing
+    Given a user is logged in as an orga or admin
+    And the decision point is rated and the factions got XP from it
+    When the user deletes the decision point
+    Then the XP balances of the factions remain unchanged
+    And the history of the factions has no new entry
 
   Scenario Outline: Deleting a decision point without permission
     Given a user is logged in with only the <role> role

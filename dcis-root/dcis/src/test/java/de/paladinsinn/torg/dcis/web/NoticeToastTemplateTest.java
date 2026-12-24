@@ -65,7 +65,7 @@ class NoticeToastTemplateTest {
 
         assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-info border-0 mb-2\"")
                 .contains("data-dcis-notice=\"login-required\"")
-                .contains("role=\"status\"").contains("aria-live=\"polite\"").contains("aria-atomic=\"true\"")
+                .doesNotContain("role=").doesNotContain("aria-live")
                 .contains("data-bs-autohide=\"true\"").contains("data-bs-delay=\"6000\"")
                 .contains("bi-info-circle-fill").contains("<strong class=\"me-auto\">Information</strong>")
                 .contains("data-bs-dismiss=\"toast\" aria-label=\"Close the notification\"")
@@ -93,7 +93,7 @@ class NoticeToastTemplateTest {
 
         assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-warning border-0 mb-2\"")
                 .contains("data-dcis-notice=\"login-failed\"")
-                .contains("role=\"alert\"").contains("aria-live=\"assertive\"")
+                .doesNotContain("role=")
                 .contains("data-bs-autohide=\"false\"").contains("data-bs-delay=\"0\"")
                 .contains("bi-exclamation-triangle-fill").contains("<strong class=\"me-auto\">Warning</strong>")
                 .contains("The login did not succeed. Please try again.")

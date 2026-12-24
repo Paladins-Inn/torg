@@ -54,7 +54,8 @@ how a change reaches the other one.
   `subject`) and by the ID of the profile, never by the user name or by another name. The caller of a use case carries
   issuer, subject, and the ID of the profile. For the web UI they come from the session: the login sets the ID of the
   profile in the session (decision 4). For the REST API they come from the bearer token, and the DCIS resolves the ID
-  of the profile for each request (decision 4). A login whose user name already belongs to a profile of another pair
+  of the profile for each request (decision 4). A request with an API key takes them from the user profile of the key
+  ({adr-061}). A login whose user name already belongs to a profile of another pair
   is refused: the OIDC login fails with the OAuth2 error `user_name_taken`, and the DCIS logs a warning. The reason is
   that the user name identifies the user in the DCIS and in the shared image function. A second identity with the same
   name would act as the first one there, for example on the images that the first one uploaded.
@@ -76,7 +77,7 @@ how a change reaches the other one.
   * No role is fixed. `HANDLER` is the role of a new profile (`UserRole.BASE`): the first login of the web UI gives it
     to the profile and asks Keycloak for the group `handler` (decision 5). Afterwards the owner and an admin add and
     remove `HANDLER` like `COMMANDER` (decision 6). A profile without `HANDLER` keeps its operatives; it only loses
-    the rights of a handler, and the Handler tab of the profile no longer shows.
+    the rights of a handler, and the **Operatives** tab of the profile no longer shows.
 . **The login and the REST API create the profile.** The DCIS creates the profile of a new user at the login of the web
   UI or at the first request of the user to the REST API. There is no form that creates a profile.
   * A new profile takes the name from the `name` claim, or the user name if the claim is missing. It takes the email
@@ -87,8 +88,10 @@ how a change reaches the other one.
     of the token identify the profile. A later request synchronises the profile with the same rules as the login of
     the web UI (decision 5). A user name that belongs to the profile of another identity is refused with the OAuth2
     error `user_name_taken`, and the request answers `401`.
-  * The REST API never writes roles to Keycloak, not even the group `handler`. The roles of an API request come
-    only from its token, with the exact group paths of decision 3.
+  * The REST API never writes roles to Keycloak, not even the group `handler`. The roles of an API request with a
+    bearer token come only from its token, with the exact group paths of decision 3. A request with an API key has
+    the roles stored in the profile, which the DCIS checks at Keycloak again after the role check interval
+    ({adr-061}).
   * The DCIS remembers the ID of the profile for each token identity: issuer, subject, user name, name, email address,
     and roles. The memory is a bounded in-memory cache with 1024 entries by default; it removes the least recently
     used entry first. A request with an unchanged identity therefore neither reads nor writes the database. A request
@@ -96,8 +99,11 @@ how a change reaches the other one.
   * If the DCIS cannot store the profile for an API request, the request runs without a profile and owns nothing.
 . **Keycloak leads the roles.** Keycloak is the source of the identity and of the roles.
   * At every login, the profile takes exactly the DCIS roles of the token. The user name
-    follows the token as well. Name, email address, visibility, and blacklist stay. A deactivated profile stays
-    deactivated.
+    follows the token as well. Name, email address, visibility, time zone, and blacklist stay. A deactivated profile
+    stays deactivated.
+  * A new profile takes the time zone of the browser of the first login, from the cookie of `torg-i18n` ({adr-044}).
+    Without it, and for a profile that a bearer token creates, the time zone is `UTC`. The owner, a judge, and an admin
+    change the time zone and see it; the web UI shows every time of the user in it, and the REST API stays in UTC.
   * A difference writes a history entry: `Synchronised roles with the identity provider: granted <roles>; revoked
     <roles>`, or `Took the user name of the identity provider` if only the user name changed. A login without a
     difference writes no entry.
@@ -138,26 +144,31 @@ how a change reaches the other one.
   * If the profile cannot be stored after Keycloak accepted the change, the service sets the roles in Keycloak back
     (compensation). If the compensation fails too, the service logs an error, and an admin reloads the roles of the
     profile.
-  * Every change, the self-service and the resignation included, takes this write path and checks the version of the
-    profile (decision 13).
+  * Every change, the self-service and the resignation included, takes this write path. The web UI checks the version
+    of the profile (decision 13); the REST API does not send or receive a version.
   * Every change writes a history entry ({adr-053}). The default text is `Changed roles: granted <roles>; revoked
     <roles>`; an admin or an orga may replace it with a text of their own. A resignation writes `Resigned the role
     <role>`. A reload writes `Reloaded roles from the identity provider: granted <roles>; revoked <roles>` if the roles
     differ.
-  * When a judge resigns or loses the role `JUDGE`, every arbitration of which the judge is the preceding judge loses
-    this judge. The automatic assignment of the arbitration gives it a new preceding judge by the general rules: no
-    conflict with the parties, and the eligible judge with the fewest active arbitrations. If no judge is available,
-    the arbitration has no preceding judge, and its history records an error message.
+  * When a judge resigns or loses the role `JUDGE`, every active arbitration of which the judge is the preceding judge
+    loses this judge. The judge loses the role by resignation, by a change of an admin or an orga, by a reload of the
+    roles, or by the synchronisation at the login; the deactivation of the profile of a judge counts the same. The
+    change publishes the domain event `JudgeRoleLost` in its transaction, and the automatic assignment of {adr-060}
+    gives each arbitration a new preceding judge: no conflict with the parties, and the judge who has gone longest
+    without an assignment. The former judge never gets the case back. If no judge is available, the arbitration has no
+    preceding judge, and its history records an error message.
 . **Access to the Keycloak Admin REST API.** The driven port `IdentityProviderRolePort` of `dcis-application` reads and
-  writes the roles of a user at the identity provider. It has three operations: `roles(subject)` reads the roles,
-  `grant(subject, role)` adds one role, and `replaceRoles(subject, roles)` sets exactly the given roles and returns
-  the roles from before the change.
+  writes the roles of a user at the identity provider. It has four operations: `roles(subject)` reads the roles,
+  `grant(subject, role)` adds one role, `replaceRoles(subject, roles)` sets exactly the given roles and returns
+  the roles from before the change, and `activeRoles(subject)` reads the roles of an enabled account and nothing for
+  a disabled or missing one (the role check of the API keys, {adr-061}).
   * The adapter `KeycloakAdminRoleAdapter` lives in the module `dcis`, package `de.paladinsinn.torg.dcis.api.keycloak`.
     It uses the Spring `RestClient` and adds no dependency: no Keycloak admin client library.
   * It signs in as the service account of a confidential client, with the client credentials grant at
     `<issuer>/protocol/openid-connect/token`.
   * The Keycloak user ID equals the OIDC `subject`. The adapter calls these endpoints of the realm:
-    `GET /admin/realms/<realm>/users/<id>/groups`, `GET /admin/realms/<realm>/group-by-path/<path>`, and
+    `GET /admin/realms/<realm>/users/<id>`, `GET /admin/realms/<realm>/users/<id>/groups`,
+    `GET /admin/realms/<realm>/group-by-path/<path>`, and
     `PUT` and `DELETE /admin/realms/<realm>/users/<id>/groups/<group id>`.
   * If one call fails, the adapter reverts the calls that it made before and reports the failure.
   * The adapter changes only the memberships of the five role groups. Other groups of the user stay.
@@ -230,8 +241,9 @@ how a change reaches the other one.
 . **History.** The history of a profile follows {adr-053} with the owner type `USER_PROFILE`. The owner of the profile
   controls it in the sense of {adr-053} and sees its `private` entries. The owner is the reader whose issuer and
   subject match the profile; the user name decides nothing.
-. **Concurrent changes.** A profile has a version for optimistic locking. A change of an outdated version answers
-  `409` (`ConcurrentChangeException`).
+. **Concurrent changes.** A profile has a version for optimistic locking. A change of the web UI of an outdated version
+  answers `409` (`ConcurrentChangeException`). The REST DTOs of the profile have no `version` field; a concurrent change
+  that the use case detects internally still answers `409`.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: `UserProfile`, `UserRole`, and `UserProfilePolicy`.
   * `dcis-application`: the driving ports `UserProfileQuery`, `UserProfileCommand`, and `UserProfileLogin`; the
@@ -243,7 +255,9 @@ how a change reaches the other one.
   * `dcis-data`: the JPA entities, the repository, the MapStruct mapper, and `JpaUserProfilePersistenceAdapter`.
   * `dcis`: `KeycloakAdminRoleAdapter`, `UserProfilePagesController`, and `UserProfileApiController`.
 . **Persistence.** The table `dcis_user_profile` holds the profile: `id`, `version`, `created`, `modified`, `deleted`,
-  `issuer`, `subject`, `user_name`, `name`, `email`, `discord_id`, and `publicly_visible`. It has a unique constraint
+  `issuer`, `subject`, `user_name`, `name`, `email`, `discord_id`, `publicly_visible`, `roles_verified` (the last
+  role check of an API key, {adr-061}), and `time_zone` (default `UTC`, its own expand changeset). It has a unique
+  constraint
   on (`issuer`, `subject`) and one on `user_name`. The table `dcis_user_profile_role` holds the roles
   (`user_profile_id`, `role`), and the table `dcis_user_profile_blacklist` holds the blacklist (`user_profile_id`,
   `blocked_id`), and the table `dcis_user_profile_commander_faction` holds the commander factions (`user_profile_id`,
@@ -341,6 +355,24 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The REST DTOs of the user profile have no `version` field, and the contract has the version 2.0.0. Nobody used the
+field yet, so the old version does not stay available for six months (decision of the user for this case).
+| 2026-12-24
+| The user profile has a time zone: a new profile takes the zone of the browser of the first login, else `UTC`; profiles
+created before have `UTC`. The owner, a judge, and an admin see and change it, and the web UI shows the times of the
+user in it ({adr-044}).
+| 2026-12-24
+| API keys ({adr-061}): a request with an API key takes the caller and the roles from the user profile of the key,
+which the DCIS checks at Keycloak again after the role check interval (`activeRoles` of `IdentityProviderRolePort`,
+column `roles_verified`); a request with a bearer token keeps the roles of its token.
+| 2026-12-24
+| Every loss of the role `JUDGE` and the deactivation of the profile of a judge publish the domain event
+`JudgeRoleLost`, and the new preceding judge of an arbitration is the judge who has gone longest without an assignment ({adr-060}), no
+longer the judge with the fewest active arbitrations.
+| 2026-12-24
+| The tab of a profile that lists the operatives of a handler is the **Operatives** tab; the role `HANDLER` keeps its
+name.
 | 2026-12-22
 | `HANDLER` is no fixed base role anymore: the owner and an admin add and remove it like `COMMANDER`, and only the first
 login of the web UI gives it to a new profile and asks Keycloak for the group `handler`.

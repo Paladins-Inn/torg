@@ -1,0 +1,16 @@
+{
+  "name": "redirect-loopback-v6",
+  "request": {
+    "method": "GET",
+    "url": "/to-loopback.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "https://[::1]/symbol.png"
+    }
+  },
+  "metadata": {
+    "comment": "A redirect to the IPv6 loopback address."
+  }
+}

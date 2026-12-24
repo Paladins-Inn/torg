@@ -1,0 +1,359 @@
+= Level 3: API Key
+include::partial$config.adoc[]
+
+An API key lets a tool use the REST API of the DCIS with roles that the user chooses, without a login at the identity
+provider ({adr-061}).
+Each user profile has any number of keys.
+Only the owner of the profile creates them, in the API keys tab of the own profile page, and changes their
+description, roles, and expiry.
+The expiry is required and lies within the maximum lifetime of the roles: two years without, three months with
+`JUDGE`, `ADMIN`, or `ORGA`.
+Only an admin changes the rate limit of a key.
+The owner, judges, and admins list the metadata of the keys and revoke them in the same tab.
+A request with a key in the HTTP header `X-API-Key` works with the roles of the key that the owner still holds.
+The DCIS checks the roles of the owner at the identity provider again when their last check is older than the role
+check interval of 15 minutes; a login of the web UI also counts as a check.
+
+== Building Blocks
+
+The API keys follow the hexagonal split of the DCIS ({adr-005}, {adr-061}).
+The following table lists their building blocks.
+
+.Building Blocks of the API Keys
+[cols="<.<4h,<.<4a,<.<8a", options="header", frame="topbot", grid="rows"]
+|===
+| Building Block | Module | Responsibility
+
+| `ApiKey`, `ApiKeySecret`
+| `dcis-domain`
+| The stored key (prefix, digest and its key id, description, roles, expiry, rate limit, last use) and the secret in
+plain text: 256 random bits, its prefix, and its SHA-256 hash.
+
+| `ApiKeyDigest`, `ApiKeyLifetime`
+| `dcis-domain`
+| The strategy of the stored digest with the comparison in constant time, and the maximum lifetimes by roles.
+
+| `ApiKeyQuery`, `ApiKeyCommand`, `ApiKeyVisibility`
+| `dcis-application`
+| Driving ports and rules: list, create, change, and revoke the keys of a profile; only the owner creates and changes
+the details, only an admin changes the rate limit, and the owner, judges, and admins list and revoke.
+
+| `ApiKeyLogin`
+| `dcis-application`
+| Driving port: authenticates a key, checks the roles of the profile, gives the request the roles of the key that the
+owner still holds and the rate limit of the key, and records the last use.
+
+| `ApiKeyPersistencePort`
+| `dcis-application`
+| Driven port: stores the keys with the history entries of the profile.
+
+| `IdentityProviderRolePort.activeRoles`
+| `dcis-application`
+| Driven port: reads the roles of an enabled account at the identity provider for the role check.
+
+| `ApiKeyService`
+| `dcis-application`
+| Use-case service of the three driving ports.
+
+| `JpaApiKeyPersistenceAdapter`
+| `dcis-data`
+| Stores the keys in the tables `dcis_api_key` and `dcis_api_key_role`.
+
+| `ApiKeyAuthenticationFilter`, `ApiKeyAuthenticationToken`, `ApiKeyPrincipal`
+| `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
+| Authenticates the requests of the REST API chain that carry the header `X-API-Key`.
+
+| `HmacApiKeyDigest`, `ApiKeyRateLimiter`
+| `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
+| The active digest, HMAC-SHA-256 with sub-keys derived from the keys of the field encryption ({adr-009}), and the
+rate limit per key and minute in the memory of the pod.
+
+| `DcisOpenApiSecurity`
+| `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
+| Declares the security schemes `bearerAuth` and `apiKey` in the generated OpenAPI document and derives the requirement
+of each operation from the security rules.
+
+| `ApiKeyPagesController`, `ApiKeyTabAdvice`
+| `dcis` (package `de.paladinsinn.torg.dcis.web`)
+| The API keys tab, the form of a new key, the page that shows the new key once, the form that changes a key, and the
+revocation.
+|===
+
+The data object is described in
+xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-api-keys[Data Objects: API Keys].
+
+== Use Cases
+
+The following sections show the use cases of the API keys as scenarios of the feature files.
+
+=== Creating an API key
+
+[quote]
+____
+As a signed-in user
+I want to create an API key for my user profile
+So that a tool can use the REST API with the roles that I choose
+____
+
+xref:attachment$bdd/dcis/api-key-create.feature[Feature File]
+
+==== Creating an API key with a description, roles, and an expiry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=7..14,indent=0]
+----
+
+==== The form of a new API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=17..21,indent=0]
+----
+
+==== Creating an API key without a role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=24..26,indent=0]
+----
+
+==== Creating an API key beyond the maximum lifetime
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=29..32,indent=0]
+----
+
+==== Creating an API key with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=35..38,indent=0]
+----
+
+==== Creating an API key for another user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=41..45,indent=0]
+----
+
+==== Creating an API key for a deactivated user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=48..51,indent=0]
+----
+
+==== Creating an API key without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-create.feature[lines=54..56,indent=0]
+----
+
+=== Listing API keys
+
+[quote]
+____
+As a signed-in user
+I want to see the API keys of my user profile
+So that I know which keys exist, what they may do, and when they were last used
+____
+
+xref:attachment$bdd/dcis/api-key-list.feature[Feature File]
+
+==== Listing the own API keys
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-list.feature[lines=7..13,indent=0]
+----
+
+==== Listing the API keys of another user profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-list.feature[lines=16..22,indent=0]
+----
+
+==== Listing the API keys of another user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-list.feature[lines=25..29,indent=0]
+----
+
+==== Listing API keys without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-list.feature[lines=32..34,indent=0]
+----
+
+=== Changing an API key
+
+[quote]
+____
+As the owner of an API key, or as an admin
+I want to change the roles, the expiry, or the rate limit of an API key
+So that the key keeps doing what the tool needs, and no more
+____
+
+xref:attachment$bdd/dcis/api-key-edit.feature[Feature File]
+
+==== Changing the roles and extending the expiry of an own API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=7..12,indent=0]
+----
+
+==== Making an API key privileged with a late expiry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=15..19,indent=0]
+----
+
+==== A role that the owner lost
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=22..25,indent=0]
+----
+
+==== Changing the rate limit as an admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=28..32,indent=0]
+----
+
+==== Changing an API key with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=35..37,indent=0]
+----
+
+==== Changing an API key without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=40..43,indent=0]
+----
+
+=== Revoking an API key
+
+[quote]
+____
+As a signed-in user, judge, or admin
+I want to revoke an API key of my user profile, or as judge or admin of any user profile
+So that the key no longer gives access to the REST API
+____
+
+xref:attachment$bdd/dcis/api-key-revoke.feature[Feature File]
+
+==== Revoking an own API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-revoke.feature[lines=7..12,indent=0]
+----
+
+==== Revoking an API key that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-revoke.feature[lines=15..18,indent=0]
+----
+
+==== Revoking the API key of another user profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-revoke.feature[lines=21..24,indent=0]
+----
+
+==== Revoking the API key of another user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-revoke.feature[lines=27..30,indent=0]
+----
+
+=== Using the REST API with an API key
+
+[quote]
+____
+As a user with an API key
+I want to send requests to the REST API with the key
+So that a tool works with the roles of the key without a login at the identity provider
+____
+
+xref:attachment$bdd/dcis/api-key-use.feature[Feature File]
+
+==== A request with a valid API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=7..13,indent=0]
+----
+
+==== A request when the roles of the profile are no longer recent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=16..20,indent=0]
+----
+
+==== A request when the account is disabled or cannot be checked
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=23..26,indent=0]
+----
+
+==== A request above the rate limit
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=29..32,indent=0]
+----
+
+==== A request with a refused API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=35..37,indent=0]
+----
+
+==== A request with an API key and a bearer token
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=40..42,indent=0]
+----
+
+==== A key without a stored expiry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=45..47,indent=0]
+----
+
+==== A request with a bearer token
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=50..52,indent=0]
+----
+
+==== The web UI and API keys
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=55..57,indent=0]
+----

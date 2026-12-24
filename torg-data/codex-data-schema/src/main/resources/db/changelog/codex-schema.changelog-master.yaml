@@ -8,6 +8,14 @@ databaseChangeLog:
       file: 2026-12-17-001-baseline.yaml
       relativeToChangelogFile: true
   - include:
+      # Shared system information (ADR-059), shipped inside the torg-content jar: the tables torg_system_information and
+      # torg_system_information_text of the Torg Codex in the schema codex. Absent where torg-content is not on the
+      # classpath (the tests of the data modules); the applications that show the system information (torg-codex) and
+      # the schema image carry torg-content.
+      file: classpath:db/changelog/torg-system-information/torg-system-information.changelog.yaml
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
       # Shared image function (ADR-042), shipped inside the torg-images jar. Absent where torg-images is not on the
       # classpath (the tests of the data modules); the applications that serve images (torg-codex) and the schema
       # image carry torg-images.

@@ -39,6 +39,11 @@
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
+        @if(view.version() != null)
+            <%-- The version the form was opened with; the server refuses the form if the faction changed since
+                 (to-do 37). It is never shown. --%>
+            <input type="hidden" name="version" value="${view.version()}">
+        @endif
         @if(view.create())
             <div class="mb-3">
                 <label class="form-label" for="f-slug">${t.text("factions.slug")}</label>

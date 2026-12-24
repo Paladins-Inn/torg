@@ -1,0 +1,747 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeNeeded;
+import de.paladinsinn.torg.dcis.domain.model.Arbitration;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationPolicy;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubjectType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
+import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.ADMIN;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.ANONYMOUS;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.CLAIMANT;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.CLAIMANT_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.CLOCK;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.JUDGE;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.JUDGE_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.NOW;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.ORGA;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.ORGA_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.OTHER_JUDGE;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.OTHER_JUDGE_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.RESPONDENT;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.RESPONDENT_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.STRANGER;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.TEXTS;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.WITHOUT_PROFILE;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.WITNESS_ID;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.arbitration;
+import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.profile;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * The use cases of the arbitrations (ADR-060): roles, the parties of a new arbitration, the judgment, the manual
+ * assignment, the arbitration-blocklist, the history entries (ADR-053), and the domain events.
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class ArbitrationServiceTest {
+    private static final PageRequest PAGE = new PageRequest(0, 20);
+    private static final UUID REPORT_ID = UUID.fromString("00000000-0000-4000-8000-0000000000f1");
+
+    @Mock
+    private ArbitrationPersistencePort persistence;
+    @Mock
+    private UserProfilePersistencePort profiles;
+    @Mock
+    private ArbitrationSubjects subjects;
+    @Mock
+    private ArbitrationAssignmentService assignment;
+    @Mock
+    private HistoryPersistencePort historyPersistence;
+
+    private final Map<UUID, Arbitration> store = new HashMap<>();
+    private final Map<UUID, UserProfile> profileStore = new HashMap<>();
+    private ArbitrationFixtures.RecordingEvents events;
+    private HistoryService history;
+    private ArbitrationService service;
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void setUp() {
+        events = new ArbitrationFixtures.RecordingEvents();
+        history = new HistoryService(historyPersistence, TEXTS, CLOCK);
+        service = new ArbitrationService(persistence, profiles, subjects, assignment, new ArbitrationPolicy(),
+                history, events, CLOCK);
+        when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(store.get(call.getArgument(0))));
+        when(persistence.save(any(), any())).thenAnswer(call -> {
+            Arbitration saved = call.getArgument(0);
+            store.put(saved.getId(), saved);
+            return saved;
+        });
+        when(profiles.findById(any())).thenAnswer(call -> Optional.ofNullable(profileStore.get(call.getArgument(0))));
+        when(profiles.findAllById(any())).thenAnswer(call -> ((Collection<UUID>) call.getArgument(0)).stream()
+                .map(profileStore::get).filter(Objects::nonNull).toList());
+        for (UUID id : List.of(CLAIMANT_ID, RESPONDENT_ID, WITNESS_ID, ORGA_ID)) {
+            profileStore.put(id, profile(id, UserRole.HANDLER));
+        }
+        profileStore.put(JUDGE_ID, profile(JUDGE_ID, UserRole.JUDGE));
+        profileStore.put(OTHER_JUDGE_ID, profile(OTHER_JUDGE_ID, UserRole.JUDGE));
+    }
+
+    private Arbitration stored(final Arbitration arbitration) {
+        store.put(arbitration.getId(), arbitration);
+        return arbitration;
+    }
+
+    private HistoryEntry savedEntry() {
+        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence, org.mockito.Mockito.atLeastOnce()).save(any(), entry.capture());
+        return entry.getValue();
+    }
+
+    private static Arbitration draft(final ArbitrationSubject subject) {
+        return Arbitration.builder().name("SYN Arbitration").claim("SYN claim").subject(subject)
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
+    }
+
+    private void involvement(final ArbitrationSubject subject, final Set<UUID> involved, final Set<UUID> respondents,
+                             final boolean judgeMissing) {
+        when(subjects.resolve(subject)).thenReturn(Optional.of(
+                new ArbitrationSubjects.Involvement(involved, respondents, judgeMissing)));
+    }
+
+    private static List<Violation> violations(final Throwable failure) {
+        return ((InvalidArbitrationException) failure).violationCodes();
+    }
+
+    @Test
+    void theConstructorRejectsMissingCollaborators() {
+        ArbitrationPolicy policy = new ArbitrationPolicy();
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                null, profiles, subjects, assignment, policy, history, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, null, subjects, assignment, policy, history, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, null, assignment, policy, history, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, subjects, null, policy, history, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, subjects, assignment, null, history, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, subjects, assignment, policy, null, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, subjects, assignment, policy, history, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new ArbitrationService(
+                persistence, profiles, subjects, assignment, policy, history, events, null));
+    }
+
+    // ---- reading ----
+
+    @Test
+    void judgesAdminsPartiesAndTheStarterReadAnArbitration() {
+        Arbitration arbitration = stored(arbitration().toBuilder().startedBy(ORGA_ID).build());
+
+        assertThat(service.findById(arbitration.getId(), false, JUDGE)).contains(arbitration);
+        assertThat(service.findById(arbitration.getId(), false, OTHER_JUDGE)).contains(arbitration);
+        assertThat(service.findById(arbitration.getId(), false, ADMIN)).contains(arbitration);
+        assertThat(service.findById(arbitration.getId(), false, CLAIMANT)).contains(arbitration);
+        assertThat(service.findById(arbitration.getId(), false, ORGA)).contains(arbitration);
+        assertThat(service.findById(arbitration.getId(), false, STRANGER)).isEmpty();
+        assertThat(service.findById(arbitration.getId(), false, ANONYMOUS)).isEmpty();
+        assertThat(service.findById(UUID.randomUUID(), false, JUDGE)).isEmpty();
+    }
+
+    @Test
+    void deletedArbitrationsAreReadOnlyOnRequestOfTheManagers() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        assertThat(service.findById(deleted.getId(), false, JUDGE)).isEmpty();
+        assertThat(service.findById(deleted.getId(), true, JUDGE)).contains(deleted);
+        assertThatThrownBy(() -> service.findById(deleted.getId(), true, CLAIMANT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void managersSearchEveryArbitrationAndOthersTheirOwn() {
+        Page<Arbitration> page = new Page<>(List.of(arbitration()), 0, 20, 1);
+        when(persistence.search(any(), any(), any())).thenReturn(page);
+
+        assertThat(service.search(ArbitrationFilter.active(), PAGE, JUDGE)).isSameAs(page);
+        verify(persistence).search(ArbitrationFilter.active(), null, PAGE);
+        assertThat(service.search(new ArbitrationFilter(true, false), PAGE, CLAIMANT)).isSameAs(page);
+        verify(persistence).search(new ArbitrationFilter(true, false), CLAIMANT_ID, PAGE);
+        service.search(new ArbitrationFilter(false, true), PAGE, ADMIN);
+        verify(persistence).search(new ArbitrationFilter(false, true), null, PAGE);
+    }
+
+    @Test
+    void anonymousCallersAndDeletedEntriesForOthersAreDenied() {
+        assertThatThrownBy(() -> service.search(ArbitrationFilter.active(), PAGE, ANONYMOUS))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.search(new ArbitrationFilter(false, true), PAGE, CLAIMANT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).search(any(), any(), any());
+    }
+
+    @Test
+    void involvedUsersAndOrgasMayStartAnArbitration() {
+        ArbitrationSubject report = ArbitrationSubject.report(REPORT_ID);
+        involvement(report, Set.of(CLAIMANT_ID), Set.of(RESPONDENT_ID), false);
+        ArbitrationSubject judge = ArbitrationSubject.judge(UUID.randomUUID());
+        involvement(judge, Set.of(CLAIMANT_ID), Set.of(), true);
+
+        assertThat(service.mayStart(report, CLAIMANT)).isTrue();
+        assertThat(service.mayStart(report, ORGA)).isTrue();
+        assertThat(service.mayStart(report, STRANGER)).isFalse();
+        assertThat(service.mayStart(judge, CLAIMANT)).isFalse();
+        assertThat(service.mayStart(ArbitrationSubject.debrief(UUID.randomUUID()), ORGA)).isFalse();
+        assertThat(service.mayStart(report, ANONYMOUS)).isFalse();
+        assertThat(service.mayStart(report, WITHOUT_PROFILE)).isFalse();
+        assertThat(service.mayStart(null, ORGA)).isFalse();
+        assertThat(service.mayStart(ArbitrationSubject.report(null), ORGA)).isFalse();
+    }
+
+    // ---- creating ----
+
+    @Test
+    void anInvolvedUserIsTheClaimantAndTheChallengedUserTheRespondent() {
+        ArbitrationSubject subject = ArbitrationSubject.report(REPORT_ID);
+        involvement(subject, Set.of(CLAIMANT_ID, WITNESS_ID), Set.of(RESPONDENT_ID, CLAIMANT_ID), false);
+
+        Arbitration result = service.create(draft(subject), null, CLAIMANT);
+
+        assertThat(result.getParties()).extracting(ArbitrationParty::getProfile, ArbitrationParty::getRole)
+                .containsExactly(tuple(CLAIMANT_ID, ArbitrationPartyRole.CLAIMANT),
+                        tuple(RESPONDENT_ID, ArbitrationPartyRole.RESPONDENT));
+        assertThat(result.getStartedBy()).isEqualTo(CLAIMANT_ID);
+        assertThat(result.getVersion()).isNull();
+        HistoryEntry entry = savedEntry();
+        assertThat(entry.getData()).isEqualTo("Created arbitration");
+        assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.ARBITRATION);
+        assertThat(entry.getCreator()).isEqualTo(CLAIMANT_ID);
+        assertThat(events.published).containsExactly(new ArbitrationJudgeNeeded(result.getId(), null),
+                new ArbitrationCreated(result.getId()));
+    }
+
+    @Test
+    void anOrgaStartsAnArbitrationForTheInvolvedUsers() {
+        ArbitrationSubject subject = ArbitrationSubject.blocklistEntry(UUID.randomUUID(), CLAIMANT_ID,
+                RESPONDENT_ID);
+        involvement(subject, Set.of(CLAIMANT_ID, WITNESS_ID, RESPONDENT_ID), Set.of(RESPONDENT_ID, JUDGE_ID),
+                false);
+
+        Arbitration result = service.create(draft(subject), "SYN started by the orga", ORGA);
+
+        assertThat(result.getParties()).extracting(ArbitrationParty::getProfile, ArbitrationParty::getRole)
+                .containsExactlyInAnyOrder(tuple(CLAIMANT_ID, ArbitrationPartyRole.OTHER),
+                        tuple(WITNESS_ID, ArbitrationPartyRole.OTHER),
+                        tuple(RESPONDENT_ID, ArbitrationPartyRole.RESPONDENT),
+                        tuple(JUDGE_ID, ArbitrationPartyRole.RESPONDENT));
+        assertThat(result.getStartedBy()).isEqualTo(ORGA_ID);
+        assertThat(savedEntry().getData()).isEqualTo("SYN started by the orga");
+    }
+
+    @Test
+    void theCreatedArbitrationIsReadAgainAfterTheAssignment() {
+        ArbitrationSubject subject = ArbitrationSubject.report(REPORT_ID);
+        involvement(subject, Set.of(CLAIMANT_ID), Set.of(RESPONDENT_ID), false);
+        when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(store.get(call.getArgument(0)))
+                .map(found -> found.withJudge(JUDGE_ID, CLOCK)));
+
+        assertThat(service.create(draft(subject), null, CLAIMANT).getJudge()).isEqualTo(JUDGE_ID);
+
+        when(persistence.findById(any())).thenReturn(Optional.empty());
+        assertThat(service.create(draft(subject), null, CLAIMANT).getJudge()).isNull();
+    }
+
+    @Test
+    void onlyInvolvedUsersAndOrgasWithAProfileStartArbitrations() {
+        ArbitrationSubject subject = ArbitrationSubject.report(REPORT_ID);
+        involvement(subject, Set.of(CLAIMANT_ID), Set.of(RESPONDENT_ID), false);
+
+        // Not involved and no orga: the answer of a missing subject, so it reveals nothing.
+        assertThatThrownBy(() -> service.create(draft(subject), null, STRANGER))
+                .isInstanceOf(ArbitrationSubjectNotFoundException.class);
+        ArbitrationSubject judge = ArbitrationSubject.judge(UUID.randomUUID());
+        involvement(judge, Set.of(CLAIMANT_ID), Set.of(JUDGE_ID), false);
+        assertThatThrownBy(() -> service.create(draft(judge), null, STRANGER))
+                .isInstanceOf(ArbitrationSubjectNotFoundException.class);
+        assertThatThrownBy(() -> service.create(draft(subject), null, ANONYMOUS))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.create(draft(subject), null, WITHOUT_PROFILE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).save(any(), any());
+        assertThat(events.published).isEmpty();
+    }
+
+    @Test
+    void anUnknownSubjectAnswersNotFound() {
+        ArbitrationSubject subject = ArbitrationSubject.debrief(UUID.randomUUID());
+        when(subjects.resolve(subject)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(draft(subject), null, ORGA))
+                .isInstanceOf(ArbitrationSubjectNotFoundException.class)
+                .hasMessageContaining(ArbitrationSubjectType.DEBRIEF.name());
+    }
+
+    @Test
+    void anIncompleteSubjectInvalidDataAndAMissingJudgeAreRejected() {
+        assertThatThrownBy(() -> service.create(draft(null), null, ORGA))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("subject", Violation.REQUIRED)));
+        assertThatThrownBy(() -> service.create(draft(ArbitrationSubject.report(null)), null, ORGA))
+                .isInstanceOf(InvalidArbitrationException.class);
+
+        ArbitrationSubject judge = ArbitrationSubject.judge(UUID.randomUUID());
+        involvement(judge, Set.of(CLAIMANT_ID), Set.of(), true);
+        assertThatThrownBy(() -> service.create(draft(judge), null, CLAIMANT))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("subject", ArbitrationPolicy.NO_JUDGE)));
+
+        ArbitrationSubject report = ArbitrationSubject.report(REPORT_ID);
+        involvement(report, Set.of(CLAIMANT_ID), Set.of(RESPONDENT_ID), false);
+        assertThatThrownBy(() -> service.create(draft(report).toBuilder().name(" ").build(),
+                ServiceFixtures.tooLongEntry(), CLAIMANT))
+                .satisfies(failure -> assertThat(violations(failure)).containsExactly(
+                        Violation.of("name", Violation.REQUIRED),
+                        Violation.of("historyEntry", Violation.LENGTH, 1, HistoryEntry.MAX_DATA_LENGTH)));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- editing ----
+
+    @Test
+    void thePrecedingJudgeChangesNameClaimAndParties() {
+        Arbitration arbitration = stored(arbitration());
+        Arbitration changes = arbitration.toBuilder().name("SYN Renamed")
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
+
+        Arbitration result = service.update(arbitration.getId(), changes, null, JUDGE);
+
+        assertThat(result.getName()).isEqualTo("SYN Renamed");
+        assertThat(result.partyIds()).containsExactly(CLAIMANT_ID, RESPONDENT_ID, WITNESS_ID);
+        assertThat(savedEntry().getData()).isEqualTo("Modified arbitration");
+        assertThat(service.update(arbitration.getId(), changes.toBuilder().version(null).build(), null, ADMIN)
+                .getName()).isEqualTo("SYN Renamed");
+    }
+
+    @Test
+    void aJudgeWhoBecomesBarredByNewPartiesIsReleased() {
+        Arbitration arbitration = stored(arbitration());
+        Arbitration changes = arbitration.toBuilder()
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
+        when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
+
+        Arbitration result = service.update(arbitration.getId(), changes, null, ADMIN);
+
+        assertThat(result.getJudge()).isNull();
+        assertThat(savedEntry().getData()).isEqualTo(
+                "Removed preceding judge " + JUDGE_ID + " because of a conflict of interest");
+        assertThat(events.published).containsExactly(new ArbitrationJudgeNeeded(arbitration.getId(), JUDGE_ID));
+    }
+
+    @Test
+    void theBarIsCheckedOnlyForChangedPartiesAndAPresidingJudge() {
+        Arbitration arbitration = stored(arbitration());
+        Arbitration withoutJudge = stored(arbitration().toBuilder().judge(null).build());
+        when(assignment.isBarred(any(), any())).thenReturn(true);
+
+        service.update(arbitration.getId(), arbitration.toBuilder().name("SYN Renamed").build(), null, JUDGE);
+        service.update(withoutJudge.getId(), withoutJudge.toBuilder()
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, ADMIN);
+
+        verify(assignment, never()).isBarred(any(), any());
+        assertThat(events.published).isEmpty();
+    }
+
+    @Test
+    void aReleasedJudgeLeavesTheArbitrationWithoutJudgeIfItCannotBeReadAgain() {
+        Arbitration arbitration = arbitration();
+        when(persistence.findById(arbitration.getId())).thenReturn(Optional.of(arbitration), Optional.empty());
+        when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
+
+        Arbitration result = service.update(arbitration.getId(), arbitration.toBuilder()
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, ADMIN);
+
+        assertThat(result.getJudge()).isNull();
+        assertThat(result.partyIds()).contains(WITNESS_ID);
+    }
+
+    @Test
+    void aDeactivatedJudgeActsNoMore() {
+        Arbitration arbitration = stored(arbitration());
+        profileStore.put(JUDGE_ID, profileStore.get(JUDGE_ID).toBuilder().deleted(NOW).build());
+        OperativeCaller judgeWithoutProfile = new OperativeCaller("syn-judge-x", Set.of("JUDGE"));
+
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, null, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID,
+                judgeWithoutProfile)).isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void unknownPartiesAndInvalidDataAreRejected() {
+        Arbitration arbitration = stored(arbitration());
+        UUID unknown = UUID.fromString("00000000-0000-4000-8000-00000000dead");
+        Arbitration changes = arbitration.toBuilder().claim(null)
+                .party(ArbitrationParty.of(unknown, ArbitrationPartyRole.EXPERT))
+                .party(ArbitrationParty.of(null, ArbitrationPartyRole.OTHER)).build();
+
+        assertThatThrownBy(() -> service.update(arbitration.getId(), changes, null, JUDGE))
+                .satisfies(failure -> assertThat(violations(failure)).containsExactly(
+                        Violation.of("claim", Violation.REQUIRED),
+                        Violation.of("parties", Violation.REQUIRED),
+                        Violation.of("parties", UserProfilePolicy.UNKNOWN_USER, unknown)));
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, ServiceFixtures.tooLongEntry(),
+                JUDGE)).isInstanceOf(InvalidArbitrationException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void otherJudgesPartiesAndStrangersDoNotEdit() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, OTHER_JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, CLAIMANT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, STRANGER))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+        // A former judge without the role JUDGE reads the arbitration no more, so it answers like a missing one.
+        OperativeCaller formerJudge = new OperativeCaller("syn-former-judge", Set.of("HANDLER"), JUDGE_ID);
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, formerJudge))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+    }
+
+    @Test
+    void aChangedArbitrationIsNotOverwritten() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration.toBuilder().version(1).build(), null,
+                JUDGE)).isInstanceOfSatisfying(ConcurrentChangeException.class, conflict -> {
+                    assertThat(conflict.getType()).isEqualTo(HistoryOwnerType.ARBITRATION);
+                    assertThat(conflict.getId()).isEqualTo(arbitration.getId());
+                });
+    }
+
+    @Test
+    void missingAndDeletedArbitrationsAreNotEdited() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        assertThatThrownBy(() -> service.update(deleted.getId(), deleted, null, ADMIN))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+        assertThatThrownBy(() -> service.update(UUID.randomUUID(), deleted, null, ADMIN))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+    }
+
+    // ---- concluding ----
+
+    @Test
+    void theJudgmentConcludesTheArbitrationOnce() {
+        Arbitration arbitration = stored(arbitration());
+
+        Arbitration result = service.conclude(arbitration.getId(), "  SYN judgment ", 2, null, JUDGE);
+
+        assertThat(result.isConcluded()).isTrue();
+        assertThat(result.getJudgment()).isEqualTo("SYN judgment");
+        assertThat(savedEntry().getData()).isEqualTo("Concluded arbitration");
+        assertThat(events.published).containsExactly(new ArbitrationConcluded(arbitration.getId()));
+
+        Arbitration replaced = service.conclude(arbitration.getId(), "SYN corrected", null, null, ADMIN);
+
+        assertThat(replaced.getJudgment()).isEqualTo("SYN corrected");
+        assertThat(savedEntry().getData()).isEqualTo("Modified arbitration");
+        assertThat(events.published).hasSize(1);
+    }
+
+    @Test
+    void aJudgmentIsMandatoryAndLimited() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), null, null, null, JUDGE))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("judgment", Violation.REQUIRED)));
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), " ", null, null, JUDGE))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("judgment", Violation.REQUIRED)));
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, ServiceFixtures.tooLongEntry(),
+                JUDGE)).isInstanceOf(InvalidArbitrationException.class);
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", 7, null, JUDGE))
+                .isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, null, CLAIMANT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThat(events.published).isEmpty();
+    }
+
+    // ---- deleting and restoring ----
+
+    @Test
+    void onlyAdminsDelete() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThatThrownBy(() -> service.delete(arbitration.getId(), JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        service.delete(arbitration.getId(), STRANGER);
+        verify(persistence, never()).save(any(), any());
+
+        service.delete(arbitration.getId(), ADMIN);
+
+        assertThat(store.get(arbitration.getId()).isDeleted()).isTrue();
+        assertThat(savedEntry().getData()).isEqualTo("Deleted arbitration");
+    }
+
+    @Test
+    void deletingAMissingOrDeletedArbitrationChangesNothing() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        service.delete(UUID.randomUUID(), ADMIN);
+        service.delete(deleted.getId(), ADMIN);
+
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void thePrecedingJudgeRestoresAnArbitration() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        Arbitration result = service.restore(deleted.getId(), JUDGE);
+
+        assertThat(result.isDeleted()).isFalse();
+        assertThat(savedEntry().getData()).isEqualTo("Restored arbitration");
+        assertThat(events.published).isEmpty();
+        assertThat(service.restore(deleted.getId(), JUDGE)).isSameAs(store.get(deleted.getId()));
+    }
+
+    @Test
+    void aRestoredArbitrationWithoutAnEligibleJudgeAsksForOne() {
+        Arbitration formerJudge = stored(arbitration().toBuilder().judge(WITNESS_ID).deleted(NOW).build());
+        Arbitration noJudge = stored(arbitration().toBuilder().judge(null).deleted(NOW).build());
+        Arbitration deactivatedJudge = stored(arbitration().toBuilder().judge(OTHER_JUDGE_ID).deleted(NOW).build());
+        profileStore.put(OTHER_JUDGE_ID, profileStore.get(OTHER_JUDGE_ID).toBuilder().deleted(NOW).build());
+        Arbitration concluded = stored(arbitration().toBuilder().judge(null).judgment("SYN").deleted(NOW).build());
+
+        service.restore(formerJudge.getId(), ADMIN);
+        service.restore(noJudge.getId(), ADMIN);
+        service.restore(deactivatedJudge.getId(), ADMIN);
+        service.restore(concluded.getId(), ADMIN);
+
+        assertThat(events.published).containsExactly(new ArbitrationJudgeNeeded(formerJudge.getId(), WITNESS_ID),
+                new ArbitrationJudgeNeeded(noJudge.getId(), null),
+                new ArbitrationJudgeNeeded(deactivatedJudge.getId(), OTHER_JUDGE_ID));
+    }
+
+    @Test
+    void aRestoredArbitrationWithABarredJudgeReleasesIt() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+        when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
+
+        Arbitration result = service.restore(deleted.getId(), ADMIN);
+
+        assertThat(result.getJudge()).isNull();
+        assertThat(result.isDeleted()).isFalse();
+        assertThat(savedEntry().getData()).isEqualTo(
+                "Removed preceding judge " + JUDGE_ID + " because of a conflict of interest");
+        assertThat(events.published).containsExactly(new ArbitrationJudgeNeeded(deleted.getId(), JUDGE_ID));
+    }
+
+    @Test
+    void theRestoredArbitrationIsReadAgainAfterTheAssignment() {
+        Arbitration noJudge = stored(arbitration().toBuilder().judge(null).deleted(NOW).build());
+        when(persistence.findById(noJudge.getId())).thenReturn(Optional.of(noJudge), Optional.empty());
+
+        assertThat(service.restore(noJudge.getId(), ADMIN).isDeleted()).isFalse();
+    }
+
+    @Test
+    void othersDoNotRestore() {
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        assertThatThrownBy(() -> service.restore(deleted.getId(), OTHER_JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.restore(deleted.getId(), STRANGER))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+        assertThatThrownBy(() -> service.restore(UUID.randomUUID(), ADMIN))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+    }
+
+    // ---- manual assignment ----
+
+    @Test
+    void anAdminAssignsAJudgeByHand() {
+        Arbitration arbitration = stored(arbitration().toBuilder().judge(null).build());
+
+        Arbitration result = service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, 2, ADMIN);
+
+        assertThat(result.getJudge()).isEqualTo(OTHER_JUDGE_ID);
+        assertThat(result.getJudgeAssignedAt()).isEqualTo(NOW);
+        HistoryEntry entry = savedEntry();
+        assertThat(entry.getData()).isEqualTo("Assigned preceding judge " + OTHER_JUDGE_ID);
+        assertThat(entry.getCreator()).isEqualTo(ArbitrationFixtures.ADMIN_ID);
+        assertThat(events.published).containsExactly(
+                new ArbitrationJudgeAssigned(arbitration.getId(), OTHER_JUDGE_ID, false));
+    }
+
+    @Test
+    void assigningThePrecedingJudgeAgainChangesNothing() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThat(service.assignJudge(arbitration.getId(), JUDGE_ID, null, ADMIN)).isSameAs(arbitration);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aBarredJudgeIsAConflictWithoutDetails() {
+        Arbitration arbitration = stored(arbitration());
+        when(assignment.isBarred(arbitration, OTHER_JUDGE_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, null, ADMIN))
+                .isInstanceOf(ArbitrationJudgeConflictException.class)
+                .hasMessageNotContaining(OTHER_JUDGE_ID.toString());
+        verify(assignment).isBarred(eq(arbitration), eq(OTHER_JUDGE_ID));
+    }
+
+    @Test
+    void theManualAssignmentNeedsAnAdminAnActiveArbitrationAndAJudge() {
+        Arbitration arbitration = stored(arbitration());
+        Arbitration concluded = stored(arbitration().toBuilder().judgment("SYN").build());
+
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, null, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, 9, ADMIN))
+                .isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> service.assignJudge(concluded.getId(), OTHER_JUDGE_ID, null, ADMIN))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("judge", ArbitrationPolicy.CONCLUDED)));
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), WITNESS_ID, null, ADMIN))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("judge", ArbitrationPolicy.NOT_A_JUDGE)));
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), null, null, ADMIN))
+                .isInstanceOf(InvalidArbitrationException.class);
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), UUID.randomUUID(), null, ADMIN))
+                .isInstanceOf(InvalidArbitrationException.class);
+        assertThatThrownBy(() -> service.assignJudge(UUID.randomUUID(), OTHER_JUDGE_ID, null, ADMIN))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+    }
+
+    // ---- arbitration-blocklist ----
+
+    @Test
+    void everyJudgeAddsAndRemovesAPairOfParties() {
+        Arbitration arbitration = stored(arbitration());
+
+        Arbitration added = service.addBlock(arbitration.getId(), RESPONDENT_ID, CLAIMANT_ID, OTHER_JUDGE);
+
+        assertThat(added.block(CLAIMANT_ID, RESPONDENT_ID)).contains(
+                ArbitrationBlock.of(CLAIMANT_ID, RESPONDENT_ID, OTHER_JUDGE_ID));
+        assertThat(added.block(CLAIMANT_ID, RESPONDENT_ID).orElseThrow().addedBy()).isEqualTo(OTHER_JUDGE_ID);
+        assertThat(savedEntry().getData()).isEqualTo(
+                "Added user pair " + CLAIMANT_ID + " and " + RESPONDENT_ID + " to the blocklist");
+        assertThat(added.getJudge()).isEqualTo(JUDGE_ID);
+        assertThat(service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, ADMIN)).isSameAs(added);
+
+        Arbitration removed = service.removeBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, ADMIN);
+
+        assertThat(removed.getBlocklist()).isEmpty();
+        assertThat(savedEntry().getData()).isEqualTo(
+                "Removed user pair " + CLAIMANT_ID + " and " + RESPONDENT_ID + " from the blocklist");
+        assertThat(service.removeBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, JUDGE)).isSameAs(removed);
+    }
+
+    @Test
+    void aBlockNamesTwoDifferentParties() {
+        Arbitration arbitration = stored(arbitration());
+
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, CLAIMANT_ID, JUDGE))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("blocklist", ArbitrationPolicy.BLOCK_SELF)));
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, WITNESS_ID, JUDGE))
+                .isInstanceOf(InvalidArbitrationException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void theBlocklistNeedsAnArbitrationAndAJudgeOrAdmin() {
+        Arbitration arbitration = stored(arbitration());
+        Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
+
+        assertThatThrownBy(() -> service.addBlock(null, CLAIMANT_ID, RESPONDENT_ID, JUDGE))
+                .satisfies(failure -> assertThat(violations(failure))
+                        .containsExactly(Violation.of("arbitration", Violation.REQUIRED)));
+        assertThatThrownBy(() -> service.removeBlock(null, CLAIMANT_ID, RESPONDENT_ID, JUDGE))
+                .isInstanceOf(InvalidArbitrationException.class);
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, CLAIMANT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.removeBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, ORGA))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.addBlock(deleted.getId(), CLAIMANT_ID, RESPONDENT_ID, JUDGE))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+        assertThatThrownBy(() -> service.removeBlock(UUID.randomUUID(), CLAIMANT_ID, RESPONDENT_ID, ADMIN))
+                .isInstanceOf(ArbitrationNotFoundException.class);
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, RESPONDENT))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void aJudgeWhoIsAPartyDoesNotChangeTheBlocklistButAnAdminDoes() {
+        Arbitration arbitration = stored(arbitration().toBuilder()
+                .party(ArbitrationParty.of(OTHER_JUDGE_ID, ArbitrationPartyRole.WITNESS))
+                .party(ArbitrationParty.of(ArbitrationFixtures.ADMIN_ID, ArbitrationPartyRole.WITNESS)).build());
+
+        assertThatThrownBy(() -> service.addBlock(arbitration.getId(), OTHER_JUDGE_ID, CLAIMANT_ID, OTHER_JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.removeBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, OTHER_JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThat(service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, ADMIN).getBlocklist())
+                .hasSize(1);
+    }
+}

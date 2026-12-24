@@ -53,3 +53,22 @@ Feature: Viewing a user profile
   Scenario: Viewing a user profile that does not exist
     When a user opens a user profile that does not exist
     Then the user is led to the home page with the notice that the page does not exist
+
+  Scenario: Opening the Operatives tab of a user profile
+    Given A user profile has the role handler
+    When A user opens the details page of the profile with the query parameter "tab=operatives"
+    Then The tab "Operatives" is open and lists the operatives of the profile in the selected faction as tiles
+    When A user opens the details page with the former query parameter "tab=handler"
+    Then The tab "Operatives" is open as well
+
+  Scenario: Showing the time zone of a user profile
+    Given a user profile
+    When the owner, a judge, or an admin views the profile
+    Then the page shows the time zone of the profile with its current offset
+    And other users do not see the time zone
+
+  Scenario: Showing times in the time zone of the viewer
+    Given a signed-in user whose profile has the time zone Europe/Berlin
+    When the user views any page with dates or times
+    Then every date and time shows in the time zone Europe/Berlin
+    And an anonymous visitor sees them in the time zone of the browser, or in UTC without it

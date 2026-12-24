@@ -11,7 +11,7 @@
         <div class="dcis-tile-grid dcis-report-grid">
             @for(var entry : view.tiles())
                 <div class="dcis-report-cell">
-                    @template.dcis.fragments.activityTile(tile = entry.tile(), t = t)
+                    @template.dcis.fragments.activityTile(tile = entry.tile(), t = t, locked = entry.tile().deleted() && !view.frame().manager())
                     @if(entry.canRestore())
                         <form method="post" action="${entry.tile().url()}/restore" class="mt-1">
                             @if(view.frame().csrf() != null)

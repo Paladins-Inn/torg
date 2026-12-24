@@ -19,8 +19,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param modified    when the operative was last modified.
  * @param retiredAt   when the operative was retired, empty for none.
  * @param description the public description, {@code null} for none.
- * @param owner       the name of the user profile that owns the operative, or the organisation; only for the owner
- *                    and privileged users.
+ * @param owner       the name of the user profile that owns the operative, or the organisation; only for the owner,
+ *                    ORGA, JUDGE, and ADMIN (ADR-041).
  * @param notes       the internal notes; only for privileged users.
  * @param portraitSrc the portrait source, {@code null} for none.
  * @param canEdit     whether the viewer may edit the operative; never for a pseudonymized, retired operative.
@@ -31,6 +31,9 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param canDelete     whether the viewer may delete (pseudonymize) the operative; never for a pseudonymized, retired
  *                      operative.
  * @param deleteUrl     the action that deletes (pseudonymizes) the operative.
+ * @param canAssignOwner whether the viewer may give the operative a new owner: JUDGE or ADMIN, for an active
+ *                       operative without owner (ADR-041).
+ * @param assignOwnerUrl the page that assigns the new owner.
  */
 public record DetailView(
         Frame frame,
@@ -53,6 +56,8 @@ public record DetailView(
         boolean canReactivate,
         String reactivateUrl,
         boolean canDelete,
-        String deleteUrl
+        String deleteUrl,
+        boolean canAssignOwner,
+        String assignOwnerUrl
 ) {
 }

@@ -14,7 +14,7 @@ Operatives and factions use the same pattern.
 | `/`: the public home page (see xref:05_building_block_view/level3/dcis/web-home.adoc[]).
 
 | MissionPagesController
-| `/missions`: list, detail, create, edit, delete, restore, and assignment of factions. Published missions are public.
+| `/missions`: list, detail, create, edit, delete (`ORGA` and `ADMIN` only), restore, and assignment of factions. Published missions are public.
 The tab *Briefings* of the detail page loads `GET /missions/<id>/briefings?view=list|calendar&month=<yyyy-MM>`.
 
 | BriefingPagesController
@@ -32,12 +32,13 @@ when the user clicks it for the first time. The tabs *Personnel file* and *Missi
 `?view=calendar&month=<yyyy-MM>`.
 
 | HandlerPagesController
-| The operatives of the Handler tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
+| The operatives of the *Operatives* tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
 faction.
 
 | UserProfilePagesController
-| The tabs of a user profile: *Details*, *Missions*, *Reports*, *Handler*, and *History*. `?tab=briefings`,
-`?tab=reports`, and `?tab=handler` open a tab directly, and `?tab=commander` is an alias of *Missions*. A profile that
+| The tabs of a user profile: *Details*, *Missions*, *Reports*, *Operatives*, and *History*. `?tab=briefings`,
+`?tab=reports`, and `?tab=operatives` open a tab directly; `?tab=commander` is an alias of *Missions*, and
+`?tab=handler`, the former name of *Operatives*, an alias of *Operatives*. A profile that
 the viewer may not see, and each sub-resource of it, leads back to the last page with the notice `not-found`; a change
 that the viewer may not make on a visible profile answers 403.
 

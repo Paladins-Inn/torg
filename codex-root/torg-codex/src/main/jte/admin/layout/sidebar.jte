@@ -30,6 +30,16 @@
                     </li>
                 @endfor
             </ul>
+            @if(de.paladinsinn.torg.codex.systeminformation.CodexSystemInformation.menuVisible())
+                <h3 class="codex-admin-sidebar-heading h6 fw-semibold py-2 mb-0" id="admin-nav-site">
+                    <i class="bi bi-megaphone me-2"></i>Site
+                </h3>
+                <ul class="nav flex-column ms-3" id="admin-site" aria-labelledby="admin-nav-site">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" id="admin-system-information" href="/admin/system-information">System information</a>
+                    </li>
+                </ul>
+            @endif
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">

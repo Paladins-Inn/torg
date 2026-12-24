@@ -38,6 +38,11 @@
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
+        @if(view.version() != null)
+            <%-- The version the form was opened with; the server refuses the form if the operative changed since
+                 (to-do 37). It is never shown. --%>
+            <input type="hidden" name="version" value="${view.version()}">
+        @endif
         @if(view.create())
             <%-- The faction the form was shown for; the server rejects the form if the session switched since. --%>
             <input type="hidden" name="faction" value="${view.frame().faction()}">

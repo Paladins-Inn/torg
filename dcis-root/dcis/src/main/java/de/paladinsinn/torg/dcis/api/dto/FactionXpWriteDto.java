@@ -1,0 +1,16 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.dto;
+
+/**
+ * A direct change of the XP balance of a faction (ADR-062).
+ *
+ * @param balance      the new balance, from {@code 0} to {@code 10000000}.
+ * @param version      the version of the account the caller read; {@code null} skips the check.
+ * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
+ */
+public record FactionXpWriteDto(Integer balance, Integer version, String historyEntry) {
+}

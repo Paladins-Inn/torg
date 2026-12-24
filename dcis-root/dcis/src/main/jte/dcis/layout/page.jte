@@ -17,8 +17,9 @@
         <meta name="_csrf_parameter" content="${frame.csrf().parameterName()}">
     @endif
     <title>${title} - ${frame.brand().name()}</title>
-    @if(frame.brand().logoUrl() != null)
-        <link rel="icon" type="image/webp" href="${frame.brand().logoUrl()}">
+    @if(frame.brand().iconUrl() != null)
+        <%-- The favicon of the faction, else the cosm logo (ADR-042); the URL changes with every new image. --%>
+        <link rel="icon" type="${frame.brand().iconType()}" href="${frame.brand().iconUrl()}">
     @else
         <link rel="icon" href="data:,">
     @endif
@@ -32,6 +33,9 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
+<%-- The one live region of every page (concept accessability.adoc): empty at page load, filled only by dcis.announce()
+     with short status messages, for example the number of found entries after an HTMX swap or the text of a toast. --%>
+<div id="dcis-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.homeUrl())
     <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
@@ -42,35 +46,17 @@
 <div class="d-flex flex-column flex-lg-row dcis-body-row">
     @template.dcis.layout.sidebar(frame = frame)
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+        <%-- The system information of the administrators (ADR-059): a fixed bar above the content, for every visitor. --%>
+        @template.torg.system-information.bar(bar = frame.systemInformation(), label = t.text("system-information.bar.label"))
         <%-- Notifications are toasts at the top centre of the content column (ADR-024, ADR-043). The notification of a
              redirect, for example a page that needs a login or does not exist, has its text from the bundles by a fixed
              code, never from the request. The toast is rendered visible, so it shows without JavaScript as well;
-             dcis.js hands it to Bootstrap, which closes an INFO toast after its delay. --%>
+             dcis.js hands it to Bootstrap, which closes an INFO toast after its delay, and announces it through the
+             live region. --%>
         <div id="dcis-toast-container" class="toast-container position-fixed p-3 dcis-toast-region">
             @if(frame.notice() != null)
-                !{var severity = frame.notice().severity();}
-                <div class="toast show dcis-toast dcis-toast-${severity.cssName()} border-0 mb-2"
-                     data-dcis-notice="${frame.notice().code()}"
-                     data-toast-init="pending"
-                     role="${severity.ariaRole()}"
-                     aria-live="${severity.ariaLive()}"
-                     aria-atomic="true"
-                     data-bs-autohide="${String.valueOf(severity.autoHide())}"
-                     data-bs-delay="${severity.delayMs()}">
-                    <div class="toast-header">
-                        <i class="bi ${severity.icon()} me-2" aria-hidden="true"></i>
-                        <strong class="me-auto">${t.text(severity.key())}</strong>
-                        <button type="button" class="btn-close dcis-toast-close" data-bs-dismiss="toast" aria-label="${t.text("notice.close")}"></button>
-                    </div>
-                    <div class="toast-body">
-                        <div>${t.text(frame.notice().key())}</div>
-                        @if(frame.notice().offersLogin() && !frame.signedIn())
-                            <div class="mt-2 pt-2 border-top">
-                                <a class="btn btn-sm btn-light fw-semibold" href="${frame.loginUrl()}"><i class="bi bi-key-fill me-1" aria-hidden="true"></i>${t.text("nav.login")}</a>
-                            </div>
-                        @endif
-                    </div>
-                </div>
+                @template.dcis.fragments.toast(t = t, notice = frame.notice(), visible = true,
+                    loginUrl = frame.notice().offersLogin() && !frame.signedIn() ? frame.loginUrl() : null)
             @endif
         </div>
         <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
@@ -81,8 +67,18 @@
         @template.dcis.layout.footer(frame = frame)
     </div>
 </div>
+<%-- The notifications that an HTMX request shows in place (Notice.inPlace): the toast and the text of the error mark
+     at the element of the request, cloned by dcis.notice(). --%>
+@for(var inPlace : de.paladinsinn.torg.dcis.web.model.Notice.values())
+    @if(inPlace.inPlace())
+        <template data-dcis-toast-template="${inPlace.code()}">@template.dcis.fragments.toast(t = t, notice = inPlace, visible = false)</template>
+        <template data-dcis-mark-template="${inPlace.code()}">${t.text(inPlace.markKey())}</template>
+    @endif
+@endfor
 <script src="${frame.ctx()}/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${frame.ctx()}/webjars/htmx.org/dist/htmx.min.js"></script>
+<%-- The time zone of the browser for anonymous visitors and for the first login (torg-i18n, ADR-044). --%>
+<script src="${frame.ctx()}/torg/js/time-zone.js" defer></script>
 <script src="${frame.ctx()}/js/csrf.js"></script>
 <%-- Select boxes with more than 20 entries become searchable (ADR-034); the texts of the control come from the bundles,
      with the placeholder {0} for the number of matches and the name of a chosen entry. --%>

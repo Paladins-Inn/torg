@@ -16,8 +16,10 @@ import java.util.UUID;
  * @param name            the new name.
  * @param publiclyVisible whether the profile is visible to everyone.
  * @param blacklist       the ids of the profiles the user does not want to share a gaming session with.
+ * @param timeZone        the IANA id of the time zone of the web UI (ADR-044); {@code null} keeps the stored zone.
  */
-public record UserProfileChanges(Integer version, String name, boolean publiclyVisible, Set<UUID> blacklist) {
+public record UserProfileChanges(Integer version, String name, boolean publiclyVisible, Set<UUID> blacklist,
+                                 String timeZone) {
     /**
      * Normalizes the blacklist.
      *
@@ -25,8 +27,15 @@ public record UserProfileChanges(Integer version, String name, boolean publiclyV
      * @param name            the new name.
      * @param publiclyVisible whether the profile is visible to everyone.
      * @param blacklist       the ids of the blocked profiles.
+     * @param timeZone        the IANA id of the time zone; {@code null} keeps the stored zone.
      */
     public UserProfileChanges {
         blacklist = blacklist == null ? Set.of() : Set.copyOf(blacklist);
+    }
+
+    // Explicit constructor: changes without a time zone (older callers, tests) keep the stored zone.
+    public UserProfileChanges(final Integer version, final String name, final boolean publiclyVisible,
+                              final Set<UUID> blacklist) {
+        this(version, name, publiclyVisible, blacklist, null);
     }
 }

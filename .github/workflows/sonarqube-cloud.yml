@@ -13,6 +13,9 @@
 # * Pull requests of forks and of Dependabot get no OIDC token with write permission and are skipped.
 # * The JaCoCo check of the build (ADR-039) stays the binding coverage gate. The quality gate of SonarQube Cloud
 #   adds the findings in new code.
+# * The screenshots of the UI tests for the user documentation (ADR-058) are off by default, because they make the build
+#   slower. A manual run with the input "screenshots" switches them on (Maven profile ui-screenshots) and uploads them
+#   as the artifact "ui-screenshots"; the run commits nothing.
 #
 # The repository is public, so its code MAY be uploaded. The private repository torg-data-closed follows other rules
 # (allowlist and guard, ADR-057).
@@ -32,6 +35,11 @@ on:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Write the screenshots of the UI tests for the user documentation and upload them as an artifact
+        type: boolean
+        default: false
 
 # A newer run of the same pull request replaces the older one. Runs on main are never cancelled.
 concurrency:
@@ -133,8 +141,19 @@ jobs:
       run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
 
     # The full build with all tests writes the JaCoCo reports of the modules. It runs without a SonarQube Cloud token.
+    # Only a manual run with the input "screenshots" writes the screenshots of the UI tests (ADR-058).
     - name: Build and test
-      run: ./mvnw -B --no-transfer-progress -U verify
+      env:
+        SCREENSHOT_PROFILE: ${{ inputs.screenshots && '-Pui-screenshots' || '' }}
+      run: ./mvnw -B --no-transfer-progress -U verify ${SCREENSHOT_PROFILE}
+
+    - name: Upload the screenshots of the UI tests
+      if: ${{ inputs.screenshots }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ui-screenshots
+        path: docs/modules/ROOT/images/**/*.png
+        retention-days: 7
 
     # The token lives 30 minutes, so the job requests it only after the build. export-env is off: only the analysis
     # step gets the token.

@@ -32,6 +32,14 @@ title DCIS - Faction Details (desktop, ORGA/ADMIN)
       [<&pencil> Edit] | [<&trash> Delete]
     }
     {
+      <b>Images</b>
+      {+
+        <&image> Logo | <&image> Favicon | <&image> Symbol image
+        <i>alternative text</i> | . | <i>Imported from https://images.example.org/symbol.png</i>
+      }
+      [<&image> Edit images]
+    }
+    {
       Description
       {+
         The Delphi Council is a Core-Earth organization.

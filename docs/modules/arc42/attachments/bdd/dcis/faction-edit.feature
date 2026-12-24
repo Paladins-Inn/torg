@@ -36,3 +36,12 @@ Feature: Editing a faction
     Given a user is logged in as an orga or admin
     When the user modifies the faction and the operation fails
     Then the user receives an error message and the faction remains unchanged
+
+  Scenario: Editing a faction that another user changed in the meantime
+    Given a user is logged in as an orga or admin
+    And the user has opened the edit page of the faction
+    And another user changes the faction before the user saves
+    When the user saves the faction
+    Then the user receives the page "Changed by another user"
+    And the change of the other user stays unchanged
+    And the edit page carries the version of the faction only in a hidden field and never shows it

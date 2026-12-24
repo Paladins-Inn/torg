@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.FormResult;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
@@ -73,7 +73,6 @@ public class NotePagesController {
     private final DcisViewMapper views;
     private final NoteViewMapper notes;
     private final ReportViewMapper reports;
-    private final TorgI18nProperties properties;
     private final MessageLocalizer t;
     private final ImageFields imageFields;
 
@@ -366,13 +365,13 @@ public class NotePagesController {
         return VIEW_DETAIL;
     }
 
+    /** A date field ({@code type="date"}): the start of the day (00:00) in the zone of the user (ADR-044). */
     private OffsetDateTime date(final String value, final String field, final List<String> errors) {
-        try {
-            return FormDates.parse(value == null ? "" : value, properties.getTimeZone());
-        } catch (DateTimeParseException invalid) {
+        FormResult<OffsetDateTime> day = notes.time().startOfDay(value);
+        if (!day.isValid()) {
             errors.add(t.text("nto.error.date-invalid", t.label("field", field)));
-            return null;
         }
+        return day.value().orElse(null);
     }
 
     private Period period(final String value, final List<String> errors) {

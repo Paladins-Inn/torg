@@ -27,8 +27,8 @@ public enum HistoryOwnerType {
     JUDGE,
     /** Orgas. */
     ORGA,
-    /** Campaigns. */
-    CAMPAIGN,
+    /** Decision points of the campaign (ADR-062); the campaign itself is no data object. */
+    DECISION_POINT,
     /** Missions. */
     MISSION,
     /** Notes to operatives. */

@@ -62,6 +62,8 @@
         <div class="d-flex flex-wrap gap-2 mb-4">
             @if(view.canEdit() && !view.deleted())
                 <a class="btn btn-primary" href="${view.url()}/edit"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
+            @endif
+            @if(view.canDelete())
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-delete-modal">
                     <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("action.delete")}
                 </button>
@@ -101,7 +103,7 @@
         <div class="tab-pane fade" id="dcis-pane-briefings" role="tabpanel" aria-labelledby="dcis-tab-briefings" tabindex="0">
             <section class="mb-4" aria-labelledby="mission-briefings">
                 <h2 class="h5" id="mission-briefings">${t.text("mission.tab.briefings")}</h2>
-                <div aria-live="polite">
+                <div>
                     @template.dcis.fragments.missionBriefings(view = view.briefings())
                 </div>
             </section>
@@ -136,7 +138,7 @@
     </div>
     </div>
 
-    @if(view.canEdit() && !view.deleted())
+    @if(view.canDelete())
         @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.url() + "/delete", csrf = csrf,
             title = t.text("mission.confirm.delete.title"), text = t.text("mission.confirm.delete.text"),
             confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)

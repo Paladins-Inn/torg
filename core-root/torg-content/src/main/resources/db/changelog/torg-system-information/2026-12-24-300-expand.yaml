@@ -1,0 +1,105 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The system information (ADR-059): at most one current message, old messages that stay stored, and one Markdown text
+# per language. Net-new, additive tables with no existing data to migrate; no migrate or contract phase is needed
+# (ADR-011). Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-300-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-content that ships the changeset.
+      labels: torg-content-1.2.0
+      # Stable logical path: the changelog is shipped inside the torg-content jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-system-information/2026-12-24-300-expand.yaml
+      comment: Creates the tables of the shared system information.
+      changes:
+        - createTable:
+            tableName: torg_system_information
+            remarks: Messages of the administrators that the application shows as a fixed bar above the content.
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_torg_system_information
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  remarks: CURRENT for the one current message, ARCHIVED for replaced and deleted messages.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: starts_at
+                  type: timestamp with time zone
+                  remarks: Start of the time window in UTC; empty shows the message at once.
+              - column:
+                  name: ends_at
+                  type: timestamp with time zone
+                  remarks: End of the time window in UTC, inclusive; empty shows the message until it is deleted.
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: modified
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: archived
+                  type: timestamp with time zone
+                  remarks: When the message stopped being current; empty for the current message.
+              - column:
+                  name: version
+                  type: bigint
+                  remarks: Version for optimistic locking.
+                  constraints:
+                    nullable: false
+        - sql:
+            comment: The two states of a message.
+            sql: >-
+              ALTER TABLE torg_system_information ADD CONSTRAINT torg_system_information_status_ck
+              CHECK (status IN ('CURRENT', 'ARCHIVED'))
+        - sql:
+            comment: At most one current message.
+            sql: >-
+              CREATE UNIQUE INDEX uq_torg_system_information_current ON torg_system_information (status)
+              WHERE status = 'CURRENT'
+        - createIndex:
+            indexName: idx_torg_system_information_archived
+            tableName: torg_system_information
+            columns:
+              - column:
+                  name: archived
+        - createTable:
+            tableName: torg_system_information_text
+            remarks: The Markdown text of a system information in one language.
+            columns:
+              - column:
+                  name: system_information_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_torg_system_information_text_message
+                    references: torg_system_information(id)
+                    deleteCascade: true
+              - column:
+                  name: language
+                  type: varchar(8)
+                  remarks: ISO 639 language code in lower case, for example en or de.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: text
+                  type: varchar(5000)
+                  remarks: Markdown text; the application renders and sanitises it.
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: torg_system_information_text
+            columnNames: system_information_id, language
+            constraintName: pk_torg_system_information_text

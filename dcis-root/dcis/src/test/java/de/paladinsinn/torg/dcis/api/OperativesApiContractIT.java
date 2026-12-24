@@ -297,7 +297,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         assertThat(german.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(german.getHeader(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("de");
         String json = german.getContentAsString();
-        assertThat((String) JsonPath.read(json, "$.title")).isEqualTo("Ungültiger Operativer");
+        assertThat((String) JsonPath.read(json, "$.title")).isEqualTo("Ungültiger Agent");
         assertThat((List<String>) JsonPath.read(json, "$.violations[*].code"))
                 .contains("violation.length", "violation.pattern", "violation.unknown-cosm");
         assertThat((List<String>) JsonPath.read(json, "$.violations[*].message"))
@@ -321,7 +321,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(duplicate.getContentAsString(), "$.violations[0].code"))
                 .isEqualTo("violation.name-taken");
         assertThat((String) JsonPath.read(duplicate.getContentAsString(), "$.violations[0].message"))
-                .isEqualTo("Name: Ein anderer Operativer desselben Spielers hat bereits diesen Namen.");
+                .isEqualTo("Name: Ein anderer Agent desselben Spielers hat bereits diesen Namen.");
 
         // The comparison is the one of the constraint: case sensitive.
         call(bearer(post(BASE), alice, "player").contentType(MEDIA_TYPE).content(body(name.toLowerCase())), 201);
@@ -432,7 +432,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
                 .header("Accept-Language", "de").content(body("Renamed-Again")), 409);
         assertThat(frozen.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat((String) JsonPath.read(frozen.getContentAsString(), "$.title"))
-                .isEqualTo("Operative pseudonymisiert");
+                .isEqualTo("Agent pseudonymisiert");
         call(bearer(post(url + "/retirement"), orga, "orga"), 409);
         call(bearer(delete(url), bob, "judge"), 409);
         // ORGA and the former owner may not reactivate it either; nobody owns it.

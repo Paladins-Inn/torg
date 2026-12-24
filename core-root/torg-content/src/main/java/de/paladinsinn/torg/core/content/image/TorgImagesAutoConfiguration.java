@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.content.image;
 
 import de.paladinsinn.torg.core.application.image.ImagePersistencePort;
+import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageService;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
 import de.paladinsinn.torg.core.content.image.persistence.ImageEntity;
@@ -51,6 +52,16 @@ public class TorgImagesAutoConfiguration {
     @ConditionalOnMissingBean(ImageService.class)
     ImageService torgImageService(ImagePersistencePort persistence, ImagePolicy policy, ObjectProvider<Clock> clock) {
         return new ImageService(persistence, policy, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /**
+     * @param images the read use case of the images.
+     * @return the resolver of the article image reference {@code image:<uuid>} (ADR-054).
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    ImageArticleImageResolver torgImageArticleImageResolver(ImageQuery images) {
+        return new ImageArticleImageResolver(images);
     }
 
     /** The REST endpoints, only in servlet web applications. */

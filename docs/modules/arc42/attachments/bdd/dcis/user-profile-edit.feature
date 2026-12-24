@@ -101,4 +101,15 @@ Feature: Editing a user profile
     Given a user is logged in
     When the owner or an admin removes the handler role from the user profile
     Then the user profile no longer has the handler role
-    And the operatives of the user profile stay unchanged and the Handler tab of the profile no longer shows
+    And the operatives of the user profile stay unchanged and the Operatives tab of the profile no longer shows
+
+  Scenario: Changing the time zone of a user profile
+    Given a user is logged in with a user profile
+    When the user chooses the time zone America/New_York in the searchable time zone select of the profile form and saves
+    Then the profile has the time zone America/New_York
+    And every page shows dates and times to the user in this time zone
+
+  Scenario: Changing the time zone to an unknown zone
+    Given a user is logged in with a user profile
+    When the user saves the profile with a time zone that is not in the list
+    Then the form shows a validation error and the time zone stays unchanged

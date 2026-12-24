@@ -57,3 +57,9 @@ Feature: Creating an arbitration
     Then an arbitration is created
     And the other user on the blocklist is part of the arbitration
     And the judge is part of the arbitration
+
+  Scenario: Starting an arbitration about a subject the user is not involved in
+    Given a user is logged in without the orga role
+    And the user is not involved in the debrief, report, arbitration, or blocklist entry
+    When the user attempts to start an arbitration about it
+    Then the user receives the same not-found message as for a subject that does not exist

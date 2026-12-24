@@ -130,19 +130,6 @@ public interface BriefingQuery {
                                        OperativeCaller caller);
 
     /**
-     * The narrow view of an active briefing for the registration of an operative: for signed-in callers with an active
-     * operative of any faction (an operative of another faction registers tentatively), for the commander, and for the
-     * managers. A handler registers only for the briefings of published missions.
-     *
-     * @param briefing         the id of the briefing.
-     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
-     * @param caller           the caller.
-     * @return the view; empty if the briefing does not exist, is deleted, belongs to another or an unknown faction, or
-     *         the caller may not register for it.
-     */
-    Optional<RegistrationView> findForRegistration(UUID briefing, String requestedFaction, OperativeCaller caller);
-
-    /**
      * Tells whether {@link BriefingCommand#register} would register the operative now: the briefing is active and
      * reachable for the caller, the operative exists, is not retired, belongs to the caller (or the caller is the
      * commander or a manager), and has no registration yet, or a declined one and the caller is the commander or a

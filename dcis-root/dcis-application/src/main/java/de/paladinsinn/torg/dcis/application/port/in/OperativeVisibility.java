@@ -11,8 +11,10 @@ import java.util.Set;
 
 /**
  * What a caller may see and change of an operative (ADR-041). Each action has a rule of its own: the owner, ORGA, and
- * ADMIN create, edit, and retire operatives; the owner, JUDGE, and ADMIN delete (pseudonymize) and reactivate them.
- * The rules decide by the caller only; the state of the operative (retired, pseudonymized) is checked by the use cases.
+ * ADMIN create, edit, and retire operatives; the owner, JUDGE, and ADMIN delete (pseudonymize) and reactivate them;
+ * JUDGE and ADMIN give an operative without owner a new owner. The owner, ORGA, JUDGE, and ADMIN see the owner. The
+ * rules decide by the caller only; the state of the operative (retired, pseudonymized, owned) is checked by the use
+ * cases, except for the manual history entries of a frozen operative.
  *
  * @author klenkes74
  * @since 1.0.0
@@ -20,6 +22,12 @@ import java.util.Set;
 public final class OperativeVisibility {
     /** The roles that delete (pseudonymize) and reactivate every operative (ADR-041). */
     public static final Set<String> DELETE_AND_REACTIVATE_ROLES = Set.of("JUDGE", "ADMIN");
+    /** The roles that give an operative without owner a new owner (ADR-041). */
+    public static final Set<String> ASSIGN_OWNER_ROLES = Set.of("JUDGE", "ADMIN");
+    /** The roles that see the owner of every operative, besides the owner (ADR-041). */
+    public static final Set<String> SEE_OWNER_ROLES = Set.of("ORGA", "JUDGE", "ADMIN");
+    /** The roles that add manual history entries to a frozen (pseudonymized and retired) operative (ADR-041). */
+    public static final Set<String> FROZEN_HISTORY_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
 
     // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private OperativeVisibility() {
@@ -62,17 +70,44 @@ public final class OperativeVisibility {
     }
 
     private static boolean ownerJudgeOrAdmin(final Operative operative, final OperativeCaller caller) {
-        return caller.owns(operative.getOwner())
-                || caller.roles().stream().anyMatch(DELETE_AND_REACTIVATE_ROLES::contains);
+        return caller.owns(operative.getOwner()) || hasAny(caller, DELETE_AND_REACTIVATE_ROLES);
+    }
+
+    /**
+     * Whether the caller gives an operative a new owner. The use case checks the state: only an active operative
+     * without owner gets one ({@link Operative#isAssignable()}).
+     *
+     * @param operative the operative.
+     * @param caller    the caller.
+     * @return {@code true} for JUDGE and ADMIN; neither ORGA nor a former owner assigns an owner.
+     */
+    public static boolean canAssignOwner(final Operative operative, final OperativeCaller caller) {
+        return hasAny(caller, ASSIGN_OWNER_ROLES);
     }
 
     /**
      * @param operative the operative.
      * @param caller    the caller.
-     * @return {@code true} for the owner and privileged callers.
+     * @return {@code true} for the owner, ORGA, JUDGE, and ADMIN.
      */
     public static boolean canSeeOwner(final Operative operative, final OperativeCaller caller) {
-        return canEdit(operative, caller);
+        return caller.owns(operative.getOwner()) || hasAny(caller, SEE_OWNER_ROLES);
+    }
+
+    /**
+     * A frozen (pseudonymized and retired) operative accepts no change but its reactivation; ADMIN, JUDGE, and ORGA may
+     * still add manual history entries to it (ADR-041). Which types a caller adds decides the history (ADR-053).
+     *
+     * @param operative the operative.
+     * @param caller    the caller.
+     * @return {@code true} if the operative is not frozen, or if the caller is ADMIN, JUDGE, or ORGA.
+     */
+    public static boolean canAddHistory(final Operative operative, final OperativeCaller caller) {
+        return !operative.isFrozen() || hasAny(caller, FROZEN_HISTORY_ROLES);
+    }
+
+    private static boolean hasAny(final OperativeCaller caller, final Set<String> roles) {
+        return caller.roles().stream().anyMatch(roles::contains);
     }
 
     /**

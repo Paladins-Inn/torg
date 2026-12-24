@@ -26,6 +26,9 @@ The DCIS UI and API must be usable in several languages. The Torg Codex UI stays
 have language variants ({adr-054}), so readers must be able to choose their language there too. Content translated
 from databases is out of scope: the Torg Codex data stays English only.
 
+Users of the web UIs live in different time zones. A time that the UI shows in one fixed zone is easy to misread, and
+form fields without a zone make it unclear which local time a user meant.
+
 == Decision
 
 . **Resource bundles at build time.** Texts and slug display names (cosm, faction, clearance, status) live in
@@ -34,15 +37,45 @@ from databases is out of scope: the Torg Codex data stays English only.
 . **Languages.** en-GB (base bundle, British spelling, required), de (required), fr and es-ES (optional, falling back
   to the base per key).
 . **Module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
-  `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`) and `SlugLabels` (key `<type>.<slug>`,
-  humanized slug as fallback). It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
+  `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`), `SlugLabels` (key `<type>.<slug>`,
+  humanized slug as fallback), and the time functions of the web UI (package `de.paladinsinn.torg.core.i18n.time`).
+  It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
 . **Locale resolution:** `?lang=<tag>` (supported tags only; `?hl=<tag>`, the parameter of Google, is an alias, and `lang` wins if a request has both), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
   session), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
   `Content-Language` and `Vary: Accept-Language, Cookie`. The property `torg.i18n.excluded-paths` lists the paths
   where neither the switch nor these headers apply, for example static assets, the actuator, and webhooks.
+. **Time zone of the web UI.** The web UI shows times in the time zone of the user. `TorgTimeZoneResolver` (the
+  bean `TimeZoneResolver`, analogous to the locale resolver) takes the first valid zone of these sources and ignores
+  invalid zone ids:
+.. the zone of the signed-in user, which the application supplies through beans of the service provider interface
+   `UserTimeZoneProvider`, for example the zone of the user profile;
+.. the zone of the browser, which the script `/torg/js/time-zone.js` of the module stores in the cookie `TORG_TZ`
+   (`Intl.DateTimeFormat().resolvedOptions().timeZone`, SameSite=Lax, one year, no session);
+.. the default zone `torg.i18n.time-zone`, which is UTC.
+. **REST APIs in UTC.** The time zone resolution applies to the web UI only. REST APIs take and return timestamps in
+  UTC (ISO 8601 with the suffix `Z`) and never convert them into the zone of a user. Timestamps are stored in UTC.
+. **Time functions.** The bean `UserTime` gives controllers and JTE templates the functions in the zone and language
+  of the current request: localised display of a date and of a date and time with zone abbreviation, parsing of a
+  date field as start (00:00) or end (23:59:59) of the day, parsing of date, hour, minute, and zone id with a check of
+  the 5-minute raster, and the sorted list of IANA zone ids with labels for a searchable select. Parse errors are a
+  result type bound to the part of the input (`FormResult`, `TimeInputError`). The clock is injected; there is no
+  static `now()`.
+. **Periods.** `java.time.Period` values are edited as months, weeks, and days (`PeriodParts`): years count as twelve
+  months, and a week is stored as seven days. A period needs a sum above zero. `UserTime` shows a period localised, for
+  example "3 months, 2 weeks". The texts of periods and parse errors live in the bundle `torg/i18n/time` of the module
+  in all four languages.
+. **DCIS.** The zone of a signed-in DCIS user is the zone of the user profile ({adr-056}); the first login stores the
+  zone of the browser, else UTC. Anonymous visitors see the zone of the browser, else UTC. Every timestamp of the web
+  UI shows in this zone, with date, time, and zone abbreviation. Only briefings take a date and a time: a date field,
+  an hour select, a minute select in steps of five minutes, and a searchable zone select. A briefing stores the UTC
+  timestamp and the zone of the commander, and the detail page shows the time of the commander as additional
+  information. Every other date input is a date field (start 00:00, end 23:59:59 in the zone of the user). The period
+  of a mission uses a period picker with months, weeks, days, and quick picks; its end text is announced through the
+  live region of the layout. The DCIS sets no `torg.i18n.time-zone`.
 . **Torg Codex.** The Torg Codex uses `torg-i18n` for the language switch of its articles ({adr-054}). Its UI texts
   stay English and are not moved to bundles. Its REST API, the Discord interactions, and its static assets are
-  excluded paths.
+  excluded paths. It has no user profiles: it shows times in the zone of the browser (cookie `TORG_TZ`), otherwise in
+  UTC.
 . **API.** Slugs and violation codes stay language-neutral; cosm `name` fields and `ProblemDetail` texts are localized
   from `Accept-Language`.
 . **Build-time checks** (`torg-test-support`, `ResourceBundleCompleteness`): en/de must have exactly the base keys,
@@ -52,7 +85,10 @@ from databases is out of scope: the Torg Codex data stays English only.
 == Consequences
 
 * A new slug never breaks the UI (humanized fallback), but should get a label in en and de (checked by tests).
-* Anonymous browsing stays session-free; the language is kept in a cookie.
+* Anonymous browsing stays session-free; the language and the zone of the browser are kept in cookies.
+* Without JavaScript, or before the script has stored the zone, an anonymous visitor sees times in UTC.
+* An application that knows the zone of its users supplies a `UserTimeZoneProvider`; the module needs no access to the
+  user data of an application.
 * The Torg Codex resolves the language of its articles like the DCIS; its UI and its database content are not
   translated (see the internationalization concept).
 
@@ -64,6 +100,16 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The DCIS takes the zone of a signed-in user from the user profile, shows every timestamp of the web UI in the zone of
+  the user, uses date and time with zone only for briefings, which store the zone of the commander, date fields for all
+  other dates, and a period picker for the period of a mission.
+| 2026-12-24
+| The Torg Codex includes the time zone script of `torg-i18n` and shows times in the zone of the browser, otherwise in
+  UTC; it has no user time zone.
+| 2026-12-24
+| The web UI shows times in the time zone of the user (application, browser, UTC); `torg-i18n` adds the time zone
+  resolution, the date, time, and period functions, and the default zone UTC. REST APIs stay in UTC.
 | 2026-12-22
 | The Torg Codex uses the language switch of `torg-i18n` for its articles, without its REST API, Discord, and assets.
 | 2026-12-22

@@ -52,7 +52,7 @@ class ReportWebIT {
     private static final String HOME = "delphi-council";
     private static final String OTHER = "other-faction";
     private static final String SEED_REPORT = "70000000-0000-4000-8000-000000000001";
-    private static final String DATE = "2026-12-01T10:30";
+    private static final String DATE = "2026-12-01";
 
     @Autowired
     private WebApplicationContext context;
@@ -157,7 +157,7 @@ class ReportWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"name\"")))
                 .andExpect(content().string(containsString("name=\"shownFor\" value=\"" + HOME + "\"")))
-                .andExpect(content().string(containsString("type=\"datetime-local\"")))
+                .andExpect(content().string(containsString("type=\"date\"")))
                 .andExpect(content().string(containsString("value=\"Created report\"")));
         mvc.perform(get(LIST + "/new").with(login(stranger, "PLAYER"))).andExpect(status().isForbidden());
 
@@ -187,7 +187,7 @@ class ReportWebIT {
                         .param("name", " ").param("factionSlug", HOME).param("note", "").param("date", "never")
                         .param("success", "GOOD"))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a valid date and time")));
+                .andExpect(content().string(containsString("not a valid date")));
         mvc.perform(get(LIST + "/" + id + "/edit").with(login(stranger, "PLAYER"))).andExpect(Notices.notFound());
 
         mvc.perform(post(LIST + "/" + id + "/delete").with(login(commander, "COMMANDER")).with(csrf()))

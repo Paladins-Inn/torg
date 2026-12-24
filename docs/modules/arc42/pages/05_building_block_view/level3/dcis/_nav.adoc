@@ -1,6 +1,7 @@
 ******* xref:05_building_block_view/level3/dcis/operative.adoc[]
 ******* xref:05_building_block_view/level3/dcis/faction.adoc[]
 ******* xref:05_building_block_view/level3/dcis/user-profile.adoc[]
+******* xref:05_building_block_view/level3/dcis/api-key.adoc[]
 ******* xref:05_building_block_view/level3/dcis/handler.adoc[]
 ******* xref:05_building_block_view/level3/dcis/commander.adoc[]
 ******* xref:05_building_block_view/level3/dcis/judge.adoc[]

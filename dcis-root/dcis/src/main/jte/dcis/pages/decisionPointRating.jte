@@ -1,0 +1,55 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+<%-- The rating of a decision point (ADR-062), for ORGA and ADMIN: XP per faction, 0 to 100000, and the text of the
+     history entry. The long text, the world history, must not be empty; the edit form changes it. A balance never
+     becomes negative (decision F45). --%>
+@param de.paladinsinn.torg.dcis.web.model.DecisionPointRatingView view
+
+!{var t = view.frame().t();}
+!{var csrf = view.frame().csrf();}
+@template.dcis.layout.page(frame = view.frame(), title = t.text("decision-point.rate.title", view.name()), content = @`
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="h4 mb-0"><i class="bi bi-trophy me-2" aria-hidden="true"></i>${t.text("decision-point.rate.title", view.name())}</h1>
+    </div>
+    @template.dcis.fragments.errors(errors = view.errors(), t = t)
+    @if(view.longTextMissing())
+        <div class="alert alert-warning" role="status">
+            ${t.text("decision-point.rate.long-text-missing")}
+            <a href="${view.editUrl()}">${t.text("action.edit")}</a>
+        </div>
+    @endif
+    <p>${view.again() ? t.text("decision-point.rate.again") : t.text("decision-point.rate.first")}</p>
+
+    <form method="post" action="${view.action()}" novalidate>
+        @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+        @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle w-auto">
+                <caption class="visually-hidden">${t.text("decision-point.awards")}</caption>
+                <thead><tr>
+                    <th scope="col">${t.text("decision-point.column.faction")}</th>
+                    <th scope="col">${t.text("decision-point.column.xp")}</th>
+                    <th scope="col" class="text-end">${t.text("decision-point.column.balance-now")}</th>
+                </tr></thead>
+                <tbody>
+                    @for(var row : view.rows())
+                        <tr>
+                            <th scope="row"><label for="f-xp-${row.slug()}">${row.faction()}</label></th>
+                            <td><input class="form-control" id="f-xp-${row.slug()}" name="xp.${row.slug()}" type="number"
+                                       min="0" max="100000" step="1" inputmode="numeric" value="${row.xp()}" required></td>
+                            <td class="text-end">${row.balance()}</td>
+                        </tr>
+                    @endfor
+                </tbody>
+            </table>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
+            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}">
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("decision-point.action.rate")}</button>
+            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
+        </div>
+    </form>
+`)

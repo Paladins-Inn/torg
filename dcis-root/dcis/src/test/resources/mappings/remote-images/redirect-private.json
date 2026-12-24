@@ -1,0 +1,16 @@
+{
+  "name": "redirect-private",
+  "request": {
+    "method": "GET",
+    "url": "/to-private.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "https://internal.test/symbol.png"
+    }
+  },
+  "metadata": {
+    "comment": "A redirect to a host that resolves to a private address."
+  }
+}

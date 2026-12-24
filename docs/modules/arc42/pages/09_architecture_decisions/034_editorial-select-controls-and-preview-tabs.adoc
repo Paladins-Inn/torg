@@ -110,6 +110,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| A select box with the attribute `data-searchable="false"` stays native, whatever its number of entries; the hour of a
+  briefing uses it.
 | 2026-12-23
 | The DCIS makes every select box with more than `20` entries searchable, and UI tests operate select boxes through
   one helper.

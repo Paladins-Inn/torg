@@ -28,7 +28,8 @@ The tenant does not appear in the URL path ({adr-043}). The DCIS runs at the con
 |===
 
 An unknown faction answers 404. For one object, a `faction` parameter that differs from the faction of the object also
-answers 404. The faction list (`GET /api/factions`), the cosm list (`GET /api/cosms`), and images (`/images/**`) are
+answers 404. A mission belongs to several factions: for one mission (`/api/mission/+{id}+`), a `faction` parameter that
+names a faction the mission is not assigned to answers 404. The faction list (`GET /api/factions`), the cosm list (`GET /api/cosms`), and images (`/images/**`) are
 outside the tenant. The faction does not appear in any filter or tile. The form that creates an operative carries it as a hidden field and
 the server rejects a different value with 400. The select box at the bottom of the
 sidebar sends the selection with `POST /faction` and leads to the list of the selected faction.
@@ -54,6 +55,8 @@ session cookie has `SameSite=Lax`.
 * A briefing and a report carry exactly one faction (`faction_slug`). The faction of a briefing MUST be a faction of its
   mission. The faction of a report MUST be a faction of its note to operatives, if the report has one.
 * A debrief inherits the faction of its briefing and has no faction of its own.
+* A decision point carries a set of one or more faction slugs, like a mission. It is reached by its ID, and its
+  evaluation reads the data of all its factions together ({adr-062}).
 * A request with a `faction` parameter that does not match the faction of the object answers like a missing object.
 
 == Roles

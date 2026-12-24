@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingTeaser;
 import de.paladinsinn.torg.dcis.application.port.in.NoteTeaser;
@@ -17,7 +19,7 @@ import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.HomeBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import de.paladinsinn.torg.dcis.web.model.Paging;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -30,13 +32,31 @@ import java.util.List;
  * which need a login.
  */
 @Component
-@RequiredArgsConstructor
 public class HomeViewMapper {
     /** The HTML id of the briefings with open places, target of the switch, the month navigation, and the paging. */
     static final String BRIEFINGS = "dcis-home-briefings";
 
     private final MessageLocalizer t;
     private final BriefingViewMapper briefings;
+    /** The time functions in the zone of the user; the period of a note shows dates without time and zone. */
+    private final UserTime time;
+
+    /**
+     * @param t         the localizer.
+     * @param briefings the mapper of the briefings.
+     * @param time      the time functions in the zone of the user.
+     */
+    @Autowired
+    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings, final UserTime time) {
+        this.t = t;
+        this.briefings = briefings;
+        this.time = time;
+    }
+
+    // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
+    public HomeViewMapper(final MessageLocalizer t, final BriefingViewMapper briefings) {
+        this(t, briefings, FormDates.configured(new TorgI18nProperties()));
+    }
 
     /**
      * @param frame   the layout data.
@@ -46,7 +66,7 @@ public class HomeViewMapper {
     public List<NoteTile> notes(final Frame frame, final List<NoteTeaser> teasers) {
         return teasers.stream()
                 .map(note -> new NoteTile(frame.url(Frame.NOTES_TO_OPERATIVES) + "/" + note.id(), note.name(),
-                        List.of(), null, t.date(note.start()) + " – " + t.date(note.end()), false,
+                        List.of(), null, time.date(note.start()) + " – " + time.date(note.end()), false,
                         PortraitUrls.resolve(note.imageUrl(), frame.ctx())))
                 .toList();
     }

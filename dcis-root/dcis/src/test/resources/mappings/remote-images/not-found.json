@@ -1,0 +1,13 @@
+{
+  "name": "not-found",
+  "request": {
+    "method": "GET",
+    "url": "/missing.png"
+  },
+  "response": {
+    "status": 404
+  },
+  "metadata": {
+    "comment": "An image that does not exist."
+  }
+}

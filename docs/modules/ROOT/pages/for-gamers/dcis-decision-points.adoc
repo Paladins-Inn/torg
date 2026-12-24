@@ -1,0 +1,114 @@
+= Decision Points of the Campaign in the DCIS
+include::partial$config.adoc[]
+:description: How to follow the decision points of the campaign, read their evaluation, and see the XP of the factions in the DCIS.
+
+At a decision point, the organisers decide how the world of the campaign changes.
+They give experience points (XP) to the factions of the decision point and write the world history.
+The missions and reports that end or are dated in the time window of a decision point and belong to one of its factions
+count for it; nobody assigns them by hand.
+Technical background: {adr-062}, {adr-042}, {adr-044}.
+
+== Finding Decision Points
+
+Click **Decision points** in the sidebar.
+The list shows the decision points as tiles with image, name, short description, target time, factions, and state:
+**Open** (the target time lies in the future), **Due** (the target time has passed), or **Rated**.
+Filter the list by name, faction, and state.
+
+You see a decision point once the organisers have rated it.
+Before that, a link to it leads to the message that the page does not exist.
+**ORGA**, **JUDGE**, and **ADMIN** see every decision point, and they may include deleted ones.
+
+The home page shows the rated decision points of the faction that you selected in the sidebar as tiles below the
+welcome text.
+
+The pages of the decision points have addresses that start with `/history`, for example `/history/<id>` for one
+decision point.
+
+== Following the Timeline
+
+Click **Timeline** above the list of the decision points.
+The timeline shows the same decision points as the list, without deleted ones, at their target time.
+
+* On a wide screen, the decision points sit on a horizontal time axis, above and below it.
+  The ticks of the axis are years, months, weeks, or days, depending on the time that the decision points span.
+  If the timeline is wider than the screen, scroll it sideways with the mouse, the touch screen, or the arrow keys.
+* On a phone or a tablet held upright, the decision points are stacked along a vertical axis, the earliest first.
+* Each entry shows the name of the decision point and the date of its target time in your time zone.
+  **ORGA**, **JUDGE**, and **ADMIN** also see the state of open and due decision points.
+* The colour of an entry is the colour of the cosm of its leading faction: the faction with the most XP of the latest
+  rating, otherwise the first faction.
+  A faction without a cosm colour gives the dark colour of the theme.
+* The small logos in an entry stand for the factions of the decision point.
+  A logo that several factions share appears once; point at it to see the names.
+  A faction without a logo appears as a small badge with its name.
+
+Click an entry, or move to it with the **Tab** key and press **Enter**, to open the decision point.
+
+== Reading a Decision Point
+
+The detail page has tabs:
+
+* **Details**: the image, the short description, the time window, the factions, the world history, and the table of
+  the factions with the XP of the rating and the XP balance of each faction after the rating.
+* **Missions**: the missions of the decision point. You see the published missions.
+* **Evaluation**: two pie charts with a table beside each.
+  The first chart shows the results of the debriefs of the missions, the second the results of the reports.
+  Each slice shows its share in percent and its count, and it has a pattern in addition to its colour.
+  The table lists every success level with count and share, and the total.
+  Missions without a debrief appear in the table as **Without result**, not in the chart.
+  The charts count every mission of the decision point, unpublished missions included.
+
+**ORGA**, **JUDGE**, and **ADMIN** also see these tabs:
+
+* **Reports** and **Notes to operatives**: the reports and notes to operatives of the decision point.
+  The link to the notes to operatives is secret.
+* **Debriefs and reports**: one row for each debrief and report.
+  Filter the rows by result, by source (mission or report), and by one mission or report.
+* **Operatives**: the operatives of these debriefs and reports with their own success level.
+  The filter **Success of the operative** uses the success level of the operative, not the result of the debrief or
+  report.
+
+The lists of the tabs have a pager.
+With JavaScript, the pager and the filters change the list in place; without JavaScript, they reload the page with the
+tab open.
+
+== Managing Decision Points
+
+Only **ORGA** and **ADMIN** create, change, rate, delete, and restore decision points.
+
+=== Creating a Decision Point
+
+1. Click **New decision point** above the list.
+2. Enter the name and the short description.
+3. Choose the earliest start and the target time. Both are days in your time zone: the time window starts at 00:00 of
+   the first day and ends at the end of the target day. The target time of a new decision point lies in the future.
+4. Choose one faction or more.
+5. Write the world history in Markdown. It may stay empty until you rate the decision point.
+6. Optionally upload an image, or enter the address `/images/<id>` or the id of an image that is stored already.
+7. Click **Save**.
+
+The factions of a rated decision point no longer change.
+
+=== Rating a Decision Point
+
+1. Open the decision point once it is due and click **Rate**.
+2. Enter the XP of each faction, from 0 to 100,000. The form shows the current balance of each faction.
+3. Click **Rate**.
+
+The XP are added to the balances of the factions.
+You may rate a decision point again at any time; then the difference to the previous rating is booked.
+A balance never becomes negative: a new rating that would make it negative is refused.
+The world history must not be empty when you rate.
+
+=== Deleting and Restoring
+
+**Delete** hides a decision point after a confirmation; its rating and the XP of the factions stay.
+**Restore** on the detail page of the deleted decision point shows it again.
+
+== XP of the Factions
+
+The faction list shows the XP balance of each faction, and the faction detail page shows the balance too.
+**JUDGE**, **ORGA**, and **ADMIN** set a balance directly on the detail page of the faction, from 0 to 10,000,000, with
+the text of the history entry.
+If somebody changed the balance after you opened the page, the change is refused; open the page again.

@@ -7,11 +7,11 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -39,7 +39,8 @@ import java.util.UUID;
 /**
  * The history fragment of an operative (ADR-053): loaded by the History tab of the details page and by the History
  * modal of the edit page. Reading is public, adding an entry needs a login (security chain) and a role that may add
- * the type (history service). The operative decides the faction; a request that names another faction gets 404.
+ * the type (history service); a frozen operative takes entries of ADMIN, JUDGE, and ORGA only (ADR-041). The operative
+ * decides the faction; a request that names another faction gets 404.
  */
 @Controller
 @RequiredArgsConstructor
@@ -51,7 +52,7 @@ public class OperativeHistoryPagesController {
 
     private final OperativeQuery operatives;
     private final HistoryQuery query;
-    private final HistoryCommand command;
+    private final OperativeCommand command;
     private final OperativeCallerFactory callers;
     private final DcisViewMapper views;
     private final MessageLocalizer t;
@@ -112,7 +113,7 @@ public class OperativeHistoryPagesController {
         Operative operative = require(id, faction);
         OperativeCaller caller = callers.from(authentication);
         try {
-            command.add(HistoryOwner.of(operative), type(type), data, caller);
+            command.addHistory(operative, type(type), data, caller);
             render(request, model, operative, caller, null, false, 1, null, List.of());
         } catch (InvalidOperativeException invalid) {
             if (htmx == null) {

@@ -34,7 +34,7 @@ A caller who may not read a report but may register an operative gets the narrow
 (`ReportQuery.findForRegistration`).
 Every other caller is led to the home page with the notice `not-found` (303), as for a missing report.
 Only managers read deleted reports.
-The list shows a commander the own deleted reports in a narrow view (`DeletedEntries.requireOwnOrManager`, an exception to {adr-007}) and offers the commander and managers the restore action.
+The list shows every signed-in user the own deleted reports in a narrow view (`DeletedEntries.requireOwnOrManager`, an exception to {adr-007}) and offers the owner and managers the restore action.
 |===
 
 == Choosing the Note to Operatives by Date
@@ -116,6 +116,13 @@ include::attachment$bdd/dcis/report-create.feature[lines=42..48,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-create.feature[lines=51..54,indent=0]
+----
+
+==== Entering the date of a report as a date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=57..61,indent=0]
 ----
 
 === Deleting a report
@@ -252,6 +259,13 @@ include::attachment$bdd/dcis/report-edit.feature[lines=77..82,indent=0]
 include::attachment$bdd/dcis/report-edit.feature[lines=85..90,indent=0]
 ----
 
+==== Editing the date of a report in the time zone of the user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=93..95,indent=0]
+----
+
 === Listing reports
 
 [quote]
@@ -317,6 +331,13 @@ include::attachment$bdd/dcis/report-list.feature[lines=56..60,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-list.feature[lines=63..65,indent=0]
+----
+
+==== Filtering reports by days in the time zone of the user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=68..69,indent=0]
 ----
 
 === Undeleting a report

@@ -56,14 +56,16 @@ public class ArticlePagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        var frame = views.frame(request, callers.from(authentication), selection.current(request));
+        String faction = selection.current(request);
+        var frame = views.frame(request, callers.from(authentication), faction);
         return articles.viewBySlug(slug, locale)
                 .map(article -> {
                     String notice = ArticleLanguage.differs(article.language(), locale)
                             ? frame.t().text("article.language-unavailable", locale.getDisplayLanguage(locale),
                                     article.language().getDisplayLanguage(locale))
                             : null;
-                    model.addAttribute("view", new ArticleView(frame, article.title(), renderer.render(article.text()),
+                    model.addAttribute("view", new ArticleView(frame, article.title(), renderer.render(article.text(),
+                            FactionArticleImages.context(request, faction)),
                             ArticleLanguage.of(articles.languagesOf(slug), article.language()), notice));
                     return VIEW;
                 })

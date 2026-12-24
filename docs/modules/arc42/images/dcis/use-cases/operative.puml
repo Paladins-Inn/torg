@@ -62,14 +62,23 @@ package "Faction Membership" as FactionCases {
 
 package "Public Campaign" as PublicCampaignCases {
   usecase "Read public rumour notes\nas lists, tiles, or details" as PublicNotes
-  usecase "View the shared campaign\nand overlapping planning timelines" as PublicTimeline
-  usecase "View selected upcoming planning\nand published decision point ratings" as PublicDecisionPoints
+  usecase "View the campaign timeline\nof rated decision points" as PublicTimeline
+  usecase "View a rated decision point with\nits evaluation and the XP table" as PublicDecisionPoints
+  usecase "View the XP balances\nof the factions" as PublicXp
 
   PublicNotes -[hidden]down- PublicTimeline
   PublicTimeline -[hidden]down- PublicDecisionPoints
+  PublicDecisionPoints -[hidden]down- PublicXp
 
-  rectangle "Anonymous and all logged-in users may read these records.\nNo operative or activity registration is required.\nUpcoming points show missions, timelines, and deadlines.\nNTO associations, drafts, and outcome analysis stay private.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
+  rectangle "An unrated decision point looks like a missing one.\nA rated point shows its data, the evaluation numbers,\nand the XP table, and only its published missions.\nReports, rows, operatives, and NTO links are\nfor orga, admin, and judge only.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
   PublicTimeline .right. PublicCampaignInfo
+}
+
+package "System Information" as SystemInformationCases {
+  usecase "Everyone sees the system information" as SeeSystemInformation
+
+  rectangle "The bar above the content shows the current message\nin the language of the page, also to visitors without a login.\nIt shows only within the time window of the message." as SeeSystemInformationInfo
+  SeeSystemInformation .right. SeeSystemInformationInfo
 }
 
 Handler -[norank]- PublicCampaignCases
@@ -77,6 +86,7 @@ Handler -[norank]- BrowseCases
 Handler -[norank]- OperativeCases
 Handler -[norank]- RegistrationCases
 Handler -[norank]- FactionCases
+Handler -[norank]- SystemInformationCases
 
 Handler -[hidden]up- Browse
 Handler -[hidden]left- Retire

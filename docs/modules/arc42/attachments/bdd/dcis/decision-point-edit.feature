@@ -1,17 +1,18 @@
 Feature: Editing a campaign decision point
   As an orga or admin
-  I want to modify decision point planning or published history
-  So that its timeline, faction scope, and world history stay current
+  I want to change the data of a decision point
+  So that its time window, factions, and world history stay current
 
-  Scenario Outline: Editing a decision point successfully
+  Scenario Outline: Editing an unrated decision point successfully
     Given a user is logged in with only the <role> role
     And the decision point is unrated and factions alpha and bravo exist
-    When the user saves valid planning and deadline changes with the following assigned factions:
+    When the user saves valid changes with the following factions:
       | faction |
       | alpha   |
       | bravo   |
-    Then the planning changes and exactly those faction assignments are saved together
-    And the decision point remains unrated without final XP assignments
+    Then the changes and exactly those factions are saved together
+    And the decision point remains unrated
+    And its history has the entry "Modified decision point"
     And other decision points remain unchanged
 
     Examples:
@@ -19,24 +20,34 @@ Feature: Editing a campaign decision point
       | orga  |
       | admin |
 
-  Scenario: Editing a rated decision point's published history
+  Scenario: Editing a rated decision point
     Given a user is logged in as an orga or admin
     And the decision point is rated
-    When the user saves valid changes to its published text and XP for factions within its scope
-    Then the published text and faction XP changes are saved together
-    And its underlying mission outcomes and reports remain unchanged
+    When the user saves valid changes to its name, descriptions, long text, image, or time window
+    Then the changes are saved
+    And the awards and the XP balances of the factions remain unchanged
+    And no XP is booked
 
-  Scenario: Changing a decision point's place in the timeline
-    Given a user is logged in as an orga
-    And two active decision points are in chronological order in the campaign
-    When the user moves the later decision point before the earlier one
-    Then the campaign timeline shows the new chronological order
-    And both decision points retain their history descriptions and faction XP assignments
+  Scenario: Changing the factions of a rated decision point
+    Given a user is logged in as an orga or admin
+    And the decision point is rated
+    When the user attempts to change its factions
+    Then the user receives an error that the factions of a rated decision point cannot change
+    And the factions remain unchanged
+
+  Scenario: Changing the time window moves the assigned objects
+    Given a user is logged in as an orga or admin
+    And a mission ends inside the time window of the decision point
+    And a report of a faction of the point has a date outside the window
+    When the user moves the earliest start and the target time so that the mission ends outside and the report date inside
+    Then the mission is no longer assigned to the decision point
+    And the report is assigned to the decision point
+    And no link between the decision point and the objects was saved or has to be changed
 
   Scenario Outline: Editing a decision point without permission
     Given a user is logged in with only the <role> role
     When the user attempts to modify a decision point
-    Then access is denied and its history and faction XP assignments remain unchanged
+    Then access is denied and the decision point remains unchanged
 
     Examples:
       | role      |
@@ -54,25 +65,28 @@ Feature: Editing a campaign decision point
     Given a user is logged in as an orga or admin
     When the user saves a decision point with <invalid_data>
     Then the user receives validation errors
-    And its planning, deadline, and faction scope remain unchanged
+    And the decision point remains unchanged
 
     Examples:
-      | invalid_data         |
-      | no assigned faction  |
-      | an unknown faction   |
-      | no public title      |
-      | no planning timeline |
-      | no deadline          |
-      | an invalid deadline  |
+      | invalid_data                         |
+      | no name                              |
+      | a name of more than 100 characters   |
+      | no short description                 |
+      | a long text of more than 20000 chars |
+      | no earliest start                    |
+      | no target time                       |
+      | a target time not after the start    |
+      | no faction                           |
+      | an unknown faction                   |
 
   Scenario: Saving a decision point changed by another user
     Given a user is logged in as an orga or admin
     And the saved decision point has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the user receives a conflict notification
+    And no changes are overwritten
 
   Scenario: Editing a decision point when the system fails
     Given a user is logged in as an orga or admin
-    When the user saves history and faction XP changes and the operation fails
+    When the user saves changes and the operation fails
     Then the user receives an error message and all saved decision point data remains unchanged

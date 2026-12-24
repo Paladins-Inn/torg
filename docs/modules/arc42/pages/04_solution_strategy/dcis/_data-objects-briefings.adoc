@@ -69,9 +69,21 @@ user profile, one in the history of that profile.
 
 | Date | {mand}
 | DateTime
-| Date and time of the gaming table.
+| Date and time of the gaming table, stored in UTC.
 
 When created normally in the future.
+The form takes a date, an hour (`00` to `23`), a minute in steps of five minutes (`00`, `05`, ... `55`), and a time
+zone ({adr-044}).
+The server checks the 5-minute raster.
+Every reader sees the date in the own time zone.
+
+| Time zone of the commander | {mand}
+| String (IANA time zone id)
+| The time zone in which the commander entered the date, for example `Europe/Berlin` ({adr-044}).
+It keeps the meant local time across daylight saving changes.
+A new briefing starts with the time zone of the user; briefings created before the time zones existed and briefings
+of the REST API have `UTC`.
+The detail page shows the date in this zone as additional information if the zone of the reader differs.
 
 | Location | {mand}
 | String
@@ -99,7 +111,7 @@ Only set when the mission has been completed.
 Empty as long as the briefing is not deleted.
 Deletion is a soft delete.
 `ORGA`, `JUDGE`, and `ADMIN` see deleted briefings, including their detail pages ({adr-007}).
-Exception to {adr-007}: a signed-in `COMMANDER` lists the own deleted briefings with `includeDeleted` in a narrow view and restores them.
+Exception to {adr-007}: a signed-in user lists the own deleted briefings with `includeDeleted` in a narrow view and restores them.
 The view shows the mission, date, location, faction, and the deleted marker, and no team, debrief text, or note to
 operatives details.
 The detail page of a deleted briefing stays with `ORGA`, `JUDGE`, and `ADMIN`.

@@ -15,7 +15,6 @@ import java.util.UUID;
  * A single user profile (ADR-056). The fields that the caller may not see are absent.
  *
  * @param id              the id.
- * @param version         the stored version; a change sends it back for optimistic locking.
  * @param name            the name of the profile.
  * @param userName        the user name of the login; unique among the user profiles.
  * @param publiclyVisible whether everyone may see the profile.
@@ -32,11 +31,13 @@ import java.util.UUID;
  *                        {@code ADMIN}.
  * @param commanderFactions the slugs of the factions for which a commander runs missions and notes to operatives,
  *                        sorted; empty for a profile without the role {@code COMMANDER}.
+ * @param timeZone        the IANA id of the time zone in which the web UI shows times to the user (ADR-044); only
+ *                        present for the owner, {@code JUDGE}, and {@code ADMIN}. The timestamps of the REST API are
+ *                        always UTC.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record UserProfileDetailDto(
         UUID id,
-        Integer version,
         String name,
         String userName,
         boolean publiclyVisible,
@@ -50,6 +51,7 @@ public record UserProfileDetailDto(
         String issuer,
         String subject,
         List<BlacklistedProfileDto> blacklist,
-        List<String> commanderFactions
+        List<String> commanderFactions,
+        String timeZone
 ) {
 }

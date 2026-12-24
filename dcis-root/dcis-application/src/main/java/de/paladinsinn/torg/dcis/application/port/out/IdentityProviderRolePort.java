@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.port.out;
 
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -45,4 +46,14 @@ public interface IdentityProviderRolePort {
      *         not configured, not reachable, or refuses the request
      */
     Set<UserRole> replaceRoles(String subject, Set<UserRole> roles);
+
+    /**
+     * Reads the roles of an active account (ADR-061): the check of an API key whose stored roles are no longer recent.
+     *
+     * @param subject the OpenID Connect subject, the user id at the identity provider.
+     * @return the roles of the user; empty if the identity provider has no such user or the account is disabled.
+     * @throws de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableException if the provider is
+     *         not configured, not reachable, or refuses the request
+     */
+    Optional<Set<UserRole>> activeRoles(String subject);
 }

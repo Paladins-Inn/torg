@@ -33,6 +33,5 @@
         </div>
     </form>
 
-    <div class="visually-hidden" aria-live="polite" id="dcis-status"></div>
     @template.dcis.fragments.noteResults(view = view)
 `)

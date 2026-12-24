@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
@@ -21,6 +22,7 @@ import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -105,9 +107,16 @@ public class FactionService implements FactionQuery, FactionCommand {
             final UUID id, final String name, final String description, final String systemName,
             final String historyEntry,
             final OperativeCaller caller) {
+        return update(id, null, name, description, systemName, historyEntry, caller);
+    }
+
+    @Override
+    public Faction update(
+            final UUID id, final Integer version, final String name, final String description,
+            final String systemName, final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing faction. id={}, caller={}", id, caller.logId());
         authorize(id, caller);
-        return change(requireById(id), name, description, systemName, historyEntry, caller);
+        return change(requireById(id), version, name, description, systemName, historyEntry, caller);
     }
 
     @Override
@@ -115,15 +124,29 @@ public class FactionService implements FactionQuery, FactionCommand {
             final String slug, final String name, final String description, final String systemName,
             final String historyEntry,
             final OperativeCaller caller) {
+        return updateBySlug(slug, null, name, description, systemName, historyEntry, caller);
+    }
+
+    @Override
+    public Faction updateBySlug(
+            final String slug, final Integer version, final String name, final String description,
+            final String systemName, final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing faction. slug={}, caller={}", slug, caller.logId());
         authorize(null, caller);
-        return change(requireBySlug(slug), name, description, systemName, historyEntry, caller);
+        return change(requireBySlug(slug), version, name, description, systemName, historyEntry, caller);
     }
 
     private Faction change(
-            final Faction stored, final String name, final String description, final String systemName,
-            final String historyEntry,
-            final OperativeCaller caller) {
+            final Faction stored, final Integer version, final String name, final String description,
+            final String systemName, final String historyEntry, final OperativeCaller caller) {
+        // The version the user opened has to be the stored one (optimistic locking, to-do 37). Without a version the
+        // stored one counts; the persistence compares it again when it saves.
+        if (version != null && !version.equals(stored.getVersion())) {
+            log.info("Faction not changed: changed by another user. faction={}, expected={}, actual={}",
+                    stored.getId(), version, stored.getVersion());
+            throw new ConcurrentChangeException(HistoryOwnerType.FACTION, stored.getId(), version,
+                    stored.getVersion());
+        }
         // The slug never changes: only name, description, and system name are taken from the request; the cosm stays too (ADR-043).
         Faction toSave = stored.withDetails(name, description, systemName, clock);
         validate(toSave, historyEntry);

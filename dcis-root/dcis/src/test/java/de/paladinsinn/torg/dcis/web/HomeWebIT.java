@@ -12,6 +12,8 @@ import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
+import org.assertj.core.api.Condition;
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -31,6 +34,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -56,7 +60,7 @@ class HomeWebIT {
     private static final String FACTION = "delphi-council";
     private static final String LOCATION = "Invented home table";
     private static final OperativeCaller ORGA = new OperativeCaller("orga", Set.of("ORGA"));
-    private static final DateTimeFormatter FIELD = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+    private static final DateTimeFormatter FIELD = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
 
     @Autowired
@@ -98,7 +102,10 @@ class HomeWebIT {
                 .andReturn());
         briefingId = idOf(mvc.perform(post("/briefings/new").with(login("home-commander", "COMMANDER")).with(csrf())
                         .param("mission", missionId).param("faction", FACTION)
-                        .param("date", briefingDate.format(FIELD)).param("location", LOCATION)
+                        .param("date", briefingDate.format(FIELD))
+                        .param("hour", String.format("%02d", briefingDate.getHour()))
+                        .param("minute", String.format("%02d", briefingDate.getMinute() / 5 * 5))
+                        .param("timeZone", ZONE.getId()).param("location", LOCATION)
                         .param("maxOperatives", "5").param("reservedPlaces", "1"))
                 .andExpect(status().isSeeOther())
                 .andReturn());
@@ -163,19 +170,29 @@ class HomeWebIT {
                 .andExpect(status().isOk());
     }
 
+    /** Matches the content of the toast container only, so the rest of the page cannot satisfy the matcher. */
+    private static ResultMatcher toastContainer(final Matcher<String> matcher) {
+        return result -> {
+            String html = result.getResponse().getContentAsString();
+            int start = html.indexOf("id=\"dcis-toast-container\"");
+            assertThat(start).isGreaterThanOrEqualTo(0);
+            assertThat(html.substring(start, html.indexOf("<main", start))).is(new Condition<>(matcher::matches,
+                    "matches " + matcher));
+        };
+    }
+
     @Test
     void theHomePageNamesTheReasonOfARedirect() throws Exception {
         mvc.perform(get("/").queryParam("notice", "login-required"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-dcis-notice=\"login-required\"")))
-                .andExpect(content().string(containsString("role=\"status\"")))
-                .andExpect(content().string(containsString("You need to log in to open this page.")))
-                .andExpect(content().string(containsString("class=\"toast show dcis-toast dcis-toast-info")))
-                .andExpect(content().string(containsString("btn btn-sm btn-light fw-semibold\" href=\"/oauth2/authorization/sso\"")));
+                .andExpect(toastContainer(containsString("data-dcis-notice=\"login-required\"")))
+                .andExpect(toastContainer(containsString("You need to log in to open this page.")))
+                .andExpect(toastContainer(containsString("class=\"toast show dcis-toast dcis-toast-info")))
+                .andExpect(toastContainer(containsString("btn btn-sm btn-light fw-semibold\" href=\"/oauth2/authorization/sso\"")));
         mvc.perform(get("/").queryParam("notice", "not-found").with(login("home-player", "PLAYER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-dcis-notice=\"not-found\"")))
-                .andExpect(content().string(containsString("The page you asked for does not exist.")))
+                .andExpect(toastContainer(containsString("data-dcis-notice=\"not-found\"")))
+                .andExpect(toastContainer(containsString("The page you asked for does not exist.")))
                 // the language switch does not carry the notification on
                 .andExpect(content().string(not(containsString("name=\"notice\""))));
         mvc.perform(get("/").queryParam("notice", "<b>free text</b>"))
@@ -189,10 +206,12 @@ class HomeWebIT {
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER"))).andExpect(Notices.notFound());
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("HX-Request", "true"))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Redirect", "/?notice=not-found"));
+                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().doesNotExist("HX-Redirect"));
         mvc.perform(get("/articles/no-such-article").header("HX-Request", "true"))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Redirect", "/?notice=not-found"));
+                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().doesNotExist("HX-Redirect"));
         // pages that are not public ask for the login first, also unknown ones
         mvc.perform(get("/no-such-page")).andExpect(Notices.loginRequired());
         mvc.perform(get("/briefings").header("HX-Request", "true"))
@@ -232,7 +251,8 @@ class HomeWebIT {
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("HX-Request", "true")
                         .header("Referer", lastPage))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Redirect", "/?notice=not-found"));
+                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().doesNotExist("HX-Redirect"));
     }
 
     @Test

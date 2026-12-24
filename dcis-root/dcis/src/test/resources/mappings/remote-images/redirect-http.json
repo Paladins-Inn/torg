@@ -1,0 +1,16 @@
+{
+  "name": "redirect-http",
+  "request": {
+    "method": "GET",
+    "url": "/to-http.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "http://images.test/symbol.png"
+    }
+  },
+  "metadata": {
+    "comment": "A redirect that leaves https."
+  }
+}

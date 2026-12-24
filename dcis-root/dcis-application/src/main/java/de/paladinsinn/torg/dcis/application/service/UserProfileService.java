@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -27,9 +28,11 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileRolePolicy;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.event.JudgeRoleLost;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
@@ -40,11 +43,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,6 +67,11 @@ import java.util.stream.Collectors;
  * change of the roles goes to the identity provider first and to the profile afterwards. Every change writes its
  * history entry in the transaction of the change (ADR-053). Logs carry ids and role names only, never names, email
  * addresses, or the OpenID Connect identity (data protection concept).</p>
+ *
+ * <p>Every change that takes the role {@code JUDGE} from a profile publishes the domain event {@link JudgeRoleLost} in
+ * the transaction of the change: the resignation, a change of an admin or an orga, a reload, and the synchronisation at
+ * the login. The deactivation of a judge publishes it as well. The arbitrations of the former judge then get a new
+ * preceding judge (ADR-056, ADR-060).</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -98,6 +108,49 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     private final Clock clock;
     @NonNull
     private final CatalogReferencePort catalog;
+    /** The publisher of the domain events; {@link DcisEventPort#NONE} without listeners. */
+    @NonNull
+    private final DcisEventPort events;
+    /** Notes a new blacklist entry in the arbitrations; {@link ArbitrationBlacklistNotice#NONE} without arbitrations. */
+    @NonNull
+    private final ArbitrationBlacklistNotice arbitrations;
+
+    /**
+     * The use cases without listeners of their domain events: a lost role {@code JUDGE} reaches no arbitration.
+     *
+     * @param persistence      the persistence of the profiles.
+     * @param identityProvider the roles at the identity provider.
+     * @param policy           the rules of the profiles.
+     * @param history          the history use cases.
+     * @param clock            the clock.
+     * @param catalog          the known factions.
+     */
+    // Explicit constructor: it delegates to the generated constructor with a publisher that publishes nothing.
+    public UserProfileService(
+            final UserProfilePersistencePort persistence, final IdentityProviderRolePort identityProvider,
+            final UserProfilePolicy policy, final HistoryService history, final Clock clock,
+            final CatalogReferencePort catalog) {
+        this(persistence, identityProvider, policy, history, clock, catalog, DcisEventPort.NONE);
+    }
+
+    /**
+     * The use cases without arbitrations: a new blacklist entry reaches no arbitration.
+     *
+     * @param persistence      the persistence of the profiles.
+     * @param identityProvider the roles at the identity provider.
+     * @param policy           the rules of the profiles.
+     * @param history          the history use cases.
+     * @param clock            the clock.
+     * @param catalog          the known factions.
+     * @param events           the publisher of the domain events.
+     */
+    // Explicit constructor: it delegates to the generated constructor with a notice that notes nothing.
+    public UserProfileService(
+            final UserProfilePersistencePort persistence, final IdentityProviderRolePort identityProvider,
+            final UserProfilePolicy policy, final HistoryService history, final Clock clock,
+            final CatalogReferencePort catalog, final DcisEventPort events) {
+        this(persistence, identityProvider, policy, history, clock, catalog, events, ArbitrationBlacklistNotice.NONE);
+    }
 
     @Override
     public UserProfile get(final UUID id, final OperativeCaller caller) {
@@ -136,6 +189,13 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
+    public List<UUID> arbitrationsKeepingJudge(
+            final UUID id, final Collection<UUID> blocked, final OperativeCaller caller) {
+        requireVisible(id, caller);
+        return arbitrations.affected(id, blocked);
+    }
+
+    @Override
     public List<BlacklistEntry> blacklistCandidates(final UUID id, final OperativeCaller caller) {
         UserProfile profile = requireManaged(id, caller);
         Map<UUID, UserProfile> result = new LinkedHashMap<>();
@@ -171,7 +231,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         UserProfile stored = requireManaged(id, caller);
         checkVersion(stored, changes.version());
 
-        UserProfile toSave = stored.withDetails(changes.name(), changes.publiclyVisible(), changes.blacklist(), clock);
+        UserProfile toSave = stored.withDetails(changes.name(), changes.publiclyVisible(), changes.blacklist(),
+                changes.timeZone(), clock);
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
         // Only profiles the caller may see, or that are blocked already, count as known: any other id is rejected like
         // an unknown one, so the answer never reveals a profile the caller may not see (ADR-056).
@@ -187,7 +248,10 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
 
         UserProfile result = persistence.save(toSave,
                 history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("User profile changed. profile={}, caller={}", id, caller.logId());
+        Set<UUID> added = new HashSet<>(toSave.getBlacklist());
+        added.removeAll(stored.getBlacklist());
+        int kept = added.isEmpty() ? 0 : arbitrations.judgesStay(caller, id, added).size();
+        log.info("User profile changed. profile={}, caller={}, arbitrationsKeepingJudge={}", id, caller.logId(), kept);
         return result;
     }
 
@@ -211,6 +275,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         persistence.save(stored.get().delete(clock), history.entryFor(UserProfileQuery.historyOwner(stored.get()),
                 HistoryAction.DELETED, null, caller));
+        // A deactivated judge presides over no arbitration anymore (ADR-060).
+        publishJudgeRoleLost(id, stored.get().getRoles());
         log.info("User profile deactivated. profile={}, caller={}", id, caller.logId());
     }
 
@@ -312,6 +378,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         try {
             UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                     HistoryAction.MODIFIED, text, caller));
+            // Inside the compensation: if the arbitrations of the former judge cannot be reassigned, nothing changes.
+            publishJudgeRoleLost(id, revoked);
             log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}",
                     id, granted, revoked, caller.logId());
             return result;
@@ -392,6 +460,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         UserProfile toSave = stored.withRoles(roles, clock);
         UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                 HistoryAction.MODIFIED, ROLES_RELOADED.formatted(names(granted), names(revoked)), caller));
+        publishJudgeRoleLost(id, revoked);
         log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}",
                 id, granted, revoked, caller.logId());
         return result;
@@ -410,7 +479,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     /**
      * The profile takes exactly the roles of the token (ADR-056). Only the first login of the web UI, which creates the
      * profile, adds the role {@link UserRole#BASE} and asks the identity provider for it; a later login never adds it
-     * again, so a user who removed the role keeps it removed. The REST API never writes roles.
+     * again, so a user who removed the role keeps it removed. The REST API never writes roles. A login of the web UI
+     * records the role check of the API keys (ADR-061).
      */
     private SignedIn signIn(final LoginIdentity identity, final boolean grantsBaseRole) {
         Set<UserRole> tokenRoles = UserRole.allOf(identity.roles());
@@ -423,7 +493,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             roles = grantsBaseRole ? UserRole.withBase(identity.roles()) : tokenRoles;
             UserProfile created = UserProfile.newFor(identity.issuer(), identity.subject(), identity.userName(),
                     limit(identity.name(), UserProfilePolicy.NAME_MAX_LENGTH),
-                    fits(identity.email(), UserProfilePolicy.EMAIL_MAX_LENGTH), roles, clock);
+                    fits(identity.email(), UserProfilePolicy.EMAIL_MAX_LENGTH), roles, identity.timeZone(), clock);
             created = persistence.save(created, history.entryFor(UserProfileQuery.historyOwner(created),
                     HistoryAction.CREATED, null, self(identity, roles, created.getId())));
             profileId = created.getId();
@@ -436,6 +506,11 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
 
         if (grantsBaseRole && stored.isEmpty() && !tokenRoles.contains(UserRole.BASE)) {
             grantBaseRole(identity.subject());
+        }
+        if (grantsBaseRole) {
+            // The web login brings fresh roles from the identity provider: it counts as the role check of the API keys
+            // (ADR-061). Recorded after the role sync, because a change of the roles clears the time of the check.
+            persistence.recordRolesVerified(profileId, OffsetDateTime.now(clock));
         }
         return new SignedIn(profileId, roles);
     }
@@ -475,8 +550,20 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, text,
                 self));
+        publishJudgeRoleLost(stored.getId(), revoked);
         log.info("User profile synchronized at login. profile={}, granted={}, revoked={}, renamed={}",
                 stored.getId(), granted, revoked, renamed);
+    }
+
+    /**
+     * A former judge presides over no arbitration anymore (ADR-056, ADR-060): the event asks the listeners to release the
+     * judge from the arbitrations, in the transaction of the change.
+     */
+    private void publishJudgeRoleLost(final UUID profile, final Set<UserRole> revoked) {
+        if (revoked.contains(UserRole.JUDGE)) {
+            events.publish(new JudgeRoleLost(profile));
+            log.info("Published the loss of the role JUDGE. profile={}", profile);
+        }
     }
 
     /**

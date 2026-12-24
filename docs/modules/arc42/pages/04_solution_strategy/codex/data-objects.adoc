@@ -43,3 +43,4 @@ include::./_data-objects-threats.adoc[leveloffset=+1]
 
 include::./_data-objects-decks.adoc[leveloffset=+1]
 
+include::./_data-objects-system-information.adoc[leveloffset=+1]

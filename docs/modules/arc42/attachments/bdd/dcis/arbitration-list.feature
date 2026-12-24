@@ -18,9 +18,9 @@ Feature: Listing arbitrations
   Scenario: Listing arbitrations as a user
     Given a user is logged in
     And the user is not a judge or admin
-    And the user is part of some arbitrations
+    And the user is part of some arbitrations or started them
     When the user requests the arbitration list
-    Then the list contains all active arbitrations the user is part of
+    Then the list contains all active arbitrations the user is part of or started
 
   Scenario: Viewing arbitration tiles as a judge or admin
     Given a user is logged in
@@ -39,8 +39,8 @@ Feature: Listing arbitrations
   Scenario: Viewing arbitration tiles as a user
     Given a user is logged in
     And the user is not a judge or admin
-    And the user is part of some arbitrations
+    And the user is part of some arbitrations or started them
     When the user requests the arbitration tile page
     Then the page shows tiles instead of a list
-    And a tile shows the permitted data for each active arbitration the user is part of
-    And the page does not show arbitrations the user is not part of
+    And a tile shows the permitted data for each active arbitration the user is part of or started
+    And the page does not show other arbitrations

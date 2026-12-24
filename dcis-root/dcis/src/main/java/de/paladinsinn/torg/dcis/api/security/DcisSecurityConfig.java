@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.security;
 
+import de.paladinsinn.torg.dcis.application.port.in.ApiKeyLogin;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -28,6 +29,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
@@ -37,12 +39,15 @@ import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
+import java.time.Clock;
+
 /**
  * Security of the DCIS (ADR-007, ADR-043): the REST API under {@code /api/**} is a stateless OAuth2 resource server
- * validating bearer JWTs, the UI uses the OIDC login with CSRF protection. Reading operatives and factions is public,
- * every write needs a login, and only {@code ORGA} and {@code ADMIN} write factions. Without an identity provider the
- * DCIS fails closed: everything that is not public is denied. A page of the UI that needs a login leads to the home
- * page with a notification ({@link LoginRequiredEntryPoint}), and so does a failed login
+ * validating bearer JWTs or API keys of the user profiles in the header {@code X-API-Key} (ADR-061), the UI uses the
+ * OIDC login with CSRF protection. Reading operatives, factions, and published missions is public, every write needs
+ * a login, and only {@code ORGA} and {@code ADMIN} write factions. Without an identity provider the DCIS fails closed:
+ * everything that is not public is denied. A page of the UI that needs a login leads to the home page with a
+ * notification ({@link LoginRequiredEntryPoint}), and so does a failed login
  * ({@link LoginFailureHandler}); the REST API answers 401.
  */
 @Slf4j
@@ -63,18 +68,29 @@ public class DcisSecurityConfig {
         // User profiles (ADR-056): list, detail, and history; the use cases decide which profiles a caller sees.
         // The own profile /api/user-profile/me is no UUID, so it needs a token.
         "/api/user-profile", "/api/user-profile/{id:[0-9a-fA-F-]{36}}",
-        "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history"
+        "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history",
+        // Missions: published missions are public; the use cases decide which missions a caller sees.
+        "/api/mission", "/api/mission/{id:[0-9a-fA-F-]{36}}",
+        // Decision points (ADR-062): rated ones are public with their missions and evaluation numbers; the use cases
+        // answer 404 for an unrated one. Rows and operatives need ORGA, JUDGE, or ADMIN. The XP balances are public.
+        "/api/history", "/api/history/{id:[0-9a-fA-F-]{36}}",
+        "/api/history/{id:[0-9a-fA-F-]{36}}/evaluation", "/api/history/{id:[0-9a-fA-F-]{36}}/missions",
+        "/api/faction/*/xp"
     };
 
     /** The faction resource (ADR-043): every request that is no read needs one of {@link #FACTION_MAINTAINERS}. */
-    static final String[] FACTION_API = {"/api/faction", "/api/faction/*"};
+    static final String[] FACTION_API = {"/api/faction", "/api/faction/*", "/api/faction/*/images/*"};
+
+    /** The shared system information (ADR-059): every request, reads included, needs the role ADMIN. */
+    static final String SYSTEM_INFORMATION_API = "/api/system-information/**";
 
     /** The roles that create, change, and delete factions: the privileged roles of the use cases. */
     static final String[] FACTION_MAINTAINERS = OperativeCaller.PRIVILEGED_ROLES.stream().sorted()
             .toArray(String[]::new);
 
-    /** Static resources of the UI and the images (portraits are public, ADR-042). */
-    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**", "/js/**", "/error"};
+    /** Static resources of the UI, the time zone script of torg-i18n (ADR-044), and the images (ADR-042). */
+    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**",
+        "/torg/js/**", "/js/**", "/error"};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
     static final String FACTION_SELECTION = "/faction";
@@ -91,7 +107,11 @@ public class DcisSecurityConfig {
         "/articles/*",
         // User profiles (ADR-056): list, details, and history are public; the use cases decide what a viewer sees.
         "/user-profile", "/user-profile/", "/user-profile/{id:[0-9a-fA-F-]{36}}",
-        "/user-profile/{id:[0-9a-fA-F-]{36}}/history"
+        "/user-profile/{id:[0-9a-fA-F-]{36}}/history",
+        // Decision points (ADR-062): the list, the timeline, rated ones with their missions; an unrated one answers
+        // like a missing one.
+        "/history", "/history/", "/history/timeline", "/history/{id:[0-9a-fA-F-]{36}}",
+        "/history/{id:[0-9a-fA-F-]{36}}/missions"
     };
 
     /** The form to create a faction: below {@code /factions/*}, but not public. */
@@ -137,31 +157,47 @@ public class DcisSecurityConfig {
      * @param http      the security builder.
      * @param decoders  the JWT decoder, if an issuer is configured.
      * @param converter the converter of validated tokens.
+     * @param apiKeys   the authentication with API keys (ADR-061), if the API keys are configured.
+     * @param apiKeyRateLimits the rate limit of the API keys (ADR-061); a limiter with the system clock if none is
+     *                  configured.
      * @return the security filter chain of the REST API.
      */
     @Bean
     @Order(1)
     // java:S4502: the REST API is a stateless resource server that accepts only bearer JWTs in the Authorization
-    // header, which a browser never sends on its own. A forged cross-site request therefore carries no credential.
+    // header and API keys in the header X-API-Key, which a browser never sends on its own. A forged cross-site
+    // request therefore carries no credential.
     @SuppressWarnings("java:S4502")
     public SecurityFilterChain dcisApiSecurityFilterChain(
             final HttpSecurity http,
             final ObjectProvider<JwtDecoder> decoders,
-            final KeycloakGroupJwtAuthenticationConverter converter
+            final KeycloakGroupJwtAuthenticationConverter converter,
+            final ObjectProvider<ApiKeyLogin> apiKeys,
+            final ObjectProvider<ApiKeyRateLimiter> apiKeyRateLimits
     ) {
         http.securityMatcher("/api/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, PUBLIC_API_READS).permitAll()
+                        .requestMatchers(SYSTEM_INFORMATION_API).hasRole("ADMIN")
                         .requestMatchers(FACTION_API).hasAnyRole(FACTION_MAINTAINERS)
                         .anyRequest().authenticated());
+
+        // API keys of the user profiles (ADR-061): checked before the bearer token, only in this stateless chain.
+        ApiKeyLogin apiKeyLogin = apiKeys.getIfAvailable();
+        if (apiKeyLogin != null) {
+            log.info("API keys enabled for the REST API.");
+            ApiKeyRateLimiter limiter = apiKeyRateLimits.getIfAvailable(() -> new ApiKeyRateLimiter(Clock.systemUTC()));
+            http.addFilterBefore(new ApiKeyAuthenticationFilter(apiKeyLogin, limiter),
+                    BearerTokenAuthenticationFilter.class);
+        }
 
         if (decoders.getIfAvailable() != null) {
             log.info("Bearer token validation enabled for the REST API.");
             http.oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
         } else {
-            log.warn("No JWT issuer configured; the REST API denies all non-public requests.");
+            log.warn("No JWT issuer configured; the REST API denies all non-public requests without an API key.");
             http.exceptionHandling(exceptions ->
                     exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         }

@@ -1,76 +1,175 @@
-Feature: Reviewing faction outcomes for a decision point
-  As an orga or admin
-  I want mission success results and faction statistics for a decision point
-  So that I can judge faction performance before deciding its history and XP
+Feature: Evaluating a decision point
+  As an orga, admin, or judge
+  I want the results of the debriefs and reports of a decision point as numbers, rows, and operatives
+  So that I can judge the performance of the factions before I rate the decision point
 
-  Scenario Outline: Reviewing eligible outcomes as a list or statistics
+  Scenario Outline: Counting the debriefs of the assigned missions per success level
     Given a user is logged in with only the <role> role
-    And the decision point is assigned to factions alpha and bravo
-    And its assigned activities have the following reported outcomes:
-      | source  | reference | faction | success result |
-      | mission | first     | alpha   | success        |
-      | mission | second    | alpha   | failure        |
-      | report  | third     | bravo   | success        |
-      | report  | fourth    | charlie | success        |
-    When the user opens the decision point's outcome <presentation>
-    Then only the alpha and bravo outcomes are included
-    And the presentation contains <data>
-    And the included outcomes have the following counts:
-      | faction | success | failure |
-      | alpha   | 1       | 1       |
-      | bravo   | 1       | 0       |
-    And the results do not automatically assign XP or publish a rating
+    And the decision point has the assigned missions first, second, third, and fourth
+    And the missions have the following debriefs:
+      | mission | debrief result |
+      | first   | success        |
+      | first   | good           |
+      | second  | outstanding    |
+      | third   | success        |
+    When the user opens the evaluation of the decision point
+    Then the evaluation of the missions shows the following numbers:
+      | result         | count |
+      | success        | 2     |
+      | good           | 1     |
+      | outstanding    | 1     |
+      | without result | 1     |
+    And the total of the debriefs is 4
+    And the debriefs of single operatives are not counted
 
     Examples:
-      | role  | presentation | data                                   |
-      | orga  | list         | source references and faction outcomes |
-      | orga  | statistics   | counts by faction and success result   |
-      | admin | list         | source references and faction outcomes |
-      | admin | statistics   | counts by faction and success result   |
+      | role  |
+      | orga  |
+      | admin |
+      | judge |
 
-  Scenario: Including reported outcomes of assigned missions and rumour investigations
-    Given a user is logged in as an orga or admin
-    And an assigned mission has a debrief with a faction success result
-    And a secretly assigned note investigation has a report with a faction success result
-    And both result factions are in the decision point's scope
-    When the user reviews the decision point's outcome list
-    Then the debrief and report outcomes are available as evidence for rating
-    And the secret note association remains visible only in the management view
+  Scenario: Leaving the missions without a debrief out of the chart
+    Given a user is logged in as an orga, admin, or judge
+    And an assigned mission has no debrief
+    When the user opens the evaluation of the decision point
+    Then the table shows the row "without result" with the number of those missions
+    And the chart of the debriefs has no slice for "without result"
 
-  Scenario: Reviewing outcomes for a decision point assigned to all factions
-    Given a user is logged in as an orga or admin
-    And the decision point is assigned to all factions
-    When the user reviews reported outcomes of its assigned activities
-    Then outcomes from every existing faction are eligible
-    And the statistics group the outcomes by faction and success result
+  Scenario: Counting the assigned reports per success level
+    Given a user is logged in as an orga, admin, or judge
+    And the decision point has assigned reports with the following results:
+      | result      | count |
+      | failed      | 1     |
+      | success     | 2     |
+      | good        | 3     |
+      | outstanding | 4     |
+    When the user opens the evaluation of the decision point
+    Then the evaluation of the reports shows exactly those numbers
+    And the total of the reports is 10
 
-  Scenario: Rechecking faction scope after an outcome changes faction
-    Given a user is logged in as an orga or admin
-    And the decision point is assigned only to faction alpha
-    And a previously eligible report now belongs to faction bravo
-    When the user reviews the decision point's outcomes
-    Then that report is excluded from its rating evidence and statistics
+  Scenario: Counting only the debriefs of the factions of the decision point
+    Given a user is logged in as an orga, admin, or judge
+    And an assigned mission has the factions alpha and bravo
+    And the decision point has the faction alpha
+    And the mission has a debrief of a briefing of faction alpha and one of faction bravo
+    When the user opens the evaluation of the decision point
+    Then only the debrief of the briefing of faction alpha is counted
 
-  Scenario: Reviewing a point without reported outcomes
-    Given a user is logged in as an orga or admin
-    And none of the decision point's activities has eligible reported outcomes
-    When the user opens the outcome list or statistics
-    Then the management view states that no eligible outcomes are available
-    And the user may still rate the point using their own judgement once its deadline is reached
+  Scenario: Evaluating a decision point of several factions together
+    Given a user is logged in as an orga, admin, or judge
+    And the decision point has the factions alpha and bravo
+    When the user opens the evaluation of the decision point
+    Then the numbers contain the data of both factions together
 
-  Scenario: Reviewing outcome analysis without management permission
-    Given a user is logged in with neither orga nor admin permission
-    When the user requests the decision point's outcome list or statistics
-    Then access is denied
-    And no private outcome analysis or secret note association is disclosed
+  Scenario: Showing the evaluation as charts and tables
+    Given a user is logged in as an orga, admin, or judge
+    When the user opens the evaluation of the decision point
+    Then one chart shows the debriefs and one chart shows the reports
+    And each slice shows its percentage and its count as text
+    And each slice has a pattern in addition to its colour
+    And a table with the values and the total is next to each chart
 
-  Scenario: Reviewing outcome analysis anonymously
+  Scenario: Evaluating a decision point without debriefs and reports
+    Given a user is logged in as an orga, admin, or judge
+    And the decision point has no assigned debrief and no assigned report
+    When the user opens the evaluation of the decision point
+    Then all numbers are 0 and the totals are 0
+    And the user may still rate the decision point after its target time
+
+  Scenario: Keeping the evaluation of a rated decision point current
+    Given a user is logged in as an orga, admin, or judge
+    And the decision point is rated
+    When a commander writes a late debrief for an assigned mission
+    Then the evaluation shows the new debrief
+    And the awards of the rating remain unchanged
+
+  Scenario Outline: Listing the rows of the debriefs and reports
+    Given a user is logged in with only the <role> role
+    And the decision point has assigned debriefs and reports
+    When the user opens the rows of the decision point
+    Then the page lists the debriefs and reports as rows, newest first
+    And each row shows its source, its result, and its date
+    And the list is paged with the standard pager
+    And the outcome of a row is the result of the debrief or report
+
+    Examples:
+      | role  |
+      | orga  |
+      | admin |
+      | judge |
+
+  Scenario Outline: Filtering the rows
+    Given a user is logged in as an orga, admin, or judge
+    And the decision point has assigned debriefs and reports
+    When the user filters the rows by <filter>
+    Then the list shows only the rows that match the filter
+    And the paging counts only the matching rows
+
+    Examples:
+      | filter                              |
+      | the success level                   |
+      | the source mission                  |
+      | the source report                   |
+      | one specific mission                |
+      | one specific report                 |
+      | a success level and a source        |
+
+  Scenario: Listing the operatives of the debriefs and reports
+    Given a user is logged in as an orga, admin, or judge
+    And an assigned debrief has an operative with a debrief of their own
+    And an assigned report has an operative with a confirmed registration
+    When the user opens the operatives of the decision point
+    Then the list shows both operatives with their own success level
+    And operatives without a debrief of their own and without a confirmed registration are not listed
+
+  Scenario: Filtering the operatives by their own success level
+    Given a user is logged in as an orga, admin, or judge
+    And the operatives have success levels of their own that differ from the results of their debriefs and reports
+    When the user filters the operatives by the success level "good"
+    Then the list shows only the operatives whose own success level is "good"
+    And the result of the debrief or report is not used for this filter
+
+  Scenario Outline: Reading the evaluation of a rated decision point without the right to read the lists
+    Given a user is logged in with only the <role> role
+    And the decision point is rated
+    When the user opens the evaluation, the reports, the rows, and the operatives of the decision point
+    Then the user sees the evaluation numbers
+    And access to the reports, the rows, and the operatives is denied
+
+    Examples:
+      | role      |
+      | user      |
+      | handler   |
+      | commander |
+
+  Scenario: Reading the evaluation of a rated decision point anonymously
     Given a user is not logged in
-    When the user requests the decision point's outcome list or statistics
-    Then authentication is required
-    And no private outcome analysis or secret note association is disclosed
+    And the decision point is rated
+    When the user opens the evaluation of the decision point
+    Then the user sees the evaluation numbers
+    And no row, no operative, and no secret note association is disclosed
 
-  Scenario: Reviewing outcomes when the system fails
-    Given a user is logged in as an orga or admin
-    When the user opens the outcome analysis and the operation fails
-    Then the user receives an error message instead of empty statistics
+  Scenario Outline: Reading the evaluation of an unrated decision point without the right to read it
+    Given a user is logged in with only the <role> role
+    And the decision point is unrated
+    When the user opens the evaluation of the decision point
+    Then the user receives a not-found message and no number is disclosed
+
+    Examples:
+      | role      |
+      | user      |
+      | handler   |
+      | commander |
+
+  Scenario: Counting unpublished missions for all readers
+    Given a user is not logged in
+    And the decision point is rated
+    And an assigned mission is not published and has a debrief
+    When the user opens the evaluation of the decision point
+    Then the number of the debriefs includes the debrief of the unpublished mission
+    And the mission itself is not listed
+
+  Scenario: Evaluating a decision point when the system fails
+    Given a user is logged in as an orga, admin, or judge
+    When the user opens the evaluation and the operation fails
+    Then the user receives an error message instead of empty numbers

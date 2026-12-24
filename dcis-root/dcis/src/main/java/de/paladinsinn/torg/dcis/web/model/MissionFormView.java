@@ -18,8 +18,8 @@ import java.util.List;
  * @param version            the version the form was opened with; {@code null} when creating.
  * @param name               the name.
  * @param description        the description.
- * @param start              the start as value of a date-time field.
- * @param period             the period as ISO 8601 text.
+ * @param start              the start as value of a date field ({@code yyyy-MM-dd}).
+ * @param period             the fields of the period picker.
  * @param published          whether the mission is published.
  * @param driveThruUrl       the DriveThruRPG URL.
  * @param successCriteria    the criteria of a success.
@@ -43,7 +43,7 @@ public record MissionFormView(
         String name,
         String description,
         String start,
-        String period,
+        PeriodPicker period,
         boolean published,
         String driveThruUrl,
         String successCriteria,
@@ -57,4 +57,15 @@ public record MissionFormView(
         String imageUrl,
         String imageSrc
 ) {
+    /**
+     * The period picker of the mission form: months, weeks, and days, and the end of the mission (ADR-044).
+     *
+     * @param months the months as field value.
+     * @param weeks  the weeks as field value.
+     * @param days   the days as field value.
+     * @param endsOn the text of the end of the mission for the start and period of the form, for example "The mission
+     *               ends on 8 Jan 2027 at 00:00."; the text of an unknown end if start or period is missing.
+     */
+    public record PeriodPicker(String months, String weeks, String days, String endsOn) {
+    }
 }

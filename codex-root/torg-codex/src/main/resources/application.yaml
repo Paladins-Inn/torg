@@ -131,6 +131,7 @@ torg:
     - /static/**
     - /themes/**
     - /torg/flags/**
+    - /torg/js/**
     - /icons/**
     - /img/**
     - /images/**
@@ -147,6 +148,19 @@ torg:
     web:
       cors:
         allowed-origins: ${TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS:}
+  system-information:
+    # The system information of the administrators: a bar above the content of every page for all visitors, anonymous
+    # ones included (ADR-059). The Codex keeps its own messages in the schema codex (torg_system_information, included
+    # by codex-schema.changelog-master.yaml). The admin pages are below /admin/system-information (OIDC chain).
+    enabled: true
+    # The chief editor maintains the system information (ADR-007). The editorial API chain (/api/admin/**, stateless
+    # bearer token) carries the REST API, so a client needs no session and no CSRF token.
+    admin-authority: ROLE_CHIEF_EDITOR
+    api-path: /api/admin/system-information
+    # The languages of the articles and of the language switch of torg-i18n (ADR-044, ADR-054).
+    languages: [en, de, fr, es]
+    default-language: en
+    cache-ttl: 30s
   images:
     # Upload endpoint of the shared image function (ADR-042) behind the admin OIDC chain (/admin/**).
     # Reading (GET /images/{id}) stays anonymous.

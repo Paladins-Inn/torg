@@ -319,3 +319,12 @@ Feature: Editing a briefing
     When the user registers, confirms, declines, or removes the registration of an operative for a briefing
     Then the commander of the briefing is notified when the handler made the change
     And the handler of the operative is notified when the commander or an orga, judge, or admin made the change
+
+  Scenario: Editing the date of a briefing in the time zone of the commander
+    Given a user is logged in as the commander of a briefing
+    And the briefing was entered in the time zone Asia/Tokyo
+    When the user opens the form to edit the briefing
+    Then date, hour, and minute show the date of the briefing in the time zone Asia/Tokyo
+    And the minute is rounded down to the 5-minute raster
+    When the user saves the briefing with the time zone Europe/Berlin
+    Then the briefing stores the new date in UTC and the time zone Europe/Berlin

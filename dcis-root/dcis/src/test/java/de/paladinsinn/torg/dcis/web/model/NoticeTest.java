@@ -44,8 +44,6 @@ class NoticeTest {
         assertThat(info.cssName()).isEqualTo("info");
         assertThat(info.key()).isEqualTo("notice.severity.info");
         assertThat(info.icon()).isEqualTo("bi-info-circle-fill");
-        assertThat(info.ariaRole()).isEqualTo("status");
-        assertThat(info.ariaLive()).isEqualTo("polite");
         assertThat(info.autoHide()).isTrue();
         assertThat(info.delayMs()).isEqualTo(6000);
 
@@ -53,8 +51,6 @@ class NoticeTest {
         assertThat(warning.cssName()).isEqualTo("warning");
         assertThat(warning.key()).isEqualTo("notice.severity.warning");
         assertThat(warning.icon()).isEqualTo("bi-exclamation-triangle-fill");
-        assertThat(warning.ariaRole()).isEqualTo("alert");
-        assertThat(warning.ariaLive()).isEqualTo("assertive");
         assertThat(warning.autoHide()).isFalse();
         assertThat(warning.delayMs()).isZero();
     }

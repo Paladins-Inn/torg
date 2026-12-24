@@ -87,7 +87,6 @@ class UserProfileApiMapperTest {
             assertThat(entry.name()).isEqualTo("SYN Blocked");
         });
         assertThat(detail.blacklist().get(1).name()).isNull();
-        assertThat(detail.version()).isEqualTo(3);
         assertThat(detail.userName()).isEqualTo("syn-owner");
         assertThat(detail.created()).isEqualTo(CREATED);
     }
@@ -113,10 +112,10 @@ class UserProfileApiMapperTest {
     @Test
     void theChangesTakeAMissingVisibilityAsNotPublicAndAMissingBlacklistAsEmpty() {
         UUID other = UUID.randomUUID();
-        UserProfileChanges full = mapper.toChanges(new UserProfileWriteDto(4, "SYN Name", true, List.of(other), List.of("syn-alpha"), "x"));
-        UserProfileChanges sparse = mapper.toChanges(new UserProfileWriteDto(null, "SYN Name", null, null, null, null));
+        UserProfileChanges full = mapper.toChanges(new UserProfileWriteDto("SYN Name", true, List.of(other), List.of("syn-alpha"), "x"));
+        UserProfileChanges sparse = mapper.toChanges(new UserProfileWriteDto("SYN Name", null, null, null, null));
 
-        assertThat(full).isEqualTo(new UserProfileChanges(4, "SYN Name", true, Set.of(other)));
+        assertThat(full).isEqualTo(new UserProfileChanges(null, "SYN Name", true, Set.of(other)));
         assertThat(sparse).isEqualTo(new UserProfileChanges(null, "SYN Name", false, Set.of()));
     }
 

@@ -1,0 +1,246 @@
+:adr-title: DCIS API Keys of the User Profiles
+:adr-state: Accepted
+:adr-date: 2026-12-24
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 061
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how users of the Delphi Council Information System (DCIS) create API keys and how the REST API
+authenticates a request with such a key.
+
+== Context
+
+The REST API of the DCIS accepts bearer tokens (JWT) of Keycloak ({adr-007}, {adr-056}). A tool such as a script or a
+bot then needs a client and a token flow at Keycloak. The user decided on 2026-12-24:
+
+* The REST API follows the same permissions as the web UI.
+* A request authenticates with an OAuth2 bearer token or with an API key in an HTTP header.
+* Each user profile has a tab with API keys. A key has a description and an optional expiry. A user has any number of
+  keys, and the keys are stored per user.
+* A request with an API key works with the permissions of the user of the key.
+
+The user decided on 2026-12-24, after the first version:
+
+* The owner chooses the roles of each key from the own roles; a key may have no role.
+* The maximum lifetime of a key depends on its roles and is configurable: two years for a key with only `HANDLER`,
+  `COMMANDER`, or no role, three months for a key with `JUDGE`, `ADMIN`, or `ORGA`. The owner gives an existing key
+  new roles and a new expiry, also an extension.
+* A key stores a rate limit in requests per minute; `-1`, the default, means no limit.
+* The DCIS stores a key as a keyed HMAC-SHA-256 with the key of the field encryption ({adr-009}), not as a plain hash.
+* `JUDGE` and `ADMIN` list and revoke the keys of other users and see their metadata, never a secret.
+
+An API key is a long-lived secret. If it leaks, the holder acts as the user until the key expires or is revoked. A key
+also outlives the token that the roles came from: Keycloak may revoke a role or disable the account while the key
+still exists. The decision therefore covers the form and the storage of the key, the source of the roles, the
+header, and the documentation in Swagger UI.
+
+== Decision
+
+. **Form of the key.** A key is the text `dcis_<id>_<secret>`. The marker `dcis_` makes a leaked key recognisable for
+  secret scanners. The identifier has eight lowercase hexadecimal digits (32 random bits). The secret part has 43
+  characters of Base64url without padding, which encode 32 random bytes (256 bit) from `SecureRandom`. The prefix
+  `dcis_<id>` is no secret; the 256 bit of the secret part do not depend on it.
+. **Storage.** The DCIS shows the whole key once, on the page right after the creation, with `Cache-Control: no-store`.
+  It stores only the prefix and a digest of the whole key (table `dcis_api_key`, unique digest), behind the strategy
+  `ApiKeyDigest`.
+  * The active digest `HmacApiKeyDigest` is an HMAC-SHA-256 of the whole key. Its key is never a key of the field
+    encryption itself: for each configured key `dcis.encryption.keys.<key id>` ({adr-009}, {adr-027}) it derives a
+    sub-key `HMAC-SHA-256(<key>, "dcis-api-key-digest-v1")` (domain separation). A copy of the table alone therefore
+    does not allow to test a guessed key.
+  * A new key gets the digest with the current key `dcis.encryption.current-key`; the column `digest_key_id` stores
+    its key id. A stored digest is checked with the key of its stored key id, so the keys rotate and older digests
+    stay verifiable while their key stays configured. A digest whose key is no longer configured is refused.
+  * A digest without a key id is a plain SHA-256 hash of the first version; the DCIS still accepts it.
+  * Without a current key, no key can be created (fail closed).
+  * A slow password hash is not needed: the key has 256 random bits, so a guess of the digest is as hard as a guess
+    of the key. The DCIS finds a key by its prefix and compares the digests in constant time
+    (`MessageDigest.isEqual`). The key is never stored in a reversible form.
+  * No log, exception message, `toString()`, or history entry contains the key, its digest, or a server key; they
+    name the key by its ID or its prefix.
+. **Data of a key.** A key has an ID, a version, the owner profile, the prefix, the digest and its key id, a
+  description (required, at most 200 characters), its roles (table `dcis_api_key_role`), an expiry, a rate limit, the
+  time of the creation and of the last change, and the time of the last use. The time of the last use changes at most once per minute, with one update
+  statement that changes neither the version nor the time of the last change. Deleting a user profile in the database
+  deletes its keys.
+. **Roles of a key.** The owner chooses the roles of a key from the current roles of the own profile when creating or
+  changing the key; a key may have no role. A role that the profile does not hold is rejected. The form preselects
+  the roles that are not privileged; the owner chooses `JUDGE`, `ADMIN`, and `ORGA` on purpose. A key of the first
+  version gets the roles of its owner at the migration (changeset `2026-12-24-603-migrate`), so it keeps working.
+. **Maximum lifetime.** The expiry is required, in the future, and at most the maximum lifetime of the roles of the
+  key after the creation or the change (`ApiKeyLifetime`): `dcis.api-keys.max-lifetime.standard` (default `P2Y`) for a
+  key with only `HANDLER`, `COMMANDER`, or no role, and `dcis.api-keys.max-lifetime.privileged` (default `P3M`) for a
+  key with `JUDGE`, `ADMIN`, or `ORGA`.
+  * The form takes the last day of the validity: the key works until the end of that day in the time zone of the user
+    (`UserTime`). The form offers and proposes the day before the day on which the standard maximum ends, so the end
+    of the chosen day never passes the maximum.
+  * A change that makes a key privileged and keeps an expiry beyond the privileged maximum is rejected with a form
+    error at the expiry; the DCIS never shortens an expiry on its own.
+  * A key of the first version without an expiry expires at its creation plus the maximum lifetime of its roles. The
+    authentication and the list apply this rule; the column stays nullable (expand only).
+. **Changing a key.** The owner changes the description, the roles, and the expiry of an own key; the maximum counts
+  from the time of the change, so a change also extends the key. The secret stays.
+. **Rate limit.** A key stores the most requests per minute (`rate_limit`); `-1`, the default, means no limit. Only
+  `ADMIN` changes it, for every key, to `-1` or a value from `1` to `100000`. If the limit is above zero, the filter
+  counts the requests of the key in a fixed window of one minute that starts with its first request
+  (`ApiKeyRateLimiter`). A request above the limit answers `429` with `Retry-After` (seconds until the window ends) and
+  no body. The counts live in the memory of each pod: the limit applies per pod, and a restart forgets them.
+. **Who manages keys.** Only the owner of a user profile creates its keys and changes their description, roles, and
+  expiry; nobody does so for another user, an admin included. The owner, `JUDGE`, and `ADMIN` list and revoke the keys
+  of a profile and see their metadata (prefix, description, roles, creation, last use, expiry, and rate limit), as the
+  concept xref:08_concepts/data-protection.adoc[Data Protection] requires (`ApiKeyVisibility`); `ORGA` and other users
+  get `403` on a visible profile. Nobody but the owner ever sees a secret, and the owner only once. A deactivated
+  profile gets no new key and no changed details. Revoking deletes the key. Creating, changing, and revoking write a
+  `private` entry into the history of the profile that names the prefix ({adr-053}). The keys are managed in the web UI only:
+  the REST API has no endpoints for keys, so a leaked key cannot create further keys.
+. **Header.** The key travels in the header `X-API-Key`, not in `Authorization`. The bearer filter of Spring Security
+  reads only `Authorization: Bearer`, so the two credentials never compete. A request that carries both headers
+  answers `401`.
+. **Authentication.** The filter `ApiKeyAuthenticationFilter` runs only in the stateless security filter chain of
+  `/api/**`, before the bearer token filter.
+  * A request without the header passes unchanged: a bearer token or an anonymous call decides.
+  * A valid key authenticates the request for this request only. The chain is stateless, so the request creates no
+    HTTP session, and CSRF does not apply.
+  * A malformed, unknown, revoked, or expired key, the key of a missing or deactivated profile, a key whose digest key
+    is no longer configured, and a key whose roles cannot be checked (decision on the role check) answer `401` with `WWW-Authenticate: ApiKey realm="dcis"` and no body. This
+    also applies to a read that needs no login: a client that sends a key learns that the key does not work.
+  * The web UI ignores the header; its pages need the OIDC login.
+. **Permissions.** A request with a key has the roles of the key that the user profile still holds as `ROLE_*`
+  authorities: the intersection of the roles of the key and the verified roles of the profile, so a role that the
+  owner lost is never used. It has the ID of the profile as `UserProfileAuthority`. Its principal offers the issuer and the subject of the profile
+  as claims, so the use cases see the same caller as after a login of the user ({adr-056}, decision 2). The use cases
+  decide the permissions exactly as for the web UI and for a bearer token. A request with a bearer token keeps the
+  roles of its token ({adr-056}, decision 4).
+. **Role check (stale authorization).** The profile stores when the DCIS last checked its roles and its account at
+  Keycloak for an API key (`roles_verified`). A key works with the stored roles only while this check is more recent
+  than the role check interval: property `dcis.api-keys.role-check-interval`, default `PT15M`. Otherwise the DCIS calls
+  `IdentityProviderRolePort.activeRoles(subject)` before it accepts the key. The Keycloak adapter reads the user
+  (`GET /admin/realms/<realm>/users/<id>`) and its role groups.
+  * An enabled account gives its roles. Changed roles are stored in the profile with the history entry
+    `Synchronised roles with the identity provider for an API key: granted <roles>; revoked <roles>`; unchanged roles
+    only record the time of the check.
+  * A disabled or missing account refuses the key with `401`.
+  * A failure of Keycloak refuses the key with `401` (fail closed). Without a configured admin client, a key
+    therefore works only for the role check interval after the last check; the first request with a new key
+    checks the roles at once, because the profile has never been checked.
+  * At most one call per profile and interval reaches Keycloak. A role that Keycloak revokes, or an account that it
+    disables, stops working through API keys within the interval.
+  * A login of the web UI brings fresh roles from Keycloak: after the sync of the roles it records the time of the
+    check, too.
+. **Swagger UI.** The generated OpenAPI document declares the security schemes `bearerAuth` (HTTP bearer, JWT) and
+  `apiKey` (API key in the header `X-API-Key`). The customizer `DcisOpenApiSecurity` derives the requirement of every
+  operation from the public reads of the security filter chain (`DcisSecurityConfig.PUBLIC_API_READS`):
+  * an operation that also allows anonymous calls lists the empty requirement first, `[{}, {bearerAuth: []},
+    {apiKey: []}]`, so Swagger UI shows the lock and the **Authorize** dialog and still lets an anonymous call
+    through;
+  * every other operation lists `[{bearerAuth: []}, {apiKey: []}]`;
+  * an operation that declares its own requirement with the springdoc annotation keeps it.
+  A new controller needs no annotation. Swagger UI stays open without login ({adr-039}).
+. **Hexagonal split** ({adr-005}).
+  * `dcis-domain`: `ApiKey`, `ApiKeySecret`, `ApiKeyDigest`, and `ApiKeyLifetime`.
+  * `dcis-application`: the driving ports `ApiKeyQuery`, `ApiKeyCommand`, and `ApiKeyLogin` (read-write, because it
+    records the use and the role check, {adr-049}); the rules `ApiKeyVisibility`; the driven port `ApiKeyPersistencePort`; the method `activeRoles`
+    of `IdentityProviderRolePort`; the method `recordRolesVerified` of `UserProfilePersistencePort`; and the service
+    `ApiKeyService`.
+  * `dcis-data`: the entity, the repository, the MapStruct mapper, and `JpaApiKeyPersistenceAdapter`.
+  * `dcis`: `ApiKeyAuthenticationFilter`, `ApiKeyRateLimiter`, `HmacApiKeyDigest`, `ApiKeyAuthenticationToken`,
+    `ApiKeyPrincipal`, `DcisOpenApiSecurity`, `ApiKeyPagesController`, and `ApiKeyTabAdvice`.
+. **Persistence.** The changeset `2026-12-24-600-expand` creates the table `dcis_api_key` with a unique constraint on
+  the hash, indexes on the owner and the prefix, and a foreign key to `dcis_user_profile` with `ON DELETE CASCADE`.
+  The changeset `2026-12-24-601-expand` adds the nullable column `roles_verified` to `dcis_user_profile`. The changeset
+  `2026-12-24-602-expand` adds the columns `rate_limit` (default `-1`) and `digest_key_id` and the table
+  `dcis_api_key_role`; the changeset `2026-12-24-603-migrate` gives the keys of the first version the roles of their
+  owners. The expand steps change nothing that exists ({adr-011}, {adr-047}).
+
+== Consequences
+
+* A tool uses the REST API without a client at Keycloak. The user controls the keys, their roles, and their expiry,
+  and sees when each one was last used.
+* A leaked key acts with its roles until it expires or is revoked, at most two years, or three months with a
+  privileged role. An admin can slow it down with a rate limit.
+* The rate limit counts per pod: with several pods, a key gets up to the limit at each of them.
+* A key works with its roles as far as the profile holds them, which the role check keeps within 15 minutes of
+  Keycloak. Without a
+  configured Keycloak admin client, keys stop working 15 minutes after the last check.
+* A user who loses the key cannot read it again; the user creates a new key and revokes the old one.
+* The digest depends on the keys of the field encryption: a key of the field encryption stays configured as long as
+  API keys with its key id exist. Removing it revokes these keys in effect.
+* Every request with a key reads the key and the profile from the database; at most one request per minute writes the
+  time of the last use, and at most one request per profile and interval calls Keycloak.
+* The contract files of the REST API do not declare the security schemes; the generated document does.
+
+== Rejected Alternatives
+
+=== The Key in the Authorization Header
+
+`Authorization: ApiKey <key>` would put both credentials into one header. A client could not send both by mistake,
+but the bearer filter and the key filter would read the same header, and Swagger UI would need the whole header value
+instead of the key. A header of its own keeps the filters apart.
+
+=== Reversible Encryption of the Key
+
+The DCIS could encrypt the key with the field encryption and compare the decrypted key. A reversible form would let
+everyone with the database and the key read every API key. A keyed digest gives the same protection against a copy
+of the table and never allows to read a key again.
+
+=== The Key of the Field Encryption as HMAC Key
+
+The same key for AES-GCM and HMAC would mix two uses of one key. A sub-key per key id separates them and keeps the
+rotation of ADR-009.
+
+=== A Shared Rate Limit Across the Pods
+
+A counter in Redis or the database would limit a key across all pods, but it adds a call to every request with a
+key. The per-pod limit is good enough to slow a runaway tool down.
+
+=== A Slow Password Hash
+
+bcrypt or Argon2 protect short passwords against guessing. A key of 256 random bits cannot be guessed, and a slow hash
+would cost time on every request.
+
+=== The Roles of the Profile Without a Check
+
+The roles of the profile change only at a login of the web UI. A role that Keycloak revokes, or an account that it
+disables, would keep working through API keys without limit (stale authorization).
+
+=== A Call to Keycloak on Every Request
+
+A check on every request would make Keycloak part of every request with a key and multiply its load. The interval
+limits the calls and bounds the staleness.
+
+=== REST Endpoints for the Keys
+
+Endpoints to create and revoke keys would let a leaked key create further keys and survive its revocation. The web UI
+needs the OIDC login of the user.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-061
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| Decision accepted.
+| 2026-12-24
+| Roles per key, maximum lifetimes by roles, changing a key, rate limit with `429`, keyed HMAC-SHA-256 digest with
+sub-keys derived from the keys of the field encryption, and the role check at the login of the web UI.
+|===
+
+
+<<<

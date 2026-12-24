@@ -11,7 +11,8 @@ import java.util.List;
 /**
  * DCIS rule for the data of a briefing.
  *
- * <p>Mission, faction, and date are mandatory. The location has 1 to {@value #LOCATION_MAX_LENGTH} characters. A
+ * <p>Mission, faction, and date are mandatory. The time zone of the date is a known IANA zone id
+ * ({@link TimeZoneIds}); a briefing without zone uses UTC. The location has 1 to {@value #LOCATION_MAX_LENGTH} characters. A
  * briefing seeks {@value #MAX_OPERATIVES_MIN} to {@value #MAX_OPERATIVES_MAX} operatives and reserves 0 to that number
  * of places. The
  * commander is optional: a briefing without commander belongs to the organisation; the use case makes the caller the
@@ -43,6 +44,9 @@ public class BriefingPolicy {
         }
         if (briefing.getDate() == null) {
             result.add(Violation.of("date", Violation.REQUIRED));
+        }
+        if (!TimeZoneIds.isKnown(briefing.getTimeZone())) {
+            result.add(Violation.of("timeZone", Violation.TIME_ZONE));
         }
         String location = briefing.getLocation();
         if (location == null || location.isBlank()) {

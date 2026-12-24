@@ -10,8 +10,6 @@ import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -27,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -48,17 +47,43 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
-@RequiredArgsConstructor
 public class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMapper {
     /** The OAuth2 error code of a login whose user name belongs to the profile of another identity. */
     public static final String USER_NAME_TAKEN = "user_name_taken";
 
-    @NonNull
     private final KeycloakGroupAuthoritiesMapper groups;
-    @NonNull
     private final UserProfileLogin login;
-    @NonNull
     private final String userNameAttribute;
+    /** The IANA time zone id of the browser of the login request (ADR-044); empty if it is unknown. */
+    private final Supplier<Optional<String>> browserTimeZone;
+
+    /**
+     * A mapper that does not know the time zone of the browser: a new profile gets UTC.
+     *
+     * @param groups            the mapper of the Keycloak groups.
+     * @param login             the use case of the login.
+     * @param userNameAttribute the claim of the user name.
+     */
+    public UserProfileSyncAuthoritiesMapper(final KeycloakGroupAuthoritiesMapper groups,
+                                            final UserProfileLogin login, final String userNameAttribute) {
+        this(groups, login, userNameAttribute, Optional::empty);
+    }
+
+    /**
+     * @param groups            the mapper of the Keycloak groups.
+     * @param login             the use case of the login.
+     * @param userNameAttribute the claim of the user name.
+     * @param browserTimeZone   the time zone of the browser of the current login request, read when a login creates
+     *                          a profile (ADR-044); empty if the browser sent none.
+     */
+    public UserProfileSyncAuthoritiesMapper(final KeycloakGroupAuthoritiesMapper groups,
+                                            final UserProfileLogin login, final String userNameAttribute,
+                                            final Supplier<Optional<String>> browserTimeZone) {
+        this.groups = Objects.requireNonNull(groups, "groups");
+        this.login = Objects.requireNonNull(login, "login");
+        this.userNameAttribute = Objects.requireNonNull(userNameAttribute, "userNameAttribute");
+        this.browserTimeZone = Objects.requireNonNull(browserTimeZone, "browserTimeZone");
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> mapAuthorities(
@@ -103,7 +128,8 @@ public class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMappe
                 userName == null || userName.isBlank() ? token.getSubject() : userName,
                 claim(token, info, "name"),
                 claim(token, info, "email"),
-                roles);
+                roles,
+                browserTimeZone.get().orElse(null));
     }
 
     private static String claim(final OidcIdToken token, final OidcUserInfo info, final String name) {

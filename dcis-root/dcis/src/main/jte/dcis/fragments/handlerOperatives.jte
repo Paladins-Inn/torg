@@ -1,6 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The operatives a user profile controls, as the tiles of the operative list: the Handler tab of the user profile.
+<%-- The operatives a user profile controls, as the tiles of the operative list: the Operatives tab of the user profile.
      Paging loads this fragment with HTMX into the tab. --%>
 @param de.paladinsinn.torg.dcis.web.model.OperativeTilesView view
 

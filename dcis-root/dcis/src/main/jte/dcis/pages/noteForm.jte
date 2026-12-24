@@ -67,11 +67,11 @@
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
                 <label class="form-label" for="f-publish">${t.text("nto.publish-date")}</label>
-                <input class="form-control" id="f-publish" name="publishDate" type="datetime-local" value="${view.publishDate()}" required>
+                <input class="form-control" id="f-publish" name="publishDate" type="date" value="${view.publishDate()}" required>
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label" for="f-start">${t.text("nto.start")}</label>
-                <input class="form-control" id="f-start" name="start" type="datetime-local" value="${view.start()}" required>
+                <input class="form-control" id="f-start" name="start" type="date" value="${view.start()}" required>
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label" for="f-period">${t.text("nto.period")}</label>

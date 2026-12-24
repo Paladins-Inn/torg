@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.time.FormResult;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
@@ -264,7 +265,8 @@ public class MissionPagesController {
      * @param authentication the signed in user.
      * @param request        the request.
      * @return a redirect to the deleted mission for managers, who read deleted missions, otherwise to the list: any
-     *         other caller does not read the deleted mission (ADR-007).
+     *         other caller does not read the deleted mission (ADR-007). Only {@code ORGA} and {@code ADMIN} delete
+     *         missions; the use case refuses every other caller, who gets the page "Access denied".
      */
     @PostMapping(DETAIL + "/delete")
     public String delete(
@@ -344,12 +346,13 @@ public class MissionPagesController {
                 .successCriteria(PageSupport.blankToNull(input.successCriteria()))
                 .goodSuccessCriteria(PageSupport.blankToNull(input.goodSuccessCriteria()))
                 .outstandingSuccessCriteria(PageSupport.blankToNull(input.outstandingSuccessCriteria()));
-        Optional<OffsetDateTime> start = dates.parse(input.start());
+        // The start is a date field: 00:00 of the day in the zone of the user (ADR-044).
+        Optional<OffsetDateTime> start = dates.time().startOfDay(input.start()).value();
         if (start.isEmpty() && PageSupport.blankToNull(input.start()) != null) {
             errors.add(ViolationMessages.message(Violation.of("start", Violation.REQUIRED), t));
         }
         builder.start(start.orElse(null));
-        builder.period(period(input.period(), errors));
+        builder.period(input.picksPeriod() ? pickedPeriod(input, errors) : period(input.period(), errors));
         // Everyone who reaches the form may choose the factions: ORGA and ADMIN create, ORGA, JUDGE, and ADMIN change.
         builder.factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
         ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
@@ -375,6 +378,18 @@ public class MissionPagesController {
         return VIEW_FORM;
     }
 
+    /**
+     * The period of the period picker: months, weeks (seven days each), and days; blank fields count as zero, and the
+     * sum must be above zero (ADR-044).
+     */
+    private Period pickedPeriod(final MissionFormInput input, final List<String> errors) {
+        FormResult<Period> period = dates.time().parsePeriod(input.periodMonths(), input.periodWeeks(),
+                input.periodDays());
+        period.errors().forEach(error -> errors.add(t.text("mission.period") + ": " + dates.time().message(error)));
+        return period.value().orElse(null);
+    }
+
+    /** The period as ISO 8601 text, sent by older callers without the period picker. */
     private Period period(final String text, final List<String> errors) {
         if (PageSupport.blankToNull(text) == null) {
             return null;

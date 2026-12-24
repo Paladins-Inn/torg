@@ -29,7 +29,9 @@ An end event closes this flow path; it does not delete the mission or other regi
 The diagram shows the main path and does not replace the role checks in the feature files.
 
 Only `ORGA` and `ADMIN` create missions.
-`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions, and assign factions to them.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, and restore missions, and assign factions to them.
+Only `ORGA` and `ADMIN` delete missions; `JUDGE` does not.
+Deleting is a soft delete: it sets the timestamp `deleted` (UTC), and the mission can be restored.
 Every mission has at least one faction.
 Only `ORGA`, `JUDGE`, and `ADMIN` see unpublished missions.
 Everybody sees published missions.
@@ -55,6 +57,15 @@ The following blocks implement the mission ({adr-043}, {adr-053}). Briefings are
 | Adapter
 | `JpaMissionPersistenceAdapter` with the MapStruct mapper `MissionEntityMapper`.
 
+| Web UI
+| `MissionPagesController` provides the pages below `/missions`
+(xref:05_building_block_view/level3/dcis/web-briefings.adoc[Web UI of the Briefings]).
+
+| REST API
+| `MissionApiController` provides the REST API below `/api/mission` with the MapStruct mapper `MissionApiMapper`
+({adr-006}, {adr-008}). The OpenAPI contract `dcis-root/dcis/src/test/resources/contracts/missions-api.openapi.yaml`
+describes it. See <<mission-rest-api>>.
+
 | Tables
 | `dcis_mission` and `dcis_mission_faction`.
 |===
@@ -68,6 +79,53 @@ change replaces or removes an uploaded image, `MissionService` deletes it only i
 behalf of the user who makes the change, because a
 mission has no owner. The image function deletes only an image of that user, so a foreign image stays. A deletion
 keeps the image, because a deleted mission can be restored.
+
+[[mission-rest-api]]
+== REST API
+
+The REST API of the missions follows the APIs of the operatives, factions, and user profiles ({adr-006}, {adr-008}).
+The contract `missions-api.openapi.yaml` has the version `1.0.0`, and the bodies use the media type
+`application/vnd.1.3.6.1.4.1.33132.1.v1+json`. The use cases decide every request with the same rules as the web UI
+(`MissionVisibility`, {adr-007}, {adr-043}).
+
+.REST API of the missions
+[cols="<.<5m,<.<3,<.<8a",options="header",frame="topbot",grid="rows"]
+|===
+| Request | Access | Purpose
+
+| GET /api/mission
+| Anonymous
+| One page of the missions of a faction (query parameter `faction`, default faction without it), the latest start
+first, as summaries. Anonymous callers and users without a managing role see published missions only.
+`includeDeleted=true` is for `ORGA`, `JUDGE`, and `ADMIN`; every other caller gets `403`.
+
+| GET /api/mission/+{id}+
+| Anonymous
+| The detail of a mission with its `version`. An unpublished or deleted mission answers `404` like a missing one,
+unless a manager reads it; a manager reads a deleted mission with `includeDeleted=true`.
+
+| POST /api/mission
+| `ORGA`, `ADMIN`
+| Creates a mission; `201` with `Location`. Without `factions` in the body, the faction of the request applies.
+
+| PUT /api/mission/+{id}+
+| `ORGA`, `JUDGE`, `ADMIN`
+| Changes a mission. A `version` that is not the stored version answers `409`.
+
+| DELETE /api/mission/+{id}+
+| `ORGA`, `ADMIN`
+| Soft delete with the timestamp in UTC; `204`, also for a mission that does not exist or is deleted already.
+
+| POST /api/mission/+{id}+/restore
+| `ORGA`, `JUDGE`, `ADMIN`
+| Restores a deleted mission.
+|===
+
+* A request that names a faction the mission is not assigned to answers `404`, exactly like a missing mission
+  ({adr-043}).
+* All timestamps are UTC in ISO 8601 with seconds and the suffix `Z`, for example `2027-01-15T18:00:00Z`. The period is
+  an ISO 8601 period, for example `P3M`. The start of a body may have any offset; it is stored in UTC.
+* Rule violations answer `422` with violation codes, for example `violation.period` for a text that is no period.
 
 == Features
 
@@ -131,43 +189,88 @@ include::attachment$bdd/dcis/mission-create.feature[lines=50..60,indent=0]
 include::attachment$bdd/dcis/mission-create.feature[lines=63..74,indent=0]
 ----
 
+==== Entering the start of a mission as a date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=77..80,indent=0]
+----
+
+==== Choosing the period of a mission with the period picker
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=83..92,indent=0]
+----
+
+==== Choosing a period with a quick pick
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=95..106,indent=0]
+----
+
+==== Creating a mission with an empty or invalid period
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=109..111,indent=0]
+----
+
 === Deleting a mission
 
 [quote]
 ____
-As an orga, judge, or admin
+As an orga or admin
 I want to delete a mission
 So that it is unavailable for new operations
 ____
 
 xref:attachment$bdd/dcis/mission-delete.feature[Feature File]
 
+`MissionService.delete` deletes a mission for `ORGA` and `ADMIN` only and refuses every other role, `JUDGE` included.
+The detail page offers the delete action with a confirmation only to them.
+
 ==== Deleting a mission successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-delete.feature[lines=7..11,indent=0]
+include::attachment$bdd/dcis/mission-delete.feature[lines=7..13,indent=0]
 ----
 
 ==== Deleting a mission without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-delete.feature[lines=14..17,indent=0]
+include::attachment$bdd/dcis/mission-delete.feature[lines=16..26,indent=0]
 ----
 
-==== Deleting a mission that does not exist
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/mission-delete.feature[lines=20..24,indent=0]
-----
-
-==== Deleting a mission when the system fails
+==== Deleting a mission anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-delete.feature[lines=27..30,indent=0]
+include::attachment$bdd/dcis/mission-delete.feature[lines=29..31,indent=0]
+----
+
+==== Deleting a mission that does not exist or is deleted already
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=34..37,indent=0]
+----
+
+==== Viewing a mission as a manager
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=40..43,indent=0]
+----
+
+==== Deleting a mission through the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=46..50,indent=0]
 ----
 
 === Editing a mission
@@ -228,6 +331,13 @@ include::attachment$bdd/dcis/mission-edit.feature[lines=48..59,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/mission-edit.feature[lines=62..74,indent=0]
+----
+
+==== Editing the period of a mission with the period picker
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=77..80,indent=0]
 ----
 
 === Listing missions

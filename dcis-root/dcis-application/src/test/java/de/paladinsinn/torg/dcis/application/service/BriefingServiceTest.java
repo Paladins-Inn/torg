@@ -19,7 +19,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
@@ -523,24 +522,6 @@ class BriefingServiceTest {
                         new ProfileName(highId, "syn bravo"));
     }
 
-    @Test
-    void theRegistrationViewNamesNoCommanderForABriefingOfTheOrganisation() {
-        Briefing orphaned = stored(briefing(published).toBuilder().commander(null).commanderName(null).build());
-
-        assertThat(service.findForRegistration(orphaned.getId(), ALPHA, JUDGE)).get()
-                .extracting(RegistrationView::commander).isNull();
-    }
-
-    @Test
-    void anOperativeOfAnotherOwnerMakesNobodyAHandlerWithAnActiveOperative() {
-        UUID stranger = UUID.fromString("00000000-0000-4000-8000-000000000c09");
-        OperativeCaller callerOfStranger = new OperativeCaller("test-stranger", Set.of("PLAYER"), stranger);
-        Briefing open = stored(briefing(published));
-        when(operatives.findByOwner(stranger)).thenReturn(List.of(opA));
-
-        assertThat(service.findForRegistration(open.getId(), ALPHA, callerOfStranger)).isEmpty();
-    }
-
     // ---- registration views ----
 
     @Test
@@ -553,68 +534,6 @@ class BriefingServiceTest {
                 .isInstanceOf(BriefingNotFoundException.class);
         assertThatThrownBy(() -> service.participants(deleted.getId(), ALPHA, true, PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-    }
-
-    @Test
-    void editorsSeeTheRegistrationViewWithMissionNameAndCommander() {
-        Briefing hidden = stored(briefing(draft));
-
-        RegistrationView view = service.findForRegistration(hidden.getId(), ALPHA, COMMANDER).orElseThrow();
-
-        assertThat(view.type()).isEqualTo(ActivityType.BRIEFING);
-        assertThat(view.id()).isEqualTo(hidden.getId());
-        assertThat(view.name()).isEqualTo("SYN Mission");
-        assertThat(view.faction()).isEqualTo(ALPHA);
-        assertThat(view.date()).isEqualTo(LATER);
-        assertThat(view.location()).isEqualTo("SYN location");
-        assertThat(view.commander()).isEqualTo(new ProfileName(COMMANDER_ID, "SYN Commander"));
-        assertThat(service.findForRegistration(hidden.getId(), null, JUDGE)).get()
-                .extracting(RegistrationView::commander).isEqualTo(new ProfileName(COMMANDER_ID, "SYN Commander"));
-    }
-
-    @Test
-    void handlersWithAnActiveOperativeSeeTheViewOfVisibleBriefingsOnly() {
-        Briefing open = stored(briefing(published));
-        Briefing handled = stored(briefing(draft, participant(opA, ParticipationStatus.TENTATIVE)));
-        Briefing hidden = stored(briefing(draft));
-
-        assertThat(service.findForRegistration(open.getId(), ALPHA, PLAYER_A)).get()
-                .extracting(RegistrationView::commander).isNull();
-        assertThat(service.findForRegistration(open.getId(), ALPHA, PLAYER_A)).get()
-                .extracting(RegistrationView::name).isEqualTo("SYN Mission");
-        assertThat(service.findForRegistration(handled.getId(), ALPHA, PLAYER_A)).get()
-                .extracting(RegistrationView::commander).isEqualTo(new ProfileName(COMMANDER_ID, "SYN Commander"));
-        assertThat(service.findForRegistration(hidden.getId(), ALPHA, PLAYER_A)).isEmpty();
-    }
-
-    @Test
-    void theRegistrationViewIsEmptyWithoutActiveOperativeAndForAnonymousDeletedOrForeignBriefings() {
-        Briefing open = stored(briefing(published));
-        Briefing deleted = stored(briefing(published).delete(CLOCK));
-        Briefing lost = stored(briefing(published).toBuilder().faction(UNKNOWN).build());
-        known(operative(PLAYER_R_ID, ALPHA).retire(CLOCK));
-        known(operative(null, ALPHA));
-        OperativeCaller retiredOnly = new OperativeCaller("test-player-r", java.util.Set.of("PLAYER"), PLAYER_R_ID);
-        OperativeCaller pseudonym = WITHOUT_PROFILE;
-
-        assertThat(service.findForRegistration(open.getId(), ALPHA, retiredOnly)).isEmpty();
-        assertThat(service.findForRegistration(open.getId(), ALPHA, pseudonym)).isEmpty();
-        assertThat(service.findForRegistration(open.getId(), ALPHA, OTHER_COMMANDER)).isEmpty();
-        assertThat(service.findForRegistration(open.getId(), ALPHA, ANONYMOUS)).isEmpty();
-        assertThat(service.findForRegistration(open.getId(), BETA, COMMANDER)).isEmpty();
-        assertThat(service.findForRegistration(deleted.getId(), ALPHA, COMMANDER)).isEmpty();
-        assertThat(service.findForRegistration(lost.getId(), null, ADMIN)).isEmpty();
-        assertThat(service.findForRegistration(open.getId(), ALPHA, PLAYER_A)).isPresent();
-    }
-
-    @Test
-    void theRegistrationViewNamesNoMissionIfTheMissionIsGone() {
-        Mission vanished = mission(true, ALPHA);
-        Briefing orphan = stored(briefing(vanished));
-        missionStore.remove(vanished.getId());
-
-        assertThat(service.findForRegistration(orphan.getId(), ALPHA, ORGA)).get()
-                .extracting(RegistrationView::name).isNull();
     }
 
     @Test

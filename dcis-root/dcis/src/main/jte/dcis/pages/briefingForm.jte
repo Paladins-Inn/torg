@@ -55,17 +55,51 @@
                 <div class="form-text">${t.text("briefing.faction.hint")}</div>
             @endif
         </div>
-        <div class="mb-3">
-            <label class="form-label" for="f-date">${t.text("briefing.date")}</label>
-            @if(view.create())
-                <%-- The missions follow the date: only missions that have not ended at the date are offered (HTMX). --%>
-                <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required
-                       aria-controls="f-mission" hx-get="${view.frame().url("/briefings/mission-options")}"
-                       hx-trigger="change" hx-include="#f-mission" hx-target="#f-mission" hx-swap="innerHTML">
-            @else
-                <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required>
-            @endif
-        </div>
+        <%-- Date and time of the briefing (ADR-044): a date field, an hour and a minute select (5-minute steps), and a
+             time zone select, which becomes searchable with JavaScript and works natively without it. A new briefing
+             starts in the zone of the user, a stored one shows the zone in which the commander entered it. --%>
+        <fieldset class="mb-3" aria-describedby="f-date-hint">
+            <legend class="form-label fs-6 mb-1">${t.text("briefing.date")}</legend>
+            <div class="row g-2">
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <label class="form-label small" for="f-date">${t.text("time.date")}</label>
+                    @if(view.create())
+                        <%-- The missions follow the date: only missions that have not ended at the date are offered (HTMX). --%>
+                        <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required
+                               aria-controls="f-mission" hx-get="${view.frame().url("/briefings/mission-options")}"
+                               hx-trigger="change" hx-include="#f-mission, #f-hour, #f-minute, #f-time-zone"
+                               hx-target="#f-mission" hx-swap="innerHTML">
+                    @else
+                        <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required>
+                    @endif
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <label class="form-label small" for="f-hour">${t.text("time.hour")}</label>
+                    <select class="form-select" id="f-hour" name="hour" data-searchable="false" required>
+                        @for(var option : view.hours())
+                            <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                        @endfor
+                    </select>
+                </div>
+                <div class="col-6 col-sm-3 col-lg-2">
+                    <label class="form-label small" for="f-minute">${t.text("time.minute")}</label>
+                    <select class="form-select" id="f-minute" name="minute" required>
+                        @for(var option : view.minutes())
+                            <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                        @endfor
+                    </select>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small" for="f-time-zone">${t.text("time.zone")}</label>
+                    <select class="form-select" id="f-time-zone" name="timeZone" required>
+                        @for(var option : view.zones())
+                            <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                        @endfor
+                    </select>
+                </div>
+            </div>
+            <div class="form-text" id="f-date-hint">${t.text("briefing.date.hint")}</div>
+        </fieldset>
         <div class="mb-3">
             <label class="form-label" for="f-location">${t.text("briefing.location")}</label>
             <input class="form-control" id="f-location" name="location" type="text" maxlength="200" value="${view.location()}" required>

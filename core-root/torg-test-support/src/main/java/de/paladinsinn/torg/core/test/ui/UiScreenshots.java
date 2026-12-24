@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.test.ui;
 
 import com.microsoft.playwright.Page;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -20,6 +21,11 @@ import java.util.Optional;
 public final class UiScreenshots {
     /** The system property with the target directory. */
     public static final String DIRECTORY_PROPERTY = "torg.ui.screenshots.dir";
+
+    /** The palette of a desktop screenshot, which the documentation uses. */
+    static final int DESKTOP_COLOURS = 256;
+    /** The smaller palette of the phone and tablet screenshots. */
+    static final int VIEWPORT_COLOURS = 128;
 
     private final Optional<Path> targetDirectory;
 
@@ -39,8 +45,10 @@ public final class UiScreenshots {
     }
 
     /**
-     * Writes a full-page screenshot below the target directory, in the directory of the application and in that of
-     * the area, as the file {@code <pageName>-<role>-<device id>.png}. Missing parent directories are created.
+     * Writes a screenshot below the target directory, in the directory of the application and in that of the area,
+     * as the file {@code <pageName>-<role>-<device id>.png}. Missing parent directories are created. The desktop gets
+     * the full page; phone and tablet get the viewport only (see {@link #fullPage(UiDevice)}). The file is then
+     * reduced to a palette ({@link PngQuantizer}).
      *
      * @param page     the rendered page
      * @param app      the application, for example {@code dcis}
@@ -53,11 +61,23 @@ public final class UiScreenshots {
     public Optional<Path> capture(Page page, String app, String area, String pageName, String role,
                                   UiDevice device) {
         return targetDirectory.map(directory -> write(page, directory.resolve(app).resolve(area)
-                .resolve(pageName + "-" + role + "-" + device.id() + ".png")));
+                .resolve(pageName + "-" + role + "-" + device.id() + ".png"), device));
     }
 
-    private static Path write(Page page, Path file) {
-        page.screenshot(new Page.ScreenshotOptions().setPath(file).setFullPage(true));
+    /**
+     * @param device the emulated device
+     * @return whether a screenshot on the device shows the full page; only the desktop does, phone and tablet show
+     *         the viewport, because a full page at a high pixel density is large
+     */
+    public static boolean fullPage(UiDevice device) {
+        return device == UiDevice.DESKTOP;
+    }
+
+    private static Path write(Page page, Path file, UiDevice device) {
+        page.screenshot(new Page.ScreenshotOptions().setPath(file).setFullPage(fullPage(device)));
+        if (Files.isRegularFile(file)) {
+            PngQuantizer.quantize(file, fullPage(device) ? DESKTOP_COLOURS : VIEWPORT_COLOURS);
+        }
         return file;
     }
 }

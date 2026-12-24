@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.UserTime;
+import org.springframework.beans.factory.annotation.Autowired;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -25,7 +27,6 @@ import de.paladinsinn.torg.dcis.web.model.NoteListView;
 import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.Paging;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -38,15 +39,43 @@ import de.paladinsinn.torg.dcis.support.PortraitUrls;
  * templates; faction slugs are never shown raw.
  */
 @Component
-@RequiredArgsConstructor
 public class NoteViewMapper {
     /** Notes per list page. */
     public static final int PAGE_SIZE = 12;
 
     private final MessageLocalizer t;
     private final Factions factions;
-    private final TorgI18nProperties properties;
     private final HistoryQuery history;
+    /** The time functions in the zone of the user (ADR-044). */
+    private final UserTime time;
+
+    /**
+     * @param t        the localizer.
+     * @param factions the factions.
+     * @param history  the history texts.
+     * @param time     the time functions in the zone of the user.
+     */
+    @Autowired
+    public NoteViewMapper(final MessageLocalizer t, final Factions factions, final HistoryQuery history,
+                          final UserTime time) {
+        this.t = t;
+        this.factions = factions;
+        this.history = history;
+        this.time = time;
+    }
+
+    // Explicit constructor: it keeps the configured default zone torg.i18n.time-zone (tests, older callers).
+    public NoteViewMapper(final MessageLocalizer t, final Factions factions, final TorgI18nProperties properties,
+                          final HistoryQuery history) {
+        this(t, factions, history, FormDates.configured(properties));
+    }
+
+    /**
+     * @return the time functions in the zone of the user, for the date fields of the note form.
+     */
+    public UserTime time() {
+        return time;
+    }
 
     /**
      * @param ctx  the context path.
@@ -58,8 +87,8 @@ public class NoteViewMapper {
                 ctx + NotePagesController.LIST + "/" + note.getId(),
                 note.getName(),
                 factionNames(note),
-                t.date(note.getPublishDate()),
-                t.date(note.getStart()) + " – " + t.date(note.getEnd()),
+                time.date(note.getPublishDate()),
+                time.date(note.getStart()) + " – " + time.date(note.getEnd()),
                 note.isDeleted(),
                 PortraitUrls.resolve(note.getImageUrl(), ctx));
     }
@@ -111,7 +140,7 @@ public class NoteViewMapper {
         return new NoteDetailView(frame, note.getId().toString(), note.getName(), factionNames(note),
                 note.getDescription(),
                 NoteToOperativesVisibility.seesAll(caller) ? note.getInternalNote() : null,
-                t.date(note.getPublishDate()), t.date(note.getStart()), t.date(note.getEnd()),
+                time.date(note.getPublishDate()), time.date(note.getStart()), time.date(note.getEnd()),
                 String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
                 note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
                 base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
@@ -152,9 +181,8 @@ public class NoteViewMapper {
 
     private NoteFormInput inputOf(final NoteToOperatives note) {
         return new NoteFormInput(note.getName(), List.copyOf(note.getFactions()), note.getDescription(),
-                note.getInternalNote(), FormDates.format(note.getPublishDate(), properties.getTimeZone()),
-                FormDates.format(note.getStart(), properties.getTimeZone()), String.valueOf(note.getPeriod()), null,
-                null);
+                note.getInternalNote(), time.dateField(note.getPublishDate()), time.dateField(note.getStart()),
+                String.valueOf(note.getPeriod()), null, null);
     }
 
     private List<String> factionNames(final NoteToOperatives note) {

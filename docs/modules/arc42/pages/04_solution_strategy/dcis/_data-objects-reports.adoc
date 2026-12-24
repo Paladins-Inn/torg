@@ -43,7 +43,11 @@ The note MUST be visible to the commander.
 
 | Date | {mand}
 | DateTime
-| Date and time of the report
+| Date of the report, stored in UTC.
+The form takes a date only: 00:00 of that day in the time zone of the user ({adr-044}); a new report starts with
+today.
+The list filter takes days as well: from 00:00 of the first day to 23:59:59 of the last day in the time zone of the
+user.
 
 | SuccessState | {mand}
 | Enum `FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`

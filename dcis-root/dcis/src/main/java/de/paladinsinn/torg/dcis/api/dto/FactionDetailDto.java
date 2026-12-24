@@ -22,6 +22,10 @@ import java.util.UUID;
  * @param systemName  the system name shown in the UI while the faction is selected, if set.
  * @param created     when the faction was created.
  * @param modified    when the faction was last modified.
+ * @param logo        the logo, if set (ADR-042).
+ * @param favicon     the favicon, a square PNG image, if set.
+ * @param symbol      the symbol image, if set.
+ * @param xp          the XP balance of the faction (ADR-062); {@code null} if unknown.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FactionDetailDto(
@@ -33,6 +37,10 @@ public record FactionDetailDto(
         UUID cosmId,
         String systemName,
         OffsetDateTime created,
-        OffsetDateTime modified
+        OffsetDateTime modified,
+        FactionImageDto logo,
+        FactionImageDto favicon,
+        FactionImageDto symbol,
+        Integer xp
 ) {
 }

@@ -46,7 +46,8 @@ class NoticeRedirectsTest {
         assertThat(NoticeRedirects.notFound(request, response)).isNull();
 
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isEqualTo("/dcis/?notice=not-found");
+        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isEqualTo(Notice.NOT_FOUND.trigger());
+        assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isNull();
         assertThat(response.getHeader("Location")).isNull();
     }
 
@@ -72,7 +73,7 @@ class NoticeRedirectsTest {
     }
 
     @Test
-    void htmxLeadsToTheHomePageEvenWithALastPage() {
+    void htmxStaysOnItsPageEvenWithALastPage() {
         // the page of the fragment is still open; loading it again could repeat the failing request without end
         MockHttpServletRequest request = request("GET", "/user-profile/x/briefings");
         request.addHeader("HX-Request", "true");
@@ -81,7 +82,9 @@ class NoticeRedirectsTest {
         NoticeRedirects.notFound(request, response);
 
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isEqualTo("/dcis/?notice=not-found");
+        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isEqualTo(Notice.NOT_FOUND.trigger());
+        assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isNull();
+        assertThat(response.getHeader("Location")).isNull();
     }
 
     @Test

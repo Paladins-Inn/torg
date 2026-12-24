@@ -16,7 +16,7 @@ import de.paladinsinn.torg.dcis.web.model.HomeBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.HomeView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -37,7 +38,6 @@ import java.util.Locale;
  * calendar, the month navigation, and the paging swap them in place (ADR-021).</p>
  */
 @Controller
-@RequiredArgsConstructor
 public class HomePagesController {
     /** The slug of the article of the home page. */
     static final String ARTICLE = "home";
@@ -57,6 +57,57 @@ public class HomePagesController {
     private final DcisViewMapper views;
     private final HomeViewMapper mapper;
     private final CalendarMonths months;
+    /** The tiles of the rated decision points (ADR-062); {@code null} shows none. */
+    private final HomeDecisionPoints decisionPoints;
+
+    /**
+     * Without the decision points.
+     *
+     * @param articles  the articles.
+     * @param renderer  the Markdown renderer of the articles.
+     * @param board     the bulletin board.
+     * @param callers   the factory of the use-case callers.
+     * @param selection the faction of the session.
+     * @param views     the mapper of the frame.
+     * @param mapper    the mapper of the home page.
+     * @param months    the months of the calendar.
+     */
+    // Explicit constructor: it keeps the signature from before the decision points (ADR-062).
+    public HomePagesController(final ArticleQuery articles, final ArticleRenderer renderer,
+                               final BulletinBoardQuery board, final OperativeCallerFactory callers,
+                               final FactionSelection selection, final DcisViewMapper views,
+                               final HomeViewMapper mapper, final CalendarMonths months) {
+        this(articles, renderer, board, callers, selection, views, mapper, months, null);
+    }
+
+    /**
+     * @param articles       the articles.
+     * @param renderer       the Markdown renderer of the articles.
+     * @param board          the bulletin board.
+     * @param callers        the factory of the use-case callers.
+     * @param selection      the faction of the session.
+     * @param views          the mapper of the frame.
+     * @param mapper         the mapper of the home page.
+     * @param months         the months of the calendar.
+     * @param decisionPoints the tiles of the rated decision points; {@code null} shows none.
+     */
+    // Explicit constructor: Spring uses it; the decision points are optional for the constructor above.
+    @Autowired
+    public HomePagesController(final ArticleQuery articles, final ArticleRenderer renderer,
+                               final BulletinBoardQuery board, final OperativeCallerFactory callers,
+                               final FactionSelection selection, final DcisViewMapper views,
+                               final HomeViewMapper mapper, final CalendarMonths months,
+                               final HomeDecisionPoints decisionPoints) {
+        this.articles = articles;
+        this.renderer = renderer;
+        this.board = board;
+        this.callers = callers;
+        this.selection = selection;
+        this.views = views;
+        this.mapper = mapper;
+        this.months = months;
+        this.decisionPoints = decisionPoints;
+    }
 
     /**
      * @param view           {@code calendar} for the calendar of the briefings; the list otherwise.
@@ -101,8 +152,10 @@ public class HomePagesController {
         }
         var article = articles.viewBySlug(ARTICLE, locale);
         model.addAttribute("view", new HomeView(frame, article.map(found -> found.title()).orElse(null),
-                article.map(found -> renderer.render(found.text())).orElse(null),
-                mapper.notes(frame, board.activeNotes(faction, null)), list, calendar));
+                article.map(found -> renderer.render(found.text(),
+                        FactionArticleImages.context(request, faction))).orElse(null),
+                mapper.notes(frame, board.activeNotes(faction, null)), list, calendar,
+                decisionPoints == null ? List.of() : decisionPoints.tiles(frame, faction)));
         return VIEW;
     }
 }

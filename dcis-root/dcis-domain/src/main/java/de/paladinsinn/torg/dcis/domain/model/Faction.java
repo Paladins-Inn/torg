@@ -38,6 +38,11 @@ public class Faction {
     public static final UUID DEFAULT_COSM_ID = UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da");
 
     private final UUID id;
+    /**
+     * The version of the stored faction for optimistic locking; {@code null} for a new faction. It never leaves the
+     * DCIS: neither the REST API nor the UI shows it, the form only carries it back hidden (to-do 37).
+     */
+    private final Integer version;
     private final OffsetDateTime created;
     private final OffsetDateTime modified;
     /** Set when the faction has been deleted. */
@@ -55,6 +60,14 @@ public class Faction {
     private final UUID cosmId;
     /** The name of the system shown in the UI while the faction is selected; {@code null} for the default. */
     private final String systemName;
+
+    // The images of the faction (ADR-042, ADR-043): copies in the shared image function; null for none.
+    /** The logo; without one the brand shows the cosm logo. */
+    private final FactionImage logo;
+    /** The favicon, a square PNG image; without one the browser tab shows the cosm logo. */
+    private final FactionImage favicon;
+    /** The large symbol image, shown in articles through {@code ![Alt](faction:symbol)}. */
+    private final FactionImage symbol;
 
     /**
      * Creates a new, not yet persisted faction.
@@ -111,6 +124,38 @@ public class Faction {
      */
     public String displaySystemName(final String defaultName) {
         return systemName == null || systemName.isBlank() ? defaultName : systemName;
+    }
+
+    /**
+     * @param kind the kind of the image.
+     * @return the image of this kind; {@code null} if the faction has none.
+     */
+    public FactionImage image(final FactionImageKind kind) {
+        return switch (kind) {
+            case LOGO -> logo;
+            case FAVICON -> favicon;
+            case SYMBOL -> symbol;
+        };
+    }
+
+    /**
+     * Sets or removes one image; the other fields stay.
+     *
+     * @param kind  the kind of the image.
+     * @param image the new image; {@code null} removes the image.
+     * @param clock the clock to read the time of the change from.
+     * @return the changed copy of this faction.
+     */
+    public Faction withImage(final FactionImageKind kind, final FactionImage image, final Clock clock) {
+        FactionBuilder builder = toBuilder().modified(OffsetDateTime.now(clock));
+        if (kind == FactionImageKind.LOGO) {
+            builder.logo(image);
+        } else if (kind == FactionImageKind.FAVICON) {
+            builder.favicon(image);
+        } else {
+            builder.symbol(image);
+        }
+        return builder.build();
     }
 
     private static String blankToNull(final String value) {

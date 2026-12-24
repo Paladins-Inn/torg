@@ -102,7 +102,7 @@ public class UserProfileApiController {
 
     /**
      * @param id             the id of the profile.
-     * @param body           the new name, visibility, and blacklist, the version read, and the history text.
+     * @param body           the new name, visibility, and blacklist, and the history text.
      * @param authentication the owner, a judge, or an admin.
      * @return the changed profile.
      */
@@ -150,7 +150,7 @@ public class UserProfileApiController {
      * the caller may not see.
      *
      * @param id             the id of the profile.
-     * @param body           the new roles, the version read, and the history text.
+     * @param body           the new roles and the history text.
      * @param authentication an admin, an orga (only the role {@code JUDGE} of other profiles), or the owner.
      * @return the profile with its new roles.
      */
@@ -160,7 +160,7 @@ public class UserProfileApiController {
             @RequestBody final UserProfileRolesWriteDto body,
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
-        return detail(command.changeRoles(id, mapper.toRoles(body.roles()), body.version(), body.historyEntry(),
+        return detail(command.changeRoles(id, mapper.toRoles(body.roles()), null, body.historyEntry(),
                 caller), caller);
     }
 
@@ -168,7 +168,7 @@ public class UserProfileApiController {
      * The self-service of the roles of the own profile: the body decides {@code HANDLER} and {@code COMMANDER}.
      *
      * @param id             the id of the own profile.
-     * @param body           the wanted self-service roles and the version read.
+     * @param body           the wanted self-service roles.
      * @param authentication the owner.
      * @return the profile with its new roles.
      */
@@ -178,14 +178,14 @@ public class UserProfileApiController {
             @RequestBody final UserProfileOwnRolesWriteDto body,
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
-        return detail(command.changeOwnRoles(id, mapper.toRoles(body.roles()), body.version(), caller), caller);
+        return detail(command.changeOwnRoles(id, mapper.toRoles(body.roles()), null, caller), caller);
     }
 
     /**
      * The holder resigns the role {@code JUDGE} or {@code ORGA} of the own profile.
      *
      * @param id             the id of the own profile.
-     * @param body           the role and the version read.
+     * @param body           the role.
      * @param authentication the owner.
      * @return the profile without the role.
      */
@@ -195,7 +195,7 @@ public class UserProfileApiController {
             @RequestBody final UserProfileResignationDto body,
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
-        return detail(command.resign(id, mapper.toRole(body.role()), body.version(), caller), caller);
+        return detail(command.resign(id, mapper.toRole(body.role()), null, caller), caller);
     }
 
     /**

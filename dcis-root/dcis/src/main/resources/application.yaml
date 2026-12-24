@@ -150,6 +150,10 @@ management:
           include:
             - readinessState
             - db
+          # The mail health indicator stays out of the readiness group (ADR-055): an unreachable SMTP relay delays the
+          # notifications, it does not take the pods out of service.
+          exclude:
+            - mail
           show-details: always
       probes:
         enabled: true
@@ -193,6 +197,17 @@ torg:
     use-cases:
       service-packages: de.paladinsinn.torg.dcis.application.service
       read-write-suffixes: Command,Login
+  # The system information of the administrators (ADR-059): a bar above the content for every visitor, maintained by
+  # the role ADMIN in the admin menu and through the REST API. The changelog of its tables is part of the schema master of
+  # dcis-data-schema. The package of the use cases is not listed in service-packages: they decide their transactions.
+  system-information:
+    enabled: true
+    admin-authority: ROLE_ADMIN
+    api-path: /api/system-information
+    languages: [en, de, fr, es]
+    default-language: en
+    # A pod keeps the current message at most this long (at most 60 s; the cache is local, never in Redis).
+    cache-ttl: 30s
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images
@@ -201,10 +216,39 @@ torg:
     # the mounted data image: file:/data/articles/ (ADR-047, ADR-054). It holds the article "home" of the home page.
     # Empty or missing directory: only the articles of the class path, and the home page shows no article.
     location: ${DCIS_ARTICLES_LOCATION:}
+  # The delivery of the notifications (ADR-055). The DCIS sends nothing unless dcis.notifications.enabled is true.
+  # Then the switch also requires a delivery channel: the start fails unless torg.notifications.mail.enabled or
+  # torg.notifications.discord.enabled is true. The placeholder reads the switch in every spelling, also from the environment
+  # variable DCIS_NOTIFICATIONS_ENABLED.
+  notifications:
+    require-channel: ${dcis.notifications.enabled:false}
+    templates:
+      # The message templates are precompiled from src/main/jte-notifications (ContentType.Plain).
+      precompiled: true
+      package-name: gg.jte.generated.notifications
 
 # The default tenant (faction) and the cosms known to the DCIS (ADR-043). The factions themselves live in the table
 # dcis_faction. Display names are translated in the catalog bundles (i18n/catalog*.properties).
 dcis:
+  # Notifications of the arbitrations by Discord direct message and email (ADR-055, ADR-060). Off by default: nothing is
+  # sent, and no delivery channel is needed. On: the sender profile torg.notifications.tenants.<tenant> and a channel
+  # are needed. base-url is the public address of the DCIS; the messages link to the arbitration below it.
+  notifications:
+    enabled: false
+    tenant: dcis
+    base-url: ""
+  # The image import of the faction images (ADR-042): the server downloads an image given as URL once, from public
+  # https servers only. Size limit: torg.images.max-size. blocked-networks adds the pod and service networks of the
+  # cluster in CIDR notation, for example 10.42.0.0/16, if they are not already private networks.
+  factions:
+    images:
+      import:
+        connect-timeout: 3s
+        read-timeout: 5s
+        total-timeout: 10s
+        max-redirects: 3
+        allowed-ports: 443
+        blocked-networks: ${DCIS_IMAGE_IMPORT_BLOCKED_NETWORKS:}
   catalog:
     default-faction: delphi-council
     cosms:

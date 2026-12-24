@@ -25,11 +25,17 @@ public class TorgI18nProperties {
     /** Language used if the user expressed no (supported) preference. */
     private Locale defaultLocale = Locale.forLanguageTag("en-GB");
 
-    /** Time zone dates are rendered in. */
-    private ZoneId timeZone = ZoneId.of("Europe/Berlin");
+    /**
+     * Default time zone: the zone of the web UI if neither the application knows the zone of the signed-in user nor
+     * the browser sent its zone, and the zone of {@code MessageLocalizer.date}.
+     */
+    private ZoneId timeZone = ZoneId.of("UTC");
 
     /** Name of the cookie remembering the chosen language. */
     private String cookieName = "TORG_LANG";
+
+    /** Name of the cookie in which the script {@code /torg/js/time-zone.js} stores the time zone of the browser. */
+    private String timeZoneCookieName = "TORG_TZ";
 
     /** Name of the request parameter that switches the language. */
     private String paramName = "lang";

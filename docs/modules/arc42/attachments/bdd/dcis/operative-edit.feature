@@ -51,12 +51,12 @@ Feature: Editing the detail data of an operative
 
   Scenario: Saving the detail data of an operative and the persisted data changed since loading it
     Given A user is logged in
-    And the user is a handler, judge, or admin
+    And the user is the handler of the operative, an orga, or an admin
     When The user attempts to save the detail data of an operative
     And The persisted data of the operative has changed since loading it
-    Then The save operation fails due to a conflict and the user gets a notification
-    And the notification contains the changes that have been made to the persisted data since loading it
-    And the user can choose to overwrite the data or to accept the saved data and merge the non-conflicting changes into the saved data
+    Then The save fails with a conflict: the user receives the page "Changed by another user", and the REST API answers 409
+    And the change of the other user stays unchanged, and the user opens the operative again to repeat the own change
+    And the edit page carries the version of the operative only in a hidden field and never shows it
 
   Scenario Outline: Attempting to bypass the faction membership workflows
     Given a user is logged in as the handler of an operative

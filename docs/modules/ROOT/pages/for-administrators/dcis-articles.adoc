@@ -1,0 +1,74 @@
+= Articles of the DCIS
+include::partial$config.adoc[]
+:description: How to write the Markdown articles of the DCIS, such as the home page, and how to show images in them.
+
+The DCIS shows fixed texts as articles, for example the home page, the imprint, and the changelog. An article is a
+Markdown file with a YAML front matter. Technical background: {adr-045}, {adr-054}.
+
+== Where the Articles Live
+
+* Each application keeps its own articles in `articles/` on its class path.
+* The DCIS reads further articles from the directory that the environment variable `DCIS_ARTICLES_LOCATION` names, in
+  the cluster `file:/data/articles/` of the data image ({adr-047}). The article `home` of the home page lives in
+  `dcis-data-open`.
+* A file `<slug>.md` is the English article, and `<slug>.<lang>.md` is a translation, for example `home.de.md`. Both
+  have the same `id` in the front matter.
+
+== Writing an Article
+
+. Create the file `<slug>.md` with the front matter:
++
+[source,markdown]
+----
+---
+id: <a new UUID>
+title: "The title of the article"
+---
+The text of the article in Markdown.
+----
+. Write the text in CommonMark. Headings, lists, tables, links, emphasis, and code work as usual.
+. Add the translations as `<slug>.<lang>.md` with the same `id`.
+
+The DCIS removes scripts, event handlers, and every HTML element that is not allowed, so an article cannot run code.
+
+== Images in an Article
+
+An article shows images with the standard Markdown image syntax `![Alternative text](<reference>)`. A reference is no
+address of a website; it names an image that the DCIS stores itself:
+
+[cols="<.<2m,<.<3", options="header", frame="topbot", grid="rows"]
+|===
+| Reference | Image
+
+| faction:symbol
+| The symbol image of the faction that the visitor selected.
+
+| faction:logo
+| The logo of the faction that the visitor selected.
+
+| faction:<slug>:symbol
+| The symbol image of the faction with the slug `<slug>`.
+
+| faction:<slug>:logo
+| The logo of the faction with the slug `<slug>`.
+
+| image:<uuid>
+| An image uploaded to the DCIS (`POST /api/images`), named by its ID.
+|===
+
+For example, the home page shows the symbol image of the selected faction with:
+
+[source,markdown]
+----
+![Symbol of the faction](faction:symbol)
+----
+
+Rules::
+* Always write an alternative text. If the brackets are empty, the DCIS uses the stored alternative text of the
+  image.
+* A reference that finds no image renders as its alternative text, never as a broken image: an unknown faction, a
+  faction without this image, an unknown image ID, a favicon, or an unknown kind.
+* An image of another website, such as `![Logo](https://example.org/logo.png)`, never appears; the article shows the
+  alternative text. Upload the image to the DCIS instead, or set it as faction image, so that no visitor's browser
+  contacts another website.
+* The images of the factions are set on the faction pages; see xref:for-gamers/dcis-factions.adoc[].

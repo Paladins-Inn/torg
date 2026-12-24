@@ -1,0 +1,13 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+databaseChangeLog:
+  # Shared system information (ADR-059). Applications include this file from their schema master changelog, like the
+  # changelog of the shared image function (ADR-042, ADR-047); every application keeps its own tables in its own schema.
+  - include:
+      # The messages and their texts per language.
+      file: 2026-12-24-300-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The author of a message (display name of the creator or last editor).
+      file: 2026-12-24-301-expand.yaml
+      relativeToChangelogFile: true

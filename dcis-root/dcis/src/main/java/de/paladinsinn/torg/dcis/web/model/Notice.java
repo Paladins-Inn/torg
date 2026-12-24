@@ -19,10 +19,35 @@ public enum Notice {
     /** A page does not exist, or the visitor may not see the object it shows. */
     NOT_FOUND("not-found", Severity.INFO),
     /** The login at the identity provider did not succeed. */
-    LOGIN_FAILED("login-failed", Severity.WARNING);
+    LOGIN_FAILED("login-failed", Severity.WARNING),
+    /** The system information is saved (ADR-059). */
+    SYSTEM_INFORMATION_SAVED("system-information-saved", Severity.INFO),
+    /** The current system information is deleted (ADR-059). */
+    SYSTEM_INFORMATION_DELETED("system-information-deleted", Severity.INFO),
+    /** Another administrator changed the system information in the meantime (ADR-059). */
+    SYSTEM_INFORMATION_CONFLICT("system-information-conflict", Severity.WARNING),
+    /** An arbitration is started or saved (ADR-060). */
+    ARBITRATION_SAVED("arbitration-saved", Severity.INFO),
+    /** An arbitration is deleted (ADR-060). */
+    ARBITRATION_DELETED("arbitration-deleted", Severity.INFO),
+    /** A deleted arbitration is restored (ADR-060). */
+    ARBITRATION_RESTORED("arbitration-restored", Severity.INFO),
+    /** Another user changed the arbitration after the user opened it (ADR-060). */
+    ARBITRATION_CONFLICT("arbitration-conflict", Severity.WARNING),
+    /** The judge that an admin chose is barred from the arbitration; the text names no reason (ADR-060). */
+    ARBITRATION_JUDGE_CONFLICT("arbitration-judge-conflict", Severity.WARNING),
+    /** A new blacklist entry names the preceding judge of an arbitration of the user; the judge stays (ADR-060). */
+    ARBITRATION_JUDGE_STAYS("arbitration-judge-stays", Severity.INFO),
+    /** A signed-in user who is no admin opened an admin page (ADR-059). */
+    ACCESS_DENIED_ADMIN("access-denied-admin", Severity.WARNING);
 
     /** The request parameter that carries the code. */
     public static final String PARAMETER = "notice";
+    /**
+     * The event that the header {@code HX-Trigger} of an HTMX answer fires on the element of the request; its detail
+     * names the notification by its {@code code}, and {@code dcis.js} shows its toast without leaving the page.
+     */
+    public static final String EVENT = "dcis-notice";
 
     private final String code;
     private final Severity severity;
@@ -69,10 +94,43 @@ public enum Notice {
     }
 
     /**
+     * @return whether an HTMX request shows the notification in place: as a toast and with an error mark at the
+     *         element of the request, without leaving the page. The shared layout carries the toast of such a
+     *         notification as a template, so the text comes from the bundles.
+     */
+    public boolean inPlace() {
+        return this == NOT_FOUND;
+    }
+
+    /**
+     * @return the key of the localised text of the error mark at the element of an HTMX request
+     *         (see {@link #inPlace()}).
+     */
+    public String markKey() {
+        return key() + ".mark";
+    }
+
+    /**
+     * @return the value of the header {@code HX-Trigger} that shows the notification in place: the event
+     *         {@value #EVENT} with the code as detail.
+     */
+    public String trigger() {
+        return "{\"" + EVENT + "\":{\"code\":\"" + code + "\"}}";
+    }
+
+    /**
      * @return the path of the home page with the notification, below the context path.
      */
     public String path() {
-        return Frame.HOME + "?" + PARAMETER + "=" + code;
+        return at(Frame.HOME);
+    }
+
+    /**
+     * @param path a path below the context path, without query.
+     * @return the path with the notification, so the page shows its toast.
+     */
+    public String at(final String path) {
+        return path + "?" + PARAMETER + "=" + code;
     }
 
     /**
@@ -80,26 +138,21 @@ public enum Notice {
      * {@code WARNING} stays until the visitor closes it. Both can be closed by hand.
      */
     public enum Severity {
-        /** A hint; polite announcement, closes itself. */
-        INFO("info", "bi-info-circle-fill", "status", "polite", true),
-        /** A problem the visitor should notice; assertive announcement, stays until closed. */
-        WARNING("warning", "bi-exclamation-triangle-fill", "alert", "assertive", false);
+        /** A hint; closes itself. */
+        INFO("info", "bi-info-circle-fill", true),
+        /** A problem the visitor should notice; stays until closed. */
+        WARNING("warning", "bi-exclamation-triangle-fill", false);
 
         /** The time in milliseconds after which a toast that closes itself disappears (ADR-024). */
         public static final int AUTO_HIDE_DELAY_MS = 6000;
 
         private final String name;
         private final String icon;
-        private final String ariaRole;
-        private final String ariaLive;
         private final boolean autoHide;
 
-        Severity(final String name, final String icon, final String ariaRole, final String ariaLive,
-                 final boolean autoHide) {
+        Severity(final String name, final String icon, final boolean autoHide) {
             this.name = name;
             this.icon = icon;
-            this.ariaRole = ariaRole;
-            this.ariaLive = ariaLive;
             this.autoHide = autoHide;
         }
 
@@ -122,20 +175,6 @@ public enum Notice {
          */
         public String icon() {
             return icon;
-        }
-
-        /**
-         * @return the ARIA role of the toast: {@code status} or {@code alert}.
-         */
-        public String ariaRole() {
-            return ariaRole;
-        }
-
-        /**
-         * @return the ARIA live politeness of the toast: {@code polite} or {@code assertive}.
-         */
-        public String ariaLive() {
-            return ariaLive;
         }
 
         /**

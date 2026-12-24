@@ -19,7 +19,9 @@ public interface UserProfileCommand {
     /**
      * Changes name, visibility, and blacklist. The roles never change with it. The blacklist may name the profiles the
      * caller may see and the profiles that are on it already; any other id is rejected like an unknown one, so the
-     * answer never reveals a profile the caller may not see.
+     * answer never reveals a profile the caller may not see. A new entry that names the preceding judge of an active
+     * arbitration of the profile leaves the judge in place and adds a history entry to the arbitration (ADR-060): the
+     * blacklists count at the assignment and at a change of the parties only.
      *
      * @param id           the id of the profile.
      * @param changes      the new data and the version the user opened.

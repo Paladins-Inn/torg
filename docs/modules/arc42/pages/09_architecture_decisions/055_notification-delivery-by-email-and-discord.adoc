@@ -881,6 +881,7 @@ The API has these rules:
   the service limits the number of invitations per tenant and caller and publishes an audit event without the
   invitation code. The DCIS can record that event in the history of the operative ({adr-053}).
 
+[[asynchronous-work-and-context]]
 === Asynchronous Work and Context
 
 The service follows constitution section II and {adr-023}:
@@ -905,15 +906,56 @@ The module uses these properties:
 * `spring.mail.*` for the SMTP connection, with the credentials from a configuration tree such as
   `/etc/<application>/mail/` ({adr-027}). SMTP uses TLS, either SMTPS or a required STARTTLS.
 * `torg.notifications.mail.enabled` and `torg.notifications.discord.enabled` select the delivery channels.
+* `torg.notifications.require-channel` (default `false`) lets an application demand a delivery channel. If it is
+  `true` and neither `torg.notifications.mail.enabled` nor `torg.notifications.discord.enabled` is `true`, the
+  application start fails with a message that names both properties. If `torg.notifications.mail.enabled` is `true`
+  but `spring.mail.host` is missing, there is no `JavaMailSender`, and the start fails with a clear message: the
+  exception `MailSenderMissingException`, which a `FailureAnalyzer` (registered in `META-INF/spring.factories`) turns
+  into an entry at level `ERROR` that names `spring.mail.host` and the way out; the check counts only channels that
+  exist. If the property is `false`, the module starts
+  without a channel and delivers nothing.
 * `torg.notifications.discord.*` for the API base URL and the bot token, the token from a configuration tree. The
-  Torg Codex MAY use the bot of {adr-038}.
+  Torg Codex MAY use the bot of {adr-038}. The DCIS uses a Discord bot of its own, with its own token and its own
+  configuration tree.
 * `torg.notifications.tenants.<tenant>.*` for the sender profiles, including the validity of invitations (at most
   `604800` s).
 * `torg.notifications.delivery.*` for the executor size, the number of attempts, and the backoff.
 
+[[dcis-consumer]]
+The DCIS is the first application that uses the module. It decouples itself from the delivery in two steps. The use
+cases publish domain events ({adr-060}). The adapter `ArbitrationNotificationListener` in the package
+`de.paladinsinn.torg.dcis.notifications` listens to these events, reads the arbitration and the user profiles through
+the driven ports, and publishes `NotificationRequested`. It uses `@EventListener` and not
+`@TransactionalEventListener(phase = AFTER_COMMIT)`: the listener runs in the transaction of the use case and reads the
+data of that transaction, and the service of this module starts the delivery only after the commit
+(section <<asynchronous-work-and-context>>). A failure of the listener is logged by its class and never rolls the
+use case back.
+
+The switch `dcis.notifications.enabled` (default `false`) controls the consumer:
+
+* If it is `false`, the listener does not exist, so the DCIS publishes no `NotificationRequested`. The module may have
+  its beans in the context, but nothing is delivered and no delivery channel is needed.
+* If it is `true`, the listener exists. The property `torg.notifications.require-channel` takes the value of the switch
+  through the placeholder `${dcis.notifications.enabled:false}` in `application.yaml`, so the start fails unless
+  `torg.notifications.mail.enabled` or `torg.notifications.discord.enabled` is `true`.
+
+All notifications of the DCIS use one tenant (`dcis.notifications.tenant`, default `dcis`), because arbitrations belong
+to no faction ({adr-043}). The sender profile is `torg.notifications.tenants.dcis.*`. A recipient gets the Discord DM
+first (the Discord ID of the user profile) and the email as the fallback (the email address of the user profile). The
+language is the default language of the application, because the user profile has no language.
+
+The DCIS compiles its message templates with a second execution of the `jte-maven-plugin`. The source root
+`src/main/jte-notifications` holds the Markdown templates (`ContentType.Plain`); the execution writes them into the
+package `gg.jte.generated.notifications`, which `torg.notifications.templates.package-name` names. The web templates keep
+their own execution with `ContentType.Html` and the copy step of {adr-054}. A message template needs the copy step only
+if it calls a shared partial of `torg-content`; the templates of the arbitrations call none.
+
 AOT processing evaluates the conditions on these properties at build time ({spring-boot-aot}). A native build
 therefore MUST set the `enabled` properties of the delivery channels in its build configuration; changing them at
-runtime has no effect there. A JVM deployment reads them at startup.
+runtime has no effect there. A JVM deployment reads them at startup. The `require-channel` check has no condition: it
+counts the channel beans of the context at startup. In a native build, these are the channels that the build fixed,
+so the check fails the start of an image that was built without a channel. The value of `require-channel` itself is
+read at runtime.
 
 [[security-and-data-protection]]
 == Security and Data Protection
@@ -978,11 +1020,6 @@ The following points need evidence. They do not change the decision; a negative 
   `Content` values and localised texts?
 | Tests with hostile values in every expression type.
 
-| U2
-| How does an application precompile Markdown templates (`Plain`) next to its web pages (`Html`), and how does it get
-  the shared partials?
-| A build with two JTE source sets and the copy mechanism of {adr-054}.
-
 | U3
 | Do Angus Mail 2.0.5, flexmark-java, and the Discord request records run in a native build?
 | A native build with GreenMail and WireMock tests ({adr-051}).
@@ -1034,8 +1071,8 @@ The following points need evidence. They do not change the decision; a negative 
 
 * The module matrix of the constitution (section 1) has a row for `torg-notifications`.
 * `torg-i18n` offers localisation with an explicit locale.
-* Applications that use the templates need a JTE source set with `ContentType.Plain` and the copy step of
-  {adr-054} for the shared partials.
+* Applications that use the templates need a JTE source set with `ContentType.Plain`, built by an execution of its own
+  next to the web templates, and the copy step of {adr-054} if a message template calls a shared partial.
 * Every application that uses the module gets Jakarta Mail, flexmark-java, and the Discord client code, also if it
   enables only one delivery channel.
 * A native build contains only the delivery channels that its build configuration enables.
@@ -1061,6 +1098,17 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The DCIS is the first consumer: switch `dcis.notifications.enabled` bound to `require-channel`, tenant `dcis`, the
+  listener with `@EventListener`, a Discord bot of its own, and the second JTE execution for the message templates
+  (point U2 settled; the verification point is removed).
+| 2026-12-24
+| Property `torg.notifications.require-channel` added: the start fails if it is `true` and no delivery channel exists;
+  behaviour in a native build described.
+| 2026-12-24
+| An enabled email channel without `spring.mail.host` fails the start with `MailSenderMissingException`, and a failure
+  analyzer logs the cause and the action at level `ERROR`, instead of the generic message about an unsatisfied
+  dependency.
 | 2026-12-21
 | Dependencies and details decided: `spring-tx`, context-propagation, Angus Mail, and `flexmark-ext-tables`; the
   template parameter `t` and the subject from the first heading; the fallback after used-up DM attempts; the

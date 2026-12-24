@@ -1,0 +1,15 @@
+{
+  "name": "slow-headers",
+  "request": {
+    "method": "GET",
+    "url": "/slow-headers.png"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "remote-images/symbol.png",
+    "fixedDelayMilliseconds": 4000
+  },
+  "metadata": {
+    "comment": "Headers that arrive after the deadline but within the read timeout."
+  }
+}

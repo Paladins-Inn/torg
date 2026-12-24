@@ -83,7 +83,7 @@ class NotePagesControllerTest {
         var reports = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history(), notes, new TileViewMapper(t));
         controller = new NotePagesController(query, command, callers, selection, views, notes, reports,
-                ReportsWebFixtures.properties(), t, new ImageFields(mock(ImageCommand.class), t));
+                t, new ImageFields(mock(ImageCommand.class), t));
         when(callers.from(authentication)).thenReturn(ORGA);
         when(selection.current(request)).thenReturn(HOME);
         when(views.frame(any(), any(), any())).thenReturn(frame);
@@ -92,7 +92,7 @@ class NotePagesControllerTest {
     }
 
     private static NoteFormInput input(final String period, final String publish, final List<String> factions) {
-        return new NoteFormInput("Rumour", factions, "Heard", "Secret", publish, "2026-12-01T10:30", period,
+        return new NoteFormInput("Rumour", factions, "Heard", "Secret", publish, "2026-12-01", period,
                 "entry", "3");
     }
 
@@ -172,7 +172,7 @@ class NotePagesControllerTest {
     void creatingANoteReadsTheInputAndRedirects() {
         when(command.create(any(), any(), eq(ORGA))).thenReturn(note());
 
-        String view = controller.create(input("P2W", "2026-12-01T10:30", List.of(HOME, OTHER)), authentication,
+        String view = controller.create(input("P2W", "2026-12-01", List.of(HOME, OTHER)), authentication,
                 request, response, model);
 
         assertThat(view).isEqualTo("redirect:/notes-to-operatives/" + NOTE_ID);
@@ -187,7 +187,7 @@ class NotePagesControllerTest {
     @Test
     void noFactionsAndABlankVersionAreHandedOnForTheUseCaseToJudge() {
         when(command.create(any(), any(), any())).thenReturn(note());
-        NoteFormInput noFactions = new NoteFormInput("N", null, " ", " ", "2026-12-01T10:30", "2026-12-01T10:30",
+        NoteFormInput noFactions = new NoteFormInput("N", null, " ", " ", "2026-12-01", "2026-12-01",
                 "P1M", null, " ");
 
         controller.create(noFactions, authentication, request, response, model);
@@ -202,8 +202,8 @@ class NotePagesControllerTest {
     @Test
     void aMalformedVersionIsIgnored() {
         when(command.create(any(), any(), any())).thenReturn(note());
-        NoteFormInput malformed = new NoteFormInput("N", List.of(HOME), "d", null, "2026-12-01T10:30",
-                "2026-12-01T10:30", "P1M", null, "x");
+        NoteFormInput malformed = new NoteFormInput("N", List.of(HOME), "d", null, "2026-12-01",
+                "2026-12-01", "P1M", null, "x");
 
         controller.create(malformed, authentication, request, response, model);
 
@@ -231,7 +231,7 @@ class NotePagesControllerTest {
         when(command.create(any(), any(), any())).thenThrow(new InvalidNoteToOperativesException(
                 List.of(Violation.of("name", Violation.REQUIRED))));
 
-        controller.create(input("P1M", "2026-12-01T10:30", List.of(HOME)), authentication, request, response, model);
+        controller.create(input("P1M", "2026-12-01", List.of(HOME)), authentication, request, response, model);
 
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(((NoteFormView) model.get("view")).errors()).containsExactly("Name is required.");
@@ -242,7 +242,7 @@ class NotePagesControllerTest {
         when(command.update(any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
                 HistoryOwnerType.NOTE_TO_OPERATIVE, NOTE_ID, 1, 2));
 
-        controller.edit(NOTE_ID, null, input("P1M", "2026-12-01T10:30", List.of(HOME)), authentication, request,
+        controller.edit(NOTE_ID, null, input("P1M", "2026-12-01", List.of(HOME)), authentication, request,
                 response, model);
 
         assertThat(response.getStatus()).isEqualTo(409);
@@ -252,7 +252,7 @@ class NotePagesControllerTest {
     void editingRunsTheUpdateAndRedirects() {
         when(command.update(any(), any(), any(), any(), any())).thenReturn(note());
 
-        String view = controller.edit(NOTE_ID, HOME, input("P1M", "2026-12-01T10:30", List.of(HOME)),
+        String view = controller.edit(NOTE_ID, HOME, input("P1M", "2026-12-01", List.of(HOME)),
                 authentication, request, response, model);
 
         assertThat(view).isEqualTo("redirect:/notes-to-operatives/" + NOTE_ID);

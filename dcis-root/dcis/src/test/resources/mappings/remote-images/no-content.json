@@ -1,0 +1,13 @@
+{
+  "name": "no-content",
+  "request": {
+    "method": "GET",
+    "url": "/empty.png"
+  },
+  "response": {
+    "status": 204
+  },
+  "metadata": {
+    "comment": "An answer without body."
+  }
+}

@@ -36,11 +36,18 @@ Only `ORGA` and `ADMIN` create missions.
 | Start | {mand}
 | DateTime
 | First date the mission is available for play.
+The form takes a date only: the mission starts at 00:00 of that day in the time zone of the user ({adr-044}); the
+start is stored in UTC.
 
 | Period | {mand}
 | Period
 | Positive ISO 8601 period of the mission, e.g. `P3M` for a period of 3 months.
 The default is `P3M`.
+The form edits the period with a period picker: months, weeks, and days, each a whole number of zero or more, with a
+sum above zero ({adr-044}).
+A week is stored as seven days, and years are shown as twelve months.
+Quick picks set 1 week, 2 weeks, 1 month, or 3 months, and the form shows the resulting end.
+The REST API keeps the ISO 8601 text.
 The mission ends at `Start` plus `Period` (exclusive).
 A briefing chooses only a mission that has not ended at the date of the briefing; without a date, today counts.
 
@@ -89,10 +96,11 @@ mission, because a mission has no owner, and only if no data object uses the ima
 | DateTime
 | Date and time of the deletion of the mission.
 Empty as long as the mission is not deleted.
-Deletion is a soft delete.
-`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions.
+Deletion is a soft delete: the field gets the time of the deletion in UTC.
+Only `ORGA` and `ADMIN` delete missions; `JUDGE` and every other role are refused.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, and restore missions.
 Only they see deleted missions ({adr-007}).
-Deleting a mission that does not exist does nothing.
+Deleting a mission that does not exist or is deleted already does nothing.
 Restoring a mission that does not exist fails with not found.
 
 | History |

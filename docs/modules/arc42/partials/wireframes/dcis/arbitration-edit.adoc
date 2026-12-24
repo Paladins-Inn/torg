@@ -4,6 +4,15 @@
 include::image$wireframes/dcis/arbitration-edit.puml[]
 ----
 
+Form::
+* The preceding judge and `Admin` change the name, the claim, and the parties. A party gets another role or leaves with
+  **Remove**; **New party** adds one user profile with the chosen role. The subject, the judge, the judgment, and the
+  blocklist stay.
+* The form sends the version that it opened as a hidden field. If another user changed the arbitration in the meantime,
+  the browser goes back to the details page with a toast, and nothing is overwritten.
+* The start form, which the buttons **Request arbitration** open, has the name, the claim, and the history entry only:
+  the use case derives the parties from the subject.
+
 History::
 * The **History** button right of the **Edit <type>** header opens the history fragment in a modal window above the form (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). **Close** keeps the unsaved changes of the form.
 * The input **History entry** is filled with the default text `<Created|Modified|Deleted> <type>`, depending on the operation. The user may overwrite it ({adr-053}).

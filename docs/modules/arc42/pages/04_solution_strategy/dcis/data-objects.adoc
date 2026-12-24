@@ -1,15 +1,20 @@
 = Data Objects of {dcis}
 include::partial$config.adoc[]
 
+The system information ({adr-059}) is a data object of the shared core. The DCIS keeps it in its own tables in the schema
+`dcis`; xref:04_solution_strategy/core/data-objects.adoc[Shared Data Objects] describes it.
+
 include::./_data-objects-operatives.adoc[leveloffset=+1]
 
 include::./_data-objects-factions.adoc[leveloffset=+1]
 include::./_data-objects-user-profiles.adoc[leveloffset=+1]
+include::./_data-objects-api-keys.adoc[leveloffset=+1]
 include::./_data-objects-handlers.adoc[leveloffset=+1]
 include::./_data-objects-commanders.adoc[leveloffset=+1]
 include::./_data-objects-judges.adoc[leveloffset=+1]
 include::./_data-objects-orgas.adoc[leveloffset=+1]
 include::./_data-objects-campaigns.adoc[leveloffset=+1]
+include::./_data-objects-decision-points.adoc[leveloffset=+1]
 include::./_data-objects-missions.adoc[leveloffset=+1]
 include::./_data-objects-notes-to-operatives.adoc[leveloffset=+1]
 include::./_data-objects-reports.adoc[leveloffset=+1]

@@ -11,12 +11,18 @@ import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
+import de.paladinsinn.torg.dcis.application.port.in.FactionXpCommand;
+import de.paladinsinn.torg.dcis.application.port.in.FactionXpQuery;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
+import de.paladinsinn.torg.dcis.domain.model.FactionXp;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +40,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -65,6 +72,9 @@ public class FactionPagesController {
     private final DcisViewMapper views;
     private final FactionViewMapper factions;
     private final MessageLocalizer t;
+    private final FactionImageViewMapper images;
+    private final FactionXpQuery xp;
+    private final FactionXpCommand xpCommand;
 
     /**
      * @param page           the page, starting at 1.
@@ -84,7 +94,7 @@ public class FactionPagesController {
             final HttpServletResponse response,
             final Model model) {
         var found = query.list(new PageRequest(Math.max(page, 1) - 1, FactionViewMapper.PAGE_SIZE));
-        model.addAttribute("view", factions.list(frame(request, callers.from(authentication)), found));
+        model.addAttribute("view", factions.list(frame(request, callers.from(authentication)), found, xp.balances()));
         HtmxRequests.vary(response);
         return HtmxRequests.partial(htmx, request) ? "dcis/fragments/factionResults" : "dcis/pages/factionList";
     }
@@ -214,7 +224,7 @@ public class FactionPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         return submit(requireById(id), input, caller, request, response, model,
-                () -> command.update(id, blankToNull(input.name()), blankToNull(input.description()),
+                () -> command.update(id, input.versionNumber(), blankToNull(input.name()), blankToNull(input.description()),
                         blankToNull(input.systemName()), input.historyEntry(), caller));
     }
 
@@ -239,7 +249,7 @@ public class FactionPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         return submit(requireBySlug(slug), input, caller, request, response, model,
-                () -> command.updateBySlug(slug, blankToNull(input.name()), blankToNull(input.description()),
+                () -> command.updateBySlug(slug, input.versionNumber(), blankToNull(input.name()), blankToNull(input.description()),
                         blankToNull(input.systemName()), input.historyEntry(), caller));
     }
 
@@ -277,13 +287,61 @@ public class FactionPagesController {
         return redirect(request, LIST);
     }
 
+    /**
+     * Sets the XP balance of the faction (ADR-062): JUDGE, ORGA, and ADMIN; the use case checks the role, the range,
+     * and the version, and writes the history entry of the faction.
+     *
+     * @param slug           the slug of the faction.
+     * @param balance        the new balance.
+     * @param version        the version of the XP account the user opened; blank while nothing was booked.
+     * @param historyEntry   the text of the history entry.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the faction, or the detail page with the errors.
+     */
+    @PostMapping(BY_SLUG + "/xp")
+    public String changeXp(
+            @PathVariable final String slug,
+            @RequestParam(required = false) final String balance,
+            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final String historyEntry,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        Faction faction = requireBySlug(slug);
+        List<String> errors = new ArrayList<>();
+        try {
+            int value = Integer.parseInt(balance == null ? "" : balance.strip());
+            xpCommand.change(slug, value, version, historyEntry, caller);
+            return redirect(request, LIST + "/" + slug);
+        } catch (NumberFormatException notANumber) {
+            errors.add(ViolationMessages.message(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE),
+                    t));
+        } catch (InvalidDecisionPointException invalid) {
+            invalid.violationCodes().forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
+        }
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        Frame frame = frame(request, caller);
+        model.addAttribute("view", factions.detail(frame, faction, caller, xp.balance(slug), balance, errors));
+        model.addAttribute("images", images.images(frame, faction, caller));
+        return VIEW_DETAIL;
+    }
+
     private String detail(
             final Faction faction,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        model.addAttribute("view", factions.detail(frame(request, caller), faction, caller));
+        Frame frame = frame(request, caller);
+        model.addAttribute("view", factions.detail(frame, faction, caller, xp.balance(faction.getSlug()), null,
+                List.of()));
+        // The images of the faction (ADR-042): a model attribute of its own, so the detail view stays unchanged.
+        model.addAttribute("images", images.images(frame, faction, caller));
         return VIEW_DETAIL;
     }
 

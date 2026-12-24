@@ -12,7 +12,9 @@
      alt         the alternative text of the preview.
      icon        the Bootstrap icon of the empty preview.
      previewClass the classes of the preview box.
-     error       the error of the field, for example an invalid upload; null for none. --%>
+     error       the error of the field, for example an invalid upload; null for none.
+     accept      the media types of the file input; the favicon of a faction accepts PNG only.
+     urlHint     a hint below the URL input; null for none. --%>
 @param String id
 @param String fileName
 @param String urlName
@@ -27,6 +29,8 @@
 @param String icon = "bi-image"
 @param String previewClass = "dcis-portrait dcis-image-preview"
 @param String error = null
+@param String accept = "image/png,image/jpeg,image/webp"
+@param String urlHint = null
 
 <div class="dcis-image-field">
     <div class="${previewClass} mb-3">
@@ -39,7 +43,7 @@
     <div class="mb-3">
         <label class="form-label" for="${id}-file"><i class="bi bi-upload me-1" aria-hidden="true"></i>${uploadLabel}</label>
         <input class="form-control${error != null ? " is-invalid" : ""}" id="${id}-file" name="${fileName}" type="file"
-               accept="image/png,image/jpeg,image/webp" aria-describedby="${id}-help${error != null ? " " + id + "-error" : ""}">
+               accept="${accept}" aria-describedby="${id}-help${error != null ? " " + id + "-error" : ""}">
         <div class="form-text" id="${id}-help">${uploadHint}</div>
         @if(error != null)
             <div class="invalid-feedback" id="${id}-error">${error}</div>
@@ -48,7 +52,10 @@
     <div class="mb-3">
         <label class="form-label" for="${id}-url">${urlLabel}</label>
         <input class="form-control" id="${id}-url" name="${urlName}" type="text" value="${url}" placeholder="https://"
-               inputmode="url">
+               inputmode="url" aria-describedby="${urlHint == null ? null : id + "-url-help"}">
+        @if(urlHint != null)
+            <div class="form-text" id="${id}-url-help">${urlHint}</div>
+        @endif
     </div>
     @if(src != null || (url != null && !url.isBlank()))
         <div class="form-check mb-3">

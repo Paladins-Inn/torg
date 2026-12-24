@@ -15,7 +15,9 @@ import java.util.List;
  * @param missionName  the name of the mission.
  * @param missionUrl   the page of the mission; {@code null} if the reader may not see the mission.
  * @param faction      the localised faction of the briefing.
- * @param date         the localised date.
+ * @param date         the localised date and time in the zone of the reader (ADR-044).
+ * @param commanderDate the date and time in the zone in which the commander entered it, with the id of the zone;
+ *                     {@code null} if it is the zone of the reader or unknown.
  * @param location     the location.
  * @param maxOperatives  the number of operatives the briefing seeks; {@code null} in the narrow view.
  * @param reservedPlaces the places kept for operatives the commander adds; {@code null} in the narrow view.
@@ -33,7 +35,6 @@ import java.util.List;
  *                     one of them needs the acknowledgement of the faction mismatch.
  * @param debrief      the debrief; {@code null} if there is none or the reader may not see it.
  * @param canDebrief   whether the reader may create the debrief.
- * @param limited      whether the reader sees the narrow view of a handler who may only register an operative.
  * @param errors       the localised errors of the last action.
  */
 public record BriefingDetailView(
@@ -43,6 +44,7 @@ public record BriefingDetailView(
         String missionUrl,
         String faction,
         String date,
+        String commanderDate,
         String location,
         Integer maxOperatives,
         Integer reservedPlaces,
@@ -58,7 +60,6 @@ public record BriefingDetailView(
         List<OptionGroup> addableOtherFactions,
         DebriefSummary debrief,
         boolean canDebrief,
-        boolean limited,
         List<String> errors
 ) {
     /**

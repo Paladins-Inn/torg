@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Arbitrations of DCIS (ADR-060): a conflict that a judge decides. An arbitration is global (no faction). The status is
+# not stored: an arbitration is active while it is neither deleted nor has a judgment. Every reference to a user is the
+# id of a user profile (ADR-056). The subject id has no foreign key, because it names a debrief, a report, or another
+# arbitration, depending on the subject type. The history entries use the owner type ARBITRATION in history_entry,
+# which needs no schema change (ADR-053). Expand step only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-400-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Creates the table of the arbitrations.
+      changes:
+        - createTable:
+            tableName: dcis_arbitration
+            remarks: The arbitrations (conflicts decided by a judge) of the Torganized Play.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_arbitration_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the arbitration has been deleted."}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: subject_type, type: varchar(16), remarks: "DEBRIEF, REPORT, JUDGE, or BLOCKLIST_ENTRY.", constraints: {nullable: false}}
+              - column: {name: subject_id, type: uuid, remarks: "The id of the debrief, the report, or the arbitration that the arbitration is about.", constraints: {nullable: false}}
+              - column: {name: subject_first_profile_id, type: uuid, remarks: "The first user of the challenged blocklist entry; empty for other subjects."}
+              - column: {name: subject_second_profile_id, type: uuid, remarks: "The second user of the challenged blocklist entry; empty for other subjects."}
+              - column: {name: claim, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: judgment, type: varchar(5000), remarks: "The decision of the preceding judge; empty while the arbitration is active."}
+              - column: {name: judge_profile_id, type: uuid, remarks: "The user profile of the preceding judge; empty while no judge is assigned."}
+              - column: {name: judge_assigned_at, type: timestamp with time zone, remarks: "The time of the assignment of the current preceding judge; the basis of the automatic assignment."}
+              - column: {name: started_by_profile_id, type: uuid, remarks: "The user profile that started the arbitration.", constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: judge_profile_id, constraintName: dcis_arbitration_judge_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: started_by_profile_id, constraintName: dcis_arbitration_started_by_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: subject_first_profile_id, constraintName: dcis_arbitration_subject_first_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: subject_second_profile_id, constraintName: dcis_arbitration_subject_second_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_arbitration, indexName: dcis_arbitration_created_idx, columns: [{column: {name: created}}, {column: {name: id}}]}
+        - createIndex: {tableName: dcis_arbitration, indexName: dcis_arbitration_judge_idx, columns: [{column: {name: judge_profile_id}}, {column: {name: judge_assigned_at}}]}
+        - createIndex: {tableName: dcis_arbitration, indexName: dcis_arbitration_started_by_idx, columns: [{column: {name: started_by_profile_id}}]}
+        - createIndex: {tableName: dcis_arbitration, indexName: dcis_arbitration_subject_idx, columns: [{column: {name: subject_type}}, {column: {name: subject_id}}]}

@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -95,6 +96,30 @@ public class KeycloakAdminRoleAdapter implements IdentityProviderRolePort {
     @Override
     public Set<UserRole> roles(final String subject) {
         return roleSet(groups(subject));
+    }
+
+    @Override
+    public Optional<Set<UserRole>> activeRoles(final String subject) {
+        Map<String, Object> user;
+        try {
+            user = client.get().uri(admin("users", subject))
+                    .header("Authorization", "Bearer " + token())
+                    .retrieve().body(OBJECT);
+        } catch (RestClientResponseException failure) {
+            if (failure.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                log.info("The account is missing at Keycloak.");
+                return Optional.empty();
+            }
+            throw new IdentityProviderUnavailableException("Keycloak refused to read the account. status="
+                    + failure.getStatusCode().value(), failure);
+        } catch (RestClientException failure) {
+            throw new IdentityProviderUnavailableException("Keycloak is not reachable to read the account.", failure);
+        }
+        if (user == null || !Boolean.TRUE.equals(user.get("enabled"))) {
+            log.info("The account is disabled at Keycloak.");
+            return Optional.empty();
+        }
+        return Optional.of(roles(subject));
     }
 
     @Override

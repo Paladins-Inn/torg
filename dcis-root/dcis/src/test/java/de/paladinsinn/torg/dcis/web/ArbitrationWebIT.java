@@ -1,0 +1,340 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.dcis.TestSsoRegistration;
+import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
+import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Arbitration;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The arbitration pages end to end (ADR-060): a party, the orga who started an arbitration, a judge, the preceding
+ * judge, an admin, and a stranger, each with the pages and actions of the role. The profiles and arbitrations are
+ * synthetic; the test removes them, their history, and every arbitration that it started through the pages. The
+ * context is the one of {@code UserProfileWebIT} (ADR-050).
+ */
+@SpringBootTest
+@Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
+class ArbitrationWebIT {
+    private static final String ISSUER = "https://sso.example.invalid/realms/syn";
+    private static final Clock CLOCK = Clock.systemUTC();
+    private static final String LIST = "/arbitrations";
+
+    @Autowired
+    private WebApplicationContext context;
+    @Autowired
+    private ArbitrationPersistencePort arbitrations;
+    @Autowired
+    private UserProfilePersistencePort profiles;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private MockMvc mvc;
+    private final List<UUID> profileIds = new ArrayList<>();
+    private final List<UUID> arbitrationIds = new ArrayList<>();
+
+    private UserProfile claimant;
+    private UserProfile respondent;
+    private UserProfile orga;
+    private UserProfile judge;
+    private UserProfile otherJudge;
+    private UserProfile admin;
+    private UserProfile stranger;
+    private UUID id;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        claimant = profile("claimant", EnumSet.of(UserRole.HANDLER));
+        respondent = profile("respondent", EnumSet.of(UserRole.HANDLER, UserRole.JUDGE));
+        orga = profile("orga", EnumSet.of(UserRole.HANDLER, UserRole.ORGA));
+        judge = profile("judge", EnumSet.of(UserRole.HANDLER, UserRole.JUDGE));
+        otherJudge = profile("other-judge", EnumSet.of(UserRole.HANDLER, UserRole.JUDGE));
+        admin = profile("admin", EnumSet.of(UserRole.HANDLER, UserRole.ADMIN));
+        stranger = profile("stranger", EnumSet.of(UserRole.HANDLER));
+        id = arbitration("SYN Web Arbitration " + UUID.randomUUID());
+    }
+
+    @AfterEach
+    void removeTestData() {
+        for (UUID started : jdbc.queryForList("SELECT id FROM dcis_arbitration WHERE subject_id = ANY(?::uuid[])",
+                UUID.class, (Object) arbitrationIds.stream().map(UUID::toString).toArray(String[]::new))) {
+            arbitrationIds.add(started);
+        }
+        for (UUID arbitration : arbitrationIds) {
+            jdbc.update("DELETE FROM history_entry WHERE owner_id = ?", arbitration);
+            jdbc.update("DELETE FROM dcis_arbitration WHERE id = ?", arbitration);
+        }
+        for (UUID profile : profileIds) {
+            jdbc.update("DELETE FROM history_entry WHERE owner_id = ? OR creator_profile_id = ?", profile, profile);
+            jdbc.update("DELETE FROM dcis_user_profile_role WHERE user_profile_id = ?", profile);
+            jdbc.update("DELETE FROM dcis_user_profile WHERE id = ?", profile);
+        }
+    }
+
+    private UserProfile profile(final String name, final Set<UserRole> roles) {
+        String unique = name + "-" + UUID.randomUUID();
+        UserProfile created = UserProfile.newFor(ISSUER, "sub-" + unique, "syn-arb-" + unique, "SYN Arb " + name,
+                null, roles, CLOCK);
+        UserProfile saved = profiles.save(created, HistoryEntry.of(HistoryOwnerType.USER_PROFILE, created.getId(),
+                null, HistoryType.PUBLIC, "Created user profile", CLOCK));
+        profileIds.add(saved.getId());
+        return saved;
+    }
+
+    private UUID arbitration(final String name) {
+        UUID created = UUID.randomUUID();
+        arbitrationIds.add(created);
+        OffsetDateTime now = OffsetDateTime.now(CLOCK);
+        arbitrations.save(Arbitration.builder().id(created).created(now).modified(now).name(name)
+                        .subject(ArbitrationSubject.debrief(UUID.randomUUID())).claim("Synthetic claim.")
+                        .startedBy(orga.getId()).judge(judge.getId()).judgeAssignedAt(now)
+                        .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT))
+                        .party(ArbitrationParty.of(respondent.getId(), ArbitrationPartyRole.RESPONDENT))
+                        .block(ArbitrationBlock.of(claimant.getId(), respondent.getId(), judge.getId())).build(),
+                HistoryEntry.of(HistoryOwnerType.ARBITRATION, created, null, HistoryType.PUBLIC,
+                        "Created arbitration", CLOCK));
+        return created;
+    }
+
+    /** The web login with the id of the user profile, like the login mapper (ADR-056). */
+    private static RequestPostProcessor as(final UserProfile profile) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        profile.getRoles().forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name())));
+        authorities.add(new UserProfileAuthority(profile.getId()));
+        return oidcLogin().idToken(token -> token.subject(profile.getSubject()).claim("iss", ISSUER)
+                .claim("preferred_username", profile.getUserName())).authorities(authorities);
+    }
+
+    private String detail() {
+        return LIST + "/" + id;
+    }
+
+    private int version() {
+        return arbitrations.findById(id).orElseThrow().getVersion();
+    }
+
+    @Test
+    void aPartyAndTheStartingOrgaReadTheArbitrationWithoutChangingIt() throws Exception {
+        String name = arbitrations.findById(id).orElseThrow().getName();
+        mvc.perform(get(LIST).with(as(claimant)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(name)))
+                .andExpect(content().string(containsString("href=\"" + LIST + "\"")));
+        mvc.perform(get(detail()).with(as(claimant)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("SYN Arb claimant")))
+                .andExpect(content().string(containsString("SYN Arb judge")))
+                .andExpect(content().string(containsString("data-dcis-arbitration-start=\"judge\"")))
+                .andExpect(content().string(containsString("data-dcis-arbitration-start=\"blocklist-entry\"")))
+                .andExpect(content().string(not(containsString(detail() + "/edit"))))
+                .andExpect(content().string(not(containsString(detail() + "/conclude"))));
+        // The orga who started the arbitration reads it and, as an orga, may challenge its judge too.
+        mvc.perform(get(detail()).with(as(orga)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-dcis-arbitration-start=\"judge\"")))
+                .andExpect(content().string(not(containsString(detail() + "/conclude"))));
+        mvc.perform(get(LIST).queryParam("includeDeleted", "true").with(as(orga)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(name)));
+        mvc.perform(get(LIST).queryParam("includeDeleted", "true").with(as(claimant)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(detail() + "/edit").with(as(claimant))).andExpect(status().isForbidden());
+        mvc.perform(post(detail() + "/conclude").with(as(claimant)).with(csrf()).param("judgment", "Mine"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(detail() + "/blocklist").with(as(claimant)).with(csrf())
+                        .param("first", claimant.getId().toString()).param("second", respondent.getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(detail() + "/history").with(as(claimant)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Created arbitration")));
+    }
+
+    @Test
+    void aStrangerAndAnAnonymousVisitorSeeNothing() throws Exception {
+        String name = arbitrations.findById(id).orElseThrow().getName();
+        mvc.perform(get(detail()).with(as(stranger)))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", containsString("notice=not-found")));
+        mvc.perform(get(detail() + "/history").with(as(stranger)))
+                .andExpect(status().isSeeOther());
+        mvc.perform(get(LIST).with(as(stranger)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(name))));
+        mvc.perform(get(LIST + "/new").queryParam("type", "JUDGE").queryParam("id", id.toString())
+                        .with(as(stranger)))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", containsString("notice=not-found")));
+        mvc.perform(post(detail() + "/edit").with(as(stranger)).with(csrf()).param("name", "x"))
+                .andExpect(status().isSeeOther());
+        mvc.perform(get(detail())).andExpect(status().is3xxRedirection());
+        mvc.perform(get(LIST)).andExpect(status().is3xxRedirection());
+        assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo(name);
+    }
+
+    @Test
+    void aPartyStartsAnArbitrationAboutTheJudge() throws Exception {
+        mvc.perform(get(LIST + "/new").queryParam("type", "JUDGE").queryParam("id", id.toString())
+                        .with(as(claimant)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"type\" value=\"JUDGE\"")));
+        mvc.perform(post(LIST + "/new").with(as(claimant)).with(csrf()).param("type", "JUDGE")
+                        .param("subject", id.toString()).param("name", " ").param("claim", "Bias."))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")));
+
+        mvc.perform(post(LIST + "/new").with(as(claimant)).with(csrf()).param("type", "JUDGE")
+                        .param("subject", id.toString()).param("name", "SYN Challenge").param("claim", "Bias."))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", containsString("notice=arbitration-saved")));
+        List<UUID> started = jdbc.queryForList("SELECT id FROM dcis_arbitration WHERE subject_id = ?", UUID.class,
+                id);
+        assertThat(started).hasSize(1);
+        Arbitration challenge = arbitrations.findById(started.get(0)).orElseThrow();
+        assertThat(challenge.isParty(claimant.getId())).isTrue();
+        assertThat(challenge.isParty(judge.getId())).isTrue();
+        assertThat(challenge.getJudge()).isNotEqualTo(judge.getId());
+    }
+
+    @Test
+    void theJudgeManagesTheBlocklistAndThePrecedingJudgeEditsAndConcludes() throws Exception {
+        mvc.perform(get(detail()).with(as(otherJudge)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(detail() + "/blocklist/remove")))
+                .andExpect(content().string(not(containsString(detail() + "/edit\""))));
+        mvc.perform(post(detail() + "/blocklist/remove").with(as(otherJudge)).with(csrf())
+                        .param("first", claimant.getId().toString()).param("second", respondent.getId().toString()))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+        assertThat(arbitrations.findById(id).orElseThrow().getBlocklist()).isEmpty();
+        // A judge who is a party never changes the blocklist.
+        mvc.perform(post(detail() + "/blocklist").with(as(respondent)).with(csrf())
+                        .param("first", claimant.getId().toString()).param("second", respondent.getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(detail() + "/edit").with(as(otherJudge)).with(csrf()).param("name", "x"))
+                .andExpect(status().isForbidden());
+
+        int stale = version();
+        mvc.perform(get(detail() + "/edit").with(as(judge)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"version\" value=\"" + stale + "\"")));
+        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf()).param("version", String.valueOf(stale))
+                        .param("name", "SYN Renamed").param("claim", "Changed claim.")
+                        .param("party", claimant.getId().toString(), respondent.getId().toString())
+                        .param("partyRole", "CLAIMANT", "RESPONDENT")
+                        .param("newParty", stranger.getId().toString()).param("newPartyRole", "WITNESS"))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+        Arbitration renamed = arbitrations.findById(id).orElseThrow();
+        assertThat(renamed.getName()).isEqualTo("SYN Renamed");
+        assertThat(renamed.isParty(stranger.getId())).isTrue();
+        // The form of the old version does not overwrite the change.
+        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf()).param("version", String.valueOf(stale))
+                        .param("name", "SYN Stale").param("claim", "Stale.")
+                        .param("party", claimant.getId().toString()).param("partyRole", "CLAIMANT"))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-conflict"));
+        assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo("SYN Renamed");
+
+        mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
+                        String.valueOf(version())).param("judgment", " "))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")));
+        mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
+                        String.valueOf(version())).param("judgment", "SYN judgment."))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+        assertThat(arbitrations.findById(id).orElseThrow().isConcluded()).isTrue();
+        mvc.perform(get(LIST).with(as(judge)))
+                .andExpect(content().string(not(containsString("SYN Renamed"))));
+        mvc.perform(get(LIST).queryParam("includeConcluded", "true").with(as(judge)))
+                .andExpect(content().string(containsString("SYN Renamed")));
+    }
+
+    @Test
+    void anAdminAssignsAJudgeDeletesAndRestores() throws Exception {
+        mvc.perform(get(detail()).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(detail() + "/judge")))
+                .andExpect(content().string(containsString("id=\"dcis-delete-modal\"")));
+        // A judge who is a party is barred; the toast names no reason.
+        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
+                        .param("judge", respondent.getId().toString()).param("version", String.valueOf(version())))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-judge-conflict"));
+        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
+                        .param("judge", otherJudge.getId().toString()).param("version", String.valueOf(version())))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+        assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isEqualTo(otherJudge.getId());
+        mvc.perform(post(detail() + "/judge").with(as(judge)).with(csrf())
+                        .param("judge", judge.getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(detail() + "/delete").with(as(claimant)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post(detail() + "/delete").with(as(admin)).with(csrf()))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(LIST + "?notice=arbitration-deleted"));
+        assertThat(arbitrations.findById(id).orElseThrow().isDeleted()).isTrue();
+        mvc.perform(get(detail()).with(as(claimant))).andExpect(status().isSeeOther());
+        mvc.perform(get(detail()).with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(detail() + "/restore")));
+        mvc.perform(post(detail() + "/restore").with(as(admin)).with(csrf()))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(detail() + "?notice=arbitration-restored"));
+        assertThat(arbitrations.findById(id).orElseThrow().isDeleted()).isFalse();
+        // Deleting an arbitration that does not exist behaves as if it succeeded.
+        mvc.perform(post(LIST + "/" + UUID.randomUUID() + "/delete").with(as(admin)).with(csrf()))
+                .andExpect(status().isSeeOther());
+    }
+}

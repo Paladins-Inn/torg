@@ -1,0 +1,47 @@
+'' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Faction Images (form)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/factionImages.jte
+'   dcis-root/dcis/src/main/jte/dcis/fragments/imageField.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as ORGA/ADMIN.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Faction Images (desktop, ORGA/ADMIN)
+{+
+{
+!include arc42:image$wireframes/dcis/fragments/sidebar.iuml
+} | {
+    <b><size:14><&image> Images of Delphi Council</size></b>
+    <i>Upload each image or give the https URL of an image on another website.</i>
+    {+
+      <b>Logo</b>
+      { <&image> preview }
+      <&data-transfer-upload> Upload a file | [Choose file]
+      Or the https URL of the image on another website | "https://                "
+      [ ] Remove the image
+      Alternative text | "Delphi Council logo     "
+    }
+    {+
+      <b>Favicon</b> <i>(square PNG only)</i>
+      { <&image> preview }
+      <&data-transfer-upload> Upload a file | [Choose file]
+      Or the https URL of the image on another website | "https://                "
+      Alternative text | "                        "
+    }
+    {+
+      <b>Symbol image</b>
+      { <&image> preview }
+      <&data-transfer-upload> Upload a file | [Choose file]
+      Or the https URL of the image on another website | "https://images.example.org/symbol.png"
+      [ ] Remove the image
+      Alternative text | "Symbol of the council   "
+    }
+    History entry | "Modified faction        "
+    { [<&check> Save] | [Cancel] }
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
+  }
+}
+@endsalt

@@ -7,7 +7,7 @@ include::image$wireframes/dcis/operative-list.puml[]
 Public page::
 * The page is public (anonymous, read-only). Creating operatives requires a login.
 * The list is scoped to the faction selected in the sidebar (tenant). There is no faction filter.
-* Sidebar: anonymous variant with faction and language select boxes (language: English (UK), Deutsch, Français, Español).
+* Sidebar: anonymous variant with the faction select box above the login button and the language bar of flags (English (UK), Deutsch, Español, Français).
 
 Tiles::
 * Each tile shows the portrait thumbnail, name, clearance, cosm, and occupation. The tile is plain text and a link to the details page.

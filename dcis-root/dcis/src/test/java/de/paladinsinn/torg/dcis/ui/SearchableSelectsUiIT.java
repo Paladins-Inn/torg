@@ -57,6 +57,9 @@ class SearchableSelectsUiIT extends DcisUiTestSupport {
     private static final String INJECT = "html => { const box = document.createElement('div'); box.id = 'probe-box';"
             + " box.innerHTML = html; document.querySelector('#dcis-main').prepend(box);"
             + " box.dispatchEvent(new CustomEvent('htmx:after:settle', { bubbles: true })); }";
+    /** A long select that opts out of the enhancement. */
+    private static final String OPT_OUT_PROBE = "<label for=\"probe-out\">Probe</label><select id=\"probe-out\""
+            + " name=\"probe\" data-searchable=\"false\">" + PROBE_OPTIONS + "</select>";
     private static final String LIVE_CONTROLS = "() => window.dcisSearchableSelects.instances.size";
 
     /** A required text field before the required select, in a form that the browser validates. */
@@ -86,12 +89,30 @@ class SearchableSelectsUiIT extends DcisUiTestSupport {
     }
 
     @Test
+    void aLongSelectWithTheOptOutAttributeStaysNative() {
+        Page page = open(DcisPersonas.COMMANDER, DESKTOP, NEW_REPORT);
+        page.evaluate(INJECT, OPT_OUT_PROBE);
+
+        UiSelects.assertNative(page.locator("#probe-out"));
+        // Other long select boxes of the page are still enhanced.
+        UiSelects.assertSearchable(page.locator(NOTE));
+    }
+
+    @Test
+    void theHourOfABriefingIsNotSearchable() {
+        Page page = open(DcisPersonas.COMMANDER, DESKTOP, "/briefings/new");
+
+        UiSelects.assertNative(page.locator("#f-hour"));
+        UiSelects.assertNative(page.locator("#f-minute"));
+    }
+
+    @Test
     void aSearchedNoteArrivesWithTheReport() {
         Page page = open(DcisPersonas.COMMANDER, DESKTOP, NEW_REPORT);
         page.locator("#f-name").fill("SYN-UI-Searched Report");
         // A day on which the note is active; the date reloads the options, which ends with a request of the tile.
         page.waitForRequest(request -> request.url().contains(NOTE_TILE),
-                () -> page.locator(DATE).fill("2026-12-01T10:00"));
+                () -> page.locator(DATE).fill("2026-12-01"));
         Locator note = page.locator(NOTE);
 
         // A part of the name finds the one note.
@@ -168,7 +189,7 @@ class SearchableSelectsUiIT extends DcisUiTestSupport {
 
         // The date reloads the options of the select; htmx swaps them into the original select box.
         page.waitForRequest(request -> request.url().contains(NOTE_TILE),
-                () -> page.locator(DATE).fill(DcisUiData.DATED_NOTE_DAY + "T10:00"));
+                () -> page.locator(DATE).fill(DcisUiData.DATED_NOTE_DAY));
 
         UiSelects.assertSearchable(note);
         UiSelects.choose(note, DcisUiData.DATED_NOTE_NAME);

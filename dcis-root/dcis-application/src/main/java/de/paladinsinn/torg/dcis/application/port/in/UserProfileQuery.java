@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -94,4 +95,16 @@ public interface UserProfileQuery {
      * @throws OperativeAccessDeniedException if the caller sees but does not manage the profile.
      */
     List<BlacklistEntry> blacklistCandidates(UUID id, OperativeCaller caller);
+
+    /**
+     * Finds the active arbitrations of the profile that a profile of the given set presides over (ADR-060). The page
+     * of the changed blacklist uses it to tell the user that the judge keeps the case.
+     *
+     * @param id      the id of the user profile that is a party of the arbitrations.
+     * @param blocked the ids of the profiles that were put on its blacklist.
+     * @param caller  the caller.
+     * @return the ids of the arbitrations; empty if none.
+     * @throws UserProfileNotFoundException if the profile does not exist or the caller may not see it.
+     */
+    List<UUID> arbitrationsKeepingJudge(UUID id, Collection<UUID> blocked, OperativeCaller caller);
 }

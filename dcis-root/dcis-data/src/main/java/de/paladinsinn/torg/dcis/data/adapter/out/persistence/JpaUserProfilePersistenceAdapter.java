@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -102,5 +103,12 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
         UserProfile result = mapper.toDomain(repository.saveAndFlush(entity));
         history.append(entry);
         return result;
+    }
+
+    @Override
+    @Transactional
+    public void recordRolesVerified(final UUID id, final OffsetDateTime verified) {
+        int changed = repository.recordRolesVerified(id, verified);
+        log.trace("Recorded the role check of a user profile. id={}, changed={}", id, changed);
     }
 }

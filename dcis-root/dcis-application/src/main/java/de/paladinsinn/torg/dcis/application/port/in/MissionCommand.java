@@ -12,8 +12,8 @@ import java.util.UUID;
 
 /**
  * Driving port: changing missions. Only {@code ORGA} and {@code ADMIN} create missions; a mission has at least one
- * faction. {@code ORGA}, {@code JUDGE}, and {@code ADMIN} change, delete, restore, and assign missions to factions
- * ({@link MissionVisibility}). Every change writes its history entry in the
+ * faction. {@code ORGA}, {@code JUDGE}, and {@code ADMIN} change, restore, and assign missions to factions; only
+ * {@code ORGA} and {@code ADMIN} delete them ({@link MissionVisibility}). Every change writes its history entry in the
  * transaction of the change (ADR-053).
  *
  * @author klenkes74
@@ -68,13 +68,14 @@ public interface MissionCommand {
     Mission assignFactions(String requestedFaction, UUID id, Set<String> factions, OperativeCaller caller);
 
     /**
-     * Deletes a mission (soft delete); its briefings, debriefs, and history stay. Does nothing if the mission does not
-     * exist or is deleted already.
+     * Deletes a mission (soft delete): sets its deletion timestamp and writes the history entry. Its briefings,
+     * debriefs, and history stay, and it can be restored. Does nothing if the mission does not exist, is not assigned
+     * to the named faction, or is deleted already.
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the mission.
-     * @param caller           the caller.
-     * @throws OperativeAccessDeniedException if the caller does not manage missions.
+     * @param caller           the caller; {@code ORGA} or {@code ADMIN}.
+     * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
      */
     void delete(String requestedFaction, UUID id, OperativeCaller caller);
 

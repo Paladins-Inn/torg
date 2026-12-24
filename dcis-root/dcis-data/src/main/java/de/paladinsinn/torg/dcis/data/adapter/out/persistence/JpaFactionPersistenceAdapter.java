@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
@@ -14,10 +15,12 @@ import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -88,6 +91,14 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
         de.paladinsinn.torg.dcis.data.model.Faction entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            // Optimistic locking (to-do 37): a stored faction with another version than the one the change was read
+            // with was changed by another user in the meantime; the old state must not overwrite it.
+            if (faction.getVersion() != null && !faction.getVersion().equals(entity.getVersion())) {
+                log.info("Faction not saved: changed by another user. id={}, expected={}, actual={}",
+                        entity.getId(), faction.getVersion(), entity.getVersion());
+                throw new ConcurrentChangeException(HistoryOwnerType.FACTION, entity.getId(), faction.getVersion(),
+                        entity.getVersion());
+            }
             mapper.update(faction, entity);
             log.debug("Updating faction. id={}, slug={}", entity.getId(), entity.getSlug());
         } else {
@@ -95,7 +106,14 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
             log.debug("Creating faction. id={}, slug={}", entity.getId(), entity.getSlug());
         }
 
-        Faction result = mapper.toDomain(repository.saveAndFlush(entity));
+        Faction result;
+        try {
+            result = mapper.toDomain(repository.saveAndFlush(entity));
+        } catch (ObjectOptimisticLockingFailureException changed) {
+            // Another transaction committed a change after the entity was read in this one (@Version of DcisEntity).
+            log.info("Faction not saved: changed by another user while saving. id={}", entity.getId());
+            throw new ConcurrentChangeException(HistoryOwnerType.FACTION, entity.getId(), faction.getVersion(), null);
+        }
         history.append(entry);
         return result;
     }

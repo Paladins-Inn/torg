@@ -107,9 +107,27 @@ public class WebNotificationSupport {
      * @param title   toast heading
      * @param message toast body
      */
-    @SuppressWarnings("unchecked")
     public void addRequestErrorToast(
             final HttpServletRequest request,
+            final String title,
+            final String message) {
+        addRequestToast(request, NotificationSeverity.ERROR, title, message);
+    }
+
+    /**
+     * Attaches a transient request-scoped toast of any severity without allocating a notification channel, for
+     * example the confirmation after a change that the page of the redirect shows. Success and info toasts
+     * dismiss themselves; warnings and errors stay until the user closes them.
+     *
+     * @param request  current HTTP request
+     * @param severity severity of the toast
+     * @param title    toast heading
+     * @param message  toast body
+     */
+    @SuppressWarnings("unchecked")
+    public void addRequestToast(
+            final HttpServletRequest request,
+            final NotificationSeverity severity,
             final String title,
             final String message) {
         if (request == null) {
@@ -122,7 +140,7 @@ public class WebNotificationSupport {
         }
         list.add(new UserNotification(
                 UUID.randomUUID(),
-                NotificationSeverity.ERROR,
+                severity,
                 title,
                 message,
                 Instant.now(),

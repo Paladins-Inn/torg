@@ -1,9 +1,13 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- A report as tile: the list of the reports, the Reports tab of a commander and of a note, and the Briefings tab of an
-     operative. The title image is shown only when the report has one; the type is named by a badge with icon and text. --%>
+     operative. The title image is shown only when the report has one; the type is named by a badge with icon and text.
+     locked: the tile of a deleted entry that the viewer may not open (only managers read deleted entries, ADR-007):
+     with JavaScript the link sends an HTMX request instead of loading the page, so the page stays and shows the toast
+     not-found with an error mark at the link; without JavaScript the link leads back with the toast (web-home.adoc). --%>
 @param de.paladinsinn.torg.dcis.web.model.ActivityView tile
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
+@param boolean locked = false
 
 <div class="dcis-tile dcis-activity-tile dcis-activity-report card position-relative">
     @template.dcis.fragments.tileImage(src = tile.imageSrc())
@@ -12,7 +16,7 @@
             <span class="badge dcis-badge-report"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>${tile.typeLabel()}</span>
             @if(tile.deleted())<span class="badge text-bg-secondary ms-1">${t.text("activity.deleted")}</span>@endif
         </div>
-        <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}">${tile.name()}</a></h3>
+        <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}" hx-get="${locked ? tile.url() : null}" hx-swap="${locked ? "none" : null}" hx-push-url="${locked ? "false" : null}">${tile.name()}</a></h3>
         <div class="small">${tile.date()}</div>
         <div class="small text-muted">${tile.factionLabel()}</div>
         @if(tile.statusLabel() != null)

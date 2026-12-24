@@ -39,6 +39,8 @@ import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
+import de.paladinsinn.torg.dcis.data.repository.DecisionPointRepository;
+import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
@@ -141,6 +143,8 @@ public class CampaignConfiguration {
      * @param missions   the repository of the missions.
      * @param reports    the repository of the reports.
      * @param notes      the repository of the notes to operatives.
+     * @param factions   the repository of the factions, whose images are uploads too (ADR-043).
+     * @param points     the repository of the decision points (ADR-062).
      * @return the adapter that tells which data objects use an image (ADR-042).
      */
     @Bean
@@ -148,8 +152,10 @@ public class CampaignConfiguration {
             final OperativeRepository operatives,
             final MissionRepository missions,
             final ReportRepository reports,
-            final NoteToOperativesRepository notes) {
-        return new JpaImageReferenceAdapter(operatives, missions, reports, notes);
+            final NoteToOperativesRepository notes,
+            final FactionRepository factions,
+            final DecisionPointRepository points) {
+        return new JpaImageReferenceAdapter(operatives, missions, reports, notes, factions, points);
     }
 
     /**

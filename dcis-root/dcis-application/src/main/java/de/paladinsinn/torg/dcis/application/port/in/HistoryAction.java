@@ -37,7 +37,34 @@ public enum HistoryAction {
     /** The commander added an operative personally, with the consent of the commander: {@code Added operative <id>}. */
     ADDED,
     /** The debrief of an operative of a report was written: {@code Debriefed operative <id>}. */
-    DEBRIEFED;
+    DEBRIEFED,
+    /** The judgment of an arbitration was recorded (ADR-053, ADR-060): {@code Concluded <type>}. */
+    CONCLUDED,
+    /** A judge became the preceding judge of an arbitration (ADR-060): {@code Assigned preceding judge <id>}. */
+    JUDGE_ASSIGNED,
+    /** The preceding judge lost the role {@code JUDGE} (ADR-060): {@code Removed preceding judge <id>}. */
+    JUDGE_REMOVED,
+    /**
+     * The preceding judge became barred by a conflict with the parties (ADR-060): {@code Removed preceding judge <id>
+     * because of a conflict of interest}.
+     */
+    JUDGE_BARRED,
+    /** The automatic assignment found no free judge (ADR-060): {@code No judge could be assigned to the <type>}. */
+    JUDGE_MISSING,
+    /** A user pair was added to the arbitration-blocklist (ADR-060): {@code Added user pair <id> and <id> ...}. */
+    BLOCK_ADDED,
+    /** A user pair was removed from the arbitration-blocklist (ADR-060): {@code Removed user pair <id> ...}. */
+    BLOCK_REMOVED,
+    /**
+     * A party put the preceding judge of the arbitration on the blacklist of its user profile (ADR-060): {@code The party
+     * <id> put the preceding judge <id> on their own blacklist; the assignment stays}.
+     */
+    BLACKLISTED,
+    /**
+     * An operative without owner got a new owner (ADR-041): {@code Assigned operative to a new owner}. The entry does
+     * not name the owner.
+     */
+    OWNER_ASSIGNED;
 
     /**
      * @return the message key of the default text; its argument {@code {0}} is the display name of the object type, and

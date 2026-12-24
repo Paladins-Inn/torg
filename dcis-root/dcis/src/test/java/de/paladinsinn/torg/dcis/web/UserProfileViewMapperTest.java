@@ -180,7 +180,8 @@ class UserProfileViewMapperTest {
 
         assertThat(detail.hasHandlerTab()).isTrue();
         assertThat(detail.operativesUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/operatives");
-        assertThat(detail.activeTab()).isEqualTo("handler");
+        assertThat(detail.hasOperativesTab()).isTrue();
+        assertThat(detail.activeTab()).isEqualTo("operatives");
         assertThat(mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, "unknown",
                 null, List.of()).activeTab()).isEqualTo("details");
     }

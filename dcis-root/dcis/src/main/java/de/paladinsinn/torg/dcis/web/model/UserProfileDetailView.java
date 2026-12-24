@@ -23,6 +23,8 @@ import java.util.List;
  * @param email           the email address; {@code null} if not visible or not set.
  * @param discordId       the Discord ID; {@code null} if not visible or not set.
  * @param showContact     whether the viewer sees email address and Discord ID (owner, ADMIN).
+ * @param timeZone        the time zone of the profile with its offset (ADR-044); {@code null} unless the viewer
+ *                        manages the profile.
  * @param issuer          the OpenID Connect issuer; {@code null} if not visible (ADMIN only).
  * @param subject         the OpenID Connect subject; {@code null} if not visible (ADMIN only).
  * @param blacklist       the names of the blocked profiles; {@code null} if not visible.
@@ -40,7 +42,7 @@ import java.util.List;
  * @param historyUrl      the history fragment of the History tab (ADR-053).
  * @param briefingsUrl    the fragment with the briefings of the Missions tab; {@code null} if the tab is hidden.
  * @param reportsUrl      the fragment with the reports of the Reports tab; {@code null} if the tab is hidden.
- * @param operativesUrl   the fragment with the operatives of the Handler tab; {@code null} if the tab is hidden.
+ * @param operativesUrl   the fragment with the operatives of the Operatives tab; {@code null} if the tab is hidden.
  * @param activeTab       the tab shown first: {@code details}, {@code briefings}, {@code reports}, or
  *                        {@code handler}.
  * @param commanderFactions the commander factions above the list of the Missions tab; {@code null} if the tab is
@@ -62,6 +64,7 @@ public record UserProfileDetailView(
         String email,
         String discordId,
         boolean showContact,
+        String timeZone,
         String issuer,
         String subject,
         List<String> blacklist,
@@ -92,7 +95,9 @@ public record UserProfileDetailView(
     public static final String TAB_REPORTS = "reports";
     /** The former name of the commander tab; it opens the Missions tab, so old links keep working. */
     public static final String TAB_COMMANDER = "commander";
-    /** The tab with the operatives of a handler. */
+    /** The Operatives tab with the operatives of a handler (formerly the Handler tab; the role HANDLER stays). */
+    public static final String TAB_OPERATIVES = "operatives";
+    /** The former name of the Operatives tab; it opens the Operatives tab, so old links keep working. */
     public static final String TAB_HANDLER = "handler";
 
     /**
@@ -103,10 +108,17 @@ public record UserProfileDetailView(
     }
 
     /**
-     * @return {@code true} if the Handler tab is shown.
+     * @return {@code true} if the Operatives tab with the operatives of a handler is shown.
+     */
+    public boolean hasOperativesTab() {
+        return operativesUrl != null;
+    }
+
+    /**
+     * @return {@code true} if the Operatives tab is shown; the former name of {@link #hasOperativesTab()}.
      */
     public boolean hasHandlerTab() {
-        return operativesUrl != null;
+        return hasOperativesTab();
     }
 
     /**

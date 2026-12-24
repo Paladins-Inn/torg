@@ -1,0 +1,155 @@
+:adr-title: System Information
+:adr-state: Accepted
+:adr-date: 2026-12-24
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 059
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The administrators of the DCIS and of the Torg Codex need to tell all visitors about events such as maintenance
+windows. The message must be visible on every page, also to anonymous visitors, and only for a given time. Both
+applications are self-contained systems with their own databases ({adr-003}, {adr-033}), so the function must be shared
+as code, not as a service or a shared table, in the same way as the image function ({adr-042}).
+
+== Decision
+
+. **System information.** A system information is a message of the administrators. The applications show it as a bar
+  like a menu bar at the top of the screen, above the content and fixed while the page scrolls (`position: sticky`).
+  The bar is a region with an accessible name. Every visitor sees it, anonymous visitors included. Without a message
+  that the bar shows, the bar is not rendered.
+. **One current message and old messages.** There is at most one current message. Creating a new message replaces the
+  current message. A replaced or deleted message stays stored as an old message (state `ARCHIVED` with the time
+  `archived`). Old messages are never purged. A unique partial index of the database allows one row with the state
+  `CURRENT` only. A message has no history entries of its own ({adr-053} does not apply).
+. **Editing.** An administrator MAY change any message, current or old. A change of an old message changes that old
+  message itself. An old message becomes the current message again only if the change moves its time window and the
+  new window has not ended. The former current message then becomes an old message. Otherwise an old message stays
+  old.
+. **Texts.** A message has one Markdown text per configured language (`torg.system-information.languages`, default
+  `en`, `de`, `fr`, and `es`). The text in the default language (`torg.system-information.default-language`, default
+  `en`) is required. A text has at most `torg.system-information.max-text-length` characters (default `5000`). The bar
+  shows the text in the language of the visitor. If that language has no text, it shows the text in the default
+  language. The `ArticleRenderer` of `torg-content` renders the text with flexmark-java and the OWASP sanitizer
+  ({adr-010}, {adr-054}), so the bar never shows raw HTML.
+. **Time window.** A message has an optional start and an optional end, stored in UTC with a precision of seconds.
+  Without a start, the window begins at once. Without an end, it lasts until the message is deleted or replaced. The
+  start and the end belong to the window, and the end MUST be after the start. The bar shows the current message only
+  within its window. The admin form of the applications shows dates only: the start is 00:00:00 and the end 23:59:59
+  of the day in the time zone of the user. A date that the user does not change keeps the exact timestamp of the
+  message. The conversion is the port `SystemInformationFormTimes`, so an application can plug in the date helpers of
+  `torg-i18n`.
+. **Optimistic locking.** A message carries a version from the start. A change MUST name the version that the
+  administrator read. A different version, or a second current message at the same time, is a conflict.
+. **Module layout** (like {adr-042}).
+  * `torg-domain` (`core.domain.systeminformation`): `SystemInformation`, `SystemInformationStatus`,
+    `SystemInformationPolicy`, and `SystemInformationViolation`.
+  * `torg-application` (`core.application.systeminformation`): the driving ports `SystemInformationQuery` and
+    `SystemInformationCommand`, the driven ports `SystemInformationPersistencePort` and
+    `SystemInformationChangeListener`, the service `SystemInformationService`, and the caller, draft, page, and
+    exception types. The service checks that the caller is an administrator for every change and for reading old
+    messages.
+  * `torg-content` (`core.content.systeminformation`): the JPA entity `SystemInformationEntity` (tables
+    `torg_system_information` and `torg_system_information_text`), its repository, the MapStruct mapper, the
+    persistence adapter, the REST controller, the bar `SystemInformationBar`, the view models of the fragments, the UI
+    texts in four languages, and the auto-configuration `TorgSystemInformationAutoConfiguration`.
+. **Own tables per application.** Each application that enables the function
+  (`torg.system-information.enabled: true`) includes the changelog
+  `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content` in its schema master,
+  like the changelog of the image function ({adr-047}). The tables therefore live in the schema of that application
+  (`codex` or `dcis`). The function is off by default, so an application without the changelog keeps working.
+. **Administrators per application.** The property `torg.system-information.admin-authority` (default `ROLE_ADMIN`)
+  names the authority that maintains the system information. Each application sets the authority of its own admin
+  role. The application secures its admin pages and the REST API with it as well, and the REST controller and the
+  service check it again.
+. **REST API.** The REST API is contract-first ({adr-006}). The contract
+  `system-information-api.openapi.yaml` of `torg-content` starts with `info.version` `1.0.0`. The API uses the
+  versioned media type of {adr-008} and is only for administrators. It reads the current message, lists the old
+  messages, reads one message, creates or replaces the current message, changes a message, and deletes the current
+  message. The base path is `torg.system-information.api-path` (default `/api/system-information`). All timestamps
+  of the API are UTC: ISO 8601 with seconds and the suffix `Z`. The API rejects other offsets.
+. **Author of a REST call.** The core does not know the users of an application. The controller asks the interface
+  `SystemInformationAuthorResolver` for the display name of the author. The default,
+  `DefaultSystemInformationAuthorResolver`, returns the name of the authentication, which is the claim `sub` for a
+  token; an application replaces it with a bean of its own. The DCIS finds the user profile by the pair of the claims
+  `iss` and `sub` ({adr-056}), uses the profile like the web UI does, and stores its name. A request with an API key
+  ({adr-061}) offers the issuer and the subject of its profile as claims, so it finds the same profile. A user without
+  a profile, or with a blank profile name, is named by the name of the login, exactly as in the web UI. The Torg Codex
+  keeps the default.
+. **Local cache of the bar.** The bar appears on every page, so `SystemInformationBar` keeps the current message in a
+  small memo in the memory of each pod. Its time to live is `torg.system-information.cache-ttl` (default `30s`) and
+  MUST be more than zero and at most 60 seconds; other values stop the start. The time window is checked on every
+  page, so the bar appears and disappears on time. A change on the same pod drops the memo at once; other pods follow
+  within the time to live. The memo uses an injected clock. A Redis cache is not allowed because of the access control
+  list of Redis. Caffeine is no dependency of `torg-content`, so the memo
+  is a small class of its own.
+. **Transactions.** Each use case runs in one transaction: queries read only, commands read and write ({adr-049}).
+  `torg-content` wraps the service for this, so replacing the current message archives the former one and stores the
+  new one atomically, also in an application that does not list the package for its use-case transactions.
+. **Shared fragments.** `torg-content` ships the JTE template sources `torg/system-information/bar.jte`, `form.jte`,
+  `history.jte`, and `detail.jte` below `src/main/resources/torg-jte/`, with the same copy step as the article fragment
+  ({adr-054}). The fragments take view models of `torg-content` and a function from key to text, so each application
+  uses its own layout, menu, pages, and controllers. The history list shows the pager of the other lists
+  (`torg/paging/pager.jte`). `SystemInformationViews` builds the view models; the application passes a formatter for
+  local times.
+
+== Consequences
+
+* An application gets the function with one property, one include in its schema master, the fragments in its layout
+  and admin pages, and the configuration of its security.
+* The tests of the function live in the core modules only. The applications test their pages, their menu, and their
+  security ({adr-022}).
+* The bar of another pod can show an old state for at most the time to live of the memo.
+* Old messages grow without limit. They are small, and an administrator never needs to clean them up.
+* The function adds two tables to the schema of each application that enables it, and the schema image of the
+  application carries the changelog of `torg-content`.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-059
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| The author of a message that a REST call writes is named by the interface `SystemInformationAuthorResolver`. The DCIS
+  resolves the user profile from the claims `iss` and `sub` (also for an API key) and stores the name of the profile,
+  as the web UI does; a user without a profile is named by the name of the login. The contract does not change.
+| 2026-12-24
+| The system information stores its author, a display name: on creation the creator, on every change the last editor.
+  The admin who deletes the current message becomes the author of the old message; a replacement keeps the author of
+  the replaced message. Older messages have no author. The history, the detail view, and the REST API show it (contract
+  version 1.1.0, additive). The user decided to store the name despite data minimisation (xref:08_concepts/data-protection.adoc[Data Protection]).
+| 2026-12-24
+| A signed-in user who is no admin and opens an admin page of the DCIS is led back to the last page with the
+notification that the page is for administrators only, not to a `403` page. The REST API keeps `401` and `403`.
+| 2026-12-24
+| The REST API appears in Swagger UI and in the generated OpenAPI document of the DCIS, with the security schemes of the
+other DCIS APIs.
+| 2026-12-24
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-042}
+* {adr-047}
+* {adr-054}
+
+<<<

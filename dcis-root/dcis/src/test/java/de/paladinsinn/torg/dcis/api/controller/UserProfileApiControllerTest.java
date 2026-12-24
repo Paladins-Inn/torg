@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,7 +72,7 @@ class UserProfileApiControllerTest {
     }
 
     @Test
-    void anUpdateWithCommanderFactionsChangesThemWithTheNewVersion() {
+    void anUpdateWithCommanderFactionsChangesThemWithTheStoredVersion() {
         UUID id = UUID.randomUUID();
         when(command.update(eq(id), any(), any(), any(OperativeCaller.class)))
                 .thenReturn(commander(id, 4, Set.of()));
@@ -79,29 +80,29 @@ class UserProfileApiControllerTest {
                 .thenReturn(commander(id, 5, Set.of("syn-alpha")));
 
         UserProfileDetailDto detail = controller.update(id,
-                new UserProfileWriteDto(3, "SYN User", true, null, List.of("syn-alpha"), null), null);
+                new UserProfileWriteDto("SYN User", true, null, List.of("syn-alpha"), null), null);
 
         assertThat(detail.commanderFactions()).containsExactly("syn-alpha");
-        assertThat(detail.version()).isEqualTo(5);
     }
 
     @Test
     void theSelfServiceAndTheResignationAnswerTheChangedProfile() {
         UUID id = UUID.randomUUID();
-        when(command.changeOwnRoles(eq(id), eq(EnumSet.of(UserRole.HANDLER, UserRole.COMMANDER)), eq(3),
+        when(command.changeOwnRoles(eq(id), eq(EnumSet.of(UserRole.HANDLER, UserRole.COMMANDER)), isNull(),
                 any(OperativeCaller.class))).thenReturn(commander(id, 4, Set.of()));
-        when(command.resign(eq(id), eq(UserRole.JUDGE), eq(4), any(OperativeCaller.class)))
+        when(command.resign(eq(id), eq(UserRole.JUDGE), isNull(), any(OperativeCaller.class)))
                 .thenReturn(commander(id, 5, Set.of()));
 
-        assertThat(controller.changeOwnRoles(id, new UserProfileOwnRolesWriteDto(3, List.of("HANDLER", "commander")),
-                null).version()).isEqualTo(4);
-        assertThat(controller.resign(id, new UserProfileResignationDto(4, "judge"), null).version()).isEqualTo(5);
+        assertThat(controller.changeOwnRoles(id, new UserProfileOwnRolesWriteDto(List.of("HANDLER", "commander")),
+                null).id()).isEqualTo(id);
+        assertThat(controller.resign(id, new UserProfileResignationDto("judge"), null).id()).isEqualTo(id);
+        verify(command).resign(eq(id), eq(UserRole.JUDGE), isNull(), any(OperativeCaller.class));
     }
 
     @Test
     void aResignationOfAnUnknownRoleIsMalformed() {
         UUID id = UUID.randomUUID();
-        UserProfileResignationDto unknown = new UserProfileResignationDto(4, "nonsense");
+        UserProfileResignationDto unknown = new UserProfileResignationDto("nonsense");
 
         assertThatThrownBy(() -> controller.resign(id, unknown, null)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(command);
@@ -114,7 +115,7 @@ class UserProfileApiControllerTest {
                 .thenReturn(commander(id, 4, Set.of("syn-beta")));
 
         UserProfileDetailDto detail = controller.update(id,
-                new UserProfileWriteDto(3, "SYN User", true, null, null, null), null);
+                new UserProfileWriteDto("SYN User", true, null, null, null), null);
 
         assertThat(detail.commanderFactions()).containsExactly("syn-beta");
         verify(command, never()).updateCommanderFactions(any(), any(), any(), any());

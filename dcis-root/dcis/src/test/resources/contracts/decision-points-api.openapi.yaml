@@ -1,0 +1,637 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Authoritative OpenAPI contract of the DCIS decision point resource (ADR-006, ADR-007, ADR-008, ADR-053, ADR-062).
+openapi: 3.0.3
+info:
+  title: DCIS Decision Points API
+  version: 1.0.0
+  description: >-
+    The decision points of the campaign of the Delphi Council Information System (ADR-062). At a decision point, the
+    organisers decide how the world changes, and they give experience points (XP) to the factions of the point. A
+    decision point spans one or more factions. Its missions, reports, and debriefs follow from its time window, from
+    the earliest start to the target time, and from its factions; nobody assigns them. The state (open, due, or rated)
+    follows from the clock and the rating. ORGA, JUDGE, and ADMIN read every decision point, deleted ones on request
+    (ADR-007). Every other caller, anonymous ones included, reads rated decision points that are not deleted only, and
+    an unrated decision point answers 404 exactly like a missing one. They see its data, its published missions, its
+    evaluation numbers, and the XP of its factions. The rows of the debriefs and reports and their operatives are for
+    ORGA, JUDGE, and ADMIN only. Only ORGA and ADMIN create, change, delete, restore, and rate decision points.
+    Reading rated decision points is public; every other request needs a bearer token of the realm (JWT, stateless) or
+    an API key. Bodies use the versioned media type application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and
+    errors are RFC 9457 problem details (application/problem+json). All timestamps are UTC (ISO 8601 with the suffix
+    Z). Error texts are translated according to the Accept-Language header; slugs and violation codes are language
+    neutral.
+servers:
+  - url: /
+paths:
+  /api/history:
+    get:
+      operationId: listDecisionPoints
+      tags: [decision-points]
+      summary: >-
+        Lists the decision points that the caller may see, the latest target time first. Public. Anonymous callers and
+        users without a reading role see the rated decision points only.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: faction
+          in: query
+          required: false
+          description: Only the decision points that span this faction (slug). An unknown faction answers 404.
+          schema: {type: string}
+        - {name: q, in: query, required: false, description: Text searched in the name (case-insensitive)., schema: {type: string}}
+        - name: state
+          in: query
+          required: false
+          description: Only the decision points in this state. An unknown state answers 400.
+          schema: {type: string, enum: [open, due, rated]}
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of decision points.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/DeletedForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Creates a decision point and writes the history entry (ADR-053). The id and the version are assigned by the
+        server; a new decision point is not rated. Needs ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/DecisionPointWrite'}
+      responses:
+        '201':
+          description: The decision point is created.
+          headers:
+            Location:
+              required: true
+              description: The path of the new decision point, /api/history/<id>.
+              schema: {type: string}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/history/{id}:
+    get:
+      operationId: getDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Reads a decision point. Public for rated decision points. An unrated decision point answers 404 for every caller
+        apart from ORGA, JUDGE, and ADMIN, and so does a deleted one unless they ask for it with includeDeleted.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IncludeDeleted'
+      responses:
+        '200':
+          description: The decision point.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/DeletedForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Changes name, short description, long text, image, time window, and factions of a decision point and writes the
+        history entry (ADR-053). The factions of a rated decision point do not change. A deleted decision point answers
+        404; restore it first. The version of the body is the version the caller read; a different stored version
+        answers 409. Needs ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/DecisionPointWrite'}
+      responses:
+        '200':
+          description: The changed decision point.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    delete:
+      operationId: deleteDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Deletes a decision point (soft delete): it gets the deletion timestamp (UTC) and the history entry Deleted
+        decision point. Its rating and the XP of the factions stay, and it can be restored. A decision point that does
+        not exist or is deleted already answers 204 as well, without a change. Needs ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: The decision point is deleted, or there is nothing to delete. No body.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/history/{id}/restore:
+    post:
+      operationId: restoreDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Restores a deleted decision point and writes the history entry Restored decision point; restoring books no XP.
+        An active decision point stays unchanged. Needs ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The active decision point.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/history/{id}/rating:
+    put:
+      operationId: rateDecisionPoint
+      tags: [decision-points]
+      summary: >-
+        Rates a decision point or changes its rating. The first rating needs the state due and adds the XP to the XP
+        accounts of the factions; a new rating books the difference to the previous one. A balance never becomes
+        negative: a booking that would make it negative answers 422 with violation.xp-negative on the field
+        xp.<faction>. Each booking writes a public history entry of the faction. The long text of the decision point
+        must not be empty. Needs ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/DecisionPointRating'}
+      responses:
+        '200':
+          description: The rated decision point with the XP and the balance after the booking per faction.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/history/{id}/evaluation:
+    get:
+      operationId: getDecisionPointEvaluation
+      tags: [decision-points]
+      summary: >-
+        The evaluation numbers of a decision point: the debriefs of its missions per success level, the missions without
+        a debrief, and its reports per success level, with the totals. Public for rated decision points; the numbers
+        are the same for every reader and include the unpublished missions.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The evaluation numbers.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/DecisionPointEvaluation'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/history/{id}/missions:
+    get:
+      operationId: listDecisionPointMissions
+      tags: [decision-points]
+      summary: >-
+        The missions of a decision point: not deleted, the end in the time window, and at least one faction of the
+        point. The latest start first. Public for rated decision points; only ORGA, JUDGE, and ADMIN see unpublished
+        missions.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of missions.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/MissionPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/history/{id}/outcomes:
+    get:
+      operationId: listDecisionPointOutcomes
+      tags: [decision-points]
+      summary: >-
+        The rows of the debriefs and reports of a decision point, the latest date first. The outcome filters the result
+        of the debrief or report. Needs ORGA, JUDGE, or ADMIN; every other role gets 403 for a rated and 404 for an
+        unrated decision point.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Outcome'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Target'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of rows.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OutcomeRowPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/history/{id}/operatives:
+    get:
+      operationId: listDecisionPointOperatives
+      tags: [decision-points]
+      summary: >-
+        The operatives of the rows of a decision point: the operatives with a debrief of their own in a debrief and the
+        operatives with a confirmed registration for a report, the latest date first, then by name. Source and target
+        select the rows; the outcome filters the success level of the operative itself. Needs ORGA, JUDGE, or ADMIN;
+        every other role gets 403 for a rated and 404 for an unrated decision point.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Outcome'
+        - $ref: '#/components/parameters/Source'
+        - $ref: '#/components/parameters/Target'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of operatives.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OutcomeOperativePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of the error texts (en-GB, de, fr, es-ES).
+      schema: {type: string}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IncludeDeleted:
+      name: includeDeleted
+      in: query
+      required: false
+      description: >-
+        Also returns deleted decision points. Only ADMIN, JUDGE, and ORGA may ask for them; every other caller gets 403
+        (ADR-007).
+      schema: {type: boolean, default: false}
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Zero based page.
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Page size, at most 100.
+      schema: {type: integer, minimum: 1, default: 20}
+    Outcome:
+      name: outcome
+      in: query
+      required: false
+      description: Only this success level. An unknown level answers 400.
+      schema: {type: string, enum: [failed, success, good, outstanding]}
+    Source:
+      name: source
+      in: query
+      required: false
+      description: Only the rows of debriefs of missions (mission) or of reports (report). An unknown source answers 400.
+      schema: {type: string, enum: [mission, report]}
+    Target:
+      name: target
+      in: query
+      required: false
+      description: Only the rows of one mission (its debriefs) or of one report, given by its id.
+      schema: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Malformed input, for example an id that is no UUID, an unreadable body, or an illegal page.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid bearer token or API key. No body.
+    Forbidden:
+      description: >-
+        The caller may not do this: only ORGA and ADMIN change decision points, and only ORGA, JUDGE, and ADMIN read the
+        rows and the operatives.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    DeletedForbidden:
+      description: The request asks for deleted decision points, and the caller is neither ADMIN, JUDGE, nor ORGA.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: >-
+        Unknown faction or decision point. An unrated decision point that the caller may not see and a deleted decision
+        point look the same.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    ConcurrentChange:
+      description: >-
+        The decision point or an XP account changed since the caller read it. Read the decision point again and repeat
+        the change.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unprocessable:
+      description: >-
+        The data violates the rules of the decision point. Codes: violation.required (name, short description,
+        earliest start, target, factions, the long text of a rating, or the XP of a faction), violation.length,
+        violation.image-url (no stored image), violation.time-order (the target lies before the earliest start), violation.not-in-future (the target of a new
+        decision point), violation.unknown-faction, violation.decision-point-rated (the factions of a rated decision
+        point), violation.decision-point-not-due (a first rating before the target time), violation.range (XP outside 0
+        to 100000), violation.faction-not-in-decision-point, and violation.xp-negative (the booking would make a
+        balance negative).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Award:
+      type: object
+      additionalProperties: false
+      required: [faction, xp, balanceAfter]
+      properties:
+        faction: {type: string, description: The slug of the faction.}
+        xp: {type: integer, description: The XP of the latest rating.}
+        balanceAfter: {type: integer, description: The XP balance of the faction after the booking of the rating.}
+    DecisionPointSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, factions, state, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        shortDescription: {type: string}
+        imageUrl: {type: string, description: The image as the browser loads it. Absent without an image.}
+        earliestStart: {type: string, format: date-time, description: The start of the time window, included (UTC).}
+        target: {type: string, format: date-time, description: The target time, the end of the window, included (UTC).}
+        factions:
+          type: array
+          description: The slugs of the factions of the decision point, sorted.
+          items: {type: string}
+        state: {type: string, enum: [open, due, rated]}
+        rated: {type: string, format: date-time, description: The time of the latest rating (UTC). Absent while unrated.}
+        deleted: {type: boolean}
+    DecisionPointDetail:
+      type: object
+      additionalProperties: false
+      required: [id, version, name, factions, state, awards, created, modified, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        version:
+          type: integer
+          description: The stored version. A change or a rating sends it back, so that a concurrent change answers 409.
+        name: {type: string}
+        shortDescription: {type: string}
+        longText: {type: string, description: The world history of the decision point, as Markdown.}
+        image: {type: string, format: uuid, description: The id of the image of the shared image function. Absent without an image.}
+        imageUrl: {type: string, description: The image as the browser loads it. Absent without an image.}
+        earliestStart: {type: string, format: date-time, description: The start of the time window, included (UTC).}
+        target: {type: string, format: date-time, description: The target time, the end of the window, included (UTC).}
+        factions:
+          type: array
+          description: The slugs of the factions of the decision point, sorted.
+          items: {type: string}
+        state: {type: string, enum: [open, due, rated]}
+        rated: {type: string, format: date-time, description: The time of the latest rating (UTC). Absent while unrated.}
+        awards:
+          type: array
+          description: The XP of the latest rating per faction, sorted by faction. Empty while unrated.
+          items: {$ref: '#/components/schemas/Award'}
+        created: {type: string, format: date-time}
+        modified: {type: string, format: date-time}
+        deleted: {type: boolean}
+        deletedAt: {type: string, format: date-time, description: When it was deleted (UTC). Only present for deleted decision points.}
+    DecisionPointPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/DecisionPointSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    DecisionPointWrite:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        version:
+          type: integer
+          description: >-
+            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
+            the check. Ignored at creation.
+        name: {type: string, minLength: 1, maxLength: 100}
+        shortDescription: {type: string, maxLength: 500}
+        longText: {type: string, maxLength: 20000, description: The world history as Markdown.}
+        image:
+          type: string
+          format: uuid
+          description: >-
+            The id of an image of the shared image function (ADR-042). Absent for no image. An id of no stored image
+            answers 422 with violation.image-url.
+        earliestStart:
+          type: string
+          format: date-time
+          description: The start of the time window, with an offset; it is stored in UTC.
+        target:
+          type: string
+          format: date-time
+          description: The target time, with an offset; it is stored in UTC. A new decision point needs a target in the future.
+        factions:
+          type: array
+          description: The slugs of the factions; at least one.
+          items: {type: string}
+        historyEntry:
+          type: string
+          maxLength: 5000
+          description: >-
+            Text of the history entry (ADR-053). Absent or blank selects the default text, Created decision point or
+            Modified decision point.
+    DecisionPointRating:
+      type: object
+      additionalProperties: false
+      required: [xp]
+      properties:
+        version:
+          type: integer
+          description: The version of the decision point that the caller read. Absent skips the check.
+        xp:
+          type: object
+          description: The XP per faction slug, 0 to 100000, for every faction of the decision point.
+          additionalProperties: {type: integer}
+        historyEntry:
+          type: string
+          maxLength: 5000
+          description: >-
+            Text of the history entry of the decision point. Absent or blank selects Rated decision point or Changed the
+            rating of decision point.
+    LevelCount:
+      type: object
+      additionalProperties: false
+      required: [outcome, count]
+      properties:
+        outcome: {type: string, enum: [failed, success, good, outstanding]}
+        count: {type: integer, format: int64}
+    DecisionPointEvaluation:
+      type: object
+      additionalProperties: false
+      required: [debriefs, debriefTotal, missionsWithoutResult, missionTotal, reports, reportTotal]
+      properties:
+        debriefs:
+          type: array
+          description: The debriefs of the missions per success level (success, good, outstanding).
+          items: {$ref: '#/components/schemas/LevelCount'}
+        debriefTotal: {type: integer, format: int64, description: The number of the debriefs, the total of the chart.}
+        missionsWithoutResult: {type: integer, format: int64, description: The missions without a debrief; no slice of the chart.}
+        missionTotal: {type: integer, format: int64, description: The debriefs plus the missions without result.}
+        reports:
+          type: array
+          description: The reports per success level (failed, success, good, outstanding).
+          items: {$ref: '#/components/schemas/LevelCount'}
+        reportTotal: {type: integer, format: int64}
+    OutcomeRow:
+      type: object
+      additionalProperties: false
+      required: [source, id, target, name, faction, date, outcome]
+      properties:
+        source: {type: string, enum: [mission, report]}
+        id: {type: string, format: uuid, description: The id of the debrief or of the report.}
+        target: {type: string, format: uuid, description: The id of the mission of the debrief, or of the report.}
+        briefing: {type: string, format: uuid, description: The id of the briefing of a debrief. Absent for a report.}
+        name: {type: string, description: The name of the mission or of the report.}
+        faction: {type: string, description: The slug of the faction of the briefing or of the report.}
+        date: {type: string, format: date-time, description: The date of the briefing or of the report (UTC).}
+        outcome: {type: string, enum: [failed, success, good, outstanding]}
+    OutcomeRowPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/OutcomeRow'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    OutcomeOperative:
+      type: object
+      additionalProperties: false
+      required: [operative, name, faction, row]
+      properties:
+        operative: {type: string, format: uuid}
+        name: {type: string}
+        faction: {type: string, description: The slug of the faction of the operative.}
+        success:
+          type: string
+          enum: [failed, success, good, outstanding]
+          description: The success level of the operative itself. Absent while the commander of a report has not written it.
+        row: {$ref: '#/components/schemas/OutcomeRow'}
+    OutcomeOperativePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/OutcomeOperative'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    MissionSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, factions, published, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        factions:
+          type: array
+          items: {type: string}
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        period: {type: string}
+        published: {type: boolean}
+        imageUrl: {type: string}
+        deleted: {type: boolean}
+        deletedAt: {type: string, format: date-time}
+    MissionPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/MissionSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {$ref: '#/components/schemas/Violation'}
+    Violation:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}

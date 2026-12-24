@@ -127,7 +127,13 @@ The following table describes these modules and the related building blocks.
   the log field `sessionId`, and `torg-persistence` gives these read-only transactions the read-only connection pool
   ({adr-049}). The catalog adapters are Spring beans of `CatalogQueryConfiguration` and read in read-only
   transactions themselves. The use cases of `codex-application` run in transactions that `torg-persistence` decides
-  from their driving ports: the `Query` ports read only, and the editorial ports read and write.
+  from their driving ports: the `Query` ports read only, and the editorial ports read and write. Both layouts include
+  the script `/torg/js/time-zone.js` of `torg-i18n`, which stores the time zone of the browser in the cookie
+  `TORG_TZ` ({adr-044}). The reader web UI has no user profiles and so no `UserTimeZoneProvider`: it shows times in
+  the zone of the browser, otherwise in UTC. The REST API stays in UTC. The application also uses the system
+  information of `torg-content` ({adr-059}): the package `systeminformation..` wires the caller and the layout
+  helpers, both layouts show the bar above the content, and the admin UI (`web.admin..`) offers the pages for the
+  editor-in-chief; see xref:05_building_block_view/level3/codex/system-information.adoc[].
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 
@@ -168,7 +174,8 @@ The following table describes these modules and the related building blocks.
 
 | [[bb-torg-i18n,torg-i18n]] **core-root: torg-i18n**
 | Locale resolution (`?lang`, cookie `TORG_LANG`, `Accept-Language`, default en-GB) and JTE localisation
-  (`MessageLocalizer`, `SlugLabels`). The auto-configuration is `TorgI18nAutoConfiguration`. The module has no
+  (`MessageLocalizer`, `SlugLabels`). Time zone resolution (user, browser cookie `TORG_TZ`, default UTC) and the date,
+  time, and period functions of `UserTime`. The auto-configuration is `TorgI18nAutoConfiguration`. The module has no
   dependency on `codex*` or `dcis-*` modules.
 | Java 25, Spring Web MVC, JTE
 

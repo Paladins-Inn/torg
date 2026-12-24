@@ -15,7 +15,6 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
-import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
@@ -119,6 +118,12 @@ class BriefingViewMapperTest {
     private BriefingViewMapper mapper;
     private Frame frame;
 
+    /** A timestamp as the pages show a day: the date only, in the zone of the user (UTC here). */
+    private static String day(final OffsetDateTime value) {
+        return java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .withLocale(Locale.UK).format(value.atZoneSameInstant(ZoneOffset.UTC));
+    }
+
     @BeforeEach
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
@@ -219,9 +224,9 @@ class BriefingViewMapperTest {
         assertThat(view.mayIncludeDeleted()).isTrue();
         assertThat(view.canCreate()).isTrue();
         assertThat(view.rows()).containsExactly(
-                new MissionTileView("/ctx/missions/" + MISSION_ID, "Invented Mission", null, t.date(START), true,
+                new MissionTileView("/ctx/missions/" + MISSION_ID, "Invented Mission", null, day(START), true,
                         t.label("faction", "delphi-council"), false),
-                new MissionTileView("/ctx/missions/" + deleted.getId(), "Invented Mission", null, t.date(START), false,
+                new MissionTileView("/ctx/missions/" + deleted.getId(), "Invented Mission", null, day(START), false,
                         t.label("faction", "delphi-council"), true));
         assertThat(view.paging().nextUrl()).isEqualTo("/ctx/missions?q=inv&includeDeleted=true&page=2");
         assertThat(view.paging().previousUrl()).isNull();
@@ -247,8 +252,8 @@ class BriefingViewMapperTest {
         assertThat(view.id()).isEqualTo(MISSION_ID.toString());
         assertThat(view.name()).isEqualTo("Invented Mission");
         assertThat(view.description()).isEqualTo("Invented text.");
-        assertThat(view.start()).isEqualTo(t.date(START));
-        assertThat(view.end()).isEqualTo(t.date(START.plus(Mission.DEFAULT_PERIOD)));
+        assertThat(view.start()).isEqualTo(day(START));
+        assertThat(view.end()).isEqualTo(day(START.plus(Mission.DEFAULT_PERIOD)));
         assertThat(view.period()).isEqualTo("P3M");
         assertThat(view.published()).isTrue();
         assertThat(view.driveThruUrl()).isEqualTo("https://example.org/m");
@@ -317,7 +322,8 @@ class BriefingViewMapperTest {
         assertThat(view.version()).isNull();
         assertThat(view.name()).isNull();
         assertThat(view.start()).isEmpty();
-        assertThat(view.period()).isEqualTo("P3M");
+        assertThat(view.period()).extracting(MissionFormView.PeriodPicker::months,
+                MissionFormView.PeriodPicker::weeks, MissionFormView.PeriodPicker::days).containsExactly("3", "0", "0");
         assertThat(view.published()).isFalse();
         assertThat(view.canAssignFactions()).isTrue();
         assertThat(view.factions()).extracting(Option::value, Option::selected)
@@ -339,8 +345,9 @@ class BriefingViewMapperTest {
         assertThat(view.version()).isEqualTo(3);
         assertThat(view.name()).isEqualTo("Invented Mission");
         assertThat(view.description()).isEqualTo("Invented text.");
-        assertThat(view.start()).isEqualTo("2026-03-14T19:30");
-        assertThat(view.period()).isNull();
+        assertThat(view.start()).isEqualTo("2026-03-14");
+        assertThat(view.period()).extracting(MissionFormView.PeriodPicker::months,
+                MissionFormView.PeriodPicker::weeks, MissionFormView.PeriodPicker::days).containsExactly("", "", "");
         assertThat(view.published()).isTrue();
         assertThat(view.driveThruUrl()).isEqualTo("https://example.org/m");
         assertThat(view.successCriteria()).isEqualTo("S");
@@ -356,15 +363,16 @@ class BriefingViewMapperTest {
 
     @Test
     void theMissionFormShowsSubmittedValuesAgain() {
-        MissionFormInput input = new MissionFormInput("Changed", "Text", "2026-04-01T10:00", "P1M", false, null, "s",
-                "g", "o", List.of("invented-order"), "My entry", 7);
+        MissionFormInput input = new MissionFormInput("Changed", "Text", "2026-04-01", null, false, null, "s",
+                "g", "o", List.of("invented-order"), "My entry", 7, null, null, null, "1", "0", "0");
 
         MissionFormView view = mapper.missionForm(frame, mission().build(), false, input, ORGA, List.of());
 
         assertThat(view.version()).isEqualTo(7);
         assertThat(view.name()).isEqualTo("Changed");
-        assertThat(view.start()).isEqualTo("2026-04-01T10:00");
-        assertThat(view.period()).isEqualTo("P1M");
+        assertThat(view.start()).isEqualTo("2026-04-01");
+        assertThat(view.period()).extracting(MissionFormView.PeriodPicker::months,
+                MissionFormView.PeriodPicker::weeks, MissionFormView.PeriodPicker::days).containsExactly("1", "0", "0");
         assertThat(view.published()).isFalse();
         assertThat(view.factions()).extracting(Option::value, Option::selected)
                 .containsExactly(tuple("delphi-council", false), tuple("invented-order", true));
@@ -695,7 +703,10 @@ class BriefingViewMapperTest {
         assertThat(view.missionName()).isEqualTo("Invented Mission");
         assertThat(view.factions()).extracting(Option::value, Option::selected)
                 .containsExactly(tuple("delphi-council", false), tuple("invented-order", true));
-        assertThat(view.date()).isEqualTo("2026-03-14T19:30");
+        assertThat(view.date()).isEqualTo("2026-03-14");
+        assertThat(view.hours()).filteredOn(Option::selected).extracting(Option::value).containsExactly("18");
+        assertThat(view.minutes()).filteredOn(Option::selected).extracting(Option::value).containsExactly("30");
+        assertThat(view.zones()).filteredOn(Option::selected).extracting(Option::value).containsExactly("UTC");
         assertThat(view.location()).isEqualTo("Invented Place");
         assertThat(view.historyEntry()).isEqualTo("BRIEFING/MODIFIED");
         assertThat(view.historyUrl()).isEqualTo("/ctx/briefings/" + BRIEFING_ID + "/history");
@@ -703,14 +714,14 @@ class BriefingViewMapperTest {
 
     @Test
     void theBriefingFormShowsSubmittedValuesAgain() {
-        BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), null, "2026-05-01T20:00", "Elsewhere",
-                "5", "0", "My entry", 9);
+        BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), null, "2026-05-01", "Elsewhere",
+                "5", "0", "My entry", 9, "20", "00", "UTC");
 
         BriefingFormView view = mapper.briefingForm(frame, briefing().build(), input, List.of(), "M", List.of());
 
         assertThat(view.version()).isEqualTo(9);
         assertThat(view.factions()).extracting(Option::selected).containsExactly(false, false);
-        assertThat(view.date()).isEqualTo("2026-05-01T20:00");
+        assertThat(view.date()).isEqualTo("2026-05-01");
         assertThat(view.location()).isEqualTo("Elsewhere");
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
@@ -721,6 +732,7 @@ class BriefingViewMapperTest {
 
     @Test
     void theCalendarBuildsWholeWeeksStartingOnMonday() {
+        properties.setTimeZone(java.time.ZoneId.of("Europe/Berlin"));
         Briefing early = briefing().id(UUID.randomUUID()).date(OffsetDateTime.of(2026, 3, 14, 10, 0, 0, 0,
                 ZoneOffset.UTC)).build();
         Briefing late = briefing().date(START).build();
@@ -1056,48 +1068,6 @@ class BriefingViewMapperTest {
                 .isEqualTo("dcis-activities");
         assertThat(mapper.activities(frame, "/ctx/x", "dcis-commander-reports", page(List.of(), 0, 0), false, true)
                 .id()).isEqualTo("dcis-commander-reports");
-    }
-
-    @Test
-    void theRegistrationViewOfAHandlerHasNoTeamDebriefOrHistory() {
-        Operative mine = Operative.builder().id(ALPHA).name("Mine").build();
-        RegistrationView registration = new RegistrationView(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission",
-                "delphi-council", START, "Invented Place", new ProfileName(CMD, "cmd"));
-
-        BriefingDetailView view = mapper.briefingRegistration(frame, registration, List.of(mine), List.of("error"));
-
-        assertThat(view.limited()).isTrue();
-        assertThat(view.missionName()).isEqualTo("Invented Mission");
-        assertThat(view.missionUrl()).isNull();
-        assertThat(view.commander()).isEqualTo("cmd");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
-        assertThat(view.team()).isEmpty();
-        assertThat(view.debrief()).isNull();
-        assertThat(view.canEdit()).isFalse();
-        assertThat(view.canDebrief()).isFalse();
-        assertThat(view.myOperatives()).extracting(Option::label).containsExactly("Mine");
-        assertThat(view.addable()).isEmpty();
-        assertThat(view.maxOperatives()).isNull();
-        assertThat(view.reservedPlaces()).isNull();
-        assertThat(view.openPlaces()).isNull();
-        assertThat(view.full()).isFalse();
-        assertThat(view.errors()).containsExactly("error");
-    }
-
-    @Test
-    void theRegistrationViewHidesAMissingCommander() {
-        RegistrationView hidden = new RegistrationView(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission",
-                "delphi-council", START, "Invented Place", null);
-        RegistrationView empty = new RegistrationView(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission",
-                "delphi-council", START, "Invented Place", new ProfileName(CMD, null));
-
-        assertThat(mapper.briefingRegistration(frame, hidden, List.of(), List.of()).commander()).isNull();
-        assertThat(mapper.briefingRegistration(frame, hidden, List.of(), List.of()).commanderUrl()).isNull();
-        // A commander whose name is unknown shows a dash and still links the page of the profile (ADR-056).
-        assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commander())
-                .isEqualTo(t.text("operative.none"));
-        assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commanderUrl())
-                .isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
     }
 
     @Test

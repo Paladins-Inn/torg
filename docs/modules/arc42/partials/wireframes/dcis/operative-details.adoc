@@ -14,7 +14,11 @@ Read-only page::
   owner, so that the operative belongs to the organisation. It replaces the name with a pseudonym, deletes the
   description and the portrait (an uploaded image is removed), and retires the operative ({adr-041}).
 * A pseudonymized operative that is still retired is frozen: the page shows neither **Edit** nor **Pseudonymize**,
-  only **Reactivate**.
+  only **Reactivate**. Its tab **History** offers the form for a manual entry to `ADMIN`, `JUDGE`, and `ORGA` only.
+* The action **Assign owner** appears for `JUDGE` and `ADMIN` on an active operative without owner, for example a
+  pseudonymized operative after its reactivation. It leads to the page **Assign a new owner** with the select box
+  **New owner** (the active user profiles with the role handler, searchable with more than 20 entries), the input
+  **History entry**, and the button **Assign owner** ({adr-041}).
 * ID is the UUID of the entity.
 * XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
 * Status is Active or Retired. Retired shows the retirement date, otherwise "—".
@@ -23,7 +27,7 @@ Read-only page::
 * Cosm and Status are shown with their translated display names.
 * "Internal notes" is <b>visible to ORGA/ADMIN only</b> and is not rendered for anybody else.
   It is drawn greyed here for documentation only.
-* "Player", the user profile that owns the operative, is visible to the owner, `ORGA`, and `ADMIN` only.
+* "Player", the user profile that owns the operative, is visible to the owner, `ORGA`, `JUDGE`, and `ADMIN` only.
 * The wireframe shows the page of the handler of the operative. Anonymous visitors see neither **Player**, **Edit**, nor
   the tab **Personnel file**, and the sidebar shows its anonymous variant.
 

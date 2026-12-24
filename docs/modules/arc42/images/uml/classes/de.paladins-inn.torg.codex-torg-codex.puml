@@ -489,6 +489,21 @@ class CodexNotificationController {
 }
 
 
+class CodexSystemInformation {
+	{method}  {static} +bar () : SystemInformationBarView
+	{method}  {static} -bean ( type : Class ) : Object
+	{method}  {static} +menuVisible () : boolean
+}
+
+
+class CodexSystemInformationCallers {
+	{field} -adminAuthority : String
+	{method} +current () : SystemInformationCaller
+	{method}  {static} ~displayName ( authentication : Authentication ) : String
+	{method}  {static} -hasText ( value : String ) : boolean
+}
+
+
 class CodexViewMapper {
 	{field} {static} -PAGE_WINDOW : int
 	{field} -callerProducts : CallerProductsPort
@@ -737,6 +752,18 @@ class DeckUsageObservabilityAdapter {
 	{field} {static} +DOWNLOAD_COUNTER : String
 	{field} -registry : MeterRegistry
 	{method} +downloadServed ( deckSlug : String , format : DeckArchiveFormat ) : void
+}
+
+
+class Detail {
+	{field} -text : Function
+	{field} -view : SystemInformationDetailView
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +text () : Function
+	{method} +toString () : String
+	{method} +view () : SystemInformationDetailView
 }
 
 
@@ -1437,6 +1464,20 @@ class Footer {
 }
 
 
+class Form {
+	{field} -form : SystemInformationFormView
+	{field} -heading : String
+	{field} -text : Function
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +form () : SystemInformationFormView
+	{method} +hashCode () : int
+	{method} +heading () : String
+	{method} +text () : Function
+	{method} +toString () : String
+}
+
+
 class GalleryImageViewModel {
 	{field} -altText : String
 	{field} -sourceLabel : String
@@ -1480,6 +1521,19 @@ class GroupingFacetGroup {
 	{method} +label () : String
 	{method} +options () : List
 	{method} +queryParam () : String
+	{method} +toString () : String
+}
+
+
+class History {
+	{field} -rows : List
+	{field} -text : Function
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +pager () : Pager
+	{method} +rows () : List
+	{method} +text () : Function
 	{method} +toString () : String
 }
 
@@ -2171,6 +2225,18 @@ interface Outcome {
 }
 
 
+class Overview {
+	{field} -current : SystemInformationDetailView
+	{field} -text : Function
+	{method} +chrome () : Chrome
+	{method} +current () : SystemInformationDetailView
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +text () : Function
+	{method} +toString () : String
+}
+
+
 class PageLink {
 	{field} -current : boolean
 	{field} -number : int
@@ -2181,6 +2247,29 @@ class PageLink {
 	{method} +number () : int
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+class Pager {
+	{field} -firstUrl : String
+	{field} -lastUrl : String
+	{field} -links : Map
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{field} -summary : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +firstUrl () : String
+	{method} +hashCode () : int
+	{method} +lastUrl () : String
+	{method} +links () : Map
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +summary () : String
+	{method} +toString () : String
 }
 
 
@@ -3175,6 +3264,10 @@ enum SyncIndicator {
 }
 
 
+class SystemInformationPages {
+}
+
+
 class TableCellViewModel {
 	{field} -href : String
 	{field} -kind : CellKind
@@ -3698,6 +3791,7 @@ class WebNotificationSupport {
 	{field} -storePort : UserNotificationStorePort
 	{method} +acknowledge ( rawIds : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 	{method} +addRequestErrorToast ( request : HttpServletRequest , title : String , message : String ) : void
+	{method} +addRequestToast ( request : HttpServletRequest , severity : NotificationSeverity , title : String , message : String ) : void
 	{method} +buildAdminToastRegion ( request : HttpServletRequest ) : ToastRegionViewModel
 	{method} +buildReaderToastRegion ( request : HttpServletRequest , signedIn : boolean ) : ToastRegionViewModel
 	{method} -buildRegion ( request : HttpServletRequest , channelOpt : Optional , streamUrl : String , ackUrl : String , syncIndicator : SyncIndicator ) : ToastRegionViewModel
@@ -3777,6 +3871,7 @@ CosmSummaryDto *--  CosmRefDto : cosm
 CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
 Data "1" o-- "0..*"  ActionRow : components
 Data "1" o-- "0..*"  Option : options
+Detail *--  Chrome : chrome
 DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
 DetailViewModel "1" o-- "0..*"  AttributeGroupViewModel : attributeGroups
 DetailViewModel "1" o-- "0..*"  GallerySectionViewModel : gallerySections
@@ -3830,7 +3925,10 @@ EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
 EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport
 EntryTeaserMapperImpl ..|>  EntryTeaserMapper
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
+Form *--  Chrome : chrome
 GallerySectionViewModel "1" o-- "0..*"  GalleryImageViewModel : images
+History *--  Chrome : chrome
+History *--  Pager : pager
 HomeViewModel "1" o-- "0..*"  CategoryCard : categories
 HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
 HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
@@ -3893,6 +3991,7 @@ NotFoundViewModel *--  NavContextViewModel : nav
 NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 Option "1" o-- "0..*"  Option : options
 Options "1" o-- "0..*"  Option : options
+Overview *--  Chrome : chrome
 PaginationViewModel "1" o-- "0..*"  PageLink : pageLinks
 PaginationViewModel "1" o-- "0..*"  QueryParam : stateParams
 PaginationViewModel "1" o-- "0..*"  SizeOption : sizeOptions

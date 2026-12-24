@@ -134,6 +134,8 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
   It uses the shared image, localisation, observability, and persistence modules from `core-root`.
   `KeycloakAdminRoleAdapter` changes the role groups in Keycloak through the Admin REST API, and
   `UserProfilePagesController` and `UserProfileApiController` provide the user profiles in the UI and in the REST API
-  ({adr-056}).
+  ({adr-056}). `MissionPagesController` and `MissionApiController` provide the missions in the UI and in the REST API.
+  `SystemInformationPagesController` provides the admin pages of the shared system information and the bar above every
+  page; the REST API comes from `torg-content` ({adr-059}).
 | Java 25, Spring Boot 4, Spring Security, JTE, Bootstrap 5, htmx
 |===

@@ -291,7 +291,7 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("<html lang=\"de\">")))
                 .andExpect(content().string(containsString("Ausgeschieden")))
                 .andExpect(content().string(containsString("Kernerde")))
-                .andExpect(content().string(containsString("Details des Operativen")))
+                .andExpect(content().string(containsString("Details des Agenten")))
                 .andExpect(content().string(containsString("Anmelden")));
         mvc.perform(get(url).header("Accept-Language", "fr"))
                 .andExpect(content().string(containsString("Terre Noyau")))
@@ -302,7 +302,9 @@ class OperativeWebIT {
         mvc.perform(get(url).queryParam("lang", "xx"))
                 .andExpect(content().string(containsString("Core Earth")));
         mvc.perform(get(LIST).queryParam("lang", "de").queryParam("q", "abc"))
-                .andExpect(content().string(containsString("type=\"hidden\" name=\"q\" value=\"abc\"")));
+                // The language bar is a bar of plain links (frame of to-do 34): each flag keeps the query of the page.
+                .andExpect(content().string(org.hamcrest.Matchers.matchesRegex(
+                        "(?s).*class=\"dcis-language-flag[^\"]*\" href=\"[^\"]*[?&;]q=abc[&\"].*")));
     }
 
     @Test
@@ -472,7 +474,7 @@ class OperativeWebIT {
         mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
                         .param("lang", "de").param("name", name))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("Ein anderer Operativer desselben Spielers")));
+                .andExpect(content().string(containsString("Ein anderer Agent desselben Spielers")));
         mvc.perform(get(OPERATIVE + "new").with(login(alice, "PLAYER")))
                 .andExpect(content().string(not(containsString("aria-invalid"))))
                 .andExpect(content().string(not(containsString("f-name-error"))));
@@ -740,7 +742,7 @@ class OperativeWebIT {
         // Every other write is refused with the 409 page.
         mvc.perform(get(url + "/edit").with(login(orga, "ORGA")).queryParam("lang", "de"))
                 .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("Operative pseudonymisiert")))
+                .andExpect(content().string(containsString("Agent pseudonymisiert")))
                 .andExpect(content().string(containsString("Reaktivieren Sie ihn zuerst.")));
         mvc.perform(post(url + "/edit").with(login(orga, "ORGA")).with(csrf()).param("name", "Renamed-Again"))
                 .andExpect(status().isConflict());

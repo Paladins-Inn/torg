@@ -1,0 +1,18 @@
+{
+  "name": "dribbled-answer",
+  "request": {
+    "method": "GET",
+    "url": "/dribbled.png"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "remote-images/symbol.png",
+    "chunkedDribbleDelay": {
+      "numberOfChunks": 10,
+      "totalDuration": 2500
+    }
+  },
+  "metadata": {
+    "comment": "An answer that drips longer than the deadline."
+  }
+}

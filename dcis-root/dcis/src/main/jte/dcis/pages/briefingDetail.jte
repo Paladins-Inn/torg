@@ -22,14 +22,12 @@
             <button class="nav-link" id="dcis-tab-team" data-bs-toggle="tab" data-bs-target="#dcis-pane-team"
                     type="button" role="tab" aria-controls="dcis-pane-team" aria-selected="false">${t.text("briefing.tab.operatives")}</button>
         </li>
-        @if(!view.limited())
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
                     hx-get="${view.url()}/history" hx-trigger="click once" hx-target="#dcis-history-slot"
                     hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
         </li>
-        @endif
     </ul>
 
     <div class="tab-content">
@@ -39,7 +37,7 @@
             <dl class="row dcis-facts">
                 <dt class="col-sm-3">${t.text("briefing.mission")}</dt>
                 <dd class="col-sm-9">@if(view.missionUrl() != null)<a href="${view.missionUrl()}">${view.missionName()}</a>@else${view.missionName()}@endif</dd>
-                <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
+                <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}@if(view.commanderDate() != null)<br><small class="text-muted">${view.commanderDate()}</small>@endif</dd>
                 <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
                 <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
                 @if(view.maxOperatives() != null)
@@ -62,7 +60,6 @@
             @endif
         </div>
 
-        @if(!view.limited())
         <section class="mb-4" aria-labelledby="briefing-debrief">
             <h2 class="h5" id="briefing-debrief">${t.text("briefing.debrief")}</h2>
             @if(view.debrief() != null)
@@ -77,7 +74,6 @@
                 <p class="text-muted">${t.text("briefing.debrief.none")}</p>
             @endif
         </section>
-        @endif
 
         <div class="d-flex flex-wrap gap-2 mb-4">
             @if(view.canEdit() && !view.deleted())
@@ -194,11 +190,9 @@
             </section>
         @endif
     </div>
-    @if(!view.limited())
     <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>
-    @endif
     </div>
 
     @if(view.canEdit() && !view.deleted())

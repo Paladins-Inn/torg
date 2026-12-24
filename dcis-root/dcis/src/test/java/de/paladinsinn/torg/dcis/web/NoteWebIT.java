@@ -80,8 +80,8 @@ class NoteWebIT {
     private String create(final String name, final String faction) throws Exception {
         return idOf(mvc.perform(post(LIST + "/new").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name).param("factions", faction).param("description", "Heard <i>at</i> docks")
-                        .param("internalNote", "Secret plan").param("publishDate", "2026-01-01T10:00")
-                        .param("start", "2026-01-01T10:00").param("period", "P2W").param("historyEntry", ""))
+                        .param("internalNote", "Secret plan").param("publishDate", "2026-01-01")
+                        .param("start", "2026-01-01").param("period", "P2W").param("historyEntry", ""))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrlPattern(LIST + "/*"))
                 .andReturn().getResponse());
@@ -110,19 +110,19 @@ class NoteWebIT {
                 .andExpect(content().string(containsString("value=\"" + name + "\"")));
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name + " II").param("factions", HOME).param("factions", OTHER)
-                        .param("description", "Changed").param("internalNote", "").param("publishDate", "2026-01-01T10:00")
-                        .param("start", "2026-01-01T10:00").param("period", "P1M").param("version", "0")
+                        .param("description", "Changed").param("internalNote", "").param("publishDate", "2026-01-01")
+                        .param("start", "2026-01-01").param("period", "P1M").param("version", "0")
                         .param("historyEntry", "Changed"))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST + "/" + id));
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name).param("factions", HOME).param("description", "x")
-                        .param("publishDate", "2026-01-01T10:00").param("start", "2026-01-01T10:00")
+                        .param("publishDate", "2026-01-01").param("start", "2026-01-01")
                         .param("period", "P1M").param("version", "0"))
                 .andExpect(status().isConflict());
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name).param("factions", HOME).param("description", "x")
-                        .param("publishDate", "2026-01-01T10:00").param("start", "2026-01-01T10:00")
+                        .param("publishDate", "2026-01-01").param("start", "2026-01-01")
                         .param("period", "monthly"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("ISO 8601")));
@@ -197,7 +197,7 @@ class NoteWebIT {
         String reportId = idOf(mvc.perform(post("/reports/new").with(login(commander, "COMMANDER")).with(csrf())
                         .param("shownFor", HOME).param("name", name).param("factionSlug", HOME)
                         // The seed note is active in January 2026 only; a report answers a note on an active day.
-                        .param("note", SEED_NOTE).param("date", "2026-01-15T10:30").param("success", "GOOD"))
+                        .param("note", SEED_NOTE).param("date", "2026-01-15").param("success", "GOOD"))
                 .andExpect(status().isSeeOther()).andReturn().getResponse());
         mvc.perform(post("/reports/" + reportId + "/delete").with(login(commander, "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());

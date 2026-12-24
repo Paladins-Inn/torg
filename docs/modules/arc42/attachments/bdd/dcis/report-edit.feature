@@ -88,3 +88,8 @@ Feature: Editing a report
     When the user saves a debrief for the operative
     Then the user receives the violation that the operative has no confirmed registration
     And the report remains unchanged
+
+  Scenario: Editing the date of a report in the time zone of the user
+    Given a report
+    When its commander opens the form to edit the report
+    Then the date field shows the day of the report in the time zone of the user

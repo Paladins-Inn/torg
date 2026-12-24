@@ -16,15 +16,20 @@ The following blocks implement the operative.
 | `Operative` and its policies `OperativeNamingPolicy`, `OperativeProfilePolicy`, and `OperativeClearance`.
 
 | Ports
-| Driving ports `OperativeQuery` and `OperativeCommand`, the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
+| Driving ports `OperativeQuery`, `OperativeCommand`, and `OperativeOwnerCommand` (owner assignment), the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
 
 | Service
 | `OperativeService` checks the ownership and the uniqueness of the name among the operatives of the owner (rule violation `violation.name-taken`, shown at the name field of the form and answered with `422` by the API). It retires, reactivates, and pseudonymizes operatives and writes their
-history entries ({adr-053}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
+history entries ({adr-053}). It compares the version of an edit form with the stored one (`ConcurrentChangeException`)
+and adds the manual history entries of a frozen operative for `ADMIN`, `JUDGE`, and `ORGA` only (`addHistory`).
+`OperativeOwnerService` gives an active operative without owner a new owner ({adr-041}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
 
 | Adapter
 | `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
 The adapter also translates a violation of the unique constraint `dcis_operative_owner_name_uk` into the rule violation `violation.name-taken`.
+It compares the version of the operative with the stored one before it saves and turns a failed optimistic lock of JPA
+into a `ConcurrentChangeException`, so a change of another user between the checks of a use case and its save is
+refused.
 
 | Tables
 | `dcis_operative`, `dcis_briefing_participant`, and `dcis_report_participant`.
@@ -103,6 +108,8 @@ ____
 
 The owner, `ORGA`, and `ADMIN` retire an operative; the owner, `JUDGE`, and `ADMIN` delete it ({adr-041}).
 A pseudonymized operative that is still retired is frozen: every change of it except the reactivation is refused.
+Only the manual history entries of `ADMIN`, `JUDGE`, and `ORGA` are still accepted; the history tab offers its form to
+nobody else.
 
 xref:attachment$bdd/dcis/operative-delete.feature[Feature File]
 
@@ -446,4 +453,85 @@ include::attachment$bdd/dcis/operative-view.feature[lines=44..46,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/operative-view.feature[lines=49..51,indent=0]
+----
+
+==== View the detail data of an operative as judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=54..60,indent=0]
+----
+
+==== Add a manual history entry to a frozen operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=63..67,indent=0]
+----
+
+==== A handler adds no manual history entry to a frozen operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=70..75,indent=0]
+----
+
+=== Assigning a new owner to an operative without owner
+
+[quote]
+____
+As a judge or an admin
+I want to give an active operative without owner the user profile of a handler as new owner
+So that a pseudonymized operative that was reactivated can be played again
+____
+
+`JUDGE` and `ADMIN` open the page **Assign a new owner** from the detail page of an active operative without owner
+(`OperativeOwnerPagesController`, `/operative/<id>/owner`; REST: `PUT /api/operative/<id>/owner`). The use case
+`OperativeOwnerService` (driving port `OperativeOwnerCommand`) checks the role, the state of the operative, and the new
+owner: an active user profile with the role `HANDLER` that owns no other operative of the same name. It writes the
+history entry `Assigned operative to a new owner` or the text of the user; the entry does not name the owner
+({adr-041}, {adr-053}).
+
+xref:attachment$bdd/dcis/operative-assign-owner.feature[Feature File]
+
+==== Assigning a new owner as judge or admin successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=7..19,indent=0]
+----
+
+==== Assigning a new owner fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=22..27,indent=0]
+----
+
+==== Assigning a new owner fails because the operative has an owner or is retired
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=30..35,indent=0]
+----
+
+==== Assigning a new owner fails because the chosen profile is no active handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=38..43,indent=0]
+----
+
+==== Assigning a new owner fails because the new owner has an operative of the same name
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=46..50,indent=0]
+----
+
+==== Assigning a new owner fails due to the operative not existing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=53..56,indent=0]
 ----

@@ -1,0 +1,16 @@
+{
+  "name": "redirect-metadata",
+  "request": {
+    "method": "GET",
+    "url": "/to-metadata.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "https://169.254.169.254/latest/meta-data/"
+    }
+  },
+  "metadata": {
+    "comment": "A redirect to the cloud metadata address."
+  }
+}

@@ -1,8 +1,8 @@
 = Internationalization (i18n)
 include::partial$config.adoc[]
 
-This concept describes how texts are translated in the DCIS and how the Torg Codex chooses the language of its
-articles.
+This concept describes how texts are translated in the DCIS, how the Torg Codex chooses the language of its
+articles, and how the web UIs show and read times in the time zone of the user.
 The decision is recorded in {adr-044}.
 
 == Scope
@@ -34,7 +34,8 @@ Plain Spring Boot `MessageSource` and the JTE `LocalizationSupport`, packaged at
   `violation.*` (violation codes) and `cosm.<slug>`, `faction.<slug>`, `clearance.<level>`, `status.<state>`
   (in the `catalog` bundles).
 * `MessageLocalizer` offers `${t.localize("key")}` in JTE and the helpers `label(type, slug)`, `date(OffsetDateTime)`
-  (`FormatStyle.MEDIUM`, zone `torg.i18n.time-zone`, default `Europe/Berlin`), `languageTag()` and `languageName(Locale)`.
+  (`FormatStyle.MEDIUM`, default zone `torg.i18n.time-zone`, which is UTC), `languageTag()` and
+  `languageName(Locale)`. Pages that show times to a user use `UserTime` instead (see <<time-zones>>).
 * `SlugLabels` resolves `<type>.<slug>`; a missing key falls back to the humanized slug (`core-earth` becomes
   "Core Earth"), so a new slug never breaks the UI.
 
@@ -49,6 +50,91 @@ Plain Spring Boot `MessageSource` and the JTE `LocalizationSupport`, packaged at
 Responses set `Content-Language` and `Vary: Accept-Language, Cookie`. The layout sets `<html lang="...">`. A language
 select box sits at the bottom of the sidebar next to the faction box.
 
+[[time-zones]]
+== Time Zones, Dates, and Periods
+
+The web UIs show every time in the time zone of the user. Timestamps are stored in UTC. REST APIs take and return
+timestamps in UTC only (ISO 8601 with the suffix `Z`); they never use the time zone functions below.
+
+=== Time Zone Resolution
+
+`TorgTimeZoneResolver` (bean `TimeZoneResolver`) resolves the zone of a request once and keeps it in a request
+attribute. It takes the first valid zone of these sources:
+
+. The zone of the signed-in user. The application supplies it through beans of the interface `UserTimeZoneProvider`,
+  asked in their order; the DCIS reads the zone of the user profile. Anonymous visitors have none.
+. The zone of the browser. The script `/torg/js/time-zone.js` of `torg-i18n` stores
+  `Intl.DateTimeFormat().resolvedOptions().timeZone` in the cookie `TORG_TZ` (URL-encoded, `Path=/`, one year,
+  SameSite=Lax, `Secure` on HTTPS). A page includes it with `<script src="/torg/js/time-zone.js" defer></script>`;
+  the attributes `data-cookie` and `data-path` change the name and the path of the cookie.
+. The default zone `torg.i18n.time-zone`, which is UTC.
+
+Invalid zone ids are ignored at every step: only region ids that the JDK knows count, offsets such as `+02:00` do not.
+The resolver creates no session. Without JavaScript, and on the first page before the script has run, an anonymous
+visitor sees times in UTC.
+
+=== Display and Form Input
+
+The bean `UserTime` offers the time functions in the zone and the language of the current request to controllers and
+JTE templates. Outside a request it uses the default zone; `withZone(zone, locale)` fixes both, for example for a
+notification. The static classes `TimeFormats`, `TimeForms`, and `TimeZones` offer the same functions with an
+explicit zone and language.
+
+[cols="2,3"]
+|===
+| Function | Behaviour
+
+| `date(value)` | Date in `FormatStyle.MEDIUM`, for example `15 Dec 2026` or `15.12.2026`
+| `dateTime(value)` | Date (`MEDIUM`), time (`SHORT`), and zone abbreviation, for example `15 Dec 2026, 00:30 CET`
+| `dateField(value)`, `fields(value)` | Values of a `type="date"` field, or of date, hour, minute (rounded down to the
+  5-minute raster), and zone fields
+| `startOfDay(date)`, `endOfDay(date)` | A date field as 00:00 or 23:59:59 of the day in the zone of the user, as UTC
+  timestamp
+| `parseDateTime(date, hour, minute, zone)` | Date, hour (00 to 23), minute (00, 05, ... 55), and IANA zone id; a minute
+  outside the raster is an error
+| `zoneOptions()` | UTC and the zones of the IANA regions, sorted by id, with labels such as
+  `Europe/Berlin – Central European Time (UTC+01:00)`; the zone of the user is always included
+| `today()` | Today in the zone of the user, from the injected clock
+|===
+
+A parse result is a `FormResult`: either the value or a list of `TimeInputError` entries. Each error names the part of
+the input (`TimeInputPart`: date, hour, minute, zone, months, weeks, days, period) and a code. `UserTime.message(error)`
+gives the text in the language of the user, so the application can show it at its form field. A local time that a
+daylight saving change skips moves forward; a local time that occurs twice uses the earlier offset.
+
+=== Periods
+
+`java.time.Period` knows no weeks. A period picker therefore edits months, weeks, and days (`PeriodParts`):
+
+* `PeriodParts.of(period)` shows years as twelve months each and splits the days into weeks (days / 7) and the
+  remaining days.
+* `UserTime.parsePeriod(months, weeks, days)` builds the period and stores a week as seven days. Blank fields count as
+  zero. Each field MUST be a whole number of zero or more, and the sum MUST be above zero.
+* `UserTime.period(period)` shows the parts that are not zero, for example "3 months, 2 weeks" or "3 Monate, 2 Wochen".
+
+The texts of periods and parse errors live in the bundle `torg/i18n/time` of `torg-i18n` in en-GB, de, es, and fr; a
+test checks that every language has every key.
+
+=== Time Inputs of the DCIS
+
+The DCIS applies these functions as follows:
+
+* `ProfileTimeZoneProvider` supplies the time zone of the user profile of a signed-in user. The first login stores the
+  zone of the browser from the cookie `TORG_TZ` in the new profile, else UTC; the user changes it on the profile form.
+* `UserTimeLocalizer` is the `MessageLocalizer` of the pages: `t.date(value)` shows date, time, and zone abbreviation
+  in the zone of the user, on every list, tile, detail page, calendar, and history entry. The days of a mission (start
+  and end), a report, and a note to operatives (publish date, start, and end) are shown as dates only, without time and
+  zone (`UserTime.date`).
+* Only a briefing takes a date and a time: a date field, an hour select, a minute select in steps of five minutes,
+  and a time zone select. The searchable selects of the DCIS enhance the time zone select, but not the hour select
+  (`data-searchable="false"`). The briefing stores the UTC timestamp and
+  the zone of the commander; the edit form and the detail page use that zone.
+* Every other date input is a date field (`type="date"`): the start of a mission, the date of a report, the publish
+  date and the start of a note to operatives, and the day filters, as start (00:00) or end (23:59:59) of the day.
+* The mission form edits the period with three number fields in a fieldset, quick picks, and a text with the end of
+  the mission. The script `period-picker.js` updates the text and announces it through the live region of the layout
+  (`dcis.announce`); without JavaScript the three fields work alone.
+
 == API
 
 Slugs and violation codes stay language-neutral. Cosm `name` fields and the `title`, `detail` and violation messages of
@@ -62,7 +148,8 @@ Slugs and violation codes stay language-neutral. Cosm `name` fields and the `tit
 
 | `torg.i18n.supported-locales` | `en-GB, de, fr, es-ES`
 | `torg.i18n.default-locale` | `en-GB`
-| `torg.i18n.time-zone` | `Europe/Berlin`
+| `torg.i18n.time-zone` | `UTC`
+| `torg.i18n.time-zone-cookie-name` | `TORG_TZ`
 | `torg.i18n.cookie-name` | `TORG_LANG`
 | `torg.i18n.param-name` | `lang`
 | `torg.i18n.alias-param-names` | `hl`
@@ -82,7 +169,13 @@ The Torg Codex depends on `torg-i18n` for the language switch of its file-based 
 title line of an article link `?lang=<tag>`; the locale resolution above chooses the variant `<slug>.<lang>.md`. The
 Torg Codex UI stays English, and the default locale stays en-GB. The Torg Codex sets `torg.i18n.excluded-paths` to its
 static assets, the REST API (`/api/**`), the Discord interactions (`/discord/**`), Swagger UI, and the actuator: these
-responses get neither a language cookie nor the language headers.
+responses get neither a language cookie nor the language headers. The list includes `/torg/js/**`, the scripts of
+`torg-i18n`.
+
+The Torg Codex shows times in the time zone of the browser. Its layouts include `/torg/js/time-zone.js`, which stores
+the zone in the cookie `TORG_TZ`. The Torg Codex has no user profile and supplies no `UserTimeZoneProvider`, so a
+visitor without the cookie sees UTC. The web UI of the Torg Codex shows no timestamps from its data at present; the
+notification history shows the time of a toast in the zone and format of the browser. The REST API uses UTC only.
 
 A later translation of the Torg Codex UI would follow these steps:
 

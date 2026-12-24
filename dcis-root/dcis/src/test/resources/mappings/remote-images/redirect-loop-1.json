@@ -1,0 +1,16 @@
+{
+  "name": "redirect-loop-1",
+  "request": {
+    "method": "GET",
+    "url": "/loop/1"
+  },
+  "response": {
+    "status": 301,
+    "headers": {
+      "Location": "/loop/2"
+    }
+  },
+  "metadata": {
+    "comment": "A chain of redirects longer than the limit."
+  }
+}

@@ -81,7 +81,10 @@ public class MessageLocalizer implements LocalizationSupport {
         return MISSING.equals(message) ? SlugLabels.humanize(slug) : message;
     }
 
-    /** @return the date and time in {@link FormatStyle#MEDIUM} of the current language and the configured zone */
+    /**
+     * @return the date and time in {@link FormatStyle#MEDIUM} of the current language and the default zone
+     *         {@code torg.i18n.time-zone}; the web UI uses {@code UserTime} to show times in the zone of the user
+     */
     public String date(OffsetDateTime value) {
         if (value == null) {
             return "";

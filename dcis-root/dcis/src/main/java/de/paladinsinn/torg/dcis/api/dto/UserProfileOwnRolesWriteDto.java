@@ -12,12 +12,10 @@ import java.util.List;
  * The other roles of the profile stay; a request that names another role the profile does not hold answers
  * {@code 403}.
  *
- * @param version the version the caller read; {@code null} skips the check for a concurrent change.
  * @param roles   the names of the wanted self-service roles, for example {@code HANDLER}; an empty list removes
  *                both.
  */
 public record UserProfileOwnRolesWriteDto(
-        Integer version,
         List<String> roles
 ) {
 }

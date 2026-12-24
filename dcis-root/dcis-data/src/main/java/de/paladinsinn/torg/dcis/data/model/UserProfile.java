@@ -28,6 +28,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -97,6 +98,14 @@ public class UserProfile extends DcisEntity {
     @CollectionTable(name = "dcis_user_profile_commander_faction", joinColumns = @JoinColumn(name = "user_profile_id"))
     @Column(name = "faction_slug", length = 128, nullable = false)
     private Set<String> commanderFactions = new HashSet<>();
+
+    /** When the roles were last checked at the identity provider for an API key (ADR-061); {@code null} if never. */
+    @Column(name = "roles_verified")
+    private OffsetDateTime rolesVerified;
+
+    /** The IANA time zone id in which the web UI shows times to the user (ADR-044); UTC by default. */
+    @Column(name = "time_zone", length = 64, nullable = false)
+    private String timeZone = "UTC";
 
     /**
      * The history (audit log) of the profile (ADR-053). Read-only and never loaded with the profile: pages read the

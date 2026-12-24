@@ -74,10 +74,10 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
   registrations. This is the single-deployment exception of constitution section IV ({adr-011}): DCIS has no
   deployment and no rolling-update requirement, the downtime of the database update is accepted, and the contract
   changeset runs after all other schema changesets.
-. **Deleted entries of commanders (exception of {adr-007}).** A signed-in commander lists the own deleted briefings
+. **Deleted entries of the owners (exception of {adr-007}).** Every signed-in user lists the own deleted briefings
   and reports and the deleted debriefs of the own briefings with `includeDeleted=true`, in a narrow list view without
-  team, debrief texts, and note, and restores them. Other callers who are not `ADMIN`, `JUDGE`, or `ORGA` get no
-  deleted entries. Reason: the commander owns these entries and has to find them to restore them. The details of a
+  team, debrief texts, and note, and restores them; `ADMIN`, `JUDGE`, and `ORGA` list all deleted entries. Anonymous
+  callers get no deleted entries. Reason: the owner of an entry has to find it to restore it. The details of a
   deleted entry stay visible to `ADMIN`, `JUDGE`, and `ORGA` only.
 . **Bounded contexts.** The systems split the domain into four bounded contexts:
 +
@@ -152,6 +152,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Every signed-in user lists and restores the own deleted briefings, reports, and debriefs, not only the commander;
+managers list all deleted entries.
 | 2026-12-22
 | The owner of an operative is the user profile of its handler instead of a namespace ({adr-056}).
 | 2026-12-21

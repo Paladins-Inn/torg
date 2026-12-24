@@ -5,6 +5,10 @@
 
 package de.paladinsinn.torg.dcis.data;
 
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaApiKeyPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.mapper.ApiKeyEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.ApiKeyRepository;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaArbitrationPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
@@ -14,6 +18,7 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperatives
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfilePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.mapper.ArbitrationEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
@@ -23,6 +28,7 @@ import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.UserProfileEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.ArbitrationRepository;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
@@ -98,6 +104,13 @@ public class DcisDataTestApplication {
         return new JpaNoteToOperativesPersistenceAdapter(repository, mapper, history);
     }
 
+    @Bean
+    JpaArbitrationPersistenceAdapter arbitrationPersistenceAdapter(
+            final ArbitrationRepository repository, final ArbitrationEntityMapper mapper,
+            final JpaHistoryPersistenceAdapter history) {
+        return new JpaArbitrationPersistenceAdapter(repository, mapper, history);
+    }
+
     // --- User profiles (ADR-056) ---------------------------------------------------------------------------------
 
     @Bean
@@ -105,5 +118,14 @@ public class DcisDataTestApplication {
             final UserProfileRepository repository, final UserProfileEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
         return new JpaUserProfilePersistenceAdapter(repository, mapper, history);
+    }
+
+    // --- API keys of the user profiles (ADR-061) -----------------------------------------------------------------
+
+    @Bean
+    JpaApiKeyPersistenceAdapter apiKeyPersistenceAdapter(
+            final ApiKeyRepository repository, final ApiKeyEntityMapper mapper,
+            final JpaHistoryPersistenceAdapter history) {
+        return new JpaApiKeyPersistenceAdapter(repository, mapper, history);
     }
 }

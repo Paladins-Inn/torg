@@ -11,7 +11,8 @@ package "Campaign Records" as RecordCases {
   usecase "Manage debriefs" as Debriefs
   usecase "Manage reports without ownership" as Reports
   usecase "Schedule briefing sessions and\nremove operative registrations" as Sessions
-  usecase "Edit and retire operatives,\nbut neither delete nor reactivate them" as Operatives
+  usecase "Edit and retire operatives,\nbut neither delete, reactivate,\nnor assign a new owner" as Operatives
+  usecase "Add manual history entries,\nalso to frozen operatives" as OperativeHistory
 
   Missions -[hidden]down- Notes
   Notes -[hidden]down- Briefings
@@ -19,8 +20,9 @@ package "Campaign Records" as RecordCases {
   Debriefs -[hidden]down- Reports
   Reports -[hidden]down- Sessions
   Sessions -[hidden]down- Operatives
+  Operatives -[hidden]down- OperativeHistory
 
-  rectangle "Orga has the same admin permissions for these records.\nManagement covers creation, viewing, editing,\ndeletion, restoration, lists, and tiles.\nNotes to operatives are public campaign rumours,\nmodelled on aviation notices to airmen.\nThey are not directed to an individual operative.\nParticipant restrictions and commander-only\ncross-faction approval still apply." as RecordInfo
+  rectangle "Orga has the same admin permissions for these records.\nManagement covers creation, viewing, editing,\ndeletion, restoration, lists, and tiles.\nDeleting a mission is a soft delete;\njudges do not delete missions.\nNotes to operatives are public campaign rumours,\nmodelled on aviation notices to airmen.\nThey are not directed to an individual operative.\nParticipant restrictions and commander-only\ncross-faction approval still apply." as RecordInfo
   Reports .right. RecordInfo
 }
 
@@ -28,44 +30,75 @@ package "Factions" as FactionCases {
   usecase "Create and modify factions" as Factions
   usecase "Assign missions to\none or more factions" as MissionFactions
   usecase "Assign notes to operatives\nto one or more factions" as NoteFactions
+  usecase "Set logo, favicon, and\nsymbol image of a faction" as FactionImages
 
   Factions -[hidden]down- MissionFactions
   MissionFactions -[hidden]down- NoteFactions
+  NoteFactions -[hidden]down- FactionImages
+
+  rectangle "Upload or https URL of a public server.\nA URL is downloaded once; visitors never\nload images from another website.\nThe favicon is a square PNG image." as FactionImagesInfo
+  FactionImages .right. FactionImagesInfo
 
   rectangle "Orga users and admins manage these assignments.\nValidate all requested factions before saving.\nEach briefing selects exactly one mission faction." as FactionInfo
   MissionFactions .right. FactionInfo
 }
 
 package "Shared Campaign" as CampaignCases {
-  usecase "View the world history timeline" as Timeline
+  usecase "View the timeline of all decision points\nexcept deleted ones, with their state" as Timeline
   usecase "Create, view, edit, delete,\nand restore decision points" as DecisionPoints
-  usecase "Assign experience points\nto each decision point faction" as ExperiencePoints
-  usecase "Preassign missions and\nsecretly link rumour notes" as AssignActivities
-  usecase "Review scoped outcomes\nas lists or faction statistics" as Outcomes
-  usecase "Rate due points with\npublished history text and faction XP" as Rate
+  usecase "Rate due decision points with\nXP for each faction and re-rate them" as Rate
+  usecase "View the evaluation, rows,\nand operatives of a decision point" as Outcomes
+  usecase "Set the XP balance\nof a faction directly" as FactionXp
 
   Timeline -[hidden]down- DecisionPoints
-  DecisionPoints -[hidden]down- ExperiencePoints
-  ExperiencePoints -[hidden]down- AssignActivities
-  AssignActivities -[hidden]down- Outcomes
-  Outcomes -[hidden]down- Rate
+  DecisionPoints -[hidden]down- Rate
+  Rate -[hidden]down- Outcomes
+  Outcomes -[hidden]down- FactionXp
 
-  rectangle "Upcoming unrated points publish selected planning data,\nmission assignments, a leading timeline, and a deadline.\nNTO associations and outcome analysis remain private.\nPoints may share a deadline and run concurrently.\nScope is one, several, or all factions.\nOnly in-scope mission and report outcomes are eligible.\nOrga may rate without reported outcomes.\nAt the deadline, Orga publishes history text and faction XP.\nOnly orga users and admins manage or rate points." as CampaignInfo
+  rectangle "Only orga users and admins manage and rate decision points.\nMissions, reports, and notes to operatives are assigned\nby time window and faction, never by hand.\nThe first rating books XP on the faction accounts;\na re-rating books the difference.\nThe rating needs the long text, the world history.\nThe factions of a rated point cannot change.\nNTO links stay secret: orga, admin, and judge see them.\nConcurrent points remain independent." as CampaignInfo
   DecisionPoints .right. CampaignInfo
 }
 
 package "Arbitrations" as ArbitrationCases {
   usecase "Start arbitrations about\ndebriefs and reports" as ChallengeOutcomes
   usecase "Start arbitrations about\njudges and arbitration-blocklist entries" as ChallengeArbitration
+  usecase "List and view the\narbitrations the orga started" as StartedArbitrations
 
   ChallengeOutcomes -[hidden]down- ChallengeArbitration
+  ChallengeArbitration -[hidden]down- StartedArbitrations
 
-  rectangle "Orga need not be an operator, owner, or existing party.\nNormal judge assignment and eligibility rules apply.\nStarting an arbitration does not grant judge or admin\npermissions to conclude it or manage its blocklist." as ArbitrationInfo
+  rectangle "Orga need not be an operator, owner, or existing party.\nThe orga may read the arbitrations the orga started.\nNormal judge assignment and eligibility rules apply.\nStarting an arbitration does not grant judge or admin\npermissions to conclude it or manage its blocklist." as ArbitrationInfo
   ChallengeArbitration .right. ArbitrationInfo
+}
+
+
+package "API Keys" as ApiKeyCases {
+  usecase "Create an API key\nfor the own user profile" as CreateApiKey
+  usecase "List own API keys" as ListApiKeys
+  usecase "Change roles and expiry\nof an own API key" as EditApiKey
+  usecase "Revoke an own API key" as RevokeApiKey
+  usecase "Use the REST API\nwith an API key" as UseApiKey
+
+  CreateApiKey -[hidden]down- ListApiKeys
+  ListApiKeys -[hidden]down- EditApiKey
+  EditApiKey -[hidden]down- RevokeApiKey
+  RevokeApiKey -[hidden]down- UseApiKey
+
+  rectangle "Only the owner creates keys and changes their roles\nand expiry (ADR-061); judges and admins also list\nand revoke them; only admins set the rate limit.\nThe key shows once; the DCIS stores only a keyed digest.\nA key request has the roles of the key that the owner\nstill holds; at most 2 years, 3 months with a privileged role." as ApiKeyInfo
+  ApiKeyInfo .right. UseApiKey
+}
+
+package "System Information" as SystemInformationCases {
+  usecase "Everyone sees the system information" as SeeSystemInformation
+
+  rectangle "The bar above the content shows the current message\nin the language of the page, also to visitors without a login.\nIt shows only within the time window of the message." as SeeSystemInformationInfo
+  SeeSystemInformation .right. SeeSystemInformationInfo
 }
 
 Orga -[norank]- RecordCases
 Orga -[norank]- FactionCases
 Orga -[norank]- CampaignCases
 Orga -[norank]- ArbitrationCases
+Orga -[norank]- ApiKeyCases
+Orga -[norank]- SystemInformationCases
 @enduml

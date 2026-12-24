@@ -12,7 +12,7 @@ Feature: Viewing the detail data of an operative
 
   Scenario: View the detail data of an operative fails due to insufficient permissions
     Given A user is logged in
-    And the user is neither the handler of this operative, an orga, nor an admin
+    And the user is neither the handler of this operative, an orga, a judge, nor an admin
     When The user views the detail data of the operative
     Then The page shows the public detail data of the operative read-only
     And The page shows neither the player nor the internal notes of the operative
@@ -49,3 +49,27 @@ Feature: Viewing the detail data of an operative
     Given A user is logged in or not
     When The user views the detail data of an operative that does not exist, or names another faction than the one of the operative
     Then The user is led to the home page with the notice that the page does not exist
+
+  Scenario: View the detail data of an operative as judge
+    Given A user is logged in with the role judge
+    And the user is not the handler of the operative
+    When The user views the detail data of the operative
+    Then The page shows the public detail data and the player of the operative
+    And The page shows no internal notes of the operative
+    And The page offers no action to edit the operative
+    And The REST API shows the owner as the id and the name of its user profile
+
+  Scenario: Add a manual history entry to a frozen operative
+    Given The operative is pseudonymized and retired
+    And A user is logged in with the role admin, judge, or orga
+    When The user adds a manual history entry of a type that the role may add
+    Then The history of the operative shows the entry
+    And The operative itself stays unchanged and frozen
+
+  Scenario: A handler adds no manual history entry to a frozen operative
+    Given The operative is pseudonymized and retired
+    And A user is logged in as a handler without the role admin, judge, or orga, the former handler included
+    When The user opens the tab "History" of the operative
+    Then The tab offers no form to add an entry
+    When The user attempts to add an entry anyway
+    Then The REST API answers 409 and the history stays unchanged

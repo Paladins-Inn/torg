@@ -7,7 +7,9 @@ package de.paladinsinn.torg.dcis.data.model;
 
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -61,6 +63,28 @@ public class Faction extends DcisEntity {
 
     @Column(name = "description", length = 5000)
     private String description;
+
+    // The images of the faction (ADR-042, ADR-043); an embedded value whose columns are all NULL is no image.
+    /** The logo. */
+    @Embedded
+    @AttributeOverride(name = "imageId", column = @Column(name = "logo_image_id"))
+    @AttributeOverride(name = "sourceUrl", column = @Column(name = "logo_source_url", length = 2000))
+    @AttributeOverride(name = "alt", column = @Column(name = "logo_alt", length = 250))
+    private FactionImageColumns logo;
+
+    /** The favicon. */
+    @Embedded
+    @AttributeOverride(name = "imageId", column = @Column(name = "favicon_image_id"))
+    @AttributeOverride(name = "sourceUrl", column = @Column(name = "favicon_source_url", length = 2000))
+    @AttributeOverride(name = "alt", column = @Column(name = "favicon_alt", length = 250))
+    private FactionImageColumns favicon;
+
+    /** The symbol image. */
+    @Embedded
+    @AttributeOverride(name = "imageId", column = @Column(name = "symbol_image_id"))
+    @AttributeOverride(name = "sourceUrl", column = @Column(name = "symbol_source_url", length = 2000))
+    @AttributeOverride(name = "alt", column = @Column(name = "symbol_alt", length = 250))
+    private FactionImageColumns symbol;
 
     /**
      * The history (audit log) of the faction (ADR-053). Read-only and never loaded with the faction: pages read the

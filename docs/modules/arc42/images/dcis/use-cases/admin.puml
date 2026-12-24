@@ -21,10 +21,14 @@ package "Operatives" as OperativeCases {
   usecase "View and edit operative details" as Operatives
   usecase "Retire or reactivate operatives" as OperativeState
   usecase "Delete operatives\nby pseudonymising them" as DeleteOperatives
+  usecase "Assign a new owner to an\nactive operative without owner" as AssignOwner
+  usecase "Add manual history entries,\nalso to frozen operatives" as OperativeHistory
 
   CreateOperative -[hidden]down- Operatives
   Operatives -[hidden]down- OperativeState
   OperativeState -[hidden]down- DeleteOperatives
+  DeleteOperatives -[hidden]down- AssignOwner
+  AssignOwner -[hidden]down- OperativeHistory
 
   rectangle "Personal operative data is removed.\nHistory and faction remain.\nReactivation does not restore removed data." as DeleteOperativesInfo
   DeleteOperativesInfo .right. DeleteOperatives
@@ -52,7 +56,7 @@ package "Campaign Records" as CampaignCases {
   rectangle "All participants need active user profiles.\nUser blacklists, the arbitration-blocklist,\nand briefing-specific handler blocks apply.\nThe admin role does not bypass these restrictions." as ScheduleInfo
   Schedule .right. ScheduleInfo
 
-  rectangle "Record management covers creation, viewing,\nediting, deletion, and restoration.\nBrowse records as lists or tiles,\nincluding inactive or deleted entries." as MissionsInfo
+  rectangle "Record management covers creation, viewing,\nediting, deletion (soft delete), and restoration.\nBrowse records as lists or tiles,\nincluding inactive or deleted entries." as MissionsInfo
   Missions .right. MissionsInfo
 }
 
@@ -60,9 +64,14 @@ package "Factions" as FactionCases {
   usecase "Create and modify factions" as Factions
   usecase "Assign missions to\none or more factions" as MissionFactions
   usecase "Assign notes to operatives\nto one or more factions" as NoteFactions
+  usecase "Set logo, favicon, and\nsymbol image of a faction" as FactionImages
 
   Factions -[hidden]down- MissionFactions
   MissionFactions -[hidden]down- NoteFactions
+  NoteFactions -[hidden]down- FactionImages
+
+  rectangle "Upload or https URL of a public server.\nA URL is downloaded once; visitors never\nload images from another website.\nThe favicon is a square PNG image." as FactionImagesInfo
+  FactionImages .right. FactionImagesInfo
 
   rectangle "Orga users and admins manage factions and these assignments.\nExisting assignments are retained when adding factions.\nValidate the entire list before saving any assignment.\nBriefings select one of their mission's assigned factions." as FactionInfo
   MissionFactions .right. FactionInfo
@@ -72,7 +81,7 @@ package "Arbitrations" as ArbitrationCases {
   usecase "View, edit, delete, or\nrestore any arbitration" as Arbitrations
   usecase "List or browse tiles of\nall active and deleted arbitrations" as BrowseArbitrations
   usecase "Manage user pairs in\nthe arbitration-blocklist" as PairBlocklist
-  usecase "Assign a preceding judge\nto an unassigned arbitration" as AssignJudge
+  usecase "Assign or replace the\npreceding judge of an arbitration" as AssignJudge
   usecase "Challenge an arbitration-blocklist\nentry involving own user" as ChallengeBlocklist
 
   Arbitrations -[hidden]right- BrowseArbitrations
@@ -83,7 +92,7 @@ package "Arbitrations" as ArbitrationCases {
   rectangle "User pairs are linked to an arbitration.\nThe arbitration-blocklist and personal user blacklists\nindependently prevent session scheduling." as PairBlocklistInfo
   PairBlocklist .down. PairBlocklistInfo
 
-  rectangle "Only an admin may assign a judge manually.\nExclude judges who are parties or barred by\nparty lists or active arbitration-blocklist entries.\nA conflict response gives no further information.\nCreation automatically assigns the eligible judge\nwith the fewest active arbitrations.\nBreak ties randomly." as AssignJudgeInfo
+  rectangle "Only an admin may assign a judge manually.\nExclude judges who are parties or barred by\nparty blacklists or active arbitration-blocklist entries.\nA conflict response gives no further information.\nCreation automatically assigns the eligible judge\nwho has gone longest without an assignment.\nBreak ties by the profile ID." as AssignJudgeInfo
   AssignJudge .down. AssignJudgeInfo
 
   rectangle "A challenge creates a new arbitration.\nThe other listed user and the judge are parties.\nAutomatic assignment uses the same eligibility checks." as ChallengeBlocklistInfo
@@ -91,21 +100,53 @@ package "Arbitrations" as ArbitrationCases {
 }
 
 package "Shared Campaign" as TimelineCases {
-  usecase "View the world history timeline" as Timeline
+  usecase "View the timeline of all decision points\nexcept deleted ones, with their state" as Timeline
   usecase "Create, view, edit, delete,\nand restore decision points" as DecisionPoints
-  usecase "Assign experience points\nto each decision point faction" as ExperiencePoints
-  usecase "Preassign missions and\nsecretly link rumour notes" as AssignActivities
-  usecase "Review scoped outcomes\nas lists or faction statistics" as Outcomes
-  usecase "Rate due points with\npublished history text and faction XP" as Rate
+  usecase "Rate due decision points with\nXP for each faction and re-rate them" as Rate
+  usecase "View the evaluation, rows,\nand operatives of a decision point" as Outcomes
+  usecase "Set the XP balance\nof a faction directly" as FactionXp
 
   Timeline -[hidden]down- DecisionPoints
-  DecisionPoints -[hidden]down- ExperiencePoints
-  ExperiencePoints -[hidden]down- AssignActivities
-  AssignActivities -[hidden]down- Outcomes
-  Outcomes -[hidden]down- Rate
+  DecisionPoints -[hidden]down- Rate
+  Rate -[hidden]down- Outcomes
+  Outcomes -[hidden]down- FactionXp
 
-  rectangle "Only orga users and admins manage or rate decision points.\nUnrated points publish selected planning data and deadlines.\nPublic missions and secret NTO are preassigned.\nOnly in-scope faction outcomes may inform rating.\nOrga and admins may use independent judgement.\nRating publishes text and faction XP together.\nConcurrent points remain independent.\nAnonymous and all logged-in users may read public planning and ratings." as TimelineInfo
-  DecisionPoints .right. TimelineInfo
+  rectangle "Only orga users and admins manage and rate decision points.\nMissions, reports, and notes to operatives are assigned\nby time window and faction, never by hand.\nThe first rating books XP on the faction accounts;\na re-rating books the difference.\nThe rating needs the long text, the world history.\nThe factions of a rated point cannot change.\nNTO links stay secret: orga, admin, and judge see them.\nConcurrent points remain independent." as CampaignInfo
+  DecisionPoints .right. CampaignInfo
+}
+
+
+package "API Keys" as ApiKeyCases {
+  usecase "Create an API key\nfor the own user profile" as CreateApiKey
+  usecase "List own API keys" as ListApiKeys
+  usecase "Change roles and expiry\nof an own API key" as EditApiKey
+  usecase "Revoke an own API key" as RevokeApiKey
+  usecase "Use the REST API\nwith an API key" as UseApiKey
+  usecase "List and revoke the API keys\nof other users" as ManageApiKeys
+  usecase "Set the rate limit\nof an API key" as LimitApiKey
+
+  CreateApiKey -[hidden]down- ListApiKeys
+  ListApiKeys -[hidden]down- EditApiKey
+  EditApiKey -[hidden]down- RevokeApiKey
+  RevokeApiKey -[hidden]down- UseApiKey
+  UseApiKey -[hidden]down- ManageApiKeys
+  ManageApiKeys -[hidden]down- LimitApiKey
+
+  rectangle "Only the owner creates keys and changes their roles\nand expiry (ADR-061); judges and admins also list\nand revoke them; only admins set the rate limit.\nThe key shows once; the DCIS stores only a keyed digest.\nA key request has the roles of the key that the owner\nstill holds; at most 2 years, 3 months with a privileged role." as ApiKeyInfo
+  ApiKeyInfo .right. UseApiKey
+}
+
+package "System Information" as SystemInformationCases {
+  usecase "Maintain system information" as MaintainSystemInformation
+  usecase "Everyone sees the system information" as SeeSystemInformation
+
+  MaintainSystemInformation -[hidden]right- SeeSystemInformation
+
+  rectangle "The admin menu holds the current message, the history,\nand the form. Create or replace, change, and delete the\ncurrent message; old messages stay stored and are never purged.\nChanging an old message changes that message.\nDates are in the time zone of the admin;\nthe start is 00:00:00 and the end 23:59:59.\nThe admin menu is visible to admins only." as MaintainSystemInformationInfo
+  MaintainSystemInformation .down. MaintainSystemInformationInfo
+
+  rectangle "The bar above the content shows the current message\nin the language of the page, also to visitors without a login." as SeeSystemInformationInfo
+  SeeSystemInformation .down. SeeSystemInformationInfo
 }
 
 Admin -[norank]- TimelineCases
@@ -114,9 +155,11 @@ Admin -[norank]- OperativeCases
 Admin -[norank]- CampaignCases
 Admin -[norank]- ArbitrationCases
 Admin -[norank]- FactionCases
+Admin -[norank]- SystemInformationCases
 
 Admin -[hidden]up- UserProfiles
 Admin -[hidden]left- OperativeState
 Admin -[hidden]right- Reports
 Admin -[hidden]down- PairBlocklist
+Admin -[norank]- ApiKeyCases
 @enduml

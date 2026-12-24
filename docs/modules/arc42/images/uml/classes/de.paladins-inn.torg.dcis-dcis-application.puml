@@ -1,5 +1,14 @@
 @startuml
 
+enum Action {
+	{field} +ATTACH
+	{field} +IMPORT
+	{field} +KEEP
+	{field} +REMOVE
+	{field} +UPLOAD
+}
+
+
 class Activity {
 	{field} -crossFaction : boolean
 	{field} -date : OffsetDateTime
@@ -63,6 +72,287 @@ class ActivityService {
 enum ActivityType {
 	{field} +BRIEFING
 	{field} +REPORT
+}
+
+
+class ApiKeyChange {
+	{field} -rateLimit : Integer
+	{method} +details () : ApiKeyDetails
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isEmpty () : boolean
+	{method}  {static} +ofDetails ( details : ApiKeyDetails ) : ApiKeyChange
+	{method}  {static} +ofRateLimit ( rateLimit : int ) : ApiKeyChange
+	{method} +rateLimit () : Integer
+	{method} +toString () : String
+}
+
+
+interface ApiKeyCommand {
+	{field} {static} +EXPIRY_TOO_LATE : String
+	{field} {static} +RATE_LIMIT_RANGE : String
+	{method}  {abstract} +create ( profileId : UUID , details : ApiKeyDetails , caller : OperativeCaller ) : IssuedApiKey
+	{method}  {abstract} +revoke ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : OperativeCaller ) : ApiKey
+}
+
+
+class ApiKeyDetails {
+	{field} -description : String
+	{field} -expires : OffsetDateTime
+	{field} -roles : Set
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : OffsetDateTime
+	{method} +hashCode () : int
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+interface ApiKeyLogin {
+	{method}  {abstract} +authenticate ( presented : String ) : Optional
+}
+
+
+class ApiKeyNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface ApiKeyPersistencePort {
+	{method}  {abstract} +create ( key : ApiKey , entry : HistoryEntry ) : ApiKey
+	{method}  {abstract} +delete ( key : ApiKey , entry : HistoryEntry ) : void
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByOwner ( profileId : UUID ) : List
+	{method}  {abstract} +findByPrefix ( prefix : String ) : List
+	{method}  {abstract} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : void
+	{method}  {abstract} +update ( key : ApiKey , entry : HistoryEntry ) : Optional
+}
+
+
+interface ApiKeyQuery {
+	{method}  {abstract} +get ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : ApiKey
+	{method}  {abstract} +lifetime () : ApiKeyLifetime
+	{method}  {abstract} +list ( profileId : UUID , caller : OperativeCaller ) : List
+}
+
+
+class ApiKeyService {
+	{field} {static} ~CHANGED : String
+	{field} {static} ~CREATED : String
+	{field} {static} +DEFAULT_ROLE_CHECK_INTERVAL : Duration
+	{field} {static} +EXPIRY_PAST : String
+	{field} {static} +EXPIRY_TOO_LATE : String
+	{field} {static} ~FIELD_DESCRIPTION : String
+	{field} {static} ~FIELD_EXPIRES : String
+	{field} {static} ~FIELD_RATE_LIMIT : String
+	{field} {static} ~FIELD_ROLES : String
+	{field} {static} +RATE_LIMIT_RANGE : String
+	{field} {static} ~REVOKED : String
+	{field} {static} ~ROLES_CHECKED : String
+	{field} -clock : Clock
+	{field} -digest : ApiKeyDigest
+	{field} -lifetime : ApiKeyLifetime
+	{field} {static} -log : Logger
+	{field} -random : SecureRandom
+	{field} -roleCheckInterval : Duration
+	{method} -activeProfile ( profileId : UUID , caller : OperativeCaller , action : String ) : UserProfile
+	{method} +authenticate ( presented : String ) : Optional
+	{method} -checkedRoles ( profile : UserProfile , now : OffsetDateTime ) : Optional
+	{method} +create ( profileId : UUID , details : ApiKeyDetails , caller : OperativeCaller ) : IssuedApiKey
+	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
+	{method} -entry ( profileId : UUID , text : String , caller : OperativeCaller ) : HistoryEntry
+	{method} +get ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : ApiKey
+	{method} -keyOf ( profileId : UUID , keyId : UUID ) : ApiKey
+	{method} +lifetime () : ApiKeyLifetime
+	{method} +list ( profileId : UUID , caller : OperativeCaller ) : List
+	{method}  {static} -names ( roles : Set ) : String
+	{method}  {static} -rateLimitText ( key : ApiKey ) : String
+	{method}  {static} -requireAdmin ( profileId : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -requireEditor ( profileId : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -requireManager ( profileId : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -requireOwner ( profileId : UUID , caller : OperativeCaller ) : void
+	{method} +revoke ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : void
+	{method} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : OperativeCaller ) : ApiKey
+	{method} -violations ( details : ApiKeyDetails , profile : UserProfile , now : OffsetDateTime ) : List
+}
+
+
+class ApiKeySignIn {
+	{field} -issuer : String
+	{field} -keyId : UUID
+	{field} -prefix : String
+	{field} -profileId : UUID
+	{field} -rateLimit : int
+	{field} -roles : Set
+	{field} -subject : String
+	{field} -userName : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isRateLimited () : boolean
+	{method} +issuer () : String
+	{method} +keyId () : UUID
+	{method} +prefix () : String
+	{method} +profileId () : UUID
+	{method} +rateLimit () : int
+	{method} +roles () : Set
+	{method} +subject () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+class ApiKeyVisibility {
+	{field} {static} +MANAGER_ROLES : Set
+	{field} {static} +RATE_LIMIT_ROLE : String
+	{method}  {static} +createsKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
+	{method}  {static} +editsKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
+	{method}  {static} +limitsKeys ( caller : OperativeCaller ) : boolean
+	{method}  {static} +managesKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
+}
+
+
+interface ArbitrationAssignmentCommand {
+	{method}  {abstract} +assignAutomatically ( arbitration : UUID , excludedJudge : UUID ) : Optional
+	{method}  {abstract} +releaseJudge ( judge : UUID ) : int
+}
+
+
+class ArbitrationAssignmentService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : JudgeAssignmentPolicy
+	{method} +assignAutomatically ( arbitration : UUID , excludedJudge : UUID ) : Optional
+	{method} +hasStandingConflict ( arbitration : Arbitration , judge : UUID ) : boolean
+	{method} +isBarred ( arbitration : Arbitration , judge : UUID ) : boolean
+	{method} +releaseJudge ( judge : UUID ) : int
+}
+
+
+interface ArbitrationBlacklistNotice {
+	{method}  {abstract} +affected ( party : UUID , blocked : Collection ) : List
+	{method}  {abstract} +judgesStay ( caller : OperativeCaller , party : UUID , blocked : Collection ) : List
+}
+
+
+class ArbitrationBlacklistService {
+	{field} {static} -log : Logger
+	{method} +affected ( party : UUID , blocked : Collection ) : List
+	{method} -arbitrationsOf ( party : UUID , blocked : Collection ) : List
+	{method} +judgesStay ( caller : OperativeCaller , party : UUID , blocked : Collection ) : List
+}
+
+
+interface ArbitrationCommand {
+	{method}  {abstract} +addBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +assignJudge ( id : UUID , judge : UUID , version : Integer , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +conclude ( id : UUID , judgment : String , version : Integer , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +create ( draft : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +removeBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +update ( id : UUID , changes : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+}
+
+
+class ArbitrationFilter {
+	{field} -includeConcluded : boolean
+	{field} -includeDeleted : boolean
+	{method}  {static} +active () : ArbitrationFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeConcluded () : boolean
+	{method} +includeDeleted () : boolean
+	{method} +toString () : String
+}
+
+
+class ArbitrationJudgeConflictException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class ArbitrationNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface ArbitrationPersistencePort {
+	{method}  {abstract} +findActiveBlocksOf ( profiles : Collection ) : Set
+	{method}  {abstract} +findActiveByJudge ( judge : UUID ) : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +lastJudgeAssignments ( judges : Collection ) : Map
+	{method}  {abstract} +save ( arbitration : Arbitration , entry : HistoryEntry ) : Arbitration
+	{method}  {abstract} +search ( filter : ArbitrationFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+interface ArbitrationQuery {
+	{method}  {abstract} +findById ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +mayStart ( subject : ArbitrationSubject , caller : OperativeCaller ) : boolean
+	{method}  {abstract} +search ( filter : ArbitrationFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class ArbitrationService {
+	{field} {static} ~ORGA_ROLE : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : ArbitrationPolicy
+	{method} -actsAsAdminOrActiveJudge ( caller : OperativeCaller ) : boolean
+	{method} +addBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
+	{method} +assignJudge ( id : UUID , judge : UUID , version : Integer , caller : OperativeCaller ) : Arbitration
+	{method} -authorizeEdit ( arbitration : Arbitration , caller : OperativeCaller ) : void
+	{method}  {static} -checkVersion ( stored : Arbitration , version : Integer ) : void
+	{method} +conclude ( id : UUID , judgment : String , version : Integer , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method} +create ( draft : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method} +findById ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} -holdsJudgeRole ( judge : UUID ) : boolean
+	{method}  {static} -invalid ( id : UUID , violations : List ) : InvalidArbitrationException
+	{method}  {static} -isOrga ( caller : OperativeCaller ) : boolean
+	{method} +mayStart ( subject : ArbitrationSubject , caller : OperativeCaller ) : boolean
+	{method}  {static} -notFound ( id : UUID ) : ArbitrationNotFoundException
+	{method}  {static} -parties ( involvement : Involvement , involved : boolean , caller : OperativeCaller ) : List
+	{method} -releaseJudge ( arbitration : Arbitration , reason : HistoryAction , caller : OperativeCaller ) : Arbitration
+	{method} +removeBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
+	{method} -requireEditable ( id : UUID , caller : OperativeCaller ) : Arbitration
+	{method} -requireForBlocklist ( id : UUID , caller : OperativeCaller ) : Arbitration
+	{method} -requireNoStandingConflict ( stored : Arbitration , caller : OperativeCaller ) : void
+	{method} -requireReadable ( id : UUID , caller : OperativeCaller ) : Arbitration
+	{method} +restore ( id : UUID , caller : OperativeCaller ) : Arbitration
+	{method} +search ( filter : ArbitrationFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +update ( id : UUID , changes : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+}
+
+
+class ArbitrationSubjectNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class ArbitrationSubjects {
+	{method} -activeOrConcluded ( id : UUID ) : Optional
+	{method}  {static} -ofBlock ( block : ArbitrationBlock ) : Involvement
+	{method} -ofDebrief ( debrief : Debrief ) : Involvement
+	{method} -ofReport ( report : Report ) : Involvement
+	{method} -ownersOf ( operativeIds : Collection ) : Set
+	{method}  {static} -present ( profile : UUID ) : Set
+	{method} +resolve ( subject : ArbitrationSubject ) : Optional
+}
+
+
+class ArbitrationVisibility {
+	{field} {static} +ADMIN_ROLE : String
+	{field} {static} +JUDGE_ROLE : String
+	{field} {static} +MANAGER_ROLES : Set
+	{method}  {static} +canDeleteOrAssign ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canEdit ( arbitration : Arbitration , caller : OperativeCaller ) : boolean
+	{method}  {static} +canManageBlocklist ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( arbitration : Arbitration , caller : OperativeCaller ) : boolean
+	{method}  {static} +isAdmin ( caller : OperativeCaller ) : boolean
+	{method}  {static} +readsAll ( caller : OperativeCaller ) : boolean
 }
 
 
@@ -144,7 +434,6 @@ interface BriefingQuery {
 	{method}  {abstract} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
-	{method}  {abstract} +findForRegistration ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method}  {abstract} +mayRegister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : boolean
 	{method}  {abstract} +operativesOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +participants ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
@@ -166,7 +455,6 @@ class BriefingService {
 	{method} -briefingsOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -change ( stored : Briefing , participant : OperativeParticipant , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Briefing
-	{method}  {static} -commanderOf ( briefing : Briefing ) : ProfileName
 	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
@@ -175,10 +463,8 @@ class BriefingService {
 	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method} -factionViolations ( briefing : Briefing , mission : Mission ) : List
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
-	{method} +findForRegistration ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method}  {static} -handles ( briefing : Briefing , team : Map , caller : OperativeCaller ) : boolean
 	{method}  {static} -handlesOperator ( briefing : Briefing , operators : Map , caller : OperativeCaller ) : boolean
-	{method} -hasActiveOperative ( caller : OperativeCaller ) : boolean
 	{method}  {static} -invalid ( briefing : Briefing , violations : Violation[] ) : InvalidBriefingException
 	{method}  {static} -listViewOfDeleted ( briefing : Briefing ) : Briefing
 	{method} +mayRegister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : boolean
@@ -279,6 +565,11 @@ class ConcurrentChangeException {
 }
 
 
+interface DcisEventPort {
+	{method}  {abstract} +publish ( event : DcisEvent ) : void
+}
+
+
 interface DebriefCommand {
 	{method}  {abstract} +create ( requestedFaction : String , briefing : UUID , debrief : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
 	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
@@ -346,6 +637,157 @@ class DebriefService {
 }
 
 
+interface DecisionPointAssignmentPort {
+	{method}  {abstract} +evaluation ( scope : DecisionPointScope ) : DecisionPointEvaluation
+	{method}  {abstract} +missions ( scope : DecisionPointScope , publishedOnly : boolean , request : PageRequest ) : Page
+	{method}  {abstract} +notes ( scope : DecisionPointScope , request : PageRequest ) : Page
+	{method}  {abstract} +operatives ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
+	{method}  {abstract} +outcomes ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
+	{method}  {abstract} +reports ( scope : DecisionPointScope , request : PageRequest ) : Page
+}
+
+
+interface DecisionPointCommand {
+	{method}  {abstract} +create ( point : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +rate ( id : UUID , xp : Map , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +update ( id : UUID , changes : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+}
+
+
+class DecisionPointEvaluation {
+	{field} -debriefs : Map
+	{field} -missionsWithoutResult : long
+	{field} -reports : Map
+	{method} +debriefTotal () : long
+	{method} +debriefs () : Map
+	{method}  {static} +empty () : DecisionPointEvaluation
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +missionTotal () : long
+	{method} +missionsWithoutResult () : long
+	{method} +reportTotal () : long
+	{method} +reports () : Map
+	{method} +toString () : String
+}
+
+
+interface DecisionPointEvaluationQuery {
+	{method}  {abstract} +evaluation ( id : UUID , caller : OperativeCaller ) : DecisionPointEvaluation
+	{method}  {abstract} +missions ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +notes ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +operatives ( id : UUID , filter : OutcomeFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +outcomes ( id : UUID , filter : OutcomeFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +reports ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class DecisionPointEvaluationService {
+	{field} {static} -log : Logger
+	{method} +evaluation ( id : UUID , caller : OperativeCaller ) : DecisionPointEvaluation
+	{method} +missions ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +notes ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +operatives ( id : UUID , filter : OutcomeFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +outcomes ( id : UUID , filter : OutcomeFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +reports ( id : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -restrictedScope ( id : UUID , caller : OperativeCaller ) : DecisionPointScope
+	{method} -scope ( id : UUID , caller : OperativeCaller ) : DecisionPointScope
+}
+
+
+class DecisionPointFilter {
+	{field} -faction : String
+	{field} -includeDeleted : boolean
+	{field} -state : DecisionPointState
+	{field} -text : String
+	{method}  {static} +all () : DecisionPointFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +state () : DecisionPointState
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class DecisionPointNotFoundException {
+	{field} -id : UUID
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface DecisionPointPersistencePort {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +save ( point : DecisionPoint , entry : HistoryEntry ) : DecisionPoint
+	{method}  {abstract} +search ( filter : DecisionPointFilter , ratedOnly : boolean , now : OffsetDateTime , request : PageRequest ) : Page
+}
+
+
+interface DecisionPointQuery {
+	{field} {static} +DEFAULT_WINDOW_MONTHS : int
+	{method}  {abstract} +findById ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +newDecisionPoint ( faction : String ) : DecisionPoint
+	{method}  {abstract} +ratedOfFaction ( faction : String , request : PageRequest ) : Page
+	{method}  {abstract} +search ( filter : DecisionPointFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +state ( point : DecisionPoint ) : DecisionPointState
+}
+
+
+class DecisionPointScope {
+	{field} -factions : Set
+	{field} -from : OffsetDateTime
+	{field} -to : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +from () : OffsetDateTime
+	{method} +hashCode () : int
+	{method}  {static} +of ( point : DecisionPoint ) : DecisionPointScope
+	{method} +to () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class DecisionPointService {
+	{field} {static} ~BOOKED_KEY : String
+	{field} {static} ~RATED_KEY : String
+	{field} {static} ~RERATED_KEY : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : DecisionPointPolicy
+	{method}  {static} -authorizeManager ( id : UUID , caller : OperativeCaller ) : void
+	{method} +create ( point : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method} +findById ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} +newDecisionPoint ( faction : String ) : DecisionPoint
+	{method}  {static} -notFound ( id : UUID ) : DecisionPointNotFoundException
+	{method}  {static} -owner ( id : UUID ) : HistoryOwner
+	{method} +rate ( id : UUID , xp : Map , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} +ratedOfFaction ( faction : String , request : PageRequest ) : Page
+	{method} -requireActive ( id : UUID ) : DecisionPoint
+	{method} -requireKnown ( faction : String ) : void
+	{method}  {static} -requireVersion ( stored : DecisionPoint , expected : Integer ) : void
+	{method} +restore ( id : UUID , caller : OperativeCaller ) : DecisionPoint
+	{method} +search ( filter : DecisionPointFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +state ( point : DecisionPoint ) : DecisionPointState
+	{method} -unknownFactions ( violations : List , point : DecisionPoint , stored : DecisionPoint ) : void
+	{method} +update ( id : UUID , changes : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} -validate ( id : UUID , violations : List , historyEntry : String ) : void
+}
+
+
+class DecisionPointVisibility {
+	{field} {static} +READ_ALL_ROLES : Set
+	{method}  {static} +canChangeXp ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canManage ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( point : DecisionPoint , caller : OperativeCaller ) : boolean
+	{method}  {static} +canReadAll ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeAssignments ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeUnpublishedMissions ( caller : OperativeCaller ) : boolean
+}
+
+
 class DeletedEntries {
 	{field} {static} +ROLES : Set
 	{method}  {static} +mayInclude ( caller : OperativeCaller ) : boolean
@@ -360,7 +802,63 @@ interface FactionCommand {
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
 	{method}  {abstract} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +update ( id : UUID , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method}  {abstract} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +updateBySlug ( slug : String , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+}
+
+
+class FactionImageChange {
+	{field} -alt : String
+	{field} -data : byte[]
+	{field} -imageId : UUID
+	{field} -kind : FactionImageKind
+	{field} -url : String
+	{method} +action () : Action
+	{method} +alt () : String
+	{method}  {static} +attach ( kind : FactionImageKind , imageId : UUID , alt : String ) : FactionImageChange
+	{method} +data () : byte[]
+	{method} +equals ( other : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +imageId () : UUID
+	{method}  {static} +importFrom ( kind : FactionImageKind , url : String , alt : String ) : FactionImageChange
+	{method}  {static} +keep ( kind : FactionImageKind , alt : String ) : FactionImageChange
+	{method} +kind () : FactionImageKind
+	{method}  {static} +remove ( kind : FactionImageKind ) : FactionImageChange
+	{method} +toString () : String
+	{method}  {static} +upload ( kind : FactionImageKind , data : byte[] , alt : String ) : FactionImageChange
+	{method} +url () : String
+}
+
+
+interface FactionImageCommand {
+	{method}  {abstract} +changeImages ( id : UUID , changes : List , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +changeImagesBySlug ( slug : String , changes : List , historyEntry : String , caller : OperativeCaller ) : Faction
+}
+
+
+class FactionImageService {
+	{field} {static} ~ALT : String
+	{field} {static} -UPLOADED : String
+	{field} -clock : Clock
+	{field} -imagePolicy : ImagePolicy
+	{field} {static} -log : Logger
+	{field} -policy : FactionImagePolicy
+	{method} -attached ( change : FactionImageChange , violations : List , caller : OperativeCaller ) : byte[]
+	{method} -change ( faction : Supplier , changes : List , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +changeImages ( id : UUID , changes : List , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +changeImagesBySlug ( slug : String , changes : List , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} -check ( change : FactionImageChange , data : Map , violations : List , caller : OperativeCaller ) : void
+	{method} -download ( change : FactionImageChange , data : Map , violations : List ) : void
+	{method} -dropReplaced ( before : FactionImage , after : FactionImage , caller : OperativeCaller ) : void
+	{method} -imageOf ( change : FactionImageChange , before : FactionImage , data : Map , caller : OperativeCaller ) : FactionImage
+}
+
+
+interface FactionImageStorePort {
+	{method}  {abstract} +delete ( id : UUID , caller : String ) : void
+	{method}  {abstract} +find ( id : UUID ) : Optional
+	{method}  {abstract} +store ( data : byte[] , uploader : String ) : UUID
 }
 
 
@@ -400,7 +898,7 @@ class FactionService {
 	{field} {static} -log : Logger
 	{field} -policy : FactionNamingPolicy
 	{method}  {static} -authorize ( id : UUID , caller : OperativeCaller ) : void
-	{method} -change ( stored : Faction , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} -change ( stored : Faction , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
@@ -411,7 +909,9 @@ class FactionService {
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
 	{method} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +update ( id : UUID , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +updateBySlug ( slug : String , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} -validate ( faction : Faction , historyEntry : String ) : void
 }
 
@@ -422,15 +922,54 @@ class FactionSlugTakenException {
 }
 
 
+interface FactionXpCommand {
+	{method}  {abstract} +change ( faction : String , balance : int , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
+}
+
+
+interface FactionXpPersistencePort {
+	{method}  {abstract} +find ( faction : UUID ) : Optional
+	{method}  {abstract} +findAll () : List
+	{method}  {abstract} +save ( account : FactionXp , entry : HistoryEntry ) : FactionXp
+}
+
+
+interface FactionXpQuery {
+	{method}  {abstract} +balance ( faction : String ) : FactionXp
+	{method}  {abstract} +balances () : Map
+}
+
+
+class FactionXpService {
+	{field} {static} ~CHANGED_KEY : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} -account ( faction : Faction ) : FactionXp
+	{method} +balance ( faction : String ) : FactionXp
+	{method} +balances () : Map
+	{method} +change ( faction : String , balance : int , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
+	{method} -requireActive ( faction : String ) : Faction
+}
+
+
 enum HistoryAction {
 	{field} +ADDED
 	{field} +APPROVED
+	{field} +BLACKLISTED
+	{field} +BLOCK_ADDED
+	{field} +BLOCK_REMOVED
+	{field} +CONCLUDED
 	{field} +CONFIRMED
 	{field} +CREATED
 	{field} +DEBRIEFED
 	{field} +DECLINED
 	{field} +DELETED
+	{field} +JUDGE_ASSIGNED
+	{field} +JUDGE_BARRED
+	{field} +JUDGE_MISSING
+	{field} +JUDGE_REMOVED
 	{field} +MODIFIED
+	{field} +OWNER_ASSIGNED
 	{field} +REGISTERED
 	{field} +RESTORED
 	{field} +RETIRED
@@ -451,6 +990,7 @@ class HistoryOwner {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
+	{method}  {static} +of ( arbitration : Arbitration ) : HistoryOwner
 	{method}  {static} +of ( briefing : Briefing ) : HistoryOwner
 	{method}  {static} +of ( faction : Faction ) : HistoryOwner
 	{method}  {static} +of ( mission : Mission ) : HistoryOwner
@@ -499,6 +1039,8 @@ class HistoryService {
 	{field} {static} +READ_ALL_ROLES : Set
 	{field} -clock : Clock
 	{field} {static} -log : Logger
+	{method} +actionEntryFor ( owner : HistoryOwner , action : HistoryAction , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
+	{method} -actionEntryOf ( owner : HistoryOwner , action : HistoryAction , type : HistoryType , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
 	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +allowedTypes ( caller : OperativeCaller ) : Set
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
@@ -506,8 +1048,10 @@ class HistoryService {
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
 	{method} +participationEntryFor ( owner : HistoryOwner , action : HistoryAction , operative : UUID , caller : OperativeCaller ) : HistoryEntry
+	{method} +privateActionEntryFor ( owner : HistoryOwner , action : HistoryAction , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
 	{method} +pseudonymizationOf ( owner : HistoryOwner , caller : OperativeCaller ) : Pseudonymization
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
+	{method} +record ( entry : HistoryEntry ) : HistoryEntry
 	{method} +recordRegistration ( activity : HistoryOwner , action : HistoryAction , operative : Operative , caller : OperativeCaller ) : List
 	{method} +violationsOf ( field : String , text : String ) : List
 }
@@ -519,6 +1063,7 @@ interface HistoryTextPort {
 
 
 interface IdentityProviderRolePort {
+	{method}  {abstract} +activeRoles ( subject : String ) : Optional
 	{method}  {abstract} +grant ( subject : String , role : UserRole ) : void
 	{method}  {abstract} +replaceRoles ( subject : String , roles : Set ) : Set
 	{method}  {abstract} +roles ( subject : String ) : Set
@@ -532,6 +1077,16 @@ class IdentityProviderUnavailableException {
 
 interface ImageReferencePort {
 	{method}  {abstract} +isReferenced ( url : String ) : boolean
+}
+
+
+class InvalidApiKeyException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidArbitrationException {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -549,6 +1104,11 @@ abstract class InvalidDataException {
 
 
 class InvalidDebriefException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidDecisionPointException {
 	{field} {static} -serialVersionUID : long
 }
 
@@ -591,6 +1151,30 @@ class InvalidUserProfileException {
 }
 
 
+class Involvement {
+	{field} -involved : Set
+	{field} -judgeMissing : boolean
+	{field} -respondents : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +involved () : Set
+	{method} +judgeMissing () : boolean
+	{method} +respondents () : Set
+	{method} +toString () : String
+}
+
+
+class IssuedApiKey {
+	{field} -key : ApiKey
+	{field} -secret : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : ApiKey
+	{method} +secret () : String
+	{method} +toString () : String
+}
+
+
 class KeycloakGroupAuthoritiesMapper {
 	{field} {static} +DEFAULT_GROUP_CLAIM : String
 	{field} {static} +ROLE_PREFIX : String
@@ -612,6 +1196,7 @@ class LoginIdentity {
 	{field} -name : String
 	{field} -roles : Set
 	{field} -subject : String
+	{field} -timeZone : String
 	{field} -userName : String
 	{method} +email () : String
 	{method} +equals ( o : Object ) : boolean
@@ -620,6 +1205,7 @@ class LoginIdentity {
 	{method} +name () : String
 	{method} +roles () : Set
 	{method} +subject () : String
+	{method} +timeZone () : String
 	{method} +toString () : String
 	{method} +userName () : String
 }
@@ -695,6 +1281,7 @@ class MissionVisibility {
 	{field} {static} +MANAGER_ROLES : Set
 	{method}  {static} +canAssignFactions ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canDelete ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canManage ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( mission : Mission , caller : OperativeCaller ) : boolean
 }
@@ -855,6 +1442,7 @@ class OperativeCallerFactory {
 
 
 interface OperativeCommand {
+	{method}  {abstract} +addHistory ( operative : Operative , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method}  {abstract} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +reactivate ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
@@ -882,8 +1470,26 @@ class OperativeFilter {
 }
 
 
+class OperativeNotAssignableException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class OperativeNotFoundException {
 	{field} {static} -serialVersionUID : long
+}
+
+
+interface OperativeOwnerCommand {
+	{method}  {abstract} +assignOwner ( faction : String , id : UUID , owner : UUID , historyEntry : String , caller : OperativeCaller ) : Operative
+}
+
+
+class OperativeOwnerService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +assignOwner ( faction : String , id : UUID , owner : UUID , historyEntry : String , caller : OperativeCaller ) : Operative
+	{method} -violationsOf ( owner : UUID ) : List
 }
 
 
@@ -959,7 +1565,9 @@ class OperativeService {
 	{field} {static} -log : Logger
 	{field} -namingPolicy : OperativeNamingPolicy
 	{field} -profilePolicy : OperativeProfilePolicy
+	{method} +addHistory ( operative : Operative , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller , rule : BiPredicate ) : void
+	{method}  {static} -checkVersion ( operative : Operative , stored : Operative ) : void
 	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method} +findActiveById ( id : UUID ) : Optional
@@ -994,7 +1602,12 @@ class OperativeService {
 
 
 class OperativeVisibility {
+	{field} {static} +ASSIGN_OWNER_ROLES : Set
 	{field} {static} +DELETE_AND_REACTIVATE_ROLES : Set
+	{field} {static} +FROZEN_HISTORY_ROLES : Set
+	{field} {static} +SEE_OWNER_ROLES : Set
+	{method}  {static} +canAddHistory ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canAssignOwner ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canDelete ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEdit ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEditXpAndNotes ( operative : Operative , caller : OperativeCaller ) : boolean
@@ -1002,7 +1615,65 @@ class OperativeVisibility {
 	{method}  {static} +canRetire ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeNotes ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeOwner ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} -hasAny ( caller : OperativeCaller , roles : Set ) : boolean
 	{method}  {static} -ownerJudgeOrAdmin ( operative : Operative , caller : OperativeCaller ) : boolean
+}
+
+
+class OutcomeFilter {
+	{field} -outcome : CampaignOutcome
+	{field} -target : UUID
+	{method}  {static} +all () : OutcomeFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +outcome () : CampaignOutcome
+	{method} +source () : OutcomeSource
+	{method} +target () : UUID
+	{method} +toString () : String
+}
+
+
+class OutcomeOperative {
+	{field} -faction : String
+	{field} -name : String
+	{field} -operative : UUID
+	{field} -success : CampaignOutcome
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +operative () : UUID
+	{method} +row () : OutcomeRow
+	{method} +success () : CampaignOutcome
+	{method} +toString () : String
+}
+
+
+class OutcomeRow {
+	{field} -briefing : UUID
+	{field} -date : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -outcome : CampaignOutcome
+	{field} -target : UUID
+	{method} +briefing () : UUID
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +outcome () : CampaignOutcome
+	{method} +source () : OutcomeSource
+	{method} +target () : UUID
+	{method} +toString () : String
+}
+
+
+enum OutcomeSource {
+	{field} +MISSION
+	{field} +REPORT
 }
 
 
@@ -1082,6 +1753,13 @@ class Pseudonymization {
 }
 
 
+enum Reason {
+	{field} +FAILED
+	{field} +FORBIDDEN
+	{field} +TOO_LARGE
+}
+
+
 class RegistrationView {
 	{field} -date : OffsetDateTime
 	{field} -faction : String
@@ -1098,6 +1776,16 @@ class RegistrationView {
 	{method} +name () : String
 	{method} +toString () : String
 	{method} +type () : ActivityType
+}
+
+
+class RemoteImageException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface RemoteImagePort {
+	{method}  {abstract} +fetch ( url : String ) : byte[]
 }
 
 
@@ -1221,6 +1909,17 @@ class SignedIn {
 }
 
 
+class StoredImage {
+	{field} -data : byte[]
+	{field} -owner : String
+	{method} +data () : byte[]
+	{method} +equals ( other : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +owner () : String
+	{method} +toString () : String
+}
+
+
 class TitleImages {
 	{field} {static} ~UPLOADED : String
 	{field} {static} -log : Logger
@@ -1253,12 +1952,14 @@ class UserProfileChanges {
 	{field} -blacklist : Set
 	{field} -name : String
 	{field} -publiclyVisible : boolean
+	{field} -timeZone : String
 	{field} -version : Integer
 	{method} +blacklist () : Set
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +publiclyVisible () : boolean
+	{method} +timeZone () : String
 	{method} +toString () : String
 	{method} +version () : Integer
 }
@@ -1306,11 +2007,13 @@ interface UserProfilePersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : void
 	{method}  {abstract} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
 }
 
 
 interface UserProfileQuery {
+	{method}  {abstract} +arbitrationsKeepingJudge ( id : UUID , blocked : Collection , caller : OperativeCaller ) : List
 	{method}  {abstract} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
 	{method}  {abstract} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
 	{method}  {abstract} +findOwn ( caller : OperativeCaller ) : Optional
@@ -1362,6 +2065,7 @@ class UserProfileService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : UserProfilePolicy
+	{method} +arbitrationsKeepingJudge ( id : UUID , blocked : Collection , caller : OperativeCaller ) : List
 	{method}  {static} -authorizeManage ( profile : UserProfile , caller : OperativeCaller ) : void
 	{method}  {static} -authorizeRoles ( stored : UserProfile , roles : Set , caller : OperativeCaller ) : void
 	{method} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
@@ -1381,6 +2085,7 @@ class UserProfileService {
 	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -names ( roles : Set ) : String
+	{method} -publishJudgeRoleLost ( profile : UUID , revoked : Set ) : void
 	{method}  {static} -reject ( id : UUID , violations : List ) : void
 	{method} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method} -replaceRoles ( stored : UserProfile , roles : Set , historyEntry : String , defaultText : String , caller : OperativeCaller ) : UserProfile
@@ -1405,6 +2110,7 @@ class UserProfileService {
 
 class UserProfileSyncAuthoritiesMapper {
 	{field} {static} +USER_NAME_TAKEN : String
+	{field} -browserTimeZone : Supplier
 	{field} {static} -log : Logger
 	{field} -userNameAttribute : String
 	{method}  {static} -claim ( token : OidcIdToken , info : OidcUserInfo , name : String ) : String
@@ -1438,6 +2144,37 @@ ActivityService *--  MissionPersistencePort : missions
 ActivityService *--  ReportQuery : reports
 ActivityService *--  UserProfilePersistencePort : profiles
 ActivityService ..|>  ActivityQuery
+ApiKeyChange *--  ApiKeyDetails : details
+ApiKeyService *--  ApiKeyPersistencePort : persistence
+ApiKeyService *--  DcisEventPort : events
+ApiKeyService *--  IdentityProviderRolePort : identityProvider
+ApiKeyService *--  UserProfilePersistencePort : profiles
+ApiKeyService ..|>  ApiKeyCommand
+ApiKeyService ..|>  ApiKeyLogin
+ApiKeyService ..|>  ApiKeyQuery
+ArbitrationAssignmentService *--  ArbitrationPersistencePort : persistence
+ArbitrationAssignmentService *--  DcisEventPort : events
+ArbitrationAssignmentService *--  HistoryService : history
+ArbitrationAssignmentService *--  OperativeCaller : SYSTEM
+ArbitrationAssignmentService *--  UserProfilePersistencePort : profiles
+ArbitrationAssignmentService ..|>  ArbitrationAssignmentCommand
+ArbitrationBlacklistNotice *--  ArbitrationBlacklistNotice : NONE
+ArbitrationBlacklistService *--  ArbitrationPersistencePort : persistence
+ArbitrationBlacklistService *--  HistoryService : history
+ArbitrationBlacklistService ..|>  ArbitrationBlacklistNotice
+ArbitrationService *--  ArbitrationAssignmentService : assignment
+ArbitrationService *--  ArbitrationPersistencePort : persistence
+ArbitrationService *--  ArbitrationSubjects : subjects
+ArbitrationService *--  DcisEventPort : events
+ArbitrationService *--  HistoryService : history
+ArbitrationService *--  UserProfilePersistencePort : profiles
+ArbitrationService ..|>  ArbitrationCommand
+ArbitrationService ..|>  ArbitrationQuery
+ArbitrationSubjects *--  ArbitrationPersistencePort : arbitrations
+ArbitrationSubjects *--  BriefingPersistencePort : briefings
+ArbitrationSubjects *--  DebriefPersistencePort : debriefs
+ArbitrationSubjects *--  OperativePersistencePort : operatives
+ArbitrationSubjects *--  ReportPersistencePort : reports
 BearerTokenProfileResolver "1" o-- "0..*"  LoginIdentity : known
 BearerTokenProfileResolver *--  UserProfileLogin : login
 BriefingService *--  BriefingPersistencePort : persistence
@@ -1453,6 +2190,7 @@ BulletinBoardService *--  CatalogReferencePort : catalog
 BulletinBoardService *--  MissionPersistencePort : missions
 BulletinBoardService *--  NoteToOperativesPersistencePort : notes
 BulletinBoardService ..|>  BulletinBoardQuery
+DcisEventPort *--  DcisEventPort : NONE
 DebriefService *--  BriefingPersistencePort : briefings
 DebriefService *--  CatalogReferencePort : catalog
 DebriefService *--  DebriefPersistencePort : persistence
@@ -1460,17 +2198,44 @@ DebriefService *--  HistoryService : history
 DebriefService *--  OperativePersistencePort : operatives
 DebriefService ..|>  DebriefCommand
 DebriefService ..|>  DebriefQuery
+DecisionPointEvaluationService *--  DecisionPointAssignmentPort : assignments
+DecisionPointEvaluationService *--  DecisionPointPersistencePort : points
+DecisionPointEvaluationService ..|>  DecisionPointEvaluationQuery
+DecisionPointService *--  CatalogReferencePort : catalog
+DecisionPointService *--  DecisionPointPersistencePort : persistence
+DecisionPointService *--  FactionPersistencePort : factions
+DecisionPointService *--  FactionXpPersistencePort : accounts
+DecisionPointService *--  HistoryService : history
+DecisionPointService *--  HistoryTextPort : texts
+DecisionPointService ..|>  DecisionPointCommand
+DecisionPointService ..|>  DecisionPointQuery
+FactionImageChange *--  Action : action
+FactionImageService *--  FactionImageStorePort : store
+FactionImageService *--  FactionPersistencePort : persistence
+FactionImageService *--  HistoryService : history
+FactionImageService *--  ImageReferencePort : references
+FactionImageService *--  RemoteImagePort : remote
+FactionImageService ..|>  FactionImageCommand
 FactionService *--  CatalogReferencePort : catalog
 FactionService *--  FactionPersistencePort : persistence
 FactionService *--  HistoryService : history
 FactionService ..|>  FactionCommand
 FactionService ..|>  FactionQuery
+FactionXpService *--  FactionPersistencePort : factions
+FactionXpService *--  FactionXpPersistencePort : accounts
+FactionXpService *--  HistoryService : history
+FactionXpService *--  HistoryTextPort : texts
+FactionXpService ..|>  FactionXpCommand
+FactionXpService ..|>  FactionXpQuery
 HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand
 HistoryService ..|>  HistoryQuery
+InvalidApiKeyException --|>  InvalidDataException
+InvalidArbitrationException --|>  InvalidDataException
 InvalidBriefingException --|>  InvalidDataException
 InvalidDebriefException --|>  InvalidDataException
+InvalidDecisionPointException --|>  InvalidDataException
 InvalidMissionException --|>  InvalidDataException
 InvalidNoteToOperativesException --|>  InvalidDataException
 InvalidReportException --|>  InvalidDataException
@@ -1489,15 +2254,23 @@ NoteToOperativesService *--  ReportPersistencePort : reports
 NoteToOperativesService *--  TitleImages : titleImages
 NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
+OperativeOwnerService *--  HistoryService : history
+OperativeOwnerService *--  OperativePersistencePort : operatives
+OperativeOwnerService *--  UserProfilePersistencePort : profiles
+OperativeOwnerService ..|>  OperativeOwnerCommand
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  HistoryService : history
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  TitleImages : titleImages
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
+OutcomeFilter *--  OutcomeSource : source
+OutcomeOperative *--  OutcomeRow : row
+OutcomeRow *--  OutcomeSource : source
 Pseudonymization *--  HistoryPseudonymization : rewrite
 RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
+RemoteImageException *--  Reason : reason
 ReportService *--  CatalogReferencePort : catalog
 ReportService *--  HistoryService : history
 ReportService *--  NoteToOperativesPersistencePort : notes
@@ -1508,7 +2281,9 @@ ReportService ..|>  ReportCommand
 ReportService ..|>  ReportQuery
 TitleImages *--  ImageReferencePort : references
 TitleImages *--  OperativePortraitPort : images
+UserProfileService *--  ArbitrationBlacklistNotice : arbitrations
 UserProfileService *--  CatalogReferencePort : catalog
+UserProfileService *--  DcisEventPort : events
 UserProfileService *--  HistoryService : history
 UserProfileService *--  IdentityProviderRolePort : identityProvider
 UserProfileService *--  UserProfilePersistencePort : persistence

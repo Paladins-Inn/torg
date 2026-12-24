@@ -13,8 +13,9 @@ package de.paladinsinn.torg.dcis.application.port.out;
 public interface ImageReferencePort {
     /**
      * @param url the image url, for example {@code /images/<uuid>}.
-     * @return {@code true} if an operative (portrait) or a mission, a report, or a note to operatives (title image)
-     *         uses the url, deleted data objects included, because they may be restored.
+     * @return {@code true} if an operative (portrait), a mission, a report, or a note to operatives (title image), or a
+     *         decision point (image, ADR-062) uses the url, deleted data objects included, because they may be
+     *         restored.
      */
     boolean isReferenced(String url);
 }

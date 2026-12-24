@@ -85,8 +85,8 @@ class NavigationWebIT {
     void theSidebarOfASignedInUserHasOneEntryForEachListInTheAgreedOrder() throws Exception {
         String html = page("/operative", login("nav-orga", "ORGA"));
 
-        assertThat(hrefs(sidebar(html))).containsExactly("/notes-to-operatives", "/missions", "/briefings",
-                "/operative", "/factions", "/user-profile", "/user-profile/me");
+        assertThat(hrefs(sidebar(html))).containsExactly("/notes-to-operatives", "/missions", "/history",
+                "/briefings", "/operative", "/factions", "/user-profile", "/arbitrations", "/user-profile/me");
     }
 
     @Test
@@ -101,7 +101,8 @@ class NavigationWebIT {
     void theSidebarOfAnAnonymousVisitorHasNoBriefingsAndNoNotes() throws Exception {
         String html = anonymous("/missions");
 
-        assertThat(hrefs(sidebar(html))).containsExactly("/missions", "/operative", "/factions", "/user-profile");
+        assertThat(hrefs(sidebar(html))).containsExactly("/missions", "/history", "/operative", "/factions",
+                "/user-profile");
     }
 
     @Test

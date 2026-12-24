@@ -50,13 +50,13 @@ Feature: Creating a user profile at the login or at the first use of the API
     When the login starts the session
     Then the user profile takes exactly the roles of the login and the user name of the login
     And the name, the email address, the visibility, the blacklist, and the state of the user profile remain unchanged
-    And the history of the user profile records the granted and revoked roles or the new user name
+    And the history of the user profile records the granted and revoked roles or the new user name, and the login records the time of the role check for API keys
 
   Scenario: Logging in without a change
     Given a user logs in to the web UI
     And the roles and the user name of the login match the user profile of the issuer and subject
     When the login starts the session
-    Then the user profile remains unchanged
+    Then the user profile remains unchanged, except the time of the role check for API keys
     And no history entry is written
 
   Scenario: Logging in with a user name that belongs to another identity
@@ -95,3 +95,14 @@ Feature: Creating a user profile at the login or at the first use of the API
     When the system checks the bearer token
     Then the request is refused with the error user_name_taken
     And no user profile is created or changed
+
+  Scenario: Creating a user profile in the time zone of the browser
+    Given a user without a user profile
+    And the browser of the user sent its time zone Europe/Berlin
+    When the user signs in to the web UI for the first time
+    Then the new user profile has the time zone Europe/Berlin
+
+  Scenario: Creating a user profile without a known time zone
+    Given a user without a user profile
+    When the first login sends no time zone of the browser, or the profile is created by a bearer token of the REST API
+    Then the new user profile has the time zone UTC

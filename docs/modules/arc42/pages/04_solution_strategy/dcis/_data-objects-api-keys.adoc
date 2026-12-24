@@ -1,0 +1,103 @@
+[[data-objects-api-keys]]
+= API Keys
+include::partial$config.adoc[]
+
+An API key lets a tool use the REST API with roles that the user chooses from the own roles ({adr-061}).
+It belongs to exactly one user profile, and a user profile has any number of keys.
+The key itself is a secret of the form `dcis_<id>_<secret>`: the marker `dcis_`, an identifier of eight hexadecimal
+digits, and 43 characters of Base64url that encode 256 random bits.
+The system shows the key once, right after the creation, and never stores it.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the key.
+
+| Owner | {mand}
+| UserProfile
+| The user profile whose permissions the key carries.
+Deleting the profile from the database deletes its keys.
+
+| Prefix | {mand}
+| String
+| The first 13 characters of the key, `dcis_<id>`.
+It is no secret: the list of the keys shows it, and the system finds the key by it.
+
+| Secret hash | {mand}
+| String
+| The digest of the whole key as 64 hexadecimal digits; unique.
+For a new key, it is an HMAC-SHA-256 with a server key derived from the key of the field encryption ({adr-009}).
+The system compares it in constant time and never shows it.
+
+| Digest key |
+| String
+| The id of the key of the field encryption from which the server key of the digest is derived.
+It keeps the digest verifiable after a rotation of the keys.
+Empty for a plain SHA-256 hash of the first version, which the system still accepts.
+
+| Description | {mand}
+| String
+| What the owner uses the key for, at most 200 characters.
+The owner, judges, and admins recognise the key by it.
+
+| Roles |
+| Set of roles
+| The roles of the key: a subset of the roles of the owner at the time of the creation or the change, maybe empty.
+A request uses only those roles of the key that the owner still holds.
+A key of the first version got all roles of its owner at the migration.
+
+| Expires | {mand}
+| DateTime
+| The end of the validity.
+The form takes a date: the key works until the end of that day in the time zone of the user.
+The expiry MUST be in the future and MUST NOT lie later than the maximum lifetime of the roles, counted from the
+creation or the change: two years (`dcis.api-keys.max-lifetime.standard`, default `P2Y`) for a key with only
+`HANDLER`, `COMMANDER`, or no role, three months (`dcis.api-keys.max-lifetime.privileged`, default `P3M`) for a key
+with `JUDGE`, `ADMIN`, or `ORGA`.
+A key of the first version may have no expiry; it expires at its creation plus the maximum lifetime of its roles.
+
+| Rate limit | {mand}
+| Integer
+| The most requests per minute with the key; `-1` (default) for no limit.
+Only an admin changes it.
+The limit counts per pod of the DCIS.
+
+| Last used |
+| DateTime
+| The last request with the key.
+The system updates it at most once per minute, so a series of requests writes once.
+Empty if the key was never used.
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the key.
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the key.
+
+|===
+
+== API Key Rules
+
+* Only the owner of a user profile creates its keys, in the web UI, and changes their description, roles, and expiry;
+  a change also extends a key within the maximum lifetime, counted from the change. A change that makes a key
+  privileged and keeps a later expiry is rejected.
+* Only `ADMIN` changes the rate limit of a key, also of a key of another user.
+* The owner, `JUDGE`, and `ADMIN` list and revoke the keys of a profile and see their metadata: prefix, description,
+  roles, creation, last use, expiry, and rate limit (concept xref:08_concepts/data-protection.adoc[Data Protection]);
+  nobody else does. Nobody but the owner ever sees a secret, and the owner only once.
+* A request to the REST API with the key in the header `X-API-Key` works with the roles of the key that the owner
+  still holds, and with the ownership of the profile. The web UI ignores the header.
+* A request above the rate limit of its key answers `429` with `Retry-After`.
+* The stored roles count only while their last check at Keycloak is recent (field *Roles verified* of the user
+  profile). Otherwise the system reads the roles and the state of the account at Keycloak first, stores changed roles
+  with a history entry, and refuses the key if the account is disabled or missing, or if Keycloak does not answer.
+* An expired, revoked, wrong, or malformed key, the key of a deactivated user profile, and a request with a key and a
+  bearer token answer `401`, also for a request that needs no login.
+* Revoking deletes the key. Creating, changing, and revoking write a `private` entry into the history of the user
+  profile that names the prefix of the key ({adr-053}); a change also names the roles, the expiry, and the rate limit.
+* The database tables are `dcis_api_key` and `dcis_api_key_role`.

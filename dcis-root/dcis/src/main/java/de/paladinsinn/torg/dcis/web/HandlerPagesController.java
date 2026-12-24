@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 /**
- * The operatives a user profile controls (the Handler tab of the user profile) as the tiles of the operative list. The
+ * The operatives a user profile controls (the Operatives tab of the user profile) as the tiles of the operative list. The
  * operatives are tenant data (ADR-043): only those of the selected faction are listed; retired ones are not.
  */
 @Controller
@@ -43,7 +43,7 @@ public class HandlerPagesController {
      * @param authentication the user, if any.
      * @param request        the request.
      * @param model          the model.
-     * @return the fragment with the tiles, loaded into the Handler tab of the user profile.
+     * @return the fragment with the tiles, loaded into the Operatives tab of the user profile.
      * @throws UserProfileNotFoundException if the viewer cannot see a user profile of the id.
      */
     @GetMapping(HANDLER)

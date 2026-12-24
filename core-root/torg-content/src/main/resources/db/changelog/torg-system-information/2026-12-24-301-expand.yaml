@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Expand phase (ADR-004, ADR-011): the nullable author column of the system information (ADR-059). Existing rows keep
+# NULL; no migrate or contract phase is needed. Applied changesets are immutable (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-24-301-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-content that ships the changeset.
+      labels: torg-content-1.2.0
+      # Stable logical path, like the other changesets of this changelog.
+      logicalFilePath: db/changelog/torg-system-information/2026-12-24-301-expand.yaml
+      comment: Adds the display name of the creator or last editor to the system information.
+      changes:
+        - addColumn:
+            tableName: torg_system_information
+            columns:
+              - column:
+                  name: author
+                  type: varchar(200)
+                  remarks: Display name of the creator, after a change of the last editor; empty for older messages.

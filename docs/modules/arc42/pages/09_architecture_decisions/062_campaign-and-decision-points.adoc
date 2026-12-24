@@ -1,0 +1,170 @@
+:adr-title: Campaign and Decision Points
+:adr-state: Accepted
+:adr-date: 2026-12-24
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 062
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+All factions of the Torganized Play play in one campaign. At set times the organisers decide how the world changes,
+and they reward the factions with experience points (XP). The DCIS separates its data by
+faction ({adr-043}), but such a decision concerns one faction, several factions, or all of them.
+
+The first specification (xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign]) planned a manual assignment
+of missions and notes to operatives (NTO) to a decision point, and public planning data before the rating. The user
+replaced these parts on 2026-12-24: the assignment follows from time and faction, and nothing of a decision point is
+public before its rating.
+
+== Decision
+
+. **The campaign is the set of decision points.** The campaign is no data object of its own. A decision point
+  (`DecisionPoint`) is a campaign object. It has:
+  * an ID, a version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
+  * a name (one to 100 characters) and a short description (one to 500 characters),
+  * a long text of at most 20000 characters: the long text **is** the world history; there is no separate result text,
+  * an optional image: the ID of an image of the shared image function ({adr-042}),
+  * the earliest start and the target time,
+  * a set of one or more factions, given by their slugs,
+  * the rating: the time of the rating and, for each faction of the point, the XP of the rating and the XP balance of
+    the faction after the rating.
+. **A decision point spans factions, like a mission.** A decision point belongs to each of its factions, in the way
+  that a mission does ({adr-043}). The faction is no part of its URL, and one point is reached by its UUID. The list
+  of decision points shows the points of all factions, and the request parameter `faction` MAY restrict it to the
+  points of one faction. The home page shows the rated points of the faction of the session. A decision point is
+  outside the data separation of {adr-043} in one way only: its evaluation reads missions, reports, debriefs, and notes
+  to operatives of all its factions together.
+. **Validation.** The use case checks the rules of the policy `DecisionPointPolicy` ({adr-013}, constitution section
+  I).
+  * Name, short description, earliest start, target time, and at least one faction are mandatory. Every faction is a
+    known faction.
+  * The target time lies after the earliest start.
+  * At creation, the target time lies in the future.
+  * After the first rating, the factions of a point no longer change, because XP was booked for them.
+. **The state follows from the clock and is never stored.** A decision point is `open` while it is not rated and the
+  target time lies in the future. It is `due` when it is not rated and the target time has been reached. It is `rated`
+  from its first rating on. The system does nothing on its own at the target time: it neither rates a point nor books
+  XP.
+. **The assignment is computed, never stored.** There is no manual assignment and no table of links. The queries
+  compute the assigned objects from the time window [earliest start, target time] of the point, both limits included,
+  and from its factions. All times are compared in UTC.
+  * A mission is assigned if it is not deleted, its end (start plus period, computed in UTC) lies in the window, and it
+    has at least one faction of the point.
+  * A report is assigned if it is not deleted, its date lies in the window, and its faction is a faction of the point.
+  * A note to operatives is assigned if it is not deleted, its end (start plus period) lies in the window, and it has at
+    least one faction of the point. The assignment of a note is secret (see below).
+  * The debriefs of a point are the debriefs that are not deleted, of briefings that are not deleted, of the assigned
+    missions, whose briefing belongs to a faction of the point.
+  * A change of a mission, a report, a note, or the point itself changes the assignment at once. Deleted objects never
+    count.
+. **The evaluation counts the results of debriefs and reports.**
+  * For missions: the number of debriefs per success level (`success`, `good`, `outstanding`), and the number of
+    assigned missions without any debrief of the point as "without result". "Without result" is a row of the table
+    and no slice of the chart.
+  * For reports: the number of assigned reports per success level (`failed`, `success`, `good`, `outstanding`).
+  * Both parts have totals.
+  * The outcome of the numbers is the result of the debrief or the report. The debriefs of single operatives play no
+    role in the numbers.
+  * A paged list shows the rows of the debriefs and reports, newest first. Filters: the success level (the result of
+    the debrief or report), the source (mission or report), and one mission or report.
+  * A second paged list shows the operatives of these debriefs and reports: the operatives with a debrief of their own
+    in the debrief, and the operatives with a confirmed registration for the report. Source and target select the rows
+    as in the first list. The success level filter applies the success level of the operative itself, not the result
+    of the debrief or report.
+. **Rating books XP.** Only `ORGA` and `ADMIN` rate.
+  * The first rating needs the state `due`. A rated point may be rated again at any time.
+  * A rating gives a whole number of XP from `0` to `100000` to every faction of the point, and to no other faction. The
+    long text, the world history, is mandatory for a rating.
+  * The first rating adds the XP of each faction to its XP account. A new rating books the difference to the previous
+    rating. Each booking writes a `public` history entry of the faction ({adr-053}), also a booking of `0` XP.
+  * The rating stores, for each faction, the XP and the balance of the account after the booking. A new rating
+    replaces these values and the time of the rating.
+  * The rating, the bookings, and their history entries share one transaction: all are stored, or none.
+  * Deleting or restoring a rated point books nothing; the XP stay with the factions.
+. **Each faction has an XP account.** The account holds the XP balance of the faction, a whole number that starts at
+  `0`.
+  * The account is part of the faction data object, but it lives in a table of its own with its own version. A change
+    of the faction and a booking of XP therefore never conflict.
+  * Everybody sees the balances, anonymous visitors included.
+  * `JUDGE`, `ORGA`, and `ADMIN` set the balance directly to a whole number from `0` to `10000000`. The change checks
+    the version that the user opened and writes a `public` history entry of the faction.
+  * A balance never becomes negative. A new rating whose difference would make the balance of a faction negative, for
+    example after a direct change, is refused with the violation `violation.xp-negative` on the field `xp.<faction>`;
+    nothing is booked.
+. **Visibility and rights.**
+  * `ORGA` and `ADMIN` create, change, delete, restore, and rate decision points.
+  * `JUDGE` reads everything: unrated points, deleted points ({adr-007}), all lists, and the assigned notes to
+    operatives. `JUDGE` changes no decision point, but sets XP balances.
+  * Anonymous visitors, `HANDLER`, and `COMMANDER` see a decision point only when it is rated and not deleted. For them,
+    an unrated point looks exactly like a missing one. They see the data of the point, the evaluation, the table of the
+    XP of the factions, and the list of assigned missions, which shows them the published missions only. The lists of
+    reports, of debrief and report rows, of operatives, and of notes to operatives are for `ORGA`, `ADMIN`, and `JUDGE`
+    only.
+  * The links between a decision point and its notes to operatives stay secret: only `ORGA`, `ADMIN`, and `JUDGE` see
+    them.
+  * The evaluation numbers count all assigned missions, unpublished ones included, so that all readers see the same
+    numbers.
+. **History.** A decision point has a history with the owner type `DECISION_POINT` ({adr-053}), which replaces the
+  unused owner type `CAMPAIGN`. Create, change, delete, and restore write the default texts. A rating writes `Rated
+  decision point`, a new rating `Changed the rating of decision point`. A booking of XP writes `Booked <xp> XP for
+  decision point <id>, balance <balance>` in the history of the faction, a direct change `Changed XP from <old> to
+  <new>`.
+. **Delete and restore** follow the other campaign objects: a soft delete that keeps the rating, and a restore by
+  `ORGA` and `ADMIN`. Deleting a point that does not exist or is deleted already does nothing.
+. **Hexagonal split** ({adr-005}).
+  * `dcis-domain`: `DecisionPoint`, `FactionAward`, `DecisionPointState`, `DecisionPointPolicy`, `FactionXp`, and
+    `CampaignOutcome`.
+  * `dcis-application`: the driving ports `DecisionPointQuery`, `DecisionPointCommand`, `DecisionPointEvaluationQuery`,
+    `FactionXpQuery`, and `FactionXpCommand`, the rule `DecisionPointVisibility`, the driven ports
+    `DecisionPointPersistencePort`, `DecisionPointAssignmentPort`, and `FactionXpPersistencePort`, and the services.
+  * `dcis-data`: the JPA entities, the repositories, the mappers, and the adapters. The assignment queries are native
+    SQL, because the end of a mission or a note is computed from its period.
+  * `dcis`: the wiring, the REST API ({adr-006}, {adr-008}), and the web UI.
+
+== Consequences
+
+* No link table has to be kept consistent. A changed date of a mission, a report, or a note moves the object into or
+  out of a decision point at once.
+* The evaluation of a rated point can still change, for example when a commander writes a late debrief. The rating keeps
+  the XP and the balance at the time of the rating; the evaluation always shows the current data.
+* Each evaluation runs several aggregate queries over missions, briefings, debriefs, and reports. The windows of the
+  points are short, so the queries stay small.
+* The XP account is a table of its own; the faction list reads the balances in a query of its own.
+* Before the rating, no part of a decision point is public; the UI and the REST API answer 404 to all other callers.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-062
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| Decision accepted.
+| 2026-12-24
+| The success level filter of the operatives list applies the success level of the operative itself, not the result of
+the debrief or report.
+| 2026-12-24
+| Readers without a reading role see the list of the published assigned missions of a rated point beside the
+evaluation and the XP table.
+| 2026-12-24
+| A balance never becomes negative: a new rating that would make a balance negative is refused.
+|===
+
+<<<

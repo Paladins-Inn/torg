@@ -19,7 +19,9 @@ import java.util.List;
  * {@code violation.unknown-note}, {@code violation.faction-not-in-note}, {@code violation.image-url},
  * {@code violation.image-foreign},
  * {@code violation.mission-ended}, {@code violation.note-not-active}, {@code violation.range} (args min, max),
- * {@code violation.briefing-full}, {@code violation.name-taken}.</p>
+ * {@code violation.briefing-full}, {@code violation.name-taken}, {@code violation.time-order} (args the earlier field),
+ * {@code violation.not-in-future}, {@code violation.decision-point-not-due},
+ * {@code violation.faction-not-in-decision-point} (args the faction), {@code violation.decision-point-rated}.</p>
  *
  * @param field the name of the field violating the rule.
  * @param code  the stable violation code.
@@ -86,6 +88,34 @@ public record Violation(String field, String code, List<Object> args) {
      * the unique constraint of the database: case sensitive and without trimming.
      */
     public static final String NAME_TAKEN = "violation.name-taken";
+    /** The user profile has not the role HANDLER, so it can not own an operative (ADR-041, ADR-056). */
+    public static final String NOT_A_HANDLER = "violation.not-a-handler";
+    /** The value is no known IANA time zone id, for example {@code Europe/Berlin} (ADR-044). */
+    public static final String TIME_ZONE = "violation.time-zone";
+    /** The time does not lie after the time of another field (args the name of the earlier field, ADR-062). */
+    public static final String TIME_ORDER = "violation.time-order";
+    /** The time does not lie in the future (ADR-062). */
+    public static final String NOT_IN_FUTURE = "violation.not-in-future";
+    /** The target time of the decision point has not been reached, so it can not be rated yet (ADR-062). */
+    public static final String DECISION_POINT_NOT_DUE = "violation.decision-point-not-due";
+    /** The faction is not one of the factions of the decision point (args the faction, ADR-062). */
+    public static final String FACTION_NOT_IN_DECISION_POINT = "violation.faction-not-in-decision-point";
+    /** The decision point has been rated, so its factions no longer change (ADR-062). */
+    public static final String DECISION_POINT_RATED = "violation.decision-point-rated";
+    /** The booking of a rating would make the XP balance of the faction negative (args the faction, decision F45). */
+    public static final String XP_NEGATIVE = "violation.xp-negative";
+
+    // Faction images (ADR-042, ADR-043).
+    /** The image is no PNG, JPEG, or WebP image, or it is larger than the limit of the image function. */
+    public static final String IMAGE_INVALID = "violation.image-invalid";
+    /** The favicon of a faction is no square PNG image. */
+    public static final String FAVICON = "violation.favicon";
+    /** The URL of an image import is no https URL of a public server (args the URL). */
+    public static final String IMAGE_IMPORT_FORBIDDEN = "violation.image-import-forbidden";
+    /** The image could not be loaded from the URL of an image import (args the URL). */
+    public static final String IMAGE_IMPORT_FAILED = "violation.image-import-failed";
+    /** The uploaded image does not exist. */
+    public static final String IMAGE_UNKNOWN = "violation.image-unknown";
 
     /**
      * Normalizes the arguments.
@@ -141,6 +171,20 @@ public record Violation(String field, String code, List<Object> args) {
             case RANGE -> field + ": The value must be between " + args.get(0) + " and " + args.get(1) + ".";
             case BRIEFING_FULL -> field + ": The briefing has no open place.";
             case NAME_TAKEN -> field + ": Another operative of the same owner has this name.";
+            case TIME_ZONE -> field + ": The value must be a known IANA time zone id, for example Europe/Berlin.";
+            case TIME_ORDER -> field + ": The time must lie after " + args.get(0) + ".";
+            case NOT_IN_FUTURE -> field + ": The time must lie in the future.";
+            case DECISION_POINT_NOT_DUE -> field + ": The target time of the decision point has not been reached.";
+            case FACTION_NOT_IN_DECISION_POINT -> field + ": The faction " + args.get(0)
+                    + " is not a faction of the decision point.";
+            case DECISION_POINT_RATED -> field + ": The factions of a rated decision point do not change.";
+            case IMAGE_INVALID -> field + ": The image must be a PNG, JPEG, or WebP image within the size limit.";
+            case FAVICON -> field + ": The favicon must be a square PNG image.";
+            case IMAGE_IMPORT_FORBIDDEN -> field + ": The URL must be an https URL of a public server.";
+            case IMAGE_IMPORT_FAILED -> field + ": The image could not be loaded from the URL.";
+            case IMAGE_UNKNOWN -> field + ": The uploaded image does not exist.";
+            case XP_NEGATIVE -> field + ": The rating would make the XP balance of the faction " + args.get(0)
+                    + " negative.";
             default -> field + ": " + code;
         };
     }

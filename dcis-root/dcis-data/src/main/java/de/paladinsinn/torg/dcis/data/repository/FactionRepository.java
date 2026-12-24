@@ -10,6 +10,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -42,4 +44,13 @@ public interface FactionRepository extends JpaRepository<Faction, UUID> {
      * @return a page of the factions that are not deleted.
      */
     Page<Faction> findByDeletedIsNull(Pageable pageable);
+
+    /**
+     * @param imageId the id of an image of the shared image function.
+     * @return {@code true} if a faction, deleted ones included, has the image as logo, favicon, or symbol image
+     *         (ADR-042).
+     */
+    @Query("select count(f) > 0 from Faction f where f.logo.imageId = :imageId or f.favicon.imageId = :imageId"
+            + " or f.symbol.imageId = :imageId")
+    boolean usesImage(@Param("imageId") UUID imageId);
 }

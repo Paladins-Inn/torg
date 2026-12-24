@@ -1,0 +1,16 @@
+{
+  "name": "redirect-invalid-location",
+  "request": {
+    "method": "GET",
+    "url": "/bad-location.png"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Location": "https://exa mple.org/x"
+    }
+  },
+  "metadata": {
+    "comment": "A redirect to an invalid URL."
+  }
+}

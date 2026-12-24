@@ -5,7 +5,8 @@
 
 /*
  * Searchable select boxes (ADR-034). Tom Select enhances every select box with more than THRESHOLD entries (options
- * with a value), at load and in content that htmx swaps in; shorter select boxes stay native. The original select keeps
+ * with a value), at load and in content that htmx swaps in; shorter select boxes stay native, and so does every select
+ * box with the attribute data-searchable="false", for example the hour of a time. The original select keeps
  * its name, its hx-* attributes, and its value, and Tom Select sends its change event, so forms and htmx triggers keep
  * working. When htmx swaps the options of an enhanced select (for example the notes after a new date), the control
  * reads them again; a control whose select left the page is destroyed.
@@ -200,7 +201,8 @@
     }
 
     function enhance(select) {
-        if (select.tomselect || typeof window.TomSelect !== 'function' || entries(select) <= THRESHOLD) {
+        if (select.tomselect || typeof window.TomSelect !== 'function' || entries(select) <= THRESHOLD
+            || select.dataset.searchable === 'false') {
             return;
         }
         var control = new window.TomSelect(select, {

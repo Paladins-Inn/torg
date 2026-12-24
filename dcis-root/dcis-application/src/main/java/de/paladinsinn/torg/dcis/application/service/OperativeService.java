@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
@@ -21,6 +22,9 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
@@ -200,6 +204,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         stored.ifPresent(original -> {
             authorize(original, caller, OperativeVisibility::canEdit);
             refuseFrozen(original, caller);
+            checkVersion(operative, original);
         });
 
         Operative built = withId(stored
@@ -247,9 +252,24 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         return persistence.existsByOwnerAndName(toSave.getOwner(), toSave.getName(), toSave.getId());
     }
 
+    /**
+     * The version the user opened has to be the stored one (optimistic locking, to-do 37). Without a version, for
+     * example from the REST API, the stored version read by this use case counts; the persistence compares it again
+     * when it saves, so a change of another user in between is refused as well.
+     */
+    private static void checkVersion(final Operative operative, final Operative stored) {
+        if (operative.getVersion() != null && !operative.getVersion().equals(stored.getVersion())) {
+            log.info("Operative not saved: changed by another user. operative={}, expected={}, actual={}",
+                    stored.getId(), operative.getVersion(), stored.getVersion());
+            throw new ConcurrentChangeException(HistoryOwnerType.OPERATIVE, stored.getId(), operative.getVersion(),
+                    stored.getVersion());
+        }
+    }
+
     /** Privileged callers change everything except faction and owner (and the lifecycle timestamps). */
     private static Operative privilegedUpdate(final Operative operative, final Operative stored) {
         return operative.toBuilder()
+                .version(stored.getVersion())
                 .faction(stored.getFaction())
                 .owner(stored.getOwner())
                 .created(stored.getCreated())
@@ -275,7 +295,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
      */
     private static Operative createFor(
             final String faction, final Operative operative, final OperativeCaller caller) {
-        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction);
+        // A new operative has no stored version yet.
+        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction).version(null);
         if (caller.isPrivileged()) {
             return builder.build();
         }
@@ -365,6 +386,25 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         return result;
     }
 
+    @Override
+    public HistoryEntry addHistory(
+            final Operative operative, final HistoryType type, final String data, final OperativeCaller caller) {
+        log.debug("Adding history entry to operative. operative={}, type={}, caller={}",
+                operative.getId(), type, caller.logId());
+        Operative stored = storedOf(operative).orElseThrow(() -> {
+            log.info("Operative not found. faction={}, operative={}", operative.getFaction(), operative.getId());
+            return new OperativeNotFoundException(operative.getFaction(), operative.getId());
+        });
+        // Callers without any manual type get the refusal of the history (403); the frozen state only matters for the
+        // others (ADR-041).
+        if (!history.allowedTypes(caller).isEmpty() && !OperativeVisibility.canAddHistory(stored, caller)) {
+            log.info("History entry denied: the operative is frozen. operative={}, caller={}",
+                    stored.getId(), caller.logId());
+            throw new OperativePseudonymizedException(stored.getFaction(), stored.getId());
+        }
+        return history.add(HistoryOwner.of(stored), type, data, caller);
+    }
+
     private Operative require(final String faction, final UUID id) {
         return findById(faction, id).orElseThrow(() -> {
             log.info("Operative not found. faction={}, operative={}", faction, id);
@@ -391,8 +431,9 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     }
 
     /**
-     * A frozen operative (pseudonymized and retired) accepts no change but its reactivation, so its name stays the
-     * pseudonym and {@link Operative#isFrozen()} stays reliable (ADR-041).
+     * A frozen operative (pseudonymized and retired) accepts no change but its reactivation and the manual history
+     * entries of ADMIN, JUDGE, and ORGA, so its name stays the pseudonym and {@link Operative#isFrozen()} stays reliable
+     * (ADR-041).
      */
     private static void refuseFrozen(final Operative stored, final OperativeCaller caller) {
         if (stored.isFrozen()) {

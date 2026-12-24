@@ -17,6 +17,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.service.FactionService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
+import de.paladinsinn.torg.dcis.application.service.OperativeOwnerService;
 import de.paladinsinn.torg.dcis.application.service.OperativeService;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
@@ -134,6 +135,20 @@ public class OperativeConfiguration {
             final Clock dcisClock) {
         return new OperativeService(persistence, catalog, titleImages, new OperativeNamingPolicy(),
                 new OperativeProfilePolicy(), history, dcisClock);
+    }
+
+    /**
+     * @param operatives the persistence of the operatives.
+     * @param profiles   the persistence of the user profiles, for the new owner.
+     * @param history    the history use cases.
+     * @param dcisClock  the clock.
+     * @return the use case that gives an operative without owner a new owner ({@code OperativeOwnerCommand}, ADR-041).
+     */
+    @Bean
+    public OperativeOwnerService operativeOwnerService(
+            final OperativePersistencePort operatives, final UserProfilePersistencePort profiles,
+            final HistoryService history, final Clock dcisClock) {
+        return new OperativeOwnerService(operatives, profiles, history, dcisClock);
     }
 
     /**

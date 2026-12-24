@@ -1,0 +1,17 @@
+{
+  "name": "image",
+  "request": {
+    "method": "GET",
+    "url": "/symbol.png"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "image/png"
+    },
+    "bodyFileName": "remote-images/symbol.png"
+  },
+  "metadata": {
+    "comment": "A synthetic 2 x 2 PNG image."
+  }
+}
