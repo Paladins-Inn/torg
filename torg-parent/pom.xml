@@ -10,7 +10,7 @@
 
   <groupId>de.paladins-inn.torg</groupId>
   <artifactId>torg-parent</artifactId>
-  <version>1.0.3-SNAPSHOT</version>
+  <version>1.0.3</version>
   <name>torg-parent</name>
   <description>Build parent of the components core-root, codex-root, and dcis-root and of the private repository
     torg-data-closed (ADR-048): versions of third-party libraries, test setup, coverage gate, and Checkstyle. It knows
