@@ -75,7 +75,9 @@ class CodexAuthControllerTest {
     private static final String SLOW_LIBRARY_KEY = "9988776655443322110099887766554433221100";
     private static final String INVALID_FILE_KEY = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
     private static final String INVALID_401_KEY = "1122334455667788990011223344556677889900";
-    private static final int SLOW_LIBRARY_DELAY_MS = 35_000;
+    // Well above the login deadline, but below the read timeout of the DriveThruRPG client (30 s): the library sync of
+    // the slow login ends before CachedLibraryLoginTest waits for the syncs of earlier tests in the shared context.
+    private static final int SLOW_LIBRARY_DELAY_MS = 5_000;
     private static final long LOGIN_DEADLINE_NANOS = Duration.ofSeconds(3).toNanos();
     private static final Pattern CSRF_INPUT_PATTERN = Pattern.compile(
             "<input[^>]*name=\"_csrf\"[^>]*value=\"([^\"]+)\"");
@@ -273,7 +275,7 @@ class CodexAuthControllerTest {
         long elapsedNanos = System.nanoTime() - startNanos;
 
         assertThat(elapsedNanos)
-                .as("SC-001: Login + destination render must finish under 3s while library takes 35s")
+                .as("SC-001: Login + destination render must finish under 3s while library takes 5s")
                 .isLessThan(LOGIN_DEADLINE_NANOS);
         assertThat(session.getId()).isNotEqualTo(anonymousSessionId);
         assertThat(homeHtml).contains("DriveThruRPG Connected");
