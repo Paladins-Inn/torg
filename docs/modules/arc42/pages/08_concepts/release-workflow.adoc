@@ -49,18 +49,19 @@ The diagrams also show the following BPMN elements:
 
 == Versions, Tags, and Images
 
-The repository has nine release components ({adr-048}):
+The repository has ten release components ({adr-048}):
 
 * the parents `torg-parent` and `spring-boot-starter-parent`,
 * the software components `core-root`, `codex-root`, and `dcis-root`,
+* the Keycloak theme `keycloak-theme` in `core-root/torg-keycloak-theme` ({adr-063}),
 * the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, and `dcis-data-open` below the
   directory `torg-data/` ({adr-047}).
 
 Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
-`<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and
-`torg-data` are no components and are never released. Between two releases, a component has the next patch version
-with the suffix `-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every
-version: the POMs, the version files `<module>-version.properties` of the data modules, and the version properties
+`<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and `torg-data`
+are no components and are never released. Between two releases, a component has the next patch version with the suffix
+`-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every version: the POMs, the
+version files `<module>-version.properties` of the data modules and of the Keycloak theme, and the version properties
 that other components use, such as `core.version` or `codex-data-schema.version`. Nobody changes a version of this
 repository by hand.
 
@@ -107,7 +108,9 @@ Every image workflow tags an image with the version of its module and with `late
 adds the tag with the version and the short commit SHA. A snapshot build therefore pushes tags such as
 `1.5.1-SNAPSHOT`, `1.5.1-SNAPSHOT-<sha>`, and `latest`, and a release build only `1.5.1` and `latest`. The closed
 data images get no `latest`. The application image has the version of `<system>-root`, the schema image the version of
-`<system>-data-schema`, and the open data image the version of `<system>-data-open`.
+`<system>-data-schema`, and the open data image the version of `<system>-data-open`. The Keycloak theme image has the
+version of `keycloak-theme` from its version file `keycloak-theme-version.properties`, not the Maven version of its
+module.
 
 .Images and Their Workflows
 [cols="<.<3m,<.<3a,<.<2a,<.<2a", options="header", frame="topbot", grid="rows"]
@@ -134,6 +137,11 @@ quay.io/paladinsinn/codex-data-open
 quay.io/paladinsinn/dcis-data-open
 | `dcis-data-images.yml`
 | push to `main`
+| no
+
+| quay.io/paladinsinn/torganized-play-keycloak-theme
+| `keycloak-theme-image.yml`
+| release run of `keycloak-theme`; by hand for snapshots
 | no
 
 | quay.io/klenkes74/codex-data-closed

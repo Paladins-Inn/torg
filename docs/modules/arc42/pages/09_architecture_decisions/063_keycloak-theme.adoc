@@ -110,7 +110,7 @@ for this project.
 . **Module.** The module `core-root/torg-keycloak-theme` builds the Keycloak theme `torganized-play`. Its jar has the
   layout of a Keycloak theme jar: `META-INF/keycloak-themes.json` and `theme/torganized-play/<type>/`.
 . **Not in the normal build.** Only the Maven profile `keycloak-theme` of `core-root` adds the module to the reactor.
-  The normal build, the pull request checks, and the release runs MUST NOT build it.
+  The normal build, the pull request checks, and the release runs of other components MUST NOT build it.
 . **Login theme.** The type `login` extends `keycloak.v2` and changes only styles and images
   (`css/torg.css`, `img/`), not its templates. It follows the layout of the applications: the sidebar with the Torg
   logo and the name of the realm, the marble backdrop, and the form on parchment. It has no dark mode.
@@ -119,11 +119,20 @@ for this project.
   them. The copies keep the Apache License 2.0 of Keycloak and name their source. The template `html/template.ftl` carries
   the Torg design with inline styles and loads no image. The messages stay those of Keycloak.
 . **Theme image.** The image `quay.io/paladinsinn/torganized-play-keycloak-theme` has no operating system
-  (`FROM scratch`) and contains the theme below `/theme/torganized-play/`. Its tag is the version of the module, which
-  is the version of `core-root` ({adr-048}). A snapshot also gets the tag `<version>-<short SHA>`.
-. **Manual build.** Only the workflow `keycloak-theme-image.yml` builds and pushes the image, and it starts only by
-  hand. Before the push it runs the structure tests of the module and a smoke test: Keycloak renders the login page
-  and an action email of a realm with the theme. A release tag MUST NOT be overwritten.
+  (`FROM scratch`) and contains the theme below `/theme/torganized-play/`. A snapshot also gets the tag
+  `<version>-<short SHA>`.
+. **Release component.** The module is the release component `keycloak-theme` of release-please with the tag
+  `keycloak-theme/v<version>` and the changelog `CHANGELOG.md` in its directory ({adr-048}). Its version is the tag of
+  the image. release-please keeps it in the file `keycloak-theme-version.properties` of the module, a generic extra
+  file of the release type `java`. The release type `maven` is not possible: the module lies below `core-root`, whose
+  release type `maven` sets the version of every POM below its directory. The Maven version of the module therefore
+  stays the version of `core-root` and names no image. A change of the theme starts a release of `keycloak-theme`,
+  not of `core-root`.
+. **Build.** Only the workflow `keycloak-theme-image.yml` builds and pushes the image. The release run of
+  `release-please.yml` calls it for a release of `keycloak-theme` and pushes only the release version. A developer
+  starts it by hand for a `-SNAPSHOT` version; a manual run pushes no release version. Before the push it runs the
+  structure tests of the module and a smoke test: Keycloak renders the login page and an action email of a realm with
+  the theme. A release tag MUST NOT be overwritten.
 . **No Maven package.** The module is not deployed to a Maven repository and is not in the BOM `torg-core-bom`.
 . **Delivery.** The Keycloak pod mounts the subdirectory `theme/torganized-play` of the image as a read-only image
   volume at `/opt/keycloak/themes/torganized-play`. The realm `torganized-play` selects the theme for the types
@@ -144,6 +153,10 @@ for this project.
   changed templates, which the update MUST copy.
 * Because the normal build skips the module, a change of the theme is tested only when the workflow runs or a
   developer builds the profile.
+* The theme has a version of its own. A release of `core-root` builds no theme image, and a theme release needs no
+  release of `core-root`.
+* The version of the jar of the module and the version of the image differ. The jar is never published, so only the
+  image version counts.
 * The module adds no library to the applications, and the applications do not depend on it.
 
 == Changelog
@@ -154,6 +167,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Project owner decision: the theme is the release component `keycloak-theme` with a version of its own (release type
+`java`, version file `keycloak-theme-version.properties`). The release run of `release-please.yml` builds its release
+image; a manual run pushes only `-SNAPSHOT` versions.
 | 2026-12-24
 | Decision accepted.
 |===

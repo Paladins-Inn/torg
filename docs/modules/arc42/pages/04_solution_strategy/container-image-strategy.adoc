@@ -218,7 +218,7 @@ The following table lists the images of the target state.
 | `PreSync` job in the cluster
 
 | Keycloak theme image
-| GitHub workflow `keycloak-theme-image.yml`, started by hand
+| GitHub workflow `keycloak-theme-image.yml`: release run of `keycloak-theme`, by hand for snapshots
 | `quay.io/paladinsinn/torganized-play-keycloak-theme`
 | The Keycloak theme `torganized-play` below `/theme/torganized-play/`, `FROM scratch` ({adr-063})
 | Image volume `/opt/keycloak/themes/torganized-play` of the Keycloak pod

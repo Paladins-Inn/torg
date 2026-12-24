@@ -143,8 +143,9 @@ The following table describes these modules.
 | **torg-keycloak-theme**
 | The Keycloak theme `torganized-play` of the realm of the Torg Codex and DCIS ({adr-063}): a login theme on top of
   `keycloak.v2` and an email theme on top of `keycloak` with copies of the email templates of Keycloak.
-  Only the Maven profile `keycloak-theme` builds it, and only the manual workflow `keycloak-theme-image.yml` pushes the
-  image `quay.io/paladinsinn/torganized-play-keycloak-theme`. The module is no Maven package and not in the BOM.
+  Only the Maven profile `keycloak-theme` builds it, and only the workflow `keycloak-theme-image.yml` pushes the image
+  `quay.io/paladinsinn/torganized-play-keycloak-theme`: the release run of the release component `keycloak-theme`
+  pushes releases, a manual run snapshots ({adr-048}). The module is no Maven package and not in the BOM.
   Operators install it as xref:ROOT:for-administrators/keycloak-theme.adoc[] describes.
 | Keycloak themes, CSS, FreeMarker, OCI image
 |===

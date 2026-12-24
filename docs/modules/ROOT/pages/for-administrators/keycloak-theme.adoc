@@ -44,8 +44,10 @@ image::keycloak-theme/login-mobile.png["The login page on a narrow screen, with 
 
 The theme ships as the image `quay.io/paladinsinn/torganized-play-keycloak-theme`.
 The image contains no program, only the theme below `/theme/torganized-play/`.
-Its tag is the version of `core-root`, for example `1.1.1`.
-A snapshot also gets the tag `<version>-<short commit SHA>`, for example `1.1.1-SNAPSHOT-f6198097`.
+Its tag is the version of the theme, for example `1.0.0`.
+The theme has a version of its own: release-please releases it as the component `keycloak-theme` with the tag
+`keycloak-theme/v<version>`, and its changes are listed in `core-root/torg-keycloak-theme/CHANGELOG.md`.
+A snapshot also gets the tag `<version>-<short commit SHA>`, for example `1.0.1-SNAPSHOT-f6198097`.
 
 The following diagram shows how the theme reaches the login page.
 
@@ -57,7 +59,7 @@ skinparam defaultFontSize 12
 
 package "GitHub" {
   [core-root/torg-keycloak-theme] as module
-  [workflow keycloak-theme-image.yml\n(started by hand)] as workflow
+  [workflow keycloak-theme-image.yml\n(release run or started by hand)] as workflow
 }
 
 package "quay.io" {
@@ -86,12 +88,23 @@ realm ..> keycloak : selects torganized-play
 * Admin access to the Keycloak admin console or to `kcadm.sh`
   (see xref:for-administrators/dcis-keycloak-setup.adoc#kcadm[Run `kcadm.sh` From a Container]).
 * Write access to the configuration of Keycloak, for example the Helm values in the repository `cluster-gitops`.
-* For a new image: the right to start workflows in the repository `Paladins-Inn/torg`.
+* For a new release: the right to merge pull requests in the repository `Paladins-Inn/torg`.
+* For a snapshot image: the right to start workflows in the repository `Paladins-Inn/torg`.
 
 == Step 1: Build and Push the Image
 
 The normal build does not build the theme.
-Only the workflow **Keycloak Theme Image** builds the image, and only when you start it.
+Only the workflow **Keycloak Theme Image** builds the image.
+
+A release image comes from the release run:
+
+. Merge the change of the theme into `main` with a commit of type `feat` or `fix`.
+  release-please opens the release pull request `chore(main): release keycloak-theme <version>`.
+. Merge the release pull request.
+  The workflow **Release Please** creates the tag `keycloak-theme/v<version>` and calls **Keycloak Theme Image**,
+  which pushes the image with the release version.
+
+A snapshot image, for example to test a change in a development realm, comes from a manual run:
 
 . Open the repository on GitHub and select **Actions** > **Keycloak Theme Image**.
 . Select **Run workflow** and the branch `main`.
@@ -103,16 +116,18 @@ Only the workflow **Keycloak Theme Image** builds the image, and only when you s
 The workflow runs the structure tests of the module, builds the image, and runs a smoke test.
 In the smoke test, Keycloak 26.6.4 renders the login page and sends an action email of a realm with the theme.
 Only then does the workflow push the image.
-It never overwrites the tag of a release version: if the tag exists already, the workflow stops with an error.
+A manual run pushes only a `-SNAPSHOT` version, and the release run only a release version.
+The workflow never overwrites the tag of a release version: if the tag exists already, it stops with an error.
 
 To build the theme on a workstation, enable the Maven profile `keycloak-theme`:
 
 [source,bash]
 ----
 ./mvnw verify -Pkeycloak-theme -pl :torg-keycloak-theme -am
-docker build --build-arg VERSION=1.1.1-SNAPSHOT \
+VERSION=$(sed -n 's/^keycloak-theme\.version=//p' core-root/torg-keycloak-theme/keycloak-theme-version.properties)
+docker build --build-arg VERSION="${VERSION}" \
   -f core-root/torg-keycloak-theme/src/main/docker/Dockerfile \
-  -t quay.io/paladinsinn/torganized-play-keycloak-theme:1.1.1-SNAPSHOT \
+  -t "quay.io/paladinsinn/torganized-play-keycloak-theme:${VERSION}" \
   core-root/torg-keycloak-theme/target/classes
 ----
 
@@ -188,8 +203,8 @@ image::keycloak-theme/email.png["An email of Keycloak that asks the user to upda
 == Update the Theme
 
 . Change the files below `core-root/torg-keycloak-theme/src/main/resources/theme/torganized-play/`.
-. Merge the change into `main`.
-. Run the workflow as Step 1 describes.
+. Merge the change into `main` with a commit of type `feat` or `fix`.
+. Release the theme as Step 1 describes.
 . Set the new tag in `extraVolumes`.
 
 Keycloak caches themes in production mode, and the kubelet mounts an image volume only when it creates a pod.
@@ -209,7 +224,7 @@ Update the theme before you update Keycloak:
   `org.keycloak.keycloak-themes-<version>.jar` of the new Keycloak image.
   Keep the source and licence header of each file, and keep the Torg layout in `html/template.ftl`.
 . Set `KEYCLOAK_IMAGE` in `.github/workflows/keycloak-theme-image.yml` to the new Keycloak image.
-. Run the workflow as Step 1 describes.
+. Release the theme as Step 1 describes.
 . Update Keycloak and the tag of the theme image together.
 
 == Local Development

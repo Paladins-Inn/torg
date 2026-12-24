@@ -11,7 +11,7 @@
 #
 # Build context: core-root/torg-keycloak-theme/target/classes, which Maven fills in process-resources.
 #
-# Build argument: VERSION (version of the module torg-keycloak-theme).
+# Build argument: VERSION (version of the release component keycloak-theme from keycloak-theme-version.properties).
 
 FROM scratch
 

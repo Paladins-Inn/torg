@@ -4,6 +4,8 @@
 #   torg-parent                 tag torg-parent/v<version>
 #   spring-boot-starter-parent  tag spring-boot-starter-parent/v<version>
 #   core-root                   tag core/v<version>
+#   core-root/torg-keycloak-theme tag keycloak-theme/v<version> (release type java; the Maven version stays that of
+#                               core-root, the version file keycloak-theme-version.properties tags the image, ADR-063)
 #   codex-root                  tag codex/v<version>
 #   dcis-root                   tag dcis/v<version>
 #   torg-data/codex-data-schema tag codex-data-schema/v<version> (codex-data-test follows its version)
@@ -54,6 +56,7 @@ jobs:
       dcis: ${{ steps.release.outputs['dcis-root--release_created'] }}
       codex-data: ${{ steps.release.outputs['torg-data/codex-data-schema--release_created'] || steps.release.outputs['torg-data/codex-data-open--release_created'] }}
       dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
+      keycloak-theme: ${{ steps.release.outputs['core-root/torg-keycloak-theme--release_created'] }}
 
     steps:
     # Installation token of the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID, organisation
@@ -157,6 +160,19 @@ jobs:
       actions: read
       pull-requests: read
     uses: ./.github/workflows/dcis-data-images.yml
+    with:
+      release: true
+    secrets: inherit
+
+  # The theme image is built only for a release of the component keycloak-theme, never for a release of core-root
+  # (ADR-063). The workflow runs the structure tests and the smoke test with Keycloak before it pushes.
+  keycloak-theme-release-image:
+    name: Release image of the Keycloak theme
+    needs: release-please
+    if: needs.release-please.outputs.keycloak-theme == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/keycloak-theme-image.yml
     with:
       release: true
     secrets: inherit

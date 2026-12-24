@@ -2,6 +2,7 @@
   "torg-parent": "1.0.2",
   "spring-boot-starter-parent": "5.0.1",
   "core-root": "1.1.0",
+  "core-root/torg-keycloak-theme": "1.0.0-SNAPSHOT",
   "codex-root": "1.6.0",
   "dcis-root": "2.1.0",
   "torg-data/codex-data-schema": "1.6.0",

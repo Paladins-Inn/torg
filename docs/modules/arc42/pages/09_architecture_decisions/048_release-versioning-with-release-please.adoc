@@ -55,7 +55,7 @@ pull requests of the Actions bot started no checks without approval, and their r
 
 == Decision
 
-. **Release components.** release-please manages nine components, configured in `release-please-config.json` and
+. **Release components.** release-please manages ten components, configured in `release-please-config.json` and
   `.release-please-manifest.json`:
 +
 .Release Components
@@ -75,6 +75,10 @@ the POMs of the data modules below `torg-data/`
 | `core-root`
 | `core/v<version>`
 | the property `core.version` in `codex-root`, `dcis-root`, `torg-codex`, and `dcis`
+
+| `core-root/torg-keycloak-theme`
+| `keycloak-theme/v<version>`
+| the version file `keycloak-theme-version.properties` of the module, which tags the theme image ({adr-063})
 
 | `codex-root`
 | `codex/v<version>`
@@ -113,6 +117,13 @@ files: release-please replaces the version between the lines `x-release-please-s
 `x-release-please-end`. A version property in another component is an extra file of type `xml` with the XPath
 `//*[local-name()='properties']/*[local-name()='<name>']`. The commits that release-please writes into other
 components have the type `chore`, so they start no release there.
++
+Only `keycloak-theme` uses the release type `java`. Its directory lies below `core-root`, whose release type `maven`
+sets the version of every POM there, so the POM of the theme keeps the version of `core-root`. The version of
+`keycloak-theme` lives only in its version file. release-please counts a changed file only for the component with the
+longest matching directory, so a change of the theme counts for `keycloak-theme`, not for `core-root`.
+`keycloak-theme` has no BOM and is never published as a Maven package (`maven.deploy.skip=true`), so it sets no
+deploy-skip property.
 . **Data components.** The aggregator `torg-data/` is no release component: release-please never manages
   `torg-data/pom.xml` as a component, and the aggregator is never published. Each data component lies in a
   directory of its own below `torg-data/`, outside every other component, because the release type `maven` changes
@@ -206,9 +217,9 @@ components have the type `chore`, so they start no release there.
   (`maven.deploy.skip=true`). A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after
   the components it depends on.
 . **Start versions.** The first automated release of each component has a fixed version: `1.0.0` for `torg-parent`,
-  `5.0.0` for the shared parent, `1.0.0` for `core-root`, `1.5.0` for `codex-root`, and `2.0.0` for `dcis-root`,
-  `dcis-data-schema`, and `dcis-data-open`. `codex-data-schema` and `codex-data-open` continue the numbering of the
-  Torg Codex: their first version is `1.5.0`, the last release as part of `codex-root`. The tags
+  `5.0.0` for the shared parent, `1.0.0` for `core-root` and `keycloak-theme`, `1.5.0` for `codex-root`, and `2.0.0` for
+  `dcis-root`, `dcis-data-schema`, and `dcis-data-open`. `codex-data-schema` and `codex-data-open` continue the
+  numbering of the Torg Codex: their first version is `1.5.0`, the last release as part of `codex-root`. The tags
   `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit `04ce555`. `codex-data-test`
   and `dcis-data-test` have the version of `codex-root` and `dcis-root`.
 . **New components.** A new component MUST enter the manifest with its current `-SNAPSHOT` version. release-please
@@ -242,6 +253,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Project owner decision: the Keycloak theme `core-root/torg-keycloak-theme` becomes the tenth component,
+`keycloak-theme`, with the release type `java` and a version file, because the release type `maven` of `core-root`
+sets the version of every POM below it ({adr-063}).
 | 2026-12-23
 | Project owner decision: the push of a merged release pull request builds no image that it could not push, and the
 release run skips the tests that the release pull request already passed on the same source. No new branch model is

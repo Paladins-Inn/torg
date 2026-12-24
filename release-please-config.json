@@ -161,6 +161,17 @@
         }
       ]
     },
+    "core-root/torg-keycloak-theme": {
+      "release-type": "java",
+      "component": "keycloak-theme",
+      "release-as": "1.0.0",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/core-root/torg-keycloak-theme/keycloak-theme-version.properties"
+        }
+      ]
+    },
     "codex-root": {
       "release-type": "maven",
       "component": "codex",

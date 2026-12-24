@@ -286,9 +286,10 @@ The Keycloak pod of the cluster mounts the theme image `quay.io/paladinsinn/torg
 read-only image volume ({adr-063}).
 The subdirectory `theme/torganized-play` of the image appears at `/opt/keycloak/themes/torganized-play`, and the realm
 of the Torg Codex and DCIS selects the theme for its login pages and its emails.
-The workflow `keycloak-theme-image.yml` builds the image only when it is started by hand.
+The workflow `keycloak-theme-image.yml` builds the image in the release run of the release component
+`keycloak-theme` and, for snapshots, when it is started by hand.
 The image has the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`; `<version>` is the version of
-`core-root`.
+`keycloak-theme` ({adr-048}).
 The page xref:ROOT:for-administrators/keycloak-theme.adoc[] describes the installation.
 
 === Database Updater After ADR-047

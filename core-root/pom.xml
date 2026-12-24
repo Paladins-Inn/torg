@@ -34,8 +34,9 @@
   </modules>
 
   <profiles>
-    <!-- The Keycloak theme (ADR-063) is no part of the normal build. Only the manual workflow keycloak-theme-image.yml
-         and a manual call with -Pkeycloak-theme build it. -->
+    <!-- The Keycloak theme (ADR-063) is no part of the normal build. Only the workflow keycloak-theme-image.yml
+         (release run of the release component keycloak-theme, or started by hand) and a manual call with
+         -Pkeycloak-theme build it. -->
     <profile>
       <id>keycloak-theme</id>
       <modules>
