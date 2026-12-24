@@ -79,7 +79,7 @@ You are welcome to contribute code to TORG-CODEX in order to fix bugs or to impl
 
 There are three important things to know:
 
-1.  You must be aware of the LGPL 3.0 (which describes contributions) and **agree to the Contributors License Agreement**. This is common practice in all major Open Source projects.
+1.  You must be aware of the GNU AGPL 3.0 or later (which describes contributions) and **agree to the Contributors License Agreement**. This is common practice in all major Open Source projects.
  For company contributors special rules apply. See the respective section below for details.
 2.  There are **several requirements regarding code style, quality, and product standards** which need to be met (we also have to follow them). The respective section below gives more details on the coding guidelines.
 3.  **Not all proposed contributions can be accepted**. Some features may e.g. just fit a third-party add-on better. The code must fit the overall direction of TORG-CODEX and really improve it. The more effort you invest, the better you should clarify in advance whether the contribution fits: the best way would be to just open an issue to discuss the feature you plan to implement (make it clear you intend to contribute).
@@ -87,8 +87,9 @@ There are three important things to know:
 ### Contributor License Agreement
 
 When you contribute (code, documentation, or anything else), you have to be aware that your contribution is covered by the 
-same [LGPL 3.0](https://www.gnu.org/licenses/lgpl-3.0.txt) that is applied to TORG-CODEX itself.
-If you want to contribute to parts not licensed on LGPL then you need to agree to the license given for that part of the 
+same [GNU AGPL 3.0 or later](https://www.gnu.org/licenses/agpl-3.0.txt) that is applied to TORG-CODEX itself, including
+the additional permission for libraries under the Eclipse Public License in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
+If you want to contribute to parts not licensed under the AGPL then you need to agree to the license given for that part of the 
 software. Please contact [Support](support@kaiserpfalz-edv.de) for this.
 In particular you need to agree to the Individual Contributor License Agreement,
 which can be [found here](https://gist.github.com/klenkes74/b76f623edb7830b4344ef2d5e373075e).
