@@ -62,7 +62,9 @@ sources.
 [[ci_builds,Builds in CI]]
 == Builds in CI
 
-Each workflow builds only what a change affects. Its path filter lists the inputs of what it builds.
+Each workflow builds only what a change affects. Its path filter lists the inputs of what it builds. The image
+workflows ignore the POMs: a version file of the component starts them for its release and snapshot pull requests
+({adr-048}).
 
 * `torg-codex-container.yml` and `dcis-container.yml` build their application with `-pl :<module> -am` and the unit
   tests, then the application image.
@@ -71,7 +73,7 @@ Each workflow builds only what a change affects. Its path filter lists the input
 * `maven-packages.yml` builds the data modules and BOMs with their reactor dependencies and all tests, and publishes
   them to GitHub Packages for `torg-data-closed`.
 * `sonarqube-cloud.yml` builds the full reactor with all tests and sends the JaCoCo reports to SonarQube Cloud
-  ({adr-057}).
+  ({adr-057}). It also tests the pull requests of Dependabot and of forks, without the analysis.
 * `release-please.yml` keeps the release pull requests up to date and builds nothing itself.
 
 CI switches the build cache off (`MAVEN_ARGS: -Dmaven.build.cache.enabled=false`): a runner starts with an empty cache,

@@ -23,29 +23,30 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      # Only the inputs of the images: the modules codex-data-schema and codex-data-open, the changelogs of the core
-      # module torg-images, and the build setup of the reactor (ADR-036). Other changes skip this build.
+      # Only the inputs of the images: the modules codex-data-schema and codex-data-open, the Liquibase changelogs
+      # of the core module torg-content, and the build setup of the reactor without the POMs (ADR-036, ADR-048).
+      # Other changes skip this build.
       - 'torg-data/codex-data-schema/**'
       - 'torg-data/codex-data-open/**'
-      - 'torg-data/pom.xml'
       - 'core-root/torg-content/src/main/resources/db/**'
-      - 'torg-parent/pom.xml'
-      - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
+      # The POMs are left out (ADR-048): the version files of the data components start this workflow for
+      # their release and snapshot pull requests.
+      - '!**/pom.xml'
   pull_request:
     branches: [ "main" ]
     paths:
       - 'torg-data/codex-data-schema/**'
       - 'torg-data/codex-data-open/**'
-      - 'torg-data/pom.xml'
       - 'core-root/torg-content/src/main/resources/db/**'
-      - 'torg-parent/pom.xml'
-      - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
+      # The POMs are left out (ADR-048): the version files of the data components start this workflow for
+      # their release and snapshot pull requests.
+      - '!**/pom.xml'
   # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
   # images from the release commit and pushes only images with a release version; a push to main pushes only
   # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.

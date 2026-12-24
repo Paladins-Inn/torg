@@ -12,68 +12,42 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      # Only the inputs of the image: the main sources and POMs of the modules in the application, its
-      # Dockerfile, the parents and BOMs, and the build setup. Tests, data modules, and changelogs skip this build.
+      # Only the inputs of the image: the main sources of the modules in the application, its Dockerfile, and the
+      # build setup. The POMs are left out: release-please changes POMs below many components, and Dependabot's
+      # updates are built and tested by sonarqube-cloud.yml. The version file of the component starts this workflow
+      # for its release and snapshot pull requests (ADR-048). Tests, data modules, and changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
-      - 'codex-root/codex-domain/pom.xml'
       - 'codex-root/codex-application/src/main/**'
-      - 'codex-root/codex-application/pom.xml'
       - 'codex-root/codex-data/src/main/**'
-      - 'codex-root/codex-data/pom.xml'
       - 'codex-root/torg-codex/src/main/**'
-      - 'codex-root/torg-codex/pom.xml'
       - 'codex-root/torg-codex/Dockerfile'
-      - 'codex-root/pom.xml'
-      - 'codex-root/codex-bom/pom.xml'
+      - 'codex-root/torg-codex/torg-codex-version.properties'
       - 'core-root/torg-domain/src/main/**'
-      - 'core-root/torg-domain/pom.xml'
       - 'core-root/torg-application/src/main/**'
-      - 'core-root/torg-application/pom.xml'
       - 'core-root/torg-content/src/main/**'
-      - 'core-root/torg-content/pom.xml'
       - 'core-root/torg-observability/src/main/**'
-      - 'core-root/torg-observability/pom.xml'
       - 'core-root/torg-persistence/src/main/**'
-      - 'core-root/torg-persistence/pom.xml'
-      - 'core-root/pom.xml'
-      - 'core-root/torg-core-bom/pom.xml'
-      - 'torg-parent/pom.xml'
-      - 'spring-boot-starter-parent/pom.xml'
-      - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/torg-codex-container.yml'
   pull_request:
     branches: [ "main" ]
     paths:
-      # Only the inputs of the image: the main sources and POMs of the modules in the application, its
-      # Dockerfile, the parents and BOMs, and the build setup. Tests, data modules, and changelogs skip this build.
+      # Only the inputs of the image: the main sources of the modules in the application, its Dockerfile, and the
+      # build setup. The POMs are left out: release-please changes POMs below many components, and Dependabot's
+      # updates are built and tested by sonarqube-cloud.yml. The version file of the component starts this workflow
+      # for its release and snapshot pull requests (ADR-048). Tests, data modules, and changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
-      - 'codex-root/codex-domain/pom.xml'
       - 'codex-root/codex-application/src/main/**'
-      - 'codex-root/codex-application/pom.xml'
       - 'codex-root/codex-data/src/main/**'
-      - 'codex-root/codex-data/pom.xml'
       - 'codex-root/torg-codex/src/main/**'
-      - 'codex-root/torg-codex/pom.xml'
       - 'codex-root/torg-codex/Dockerfile'
-      - 'codex-root/pom.xml'
-      - 'codex-root/codex-bom/pom.xml'
+      - 'codex-root/torg-codex/torg-codex-version.properties'
       - 'core-root/torg-domain/src/main/**'
-      - 'core-root/torg-domain/pom.xml'
       - 'core-root/torg-application/src/main/**'
-      - 'core-root/torg-application/pom.xml'
       - 'core-root/torg-content/src/main/**'
-      - 'core-root/torg-content/pom.xml'
       - 'core-root/torg-observability/src/main/**'
-      - 'core-root/torg-observability/pom.xml'
       - 'core-root/torg-persistence/src/main/**'
-      - 'core-root/torg-persistence/pom.xml'
-      - 'core-root/pom.xml'
-      - 'core-root/torg-core-bom/pom.xml'
-      - 'torg-parent/pom.xml'
-      - 'spring-boot-starter-parent/pom.xml'
-      - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/torg-codex-container.yml'

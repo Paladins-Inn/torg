@@ -193,6 +193,10 @@
         {
           "type": "generic",
           "path": "/torg-data/codex-data-test/src/main/resources/db/changelog/codex-data-test-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/codex-root/torg-codex/torg-codex-version.properties"
         }
       ],
       "changelog-path": "torg-codex/src/main/resources/articles/changelog.md"
@@ -209,6 +213,10 @@
         {
           "type": "generic",
           "path": "/torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/dcis-root/dcis/dcis-version.properties"
         }
       ],
       "changelog-path": "dcis/src/main/resources/articles/changelog.md"
