@@ -60,6 +60,14 @@ on:
         default: false
   workflow_dispatch:
 
+# A newer run of the same pull request replaces the older one, for example after release-please updated its release
+# pull request. Every other run (a push to main, the release run of release-please.yml, a manual start) gets a group
+# of its own and is never cancelled or queued. The prefix is literal, because a called workflow sees the name of the
+# caller in github.workflow.
+concurrency:
+  group: codex-data-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # 'true' in the release run of release-please.yml, 'false' for a push to main or a manual start.
   RELEASE_RUN: ${{ inputs.release && 'true' || 'false' }}
