@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       push:
-        description: "Push the image to quay.io (otherwise only build and test it)"
+        description: "Push the image to quay.io (otherwise only build and test it); only a run on main pushes"
         type: boolean
         default: true
 
@@ -96,23 +96,29 @@ jobs:
       run: |
         "${MODULE_DIR}/src/main/docker/smoke-test.sh" "${REGISTRY}/${IMAGE}:${VERSION}" "${KEYCLOAK_IMAGE}"
 
+    # Only a run on main gets the credentials of quay.io and pushes; a run on another branch only builds and tests.
     - name: Login to Quay.io
-      if: inputs.push
+      if: inputs.push && github.ref == 'refs/heads/main'
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: quay.io
         username: ${{ secrets.QUAY_ORG_USER }}
         password: ${{ secrets.QUAY_ORG_TOKEN }}
 
-    # A release tag is immutable, like the tags of the other images (ADR-048).
+    # A release tag is immutable, like the tags of the other images (ADR-048). The check fails closed: the push goes on
+    # only if the registry answers that the tag does not exist; any other error stops the workflow.
     - name: Check that a release tag does not exist yet
-      if: inputs.push && !endsWith(env.VERSION, '-SNAPSHOT')
+      if: inputs.push && github.ref == 'refs/heads/main' && !endsWith(env.VERSION, '-SNAPSHOT')
       run: |
-        if docker manifest inspect "${REGISTRY}/${IMAGE}:${VERSION}" > /dev/null 2>&1; then
+        if OUTPUT=$(docker manifest inspect "${REGISTRY}/${IMAGE}:${VERSION}" 2>&1); then
           echo "::error::${REGISTRY}/${IMAGE}:${VERSION} exists already; a release tag is never overwritten."
+          exit 1
+        fi
+        if ! grep -qiE 'manifest unknown|no such manifest' <<< "${OUTPUT}"; then
+          echo "::error::Cannot check whether ${REGISTRY}/${IMAGE}:${VERSION} exists: ${OUTPUT}"
           exit 1
         fi
 
     - name: Push the theme image
-      if: inputs.push
+      if: inputs.push && github.ref == 'refs/heads/main'
       run: docker push --all-tags "${REGISTRY}/${IMAGE}"

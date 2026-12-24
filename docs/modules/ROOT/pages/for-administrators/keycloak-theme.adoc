@@ -87,6 +87,7 @@ Only the workflow **Keycloak Theme Image** builds the image, and only when you s
 
 . Open the repository on GitHub and select **Actions** > **Keycloak Theme Image**.
 . Select **Run workflow** and the branch `main`.
+  A run on another branch builds and tests the image, but never pushes it.
 . Keep **Push the image to quay.io** selected.
   Clear it to build and test the image without a push.
 . Select **Run workflow**.
