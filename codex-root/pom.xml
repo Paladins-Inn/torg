@@ -35,7 +35,7 @@
     <torg.deploy.skip.codex>false</torg.deploy.skip.codex>
     <maven.deploy.skip>${torg.deploy.skip.codex}</maven.deploy.skip>
     <!-- Version of core-root that this component uses; release-please updates it with each release of core-root. -->
-    <core.version>2.0.0</core.version>
+    <core.version>2.0.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema that the tests of codex-data use (ADR-047); release-please updates it with each
          release of codex-data-schema. -->
     <codex-data-schema.version>2.0.0</codex-data-schema.version>
