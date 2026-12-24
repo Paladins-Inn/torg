@@ -73,10 +73,13 @@ jobs:
       with:
         java-version: '25'
         distribution: 'temurin'
-        cache: maven
         server-id: github-torg
         server-username: GITHUB_ACTOR
         server-password: GITHUB_TOKEN
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
 
     # For every release component: is its version a release that GitHub Packages already holds? The POM of the
     # component root (or of a parent) stands for the whole component.

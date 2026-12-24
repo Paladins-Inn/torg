@@ -81,7 +81,10 @@ jobs:
       with:
         java-version: '25'
         distribution: 'temurin'
-        cache: maven
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
 
     # The version of the release component keycloak-theme, not the Maven version of the module (core-root).
     - name: Get Version

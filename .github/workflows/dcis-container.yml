@@ -115,7 +115,10 @@ jobs:
       with:
         java-version: '25'
         distribution: 'temurin'
-        cache: maven
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
 
     # Only a push outside the release run can skip the build; the action finds out whether it is the merge of a pull
     # request of release-please, from the pull request itself.
@@ -177,7 +180,7 @@ jobs:
       if: steps.version.outputs.build == 'true' && steps.tested.outputs.tested != 'true'
       env:
         PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
-      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+      run: npx --ignore-scripts -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
 
     # The release run skips the tests only if the release pull request passed them on the same source.
     - name: Build dcis and its reactor dependencies

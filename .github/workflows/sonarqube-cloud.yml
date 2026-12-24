@@ -110,7 +110,10 @@ jobs:
       with:
         java-version: '25'
         distribution: 'temurin'
-        cache: maven
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
 
     # The full build runs the UI tests and needs Chromium, as in the job "Build and Analyse".
     - name: Read the Playwright version
@@ -128,7 +131,7 @@ jobs:
     - name: Install the operating system libraries of Chromium
       env:
         PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
-      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+      run: npx --ignore-scripts -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
 
     - name: Build and test
       run: ./mvnw -B --no-transfer-progress -U verify
@@ -163,7 +166,10 @@ jobs:
       with:
         java-version: '25'
         distribution: 'temurin'
-        cache: maven
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
 
     - name: Cache the SonarQube Cloud analyser
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -192,7 +198,7 @@ jobs:
     - name: Install the operating system libraries of Chromium
       env:
         PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
-      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+      run: npx --ignore-scripts -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
 
     # The full build with all tests writes the JaCoCo reports of the modules. It runs without a SonarQube Cloud token.
     # Only a manual run with the input "screenshots" writes the screenshots of the UI tests (ADR-058).
@@ -230,3 +236,10 @@ jobs:
         -Dsonar.exclusions="**/Jte*Generated*,**/*MapperImpl.java,**/db/changelog/**,**/db/*.sql"
       env:
         SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
+
+    # The full reactor build and the analysis hold every dependency, so this job saves the shared cache of the Maven
+    # repository: only on a push to main, once a week (maven-repository-cache).
+    - name: Save the Maven repository
+      uses: ./.github/actions/maven-repository-cache
+      with:
+        save: 'true'

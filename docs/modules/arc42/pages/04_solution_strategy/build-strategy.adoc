@@ -79,6 +79,11 @@ workflows ignore the POMs: a version file of the component starts them for its r
 CI switches the build cache off (`MAVEN_ARGS: -Dmaven.build.cache.enabled=false`): a runner starts with an empty cache,
 and a release or an image MUST come from a full build.
 
+The downloaded dependencies are cached instead. The shared action `.github/actions/maven-repository-cache` restores
+the local Maven repository and the Maven wrapper in every job, from one entry for each ISO week. Only the full reactor
+build of `sonarqube-cloud.yml` saves it, on a push to `main`. Pull requests only restore it. The cache leaves out the
+artefacts of this repository and changes only where the dependencies come from, not what a job builds and tests.
+
 [[release_builds,Release Builds]]
 == Release Builds
 

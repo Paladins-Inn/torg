@@ -1,0 +1,69 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Restores or saves the shared cache of the local Maven repository (~/.m2/repository) and of the Maven wrapper
+# (~/.m2/wrapper). It replaces the cache of actions/setup-java, whose key changes with every POM and gave each pull
+# request a copy of its own, so the cache limit of the repository evicted the cache of main and the runs downloaded
+# everything from Maven Central again.
+#
+# * The key names the ISO week, for example maven-repository-Linux-2026-W52. A restore falls back to the newest entry
+#   of an earlier week; Maven downloads only what is missing.
+# * Only a push to main saves, once a week, from the full reactor build of sonarqube-cloud.yml. Pull requests only
+#   restore, so they never create entries of their own and never write a cache that main reads.
+# * The artefacts of this repository (de/paladins-inn) are left out: the reactor builds them.
+#
+# The cache changes only where the dependencies come from. Every build still builds and tests in full
+# (build-strategy.adoc, section "Builds in CI").
+
+name: Maven repository cache
+description: Restores the shared cache of the local Maven repository, or saves it from a push to main.
+
+inputs:
+  save:
+    description: "'true' to save the cache at the end of a job (only on a push to main), otherwise it is restored"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+  - name: Name the key of the week
+    id: key
+    shell: bash
+    run: echo "key=maven-repository-${RUNNER_OS}-$(date -u +%G-W%V)" >> "${GITHUB_OUTPUT}"
+
+  - name: Restore the Maven repository
+    if: inputs.save != 'true'
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: |
+        ~/.m2/repository
+        ~/.m2/wrapper
+      key: ${{ steps.key.outputs.key }}
+      restore-keys: maven-repository-${{ runner.os }}-
+
+  # An entry cannot be replaced: the first push of a week saves it, and later pushes of the week find it and skip.
+  - name: Look for the entry of the week
+    id: existing
+    if: inputs.save == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: |
+        ~/.m2/repository
+        ~/.m2/wrapper
+      key: ${{ steps.key.outputs.key }}
+      lookup-only: true
+
+  - name: Leave the artefacts of this repository out of the cache
+    if: steps.existing.conclusion == 'success' && steps.existing.outputs.cache-hit != 'true'
+    shell: bash
+    run: rm -rf ~/.m2/repository/de/paladins-inn
+
+  - name: Save the Maven repository
+    if: steps.existing.conclusion == 'success' && steps.existing.outputs.cache-hit != 'true'
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: |
+        ~/.m2/repository
+        ~/.m2/wrapper
+      key: ${{ steps.key.outputs.key }}
