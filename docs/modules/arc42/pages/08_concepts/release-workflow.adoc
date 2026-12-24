@@ -159,9 +159,14 @@ The workflow `maven-packages.yml` publishes the Maven artefacts that `torg-data-
 Packages, including `<system>-data-schema` and `<system>-data-open`, but not `<system>-data-test`. It publishes
 snapshots on every run and a release version once.
 
-Each workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main sources
-and POMs of the modules that it builds, its Dockerfile, the parents, the BOMs, and the build setup. A change of tests,
-data modules of other systems, or documentation starts no image build.
+Each image workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main
+sources of the modules that it builds, its Dockerfile, and the build setup, but no POM. A release pull request
+changes POMs below many components. A version file of each image component therefore starts the image workflow for
+the release and snapshot pull requests of that component: `torg-codex-version.properties`, `dcis-version.properties`,
+and the version files of the data components ({adr-048}). A change of tests, POMs, data modules of other systems, or
+documentation starts no image build. `sonarqube-cloud.yml` builds the full reactor with all tests for every other
+change, including the dependency updates of Dependabot ({adr-057}). A dependency update reaches the snapshot images
+with the next change of the sources or with the next release.
 
 [[image_dependencies,Image Dependencies]]
 === Image Dependencies

@@ -162,6 +162,14 @@ deploy-skip property.
   pull request have the same Git tree, and the latest run of the workflow for that head succeeded. The shared action
   `.github/actions/tested-pull-request` checks this through the GitHub API. If any part of the check fails, the release
   run builds with all tests. The smoke tests of the data images always run.
+. **Version files start the image workflows.** The path filters of the image workflows list no POM. A release pull
+  request changes POMs below many components, so a POM in a filter would start the image builds of every system for
+  each release pull request. Each image component has a version file that release-please updates with its version:
+  `codex-root/torg-codex/torg-codex-version.properties`, `dcis-root/dcis/dcis-version.properties`, and the version
+  files of the data components. A change of this file starts the image workflow for the release and snapshot pull
+  requests of its component, so the release run can still skip the tests that the release pull request passed. The
+  full build of `sonarqube-cloud.yml` tests a change of the POMs, including the dependency updates of Dependabot
+  ({adr-057}).
 . **Snapshot pull requests merge automatically.** `release-please.yml` merges every open pull request of release-please
   whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
   manual. The merge by the app is a push to `main`, so it starts `maven-packages.yml` and the image workflows, which
@@ -253,6 +261,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Project owner decision: the path filters of the image workflows ignore the POMs. A version file of each image
+component starts its image workflow for the release and snapshot pull requests of the component, so a release pull
+request no longer starts the image builds of every system.
 | 2026-12-24
 | Project owner decision: the Keycloak theme `core-root/torg-keycloak-theme` becomes the tenth component,
 `keycloak-theme`, with the release type `java` and a version file, because the release type `maven` of `core-root`
