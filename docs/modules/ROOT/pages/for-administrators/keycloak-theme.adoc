@@ -34,6 +34,14 @@ The theme has two types:
   The texts stay those of Keycloak.
 |===
 
+The following screenshots show the login page on a desktop screen and on a phone.
+
+.Login Page on a Desktop Screen
+image::keycloak-theme/login-desktop.png["The login page of the realm with the storm-lit sidebar on the left, the Torg logo and the name of the realm in it, and the sign-in form on parchment in front of the marble backdrop"]
+
+.Login Page on a Phone
+image::keycloak-theme/login-mobile.png["The login page on a narrow screen, with the Torg logo and the name of the realm in a bar above the sign-in form",width=390]
+
 The theme ships as the image `quay.io/paladinsinn/torganized-play-keycloak-theme`.
 The image contains no program, only the theme below `/theme/torganized-play/`.
 Its tag is the version of `core-root`, for example `1.1.1`.
@@ -171,6 +179,11 @@ Leave it empty for the clients of the Torg Codex and DCIS, so that they use the 
 . Open **Realm settings** > **Email** and select **Test connection**.
   The test email shows the name of the realm in a dark band and the text on parchment.
   The test needs an email address in the profile of your admin user.
+
+Every email of the realm uses the same layout, for example an action email:
+
+.Action Email of the Theme
+image::keycloak-theme/email.png["An email of Keycloak that asks the user to update the password, with the name of the realm in a dark band and the text and the link on parchment"]
 
 == Update the Theme
 
