@@ -75,6 +75,9 @@ The game content of _Torg Eternity_ is protected by copyright and used with perm
 _Torg_ and _Torg: Eternity_ are trademarks of Ulisses Medien und Spiele Distributions GmbH.
 
 The software of the Torg Codex is licensed under the GNU Affero General Public License, version 3 or later.
+An additional permission under section 7 of that licence allows linking with libraries under the Eclipse Public
+License, such as AspectJ (see
+https://github.com/Paladins-Inn/torg/blob/main/LICENSE-EXCEPTION.md[`LICENSE-EXCEPTION.md`]).
 
 == Privacy
 

@@ -16,6 +16,8 @@ This is a clean rewrite but using the data provided by Vilenius.
 
 ## License
 The license for this software is GNU AGPL 3.0 or newer.
+An additional permission under section 7 allows linking with libraries under the Eclipse Public License, such as
+AspectJ (see [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)).
 
 Some data is private property of Ulisses Spiele GmbH and other authors.
 Only approved data is provided in this repository.
