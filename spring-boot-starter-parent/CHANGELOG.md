@@ -5,6 +5,25 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [5.1.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.1...spring-boot-starter-parent/v5.1.0) (2026-12-24)
+
+
+### Features
+
+* **dcis:** make select boxes with more than 20 entries searchable ([e97ca25](https://github.com/Paladins-Inn/torg/commit/e97ca25672b721fbc89443b3a50be3eb7f63ccd4))
+
+
+### Bugfixes
+
+* **codex:** measure the coverage of codex-data and guard the gate in every module ([1207744](https://github.com/Paladins-Inn/torg/commit/1207744e3b0c3c6587a5af59ec7100c618981820))
+
+
+### Dependencies
+
+* Bump the maven-minor-and-patch group with 3 updates ([#64](https://github.com/Paladins-Inn/torg/issues/64)) ([08596de](https://github.com/Paladins-Inn/torg/commit/08596de95308d81107f38e53109ed9cc88214455))
+* update htmx from 2.0.8 to 4.0.2 ([d0755db](https://github.com/Paladins-Inn/torg/commit/d0755dbda4e75c5fe11b83cf57e0bb0cd2d04d57))
+* update Spring Boot to 4.2.1 (Tomcat 11.0.30) ([f7b8925](https://github.com/Paladins-Inn/torg/commit/f7b8925d8581d58e0f40342e838ceaf698aed2a6))
+
 ## [5.0.1](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.0...spring-boot-starter-parent/v5.0.1) (2026-12-22)
 
 
