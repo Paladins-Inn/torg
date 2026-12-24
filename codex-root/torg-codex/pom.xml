@@ -28,7 +28,7 @@
     <core.version>2.0.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema (and of codex-data-test, which follows it) that the tests use; release-please
          updates it with each release of codex-data-schema (ADR-047, ADR-048). -->
-    <codex-data-schema.version>2.0.0</codex-data-schema.version>
+    <codex-data-schema.version>2.0.1-SNAPSHOT</codex-data-schema.version>
     <liquibase.resource.path>../codex-data/src/test/resources</liquibase.resource.path>
   </properties>
 
