@@ -75,6 +75,10 @@ The names of the five groups are fixed.
 | Commanders (role `COMMANDER`): create briefings and hand in reports.
   A commander manages their own briefings and reports, and sees the notes to operatives so that they can answer them
   with a report.
+
+| `tos_accepted`, `privacy_acknowledged`
+| Attributes of the user profile
+| Required confirmation of the terms of service and of the privacy policy (see <<legal>>).
 |===
 
 The page xref:arc42:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS] describes the roles in full.
@@ -253,8 +257,214 @@ example `/some-team/admin`. Such a group grants no role ({adr-056}).
 After the first login, change the roles of a user in the DCIS: an admin opens the user profile and changes its roles.
 A change in the Keycloak admin console also works, but the DCIS takes it over only at the next login of the user.
 
+[[legal]]
+== Step 6: Require the Terms of Service and the Privacy Policy
+
+Every user confirms two documents of the Torg Platform: the terms of service and the privacy policy.
+The DCIS serves both as shared articles ({adr-054}):
+
+* `https://dcis.example.org/articles/terms-of-service`
+* `https://dcis.example.org/articles/data-protection`
+
+Keycloak asks for the confirmation with two required attributes of the user profile.
+Each attribute allows one value only: the version of its document, for example `2026-12-17`.
+
+* A new user confirms both documents in the registration form.
+* An existing user lacks the required attributes.
+  At the next login, the required action *Verify Profile* shows the form before the user reaches the DCIS.
+* A new version of a document changes the allowed value.
+  Every stored value is then invalid, and every user confirms the document again at the next login.
+
+[cols="1,1,2"]
+|===
+| Attribute | Document | Text of the option
+
+| `tos_accepted`
+| Terms of service
+| "I accept the terms of service."
+
+| `privacy_acknowledged`
+| Privacy policy
+| "I have read the privacy policy."
+|===
+
+The privacy policy informs the user; it asks for no consent.
+The option therefore says "read", not "accept".
+
+=== 6.1 Check the Required Action
+
+. Open *Authentication* > *Required actions*.
+. Make sure that *Verify Profile* is `Enabled`.
+  This is the default in Keycloak 26.
+
+=== 6.2 Create the Attributes
+
+. Open *Realm settings* > *User profile* > *JSON editor*.
+. Add the group `legal` to the list `groups`, after the last group:
++
+[source,json]
+----
+{
+  "name": "legal",
+  "displayHeader": "${legalHeader}",
+  "displayDescription": "${legalDescription}"
+}
+----
+. Add both attributes to the list `attributes`, after the last attribute:
++
+[source,json]
+----
+{
+  "name": "tos_accepted",
+  "displayName": "${tosAcceptedLabel}",
+  "group": "legal",
+  "required": { "roles": ["user"] },
+  "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
+  "validations": {
+    "options": { "options": ["2026-12-17"] }
+  },
+  "annotations": {
+    "inputType": "select-radiobuttons",
+    "inputOptionLabels": { "2026-12-17": "${tosAcceptedOption}" },
+    "inputHelperTextBefore": "${tosAcceptedHelp}"
+  }
+},
+{
+  "name": "privacy_acknowledged",
+  "displayName": "${privacyAcknowledgedLabel}",
+  "group": "legal",
+  "required": { "roles": ["user"] },
+  "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
+  "validations": {
+    "options": { "options": ["2026-12-17"] }
+  },
+  "annotations": {
+    "inputType": "select-radiobuttons",
+    "inputOptionLabels": { "2026-12-17": "${privacyAcknowledgedOption}" },
+    "inputHelperTextBefore": "${privacyAcknowledgedHelp}"
+  }
+}
+----
+. Select *Save*.
+
+The JSON editor holds the whole configuration of the user profile and replaces it on *Save*.
+Keep the existing attributes and groups, and put a comma between two entries of a list.
+Keycloak refuses an attribute whose group does not exist, so add the group `legal` too.
+
+WARNING: Use `select-radiobuttons`, not `multiselect-checkboxes`.
+In the login theme `keycloak.v2`, a required attribute with checkboxes never passes the check: a hidden input of the
+form adds an empty value, and Keycloak reports the field as empty even when the box is ticked ({keycloak-52776}).
+A radio button with one option is single-valued and works.
+
+=== 6.3 Add the Texts
+
+The labels and the links of the form are localization texts of the realm.
+The help texts may contain HTML links: the login theme sanitizes them and renders the links.
+
+. Open *Realm settings* > *Localization*.
+. Set *Internationalization* to `On` and add the languages of your users to *Supported locales*, for example `de`,
+  `en`, `es`, and `fr`.
+. Write one JSON file for each language, for example `en.json`:
++
+[source,json]
+----
+{
+  "legalHeader": "Legal",
+  "legalDescription": "Please confirm the following documents.",
+  "tosAcceptedLabel": "Terms of service",
+  "tosAcceptedHelp": "Please read the <a href='https://dcis.example.org/articles/terms-of-service?lang=en' target='_blank' rel='noopener'>terms of service</a>.",
+  "tosAcceptedOption": "I accept the terms of service.",
+  "privacyAcknowledgedLabel": "Privacy policy",
+  "privacyAcknowledgedHelp": "Please read the <a href='https://dcis.example.org/articles/data-protection?lang=en' target='_blank' rel='noopener'>privacy policy</a>. The German version is legally binding.",
+  "privacyAcknowledgedOption": "I have read the privacy policy."
+}
+----
++
+and `de.json`:
++
+[source,json]
+----
+{
+  "legalHeader": "Rechtliches",
+  "legalDescription": "Bitte bestätige die folgenden Dokumente.",
+  "tosAcceptedLabel": "Nutzungsbedingungen",
+  "tosAcceptedHelp": "Bitte lies die <a href='https://dcis.example.org/articles/terms-of-service?lang=de' target='_blank' rel='noopener'>Nutzungsbedingungen</a>.",
+  "tosAcceptedOption": "Ich akzeptiere die Nutzungsbedingungen.",
+  "privacyAcknowledgedLabel": "Datenschutzerklärung",
+  "privacyAcknowledgedHelp": "Bitte lies die <a href='https://dcis.example.org/articles/data-protection?lang=de' target='_blank' rel='noopener'>Datenschutzerklärung</a>.",
+  "privacyAcknowledgedOption": "Ich habe die Datenschutzerklärung gelesen."
+}
+----
++
+Other languages use the same eight keys.
+The articles exist in English and German only, so link languages without an article to `?lang=en` and say in the
+text that the document is in English.
+. Load the files with the admin command line `kcadm.sh` (see <<kcadm>>):
++
+[source,bash]
+----
+for l in de en es fr; do kc create localization/$l -r delphi-council -f /work/$l.json; done
+kc get localization/de -r delphi-council
+----
+
+Keycloak overwrites a key that already exists and keeps all other keys, so you can run the command again.
+Instead of the command line, you can add each key in *Realm settings* > *Localization* > *Realm overrides* with *Add
+translation*.
+A key without a text shows as a placeholder, for example `+${legalHeader}+`.
+
+[[kcadm]]
+=== 6.4 Run `kcadm.sh` From a Container
+
+You do not need a local Keycloak installation: the Keycloak image contains `kcadm.sh` at
+`/opt/keycloak/bin/kcadm.sh`.
+The container only runs the command; `--server` sends every call to the Admin REST API of your Keycloak.
+
+. Put the JSON files into a working directory, for example `~/keycloak-texts`.
+. Sign in.
+  `kcadm.sh` asks for the password, so it does not end up in the shell history:
++
+[source,bash]
+----
+docker run --rm -it --userns=keep-id \
+  -v ~/keycloak-texts:/work:z -w /work --network host \
+  --entrypoint /opt/keycloak/bin/kcadm.sh quay.io/keycloak/keycloak:26.6.4 \
+  config credentials --config /work/kcadm.config \
+  --server https://sso.example.org --realm master --user <admin-user>
+----
+. Define a short function for the next calls:
++
+[source,bash]
+----
+kc() {
+  docker run --rm -i --userns=keep-id \
+    -v ~/keycloak-texts:/work:z -w /work --network host \
+    --entrypoint /opt/keycloak/bin/kcadm.sh quay.io/keycloak/keycloak:26.6.4 \
+    "$@" --config /work/kcadm.config
+}
+----
+. Run the commands of 6.3.
+. Delete the token: `rm ~/keycloak-texts/kcadm.config`.
+
+The option `--userns=keep-id` matters with rootless Podman (`docker` as an alias of `podman`).
+Without it, the user of the container does not own the mounted directory, and the sign-in fails with `Failed to create
+config file`.
+Docker needs no such option.
+
+WARNING: `kcadm.config` holds an admin token of your Keycloak.
+Keep the working directory out of any Git repository, and delete the file when you are done.
+
+=== 6.5 Publish a New Version of a Document
+
+. Open *Realm settings* > *User profile* > *JSON editor*.
+. In the attribute of the changed document, replace the version in `options` and in `inputOptionLabels`, for example
+  `2026-12-17` with `2027-03-01`.
+. Select *Save*.
+
+Every user confirms the changed document again at the next login.
+The other document stays confirmed.
+
 [[environment]]
-== Step 6: Environment variables
+== Step 7: Environment variables
 
 === Required
 
@@ -386,7 +596,7 @@ Outside Kubernetes, set the same properties as environment variables, for exampl
 Without a key the DCIS starts, but it can neither store nor read an email address; the first login of a user then
 creates no profile if the token carries an email address.
 
-== Step 7: Verify the setup
+== Step 8: Verify the setup
 
 === Tokens
 
@@ -406,6 +616,17 @@ creates no profile if the token carries an email address.
   The user is a member of `handler`.
 . Sign in with a member of `orga` in a private window.
   This user can open and change the operatives of other users.
+
+=== Terms of Service and Privacy Policy
+
+. Sign in with an existing user who has confirmed neither document.
+  Keycloak shows the group *Legal* with both options before the DCIS opens.
+. Select both options and submit the form.
+  The DCIS opens.
+. Open *Users* > the user > *Attributes* in Keycloak.
+  `tos_accepted` and `privacy_acknowledged` hold the current version, for example `2026-12-17`.
+. Sign out and sign in again.
+  Keycloak does not ask again.
 
 === Role Changes
 

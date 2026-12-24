@@ -160,6 +160,11 @@ The bibliography is shared between all components of the whole {system} project.
 | **The Kubernetes Authors**, 'Use an Image Volume With a Pod'. Kubernetes documentation, feature stable since
 Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
 
+| [[keycloak-52776,KEYCLOAK-52776]]KEYCLOAK-52776
+| **Keycloak contributors**, 'Registration not possible when using multiselect-checkboxes as required user profile
+  attribute'. Keycloak issue 52776, fix in pull request 53052. [Online].
+  Available: https://github.com/keycloak/keycloak/issues/52776
+
 | [[ksc-df-107,KSC-DF-107]]KSC-DF-107
 | **NASA John F. Kennedy Space Center, Engineering Directorate**, 'Technical Documentation Style Guide'. KSC-DF-107, Revision F, 2017-07-08. Approved for public release; distribution is unlimited. [Online]. Available: https://standards.nasa.gov/sites/default/files/standards/KSC/F/0/ksc-df-107_rev_f_07082017.pdf
 

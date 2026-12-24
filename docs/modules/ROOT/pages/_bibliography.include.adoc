@@ -34,6 +34,7 @@
 :iso-26514: xref:torg:ROOT:bibliography.adoc#iso-26514[&uparrow;ISO-26514]
 :iso-8601-1: xref:torg:ROOT:bibliography.adoc#iso-8601-1[&uparrow;ISO-8601-1]
 :k8s-image-volume: xref:torg:ROOT:bibliography.adoc#k8s-image-volume[&uparrow;K8S-IMAGE-VOLUME]
+:keycloak-52776: xref:torg:ROOT:bibliography.adoc#keycloak-52776[&uparrow;KEYCLOAK-52776]
 :ksc-df-107: xref:torg:ROOT:bibliography.adoc#ksc-df-107[&uparrow;KSC-DF-107]
 :ms-style: xref:torg:ROOT:bibliography.adoc#ms-style[&uparrow;MS-STYLE]
 :plain-guidelines: xref:torg:ROOT:bibliography.adoc#plain-guidelines[&uparrow;PLAIN-GUIDELINES]
