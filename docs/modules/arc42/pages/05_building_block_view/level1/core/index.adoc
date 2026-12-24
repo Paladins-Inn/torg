@@ -6,7 +6,8 @@ They depend on no self-contained system: neither the Torg Codex, DCIS, nor Torge
 
 == Overview Diagram
 
-The following diagram shows the aggregator, its bill of materials (BOM), and its seven library modules.
+The following diagram shows the aggregator, its bill of materials (BOM), its seven library modules, and the Keycloak
+theme, which only the Maven profile `keycloak-theme` builds ({adr-063}).
 Solid arrows show declared dependencies between modules.
 Dotted arrows show version management, not runtime dependencies.
 
@@ -26,6 +27,7 @@ package "core-root (aggregator)" {
   [torg-persistence] as persistence
   [torg-notifications] as notifications
   [torg-test-support] as testSupport <<test scope only>>
+  [torg-keycloak-theme] as keycloakTheme <<profile keycloak-theme>>
 }
 
 application --> domain
@@ -137,4 +139,12 @@ The following table describes these modules.
 | Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`
   checks localisation bundles. Applications MUST NOT use this module at runtime.
 | Java 25, JUnit Jupiter, AssertJ
+
+| **torg-keycloak-theme**
+| The Keycloak theme `torganized-play` of the realm of the Torg Codex and DCIS ({adr-063}): a login theme on top of
+  `keycloak.v2` and an email theme on top of `keycloak` with copies of the email templates of Keycloak.
+  Only the Maven profile `keycloak-theme` builds it, and only the manual workflow `keycloak-theme-image.yml` pushes the
+  image `quay.io/paladinsinn/torganized-play-keycloak-theme`. The module is no Maven package and not in the BOM.
+  Operators install it as xref:ROOT:for-administrators/keycloak-theme.adoc[] describes.
+| Keycloak themes, CSS, FreeMarker, OCI image
 |===

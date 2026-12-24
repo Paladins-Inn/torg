@@ -1,0 +1,171 @@
+:adr-title: Keycloak Theme as an Image Volume
+:adr-state: Accepted
+:adr-date: 2026-12-24
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 063
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the login pages and the emails of the shared Keycloak realm get the design of the Torg Codex and
+DCIS, and how the theme reaches the Keycloak server.
+
+== Context
+
+The Torg Codex and DCIS sign users in through one Keycloak realm, `torganized-play` ({adr-007}, {adr-033}).
+The users see the login pages of Keycloak and receive its emails, for example to verify an address or to reset a
+password.
+Both show the default design of Keycloak, not the design of the applications.
+
+The applications share one look ({adr-020}, {adr-029}): a storm-lit sidebar with the Torg logo on the left, a marble
+backdrop, and content on parchment.
+They have no page header.
+Below 992 px the sidebar becomes a bar above the content.
+
+Keycloak changes its look only through themes {keycloak-themes}:
+
+* A theme has one directory for each type, for example `login` and `email`, and extends a parent theme.
+* Keycloak reads themes from the directory `/opt/keycloak/themes` of the server or from provider jars in
+  `/opt/keycloak/providers`.
+* A realm selects its theme for each type, and a client can override the login theme.
+* The realm settings of the admin console select only installed themes.
+
+The cluster `pandur` runs Keycloak 26.6.4 from the official image with the Helm chart `keycloakx`.
+The repository `cluster-gitops` holds its configuration, and the realm settings are maintained by hand.
+Keycloak 26.6.4 has the login theme `keycloak.v2` (PatternFly 5).
+Its newest email theme is `keycloak`, whose templates come from `base`; there is no email theme `keycloak.v2` or
+`keycloak.v3`.
+
+The cluster runs Kubernetes 1.36, and {adr-046} already mounts images as read-only image volumes
+{k8s-image-volume}.
+
+== Decision Drivers
+
+* The login pages and the emails look like the applications.
+* The theme lives next to the styles of the applications, in the public repository.
+* The official Keycloak image stays unchanged, so that a Keycloak update needs no own build.
+* A Keycloak update does not break the theme silently.
+* The theme contains no protected data ({adr-047}).
+* The normal build and its run time do not change.
+
+== Considered Options
+
+The following table compares the options that we considered. Complexity and maintainability are rough estimates
+for this project.
+
+.Options for the Delivery of the Keycloak Theme
+[cols="<.<2h,<.<4a,<.<1a,<.<1a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Complexity | Maintainability | Assessment
+
+| A: Theme image as an image volume
+| An image without an operating system contains only the theme directory. The Keycloak pod mounts it read-only below
+  `/opt/keycloak/themes`.
+| low
+| good
+| Chosen. The official image stays unchanged, no file is copied at runtime, and {adr-046} uses the same mechanism.
+
+| B: Own Keycloak image
+| An image `FROM quay.io/keycloak/keycloak` adds the theme and runs `kc.sh build`.
+| medium
+| moderate
+| Rejected. Every Keycloak update needs an own build and an own image, and the cluster no longer runs the official
+  image.
+
+| C: Provider jar through an init container
+| An init container copies a theme jar into an `emptyDir` volume at `/opt/keycloak/providers`.
+| medium
+| moderate
+| Rejected. Each pod start copies the jar, and the volume hides the providers directory of the image. Option A gives
+  the same result without the copy.
+
+| D: Settings of the admin console only
+| The realm keeps `keycloak.v2` and changes only the localised texts and `displayNameHtml`.
+| very low
+| good
+| Rejected. Keycloak sanitises `displayNameHtml`, and no setting changes colours, layout, or emails.
+
+| E: Theme in the repository `cluster-gitops`
+| The theme lives with the Keycloak configuration of the cluster.
+| low
+| poor
+| Rejected. The design of the applications lives in this repository, and two copies would drift apart.
+|===
+
+== Decision
+
+. **Module.** The module `core-root/torg-keycloak-theme` builds the Keycloak theme `torganized-play`. Its jar has the
+  layout of a Keycloak theme jar: `META-INF/keycloak-themes.json` and `theme/torganized-play/<type>/`.
+. **Not in the normal build.** Only the Maven profile `keycloak-theme` of `core-root` adds the module to the reactor.
+  The normal build, the pull request checks, and the release runs MUST NOT build it.
+. **Login theme.** The type `login` extends `keycloak.v2` and changes only styles and images
+  (`css/torg.css`, `img/`), not its templates. It follows the layout of the applications: the sidebar with the Torg
+  logo and the name of the realm, the marble backdrop, and the form on parchment. It has no dark mode.
+. **Email theme.** The type `email` extends `keycloak`, the newest email theme of Keycloak. It contains copies of all
+  templates of `base/email` (`html/` and `text/`) of the Keycloak version of the cluster, so that the project can change
+  them. The copies keep the Apache License 2.0 of Keycloak and name their source. The template `html/template.ftl` carries
+  the Torg design with inline styles and loads no image. The messages stay those of Keycloak.
+. **Theme image.** The image `quay.io/paladinsinn/torganized-play-keycloak-theme` has no operating system
+  (`FROM scratch`) and contains the theme below `/theme/torganized-play/`. Its tag is the version of the module, which
+  is the version of `core-root` ({adr-048}). A snapshot also gets the tag `<version>-<short SHA>`.
+. **Manual build.** Only the workflow `keycloak-theme-image.yml` builds and pushes the image, and it starts only by
+  hand. Before the push it runs the structure tests of the module and a smoke test: Keycloak renders the login page
+  and an action email of a realm with the theme. A release tag MUST NOT be overwritten.
+. **No Maven package.** The module is not deployed to a Maven repository and is not in the BOM `torg-core-bom`.
+. **Delivery.** The Keycloak pod mounts the subdirectory `theme/torganized-play` of the image as a read-only image
+  volume at `/opt/keycloak/themes/torganized-play`. The realm `torganized-play` selects the theme for the types
+  `login` and `email`.
+. **Keycloak version.** The theme, the smoke test, and the Keycloak of the cluster use the same Keycloak version. A
+  Keycloak update MUST first update the copied email templates and the smoke test, then build a new theme image.
+. **No protected data.** The module MUST NOT contain protected data ({adr-047}). It uses only the images that the
+  public application image already ships ({adr-029}).
+
+== Consequences
+
+* The login pages and the emails of both applications look alike, and one theme serves both.
+* The Keycloak pod depends on the theme image. If it cannot be pulled, Keycloak does not start. The running pods keep
+  serving.
+* Keycloak caches themes in production mode. A new theme version takes effect only when Kubernetes creates the pods
+  again.
+* The copied email templates do not follow Keycloak updates by themselves. A new Keycloak version can bring new or
+  changed templates, which the update MUST copy.
+* Because the normal build skips the module, a change of the theme is tested only when the workflow runs or a
+  developer builds the profile.
+* The module adds no library to the applications, and the applications do not depend on it.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-063
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-24
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-020}
+* {adr-029}
+* {adr-046}
+* {adr-048}
+* xref:ROOT:for-administrators/keycloak-theme.adoc[]
+* {keycloak-themes}
+* {k8s-image-volume}
+
+<<<

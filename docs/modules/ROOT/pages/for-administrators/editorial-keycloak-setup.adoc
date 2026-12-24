@@ -85,6 +85,10 @@ The values end up in five environment variables:
   {system} ends the admin session as soon as the shortest of ID token, access token and session expires; a short
   access-token lifetime limits how long a revoked editor can keep working.
 
+TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of {system}
+and DCIS.
+xref:for-administrators/keycloak-theme.adoc[] describes how to install and select it.
+
 == Step 2: Create the API audience client
 
 === 2.1 Create the client

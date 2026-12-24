@@ -1,5 +1,6 @@
 ** xref:for-administrators/editorial-keycloak-setup.adoc[]
 ** xref:for-administrators/dcis-keycloak-setup.adoc[]
+** xref:for-administrators/keycloak-theme.adoc[]
 ** xref:for-administrators/dcis-ingress-referrer-policy.adoc[]
 ** xref:for-administrators/dcis-articles.adoc[]
 ** xref:for-administrators/discord-bot-setup.adoc[]

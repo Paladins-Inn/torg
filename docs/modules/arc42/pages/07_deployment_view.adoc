@@ -280,6 +280,17 @@ protected image `codex-data-closed` is built in the private repository `torg-dat
 `dcis-data-images.yml` builds the images `dcis-data-schema` and `dcis-data-open` of DCIS in the same way, with the
 same tags.
 
+=== Keycloak Theme Image
+
+The Keycloak pod of the cluster mounts the theme image `quay.io/paladinsinn/torganized-play-keycloak-theme` as a
+read-only image volume ({adr-063}).
+The subdirectory `theme/torganized-play` of the image appears at `/opt/keycloak/themes/torganized-play`, and the realm
+of the Torg Codex and DCIS selects the theme for its login pages and its emails.
+The workflow `keycloak-theme-image.yml` builds the image only when it is started by hand.
+The image has the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`; `<version>` is the version of
+`core-root`.
+The page xref:ROOT:for-administrators/keycloak-theme.adoc[] describes the installation.
+
 === Database Updater After ADR-047
 
 {adr-047} replaces the image `torg-codex-db-update`, and the spec

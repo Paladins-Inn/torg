@@ -32,6 +32,17 @@
     <module>torg-persistence</module>
     <module>torg-notifications</module>
   </modules>
+
+  <profiles>
+    <!-- The Keycloak theme (ADR-063) is no part of the normal build. Only the manual workflow keycloak-theme-image.yml
+         and a manual call with -Pkeycloak-theme build it. -->
+    <profile>
+      <id>keycloak-theme</id>
+      <modules>
+        <module>torg-keycloak-theme</module>
+      </modules>
+    </profile>
+  </profiles>
   <properties>
     <!-- Release component core-root (ADR-048): published unless the workflow maven-packages.yml finds the
          release version in GitHub Packages already. -->

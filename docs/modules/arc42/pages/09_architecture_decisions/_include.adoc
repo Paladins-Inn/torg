@@ -60,3 +60,4 @@
 :adr-060: xref:arc42:page$09_architecture_decisions/060_dcis-arbitrations-and-judge-assignment.adoc[&uparrow;ADR-060]
 :adr-061: xref:arc42:page$09_architecture_decisions/061_dcis-api-keys.adoc[&uparrow;ADR-061]
 :adr-062: xref:arc42:page$09_architecture_decisions/062_campaign-and-decision-points.adoc[&uparrow;ADR-062]
+:adr-063: xref:arc42:page$09_architecture_decisions/063_keycloak-theme.adoc[&uparrow;ADR-063]

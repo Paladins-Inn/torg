@@ -113,6 +113,10 @@ The values end up in four required environment variables and two more for role c
   The issuer in the tokens must be exactly `SSO_ISSUER`.
 . Open *Realm settings* > *Login* and make sure *Edit username* is `Off`, so users can not rename themselves.
 
+TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of DCIS and
+the Torg Codex.
+xref:for-administrators/keycloak-theme.adoc[] describes how to install and select it.
+
 == Step 2: Create the API audience client
 
 . Open *Clients* > *Create client*.
@@ -658,6 +662,7 @@ If the user of the token has no user profile yet, this request creates it.
 * xref:for-gamers/dcis-operatives.adoc[] for what players see.
 * xref:for-gamers/dcis-user-profiles.adoc[] for the user profiles and the role changes.
 * xref:for-administrators/api-documentation.adoc[] for the REST API.
+* xref:for-administrators/keycloak-theme.adoc[] for the design of the login pages and the emails.
 * xref:arc42:08_concepts/data-protection.adoc[Data protection] for pseudonymization.
 * {tr010} for the resolved risk that a reserved user `torganized-play` once mitigated. The DCIS no longer needs
   this user.

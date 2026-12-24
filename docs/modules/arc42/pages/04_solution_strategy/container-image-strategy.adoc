@@ -216,6 +216,12 @@ The following table lists the images of the target state.
 | `quay.io/paladinsinn/db-updater`
 | Generic database updater without changelogs
 | `PreSync` job in the cluster
+
+| Keycloak theme image
+| GitHub workflow `keycloak-theme-image.yml`, started by hand
+| `quay.io/paladinsinn/torganized-play-keycloak-theme`
+| The Keycloak theme `torganized-play` below `/theme/torganized-play/`, `FROM scratch` ({adr-063})
+| Image volume `/opt/keycloak/themes/torganized-play` of the Keycloak pod
 |===
 
 The application image carries the version of `codex-root` as its tag. The schema image carries the version of

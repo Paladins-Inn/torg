@@ -1,0 +1,212 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
+ * Login theme torganized-play (ADR-063). It follows the layout of the Torg Codex and DCIS (ADR-020): a storm-lit
+ * sidebar with the Torg logo on the left, a marble backdrop, and the login form on a parchment surface. The
+ * applications have no page header; below 992 px the sidebar becomes a bar above the form, like their top bar.
+ *
+ * The file overrides only the styles of keycloak.v2 and PatternFly 5, never its templates. The selectors start with
+ * ".login-pf body", so they win over the PatternFly rules of the same element inside media queries.
+ */
+:root {
+    --torg-sidebar-width: 17rem;
+    --torg-accent: #c99a3e;
+    --torg-accent-bright: #e8c06a;
+    --torg-ink: #231c10;
+    --torg-ink-muted: #463c2d;
+    --torg-heading: #1b1409;
+    --torg-link: #6e2d0c;
+    --torg-link-hover: #4d1f08;
+    --torg-parchment: #efe7d4;
+    --torg-paper-wash: rgba(250, 245, 232, 0.40);
+    --torg-marble-scrim: rgba(12, 18, 26, 0.78);
+    --torg-storm-scrim: rgba(9, 13, 20, 0.82);
+    --torg-on-dark: #f2ead8;
+    --torg-rule: rgba(60, 45, 25, 0.32);
+    --torg-serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+
+    /* Hooks of keycloak.v2 (css/styles.css). */
+    --keycloak-bg-logo-url: none;
+    --keycloak-card-top-color: var(--torg-accent);
+
+    /* PatternFly 5: primary buttons and links in the link colour of the Codex; it reaches 9:1 on parchment. */
+    --pf-v5-global--primary-color--100: var(--torg-link);
+    --pf-v5-global--primary-color--200: var(--torg-link-hover);
+    --pf-v5-global--link--Color: var(--torg-link);
+    --pf-v5-global--link--Color--hover: var(--torg-link-hover);
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--torg-link);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--torg-link-hover);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--torg-link-hover);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--torg-link-hover);
+    --pf-v5-c-button--m-primary--Color: #ffffff;
+    --pf-v5-c-button--m-secondary--Color: var(--torg-link);
+    --pf-v5-c-button--m-secondary--BorderColor: var(--torg-link);
+    --pf-v5-c-button--m-secondary--hover--Color: var(--torg-link-hover);
+    --pf-v5-c-button--m-secondary--hover--BorderColor: var(--torg-link-hover);
+    --pf-v5-c-button--m-link--Color: var(--torg-link);
+    --pf-v5-c-button--m-link--hover--Color: var(--torg-link-hover);
+}
+
+/* Focus ring of the applications (WCAG 2.4.7, 1.4.11): visible on the dark sidebar and on the parchment alike. */
+.login-pf body :focus-visible {
+    outline: 3px solid #ffffff !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85) !important;
+    border-radius: 0.2rem;
+}
+
+/* Root surface: the marble backdrop of the applications. */
+.login-pf body {
+    min-height: 100vh;
+    margin: 0;
+    background-color: #141d24;
+    background-image: linear-gradient(var(--torg-marble-scrim), var(--torg-marble-scrim)), url("../img/marble.png");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+/* The page is a column below 992 px and a row with the sidebar from 992 px upwards, like the applications. */
+.login-pf body .pf-v5-c-login {
+    display: block;
+    min-height: 100vh;
+    padding: 0;
+}
+
+.login-pf body .pf-v5-c-login__container {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    width: 100%;
+    min-height: 100vh;
+    padding: 0;
+    grid-template-columns: none;
+    grid-template-areas: none;
+}
+
+/* Sidebar: the storm backdrop with the Torg logo and the name of the realm. */
+.login-pf body .pf-v5-c-login__header {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    background-color: #0a0d12;
+    background-image: linear-gradient(var(--torg-storm-scrim), var(--torg-storm-scrim)), url("../img/thunder.png");
+    background-size: cover;
+    background-position: center;
+    border-bottom: 3px solid var(--torg-accent);
+    color: var(--torg-on-dark);
+}
+
+.login-pf body #kc-header-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    color: var(--torg-accent-bright) !important;
+    font-family: var(--torg-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-align: start;
+    text-transform: none;
+}
+
+/* The logo of the sidebar of the Torg Codex (themes/codex/img/torg_logo.webp, 1080 x 305 px). */
+.login-pf body #kc-header-wrapper::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 7rem;
+    aspect-ratio: 1080 / 305;
+    background-image: url("../img/torg_logo.webp");
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
+}
+
+@media (min-width: 992px) {
+    .login-pf body .pf-v5-c-login__container {
+        flex-direction: row;
+        align-items: stretch;
+    }
+
+    .login-pf body .pf-v5-c-login__header {
+        flex: 0 0 var(--torg-sidebar-width);
+        width: var(--torg-sidebar-width);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 1rem;
+        border-bottom: 0;
+        border-right: 3px solid var(--torg-accent);
+    }
+
+    .login-pf body #kc-header-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        text-align: center;
+    }
+
+    .login-pf body #kc-header-wrapper::before {
+        width: 100%;
+    }
+}
+
+/* Main panel: the login form on parchment, centred in the space next to the sidebar. */
+.login-pf body .pf-v5-c-login__main {
+    box-sizing: border-box;
+    align-self: center;
+    width: calc(100% - 2rem);
+    max-width: 34rem;
+    margin: 1.5rem auto;
+    background-color: var(--torg-parchment);
+    background-image: linear-gradient(var(--torg-paper-wash), var(--torg-paper-wash)), url("../img/paper.png");
+    background-size: cover;
+    background-position: center;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45);
+    color: var(--torg-ink);
+
+    --pf-v5-global--Color--100: var(--torg-ink);
+    --pf-v5-global--Color--200: var(--torg-ink-muted);
+    --pf-v5-c-login__main--BackgroundColor: transparent;
+    --pf-v5-c-form__label--Color: var(--torg-ink);
+    --pf-v5-c-check__label--Color: var(--torg-ink);
+    --pf-v5-c-title--m-3xl--FontFamily: var(--torg-serif);
+}
+
+@media (min-width: 992px) {
+    .login-pf body .pf-v5-c-login__main {
+        margin: 3rem auto;
+    }
+}
+
+.login-pf body .pf-v5-c-login__main-header {
+    border-top: 4px solid var(--keycloak-card-top-color);
+    border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.login-pf body #kc-page-title {
+    color: var(--torg-heading);
+    font-family: var(--torg-serif);
+}
+
+.login-pf body .pf-v5-c-login__main a:not(.pf-v5-c-button) {
+    color: var(--torg-link);
+    text-decoration: underline;
+}
+
+.login-pf body .pf-v5-c-login__main a:not(.pf-v5-c-button):hover {
+    color: var(--torg-link-hover);
+}
+
+.login-pf body .pf-v5-c-login__main hr,
+.login-pf body .pf-v5-c-login__main-footer-band {
+    border-color: var(--torg-rule);
+}
