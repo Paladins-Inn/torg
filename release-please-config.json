@@ -164,7 +164,6 @@
     "core-root/torg-keycloak-theme": {
       "release-type": "java",
       "component": "keycloak-theme",
-      "release-as": "1.0.0",
       "extra-files": [
         {
           "type": "generic",
