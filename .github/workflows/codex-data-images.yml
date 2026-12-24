@@ -255,10 +255,12 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # baseline, torg-images, version tag of codex-data-schema, open loads, version tag of codex-data-open (ADR-047)
-        test "${FIRST}" = "5"
+        # baseline, torg-system-information (2), torg-images, version tag of codex-data-schema, open loads, version tag
+        # of codex-data-open (ADR-047, ADR-059)
+        test "${FIRST}" = "7"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_system_information') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_article') IS NULL")" = "t"
         test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
         test "$(psql -At -c "SELECT count(*) FROM codex.torg_publication")" -gt 0
