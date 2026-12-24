@@ -28,10 +28,13 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -70,6 +73,11 @@ class DcisUseCaseRollbackIT {
     private UserProfileQuery profileQuery;
     @MockitoSpyBean
     private DecisionPointPersistencePort points;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private final List<UUID> factionIds = new ArrayList<>();
+    private final List<UUID> decisionPointIds = new ArrayList<>();
 
     @TestConfiguration(proxyBeanMethods = false)
     static class FailingListener {
@@ -86,15 +94,29 @@ class DcisUseCaseRollbackIT {
         }
     }
 
+    // The context and the database are shared with the other tests: the test removes the factions and the decision
+    // point that it wrote, because tests running later count the factions and the rows of the decision points.
     @AfterEach
     void tearDown() {
         LISTENER_FAILS.set(false);
         Mockito.reset(points);
+        for (UUID point : decisionPointIds) {
+            jdbc.update("DELETE FROM history_entry WHERE owner_id = ?", point);
+            jdbc.update("DELETE FROM dcis_decision_point WHERE id = ?", point);
+        }
+        for (UUID faction : factionIds) {
+            jdbc.update("DELETE FROM history_entry WHERE owner_id = ?", faction);
+            jdbc.update("DELETE FROM dcis_faction WHERE id = ?", faction);
+        }
+        decisionPointIds.clear();
+        factionIds.clear();
     }
 
     private Faction faction() {
-        return factions.create(Faction.builder().slug("rb-" + UUID.randomUUID().toString().substring(0, 8))
+        Faction faction = factions.create(Faction.builder().slug("rb-" + UUID.randomUUID().toString().substring(0, 8))
                 .name("Invented Rollback Order").description("Invented faction.").cosm("core-earth").build(), ORGA);
+        factionIds.add(faction.getId());
+        return faction;
     }
 
     @Test
@@ -108,6 +130,7 @@ class DcisUseCaseRollbackIT {
                 .faction(first.getSlug()).faction(second.getSlug()).build().asNew(clock),
                 HistoryEntry.of(HistoryOwnerType.DECISION_POINT, UUID.randomUUID(), null, HistoryType.PUBLIC,
                         "Created", clock));
+        decisionPointIds.add(point.getId());
         doThrow(new IllegalStateException("The save of the test fails.")).when(points).save(any(), any());
 
         assertThatThrownBy(() -> decisionPoints.rate(point.getId(),
