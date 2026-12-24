@@ -1,7 +1,7 @@
 = Latency monitoring and alerts
 include::partial$config.adoc[]
 :description: Response time metrics of {system} and the DCIS, the Prometheus alert rules for slow requests, and the
-Grafana dashboards of {system} and the DCIS.
+Grafana dashboards of {system}, the DCIS, and Torganized Play.
 
 Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
 (endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
@@ -255,13 +255,15 @@ xref:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 The dashboard shows the production instance `dcis`; the dev instance is not monitored. It has the same sections as the
 dashboard of {system}, with these differences:
 
+* **Pods** shows the pods of the {dcis}, including Redis, but no broker nodes.
 * **SLA Conformance** shows web and API, but not Discord.
-* **Communication** shows the database connection pool and the requests of the last 24 hours against one week earlier.
+* **Communication** shows the database connection pool, the requests of the last 24 hours against one week earlier,
+  and the memory and the reads of Redis.
 * There is no section **Messaging**.
-* The collapsed section **Usage** shows the error pages and the views of each article.
-* The collapsed section **Categories** shows the page views of each area of the {dcis}: factions, operatives, missions,
-  briefings, debriefs, reports, notes to operatives, and user profiles. Each graph stacks the list views in blue and the
-  detail views in orange. Detail views include the forms of an area. Only `GET` requests count.
+* The collapsed section **Usage** shows the error pages, the views of each article, and the page views of each area of
+  the {dcis}: factions, operatives, missions, briefings, debriefs, reports, notes to operatives, and user profiles. Each
+  area graph stacks the list views in blue and the detail views in orange. Detail views include the forms of an area.
+  Only `GET` requests count.
 
 === Public Status Dashboard of the DCIS
 
@@ -272,3 +274,23 @@ or send their own queries. Read it as described in <<_public_status_dashboard>>.
 Grafana: xref:attachment$grafana-dashboard-dcis-status.json[`grafana-dashboard-dcis-status.json`]. A Grafana
 administrator shares it once, as described in <<_share_the_dashboard>>, for the dashboard **Delphi Council Information
 System Status**.
+
+== Grafana Dashboard Torganized Play
+
+The Grafana dashboard **Torganized Play** shows {system} and the {dcis} on one page. It has one section for each
+system, with the panels of the sections **Alerting** and **SLA Conformance** of its full dashboard: **Pods**,
+**Alerts**, and the SLA gauges with the response times. Read the panels as described in <<_grafana_dashboard>>. The
+configuration and the wireframe are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#torganized-play-dashboard[Observability concept, Torganized Play Dashboard].
+Download the dashboard for your own Grafana there:
+xref:attachment$grafana-dashboard-torganized-play.json[`grafana-dashboard-torganized-play.json`].
+
+To see more about one system:
+
+. Find the panel that needs attention, for example a red pod or an orange alert.
+. Click the link icon in the header of the panel and choose **Open the dashboard <system>**.
+. Read the details in the full dashboard of the system, which opens with the same time range.
+
+The links **Torg Codex** and **Delphi Council Information System (DCIS)** at the top of the dashboard open the full
+dashboards in the same way. The dashboard **Torganized Play** is not shared externally; it needs a Grafana account,
+like the full dashboards.

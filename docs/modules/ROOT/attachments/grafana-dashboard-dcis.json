@@ -176,7 +176,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Readiness of all pods of the instance: application pods, configuration watcher, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
+      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -186,7 +186,7 @@
             {
               "targetBlank": false,
               "title": "${__field.labels.pod}",
-              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%20by%20%28pod%29%20%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${job}-%28%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7Cconfiguration-watcher-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7C%5B0-9%5D%2B%29%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%20by%20%28pod%29%20%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${job}-%28%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7Credis-%5B0-9%5D%2B%7Cconfiguration-watcher-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7C%5B0-9%5D%2B%29%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
             }
           ],
           "mappings": [
@@ -252,7 +252,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"$job-([0-9a-f]+-[a-z0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
+          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"$job-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
           "instant": true,
           "legendFormat": "{{pod}}",
           "range": false,

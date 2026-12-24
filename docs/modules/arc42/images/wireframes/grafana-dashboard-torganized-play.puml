@@ -1,0 +1,45 @@
+@startsalt grafana-dashboard-torganized-play
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe of the Grafana dashboard Torganized Play (arc42 concept observability.adoc).
+{
+  {+ <b>Torganized Play</b> | Datasource ^Prometheus^ | [Torg Codex] | [Delphi Council Information System (DCIS)] }
+  .
+  <b>▾ Torg Codex
+  {#
+    {<b>Pods ↗
+     [■][■][■][■][■]} | {<b>Alerts ↗ (one block per alert rule, worst state first)
+                         [■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■]}
+  }
+  {#
+    {<b>SLA web ↗
+     (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+     <b>Response times web ↗
+     ~~~} | {<b>SLA API ↗
+             (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+             <b>Response times API ↗
+             ~~~} | {<b>SLA Discord ↗
+                     (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+                     <b>Response times Discord ↗
+                     ~~~}
+  }
+  .
+  <b>▾ Delphi Council Information System (DCIS)
+  {#
+    {<b>Pods ↗
+     [■][■][■]} | {<b>Alerts ↗ (one block per alert rule, worst state first)
+                   [■][■][■][■][■][■][■][■][■][■][■][■][■][■][■]}
+  }
+  {#
+    {<b>SLA web ↗
+     (≤ 2 s)
+     <b>Response times web ↗
+     ~~~} | {<b>SLA API ↗
+             (≤ 2 s)
+             <b>Response times API ↗
+             ~~~}
+  }
+  .
+  ↗ panel link: opens the full dashboard of the system with the same time range
+}
+@endsalt

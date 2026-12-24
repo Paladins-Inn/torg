@@ -509,6 +509,10 @@ Redis, and the `PrometheusRule` objects of the production instance.
 | `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-dcis-status.yml`
 | `torganized-play-resources`
 | The public DCIS Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in Git.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torganized-play.yml`
+| `torganized-play-resources`
+| The overview dashboard Torganized Play as a `ConfigMap`.
 |===
 
 === Metric Sources
@@ -714,6 +718,10 @@ The annotation `grafana_folder` selects the folder.
 | Torganized Play
 | `ConfigMap` `grafana-dashboard-dcis-status` (`gitops-paladins-inn`), shared externally without sign-in. See
 <<dcis-status-dashboard>>.
+
+| Torganized Play
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-torganized-play` (`gitops-paladins-inn`). See <<torganized-play-dashboard>>.
 
 | Keycloak troubleshooting dashboard, Keycloak capacity planning dashboard
 | Security
@@ -944,33 +952,36 @@ xref:ROOT:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 
 ==== Layout
 
-The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+The dashboard has seven sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
 loads; the other sections are collapsed and load their data only when they are expanded.
 
-.Wireframe of the DCIS dashboard, from top to bottom (the section **Categories** is shown open)
+.Wireframe of the DCIS dashboard, from top to bottom (the section **Usage** is shown open)
 [plantuml, grafana-dashboard-dcis, svg]
 ----
 include::image$wireframes/grafana-dashboard-dcis.puml[]
 ----
 
-The sections differ from the Torg Codex dashboard in four points:
+The sections differ from the Torg Codex dashboard in five points:
 
 * **SLA Conformance** has the gauges and graphs for web and API, but not for Discord, because the DCIS has no Discord
   interface.
-* **Communication** holds the connection pool and the graph **Requests: last 24 hours and one week earlier**. The
-  panels for sessions, the cluster event stream, and Redis are missing.
+* **Communication** holds the connection pool, the graph **Requests: last 24 hours and one week earlier**, and the
+  panels **Redis memory** and **Redis reads**. The panels for sessions and the cluster event stream are missing. Redis
+  holds only the sessions of the DCIS; the caches stay in the application pods.
+* **Pods** shows no broker nodes, because the DCIS uses no messaging. Like in the Torg Codex dashboard, it shows the
+  Redis pod `dcis-redis-<n>`.
 * The section **Messaging** is missing.
-* **Usage** and **Categories** replace the catalog graphs.
+* **Usage** replaces the catalog graphs.
 
-==== Usage and Categories
+==== Usage
 
 **Usage** holds the panels **/error** (error pages by status) and **Article views**
 (`torg_dcis_article_views_total`, one line for each article).
 
-**Categories** holds a **Legend** and one graph for each area of the DCIS: **Factions**, **Operatives**, **Missions**,
-**Briefings**, **Debriefs**, **Reports**, **Notes to operatives**, and **User profiles**. The DCIS has no usage counters
-of its own for these areas. The graphs count the page views from `http_server_requests_seconds_count`, by the route
-pattern in the label `uri`, and only for `method="GET"`. Each graph stacks two lines:
+Below them, **Usage** holds a **Legend** and one graph for each area of the DCIS: **Factions**, **Operatives**,
+**Missions**, **Briefings**, **Debriefs**, **Reports**, **Notes to operatives**, and **User profiles**. The DCIS has no
+usage counters of its own for these areas. The graphs count the page views from `http_server_requests_seconds_count`, by
+the route pattern in the label `uri`, and only for `method="GET"`. Each graph stacks two lines:
 
 [cols="1,2,2",options="header"]
 |===
@@ -1008,6 +1019,47 @@ a dashed grey line.
 The external share is set up like the share of the Torg Codex Status dashboard (see <<torg-codex-status-dashboard>>),
 for the dashboard **Delphi Council Information System Status**. A change of the sections **Alerting**, **SLA
 Conformance**, or **Communication** of the DCIS dashboard must be carried over.
+
+[[torganized-play-dashboard]]
+=== Torganized Play Dashboard
+
+The dashboard **Torganized Play** (UID `torganized-play`) shows the alerts, the pods, and the SLA conformance of
+{system} and of the DCIS on one page. It is the entry point for both systems; each panel leads to the full dashboard of
+its system. The same JSON is attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard-torganized-play.json[`grafana-dashboard-torganized-play.json`].
+
+==== Content
+
+The dashboard has two open sections, one for each system:
+
+* **Torg Codex**: the panels of the sections **Alerting** and **SLA Conformance** of <<torg-codex-dashboard>>, that is
+  **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
+* **Delphi Council Information System (DCIS)**: the panels of the same sections of <<dcis-dashboard>>, that is
+  **Pods**, **Alerts**, and the gauges and graphs for web and API.
+
+The panels keep the queries, colours, descriptions, and links to Explore of their source dashboards. The queries fix
+the jobs `torg-codex-ng` and `dcis` instead of the variable **job**, because one dashboard shows two jobs. The
+variables **Datasource** and **Alert rules** work as in the full dashboards.
+
+.Wireframe of the Torganized Play dashboard, from top to bottom
+[plantuml, grafana-dashboard-torganized-play, svg]
+----
+include::image$wireframes/grafana-dashboard-torganized-play.puml[]
+----
+
+==== Drill-down
+
+Each panel has the panel link **Open the dashboard <system>** in its header. The link opens the dashboard `torg-codex`
+or `dcis` with the current time range (`${__url_time_range}`). The dashboard links **Torg Codex** and **Delphi Council
+Information System (DCIS)** at the top do the same for the whole page (`keepTime`). The full dashboards need a Grafana
+account; the dashboard Torganized Play is not shared externally.
+
+==== Development
+
+The panels are copies of the source dashboards, not library panels, because the queries need the fixed jobs. A change
+of the sections **Alerting** or **SLA Conformance** of the dashboard `torg-codex` or `dcis` must be carried over. The
+copies get new panel IDs: the IDs of {system} stay, and the IDs of the DCIS get `1000` added. Develop and check the
+dashboard like the Torg Codex dashboard in a local Grafana.
 
 == ✅ Summary
 

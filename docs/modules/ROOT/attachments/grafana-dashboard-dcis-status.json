@@ -39,7 +39,7 @@
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
-      "description": "Readiness of all pods of the instance: application pods, configuration watcher, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
+      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -108,7 +108,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"dcis-([0-9a-f]+-[a-z0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
+          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"dcis-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
           "instant": true,
           "legendFormat": "{{pod}}",
           "range": false,
@@ -1403,7 +1403,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 18,
+        "w": 15,
         "x": 6,
         "y": 22
       },
@@ -1439,6 +1439,219 @@
       ],
       "title": "HTTP requests by status",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Memory used by Redis as share of its maxmemory: green up to 80 %, yellow up to 95 %, red above.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "max": 100,
+          "min": 0,
+          "noValue": "no Redis",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 22
+      },
+      "id": 53,
+      "options": {
+        "minVizHeight": 40,
+        "minVizWidth": 40,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * max(redis_memory_used_bytes{namespace=\"torganized-play\", job=\"dcis-redis\"}) / max(redis_memory_max_bytes{namespace=\"torganized-play\", job=\"dcis-redis\"})",
+          "instant": true,
+          "legendFormat": "memory",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Redis memory",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Read accesses of Redis in the selected time range as one bar: the share of hits in green on the left, the share of misses in red on the right. Each part shows its share in percent where it fits.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisPlacement": "hidden",
+            "fillOpacity": 90,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "max": 100,
+          "min": 0,
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hits"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "misses"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 26
+      },
+      "id": 54,
+      "options": {
+        "barWidth": 1,
+        "fullHighlight": false,
+        "groupWidth": 1,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xField": "Time",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range])) / ((sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range])) + sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range]))) > 0)",
+          "instant": true,
+          "legendFormat": "hits",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range])) / ((sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range])) + sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"dcis-redis\"}[$__range]))) > 0)",
+          "instant": true,
+          "legendFormat": "misses",
+          "range": false,
+          "refId": "B"
+        }
+      ],
+      "title": "Redis reads",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
+        }
+      ],
+      "type": "barchart"
     },
     {
       "id": 300,

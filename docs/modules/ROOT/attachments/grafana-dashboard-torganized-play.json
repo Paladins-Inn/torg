@@ -1,0 +1,3799 @@
+{
+  "uid": "torganized-play",
+  "title": "Torganized Play",
+  "description": "Overview of the Torg Codex (torg-codex-ng) and the Delphi Council Information System (dcis): alerts, pod status, SLA conformance, and response times per channel. Each panel links to the full dashboard of its system.",
+  "tags": [
+    "torganized-play",
+    "torg-codex",
+    "dcis"
+  ],
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "Prometheus",
+          "value": "Prometheus"
+        },
+        "hide": 0,
+        "label": "Datasource",
+        "name": "datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "name": "rules",
+        "label": "Alert rules",
+        "type": "datasource",
+        "query": "yesoreyeram-infinity-datasource",
+        "current": {},
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Torg Codex",
+      "tooltip": "Open the dashboard Torg Codex",
+      "type": "link",
+      "url": "/d/torg-codex/torg-codex",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "asDropdown": false,
+      "targetBlank": false,
+      "tags": []
+    },
+    {
+      "title": "Delphi Council Information System (DCIS)",
+      "tooltip": "Open the dashboard Delphi Council Information System (DCIS)",
+      "type": "link",
+      "url": "/d/dcis/dcis",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "asDropdown": false,
+      "targetBlank": false,
+      "tags": []
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 900,
+      "panels": [],
+      "title": "Torg Codex",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, PostgreSQL, and the RabbitMQ nodes. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "${__field.labels.pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%20by%20%28pod%29%20%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22torg-codex-ng-%28%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7Credis-%5B0-9%5D%2B%7Cconfiguration-watcher-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7C%5B0-9%5D%2B%29%5C%22%7D%29%20or%20min%20by%20%28pod%29%20%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22messaging%5C%22%2C%20pod%3D~%5C%22rabbitmq-server-%5B0-9%5D%2B%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 4,
+                "result": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "noValue": "no pods",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "id": 120,
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "minVizHeight": 20,
+        "minVizWidth": 20,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"torg-codex-ng-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"}) or min by (pod) (kube_pod_container_status_ready{namespace=\"messaging\", pod=~\"rabbitmq-server-[0-9]+\"})",
+          "instant": true,
+          "legendFormat": "{{pod}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Pods",
+      "type": "stat",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${rules}"
+      },
+      "description": "All production alert rules of the Torg Codex (application, PostgreSQL, Redis), RabbitMQ, and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "displayName": "${__data.fields.label}",
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "${__data.fields.label}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22%3A{%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B{%22refId%22%3A%22A%22%2C%22datasource%22%3A{%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22}%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22ALERTS{alertname%3D%5C%22${__data.fields.alert}%5C%22}%22%2C%22legendFormat%22%3A%22{{alertstate}}%20{{namespace}}%20{{job}}%20{{pod}}%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse}%5D%2C%22range%22%3A{%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22}}}"
+            }
+          ],
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 4,
+                "result": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "noValue": "no rules",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "orange",
+                "value": 3
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 1
+      },
+      "id": 181,
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "minVizHeight": 20,
+        "minVizWidth": 20,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "limit": 500,
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "columns": [
+            {
+              "selector": "label",
+              "text": "label",
+              "type": "string"
+            },
+            {
+              "selector": "alert",
+              "text": "alert",
+              "type": "string"
+            },
+            {
+              "selector": "value",
+              "text": "value",
+              "type": "number"
+            }
+          ],
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${rules}"
+          },
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "(data.groups[$contains(file, /torganized-play-torg-codex-ng-(alerts|postgres|redis)-|messaging-rabbitmq-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
+          "source": "url",
+          "type": "json",
+          "url": "/api/v1/rules?type=alert",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "Alerts",
+      "type": "stat",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of web (all routes except /api/**, /discord/**, /actuator/**, and the notification streams) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA web",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 90
+                    },
+                    {
+                      "color": "green",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "id": 3,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 1.5 s · 95 %",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 5 s · 100 %",
+          "range": false,
+          "refId": "C"
+        }
+      ],
+      "title": "SLA web",
+      "type": "gauge",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the web requests (the same requests as the gauge SLA web). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limits of US02 as dashed lines: 1.5 s (95 % of the requests, green), 2 s (90 %, orange), and 5 s (100 %, red). Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 1.5 s, 2 s, and 5 s in a sliding window of one hour (thin lines, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times web",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22I%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 1.5 s (95 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 5 s (100 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 1.5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(1.5)",
+          "legendFormat": "limit 1.5 s (95 %)",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(5)",
+          "legendFormat": "limit 5 s (100 %)",
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "legendFormat": "≤ 5 s share",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "legendFormat": "≤ 1.5 s share",
+          "range": true,
+          "refId": "I"
+        }
+      ],
+      "title": "Response times web",
+      "type": "timeseries",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of API (/api/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA API",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 90
+                    },
+                    {
+                      "color": "green",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "id": 4,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 1.5 s · 95 %",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 5 s · 100 %",
+          "range": false,
+          "refId": "C"
+        }
+      ],
+      "title": "SLA API",
+      "type": "gauge",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the API requests (the same requests as the gauge SLA API). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limits of US02 as dashed lines: 1.5 s (95 % of the requests, green), 2 s (90 %, orange), and 5 s (100 %, red). Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 1.5 s, 2 s, and 5 s in a sliding window of one hour (thin lines, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times API",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22I%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 1.5 s (95 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 5 s (100 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 1.5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 12
+      },
+      "id": 141,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(1.5)",
+          "legendFormat": "limit 1.5 s (95 %)",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(5)",
+          "legendFormat": "limit 5 s (100 %)",
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 5 s share",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 1.5 s share",
+          "range": true,
+          "refId": "I"
+        }
+      ],
+      "title": "Response times API",
+      "type": "timeseries",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of Discord (/discord/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA Discord",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 90
+                    },
+                    {
+                      "color": "green",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 95
+                    },
+                    {
+                      "color": "green",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "id": 5,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 1.5 s · 95 %",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 5 s · 100 %",
+          "range": false,
+          "refId": "C"
+        }
+      ],
+      "title": "SLA Discord",
+      "type": "gauge",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the Discord requests (the same requests as the gauge SLA Discord). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limits of US02 as dashed lines: 1.5 s (95 % of the requests, green), 2 s (90 %, orange), and 5 s (100 %, red). Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 1.5 s, 2 s, and 5 s in a sliding window of one hour (thin lines, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times Discord",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22I%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22torg-codex-ng%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 1.5 s (95 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 5 s (100 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 1.5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 5 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 12
+      },
+      "id": 142,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(1.5)",
+          "legendFormat": "limit 1.5 s (95 %)",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(5)",
+          "legendFormat": "limit 5 s (100 %)",
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"5.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 5 s share",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"1.5\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 1.5 s share",
+          "range": true,
+          "refId": "I"
+        }
+      ],
+      "title": "Response times Discord",
+      "type": "timeseries",
+      "links": [
+        {
+          "title": "Open the dashboard Torg Codex",
+          "url": "/d/torg-codex/torg-codex?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "id": 1900,
+      "panels": [],
+      "title": "Delphi Council Information System (DCIS)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "${__field.labels.pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%20by%20%28pod%29%20%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22dcis-%28%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7Credis-%5B0-9%5D%2B%7Cconfiguration-watcher-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%7C%5B0-9%5D%2B%29%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 4,
+                "result": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "noValue": "no pods",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 21
+      },
+      "id": 1120,
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "minVizHeight": 20,
+        "minVizWidth": 20,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"dcis-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
+          "instant": true,
+          "legendFormat": "{{pod}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Pods",
+      "type": "stat",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${rules}"
+      },
+      "description": "All production alert rules of the DCIS (application and PostgreSQL) and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "displayName": "${__data.fields.label}",
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "${__data.fields.label}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22%3A{%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B{%22refId%22%3A%22A%22%2C%22datasource%22%3A{%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22}%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22ALERTS{alertname%3D%5C%22${__data.fields.alert}%5C%22}%22%2C%22legendFormat%22%3A%22{{alertstate}}%20{{namespace}}%20{{job}}%20{{pod}}%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse}%5D%2C%22range%22%3A{%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22}}}"
+            }
+          ],
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 4,
+                "result": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "noValue": "no rules",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "blue",
+                "value": 2
+              },
+              {
+                "color": "orange",
+                "value": 3
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 21
+      },
+      "id": 1181,
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "minVizHeight": 20,
+        "minVizWidth": 20,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "limit": 500,
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "columns": [
+            {
+              "selector": "label",
+              "text": "label",
+              "type": "string"
+            },
+            {
+              "selector": "alert",
+              "text": "alert",
+              "type": "string"
+            },
+            {
+              "selector": "value",
+              "text": "value",
+              "type": "number"
+            }
+          ],
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${rules}"
+          },
+          "format": "table",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "(data.groups[$contains(file, /torganized-play-dcis-(alerts|postgres)-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
+          "source": "url",
+          "type": "json",
+          "url": "/api/v1/rules?type=alert",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "Alerts",
+      "type": "stat",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of web (all routes except /api/**, /actuator/**, and the notification streams) requests answered within 2 s in the selected time range (target 90 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, the gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA web",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "id": 1003,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        }
+      ],
+      "title": "SLA web",
+      "type": "gauge",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the web requests (the same requests as the gauge SLA web). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limit of 2 s (90 % of the requests) as a dashed orange line. Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 2 s in a sliding window of one hour (thin line, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times web",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "id": 1002,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri!~\"/api/.*|/actuator.*|.*/notifications/stream\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        }
+      ],
+      "title": "Response times web",
+      "type": "timeseries",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Share of API (/api/**) requests answered within 2 s in the selected time range (target 90 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, the gauge shows 100 %.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore SLA API",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "max": 100,
+          "min": 80,
+          "noValue": "no requests",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 85
+                    },
+                    {
+                      "color": "green",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "id": 1004,
+      "options": {
+        "minVizHeight": 60,
+        "minVizWidth": 40,
+        "orientation": "vertical",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
+          "instant": true,
+          "legendFormat": "≤ 2 s · 90 %",
+          "range": false,
+          "refId": "B"
+        }
+      ],
+      "title": "SLA API",
+      "type": "gauge",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "Response times of the API requests (the same requests as the gauge SLA API). Left axis (logarithmic): the mean response time per rate interval (sum / count, blue line with a light fill; values up to one hour apart are connected) and the maximum response time per rate interval (purple points), with the limit of 2 s (90 % of the requests) as a dashed orange line. Right axes: the number of requests per interval (grey line) and the SLA fulfilment, the share of the requests within 2 s in a sliding window of one hour (thin line, 80 to 100 %). Hover over the graph for the values.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "response time",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            }
+          },
+          "decimals": 2,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Explore Response times API",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_sum%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22mean%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28max_over_time%28http_server_requests_seconds_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22G%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22requests%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22H%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B1h%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22dcis%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B1h%5D%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20share%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+            }
+          ],
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "requests"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8e8e8e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mean"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": 3600000
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 3
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 5
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit 2 s (90 %)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0.01
+              },
+              {
+                "id": "max",
+                "value": 7
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "log": 10,
+                  "type": "log"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "≤ 2 s share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "min",
+                "value": 80
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "SLA fulfilment"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "id": 1141,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_sum{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[$__rate_interval]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[$__rate_interval])) > 0)",
+          "legendFormat": "mean",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(http_server_requests_seconds_max{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[$__rate_interval]))",
+          "legendFormat": "max",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "vector(2)",
+          "legendFormat": "limit 2 s (90 %)",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[$__interval]))",
+          "legendFormat": "requests",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\", le=\"2.0\"}[1h]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"dcis\", uri=~\"/api/.*\"}[1h])) > 0)",
+          "legendFormat": "≤ 2 s share",
+          "range": true,
+          "refId": "H"
+        }
+      ],
+      "title": "Response times API",
+      "type": "timeseries",
+      "links": [
+        {
+          "title": "Open the dashboard Delphi Council Information System (DCIS)",
+          "url": "/d/dcis/dcis?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    }
+  ]
+}
