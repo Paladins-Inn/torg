@@ -4,7 +4,7 @@
   "core-root": "2.0.0",
   "core-root/torg-keycloak-theme": "1.0.0",
   "codex-root": "2.0.0",
-  "dcis-root": "2.1.0",
+  "dcis-root": "3.0.0",
   "torg-data/codex-data-schema": "2.0.0",
   "torg-data/codex-data-open": "1.5.2",
   "torg-data/dcis-data-schema": "3.0.0",
