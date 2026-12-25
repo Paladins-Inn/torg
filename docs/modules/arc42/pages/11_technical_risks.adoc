@@ -38,7 +38,7 @@ h| Three second deadline
 .3+m| [[TR007, TR-007 Leak of the bot token]] TR-007
 h| Leak of the bot token
 | The token allows to act completely as the bot.
-| *Mitigation:* The secret is provided only by config tree ({adr-027}), never logged, and can be rotated; see the rotation guide in xref:ROOT:for-administrators/discord-bot-setup.adoc[].
+| *Mitigation:* The secret is provided only by config tree ({adr-027}), never logged, and can be rotated; see the rotation guide in xref:ROOT:codex/administrators/discord-bot-setup.adoc[].
 
 .3+m| [[TR008, TR-008 Loss of content in conversion]] TR-008
 h| Loss of content in conversion
@@ -50,11 +50,9 @@ h| API key in the wrong context
 | A user posts the API key by accident into a public channel.
 | *Mitigation:* Registration only by private form; warning in `/codex help` and the user guide; recommendation to create a new key at DriveThruRPG.
 
-.4+m| [[TR010, TR-010 Takeover of pseudonymized operatives through the user name torganized-play]] TR-010
-h| Takeover of pseudonymized operatives through the user name `torganized-play` (resolved)
-| The DCIS identified the owner of an operative by the user name of the token (`preferred_username`). Deleting an operative pseudonymized it into the namespace `torganized-play` ({adr-041}). A person who signed in under this name, for example through self-registration, identity brokering or a renamed account, would have owned every pseudonymized operative: they could have read and changed data that was pseudonymized for data protection reasons.
-| *Former mitigation:* The code never granted the namespace: `OperativeCaller.owns()` returned `false` for `torganized-play`, even for a user of that name. Operationally, the realm setup created a disabled user `torganized-play` without credentials, so the name was taken in Keycloak, and kept *Edit username* off.
-| *Status:* Resolved on 2026-12-22. The DCIS decides ownership by the ID of the user profile, never by a user name ({adr-056}). A pseudonymized operative has no owner and belongs to the organisation ({adr-041}), so no user name, `torganized-play` included, gives access to it. The reserved Keycloak user `torganized-play` is no longer required.
+.2+m| [[TR010, TR-010 Takeover of pseudonymized operatives through the user name torganized-play]] TR-010
+h| [.line-through]#Takeover of pseudonymized operatives through the user name `torganized-play`#
+| Resolved 2026-12-22
 
 .3+m| [[TR011, TR-011 Anonymous sessions from the page-size choice]] TR-011
 h| Anonymous sessions from the page-size choice grow the Redis session store
