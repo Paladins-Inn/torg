@@ -8,6 +8,5 @@
 :gloss_scs: xref:torg:ROOT:glossary.adoc#scs[&uarr;Self Contained System]
 :gloss_ports_adapters: xref:torg:ROOT:glossary.adoc#ports-and-adapters[&uarr;Ports and Adapters]
 :gloss_rpg: xref:torg:ROOT:glossary.adoc#rpg[&uarr;RPG (Role Playing Game)]
-:gloss_transclude: xref:torg:ROOT:glossary.adoc#transclude[&uarr;Transclude]
 :gloss_principle-solid: xref:torg:ROOT:glossary.adoc#principle-solid[&uarr;SOLID-Principle]
 :gloss_principle-yagni: xref:torg:ROOT:glossary.adoc#principle-yagni[&uarr;YAGNI-Principle]

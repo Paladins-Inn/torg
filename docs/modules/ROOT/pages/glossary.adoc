@@ -105,9 +105,6 @@ Please check {scs} for more information.
 |===
 | Tabletop-RPG, TTRPG
 | see {gloss_rpg}.
-
-| [[Transclude]]Transclude
-| A transclude is a part of a page that is included in another page. It allows for modular content management, where common elements can be reused across multiple pages without duplication.
 |===
 
 [[U,UÜ]]UÜ [[V,V]]V [[W,W]]W [[X,X]]X [[Y,Y]]Y

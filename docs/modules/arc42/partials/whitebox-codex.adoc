@@ -1,6 +1,4 @@
-include::partial$config.adoc[]
-
-.Level 1 – Übersicht des {system}-Systems
+.Level 1 – Übersicht von {codex}
 [plantuml, whitebox-torg-codex]
 ----
 @startuml whitebox-torg-codex
@@ -58,4 +56,3 @@ security   -d-> sso : OIDC\nUMA
 
 @enduml
 ----
----------------------------------------------------------------------------

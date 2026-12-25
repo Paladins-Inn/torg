@@ -1,1 +1,1 @@
-:stake_holder-player: &uparrow;xref:torg:arc42:03_system_scope_and_context.adoc#player[&uparrow;Stakeholder: player]
+:stake_holder-player: &uparrow;xref:torg:arc42:01_introduction_and_goals.adoc#player[&uparrow;Stakeholder: player]

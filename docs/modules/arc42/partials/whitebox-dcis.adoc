@@ -1,6 +1,4 @@
-include::partial$config.adoc[]
-
-.Level 1 – Übersicht des DCIS
+.Level 1 – Übersicht von {dcis}
 [plantuml,technical-context-dcis]
 ----
 @startuml whitebox-dcis
