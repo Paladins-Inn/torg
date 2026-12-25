@@ -1,0 +1,98 @@
+= Briefings and Debriefs for Game Masters
+include::partial$config.adoc[]
+:description: How commanders create briefings, add and confirm operatives, and write debriefs in the DCIS.
+
+A *briefing* is one game of a mission on a date at a place, run by a commander for one faction. After the game the
+commander writes the *debrief*. This page is for commanders, the game masters with the role `COMMANDER`.
+xref:dcis/players/missions-briefings.adoc[] describes the navigation, the lists, and the pages that every player
+sees, and how handlers register their operatives.
+
+== Creating Briefings
+
+* Commanders, ORGA, JUDGE, and ADMIN create briefings: choose the mission, exactly one faction of the mission, the date,
+  the location, the number of operatives sought, and the reserved places. The creator becomes the commander. The form offers only the missions that have not ended at the date of the briefing, or today without a date; the
+  choice follows the date when you change it. A chosen mission stays chosen while it is offered. If you move the date
+  of a briefing after the end of its mission, the DCIS rejects the change.
+  The chosen mission appears as a tile at the right of the fields (below them on a narrow screen), and the tile
+  changes when you choose another mission. The detail page of the briefing shows the same tile. The commander and the managers edit, delete, and restore the
+  briefing.
+* A briefing needs a mission with at least one faction.
+* The date of a briefing has four fields: the date, the hour (`00` to `23`), the minute in steps of five minutes (`00`,
+  `05`, ... `55`), and the time zone. A new briefing starts with your time zone; the time zone select is searchable.
+  When you edit a briefing, the fields show the time in the time zone in which the commander entered it. Everyone sees
+  the date of a briefing in their own time zone; if the commander used another zone, the detail page also shows the
+  time of the commander with the id of that zone.
+
+[[places-and-reserved-places, Places and Reserved Places]]
+=== Places and Reserved Places
+
+A briefing seeks 1 to 99 operatives (**Operatives sought**, default 5). The commander can keep some of these places
+for operatives that the commander adds personally (**Reserved places**, default 0, at most the number sought).
+
+* The **open places** are the operatives sought, minus the reserved places, minus the confirmed operatives. Only
+  confirmed operatives take a place. Tentative registrations do not.
+* The tile and the detail page of a briefing show the open places. The home page lists only briefings with open places.
+* A full briefing takes no new registration and no confirmation. The page shows a message instead.
+
+=== Adding an Operative
+
+The commander, JUDGE, and ADMIN add an operative without waiting for a registration of its handler:
+
+1. Open the tab *Operatives* of the briefing.
+2. Choose an operative in the picker *Add an operative* and click *Add operative*. A picker with more than 20
+   operatives can be searched: type a part of the name to filter it.
+3. The addition of the commander is the consent of the commander. If the handler registered the operative already, or
+   the operative is your own, the operative is confirmed at once. Otherwise the registration is *Tentative* and waits
+   until the handler clicks *Confirm*. A judge or an admin adds a confirmed operative.
+4. If the briefing has a reserved place, the addition uses it up at once, also while the registration waits.
+   Otherwise the briefing needs an open place.
+
+The picker offers the operatives of the faction of the briefing first and then the operatives of the other factions,
+grouped by faction. To add an operative of another faction, tick the acknowledgement of the faction mismatch in the
+form. ORGA does not add operatives. A retired operative cannot be added. A reserved place that an addition used up stays
+used up, also when the handler declines or removes the registration. The history of the briefing records the addition.
+
+The commander confirms or declines the registrations of the handlers on the same tab; see
+xref:dcis/players/missions-briefings.adoc#registering-operatives[Registering Operatives].
+
+=== Deleted Briefings and Debriefs
+
+The filter *Include deleted* of the lists is open to every signed-in user. Commanders see their own deleted briefings
+and debriefs, managers see all of them. Each deleted entry has a *Restore* button in the list. The detail page of a
+deleted entry is open to managers only.
+
+[[writing-debriefs, Writing Debriefs]]
+== Writing Debriefs
+
+* The commander (or a manager) creates the debrief on the briefing page with *Create the debrief*. A briefing has one
+  debrief. It has a success (*Success*, *Good success*, or *Outstanding success*) and a description. Every confirmed
+  operative gets a success and a description of their own.
+* The commander edits, deletes, and restores the debrief. Managers do the same.
+
+== Briefings and Reports of a Commander
+
+The tabs *Missions* and *Reports* of a user profile list the briefings and the reports of the commander in the
+selected faction as tiles, newest first. Open your own profile with *Signed in as* in the sidebar. You see the tabs on
+your own profile; managers see them on every profile with the role `COMMANDER`. *Include deleted* lists your deleted
+entries with a *Restore* button.
+
+[[factions-for-missions-and-notes-to-operatives, Factions for Missions and Notes to Operatives]]
+== Factions for Missions and Notes to Operatives
+
+If you have the role `COMMANDER`, the tab **Missions** of your profile starts with the box **Factions for missions and
+notes to operatives**. Check the factions for which you want to run missions and notes to operatives, and click
+**Save factions**. The check boxes never change the faction that you selected in the sidebar. Other users see the chosen factions as a list. Only you and the admins change the choice. The change
+appears in the history of your profile.
+
+== Related Pages
+
+* xref:dcis/game-masters/reports.adoc[] describes the reports of unplanned missions.
+* xref:dcis/players/user-profiles.adoc[] describes the user profiles.
+
+== Screenshots
+
+The screenshots show the pages with invented data on a desktop screen.
+
+=== Briefing Detail Page
+
+image::dcis/missions-briefings/briefing-detail-commander-desktop.png[The detail page of a briefing with its team, on a desktop screen, as seen by the role commander]

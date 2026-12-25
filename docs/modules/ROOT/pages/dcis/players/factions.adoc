@@ -1,0 +1,29 @@
+= Factions for Players
+include::partial$config.adoc[]
+:description: How to read the factions of the Delphi Council Information System (DCIS).
+
+A faction is a tenant of the DCIS, for example the Delphi Council. This page describes what every reader of the
+faction pages sees. xref:dcis/orga/factions.adoc[] describes how orga users and admins manage the factions and their
+images.
+Technical background: {adr-042}, {adr-043}.
+
+== Reading the Factions
+
+The entry *Factions* of the sidebar opens `https://<dcis-host>/factions`. Everybody may
+read the list and the detail page of a faction, and no login is needed.
+
+* The list shows every faction with its name and its cosm.
+* The detail page of a faction shows the slug, the name, the cosm, the system name if one is set, the dates, the
+  description, and the images of the faction with their alternative texts.
+* The address of a faction contains its slug, for example `/factions/delphi-council`. The slug is fixed when the
+  faction is created and never changes. The address with the ID of the faction works as well.
+* The detail page also shows the ID of the cosm in the Torg Codex. The list and the detail page show the cosm as a
+  badge with the logo of the cosm. The factions of the seven invading cosms exist with the slug of their cosm, for
+  example `living-land`; their description names the organisation of the High Lord of the cosm.
+* A faction can have a *System name*. While the faction is selected, the sidebar, the top bar, and the title of every
+  page show this name instead of `DCIS`, with the logo of the cosm of the faction. Without a system name, the page
+  shows `DCIS`.
+* The detail page has a history of the changes.
+
+The list and the detail page also show the XP balance of each faction; see
+xref:dcis/orga/decision-points.adoc#xp-of-the-factions[XP of the Factions].

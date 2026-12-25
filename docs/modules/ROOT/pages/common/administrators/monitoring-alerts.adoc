@@ -1,0 +1,75 @@
+= Latency Monitoring and Alerts
+include::partial$config.adoc[]
+:description: Response time metrics of the Torg Codex and the DCIS, how to share a public status dashboard in Grafana, and the Grafana dashboard Torganized Play.
+
+Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
+(endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
+`/spells/+{identifier}+`, `/api/spells`, `/discord/interactions`), the `method` and the `status`.
+The alert rules and the dashboards of each application are described on the pages of the application; see
+<<see-also>>.
+
+== What You Can Query
+
+[cols="2,3"]
+|===
+| Query | Meaning
+
+| `rate(http_server_requests_seconds_sum[5m]) / rate(http_server_requests_seconds_count[5m])`
+| Average response time per route.
+
+| `http_server_requests_seconds_max`
+| Slowest request per route of the last minutes (per pod).
+
+| `increase(http_server_requests_seconds_count[5m]) - increase(http_server_requests_seconds_bucket{le="2.0"}[5m])`
+| Number of requests slower than 2 s.
+|===
+
+{codex} exports the buckets `le="1.5"`, `le="2.0"`, `le="3.0"`, `le="5.0"`, and `+Inf` for
+`http_server_requests_seconds`. They are the limits of the response time requirements US02 (1.5 s, 2 s, and 5 s) and
+US05 (3 s). The DCIS exports `le="2.0"`, `le="3.0"`, and `+Inf`. Neither application exports a full histogram, so
+percentiles (`histogram_quantile`) are not meaningful.
+
+[[share-the-dashboard, Share the Dashboard]]
+== Share the Dashboard
+
+A Grafana administrator shares a status dashboard once, for example **Torg Codex Status** or **Delphi Council
+Information System Status**:
+
+. Open the status dashboard in the folder **Torganized Play**.
+. Choose **Share** › **Share externally**.
+. Under **Link access**, choose **Anyone with the link**, and confirm that the dashboard becomes public.
+. Turn on **Enable time range**, so visitors can change the time range.
+. Copy the link and publish it.
+
+To stop the public access for a while, choose **Pause access**; the link stays valid. To end it, choose **Revoke
+access**; the link stops working, and a new share creates a new link. **Dashboards** › **Shared dashboards** lists
+all external shares.
+
+== Grafana Dashboard Torganized Play
+
+The Grafana dashboard **Torganized Play** shows {codex} and the {dcis} on one page. It has one section for each
+system, with the panels of the sections **Alerting** and **SLA Conformance** of its full dashboard: **Pods**,
+**Alerts**, and the SLA gauges with the response times. Read the panels as described in
+xref:codex/administrators/monitoring-alerts.adoc#grafana-dashboard[Grafana Dashboard of the Torg Codex]. The
+configuration and the wireframe are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#torganized-play-dashboard[Observability concept, Torganized Play Dashboard].
+Download the dashboard for your own Grafana there:
+xref:attachment$grafana-dashboard-torganized-play.json[`grafana-dashboard-torganized-play.json`].
+
+To see more about one system:
+
+. Find the panel that needs attention, for example a red pod or an orange alert.
+. Click the link icon in the header of the panel and choose **Open the dashboard <system>**.
+. Read the details in the full dashboard of the system, which opens with the same time range.
+
+The links **Torg Codex** and **Delphi Council Information System (DCIS)** at the top of the dashboard open the full
+dashboards in the same way. The dashboard **Torganized Play** is not shared externally; it needs a Grafana account,
+like the full dashboards.
+
+[[see-also, See Also]]
+== See Also
+
+* xref:codex/administrators/monitoring-alerts.adoc[] for the alert rules, the dashboard **Torg Codex**, and the
+  dashboard **Torg Codex Status**.
+* xref:dcis/administrators/monitoring-alerts.adoc[] for the dashboard **Delphi Council Information System (DCIS)**
+  and the dashboard **Delphi Council Information System Status**.

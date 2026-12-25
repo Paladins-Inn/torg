@@ -132,7 +132,7 @@ The following table describes these modules.
   JTE renders message templates into Markdown, which the `templates` package turns into email HTML, plain text,
   and Discord Markdown behind the port `TemplateRenderer`.
   `TorgNotificationsAutoConfiguration` wires the function and the enabled delivery channels.
-  Operators configure it as xref:ROOT:for-administrators/notification-delivery-setup.adoc[] describes.
+  Operators configure it as xref:ROOT:common/administrators/notification-delivery-setup.adoc[] describes.
 | Java 25, Spring Context, Spring Web, Jakarta Mail, JTE, flexmark-java, OWASP HTML Sanitizer
 
 | **torg-test-support**
@@ -146,6 +146,6 @@ The following table describes these modules.
   Only the Maven profile `keycloak-theme` builds it, and only the workflow `keycloak-theme-image.yml` pushes the image
   `quay.io/paladinsinn/torganized-play-keycloak-theme`: the release run of the release component `keycloak-theme`
   pushes releases, a manual run snapshots ({adr-048}). The module is no Maven package and not in the BOM.
-  Operators install it as xref:ROOT:for-administrators/keycloak-theme.adoc[] describes.
+  Operators install it as xref:ROOT:common/administrators/keycloak-theme.adoc[] describes.
 | Keycloak themes, CSS, FreeMarker, OCI image
 |===

@@ -20,7 +20,7 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Driving ports `ReportQuery` and `ReportCommand`, the rule class `ReportVisibility`, and the driven port `ReportPersistencePort`.
 
 | Service
-| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history. A registration needs the consents of the handler and of the commander, like a registration of a briefing (xref:05_building_block_view/dcis/level3/briefing.adoc#_mutual_approval_of_registrations[Mutual Approval of Registrations]); the table `dcis_report_participant` stores them. Reports have no direct addition and no places. A handler who may not read the report yet confirms on the narrow page: `ReportQuery.awaitingOwnerConsent` lists the own operatives whose registration waits for the owner consent.
+| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history. A registration needs the consents of the handler and of the commander, like a registration of a briefing (xref:05_building_block_view/dcis/level3/briefing.adoc#mutual-approval-of-registrations[Mutual Approval of Registrations]); the table `dcis_report_participant` stores them. Reports have no direct addition and no places. A handler who may not read the report yet confirms on the narrow page: `ReportQuery.awaitingOwnerConsent` lists the own operatives whose registration waits for the owner consent.
 
 | Adapter
 | `JpaReportPersistenceAdapter` with the MapStruct mapper `ReportEntityMapper`.
@@ -29,7 +29,7 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | `dcis_report` and `dcis_report_participant`.
 
 | Web UI
-| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `reportTile`, `activityTile`, and `participantTile`. The report has a title image. The form shows the selected faction as text and the note to operatives as a tile; see xref:05_building_block_view/dcis/level3/web-briefings.adoc#_fragments[Fragments].
+| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `reportTile`, `activityTile`, and `participantTile`. The report has a title image. The form shows the selected faction as text and the note to operatives as a tile; see xref:05_building_block_view/dcis/level3/web-briefings.adoc#fragments[Fragments].
 A caller who may not read a report but may register an operative gets the narrow page `reportRegistration`
 (`ReportQuery.findForRegistration`).
 Every other caller is led to the home page with the notice `not-found` (303), as for a missing report.

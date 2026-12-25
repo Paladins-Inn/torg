@@ -1,0 +1,18 @@
+= Notes to Operatives for Orga
+include::partial$config.adoc[]
+:description: How the organisation creates, changes, deletes, and restores notes to operatives in the DCIS.
+
+A note to operatives is a rumour that the organisation publishes to the handlers of the factions it concerns.
+This page is for the organisation (ORGA), which manages the notes.
+xref:dcis/players/reports.adoc#notes-to-operatives[Notes to Operatives] describes who sees a note and what its
+page shows.
+Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
+
+== Managing Notes to Operatives
+
+**ORGA** and **ADMIN** create (create button of the list), edit, delete, and restore notes.
+The publish date and the start are days without time: the note is published and starts at 00:00 of these days in the
+time zone of the editor.
+A note can have a title image; see xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
+The period is an ISO 8601 period, for example `P1M` for one month.
+On the detail page, **Assign** adds further factions without removing the existing ones.

@@ -1,0 +1,31 @@
+= API Documentation (Swagger UI)
+include::partial$config.adoc[]
+:description: Where to find the interactive API documentation of the Torg Codex and the DCIS.
+
+Both applications serve interactive API documentation (Swagger UI) on their normal HTTP port.
+No login is needed to read it.
+
+[cols="1,2"]
+|===
+| Application | Address
+
+| Torg Codex
+| `https://<codex-host>/swagger-ui.html`
+
+| DCIS
+| `https://<dcis-host>/swagger-ui.html`
+|===
+
+The machine-readable OpenAPI document is available at `/v3/api-docs` (DCIS: `/operatives/v3/api-docs`).
+
+NOTE: Reading the documentation is public, but calling a protected endpoint from Swagger UI still needs the usual
+credentials (for example the `ApiKey` header for the Torg Codex REST API, or a bearer token or an API key for the
+DCIS). Calls to the Discord endpoint fail without a valid Discord signature.
+
+If you put the application behind a reverse proxy and do not want the documentation to be public, block
+`/swagger-ui.html`, `/swagger-ui/**` and `/v3/api-docs/**` at the proxy.
+
+== See Also
+
+* xref:codex/administrators/api-documentation.adoc[] for the API of the Torg Codex.
+* xref:dcis/administrators/api-documentation.adoc[] for the API of the DCIS.

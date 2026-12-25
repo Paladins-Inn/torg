@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 The module `codex-data` is the persistence layer of the {system} system.
 It encapsulates the persistence adapters, and it holds no changelogs and no data ({adr-047}).
 The schema lives in the module `codex-data-schema`, and the data lives in the modules `codex-data-test` and
-`codex-data-open` (see <<_data_modules_and_images>>). All three lie in the directory `torg-data/`. The protected
+`codex-data-open` (see <<data-modules-and-images>>). All three lie in the directory `torg-data/`. The protected
 data lives in `codex-data-closed` of the private repository `torg-data-closed`.
 As specified in {adr-015}, the DriveThruRPG and API key integration belongs to the module `codex-application`.
 
@@ -123,7 +123,7 @@ comma-separated names in alphabetical order with `id = null`. Unknown cosm slugs
 Unlocking perks are not resolved to display names. Several values appear in the existing string field, sorted
 alphabetically and separated by commas.
 
-[#_data_modules_and_images]
+[[data-modules-and-images, Data Modules and Images]]
 == Data Modules and Images
 
 {adr-047} splits the schema and the data of the {system} system into modules. Each module has one purpose, and only

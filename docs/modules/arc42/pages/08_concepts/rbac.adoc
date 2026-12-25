@@ -138,10 +138,10 @@ Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in the us
 * `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
 * A changed role takes effect in the session of the user at the next login.
 
-The guide xref:ROOT:for-administrators/dcis-keycloak-setup.adoc[Keycloak setup for the DCIS] describes the groups and
+The guide xref:ROOT:dcis/administrators/keycloak-setup.adoc[Keycloak setup for the DCIS] describes the groups and
 the admin client.
 
-[#_catalog_editorial_credentials]
+[[catalog-editorial-credentials, Catalog editorial credentials]]
 == Catalog editorial credentials
 
 Editorial access ({adr-007}, {adr-025}) is separate from reader access: editorial

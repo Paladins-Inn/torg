@@ -87,8 +87,8 @@ Every system (the Torg Codex and DCIS) packages its changelogs into images as {a
   values switch it on for each application. DCIS gets the same job.
 * The applications contain no `liquibase-core`, so they cannot migrate at startup.
 
-Details: xref:08_concepts/db-migrations.adoc#_packaging_and_running[Concept: Packaging and Running] and
-xref:07_deployment_view.adoc#_database_updater[Deployment View].
+Details: xref:08_concepts/db-migrations.adoc#packaging-and-running[Concept: Packaging and Running] and
+xref:07_deployment_view.adoc#database-updater[Deployment View].
 
 The detailed rules, naming conventions, and worked examples are documented in
 xref:08_concepts/db-migrations.adoc[Concept: Zero-Downtime Database Migrations].
@@ -117,6 +117,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Updated the links to the concept and the deployment view to explicit anchors.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17

@@ -1,0 +1,6 @@
+** Administrators
+*** xref:common/administrators/keycloak-theme.adoc[]
+*** xref:common/administrators/notification-delivery-setup.adoc[]
+*** xref:common/administrators/system-information.adoc[]
+*** xref:common/administrators/api-documentation.adoc[]
+*** xref:common/administrators/monitoring-alerts.adoc[]

@@ -46,7 +46,7 @@ The following blocks implement the note to operatives ({adr-043}, {adr-053}).
 | `dcis_note_to_operatives` and `dcis_note_to_operatives_faction`.
 
 | Web UI
-| `NotePagesController` (list, detail, create, edit, assign to further factions, delete, restore, and the fragment of the Reports tab), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `NoteViewMapper`, and the templates `noteList`, `noteDetail`, and `noteForm` with the fragments `noteResults`, `noteTile`, and `noteReports`. The note has a title image and a create button in the list; see xref:05_building_block_view/dcis/level3/web-briefings.adoc#_fragments[Fragments].
+| `NotePagesController` (list, detail, create, edit, assign to further factions, delete, restore, and the fragment of the Reports tab), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `NoteViewMapper`, and the templates `noteList`, `noteDetail`, and `noteForm` with the fragments `noteResults`, `noteTile`, and `noteReports`. The note has a title image and a create button in the list; see xref:05_building_block_view/dcis/level3/web-briefings.adoc#fragments[Fragments].
 The note is visible to the handlers of the assigned factions, to commanders, and to managers; only `ORGA` and `ADMIN` change it, and the internal note is shown to managers only.
 |===
 

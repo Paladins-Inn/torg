@@ -1,0 +1,89 @@
+= Arbitrations for Players
+include::partial$config.adoc[]
+:description: How to request an arbitration and follow it in the DCIS.
+
+An arbitration settles a conflict between users: a judge reads the claim and records a judgment.
+Arbitrations belong to no faction, and every page needs a login.
+This page is for the parties of an arbitration. xref:dcis/judges/arbitrations.adoc[] describes how judges and admins
+handle an arbitration and its arbitration-blocklist.
+Technical background: {adr-007}, {adr-053}, {adr-060}.
+
+== Who Sees an Arbitration
+
+You see an arbitration if you are one of its parties or started it.
+Every judge and every admin sees all arbitrations.
+For every other user, an arbitration looks like a page that does not exist.
+
+Open **Arbitrations** in the sidebar.
+The list shows the active arbitrations that you may see, the newest first, as a table or as tiles.
+Tick **Include concluded arbitrations** to see the arbitrations with a judgment, too.
+ORGA, JUDGE, and ADMIN also have **Include deleted arbitrations**.
+See xref:codex/players/browsing-lists-and-filters.adoc[] for the pager and the views.
+
+== Requesting an Arbitration
+
+An arbitration always starts from what it is about.
+The button **Request arbitration** shows only where you may start one:
+
+* On the page of a debrief or a report, if one of your operatives took part in it.
+  The arbitration challenges the debrief or the report of the commander.
+* Next to the preceding judge on the page of an arbitration in which you are a party.
+  The arbitration challenges the judge.
+* At an entry of the arbitration-blocklist that names you.
+  The arbitration challenges the entry. The arbitration-blocklist is described in
+  xref:dcis/judges/arbitrations.adoc#arbitration-blocklist[The Arbitration-Blocklist].
+
+ORGA may start every type of arbitration without being involved.
+
+1. Click **Request arbitration**.
+2. Enter a short name (at most 100 characters) and the claim: what happened and what the judge should decide (at most
+   5000 characters).
+3. Optionally enter a text for the history.
+4. Click **Request arbitration**.
+
+The DCIS adds the parties: you as claimant, and the challenged commander, judge, or user as respondents.
+If ORGA starts the arbitration, the affected users become parties with the role **Other**.
+The DCIS then assigns the judge who has gone longest without a case and has no conflict with the parties.
+If no judge is free, the arbitration has no judge until an admin assigns one.
+The page of the new arbitration opens with a notification.
+
+== Notifications
+
+If the operators of the DCIS switched the notifications on, the DCIS tells you about an arbitration by Discord direct
+message or email.
+You get the Discord message first, if your profile has a Discord ID, and an email only if the Discord message fails or
+your profile has no Discord ID.
+The messages name the arbitration and your role and link to its page; they never contain the claim or the judgment.
+
+[cols="1,2",options="header"]
+|===
+| Event | Who gets a message
+
+| An arbitration is created | Every party
+| A preceding judge is assigned, by the DCIS or by an admin | The new preceding judge
+| No judge is free of conflicts | Every active admin, who assigns a judge by hand
+| The judgment is recorded | Every party
+|===
+
+You cannot switch these notifications off, because they are part of the arbitration.
+If you do not want them, remove the email address and the Discord ID from your profile; you then see the arbitration
+only in the web UI.
+
+== The Page of an Arbitration
+
+The **Details** tab shows the subject, who started the arbitration, the preceding judge, the claim, the judgment, the
+parties with their roles, and the arbitration-blocklist.
+A deactivated user profile shows as **Deactivated user profile**.
+The **History** tab lists the changes.
+The preceding judge and the admins handle the arbitration; see xref:dcis/judges/arbitrations.adoc[].
+
+== Blacklisting the Preceding Judge
+
+Your blacklist (xref:dcis/players/user-profiles.adoc[]) counts when the DCIS assigns a judge and when the parties
+change, not later.
+If you put the preceding judge of your active arbitration on your blacklist afterwards, the judge keeps the case.
+The page of your profile then shows a notification that the judge assignment stays, and the history of the arbitration
+records your new blacklist entry with the IDs of you and the judge.
+The entry is private: only you, judges, organisers, and administrators read it, not the other parties.
+If the entry affects several arbitrations, each one records it, and you get one notification.
+An arbitration that is concluded or deleted is not affected.

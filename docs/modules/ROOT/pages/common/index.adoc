@@ -1,0 +1,7 @@
+= Common
+include::partial$config.adoc[]
+
+This part describes what applies to several systems of {system}: the Torg Codex, DCIS, and Torgen.
+The system parts link these pages where they need them.
+
+include::_nav.adoc[]

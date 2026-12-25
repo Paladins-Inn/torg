@@ -180,7 +180,7 @@ class SpellTableIT {
 
 The test master of `<system>-data-test` appends the synthetic data after the schema. Its last changeset is the
 version tag changeset of `codex-data-test`, and every data changeset carries the version label of the module
-(xref:08_concepts/db-migrations.adoc#_version_labels_and_tags[Database Migrations]):
+(xref:08_concepts/db-migrations.adoc#version-labels-and-tags[Database Migrations]):
 
 .`db/changelog/codex-test.changelog-master.yaml` in `codex-data-test`
 [source,yaml]
@@ -331,6 +331,7 @@ spec:
           image: { reference: quay.io/paladinsinn/codex-data-open:1.5.0 }
 ----
 
+[[ui-tests, UI Tests]]
 == UI Tests
 
 A UI test starts the application on a random port, signs in as a synthetic user in a real browser, and asserts rules on

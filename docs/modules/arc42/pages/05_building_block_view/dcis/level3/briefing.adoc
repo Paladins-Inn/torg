@@ -26,6 +26,7 @@ Some scenarios of the feature file `briefing-edit.feature` are planned and not i
 * the notification of the commander and the handler
 ====
 
+[[mutual-approval-of-registrations, Mutual Approval of Registrations]]
 == Mutual Approval of Registrations
 
 A registration of an operative needs two consents: the consent of the handler (owner) of the operative and the

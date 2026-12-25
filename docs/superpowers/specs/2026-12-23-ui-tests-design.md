@@ -178,7 +178,7 @@ Notes on the pages (my calls):
   `docs/modules/ROOT/images/dcis/operatives/list-handler-phone.png`. The profile passes the directory as a system
   property, resolved from the root of the reactor.
 * User pages include them with `image::dcis/operatives/list-handler-phone.png[...]`. The pages
-  `for-gamers/dcis-*.adoc` are the first users.
+  `dcis/*/*.adoc` are the first users.
 * A screenshot shows synthetic data only.
 
 ### Build and CI
@@ -203,7 +203,7 @@ Notes on the pages (my calls):
   screenshots, and a short example.
 * **Constitution:** the module table names Playwright and `mock-oauth2-server` among the allowed dependencies of
   `torg-test-support`; version bump of the constitution.
-* **User documentation:** the DCIS pages in `for-gamers/` include the first screenshots.
+* **User documentation:** the DCIS pages in `dcis/` include the first screenshots.
 * **arc42:** a quality scenario in `10_quality_requirements.adoc` ("a role sees exactly its data on phone, tablet,
   and desktop") and a risk in `11_technical_risks.adoc` (browser download in CI, runtime of the UI tests).
 

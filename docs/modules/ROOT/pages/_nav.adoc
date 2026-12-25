@@ -1,7 +1,8 @@
 include::partial$config.adoc[]
-* For Gamers
-include::for-gamers/_nav.adoc[]
-* For Game Masters
-* For Editors
-* For Administrators
-include::for-administrators/_nav.adoc[]
+* xref:codex/index.adoc[Torg Codex]
+include::codex/_nav.adoc[]
+* xref:dcis/index.adoc[DCIS]
+include::dcis/_nav.adoc[]
+* xref:torgen/index.adoc[Torgen]
+* xref:common/index.adoc[Common]
+include::common/_nav.adoc[]

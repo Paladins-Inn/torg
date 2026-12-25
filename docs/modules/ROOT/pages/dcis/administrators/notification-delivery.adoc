@@ -1,0 +1,82 @@
+= Notifications of the DCIS
+include::partial$config.adoc[]
+:description: Operations guide to switch on and configure the notifications of arbitrations in the DCIS.
+
+The DCIS sends the notifications of arbitrations ({adr-060}): to the parties when an arbitration starts and ends, to a
+new preceding judge, and to the admins when no judge is free.
+A user gets a Discord DM first, if the profile has a Discord ID, and an email as the fallback.
+Users without either get nothing.
+Users cannot opt out of these notifications (xref:arc42:08_concepts/data-protection.adoc[]).
+The DCIS uses the shared notification delivery that xref:common/administrators/notification-delivery-setup.adoc[]
+describes.
+
+== Switch
+
+[source,yaml]
+----
+dcis:
+  notifications:
+    enabled: true
+    tenant: dcis
+    base-url: https://dcis.example.org
+----
+
+[cols="1,1,3",options="header"]
+|===
+| Property | Default | Meaning
+
+| `dcis.notifications.enabled` | `false` | Switches the notifications on.
+If `false`, the DCIS sends nothing, needs no delivery channel, and starts without any mail or Discord configuration.
+If `true`, the DCIS also sets `torg.notifications.require-channel` to `true`: the start fails with a message that names
+the missing switches unless `torg.notifications.mail.enabled` or `torg.notifications.discord.enabled` is `true`.
+| `dcis.notifications.tenant` | `dcis` | The tenant of all notifications.
+Arbitrations belong to no faction, so one sender profile serves all of them.
+| `dcis.notifications.base-url` | empty | The public address of the DCIS.
+The messages link to the arbitration below it; without it, the messages have no link.
+|===
+
+The environment variables are `DCIS_NOTIFICATIONS_ENABLED`, `DCIS_NOTIFICATIONS_TENANT`, and
+`DCIS_NOTIFICATIONS_BASE_URL`.
+
+== Sender Profile and Delivery Channels
+
+Configure the sender profile of the tenant `dcis` and at least one delivery channel:
+
+[source,yaml]
+----
+torg:
+  notifications:
+    mail:
+      enabled: true
+    discord:
+      enabled: true
+    templates:
+      link-hosts:
+      - dcis.example.org
+    tenants:
+      dcis:
+        display-name: Delphi Council Information System
+        email-address: dcis@example.org
+        accent-colour: "#1f4e79"
+spring:
+  mail:
+    host: smtp.example.org
+  config:
+    import: optional:configtree:/etc/dcis/mail/,optional:configtree:/etc/dcis/notifications/
+----
+
+* Put the SMTP password into `/etc/dcis/mail/spring.mail.password`.
+* Put the token of the Discord bot into `/etc/dcis/notifications/torg.notifications.discord.token`.
+* The DCIS needs a Discord bot of its own: create a bot application for the DCIS, do not reuse the bot of the Torg
+  Codex.
+  A user receives a DM only if the user shares a Discord server with this bot.
+  Otherwise the DCIS falls back to the email.
+* Set `torg.notifications.templates.link-hosts` to the host of `dcis.notifications.base-url`, so only this host
+  appears in links.
+
+The message templates of the DCIS are part of the application.
+The DCIS builds them into the package `gg.jte.generated.notifications`; you do not set the template properties.
+
+The readiness group of the DCIS contains only `readinessState` and `db`.
+The health indicator `mail` is excluded, so an unreachable mail server delays notifications but does not take the pods
+out of service.

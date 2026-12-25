@@ -1,0 +1,223 @@
+= Latency Monitoring and Alerts of the Torg Codex
+include::partial$config.adoc[]
+:description: The Prometheus alert rules for slow requests of the Torg Codex and its Grafana dashboards.
+
+The Torg Codex measures the response time of every HTTP request.
+The metric and the general queries are described in xref:common/administrators/monitoring-alerts.adoc[].
+This page describes the queries, the alert rules, and the Grafana dashboards that are specific to the Torg Codex.
+
+== Further Queries
+
+[cols="2,3"]
+|===
+| Query | Meaning
+
+| `sum(increase(http_server_requests_seconds_bucket{le="1.5"}[1h])) / sum(increase(http_server_requests_seconds_count[1h]))`
+| Share of requests answered within 1.5 s in the last hour ({codex} only).
+
+| `torg_codex_discord_interactions_seconds_bucket{le="3.0"}`
+| Discord answers within Discord's deadline of 3 s, by `command` and `outcome`.
+|===
+
+== Alert Rules
+
+Download the rules as two `PrometheusRule` resources for the Prometheus Operator:
+xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`]. `torg-codex-latency` holds the latency alerts, and
+`torg-codex-messaging` holds the alerts for the cluster events over RabbitMQ. Use `torg-codex-messaging` only for
+instances with the profile `messaging`. Adjust the label `release` to the `ruleSelector` of your Prometheus instance
+and add the file to your GitOps repository next to the Helm values. `TorgCodexClusterEventConsumersMissing` names the
+vhost, the stream queue, the namespace, and the Deployment of one instance: adjust these names, and add one rule for
+each instance.
+
+[cols="2,1,3"]
+|===
+| Alert | Severity | Fires when
+
+| `DiscordInteractionTooSlow`
+| critical
+| At least one request to `/discord/**` took longer than 3 s in the last 5 minutes. Discord shows such commands as
+failed.
+
+| `SlowHttpRequest`
+| warning
+| At least one request to any route took longer than 2 s in the last 5 minutes. The long-lived notification streams
+(`/notifications/stream`, `/admin/notifications/stream`) and `/actuator/**` are excluded.
+
+| `TorgCodexBrokerDisconnected`
+| warning
+| A pod has had no connection to RabbitMQ for 5 minutes. The pod stays ready, because the readiness probe does not
+cover the broker, but it exchanges no cluster events. The client reconnects every 5 s, so short broker restarts do
+not fire the alert. The dashboard shows the connections in the column **AMQP**.
+
+| `TorgCodexClusterEventConsumersMissing`
+| warning
+| For 10 minutes, the cluster event stream has fewer consumers than running pods of the instance, for example because
+a pod is connected but does not consume. The dashboard shows the same comparison in the panel **Cluster event
+stream**.
+|===
+
+Alertmanager routes the alerts by their `severity` label (for example critical to a pager, warning to a chat
+channel).
+
+[[grafana-dashboard, Grafana Dashboard]]
+== Grafana Dashboard
+
+The Grafana dashboard **Torg Codex** shows the state of {codex} at a glance: its alerts, the pods, and the response
+times against the SLA. This section explains how to use it. The configuration, the data sources, the queries, the
+wireframe, and a reference of all panels are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#torg-codex-dashboard[Observability concept, Torg Codex Dashboard]. Download
+the dashboard for your own Grafana there: xref:attachment$grafana-dashboard.json[`grafana-dashboard.json`].
+
+.The {codex} dashboard after loading, for the instance `torg-codex-ng`
+image::grafana-dashboard.png[Grafana dashboard of {codex} with the open sections Alerting, SLA Conformance, and Communication, and the collapsed sections below them]
+
+=== Sections
+
+The dashboard shows the production instance `torg-codex-ng`; the dev instance is not monitored. The dashboard has
+eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard loads. The other
+sections are collapsed and load their data only when you expand them:
+
+[cols="2,4"]
+|===
+| Section | Content
+
+| **Alerting**
+| The status of all pods, and every alert rule of the production instance with its state.
+
+| **SLA Conformance**
+| The SLA gauges and the response times for web, API, and Discord.
+
+| **Communication**
+| Database connection pool, sessions, HTTP requests by status, cluster event stream, and Redis.
+
+| **Application**, **Application Support**, **Database**, **Messaging**
+| One line for each pod of {codex}, of the configuration watcher and Redis, of PostgreSQL, and of the broker nodes.
+Below the lines, the CPU, memory, network, disk I/O, and the fill level of the volumes of these pods.
+
+| **Categories**
+| Retrievals of each catalog category, error pages, and article views.
+|===
+
+[[alerting, Alerting]]
+=== Alerting
+
+Read **Alerting** first. It answers two questions: do all pods run, and does any alert fire?
+
+* **Pods** shows one block for each pod of the instance and each broker node. Green means that all containers are
+  ready; red means that at least one is not. Hover over a block for the name of the pod.
+* **Alerts** shows one block for each alert rule of the production instance: {codex} with its PostgreSQL and Redis,
+  the message broker, and the Keycloak database. The worst states come first. Hover over a block for
+  `<alert> / <state>`; the rules of the Keycloak database carry the suffix `(keycloak-db)`.
+
+.Colours of the panel Alerts
+[cols="1,3"]
+|===
+| Colour | State
+
+| green
+| inactive: the rule does not fire.
+
+| yellow
+| pending: the condition holds, but not yet for the waiting time of the rule.
+
+| blue
+| firing, severity `info` or no severity.
+
+| orange
+| firing, severity `warning`.
+
+| red
+| firing, severity `critical`.
+|===
+
+The panel shows the state of the rules in Prometheus. A silenced alert therefore still shows as firing. Grafana shows
+silences under **Alerting** in its menu.
+
+[[sla-overview, SLA Overview]]
+=== SLA Overview
+
+The section **SLA Conformance** compares the response times of {codex} with the response time requirement US02. It
+has one pair of panels for each kind of request: web, API, and Discord. Web means all routes except `/api/**`,
+`/discord/**`, `/actuator/**`, and the notification streams.
+
+The SLA panels (**SLA web**, **SLA API**, **SLA Discord**) show three gauges each. Each gauge shows the share of the
+requests in the selected time range that were answered within a limit:
+
+.Limits and targets of the SLA gauges
+[cols="1,1,3"]
+|===
+| Limit | Target | Meaning
+
+| 1.5 s
+| 95 %
+| Most requests are fast.
+
+| 2 s
+| 90 %
+| The warning limit for every request.
+
+| 5 s
+| 100 %
+| No request may be slower.
+|===
+
+A gauge is green from its target, yellow up to 5 percentage points below it, and red below that. Without requests in
+the time range, a gauge shows 100 %.
+
+The panel to the right of each SLA panel shows the response times of the same requests over time:
+
+* The left axis is logarithmic from 10 ms to 10 s. The blue line shows the mean response time per interval, the
+  purple points the slowest request per interval.
+* The limits are dashed lines: 1.5 s in green, 2 s in orange, and 5 s in red.
+* The right axes show the number of requests per interval as a grey line, and the SLA fulfilment as thin lines in the
+  colours of the limits. The SLA fulfilment is the share of the requests within each limit in a sliding window of one
+  hour.
+
+Hover over a graph for the values; the panels have no legend. A gauge below its target and points above a dashed line
+in the graph next to it show when the slow requests happened.
+
+Right after an update to a version of {codex} that exports the 1.5 s and 5 s buckets, these gauges show too low values
+until the selected time range lies completely after the update.
+
+=== Details in Explore
+
+Click a gauge, a stat, a block, or a cell of a pod table to open Explore with the queries of that panel as a graph over
+the time range of the dashboard. A block of **Alerts** opens its alert. In a graph, click a point of a line and choose
+the link in the tooltip. Use the back button of the browser to return to the dashboard.
+
+Explore needs the role `Editor` or higher. The cluster gives this role to the Keycloak groups `default-edit` and
+`default-admin`, and the role `Admin` to `cluster-admin`; everyone else sees the dashboard as `Viewer`.
+
+
+[[public-status-dashboard, Public Status Dashboard]]
+== Public Status Dashboard
+
+The Grafana dashboard **Torg Codex Status** is the public status page of {codex}. Anyone with its link can open it
+without signing in. It shows whether {codex} runs, whether alerts fire, and how fast it answers. The configuration and
+the differences from the dashboard **Torg Codex** are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#torg-codex-status-dashboard[Observability concept, Torg Codex Status
+Dashboard]. Download the dashboard for your own Grafana there:
+xref:attachment$grafana-dashboard-status.json[`grafana-dashboard-status.json`].
+
+.The public status dashboard of {codex}
+image::grafana-dashboard-status.png[Public Grafana dashboard Torg Codex Status with the sections Alerting, SLA Conformance, and Communication, and the graph of the requests of the last 24 hours against one week earlier]
+
+=== Content
+
+The status dashboard shows the same sections **Alerting**, **SLA Conformance**, and **Communication** as the dashboard
+**Torg Codex**; read them as described in <<alerting>> and <<sla-overview>>. Below them, the graph **Requests: last
+24 hours and one week earlier** compares the traffic of today with the traffic of the same time one week earlier:
+
+* The thick blue line shows the requests per 5 minutes in the last 24 hours.
+* The dashed grey line shows the requests per 5 minutes at the same time one week earlier.
+* The legend shows the sum and the maximum of both lines.
+
+The graph always shows the last 24 hours, whatever time range you select.
+
+Visitors of the public page cannot open Explore, edit the dashboard, or run their own queries. The page shows no node
+names, no logs, and no data of users or of the catalog.
+
+=== Share the Dashboard
+
+A Grafana administrator shares the dashboard **Torg Codex Status** once, as described in
+xref:common/administrators/monitoring-alerts.adoc#share-the-dashboard[Share the Dashboard].

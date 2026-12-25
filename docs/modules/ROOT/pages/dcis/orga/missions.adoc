@@ -1,0 +1,29 @@
+= Missions for Orga
+include::partial$config.adoc[]
+:description: How the organisation creates, changes, deletes, and restores missions in the DCIS.
+
+A *mission* describes an adventure of the Torganized Play. Commanders run its games as briefings. This page is for the
+organisation (ORGA), which manages the missions. xref:dcis/players/missions-briefings.adoc[] describes the mission
+pages that every player sees, and xref:dcis/game-masters/briefings.adoc[] describes the briefings.
+
+== Managing Missions
+
+* Only ORGA and ADMIN create missions. The form needs at least one faction. ORGA, JUDGE, and ADMIN edit missions,
+  restore deleted ones, and assign factions, either in the form or with *Assign to factions* on the detail page. The
+  assignment only adds factions.
+* Only ORGA and ADMIN delete missions, with *Delete* on the detail page and a confirmation. JUDGE does not delete
+  missions. A deleted mission keeps its briefings, debriefs, and history. ORGA, JUDGE, and ADMIN restore it with
+  *Restore* on its detail page.
+* A mission has an optional title image. See
+  xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
+
+=== Start and Period of a Mission
+
+The start of a mission is a date. The mission starts at 00:00 of that day in your time zone.
+
+The period has three fields: **Months**, **Weeks**, and **Days**. Each field takes a whole number of zero or more, and
+empty fields count as zero; the sum must be at least one day. A week counts as seven days, so the DCIS stores two weeks
+as 14 days and shows them as two weeks again. With JavaScript, the buttons **1 week**, **2 weeks**, **1 month**, and
+**3 months** fill the three fields at once. Below the fields the form shows when the mission ends, for example "The
+mission ends on 8 Jan 2027 at 00:00." The text follows every change, and a screen reader announces it. Without
+JavaScript the three fields work alone, and the form shows the end after saving.

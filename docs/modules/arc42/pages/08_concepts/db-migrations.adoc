@@ -117,7 +117,7 @@ appv2 -down-> appv3
 | ✅ | Execute `db-updater` *before* deploying the new application version.
 | ✅ | Ensure all old instances are terminated *before* running the Contract changeset.
 | ✅ | Each Liquibase changeset must be *idempotent* — never modify an already-applied changeset, including its identity (file, `id`, `author`). `LiquibaseChangelogGuardTest` checks the file hashes and an append-only list of applied identities.
-| ✅ | Give every changeset the version label of the module that ships it (see <<_version_labels_and_tags>>).
+| ✅ | Give every changeset the version label of the module that ships it (see <<version-labels-and-tags>>).
 | ❌ | Never name a schema in a changeset, in the SQL of the schema baseline, or in `@Table(schema = ...)`. The
 configuration sets the schema of the system ({adr-047}).
 | ❌ | Never rename a column directly — use Expand (add new) → Migrate → Contract (drop old).
@@ -141,7 +141,7 @@ Examples:
 
 This makes the migration history self-documenting and allows teams to identify which phase a changeset belongs to at a glance.
 
-[#_version_labels_and_tags]
+[[version-labels-and-tags, Version Labels and Tags]]
 == Version Labels and Tags
 
 {adr-047} adds two version marks to the changelogs:
@@ -260,6 +260,7 @@ data load (changeset `2`), because that would change its checksum. Instead, {adr
 
 These changesets only insert or correct rows; they make no schema change and need no expand or contract phase.
 
+[[packaging-and-running, Packaging and Running]]
 == Packaging and Running
 
 {adr-047} decides the modules, the master changelogs, and the images. In this section, `<system>` stands for the name
@@ -285,7 +286,7 @@ changelogs.
   database updater has this feature, the CI smoke tests create the schema with `psql`.
 * *Variant masters.* Each data module has its own master changelog. It includes the schema changesets of
   `<system>-data-schema`, including its version tag changeset, and its own data changesets in the order of
-  the new chain. Every master includes its own version tag changeset last (see <<_version_labels_and_tags>>). A guard
+  the new chain. Every master includes its own version tag changeset last (see <<version-labels-and-tags>>). A guard
   in each variant module checks that its master includes the schema changesets of the schema master completely and
   in the same order. A master changelog holds no changesets, so its file name is not recorded.
 * *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-content`
@@ -304,13 +305,13 @@ changelogs.
   data module ({adr-048}). Each data image declares the schema versions it applies to in
   `torg.data.schema-versions`, and the database updater refuses any other schema version. The application declares
   no schema version; Hibernate validates the schema at startup. The concept
-  xref:08_concepts/release-workflow.adoc#_image_dependencies[Release Workflow] shows the dependencies of the images.
+  xref:08_concepts/release-workflow.adoc#image_dependencies[Release Workflow] shows the dependencies of the images.
 * *No migration in the application.* The applications contain no changelogs, no `liquibase-core`, and no
   `spring.liquibase` properties. Only tests run Liquibase, with the test master of `<system>-data-test`.
 
 Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
 implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs (see
-xref:07_deployment_view.adoc#_database_updater[Deployment View]).
+xref:07_deployment_view.adoc#database-updater[Deployment View]).
 
 == Schema Baseline
 

@@ -1,0 +1,8 @@
+= DCIS
+include::partial$config.adoc[]
+
+The Delphi Council Information System (DCIS) manages the operatives of Torganized Play.
+This part has one section for each audience: players, game masters, the orga, judges, and administrators.
+Tasks that apply to several systems are described in xref:common/index.adoc[Common].
+
+include::_nav.adoc[]

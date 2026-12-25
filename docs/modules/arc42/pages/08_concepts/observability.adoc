@@ -421,7 +421,7 @@ groups:
   `count - bucket{le=threshold}`. Discord drops interaction answers after three seconds (critical); every request
   slower than two seconds is a warning. The SSE notification streams are long-lived by design and `/actuator/**` is
   infrastructure, so both are excluded. The ready-to-use `PrometheusRule` is attached to the administrator guide
-  (xref:ROOT:for-administrators/monitoring-alerts.adoc[]):
+  (xref:ROOT:codex/administrators/monitoring-alerts.adoc[]):
 
 [source,yaml]
 ----
@@ -451,7 +451,7 @@ groups:
 This section describes how the observability of {system} is configured in the cluster `pandur`: where the
 configuration lives, which metrics and alert rules exist, how Grafana is set up, and how the Torg Codex dashboard is
 built. The user guide explains how to use the dashboard
-(xref:ROOT:for-administrators/monitoring-alerts.adoc#_grafana_dashboard[Latency monitoring and alerts]).
+(xref:ROOT:codex/administrators/monitoring-alerts.adoc#grafana-dashboard[Latency monitoring and alerts]).
 
 === Configuration Method
 

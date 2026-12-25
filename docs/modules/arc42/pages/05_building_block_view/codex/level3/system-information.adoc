@@ -6,7 +6,7 @@ administrators that appears as a fixed bar above the content of every page. The 
 of the function, and the rules are described in xref:05_building_block_view/core/level3/system-information.adoc[]. This
 page describes what the Torg Codex adds. The data object is described in
 xref:04_solution_strategy/codex/data-objects.adoc[Data Objects of the Torg Codex], the instructions for administrators in
-xref:ROOT:for-administrators/system-information.adoc[].
+xref:ROOT:codex/administrators/system-information.adoc[].
 
 == Building Blocks
 

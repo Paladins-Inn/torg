@@ -17,4 +17,4 @@ Details page::
   of the arbitration-blocklist.
 
 History::
-* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]).
+* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-history[History Entry]).

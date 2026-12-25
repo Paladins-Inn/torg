@@ -138,7 +138,7 @@ screen reader reads the number of active filters (xref:08_concepts/accessability
 Cards for a cached library are delivered within the percentiles of {us02}; the follow-up of a registration (first library load) arrives within two minutes.
 
 |[[US06,Self-explanatory bot (US06)]] **US06**
-|`/codex help` explains all commands and their options, including the option `subarea` of `/codex list`, the registration, the privacy rules, and the behaviour in channels and direct messages. It links to the user documentation xref:ROOT:for-gamers/register-to-discord.adoc[].
+|`/codex help` explains all commands and their options, including the option `subarea` of `/codex list`, the registration, the privacy rules, and the behaviour in channels and direct messages. It links to the user documentation xref:ROOT:codex/players/register-to-discord.adoc[].
 
 2+h| Reliability
 
@@ -198,6 +198,6 @@ A configuration switch (`torg.codex.discord.public-channel-cards`) turns public 
 |[[SE09,Roles see exactly their data (SE09)]] **SE09**
 |A role sees exactly its data after a real login: it sees what its rules grant and nothing else.
 The build proves this for the DCIS with UI tests: a real browser signs in through the OIDC stand-in as each role and
-checks the visible and the absent data and controls ({adr-058}, xref:08_concepts/testing.adoc#_ui_tests[Testing]).
+checks the visible and the absent data and controls ({adr-058}, xref:08_concepts/testing.adoc#ui-tests[Testing]).
 
 |===

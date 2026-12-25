@@ -1,0 +1,5 @@
+= Torgen
+include::partial$config.adoc[]
+
+{torgen} has no user documentation yet.
+Its pages will follow the same layout as the other systems: one section for each audience.

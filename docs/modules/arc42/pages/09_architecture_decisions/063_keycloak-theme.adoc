@@ -167,6 +167,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Updated the link to the installation guide after its move to the Common part of the user documentation.
 | 2026-12-24
 | Project owner decision: the theme is the release component `keycloak-theme` with a version of its own (release type
 `java`, version file `keycloak-theme-version.properties`). The release run of `release-please.yml` builds its release
@@ -181,7 +183,7 @@ image; a manual run pushes only `-SNAPSHOT` versions.
 * {adr-029}
 * {adr-046}
 * {adr-048}
-* xref:ROOT:for-administrators/keycloak-theme.adoc[]
+* xref:ROOT:common/administrators/keycloak-theme.adoc[]
 * {keycloak-themes}
 * {k8s-image-volume}
 

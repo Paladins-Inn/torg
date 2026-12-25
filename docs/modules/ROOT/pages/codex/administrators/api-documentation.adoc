@@ -1,0 +1,20 @@
+= API Documentation of the Torg Codex
+include::partial$config.adoc[]
+:description: The REST API and the Swagger UI of the Torg Codex, and the system information API of the editorial API.
+
+The Torg Codex serves interactive API documentation (Swagger UI).
+It documents its REST API (`/api/**`) and the Discord interactions endpoint (`/discord/**`).
+The address, the OpenAPI document, the credentials, and how to hide the documentation behind a reverse proxy are
+described in xref:common/administrators/api-documentation.adoc[].
+
+[[torg-codex-system-information-api, Torg Codex System Information API]]
+== Torg Codex System Information API
+
+The administrators of the Torg Codex maintain the system information ({adr-059}) through the editorial API in the base
+path `/api/admin/system-information`. The path belongs to the editorial API chain `/api/admin/**`: the call is
+stateless, needs no CSRF token, and takes a bearer token of the editorial identity provider with the role
+`ROLE_CHIEF_EDITOR`. A missing token answers `401`, and a token of another editor answers `403`. The methods, the
+bodies, and the violation codes are the same as in the DCIS and are described in
+xref:common/administrators/system-information.adoc[]. All timestamps are UTC with the suffix `Z`, whatever the time zone
+of the browser is. The OpenAPI contract of the shared function is `system-information-api.openapi.yaml` in
+`torg-content`.

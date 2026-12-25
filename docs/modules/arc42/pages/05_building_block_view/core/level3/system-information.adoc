@@ -5,7 +5,7 @@ This page describes the system information, a message of the administrators that
 fixed bar above the content of every page ({adr-059}). The function is shared by the core modules `torg-domain`,
 `torg-application`, and `torg-content`, and each application keeps its own tables in its own schema. The data object
 is described in xref:04_solution_strategy/core/data-objects.adoc[Shared Data Objects], and the administrators find the
-instructions in xref:ROOT:for-administrators/system-information.adoc[].
+instructions in xref:ROOT:common/administrators/system-information.adoc[].
 
 == Building Blocks
 

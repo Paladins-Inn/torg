@@ -1,0 +1,10 @@
+** Players
+*** xref:codex/players/browsing-lists-and-filters.adoc[]
+*** xref:codex/players/register-to-discord.adoc[]
+** Administrators
+*** xref:codex/administrators/keycloak-setup.adoc[]
+*** xref:codex/administrators/deployment-with-argocd.adoc[]
+*** xref:codex/administrators/discord-bot-setup.adoc[]
+*** xref:codex/administrators/system-information.adoc[]
+*** xref:codex/administrators/api-documentation.adoc[]
+*** xref:codex/administrators/monitoring-alerts.adoc[]

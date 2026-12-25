@@ -1,0 +1,27 @@
+= User Profiles for Judges
+include::partial$config.adoc[]
+:description: How judges and admins manage the user profiles of the Delphi Council Information System (DCIS).
+
+Judges and admins look after the user profiles of all users. This page describes what they may do beyond their own
+profile. xref:dcis/players/user-profiles.adoc[] describes the profiles in general, and
+xref:dcis/orga/user-profiles.adoc[] describes how orgas and admins change the roles of other users.
+Technical background: {adr-056}.
+
+== Managing User Profiles
+
+Judges and admins see and manage every profile, deactivated ones included.
+
+* The check box **Include deactivated profiles** (query parameter `includeDeleted=true`) adds the deactivated profiles.
+  Only judges and admins see it and may use it.
+* Judges and admins edit, deactivate, and restore every profile.
+
+== Reloading Roles
+
+Judges and admins may reload the roles of a profile from the single sign-on, for example after a change in the
+Keycloak admin console. Open the profile and click **Reload roles from Keycloak**. If the roles differ, the DCIS stores the roles of the
+single sign-on and writes a history entry.
+
+== API Keys of Other Users
+
+Judges and admins see the API keys of every profile and may revoke them; see
+xref:dcis/players/user-profiles.adoc#api-keys[API Keys].

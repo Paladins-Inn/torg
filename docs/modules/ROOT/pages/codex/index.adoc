@@ -1,0 +1,8 @@
+= Torg Codex
+include::partial$config.adoc[]
+
+The {codex} is a reference system for the Torg Eternity role-playing game.
+This part has one section for each audience.
+Tasks that apply to several systems are described in xref:common/index.adoc[Common].
+
+include::_nav.adoc[]

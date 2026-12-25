@@ -1,4 +1,4 @@
-[[data-objects-history]]
+[[data-objects-history, History Entry]]
 = History Entry
 include::partial$config.adoc[]
 

@@ -1,0 +1,25 @@
+= Operatives for Judges
+include::partial$config.adoc[]
+:description: How judges and admins assign a new owner to an operative in the Delphi Council Information System (DCIS).
+
+Judges and admins look after operatives that have no owner. This page describes how they assign a new owner.
+xref:dcis/players/operatives.adoc[] describes the operatives, and how judges and admins reactivate and pseudonymize
+them.
+Technical background: {adr-041}, {adr-043}.
+
+== Assign a New Owner
+
+An active operative without owner, for example a pseudonymized operative after its reactivation, can get a new owner.
+Judges and administrators see the button *Assign owner* on its detail page.
+
+. Click *Assign owner*. The page **Assign a new owner** opens.
+. Choose the new owner in **New owner**. The list holds the active user profiles with the role handler; with more than
+  20 entries you can search it.
+. Change the text of **History entry** if you want. Leave it as it is for the default text
+  `Assigned operative to a new owner`.
+. Click *Assign owner*.
+
+The operative then belongs to the chosen player and keeps its name until the player changes it. The history entry
+does not name the new owner. The DCIS refuses the assignment if the player already has an operative of the same name,
+and it never assigns a new owner to an operative that has an owner or is retired. The organisation (ORGA) and the
+former player cannot assign an owner.

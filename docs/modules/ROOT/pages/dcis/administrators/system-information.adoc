@@ -1,0 +1,33 @@
+= System Information in the DCIS
+include::partial$config.adoc[]
+:description: How the system information works in the DCIS: the admin pages, the role, the toasts, and the author.
+
+The DCIS has its own system information ({adr-059}).
+The general work in the web interface, the REST API, and the setup of an application are described in
+xref:common/administrators/system-information.adoc[].
+This page describes what is specific to the DCIS.
+
+In the DCIS, only users with the role `ADMIN` see the menu group **Administration** in the sidebar. It holds the entry
+**System information**. The pages are below `/admin/system-information`:
+
+* **Current message** shows the current message with the buttons **Edit** and **Delete**. Without a current message,
+  the page offers **New system information**.
+* **History** lists the old messages, 12 on each page, with the pager of the other lists.
+* **New system information** opens the form of a new message.
+
+The DCIS shows the result of **Save** and **Delete** as a toast: **The system information is saved.**, **The system
+information is deleted.**, or, if another administrator changed the message first, a warning that asks you to open the
+page again. Every other user gets the page **403 Forbidden**, and a visitor without a login is led to the home page with
+the hint to log in.
+
+The dates of the form use the time zone of your user profile. The REST API of the DCIS is below
+`/api/system-information` and needs a bearer token with the role `ADMIN`; see
+xref:dcis/administrators/api-documentation.adoc#system-information[API Documentation of the DCIS,
+System Information].
+
+[[author, Author]]
+== Author
+
+In the DCIS, the author is the name in the profile of the admin, else the user name of the login. The REST API of the
+DCIS names the author in the same way: it finds the profile by the issuer and the subject of the token or by the
+profile of the API key.

@@ -1,0 +1,32 @@
+= Arbitrations for Judges
+include::partial$config.adoc[]
+:description: How judges and admins handle an arbitration and its arbitration-blocklist in the DCIS.
+
+An arbitration settles a conflict between users: a judge reads the claim and records a judgment.
+This page is for judges and admins. xref:dcis/players/arbitrations.adoc[] describes who sees an arbitration, how it
+is requested, how the DCIS assigns the judge, the notifications, and the page of an arbitration.
+Technical background: {adr-007}, {adr-053}, {adr-060}.
+
+== Handling an Arbitration
+
+The preceding judge and the admins handle an arbitration:
+
+* **Edit** changes the name, the claim, and the parties. Choose another role for a party, or **Remove** to take it out;
+  **New party** adds a user. If somebody else changed the arbitration after you opened it, the page opens again with a
+  notification and nothing is overwritten. Check the changes and enter yours again.
+* **Record the judgment** concludes the arbitration. The judgment is text only and changes no debrief, report, or other
+  data. Recording it again replaces it.
+* **Restore** brings back a deleted arbitration.
+
+Only admins use these functions:
+
+* **Delete** marks the arbitration as deleted after a confirmation. Its history and its blocklist stay.
+* **Assign the preceding judge** chooses a judge from the active judges. If the judge has a conflict with the parties,
+  the page shows a notification without the reason; choose another judge.
+
+[[arbitration-blocklist]]
+== The Arbitration-Blocklist
+
+The two users of an entry may not play in the same gaming session.
+Every judge and every admin adds pairs of parties with **Add pair** and removes them with **Remove**.
+A judge who is a party of the arbitration may not change its blocklist.

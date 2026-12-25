@@ -40,5 +40,5 @@ Open points::
 
 History::
 * The tab **History** includes the history fragment
-  (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]).
+  (see xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-history[History Entry]).
   The first tab, **Details**, is the page itself.

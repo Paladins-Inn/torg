@@ -24,7 +24,7 @@ The user profile is the DCIS account of a user ({adr-056}): the pair (issuer, su
 * Issuer and subject are stored unencrypted, as pseudonymous identifiers, like those of the editors below.
 * The email address and the Discord ID are encrypted at rest with the field encryption of {adr-009}: AES-256 in GCM
   mode, a random IV per value, and a key id in the stored value for key rotation. The keys are deployment secrets
-  ({adr-027}); see xref:ROOT:for-administrators/dcis-keycloak-setup.adoc#encryption[Field encryption key].
+  ({adr-027}); see xref:ROOT:dcis/administrators/keycloak-setup.adoc#encryption[Field encryption key].
 * Only the owner of the profile and `ADMIN` see the email address and the Discord ID. No log contains them.
 * A deactivated profile is a closed account: only its owner, `JUDGE`, and `ADMIN` see it.
 * Operatives, briefings, reports, and history entries reference the ID of the user profile, never the user name.
@@ -241,7 +241,7 @@ The Discord user id is personal data.
 It is kept only in memory (`DiscordSessionRegistry`) as key of the registration, for at most 12 hours, and is deleted at once by `/codex logout`; a restart of the service also drops it.
 It is never written to a database, to logs or to metrics (no tag, no log field), and it is not part of any cache key that outlives the registration.
 The DriveThruRPG API key that a user enters in the private registration form is passed once to the `AuthenticationManager` and is **never** stored, logged or put into metrics; the registration keeps only the key-free `DrivethruToken.sessionCopy()`, the `ApiKeyFingerprint` and the authorities, as for web sessions.
-Users are warned in the bot help and in xref:ROOT:for-gamers/register-to-discord.adoc[] never to paste the key into a chat; if that happens they must create a new key at DriveThruRPG.
+Users are warned in the bot help and in xref:ROOT:codex/players/register-to-discord.adoc[] never to paste the key into a chat; if that happens they must create a new key at DriveThruRPG.
 The front side of an entry card shown in a guild channel contains attribute data but no prose and no personal data of the requester except the mention that the requester chose by asking.
 
 . API Keys for third party systems.

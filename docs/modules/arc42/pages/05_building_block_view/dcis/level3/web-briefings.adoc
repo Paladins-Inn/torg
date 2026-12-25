@@ -55,6 +55,7 @@ decide visibility and permissions. The mapper `BriefingViewMapper` builds the vi
 the tiles that other pages share. The commander page shows the name of the user profile of the commander and has no
 History tab.
 
+[[fragments, Fragments]]
 == Fragments
 
 All fragments below are JTE templates in `dcis-root/dcis/src/main/jte/dcis/fragments/`.

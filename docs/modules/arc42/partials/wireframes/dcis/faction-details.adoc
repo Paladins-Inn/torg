@@ -14,4 +14,4 @@ Read-only page::
   the section even without images.
 
 History::
-* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). The first tab, **Details**, is the page itself.
+* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-history[History Entry]). The first tab, **Details**, is the page itself.

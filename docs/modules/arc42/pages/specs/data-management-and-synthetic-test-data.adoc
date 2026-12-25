@@ -305,7 +305,7 @@ openImage <-- closedImage : FROM
   (`db/changelog/<module>-version.yaml`, `runOnChange: true`, `tagDatabase`). A variant master includes the version tag
   changeset of `<system>-data-schema` together with the schema changesets. This changeset keeps the file and the id
   that it had in `<system>-data`. The concept
-  xref:08_concepts/db-migrations.adoc#_version_labels_and_tags[Database Migrations] shows an example.
+  xref:08_concepts/db-migrations.adoc#version-labels-and-tags[Database Migrations] shows an example.
 
 === Synthetic Test Data
 

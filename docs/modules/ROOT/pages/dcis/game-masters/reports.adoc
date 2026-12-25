@@ -1,0 +1,75 @@
+= Reports for Game Masters
+include::partial$config.adoc[]
+:description: How commanders hand in reports and manage the team of a report in the DCIS.
+
+A report tells headquarters how an unplanned mission went.
+This page is for commanders, the game masters with the role `COMMANDER`. The report pages need a login.
+xref:dcis/players/reports.adoc[] describes how players find reports, join the team of a report, and read notes to
+operatives.
+Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
+
+[[report-list, Report List]]
+== Report List
+
+Open the list at `https://<dcis-host>/reports`. The sidebar has no entry for reports. You also reach your reports from the
+tab **Reports** of your user profile and from the personnel file of an operative.
+The list shows the reports of the selected faction as tiles, each marked as a report. A report with a title image shows it at the top of the tile.
+Filter by first and last day (from 00:00 of the first day to 23:59:59 of the last day in your time zone); managers (**ORGA**, **JUDGE**, **ADMIN**) also filter by commander.
+The commander filter takes the ID of the user profile of the commander. It accepts only profiles that you may see;
+any other ID is rejected.
+Every signed-in user may include deleted reports: commanders see their own deleted reports, managers see all of them.
+You see the reports that you command and the reports in which one of your operatives has a confirmed registration;
+see xref:dcis/players/reports.adoc[].
+
+=== Handing in a Report
+
+1. Click the create button of the list; only commanders, ORGA, JUDGE, and ADMIN see it.
+2. Enter the name, the date (a day without time, today by default, in your time zone), and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
+3. Optionally select the note to operatives that the report answers. The form offers the notes that are active on the day
+   of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note
+   as a tile at the right of the fields. A note is active on every day from its start until its period ends. A list
+   with more than 20 entries can be searched: type a part of a name to filter it.
+4. Optionally add a title image. See xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
+5. Click **Save**.
+
+The report belongs to the faction that you selected in the sidebar. The form shows the faction as text; the faction of a
+report never changes.
+
+The commander is you.
+Click **History** to see the history of the report.
+Edit and delete are open to the commander and to managers.
+Only managers open the details of a deleted report.
+When the list includes deleted reports, it offers **Restore** below the tile of each deleted report to its commander and to managers.
+
+=== Team
+
+The **Operatives** tab shows one tile with portrait for each registered operative and its state: tentative, confirmed, or declined.
+
+* A registration needs the consent of the handler and of the commander, as for a briefing: whoever registers gives the consent of the own side, and the other side clicks **Confirm** or **Decline**.
+  JUDGE and ADMIN confirm or decline every registration at once; ORGA does not.
+  See xref:dcis/players/missions-briefings.adoc#registering-operatives[Registering Operatives].
+* The registration of an operative of another faction needs the explicit acknowledgement of the faction mismatch from whoever confirms it.
+* The commander or a manager writes the debrief of a confirmed operative: a description and a success state.
+  The debrief is visible to the commander, to managers, and to the handler of the operative.
+
+The handlers register their operatives themselves; see
+xref:dcis/players/reports.adoc#joining-the-team-of-a-report[Joining the Team of a Report].
+
+=== Note to Operatives of a Report
+
+If the report answers a note and you may see the note, a tile of the note appears at the right edge of the **Details** tab, as in the form.
+
+Commander names link to the page of the commander.
+
+== Related Pages
+
+* xref:dcis/game-masters/briefings.adoc[] describes the briefings and debriefs of planned missions.
+* xref:dcis/orga/notes-to-operatives.adoc[] describes how the organisation manages the notes to operatives.
+
+== Screenshots
+
+The screenshots show the pages with invented data on a desktop screen.
+
+=== Report List
+
+image::dcis/reports/list-commander-desktop.png[The list of reports with one tile for each report and the filter above them, on a desktop screen, as seen by the role commander]

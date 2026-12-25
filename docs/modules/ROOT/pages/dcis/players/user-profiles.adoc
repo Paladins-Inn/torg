@@ -1,0 +1,195 @@
+= User Profiles for Players
+include::partial$config.adoc[]
+:description: How to view and edit your user profile in the Delphi Council Information System (DCIS), and how to use API keys.
+
+Your user profile is your account in the Delphi Council Information System (DCIS). This page explains how the DCIS
+creates your profile, what you may change, and what other users see. xref:dcis/judges/user-profiles.adoc[] describes
+how judges and admins manage user profiles, and xref:dcis/orga/user-profiles.adoc[] describes how roles are changed.
+Technical background: {adr-056}.
+
+== Your Profile
+
+The DCIS creates your profile at your first login; there is no form to create it. If you use the REST API before you
+log in to the web UI, your first request to the API creates the profile.
+
+* The name of the profile is your name at the single sign-on of the Torganized Play, or your user name if the single
+  sign-on has no name for you.
+* The email address comes from the single sign-on as well.
+* Your user name comes from the single sign-on, so you cannot change it in the DCIS. It identifies you in the DCIS
+  and for your uploaded images.
+* Your operatives, your briefings and reports as commander, and your history entries belong to your profile, not to
+  your user name. A new user name at the single sign-on does not change what belongs to you.
+* A new profile is not publicly visible.
+
+The sidebar has two ways to the profiles:
+
+* The entry **User Profiles** opens the list at `https://<dcis-host>/user-profile`.
+* The text **Signed in as** with your user name, at the bottom of the sidebar, opens your own profile at
+  `https://<dcis-host>/user-profile/me`.
+
+The details page of a profile has up to six tabs: **Details**, **Missions**, **Reports**, **Operatives**, **API keys**,
+and **History**.
+
+* **Missions** lists the briefings of the commander in the selected faction as tiles, with the form **Factions for
+  missions and notes to operatives** above the list; see
+  xref:dcis/game-masters/briefings.adoc#factions-for-missions-and-notes-to-operatives[Factions for Missions and Notes to Operatives].
+* **Reports** lists the reports of the commander as tiles.
+* **Operatives** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
+* **API keys** lists the API keys of the profile; see <<api-keys>>. Only you, judges, and admins see this tab.
+* **History** lists the changes of the profile. The DCIS writes its own entries in English, whatever the language of
+  the UI.
+
+**Missions** and **Reports** show only if the profile has the role `COMMANDER` and you are the owner of the profile
+or a manager (`ORGA`, `JUDGE`, or `ADMIN`). **Operatives** shows only if the profile has the role `HANDLER`. Each tab
+loads its list when you click it for the first time. To open a tab directly, add `?tab=briefings`, `?tab=reports`,
+`?tab=operatives`, or `?tab=api-keys` to the address of the profile. The former address `?tab=handler` still opens **Operatives**. The lists have the same pager as all other lists; see
+xref:dcis/players/missions-briefings.adoc#lists[Lists, Tiles, and Create Buttons].
+
+A profile that you may not see leads you to the home page with the notice that the page does not exist.
+Its tabs and its change forms do the same, so the DCIS never reveals that the profile exists.
+If you see a profile but may not change it, the DCIS answers with **Access denied**.
+
+The list of the user profiles has no create button: the DCIS creates a profile at the first login. Everybody may filter
+the list with the select box **Role** (query parameter `role`, for example `/user-profile?role=commander`). The buttons
+**List** and **Tiles** (query parameter `view=tiles`) switch between a table and tiles. The list offers **Edit** for each
+profile that you may edit; **Deactivate** and **Restore** are on the details page of the profile.
+
+[[your-roles, Your Roles]]
+== Your Roles
+
+Your roles decide what you may do in the DCIS: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
+A new user starts as a handler.
+
+You decide yourself whether you are a handler and a commander:
+
+. Open your profile.
+. In the section **My roles**, check or clear **Handler** and **Commander**.
+. Click **Save my roles**.
+
+If you clear **Handler**, your operatives stay, but you lose the rights of a handler, such as adding history entries
+as a handler, and the tab **Operatives** of your profile disappears. A later login does not give the role back; check **Handler** again to get it.
+
+Nobody gives themselves the role judge, orga, or admin. An admin appoints orgas and judges, and an orga appoints
+judges. If you are a judge or an orga, you may resign the role:
+
+. Open your profile.
+. In the section **My roles**, click **Resign as Judge** or **Resign as Orga**.
+. Confirm the resignation in the dialogue.
+
+You lose the role at once; only a new appointment gives it back. When a judge resigns, each active arbitration of the
+judge gets another judge who has no conflict with its parties; the judge who has gone longest without a case comes
+first. If no judge is free, an admin assigns one by hand. Every change of your roles appears in the history of your profile.
+
+The single sign-on assigns your roles. At every login the DCIS copies them into your profile. If an admin changes your
+roles, the change takes effect at your next login. Log out and log in again to use a new role at once.
+
+The REST API uses only the roles of your access token. A request with a new token that carries other roles updates
+your profile as well. The REST API never changes your roles at the single sign-on.
+
+== Editing Your Profile
+
+Open your profile and click **Edit**, or open `https://<dcis-host>/user-profile/<id>/edit`. You may change:
+
+* the name of the profile,
+* whether the profile is publicly visible,
+* your time zone (**Time zone**, a searchable list),
+* your blacklist: the users that you do not want to share a gaming session with.
+
+If you put the preceding judge of one of your active arbitrations on your blacklist, the judge keeps the case.
+The page shows a notification, and the history of the arbitration records the entry as a private entry
+(xref:dcis/players/arbitrations.adoc[]).
+
+=== Your Time Zone
+
+The DCIS shows every date and time in the time zone of your profile: lists, tiles, detail pages, calendars, and the
+history. The days of missions, reports, and notes to operatives show the date only. Your first login takes the time zone of your browser; without it, and for profiles created through the REST
+API, the profile starts with UTC. Profiles that existed before the time zones have UTC as well, so check the time zone
+of your profile once. Without a login, the DCIS uses the time zone of your browser, or UTC if your browser does not tell
+it. The REST API always uses UTC.
+
+The edit page has the input **History entry**, which holds the text of the history entry of your change. You may
+replace the default text with your own.
+
+If somebody else saved the profile after you opened it, the DCIS rejects your change with the page **Changed by another
+user**. Open the profile again and make your change again.
+
+== What Others See
+
+* A profile that is active and publicly visible is visible to everyone, without a login.
+* A profile that is not publicly visible is visible only to you, judges, and admins.
+* Your email address and your Discord ID are visible only to you and to admins.
+  The DCIS uses them to send you the notifications of arbitrations (xref:dcis/players/arbitrations.adoc[]).
+  The DCIS does not fill the Discord ID yet, and you cannot change your email address in the DCIS yet: both are planned.
+* Your blacklist and your time zone are visible only to you, judges, and admins.
+
+== Deactivating and Restoring Your Profile
+
+Click **Deactivate** on your profile and confirm to deactivate it. A deactivated profile is hidden from the list and is not available
+for new gaming sessions. Your operatives and your roles stay.
+
+A deactivated profile is visible only to you, judges, and admins. Click **Restore** on the profile to activate it
+again.
+
+[[api-keys]]
+== API Keys
+
+An API key lets a tool, for example a script, use the REST API of the DCIS with roles that you choose, without a login
+at the single sign-on. You may create any number of keys. Only you create keys for your profile and change their
+roles and expiry. Judges and admins see the keys of every profile with their prefix, description, roles, creation,
+last use, expiry, and rate limit, never their secrets, and may revoke them; nobody else sees them.
+
+=== Creating an API Key
+
+. Open your profile and click the tab **API keys**.
+. Click **Create API key**.
+. Enter a **Description**, for example the name of the tool. You, judges, and admins recognise the key by it.
+. Choose the **Roles** of the key from your own roles. The form preselects handler and commander if you hold them.
+  A key without a role has only the rights of every signed-in user.
+. Choose the last day of the key in **Expires**. The key works until the end of that day in the time zone of your
+  profile. The form proposes the latest possible day.
+. Click **Create key**.
+. Copy the key from the field **API key**. The DCIS shows it only on this page. It stores only a keyed hash, so nobody
+  can show the key again.
+
+A key lives at most two years if it has only the roles handler or commander, or no role. A key with the role judge,
+admin, or orga lives at most three months. The operators may configure other limits; the hint below **Expires** shows
+the current ones. A later day is refused with an error at the field.
+
+=== Using an API Key
+
+The tool sends the key in the HTTP header `X-API-Key` of every request to the REST API, for example
+`curl -H "X-API-Key: dcis_..." https://<dcis-host>/api/user-profile/me`. The request has the roles of the key that you
+still hold, and may do what you may do in the web UI with these roles. The DCIS checks your roles at the single sign-on
+again at least every 15 minutes, and at each login to the web UI. If the single sign-on revokes a role, the key loses
+it. If your account is disabled, or your profile is deactivated, the key stops working.
+
+An admin may set a rate limit for a key: the most requests per minute. A request above the limit gets the answer
+`429 Too Many Requests` with the header `Retry-After`, the seconds until the tool may send again. The limit counts on
+each server instance of the DCIS.
+
+=== Managing API Keys
+
+The tab lists each key with its **Key prefix** (the first characters of the key), its **Description**, its **Roles**,
+when it was **Created**, when it **Expires**, when it was **Last used**, and its **Rate limit**. The DCIS updates
+**Last used** at most once per minute.
+
+To change a key, click **Change** next to it. You may change its description, its roles, and its expiry, and extend
+it: the maximum counts from the day of the change. If you give a key the role judge, admin, or orga, its expiry must
+lie within three months. A role that you no longer hold is no longer offered and is removed when you save. The key
+itself stays the same. An admin changes only the rate limit of the key of another user.
+
+To revoke a key, click **Revoke** next to it and confirm the question. A request with the key fails at once. If you
+lose a key, create a new one and revoke the old one. The history of your profile records each new, changed, and
+revoked key by its prefix; only you, judges, orgas, and admins read these entries.
+
+Keep a key secret like a password. Never send the key and a bearer token in the same request: the DCIS refuses such a
+request.
+
+== Related Pages
+
+* xref:dcis/players/operatives.adoc[] describes the operatives.
+* xref:dcis/judges/user-profiles.adoc[] describes how judges and admins manage user profiles.
+* xref:dcis/orga/user-profiles.adoc[] describes how orgas and admins change the roles of other users.
+* xref:dcis/administrators/keycloak-setup.adoc[] describes the groups and the admin client in Keycloak.
+* xref:dcis/administrators/api-documentation.adoc[] describes the REST API and how to sign in to Swagger UI with an
+  API key.

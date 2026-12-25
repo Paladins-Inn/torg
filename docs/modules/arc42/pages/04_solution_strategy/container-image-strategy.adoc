@@ -374,6 +374,7 @@ local development.
 * Checks of real data move to `codex-data-open` and `codex-data-closed`. `ProprietaryCatalogData` and the `assume`
   checks for missing data are no longer needed.
 
+[[handling-the-migrations, Handling the Migrations]]
 === Handling the Migrations
 
 Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
@@ -607,7 +608,7 @@ The target state has the following risks:
   the directory and the classpath still reaches a pod, the application fails at startup ({adr-045}). The previous
   pods keep serving.
 * **Leak during the move.** Moving git-ignored files can expose them. Follow the steps in
-  <<_handling_the_migrations>>.
+  <<handling-the-migrations>>.
 * **Tests with real assets.** `DeckCensoringDifferentialTest` may read real deck assets from `src/main/resources`.
   Tests use only synthetic asset fixtures ({adr-047}). Convert it before the jar excludes `gated/**`.
 * **Local container runs.** A local container without the volume answers gated asset requests with `404` and serves

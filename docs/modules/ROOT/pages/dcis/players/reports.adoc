@@ -1,0 +1,41 @@
+= Reports and Notes to Operatives for Players
+include::partial$config.adoc[]
+:description: How players find reports, register their operatives for a report, and read notes to operatives in the DCIS.
+
+A report tells headquarters how an unplanned mission went.
+A note to operatives is a rumour that the organisation publishes to the handlers of the factions it concerns.
+Both pages need a login.
+This page is for players, the handlers of operatives. xref:dcis/game-masters/reports.adoc[] describes how commanders
+hand in reports, and xref:dcis/orga/notes-to-operatives.adoc[] describes how the organisation manages the notes.
+Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
+
+== Finding Reports
+
+Open the list at `https://<dcis-host>/reports`. The sidebar has no entry for reports. You also reach reports from the
+personnel file of an operative. xref:dcis/game-masters/reports.adoc#report-list[Report List] describes the list and
+its filters.
+
+You read a report if you are its commander, a manager, or the handler of a confirmed operative.
+
+[[joining-the-team-of-a-report, Joining the Team of a Report]]
+== Joining the Team of a Report
+
+* The handler of an operative registers it with **Register**; the registration is tentative.
+* A registration needs the consent of the handler and of the commander, as for a briefing; see
+  xref:dcis/players/missions-briefings.adoc#registering-operatives[Registering Operatives].
+* The handler removes a registration with **Unregister**; a declined registration stays.
+
+A handler without the right to read the report opens the link that the commander hands out and sees only the name, faction, and date of the report, and the commander if allowed.
+This narrow page registers or unregisters your own operatives; it shows no team, debrief, or note.
+If the commander registered one of your operatives, the page lists it under **Registrations that wait for your consent** with **Confirm** and **Decline**.
+Every other caller gets the same page as for a missing report.
+
+[[notes-to-operatives, Notes to Operatives]]
+== Notes to Operatives
+
+Open **Notes to Operatives** in the sidebar.
+You see a note if you handle an operative of one of its factions, are a commander, or are a manager, and the note is published.
+
+The **Details** tab shows factions, publish date, start, end, and period.
+Managers also see the internal note.
+The **Reports** tab lists all reports that answer the note.
