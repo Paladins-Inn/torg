@@ -1,0 +1,440 @@
+= Level 3: Report
+include::partial$config.adoc[]
+
+NOTE: Reports are messages to the head quarter about unplanned missions. You may know this as a game run by the game master outside of the official xref:05_building_block_view/dcis/level3/mission.adoc[missions]. Often xref:05_building_block_view/dcis/level3/notes_to_operatives.adoc[notes to operatives] lead to these reports, too.
+
+== Building Blocks
+
+The following blocks implement the report ({adr-043}, {adr-053}).
+The commander is stored as the ID of a user profile ({adr-056}).
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Report`, `OperativeReportDebrief`, `ReportSuccess` (`FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`), `ParticipationStatus`, and `ReportPolicy`.
+
+| Ports
+| Driving ports `ReportQuery` and `ReportCommand`, the rule class `ReportVisibility`, and the driven port `ReportPersistencePort`.
+
+| Service
+| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history. A registration needs the consents of the handler and of the commander, like a registration of a briefing (xref:05_building_block_view/dcis/level3/briefing.adoc#_mutual_approval_of_registrations[Mutual Approval of Registrations]); the table `dcis_report_participant` stores them. Reports have no direct addition and no places. A handler who may not read the report yet confirms on the narrow page: `ReportQuery.awaitingOwnerConsent` lists the own operatives whose registration waits for the owner consent.
+
+| Adapter
+| `JpaReportPersistenceAdapter` with the MapStruct mapper `ReportEntityMapper`.
+
+| Tables
+| `dcis_report` and `dcis_report_participant`.
+
+| Web UI
+| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `reportTile`, `activityTile`, and `participantTile`. The report has a title image. The form shows the selected faction as text and the note to operatives as a tile; see xref:05_building_block_view/dcis/level3/web-briefings.adoc#_fragments[Fragments].
+A caller who may not read a report but may register an operative gets the narrow page `reportRegistration`
+(`ReportQuery.findForRegistration`).
+Every other caller is led to the home page with the notice `not-found` (303), as for a missing report.
+Only managers read deleted reports.
+The list shows every signed-in user the own deleted reports in a narrow view (`DeletedEntries.requireOwnOrManager`, an exception to {adr-007}) and offers the owner and managers the restore action.
+|===
+
+== Choosing the Note to Operatives by Date
+
+A report answers only a note to operatives of its faction that is active on the day of the report: the validity of the
+note, from its start to its start plus its period (exclusive), touches that calendar day. The query
+`NoteToOperativesQuery.selectableForReport` lists these notes for the UI; without a date, it takes today.
+`ReportService` rejects a report that answers a note that is not active on its day with the violation
+`violation.note-not-active`, also when a change moves the date of the report. The report form reloads the note choice
+when the date changes (HTMX, `GET /reports/note-options?date=<date>&note=<id>&faction=<slug>`); a chosen note stays
+chosen while it is offered.
+
+== Title Image
+
+A report has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
+`/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
+change attaches a new upload, it MUST be an image of the caller or of the commander (violation
+`violation.image-foreign`). When a change replaces or removes an uploaded image, `ReportService` deletes it on behalf of
+the commander and of the caller, but only if no data object uses it anymore (`ImageReferencePort`), so a portrait or the
+title image of another object stays.
+
+== Features
+
+=== Creating a report
+
+[quote]
+____
+As a commander, orga, judge, or admin
+I want to report an unplanned mission to headquarters
+So that its outcome can contribute to the campaign
+____
+
+xref:attachment$bdd/dcis/report-create.feature[Feature File]
+
+==== Creating a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=7..14,indent=0]
+----
+
+==== Creating a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=17..21,indent=0]
+----
+
+==== Creating a report with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=24..27,indent=0]
+----
+
+==== Creating a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=30..33,indent=0]
+----
+
+==== Handing in a report after the faction selection changed
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=36..39,indent=0]
+----
+
+==== Choosing only notes to operatives that are active on the day of the report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=42..48,indent=0]
+----
+
+==== Answering a note to operatives that is not active on the day of the report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=51..54,indent=0]
+----
+
+==== Entering the date of a report as a date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=57..61,indent=0]
+----
+
+=== Deleting a report
+
+[quote]
+____
+As the commander of a report, orga, judge, or admin
+I want to delete a report
+So that it is no longer active
+____
+
+xref:attachment$bdd/dcis/report-delete.feature[Feature File]
+
+==== Deleting a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=7..11,indent=0]
+----
+
+==== Deleting a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=14..18,indent=0]
+----
+
+==== Deleting a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=21..25,indent=0]
+----
+
+==== Deleting a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=28..31,indent=0]
+----
+
+=== Editing a report
+
+[quote]
+____
+As the commander of a report, orga, judge, or admin
+I want to edit a report
+So that the account of the unplanned mission is accurate
+____
+
+xref:attachment$bdd/dcis/report-edit.feature[Feature File]
+
+==== Editing a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=7..11,indent=0]
+----
+
+==== Editing a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=14..17,indent=0]
+----
+
+==== Saving a report changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=20..25,indent=0]
+----
+
+==== Editing a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=28..31,indent=0]
+----
+
+==== Changing the faction of a report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=34..38,indent=0]
+----
+
+==== Registering an operative from another faction for a report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=41..46,indent=0]
+----
+
+==== Approving a report registration from another faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=49..53,indent=0]
+----
+
+==== Approving a report registration of the commander as handler of the operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=56..60,indent=0]
+----
+
+==== Approving the own report registration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=63..67,indent=0]
+----
+
+==== Moving a report to a day on which its note to operatives is not active
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=70..74,indent=0]
+----
+
+==== Writing the debrief of an operative in a report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=77..82,indent=0]
+----
+
+==== Writing the debrief of an operative without a confirmed registration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=85..90,indent=0]
+----
+
+==== Editing the date of a report in the time zone of the user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=93..95,indent=0]
+----
+
+=== Listing reports
+
+[quote]
+____
+As a user of the system
+I want to list the reports I may see
+So that I can review unplanned campaign operations
+____
+
+xref:attachment$bdd/dcis/report-list.feature[Feature File]
+
+==== Listing permitted reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=7..14,indent=0]
+----
+
+==== Filtering reports by commander as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=17..21,indent=0]
+----
+
+==== Listing deleted reports as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=24..28,indent=0]
+----
+
+==== Listing deleted reports as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=31..39,indent=0]
+----
+
+==== Listing deleted reports as another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=42..45,indent=0]
+----
+
+==== Viewing the report list as tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=48..53,indent=0]
+----
+
+==== Listing non-public reports without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=56..60,indent=0]
+----
+
+==== Listing reports anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=63..65,indent=0]
+----
+
+==== Filtering reports by days in the time zone of the user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=68..69,indent=0]
+----
+
+=== Undeleting a report
+
+[quote]
+____
+As the commander of a report, orga, judge, or admin
+I want to restore a deleted report
+So that the unplanned mission outcome is available again
+____
+
+xref:attachment$bdd/dcis/report-undelete.feature[Feature File]
+
+==== Undeleting a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=7..11,indent=0]
+----
+
+==== Undeleting a deleted report from the narrow list as its commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=14..19,indent=0]
+----
+
+==== Undeleting a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=22..25,indent=0]
+----
+
+==== Undeleting a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=28..31,indent=0]
+----
+
+==== Undeleting a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=34..38,indent=0]
+----
+
+=== Viewing a report
+
+[quote]
+____
+As the commander of a report, a handler of an operative in it, an orga, a judge, or an admin
+I want to view a report
+So that I can review an unplanned mission's outcome
+____
+
+xref:attachment$bdd/dcis/report-view.feature[Feature File]
+
+==== Viewing a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing a non-public report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=14..20,indent=0]
+----
+
+==== Registering for a report without reading it
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=23..29,indent=0]
+----
+
+==== Viewing a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=32..34,indent=0]
+----
+
+==== Viewing a deleted report as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=37..42,indent=0]
+----
+
+==== Viewing a report anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=45..47,indent=0]
+----

@@ -7,7 +7,7 @@ include::image$wireframes/dcis/faction-edit.puml[]
 Access::
 * Only `Orga` and `Admin` open the form. The page answers 403 for every other signed-in user. Anonymous visitors are
   led to the home page with the notice `login-required`
-  (see xref:05_building_block_view/level3/dcis/web-home.adoc[Web UI of the Home Page]).
+  (see xref:05_building_block_view/dcis/level3/web-home.adoc[Web UI of the Home Page]).
 
 Fields::
 * The create form (**New Faction**) has the inputs **Slug** and **Cosm**; the cosm preselects Core Earth. Slug and

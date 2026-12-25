@@ -1,0 +1,2 @@
+******* xref:05_building_block_view/codex/level3/markup-generator.adoc[]
+******* xref:05_building_block_view/codex/level3/system-information.adoc[]

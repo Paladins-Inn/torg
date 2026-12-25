@@ -1,0 +1,64 @@
+= Level 3: Orga
+include::partial$config.adoc[]
+
+The Orga manages the shared campaign and its world history.
+The permissions for missions, notes to operatives, briefings, debriefs, reports, and factions are implemented.
+The arbitrations, the decision points of the campaign, and the participant restrictions of the gaming sessions are
+planned and not implemented.
+
+Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
+They can start every available arbitration type without being an operator, owner, or existing party.
+Other role permissions, tenant isolation, and participant restrictions remain unchanged.
+An orga appoints judges: it grants and removes the role `JUDGE` of the profiles of other users, but never `ORGA` or
+`ADMIN` ({adr-056}).
+Only an admin appoints an orga, and an orga resigns the role on the own
+xref:05_building_block_view/dcis/level3/user-profile.adoc[user profile].
+
+Orga users and admins manage the
+xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] through its decision points.
+They preassign missions and secretly link rumour notes to upcoming unrated points.
+They review eligible mission success results and faction statistics before rating points at their deadlines.
+Rating publishes world history text and assigns XP to involved factions within each point's scope.
+Reported outcomes inform this judgement but do not bind it.
+The xref:04_solution_strategy/dcis/roles.adoc[Role Use Cases] show the related actions and feature files.
+
+== Features
+
+=== Managing the shared campaign as an orga
+
+[quote]
+____
+As an orga
+I want the same campaign record permissions as an admin
+So that I can manage the shared campaign without being an admin
+____
+
+xref:attachment$bdd/dcis/orga-management.feature[Feature File]
+
+==== Managing campaign records without ownership
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/orga-management.feature[lines=7..42,indent=0]
+----
+
+==== Browsing all campaign records
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/orga-management.feature[lines=45..57,indent=0]
+----
+
+==== Scheduling without bypassing participant restrictions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/orga-management.feature[lines=60..64,indent=0]
+----
+
+==== Keeping privileges outside campaign management unchanged
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/orga-management.feature[lines=67..71,indent=0]
+----

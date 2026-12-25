@@ -3,7 +3,7 @@
 include::partial$config.adoc[]
 
 NOTE: The domain, application, and persistence parts are specified here. The REST API and the web UI are planned; see
-xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] and {adr-062}.
+xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] and {adr-062}.
 
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===

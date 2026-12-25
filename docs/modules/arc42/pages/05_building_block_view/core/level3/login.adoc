@@ -1,0 +1,68 @@
+= Level 3: Login
+include::partial$config.adoc[]
+
+This page describes the OpenID Connect (OIDC) login of the DCIS and of the editorial interface of the Torg Codex. Both
+use Keycloak ({adr-007}). A page of the DCIS that needs a login leads to the home page with the notice
+`login-required` (see xref:05_building_block_view/dcis/level3/web-home.adoc[Web UI of the Home Page]). The editorial
+interface below `/admin` sends the user to the login page of the identity provider. Readers of the Torg Codex sign in
+with a DriveThruRPG API key instead (xref:attachment$bdd/codex/reader-login.feature[Feature File]).
+
+== User Login
+
+[quote]
+____
+As registered user
+I want to log in to the application
+So that I can access the system's features
+____
+
+xref:attachment$bdd/shared/oidc-login.feature[Feature File]
+
+=== Opening a page of the DCIS that needs a login
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=7..10,indent=0]
+----
+
+=== Successful login with valid OIDC credentials
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=13..16,indent=0]
+----
+
+=== Opening the editorial interface of the Torg Codex without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=19..22,indent=0]
+----
+
+=== Unsuccessful login due to invalid OIDC credentials
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=25..28,indent=0]
+----
+
+=== Login to the editorial interface without an editorial role
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=31..34,indent=0]
+----
+
+=== Unsuccessful access due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=37..41,indent=0]
+----
+
+=== Accessing a protected page while being logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=44..47,indent=0]
+----

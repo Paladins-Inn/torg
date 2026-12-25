@@ -5,7 +5,7 @@ include::partial$config.adoc[]
 An arbitration is a conflict that a judge decides ({adr-060}). Arbitrations are global: they belong to no faction
 ({adr-043}). An arbitration is active while it is neither deleted nor has a judgment; with a judgment it is concluded.
 The domain model, the use cases, the persistence, the REST API, and the web UI exist, see
-xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration].
+xref:05_building_block_view/dcis/level3/arbitration.adoc[Arbitration].
 
 The database stores an arbitration in the tables `dcis_arbitration`, `dcis_arbitration_party`, and
 `dcis_arbitration_block`. The subject is stored in the columns `subject_type`, `subject_id`, and, for a blocklist entry,

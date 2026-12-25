@@ -6,4 +6,4 @@ The campaign is the set of its decision points and has no data object of its own
 The fields of a decision point are on the page
 xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-decision-points[Decision Points].
 The history of the campaign objects uses the owner type `DECISION_POINT` ({adr-053}).
-See xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] for the specification.
+See xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] for the specification.

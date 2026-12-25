@@ -277,4 +277,4 @@ The following pages describe the access mechanisms in detail:
 * xref:08_concepts/rbac.adoc#_catalog_editorial_credentials[Catalog Editorial Credentials]
 * xref:08_concepts/abac.adoc[Attribute-Based Access Control]
 * xref:08_concepts/torg_data/role-mapping.adoc[Role Mapping and Product Ownership]
-* xref:05_building_block_view/level3/core/login.adoc[Login]
+* xref:05_building_block_view/core/level3/login.adoc[Login]

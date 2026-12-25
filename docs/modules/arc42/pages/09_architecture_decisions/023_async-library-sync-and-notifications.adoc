@@ -158,6 +158,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Updated the link to the building block view after its move to `05_building_block_view/<system>/level<n>/`.
 | 2026-12-23
 | The reader REST API `/api/**` has a stateless security filter chain of its own without sessions and without CSRF
   protection; the browser UI chain exempts no path from CSRF any more.
@@ -186,7 +188,7 @@ The following table lists the changes of this ADR.
 * {adr-022}
 * {adr-024}
 * {adr-027}
-* xref:05_building_block_view/level2/core/drivethrurpg_security_userservice.adoc[]
+* xref:05_building_block_view/core/level2/drivethrurpg_security_userservice.adoc[]
 * xref:08_concepts/observability.adoc[]
 * xref:08_concepts/data-protection.adoc[]
 

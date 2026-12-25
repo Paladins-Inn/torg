@@ -1,0 +1,472 @@
+= Level 3: Mission
+include::partial$config.adoc[]
+
+NOTE: Missions are the documented operations that are coordinated by the head quarters. You may know this as the official parts of the shared campaign prepared by the torganized play campaign. To report unplanned missions to the campaign, use the xref:05_building_block_view/dcis/level3/report.adoc[reports].
+
+
+== Mission Workflow
+
+The mission remains a separate record; the Commander creates a briefing for it.
+The workflow covers registration, confirmation, the gaming session, and the briefing's debrief.
+Separate swimlanes show Commander responsibilities and Handler/Operator responsibilities.
+A registration needs the consent of the Handler of the operative and the consent of the Commander of the briefing.
+Whoever registers gives the consent of the own side, and the other side confirms; Judges and Admins confirm at once.
+See xref:05_building_block_view/dcis/level3/briefing.adoc#_mutual_approval_of_registrations[Mutual Approval of
+Registrations].
+Membership changes make existing registrations tentative again and require Commander reapproval.
+
+.Mission, Briefing, Participation, and Debrief (BPMN)
+[bpmn, dcis-mission-workflow, svg]
+----
+include::attachment$bpmn/dcis/mission-workflow.bpmn[]
+----
+
+xref:attachment$bpmn/dcis/mission-workflow.bpmn[BPMN Model]
+
+Arbitration requests are message end events in this process.
+They lead to the separate xref:05_building_block_view/dcis/level3/arbitration.adoc[Arbitration Workflow].
+An end event closes this flow path; it does not delete the mission or other registrations.
+The diagram shows the main path and does not replace the role checks in the feature files.
+
+Only `ORGA` and `ADMIN` create missions.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, and restore missions, and assign factions to them.
+Only `ORGA` and `ADMIN` delete missions; `JUDGE` does not.
+Deleting is a soft delete: it sets the timestamp `deleted` (UTC), and the mission can be restored.
+Every mission has at least one faction.
+Only `ORGA`, `JUDGE`, and `ADMIN` see unpublished missions.
+Everybody sees published missions.
+
+== Building Blocks
+
+The following blocks implement the mission ({adr-043}, {adr-053}). Briefings are read by query and are not part of the mission.
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Mission` (framework-free) and `MissionPolicy` (validation of the name, the lengths, the period, and the `https` URL).
+
+| Ports
+| Driving ports `MissionQuery` and `MissionCommand`, the rule class `MissionVisibility`, and the driven port `MissionPersistencePort`.
+
+| Service
+| `MissionService` checks the roles, creates missions (`ORGA` and `ADMIN` only), assigns factions (`ORGA`, `JUDGE`, and `ADMIN`), keeps at least one faction on every mission, writes the history, and detects concurrent changes.
+
+| Adapter
+| `JpaMissionPersistenceAdapter` with the MapStruct mapper `MissionEntityMapper`.
+
+| Web UI
+| `MissionPagesController` provides the pages below `/missions`
+(xref:05_building_block_view/dcis/level3/web-briefings.adoc[Web UI of the Briefings]).
+
+| REST API
+| `MissionApiController` provides the REST API below `/api/mission` with the MapStruct mapper `MissionApiMapper`
+({adr-006}, {adr-008}). The OpenAPI contract `dcis-root/dcis/src/test/resources/contracts/missions-api.openapi.yaml`
+describes it. See <<mission-rest-api>>.
+
+| Tables
+| `dcis_mission` and `dcis_mission_faction`.
+|===
+
+== Title Image
+
+A mission has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
+`/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
+change attaches a new upload, it MUST be an image of the caller (violation `violation.image-foreign`). When a
+change replaces or removes an uploaded image, `MissionService` deletes it only if no data object uses it anymore, and on
+behalf of the user who makes the change, because a
+mission has no owner. The image function deletes only an image of that user, so a foreign image stays. A deletion
+keeps the image, because a deleted mission can be restored.
+
+[[mission-rest-api]]
+== REST API
+
+The REST API of the missions follows the APIs of the operatives, factions, and user profiles ({adr-006}, {adr-008}).
+The contract `missions-api.openapi.yaml` has the version `1.0.0`, and the bodies use the media type
+`application/vnd.1.3.6.1.4.1.33132.1.v1+json`. The use cases decide every request with the same rules as the web UI
+(`MissionVisibility`, {adr-007}, {adr-043}).
+
+.REST API of the missions
+[cols="<.<5m,<.<3,<.<8a",options="header",frame="topbot",grid="rows"]
+|===
+| Request | Access | Purpose
+
+| GET /api/mission
+| Anonymous
+| One page of the missions of a faction (query parameter `faction`, default faction without it), the latest start
+first, as summaries. Anonymous callers and users without a managing role see published missions only.
+`includeDeleted=true` is for `ORGA`, `JUDGE`, and `ADMIN`; every other caller gets `403`.
+
+| GET /api/mission/+{id}+
+| Anonymous
+| The detail of a mission with its `version`. An unpublished or deleted mission answers `404` like a missing one,
+unless a manager reads it; a manager reads a deleted mission with `includeDeleted=true`.
+
+| POST /api/mission
+| `ORGA`, `ADMIN`
+| Creates a mission; `201` with `Location`. Without `factions` in the body, the faction of the request applies.
+
+| PUT /api/mission/+{id}+
+| `ORGA`, `JUDGE`, `ADMIN`
+| Changes a mission. A `version` that is not the stored version answers `409`.
+
+| DELETE /api/mission/+{id}+
+| `ORGA`, `ADMIN`
+| Soft delete with the timestamp in UTC; `204`, also for a mission that does not exist or is deleted already.
+
+| POST /api/mission/+{id}+/restore
+| `ORGA`, `JUDGE`, `ADMIN`
+| Restores a deleted mission.
+|===
+
+* A request that names a faction the mission is not assigned to answers `404`, exactly like a missing mission
+  ({adr-043}).
+* All timestamps are UTC in ISO 8601 with seconds and the suffix `Z`, for example `2027-01-15T18:00:00Z`. The period is
+  an ISO 8601 period, for example `P3M`. The start of a body may have any offset; it is stored in UTC.
+* Rule violations answer `422` with violation codes, for example `violation.period` for a text that is no period.
+
+== Features
+
+=== Creating a mission
+
+[quote]
+____
+As an orga or admin
+I want to create an official mission
+So that headquarters can coordinate the operation
+____
+
+xref:attachment$bdd/dcis/mission-create.feature[Feature File]
+
+==== Creating a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=7..13,indent=0]
+----
+
+==== Creating a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=16..20,indent=0]
+----
+
+==== Creating a mission with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=23..26,indent=0]
+----
+
+==== Creating a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=29..32,indent=0]
+----
+
+==== Creating a mission with faction assignments as an orga or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=35..47,indent=0]
+----
+
+==== Creating a mission as a judge or another user without orga or admin permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=50..60,indent=0]
+----
+
+==== Creating a mission without a faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=63..74,indent=0]
+----
+
+==== Entering the start of a mission as a date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=77..80,indent=0]
+----
+
+==== Choosing the period of a mission with the period picker
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=83..92,indent=0]
+----
+
+==== Choosing a period with a quick pick
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=95..106,indent=0]
+----
+
+==== Creating a mission with an empty or invalid period
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=109..111,indent=0]
+----
+
+=== Deleting a mission
+
+[quote]
+____
+As an orga or admin
+I want to delete a mission
+So that it is unavailable for new operations
+____
+
+xref:attachment$bdd/dcis/mission-delete.feature[Feature File]
+
+`MissionService.delete` deletes a mission for `ORGA` and `ADMIN` only and refuses every other role, `JUDGE` included.
+The detail page offers the delete action with a confirmation only to them.
+
+==== Deleting a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=7..13,indent=0]
+----
+
+==== Deleting a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=16..26,indent=0]
+----
+
+==== Deleting a mission anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=29..31,indent=0]
+----
+
+==== Deleting a mission that does not exist or is deleted already
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=34..37,indent=0]
+----
+
+==== Viewing a mission as a manager
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=40..43,indent=0]
+----
+
+==== Deleting a mission through the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=46..50,indent=0]
+----
+
+=== Editing a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to edit a mission
+So that its planning information stays current
+____
+
+xref:attachment$bdd/dcis/mission-edit.feature[Feature File]
+
+==== Editing a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=7..10,indent=0]
+----
+
+==== Editing a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=13..16,indent=0]
+----
+
+==== Saving a mission changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=19..24,indent=0]
+----
+
+==== Editing a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=27..30,indent=0]
+----
+
+==== Changing mission faction assignments as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=33..45,indent=0]
+----
+
+==== Changing mission faction assignments without orga, judge, or admin permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=48..59,indent=0]
+----
+
+==== Removing all factions from a mission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=62..74,indent=0]
+----
+
+==== Editing the period of a mission with the period picker
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=77..80,indent=0]
+----
+
+=== Listing missions
+
+[quote]
+____
+As a user of the system
+I want to list official missions
+So that I can find planned campaign operations
+____
+
+xref:attachment$bdd/dcis/mission-list.feature[Feature File]
+
+==== Listing missions anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=7..10,indent=0]
+----
+
+==== Listing missions when logged in without a management role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=13..17,indent=0]
+----
+
+==== Listing missions as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=20..25,indent=0]
+----
+
+==== Listing deleted missions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=28..32,indent=0]
+----
+
+==== Viewing the mission list as tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=35..40,indent=0]
+----
+
+=== Undeleting a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to restore a deleted mission
+So that it can be used for new operations
+____
+
+xref:attachment$bdd/dcis/mission-undelete.feature[Feature File]
+
+==== Undeleting a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=7..12,indent=0]
+----
+
+==== Undeleting a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=15..18,indent=0]
+----
+
+==== Undeleting a mission that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=21..24,indent=0]
+----
+
+==== Undeleting a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=27..31,indent=0]
+----
+
+=== Viewing a mission
+
+[quote]
+____
+As a user of the system
+I want to view an official mission
+So that I can read the operation's permitted details
+____
+
+xref:attachment$bdd/dcis/mission-view.feature[Feature File]
+
+==== Viewing a mission anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing a mission when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=14..18,indent=0]
+----
+
+==== Viewing a mission as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=21..25,indent=0]
+----
+
+==== Viewing an unpublished mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=28..32,indent=0]
+----
+
+==== Viewing a mission that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=35..36,indent=0]
+----

@@ -26,7 +26,7 @@ All factions of the Torganized Play play in one campaign. At set times the organ
 and they reward the factions with experience points (XP). The DCIS separates its data by
 faction ({adr-043}), but such a decision concerns one faction, several factions, or all of them.
 
-The first specification (xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign]) planned a manual assignment
+The first specification (xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign]) planned a manual assignment
 of missions and notes to operatives (NTO) to a decision point, and public planning data before the rating. The user
 replaced these parts on 2026-12-24: the assignment follows from time and faction, and nothing of a decision point is
 public before its rating.
@@ -155,6 +155,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Updated the link to the building block view after its move to `05_building_block_view/<system>/level<n>/`.
 | 2026-12-24
 | Decision accepted.
 | 2026-12-24

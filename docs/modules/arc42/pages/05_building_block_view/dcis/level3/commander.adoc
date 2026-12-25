@@ -1,0 +1,15 @@
+= Level 3: Commander
+include::partial$config.adoc[]
+
+NOTE: A commander is the person leading missions and doing the debriefings. You may know this person as GM running the game tables.
+
+The role `COMMANDER` (Keycloak group `commander`) creates briefings and hands in reports.
+`BriefingVisibility` and `ReportVisibility` decide what a commander sees and changes.
+The tabs *Missions* and *Reports* of the user profile list the briefings and the reports of a commander, each sorted by
+date, from `ActivityQuery`. They show only if the profile has the role `COMMANDER` and the viewer is the commander or a
+manager.
+
+== Features
+
+The xref:05_building_block_view/dcis/level3/user-profile.adoc[user profile] holds commander data and the shared user blacklist.
+Its features cover creating, viewing, editing, deactivating, and restoring the user profile.

@@ -1,0 +1,9 @@
+= Building Blocks of {codex}
+include::partial$config.adoc[]
+
+The {codex} is a reference system for the Torg Eternity role-playing game; its modules live in `codex-root/` ({adr-036}).
+Its building blocks are described on three levels of refinement.
+
+* xref:05_building_block_view/codex/level1/index.adoc[Level 1] shows the Maven modules.
+* xref:05_building_block_view/codex/level2/index.adoc[Level 2] shows the building blocks inside the modules.
+* xref:05_building_block_view/codex/level3/index.adoc[Level 3] describes single functions in detail.

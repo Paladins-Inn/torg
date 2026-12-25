@@ -39,8 +39,8 @@ The faction management, the faction assignments, and the participation across fa
 The faction membership of an operative (register, unregister, and transfer) is planned and not implemented.
 The campaign use cases are implemented with REST API and web UI; only the campaign timeline is planned (its scenarios
 carry the tag `@planned`).
-xref:05_building_block_view/level3/dcis/faction.adoc[Faction] links their feature specifications.
-xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] defines the shared timeline and its decision points.
+xref:05_building_block_view/dcis/level3/faction.adoc[Faction] links their feature specifications.
+xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] defines the shared timeline and its decision points.
 
 Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
 They can start every available arbitration type.

@@ -1,0 +1,9 @@
+= Building Blocks of {dcis}
+include::partial$config.adoc[]
+
+The Delphi Council Information System (DCIS) manages the operatives of Torganized Play; its modules live in `dcis-root/` ({adr-033}).
+Its building blocks are described on three levels of refinement.
+
+* xref:05_building_block_view/dcis/level1/index.adoc[Level 1] shows the Maven modules.
+* xref:05_building_block_view/dcis/level2/index.adoc[Level 2] shows the building blocks inside the modules.
+* xref:05_building_block_view/dcis/level3/index.adoc[Level 3] describes single functions in detail.

@@ -27,7 +27,7 @@ change it, how it gets its preceding judge, and how the use cases tell each othe
 
 A judge decides conflicts of the Torganized Play: a handler challenges the debrief or report of a commander, a party
 challenges the judge of an arbitration, and a user challenges an entry of the arbitration-blocklist. The page
-xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration], the feature files, and the page
+xref:05_building_block_view/dcis/level3/arbitration.adoc[Arbitration], the feature files, and the page
 xref:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS] specify the workflows. The data object page
 xref:04_solution_strategy/dcis/data-objects.adoc[Data Objects] names the fields.
 
@@ -204,6 +204,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Updated the link to the building block view after its move to `05_building_block_view/<system>/level<n>/`.
 | 2026-12-24
 | A party that puts the presiding judge of an active arbitration on its blacklist after the assignment changes nothing for
 the assignment. The history of each affected arbitration notes the new blacklist entry, naming the party and the judge by

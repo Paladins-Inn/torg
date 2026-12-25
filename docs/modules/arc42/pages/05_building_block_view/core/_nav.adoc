@@ -1,0 +1,6 @@
+****** xref:05_building_block_view/core/level1/index.adoc[Level 1]
+include::./level1/_nav.adoc[]
+****** xref:05_building_block_view/core/level2/index.adoc[Level 2]
+include::./level2/_nav.adoc[]
+****** xref:05_building_block_view/core/level3/index.adoc[Level 3]
+include::./level3/_nav.adoc[]

@@ -1,0 +1,125 @@
+= Level 3: System Information of the Torg Codex
+include::partial$config.adoc[]
+
+The Torg Codex uses the shared system information of the core module `torg-content` ({adr-059}): a message of the
+administrators that appears as a fixed bar above the content of every page. The shared building blocks, the features
+of the function, and the rules are described in xref:05_building_block_view/core/level3/system-information.adoc[]. This
+page describes what the Torg Codex adds. The data object is described in
+xref:04_solution_strategy/codex/data-objects.adoc[Data Objects of the Torg Codex], the instructions for administrators in
+xref:ROOT:for-administrators/system-information.adoc[].
+
+== Building Blocks
+
+The following table lists the building blocks of the Torg Codex around the shared function.
+
+.Building Blocks of the System Information in the Torg Codex
+[cols="<.<4h,<.<8a",options="header",frame="topbot",grid="rows"]
+|===
+| Building block | Responsibility
+
+| `CodexSystemInformationCallers` (`torg-codex`, `systeminformation..`)
+| Tells the use cases who the caller is: the caller is an admin if the security context holds the authority
+  `torg.system-information.admin-authority`, which is `ROLE_CHIEF_EDITOR` in the Torg Codex ({adr-007}). Web adapters
+  ask this bean and never read the granted authorities themselves.
+
+| `CodexSystemInformation` (`torg-codex`, `systeminformation..`)
+| Two static methods that the JTE layouts call, because a template has no access to beans: `bar()` returns the bar for
+  the language of the request, and `menuVisible()` tells the admin sidebar whether to show the menu entry. Without a
+  request, or with the function switched off, `bar()` returns nothing and `menuVisible()` returns `false`.
+
+| `SystemInformationAdminController` (`torg-codex`, `web.admin..`)
+| The admin pages below `/admin/system-information`: the current message, the form for a new or changed message, the
+  history of the old messages with its pager, and the detail of one message. The controller only maps HTTP to the use
+  cases and the shared views; it denies every caller who is not an admin with status `403`.
+
+| `SystemInformationPages` (`torg-codex`, `web.admin..`)
+| The view models of the four pages. The templates in `admin/pages/systemInformation*.jte` place the shared fragments
+  `torg/system-information/detail.jte`, `form.jte`, and `history.jte` in the admin layout.
+
+| `codex/layout/page.jte` and `admin/layout/page.jte`
+| Both layouts call the shared fragment `torg/system-information/bar.jte` directly above the content, so every visitor
+  of the reader UI and every editor in the administration sees the bar.
+
+| Tables `torg_system_information` and `torg_system_information_text` (schema `codex`)
+| The messages and their texts. The schema master of `codex-data-schema` includes the changelog of `torg-content`
+  before the changelog of the image function, so the database updater creates the tables ({adr-047}).
+|===
+
+== Wiring
+
+The Torg Codex switches the function on in `application.yaml`:
+
+[cols="<.<4h,<.<3,<.<9a",options="header",frame="topbot",grid="rows"]
+|===
+| Property | Value | Reason
+
+| `torg.system-information.enabled`
+| `true`
+| The function is off by default.
+
+| `torg.system-information.admin-authority`
+| `ROLE_CHIEF_EDITOR`
+| The editor-in-chief maintains the system information. Editors with `ROLE_EDITOR_<codex-id>` have publication
+  scopes, which a message of all visitors does not have.
+
+| `torg.system-information.api-path`
+| `/api/admin/system-information`
+| The path lies below the editorial API chain `/api/admin/**`: it is stateless, accepts only bearer tokens of the
+  editorial identity provider, and needs no CSRF token. A client of the REST API therefore authenticates like every
+  other client of the editorial API. The reader chain `/api/**` with API keys never reaches the path.
+
+| `torg.system-information.languages`
+| `en`, `de`, `fr`, `es`
+| The languages of the language switch of `torg-i18n` and of the articles ({adr-044}, {adr-054}).
+
+| `torg.system-information.cache-ttl`
+| `30s`
+| Every pod reads the current message at most every 30 seconds. The maximum is 60 seconds.
+|===
+
+== Security
+
+* The pages below `/admin/system-information` lie in the OIDC browser chain of the editorial login (`/admin/**`). The
+  chain admits every signed-in editor; the controller then admits only callers with `ROLE_CHIEF_EDITOR` and answers all
+  other editors with `403`.
+* Every change is a form post with the CSRF token of the admin session. A post without the token fails in the chain
+  with status `403`.
+* The REST API below `/api/admin/system-information` needs a bearer token. The editorial chain answers a missing token
+  with `401`. The shared controller answers a token without the admin authority with `403`.
+* The bar needs no endpoint. It is part of the page, and the reader route allowlist ({adr-040}) does not touch it.
+  Anonymous visitors see it too, because the message is not protected content and the bar bypasses no censoring.
+* The pages and the REST API read and write the messages only through the use cases of the shared core module
+  ({adr-005}).
+
+== Time Zone and Language
+
+The Torg Codex has no user profiles. The admin pages show timestamps and read the date fields in the time zone of the
+browser, which `/torg/js/time-zone.js` stores in the cookie `TORG_TZ`. Without the cookie, for example on the first
+request or without JavaScript, the pages use UTC ({adr-044}). `UserTime` of `torg-i18n` resolves the zone, and the
+default conversion of `torg-content` turns the chosen start date into 00:00:00 and the end date into 23:59:59 of that
+day. The application stores UTC, and the REST API reads and writes UTC with the suffix `Z`.
+
+The admin pages are English like the rest of the administration. The bar shows the text in the language of the visitor.
+
+== Notifications
+
+A change ends in a redirect. The page after the redirect confirms the change with a toast of the severity `SUCCESS`,
+which `WebNotificationSupport.addRequestToast` adds to the admin toast region. The toast that reports a conflict
+(`409`) has the severity `ERROR` and stays until the user closes it. Errors of single fields stand at their fields.
+
+== Features
+
+The features of the system information are shared with the DCIS and described in
+xref:05_building_block_view/core/level3/system-information.adoc[]. The following feature is specific to the Torg Codex.
+
+[quote]
+____
+As the operator of the Torg Codex
+I want only the editor-in-chief to maintain the system information
+So that the message above every page stays under editorial control
+____
+
+xref:attachment$bdd/codex/system-information-access.feature[Feature File]
+
+The use cases of the editor-in-chief and of the anonymous reader are listed in
+xref:04_solution_strategy/codex/roles.adoc[Roles of the Torg Codex].

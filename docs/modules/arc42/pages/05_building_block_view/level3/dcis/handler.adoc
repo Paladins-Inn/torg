@@ -1,9 +1,0 @@
-= Level 3: Handler
-include::partial$config.adoc[]
-
-NOTE: The handler is the person handling the operatives. You may know this person as player.
-
-== Features
-
-The xref:05_building_block_view/level3/dcis/user-profile.adoc[user profile] holds handler data and the shared user blacklist.
-Its features cover creating, viewing, editing, deactivating, and restoring the user profile.
