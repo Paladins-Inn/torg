@@ -6,6 +6,13 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.0.0...codex/v3.1.0) (2026-12-26)
+
+
+### Features
+
+* **codex:** check the state of the user profile on each request ([00790ba](https://github.com/Paladins-Inn/torg/commit/00790baa6ae75ed130acfe039e962c1a6e48fbf4))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex/v2.0.1...codex/v3.0.0) (2026-12-26)
 
 
