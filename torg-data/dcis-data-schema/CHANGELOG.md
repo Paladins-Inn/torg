@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v3.0.0...dcis-data-schema/v4.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis:** the DCIS needs the Helm chart 4.0.0 with the profiles sso (client of the login, whose service account needs view-users, manage-users, and query-groups), encryption (torg.encryption with key id "local"), jdbc (postgres.injectEnvironment), and discord-bot. The properties dcis.encryption.*, dcis.api-keys.*, and dcis.keycloak-admin.*, the variables SSO_ADMIN_* and DCIS_ENCRYPTION_CURRENTKEY, and the config trees /etc/dcis/database, /etc/dcis/encryption, and /etc/dcis/sso are no longer read. Clients of /api/user-profile get the shared contract of torg-security at once (lower-case roles, new shape and operations; no deprecated old version). API keys of the first version (plain hash without key id) are refused; owners create new keys.
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+
+### Features
+
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+* **dcis:** profiles, roles, and API keys of the DCIS from torg-security ([39f053a](https://github.com/Paladins-Inn/torg/commit/39f053ab8969ddf58606ab9d769fdd65d0f36e51))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v2.1.0...dcis-data-schema/v3.0.0) (2026-12-24)
 
 

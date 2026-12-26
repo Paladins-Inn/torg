@@ -25,7 +25,7 @@
   <properties>
     <!-- Version of the schema that this test data is written for; release-please updates it with each release of
          dcis-data-schema. The test data itself has the version of dcis-root (ADR-047, ADR-048). -->
-    <dcis-data-schema.version>3.0.1-SNAPSHOT</dcis-data-schema.version>
+    <dcis-data-schema.version>4.0.0</dcis-data-schema.version>
     <!-- Test scope only: never published (ADR-047, ADR-048). -->
     <maven.deploy.skip>true</maven.deploy.skip>
     <maven.compiler.release>25</maven.compiler.release>
