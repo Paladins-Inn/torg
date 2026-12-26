@@ -22,9 +22,9 @@ Every diagram has one lane for each of the following roles.
 checks in a new commit.
 
 | Release manager
-| Decides when a component is released. Merges the release pull requests and the snapshot pull requests, changes
-`release-please-config.json` after a first release, and starts the workflows of the private repository
-`torg-data-closed`.
+| Decides when a component is released. Merges the release pull requests, starts `versions.yml` with the commands
+`use-snapshot` and `reconcile`, changes `release-please-config.json` after a first release, and starts the workflows
+of the private repository `torg-data-closed`.
 
 | Git
 | Holds the repositories `Paladins-Inn/torg` and `Paladins-Inn/torg-data-closed`: the branch `main` with the POMs
@@ -59,11 +59,14 @@ The repository has ten release components ({adr-048}):
 
 Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
 `<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and `torg-data`
-are no components and are never released. Between two releases, a component has the next patch version with the suffix
-`-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every version: the POMs, the
-version files `<module>-version.properties` of the data modules and of the Keycloak theme, and the version properties
-that other components use, such as `core.version` or `codex-data-schema.version`. Nobody changes a version of this
-repository by hand.
+are no components and are never released. After its release, a component keeps its release version. With its first
+release-relevant change (`feat`, `fix`, `perf`, `deps`, `revert`, or a breaking change), it moves to the next patch
+version with the suffix `-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0` ({adr-048}). Its
+consumers reference its releases, not its snapshots. Only two tools set versions: release-please sets the release
+version and writes the changelog of the released component, and the workflow `versions.yml` with the tool
+`tools/versions/versions.py` moves components to `-SNAPSHOT` and moves the references of the consumers (parent
+versions and version properties such as `core.version` or `codex-data-schema.version`). The Keycloak theme versions
+itself only with release-please. Nobody changes a version of this repository by hand.
 
 [[version_notation,Version Notation]]
 === Version Notation
@@ -78,7 +81,7 @@ following table shows the versions of one release cycle, generic and with the ex
 |===
 | Phase | `fix` only | with `feat` | with `!`
 
-| Development
+| After the first release-relevant change
 3+| x.y.<z+1>-SNAPSHOT +
 1.6.24-SNAPSHOT
 
@@ -90,7 +93,7 @@ following table shows the versions of one release cycle, generic and with the ex
 | <x+1>.0.0 +
 2.0.0
 
-| Next development
+| After the next release-relevant change
 | x.y.<z+2>-SNAPSHOT +
 1.6.25-SNAPSHOT
 | x.<y+1>.1-SNAPSHOT +
@@ -100,7 +103,9 @@ following table shows the versions of one release cycle, generic and with the ex
 |===
 
 The snapshot version always names the next patch. A `feat` commit therefore leads from `1.6.24-SNAPSHOT` to the
-release `1.7.0`, not to `1.6.24`.
+release `1.7.0`, not to `1.6.24`. Between a release and the next release-relevant change, the component keeps its
+release version, for example `1.6.24`; commits of the types `test`, `docs`, `chore`, `refactor`, `style`, `build`,
+and `ci` do not change it.
 
 === Image Tags
 
@@ -162,7 +167,8 @@ snapshots on every run and a release version once.
 Each image workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main
 sources of the modules that it builds, its Dockerfile, and the build setup, but no POM. A release pull request
 changes POMs below many components. A version file of each image component therefore starts the image workflow for
-the release and snapshot pull requests of that component: `torg-codex-version.properties`, `dcis-version.properties`,
+the release pull request and the version pull requests of that component: `torg-codex-version.properties`,
+`dcis-version.properties`,
 and the version files of the data components ({adr-048}). A change of tests, POMs, data modules of other systems, or
 documentation starts no image build. `sonarqube-cloud.yml` builds the full reactor with all tests for every other
 change, including the dependency updates of Dependabot ({adr-057}). A dependency update reaches the snapshot images
@@ -310,9 +316,11 @@ schema version, and the version of the data image (see <<image_dependencies>>). 
 == Changes and the Releases They Need
 
 A change reaches production only with a release of its own component and with a release of every component that
-builds on it. The following table shows which releases a change needs. The release pull request of a component
-writes its new version into the components that use it (extra files of release-please). Such a commit has the type
-`chore`, so it does not start a release of these components by itself.
+builds on it. The following table shows which releases a change needs. After the release of a component,
+`versions.yml` moves the references of the components that use it to the new release and moves them to `-SNAPSHOT`
+(command `follow`). This commit has the type `deps`, so release-please opens release pull requests for these
+components; they are released only when the release manager merges them. A schema release moves its consumers only
+when it lies outside their compatibility range of two minor versions ({adr-048}).
 
 .Changes and the Releases They Need
 [cols="<.<2h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
@@ -401,8 +409,12 @@ The developer works in the following steps:
   is not needed for every push.
 . Commit with a Conventional Commit message and a sign-off, and push to `main`.
 
-Git adds the commit to `main`. The POMs and the version files keep the development version `x.y.<z+1>-SNAPSHOT`,
-for example `1.6.24-SNAPSHOT`. GitHub.com then runs the workflows whose path filters match:
+Git adds the commit to `main`. GitHub.com then runs the workflows whose path filters match:
+
+* `versions.yml` moves every component with a release-relevant change that still has its release version to
+  `x.y.<z+1>-SNAPSHOT`, for example `1.6.24-SNAPSHOT` (command `snapshot`). It opens a pull request with a commit of
+  type `build` and merges it at once; that merge builds the snapshots. A component that has a snapshot version already
+  keeps it.
 
 * `maven-packages.yml` publishes the snapshots to GitHub Packages.
 * The image workflows build the images and run their checks and smoke tests. They push an image to quay.io only if
@@ -421,8 +433,9 @@ release ({adr-048}).
 == Release and Next Development Phase
 
 A release turns the release pull request of a component into a tagged version with published artefacts and images.
-The same run of `release-please.yml` then merges the snapshot pull request, so the next development phase starts
-without a step by hand. The following diagram shows the flow.
+The component keeps its release version afterwards. The same run of `release-please.yml` calls `versions.yml` with
+the command `follow`, which moves the consumers of the released component to the new release. The following diagram
+shows the flow.
 
 .Release and Next Development Phase
 [bpmn, release-workflow-release, svg]
@@ -432,16 +445,17 @@ include::image$bpmn/release-workflow/release.bpmn[]
 
 The release manager works in the following steps:
 
-. Before the first merge of a release train, check that the last workflows of `main` are green. A broken `main`
+. Before the first merge of a series of releases, check that the last workflows of `main` are green. A broken `main`
   blocks every release pull request.
-. Before the first merge of a release train, check the closed data against the snapshots of `main`: start the
+. Before the first merge of a series of releases, check the closed data against the snapshots of `main`: start the
   workflow `check-against-snapshots.yml` of `torg-data-closed`, or run `tools/check-against-snapshots.sh` there
-  locally. A green run shows that the closed data fits the planned releases. Fix a failure before the train starts
+  locally. A green run shows that the closed data fits the planned releases. Fix a failure before the first release
   (see xref:04_solution_strategy/build-strategy.adoc#closed_data_check[Check of the Closed Data]).
 . Review the release pull request: the new version, the changelog entry, and its checks. release-please creates it
   with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
-. Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
-  depend on a `-SNAPSHOT` version. Use the order of <<changes>>.
+. Merge the release pull request. Its job `guard` fails while the component references a `-SNAPSHOT` version of
+  another component: release that dependency first. `follow` then moves the reference to the release, and
+  release-please updates the release pull request. Use the order of <<changes>>.
 . After the public images of the release exist, set the released versions of the public artefacts in
   `torg-data-closed`: the properties `codex.version` and `dcis.version` and the versions of `<system>-data-schema` and
   `<system>-data-open`. Dependabot proposes them; merge its pull requests or set them by hand.
@@ -464,19 +478,18 @@ version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.c
    from the release commit and push only the images with a release version, tagged `1.6.24` and `latest`. An image
    workflow skips its Maven tests if the release pull request passed the same workflow on the same source (see
    <<release_tests>>).
-.. It merges the snapshot pull request. The snapshot commit sets the next patch `-SNAPSHOT` version in the POMs of
-   the component, in the version properties that other components use, and in the version files of the data modules,
-   for example `1.6.25-SNAPSHOT` after the release `1.6.24`. The step merges only pull requests of release-please
-   whose title ends with `-SNAPSHOT`. Their commits have the type `chore` and start no release.
+.. It calls `versions.yml` with the command `follow`. The references of the consumers move to the new release, and
+   every consumer whose references then differ from those at its own release tag moves to `-SNAPSHOT`. The pull
+   request has a commit of type `deps`, and `versions.yml` merges it at once; the consumers are not released.
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
 * The image workflows of the push itself build nothing: the merge of a release pull request carries release versions,
   so they could push no image. The release run builds the release images instead. `sonarqube-cloud.yml` skips the
   merge too, because it changes only versions and changelogs ({adr-057}).
 
 The developers then pull `main` and continue with the development push. Pushes to `main` can continue during a
-release: a push between the merge of the release pull request and the merge of the snapshot pull request pushes no
-image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tags of a release image. The merge of
-the snapshot pull request by the GitHub App is a push to `main`, so it builds the new snapshots and snapshot images.
+release: a push of a component that keeps its release version pushes no image, because its version carries no
+`-SNAPSHOT`, so it cannot overwrite the tags of a release image. The pull requests of `versions.yml` are merged by the
+GitHub App; such a merge is a push to `main`, so it builds the new snapshots and snapshot images.
 
 [[release_tests,Tests of a Release]]
 === Tests of a Release
@@ -504,11 +517,13 @@ tests of the data images run in every case ({adr-048}).
   never from the commit message.
 * The release run skips the tests of an image workflow only if the release pull request passed the same workflow on
   the same Git tree (<<release_tests>>).
-* A release train starts only on a green `main` and after a green check of the closed data against the snapshots of
-  `main` (`check-against-snapshots.yml` of `torg-data-closed`).
-* Release pull requests are merged by hand. Snapshot pull requests are merged by the release run, except during a
-  release train: while the repository variable `RELEASE_TRAIN` is `true`, they stay open until the end of the train
-  ({adr-048}).
+* A series of releases starts only on a green `main` and after a green check of the closed data against the snapshots
+  of `main` (`check-against-snapshots.yml` of `torg-data-closed`).
+* Release pull requests are merged by hand. A release pull request MUST NOT be merged while its job `guard` fails.
+  The pull requests of `versions.yml` (commands `snapshot`, `follow`, `use-snapshot`) are merged by the workflow; the
+  pull request of `reconcile` waits for a review ({adr-048}).
+* A consumer references a snapshot of a dependency only through `versions.yml use-snapshot`; nobody edits a
+  reference by hand.
 * The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).
 * Nobody changes a version of `Paladins-Inn/torg` by hand, nor a version of the closed data modules in
   `torg-data-closed`. In `torg-data-closed`, the release manager sets only the versions of the public artefacts that

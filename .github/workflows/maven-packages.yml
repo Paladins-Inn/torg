@@ -5,10 +5,10 @@
 #   need from this reactor (Maven -am), including the build parent torg-parent. The test data modules codex-data-test
 #   and dcis-data-test and the aggregator torg-data are never published;
 # * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
-# * torg-content and what it needs (torg-application): the data checks of torg-data-closed read the changelogs of
-#   torg-images and torg-system-information from it in test scope;
-# * torg-security and what it needs: the data checks of torg-data-closed read the changelog of the user profiles
-#   (torg-security) from it in test scope, because the schema master changelogs include it;
+# * every library module of core-root (torg-domain, torg-application, torg-content, torg-i18n, torg-observability,
+#   torg-persistence, torg-notifications, torg-security, torg-test-support): a consumer depends on the release of core
+#   while the reactor may hold the next snapshot of core, so the build resolves the release from here (ADR-048). The
+#   data checks of torg-data-closed also read the changelogs of torg-content and torg-security in test scope;
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
 # torg-root, the aggregator of the reactor, is never published.
@@ -16,9 +16,8 @@
 # The versions of the POMs decide what is published: snapshots on every run, a release version once. GitHub Packages
 # refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis,
 # codex-data-schema, codex-data-open, dcis-data-schema, dcis-data-open, or the shared parent) whose release version
-# GitHub Packages already holds. This happens between the merge of a release pull
-# request and the merge of the following snapshot pull request of release-please (release-please.yml), and during a
-# whole release train, while RELEASE_TRAIN holds the snapshot pull requests back.
+# GitHub Packages already holds. Since a component keeps its release version until its next release-relevant change
+# (ADR-048, versions.yml), this is the normal case for every unchanged component.
 #
 # A run started by hand with the input "modules" delivers modules of a release that GitHub Packages lacks, for
 # example after a module was added to the list above: started on a ref with the release version (a branch made from
@@ -64,7 +63,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-content,:torg-security'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-domain,:torg-application,:torg-content,:torg-i18n,:torg-observability,:torg-persistence,:torg-notifications,:torg-security,:torg-test-support'
 
 jobs:
   deploy:

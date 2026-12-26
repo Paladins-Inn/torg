@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2026 Roland T. Lichti
+  SPDX-License-Identifier: AGPL-3.0-or-later
+
+  Global Maven settings of this repository (.mvn/maven.config, ADR-048): the released components of this repository
+  come from GitHub Packages, because a consumer depends on the release of a component while the reactor may hold its
+  next snapshot. Only releases are resolved there; snapshots come from the reactor. The credentials come from the
+  environment (GITHUB_ACTOR, GITHUB_TOKEN with read:packages); a server github-torg in the user settings overrides
+  them. No deploy target lives here (maven-packages.yml).
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <servers>
+    <server>
+      <id>github-torg</id>
+      <username>${env.GITHUB_ACTOR}</username>
+      <password>${env.GITHUB_TOKEN}</password>
+    </server>
+  </servers>
+  <profiles>
+    <profile>
+      <id>github-torg</id>
+      <repositories>
+        <repository>
+          <id>github-torg</id>
+          <url>https://maven.pkg.github.com/Paladins-Inn/torg</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>github-torg</activeProfile>
+  </activeProfiles>
+</settings>

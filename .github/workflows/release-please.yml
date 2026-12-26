@@ -15,14 +15,15 @@
 #
 # The aggregator torg-data is no component (ADR-047, ADR-048).
 #
-# A release pull request sets the release version in the POMs and in the version properties of the root POM and
-# writes the changelog of the component. Merging it creates the tag and the GitHub release, and this workflow builds
-# and pushes the release images of the component. release-please then opens a pull request that moves the component
-# to the next -SNAPSHOT version, and this workflow merges it at once.
+# A release pull request sets the release version in the POMs and the version files of the component and writes its
+# changelog. Merging it creates the tag and the GitHub release, and this workflow builds and pushes the release images
+# of the component. The component keeps its release version afterwards (skip-snapshot): versions.yml moves it to the
+# next -SNAPSHOT version with its next release-relevant change, and after every release it moves the consumers of the
+# released component to the new release (command follow). release-please writes no version into other components.
 #
 # The job uses the installation token of the GitHub App of Paladins-Inn (project owner decision 2026-12-17), so the
 # pull requests, merges, and tags it creates start the usual workflows like those of a user: the checks run on the
-# release pull requests, and the merge of a snapshot pull request builds the snapshot artefacts. Until the
+# release pull requests, and the pull requests of versions.yml build the snapshot artefacts. Until the
 # organisation variable RELEASE_APP_CLIENT_ID exists, the job falls back to the GITHUB_TOKEN, whose pull requests start
 # no workflow without approval. The merge of a release pull request is a push to main by a user, so it starts the usual
 # workflows (maven-packages.yml and the image workflows) with the release version.
@@ -57,6 +58,8 @@ jobs:
       codex-data: ${{ steps.release.outputs['torg-data/codex-data-schema--release_created'] || steps.release.outputs['torg-data/codex-data-open--release_created'] }}
       dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
       keycloak-theme: ${{ steps.release.outputs['core-root/torg-keycloak-theme--release_created'] }}
+      # Any release: versions.yml then moves the consumers of the released components to the new releases.
+      releases: ${{ steps.release.outputs.releases_created }}
 
     steps:
     # Installation token of the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID, organisation
@@ -80,27 +83,6 @@ jobs:
         config-file: release-please-config.json
         manifest-file: .release-please-manifest.json
 
-    # A snapshot pull request only moves a component to the next -SNAPSHOT version. It is merged at once, so the
-    # development continues on the next snapshot. Its commit has the type chore and starts no release (ADR-048). Only
-    # pull requests of release-please whose title ends with -SNAPSHOT are merged; release pull requests stay manual.
-    # A merge with the GITHUB_TOKEN starts no other workflow: the snapshot artefacts follow with the next push to main.
-    # During a release train (repository variable RELEASE_TRAIN = true), the snapshot pull requests stay open, so every
-    # release of the train builds against the released versions of the components released before it. At the end of the
-    # train, the release manager sets RELEASE_TRAIN to false and starts this workflow, which merges them.
-    - name: Merge the snapshot pull requests
-      if: vars.RELEASE_TRAIN != 'true'
-      env:
-        GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
-        # The pull requests come from the app if its token exists, otherwise from the Actions bot.
-        PR_AUTHOR: ${{ steps.app-token.outputs.app-slug && format('app/{0}', steps.app-token.outputs.app-slug) || 'app/github-actions' }}
-      run: |
-        gh pr list --repo "${GITHUB_REPOSITORY}" --state open --author "${PR_AUTHOR}" \
-            --json number,title,headRefName \
-            --jq '.[] | select(.headRefName | startswith("release-please--")) | select(.title | endswith("-SNAPSHOT")) | .number' \
-          | while read -r pr; do
-              echo "Merging the snapshot pull request #${pr}"
-              gh pr merge "${pr}" --repo "${GITHUB_REPOSITORY}" --merge
-            done
 
   # The release images come from the release run, built from the release commit, and only images with a release
   # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows).
@@ -175,4 +157,18 @@ jobs:
     uses: ./.github/workflows/keycloak-theme-image.yml
     with:
       release: true
+    secrets: inherit
+
+  # After a release, the consumers of the released components move to the new releases and to -SNAPSHOT versions
+  # (ADR-048). They are not released: their release pull requests wait for a person.
+  follow:
+    name: Move the consumers to the new releases
+    needs: release-please
+    if: needs.release-please.outputs.releases == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/versions.yml
+    with:
+      command: follow
     secrets: inherit

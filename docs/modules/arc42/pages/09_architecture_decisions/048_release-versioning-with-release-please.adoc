@@ -53,6 +53,12 @@ On 2026-12-17, the project owner decided that the schema and the open data of ea
 own ({adr-047}). On the same day, the project owner replaced the `GITHUB_TOKEN` with a GitHub App of the organisation:
 pull requests of the Actions bot started no checks without approval, and their runs failed or waited.
 
+On 2026-12-26, the project owner decided that the components are released independently. Until then, every release
+moved its component at once to the next `-SNAPSHOT` version and wrote that version into the POMs of all consumers, so
+every consumer depended on snapshots without a change of its own. A release then depended on `-SNAPSHOT` versions or
+forced releases of unchanged components; the release of `core` 3.1.1 and `dcis` 4.0.1 on that day depended on
+snapshots of both parents and of `dcis-data-schema`.
+
 == Decision
 
 . **Release components.** release-please manages ten components, configured in `release-please-config.json` and
@@ -65,16 +71,15 @@ pull requests of the Actions bot started no checks without approval, and their r
 
 | `torg-parent`
 | `torg-parent/v<version>`
-| the parent version in `core-root/pom.xml`, `codex-root/pom.xml`, `dcis-root/pom.xml`, `torg-data/pom.xml`, and
-the POMs of the data modules below `torg-data/`
+| ./.
 
 | `spring-boot-starter-parent`
 | `spring-boot-starter-parent/v<version>`
-| the parent version in `codex-root/torg-codex/pom.xml` and `dcis-root/dcis/pom.xml`
+| ./.
 
 | `core-root`
 | `core/v<version>`
-| the property `core.version` in `codex-root`, `dcis-root`, `torg-codex`, and `dcis`
+| ./.
 
 | `core-root/torg-keycloak-theme`
 | `keycloak-theme/v<version>`
@@ -82,41 +87,37 @@ the POMs of the data modules below `torg-data/`
 
 | `codex-root`
 | `codex/v<version>`
-| the property `codex.version` in `codex-data-open` and `codex-data-test`, the project version of
-`torg-data/codex-data-test/pom.xml`, and the version file `codex-data-test-version.properties` ({adr-047})
+| the property `codex.version` in `codex-data-test`, the project version of `torg-data/codex-data-test/pom.xml`, and
+the version files `codex-data-test-version.properties` ({adr-047}) and `torg-codex-version.properties`
 
 | `torg-data/codex-data-schema`
 | `codex-data-schema/v<version>`
-| the version file `codex-data-schema-version.properties` ({adr-047}) and the property `codex-data-schema.version` in
-the POMs that use the schema, including `codex-data-test`
+| the version file `codex-data-schema-version.properties` ({adr-047})
 
 | `torg-data/codex-data-open`
 | `codex-data-open/v<version>`
-| the version file `codex-data-open-version.properties` ({adr-047}) and the property `codex-data-open.version` in the
-POMs that use the open data
+| the version file `codex-data-open-version.properties` ({adr-047})
 
 | `dcis-root`
 | `dcis/v<version>`
-| the property `dcis.version` in `dcis-data-open`, the project version of `torg-data/dcis-data-test/pom.xml`, and the
-version file `dcis-data-test-version.properties` ({adr-047})
+| the project version of `torg-data/dcis-data-test/pom.xml` and the version files `dcis-data-test-version.properties`
+({adr-047}) and `dcis-version.properties`
 
 | `torg-data/dcis-data-schema`
 | `dcis-data-schema/v<version>`
-| the version file `dcis-data-schema-version.properties` ({adr-047}) and the property `dcis-data-schema.version` in
-the POMs that use the schema, including `dcis-data-test`
+| the version file `dcis-data-schema-version.properties` ({adr-047})
 
 | `torg-data/dcis-data-open`
 | `dcis-data-open/v<version>`
-| the version file `dcis-data-open-version.properties` ({adr-047}) and the property `dcis-data-open.version` in the
-POMs that use the open data
+| the version file `dcis-data-open-version.properties` ({adr-047})
 |===
 +
 Each component uses the release type `maven`: a release sets the version of every POM in its directory. A commit
 counts for the components whose directories it changes. The version files of the data modules are generic extra
 files: release-please replaces the version between the lines `x-release-please-start-version` and
-`x-release-please-end`. A version property in another component is an extra file of type `xml` with the XPath
-`//*[local-name()='properties']/*[local-name()='<name>']`. The commits that release-please writes into other
-components have the type `chore`, so they start no release there.
+`x-release-please-end`. release-please writes no version into another component: the references of the consumers
+(parent versions and version properties) belong to the workflow `versions.yml` (see the decisions on independent
+versions below). Every package of the release type `maven` sets `skip-snapshot`.
 +
 Only `keycloak-theme` uses the release type `java`. Its directory lies below `core-root`, whose release type `maven`
 sets the version of every POM there, so the POM of the theme keeps the version of `core-root`. The version of
@@ -132,14 +133,15 @@ deploy-skip property.
   through an extra file of type `xml` on the project version of its POM. The schema that the test data is written
   for is a dependency with the property `<system>-data-schema.version`.
 . **Versions from commits.** `fix` raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:`
-  footer the major version. Versions are pure SemVer. Between releases, they end with `-SNAPSHOT`.
+  footer the major version. Versions are pure SemVer. A component with a release-relevant change since its release
+  ends with `-SNAPSHOT`; an unchanged component keeps its release version.
   Only a change of the behaviour of the software triggers a release: a new feature, a bug fix, a performance change,
   a dependency update of the shipped software, a revert of such a change, or an incompatible change. Internal changes
   that users do not notice use the types `chore`, `docs`, `style`, `refactor`, `test`, `build`, or `ci`, which start
   no release.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
   the new changelog entry. A project owner merges it to release. release-please then tags the merge commit, creates
-  the GitHub release, and opens a pull request for the next `-SNAPSHOT` version.
+  the GitHub release. The component keeps its release version until its next release-relevant change.
 . **Token.** The workflow `release-please.yml` uses an installation token of the GitHub App of `Paladins-Inn`. The
   organisation variable `RELEASE_APP_CLIENT_ID` holds the client ID of the app, and the organisation secret
   `RELEASE_APP_PRIVATE_KEY` its private key. The app needs the repository permissions Contents, Pull requests, and
@@ -149,11 +151,12 @@ deploy-skip property.
 . **Release images from the release run.** The image workflows push an image for a push to `main` only if its version
   ends with `-SNAPSHOT`. In the run that creates a release, `release-please.yml` calls the image workflows of the
   released component with the input `release: true`; they build from the release commit and push only images with
-  a release version. A push between a release and its snapshot pull request therefore never overwrites the tags of a
+  a release version. A push of a component that keeps its release version therefore never overwrites the tags of a
   release image, and developers need not hold their pushes during a release.
 . **No build without a push.** The push of a merged pull request of release-please builds no image if all versions
   of the workflow are release versions, because it could push none. The release run builds these images. Every other
-  push builds and checks as before, even with release versions, for example during a release train. Whether a run
+  push builds and checks as before, even with release versions, for example the first push of a change before
+  `versions.yml` moves the component to `-SNAPSHOT`. Whether a run
   belongs to a pull request of release-please follows from the pull request itself: its branch starts with
   `release-please--`, it comes from this repository, and its author runs release-please. The shared action
   `.github/actions/release-please-merge` checks this. A commit message never decides it.
@@ -166,24 +169,47 @@ deploy-skip property.
   request changes POMs below many components, so a POM in a filter would start the image builds of every system for
   each release pull request. Each image component has a version file that release-please updates with its version:
   `codex-root/torg-codex/torg-codex-version.properties`, `dcis-root/dcis/dcis-version.properties`, and the version
-  files of the data components. A change of this file starts the image workflow for the release and snapshot pull
-  requests of its component, so the release run can still skip the tests that the release pull request passed. The
+  files of the data components. A change of this file starts the image workflow for the release pull request and the
+  version pull requests of its component, so the release run can still skip the tests that the release pull request
+  passed. The
   full build of `sonarqube-cloud.yml` tests a change of the POMs, including the dependency updates of Dependabot
   ({adr-057}).
-. **Snapshot pull requests merge automatically.** `release-please.yml` merges every open pull request of release-please
-  whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
-  manual. The merge by the app is a push to `main`, so it starts `maven-packages.yml` and the image workflows, which
-  build the snapshot artefacts and images.
-. **Release train.** A snapshot pull request moves the references of the other components (parents and version
-  properties) on to the next `-SNAPSHOT`. During a release train, the repository variable `RELEASE_TRAIN` is `true`,
-  and `release-please.yml` leaves the snapshot pull requests open, so every release of the train builds against the
-  released versions of the components released before it. At the end of the train, the release manager sets
-  `RELEASE_TRAIN` to `false` and starts `release-please.yml`, which merges the snapshot pull requests.
+. **Snapshots only on change.** A component moves to the next patch snapshot `x.y.<z+1>-SNAPSHOT` with its first
+  release-relevant commit (`feat`, `fix`, `perf`, `deps`, `revert`, or a breaking change) since its release tag. The
+  other commit types leave the version unchanged, so no component stays on `-SNAPSHOT` without a release pull request.
+  The workflow `versions.yml` runs the tool `tools/versions/versions.py` (command `snapshot`) after every push to
+  `main`, except for the merge of a pull request of release-please or of `versions.yml` itself. The components and
+  their references are listed in `tools/versions/components.json`; `<system>-data-test` belongs to `<system>-root`.
+. **Consumers on releases.** A consumer references the release of a dependency, never a snapshot (exception below).
+  After every release, `release-please.yml` calls `versions.yml` with the command `follow`: the references of the
+  consumers move to the new release, and a consumer whose references then differ from those at its release tag moves
+  to `-SNAPSHOT`. The consumer is not released: its release pull request waits for a person. The pull request of
+  `follow` has the type `deps`, so the change appears in the changelog of the consumer; the pull requests of
+  `snapshot` have the type `build` and start no release. `versions.yml` merges its pull requests at once.
+. **Snapshot on purpose.** When a fix or feature needs a change of a dependency, a person starts `versions.yml` with
+  the command `use-snapshot <consumer> <dependency>`: the dependency moves to `-SNAPSHOT`, and the consumer references
+  that snapshot. Nobody edits a reference by hand. `follow` keeps this reference while the dependency is unreleased.
+. **Guard.** A release pull request fails while its component references a `-SNAPSHOT` version of another component
+  (job `guard` of `versions.yml`). The dependency is released first; `follow` then moves the reference to the release,
+  and release-please updates the release pull request. The repository variable `RELEASE_TRAIN` no longer exists: there
+  are no snapshot pull requests to hold back.
+. **Schema references.** Every consumer of a schema (the applications, `<system>-data-open`, and `<system>-data-test`)
+  references a fixed schema release. `follow` moves it only when a new schema release lies outside the compatibility
+  range of the referenced schema: the current and the next minor version, `[x.y.0,x.<y+2>.0)`. It then also writes this
+  range into `torg.data.schema-versions` of `<system>-data-open` ({adr-047}). Maven version ranges are not used: with
+  Maven 3.10.3, a range such as `[4.0.0,4.2.0)` resolves to a snapshot such as `4.0.1-SNAPSHOT`, locally, in the
+  reactor, and from GitHub Packages, so a later build would not resolve the same versions.
+. **Released dependencies from GitHub Packages.** A consumer depends on the release of a component while the reactor
+  may hold its next snapshot, so the build resolves the release from GitHub Packages. `.mvn/maven.config` loads
+  `.mvn/settings.xml` as global settings with the repository `github-torg` (releases only) and its credentials from
+  `GITHUB_ACTOR` and `GITHUB_TOKEN`; the Maven jobs of the workflows have the permission `packages: read`. The
+  Keycloak theme stays outside: it versions itself only with its own changes, and `versions.yml` never touches it.
 . **Changelogs.** release-please writes the changelog of each component (`CHANGELOG.md` in its directory) with the
   sections Features, Bugfixes, Performance, Dependencies, and Reverts. Breaking changes come first under the fixed
   heading of release-please. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits are not listed
-  and start no release. In particular, the merge commits of the release and snapshot pull requests are `chore`
-  commits; if they counted, each snapshot would start the next release. The
+  and start no release. In particular, the commits of the release pull requests are `chore` commits and those of the
+  version pull requests of `snapshot` are `build` commits; if they counted, each version change would start the next
+  release. The
   entries up to the first automated release stay as written by hand. The changelog of an application is its article
   `articles/changelog.md`: the packages `codex-root` and `dcis-root` set `changelog-path` to
   `torg-codex/src/main/resources/articles/changelog.md` and `dcis/src/main/resources/articles/changelog.md`, so
@@ -214,11 +240,12 @@ deploy-skip property.
   Unlike the other components, each data component holds only one published module, and a shared BOM of
   several separately versioned data components would need releases of its own. Their consumers name the version in
   the properties `codex-data-schema.version`, `codex-data-open.version`, `dcis-data-schema.version`, and
-  `dcis-data-open.version`, which release-please keeps up to date through extra files. `codex-bom` and `dcis-bom` do
+  `dcis-data-open.version`, which `versions.yml` moves. `codex-bom` and `dcis-bom` do
   not list the data modules below `torg-data/`.
-. **Publishing.** `maven-packages.yml` publishes snapshots on every push to `main` and a release version once. It skips
-  a component whose release version GitHub Packages already holds, which happens until the snapshot pull request is
-  merged. For this, every release component sets the property `torg.deploy.skip.<component>` (default `false`) and
+. **Publishing.** `maven-packages.yml` publishes snapshots on every push to `main` and a release version once,
+  including every library module of `core-root`, because consumers resolve the release of `core` from GitHub
+  Packages. It skips a component whose release version GitHub Packages already holds, which is the normal case of an
+  unchanged component. For this, every release component sets the property `torg.deploy.skip.<component>` (default `false`) and
   `maven.deploy.skip=${torg.deploy.skip.<component>}`. The workflow looks up the root POM of each component in GitHub
   Packages and sets the property to `true` for a release version that is already published. A new component MUST
   set both properties. `torg-data`, `codex-data-test`, and `dcis-data-test` are never published
@@ -233,7 +260,8 @@ deploy-skip property.
   `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit `04ce555`. `codex-data-test`
   and `dcis-data-test` have the version of `codex-root` and `dcis-root`.
 . **New components.** A new component MUST enter the manifest with its current `-SNAPSHOT` version. release-please
-  treats a version without `-SNAPSHOT` as released: it then proposes no first release, only a snapshot pull request.
+  treats a version without `-SNAPSHOT` as released: it then proposes no first release. A new component also needs
+  an entry in `tools/versions/components.json`.
 
 == Consequences
 
@@ -242,6 +270,10 @@ deploy-skip property.
 * Commit messages become changelog entries. They have to be written for the reader of the changelog.
 * The GitHub App MUST be installed on the repository, and the organisation variable and secret MUST be shared with it.
 * The checks run on release pull requests like on all other pull requests.
+* Builds resolve released components from GitHub Packages. Local builds that need a release which the local
+  repository lacks need a token with `read:packages` (`CONTRIBUTING.md`).
+* Releases are independent: a release of a dependency opens release pull requests of its consumers, but releases
+  none of them.
 * `torg-data-closed` references the published release versions or snapshots of `torg-parent`, of the BOMs
   `codex-bom` and `dcis-bom`, and of the data components `<system>-data-schema` and `<system>-data-open`. Dependabot
   proposes these versions, and the release manager merges them. The closed data modules `codex-data-closed` and
@@ -263,6 +295,14 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| Project owner decision: components are released independently. release-please keeps the release version
+(`skip-snapshot`) and writes no version into other components; `versions.yml` moves a component to `-SNAPSHOT` with
+its first release-relevant change, moves the consumers to new releases (`follow`, type `deps`), sets a snapshot
+reference on purpose only by `use-snapshot`, and a guard fails a release pull request with snapshot references.
+Schema consumers reference fixed schema releases within a compatibility range of two minor versions; no Maven version
+ranges. Released dependencies come from GitHub Packages (`.mvn/settings.xml`), and `maven-packages.yml` publishes every
+library module of `core-root`. `RELEASE_TRAIN` and the snapshot pull requests are gone.
 | 2026-12-24
 | Project owner decision: `maven-packages.yml` also publishes `torg-content` and `torg-application`, which the data
 checks of `torg-data-closed` need in test scope. The input `modules` delivers single modules of an existing release.

@@ -57,9 +57,9 @@
     <bpmn:dataObject id="re_tag_obj_obj" />
     <bpmn:dataObjectReference id="re_tag_obj" name="Tag &lt;component&gt;/v&lt;version&gt;" dataObjectRef="re_tag_obj_obj" />
     <bpmn:task id="re_release_images" name="Release run: build (tests unless the pull request passed them) and push the release images"><bpmn:incoming>f_re_tag_re_release_images</bpmn:incoming><bpmn:outgoing>f_re_release_images_re_automerge</bpmn:outgoing><bpmn:outgoing>f_re_release_images_re_store</bpmn:outgoing></bpmn:task>
-    <bpmn:task id="re_automerge" name="Release run: merge the snapshot pull request"><bpmn:incoming>f_re_release_images_re_automerge</bpmn:incoming><bpmn:outgoing>f_re_automerge_re_main2</bpmn:outgoing><bpmn:dataInputAssociation id="a_release_8"><bpmn:sourceRef>re_snap_pr</bpmn:sourceRef></bpmn:dataInputAssociation></bpmn:task>
+    <bpmn:task id="re_automerge" name="versions.yml (follow): move the consumers to the release and merge"><bpmn:incoming>f_re_release_images_re_automerge</bpmn:incoming><bpmn:outgoing>f_re_automerge_re_main2</bpmn:outgoing><bpmn:dataInputAssociation id="a_release_8"><bpmn:sourceRef>re_snap_pr</bpmn:sourceRef></bpmn:dataInputAssociation></bpmn:task>
     <bpmn:dataObject id="re_snap_pr_obj" />
-    <bpmn:dataObjectReference id="re_snap_pr" name="Snapshot pull request" dataObjectRef="re_snap_pr_obj" />
+    <bpmn:dataObjectReference id="re_snap_pr" name="Pull request of follow (deps)" dataObjectRef="re_snap_pr_obj" />
     <bpmn:textAnnotation id="re_snap_note"><bpmn:text>Next snapshot:&#10;fix: x.y.&lt;z+2&gt;-SNAPSHOT (1.6.25-SNAPSHOT)&#10;feat: x.&lt;y+1&gt;.1-SNAPSHOT (1.7.1-SNAPSHOT)&#10;!: &lt;x+1&gt;.0.1-SNAPSHOT (2.0.1-SNAPSHOT)</bpmn:text></bpmn:textAnnotation>
     <bpmn:dataStoreReference id="re_packages_store" name="GitHub Packages" />
     <bpmn:task id="re_packages" name="maven-packages.yml: publish the release artefacts"><bpmn:incoming>f_re_split_re_packages</bpmn:incoming><bpmn:outgoing>f_re_packages_re_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_5"><bpmn:targetRef>re_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
@@ -69,7 +69,7 @@
     <bpmn:task id="re_store" name="Store the release images"><bpmn:incoming>f_re_release_images_re_store</bpmn:incoming><bpmn:outgoing>f_re_store_re_closed</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_6"><bpmn:targetRef>re_registry</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataStoreReference id="re_registry" name="quay.io/paladinsinn" />
     <bpmn:textAnnotation id="re_tags_note"><bpmn:text>Image tags:&#10;x.y.&lt;z+1&gt;, x.y.&lt;z+1&gt;-&lt;sha&gt;, latest&#10;(1.6.24, 1.6.24-&lt;sha&gt;, latest)</bpmn:text></bpmn:textAnnotation>
-    <bpmn:task id="re_main2" name="Add the snapshot commit to main"><bpmn:incoming>f_re_automerge_re_main2</bpmn:incoming><bpmn:outgoing>f_re_main2_re_first</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_10"><bpmn:targetRef>re_poms2</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
+    <bpmn:task id="re_main2" name="Add the deps commit to main"><bpmn:incoming>f_re_automerge_re_main2</bpmn:incoming><bpmn:outgoing>f_re_main2_re_first</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_10"><bpmn:targetRef>re_poms2</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataObject id="re_poms2_obj" />
     <bpmn:dataObjectReference id="re_poms2" name="POMs and version files" dataObjectRef="re_poms2_obj" />
     <bpmn:textAnnotation id="re_poms2_note"><bpmn:text>Next snapshot, for example&#10;x.y.&lt;z+2&gt;-SNAPSHOT (1.6.25-SNAPSHOT)</bpmn:text></bpmn:textAnnotation>

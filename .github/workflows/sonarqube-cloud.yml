@@ -97,6 +97,8 @@ jobs:
           || github.event.pull_request.user.login == 'dependabot[bot]'
           || github.event.pull_request.head.repo.full_name != github.repository)
     permissions:
+      # The released components of this repository come from GitHub Packages (.mvn/settings.xml, ADR-048).
+      packages: read
       contents: read
 
     steps:
@@ -118,6 +120,9 @@ jobs:
     # The full build runs the UI tests and needs Chromium, as in the job "Build and Analyse".
     - name: Read the Playwright version
       id: playwright
+      env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         VERSION=$(./mvnw -B -q help:evaluate -pl :torg-test-support -Dexpression=playwright.version -DforceStdout)
         echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
@@ -134,6 +139,9 @@ jobs:
       run: npx --ignore-scripts -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
 
     - name: Build and test
+      env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: ./mvnw -B --no-transfer-progress -U verify
 
   analysis:
@@ -149,6 +157,8 @@ jobs:
           || (github.event.pull_request.head.repo.full_name == github.repository
               && github.event.pull_request.user.login != 'dependabot[bot]'))
     permissions:
+      # The released components of this repository come from GitHub Packages (.mvn/settings.xml, ADR-048).
+      packages: read
       contents: read
       pull-requests: read
       # Lets the job request a GitHub OIDC identity token for the secretless analysis.
@@ -185,6 +195,9 @@ jobs:
     # hold them.
     - name: Read the Playwright version
       id: playwright
+      env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         VERSION=$(./mvnw -B -q help:evaluate -pl :torg-test-support -Dexpression=playwright.version -DforceStdout)
         echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
@@ -204,6 +217,8 @@ jobs:
     # Only a manual run with the input "screenshots" writes the screenshots of the UI tests (ADR-058).
     - name: Build and test
       env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SCREENSHOT_PROFILE: ${{ inputs.screenshots && '-Pui-screenshots' || '' }}
       run: ./mvnw -B --no-transfer-progress -U verify ${SCREENSHOT_PROFILE}
 
@@ -235,6 +250,8 @@ jobs:
         -Dsonar.projectKey="${SONAR_PROJECT_KEY}"
         -Dsonar.exclusions="**/Jte*Generated*,**/*MapperImpl.java,**/db/changelog/**,**/db/*.sql"
       env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
 
     # The full reactor build and the analysis hold every dependency, so this job saves the shared cache of the Maven

@@ -60,6 +60,8 @@ jobs:
     name: Build, Smoke-Test & Push
     runs-on: ubuntu-latest
     permissions:
+      # The released components of this repository come from GitHub Packages (.mvn/settings.xml, ADR-048).
+      packages: read
       contents: read
 
     services:
@@ -120,8 +122,8 @@ jobs:
         "${MODULE_DIR}/src/main/docker/smoke-test.sh" "${REGISTRY}/${IMAGE}:${VERSION}" "${KEYCLOAK_IMAGE}"
 
     # Only a run on main gets the credentials of quay.io and pushes; a run on another branch only builds and tests. The
-    # release run pushes only a release version, a manual run only a -SNAPSHOT version, so a manual run between a
-    # release and its snapshot pull request never pushes a release tag.
+    # release run pushes only a release version, a manual run only a -SNAPSHOT version, so a manual run never pushes a
+    # release tag.
     - name: Decide whether to push
       run: |
         PUSH_IMAGE=false

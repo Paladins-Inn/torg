@@ -1,0 +1,198 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Versions of the release components (ADR-048): snapshots only on change, consumers on releases. The tool
+# tools/versions/versions.py does the work; this workflow runs it and merges its pull requests at once.
+#
+#   push to main         command snapshot: a component with a release-relevant change since its release tag moves to
+#                        the next -SNAPSHOT version. Skipped for the merge of a release-please pull request (its tag
+#                        does not exist yet) and of the pull requests of this workflow.
+#   workflow_call        command follow, called by release-please.yml after a release: the consumers move to the new
+#                        releases and to -SNAPSHOT versions. Their release pull requests wait for a person.
+#   workflow_dispatch    command use-snapshot CONSUMER DEPENDENCY (a consumer uses the snapshot of a dependency on
+#                        purpose; the dependency is released first) or reconcile (unchanged components get their
+#                        releases back, every reference points to a release).
+#   pull_request         the unit tests of the tool, and the guard of the release pull requests: a release pull request
+#                        fails while the component references a -SNAPSHOT version of another component.
+#
+# The pull requests come from the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID), so they
+# start the usual workflows; the commit types build and deps keep the changelogs right (deps starts a release pull
+# request of the consumer, build starts none).
+
+name: Versions
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_call:
+    inputs:
+      command:
+        description: follow
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      command:
+        description: The command of tools/versions/versions.py
+        type: choice
+        options: [ "use-snapshot", "reconcile" ]
+        required: true
+      consumer:
+        description: "use-snapshot: the consumer, for example dcis"
+        type: string
+        required: false
+      dependency:
+        description: "use-snapshot: the dependency, for example core"
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  # The unit tests of the tool run in every pull request that changes it.
+  test:
+    name: Test the version tool
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: Check out
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Run the unit tests
+      run: |
+        git config --global user.email "versions@example.org"
+        git config --global user.name "versions"
+        python3 -m unittest tools/versions/test_versions.py
+
+  # A release pull request fails while its component references a snapshot of another component: release the
+  # dependency first; follow then moves the reference to the release, and release-please updates the pull request.
+  guard:
+    name: No snapshot references in the release
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--branches--main--components--')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: Check out
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Check the references of the component
+      env:
+        BRANCH: ${{ github.head_ref }}
+      run: |
+        component="${BRANCH#release-please--branches--main--components--}"
+        if [[ "${component}" == "keycloak-theme" ]]; then
+          echo "The Keycloak theme versions itself only."
+          exit 0
+        fi
+        python3 tools/versions/versions.py guard "${component}"
+
+  versions:
+    name: Move the versions (${{ inputs.command || 'snapshot' }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: versions
+      cancel-in-progress: false
+    steps:
+    - name: Create the token of the release app
+      id: app-token
+      if: vars.RELEASE_APP_CLIENT_ID != ''
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+    - name: Check out with the history and the tags
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: main
+        fetch-depth: 0
+        fetch-tags: true
+        token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+
+    # The merge of a release-please pull request carries release versions whose tags the release run creates only now;
+    # the merge of a pull request of this workflow changed versions only. Neither starts a snapshot.
+    # In a called workflow, github.event_name is the event of the caller; inputs.command tells the calls apart.
+    - name: Find the merge of a release-please pull request
+      id: release-please
+      if: inputs.command == ''
+      uses: ./.github/actions/release-please-merge
+      with:
+        token: ${{ github.token }}
+
+    - name: Find the merge of a pull request of this workflow
+      id: own
+      if: inputs.command == ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ref=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+          --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.ref // ""')
+        if [[ "${ref}" == versions/* ]]; then
+          echo "own=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "own=false" >> "${GITHUB_OUTPUT}"
+        fi
+
+    - name: Run the tool
+      id: run
+      if: inputs.command != '' || (steps.release-please.outputs.release-please != 'true' && steps.own.outputs.own != 'true')
+      env:
+        COMMAND: ${{ inputs.command || 'snapshot' }}
+        CONSUMER: ${{ inputs.consumer }}
+        DEPENDENCY: ${{ inputs.dependency }}
+      run: |
+        case "${COMMAND}" in
+          snapshot|follow|reconcile)
+            python3 tools/versions/versions.py "${COMMAND}" | tee "${RUNNER_TEMP}/plan.txt" ;;
+          use-snapshot)
+            name='^[a-z0-9][a-z0-9/-]*$'
+            if [[ ! "${CONSUMER}" =~ ${name} || ! "${DEPENDENCY}" =~ ${name} ]]; then
+              echo "::error::use-snapshot needs a consumer and a dependency, for example dcis and core."
+              exit 1
+            fi
+            python3 tools/versions/versions.py use-snapshot "${CONSUMER}" "${DEPENDENCY}" | tee "${RUNNER_TEMP}/plan.txt" ;;
+          *)
+            echo "::error::unknown command ${COMMAND}"
+            exit 1 ;;
+        esac
+        if git diff --quiet; then
+          echo "changed=false" >> "${GITHUB_OUTPUT}"
+        else
+          echo "changed=true" >> "${GITHUB_OUTPUT}"
+        fi
+
+    # One pull request with one commit of the right Conventional Commit type, merged at once: the repository merges
+    # with merge commits, so the commit inside carries the type that release-please reads.
+    - name: Open and merge the pull request
+      if: steps.run.outputs.changed == 'true'
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        COMMAND: ${{ inputs.command || 'snapshot' }}
+        CONSUMER: ${{ inputs.consumer }}
+        DEPENDENCY: ${{ inputs.dependency }}
+      run: |
+        case "${COMMAND}" in
+          snapshot)     title="build: start the snapshots of the changed components" ;;
+          follow)       title="deps: use the new releases of the dependencies" ;;
+          reconcile)    title="build: reconcile the versions with the releases" ;;
+          use-snapshot) title="build(${CONSUMER}): use the snapshot of ${DEPENDENCY}" ;;
+        esac
+        branch="versions/${COMMAND}-${GITHUB_RUN_ID}"
+        git config user.name "${GITHUB_ACTOR}"
+        git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+        git switch -c "${branch}"
+        git commit -a -s -m "${title}" -m "$(cat "${RUNNER_TEMP}/plan.txt")"
+        git push origin "${branch}"
+        pr=$(gh pr create --base main --head "${branch}" --title "${title}" \
+          --body "$(printf 'Versions moved by tools/versions/versions.py (ADR-048):\n\n```\n%s\n```\n' "$(cat "${RUNNER_TEMP}/plan.txt")")")
+        if [[ "${COMMAND}" == "reconcile" ]]; then
+          echo "::notice::reconcile waits for a review: ${pr}"
+        else
+          gh pr merge "${pr}" --merge --delete-branch
+        fi

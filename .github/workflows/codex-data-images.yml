@@ -36,7 +36,7 @@ on:
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
       # The POMs are left out (ADR-048): the version files of the data components start this workflow for
-      # their release and snapshot pull requests.
+      # their release pull requests and the version pull requests of versions.yml.
       - '!**/pom.xml'
   pull_request:
     branches: [ "main" ]
@@ -49,11 +49,11 @@ on:
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
       # The POMs are left out (ADR-048): the version files of the data components start this workflow for
-      # their release and snapshot pull requests.
+      # their release pull requests and the version pull requests of versions.yml.
       - '!**/pom.xml'
   # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
   # images from the release commit and pushes only images with a release version; a push to main pushes only
-  # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.
+  # -SNAPSHOT images. A push of a component that keeps its release version (ADR-048) therefore never overwrites a release tag.
   # The push of a merged release pull request builds nothing if both versions are releases, because it could push no
   # image; the release run builds them. The release run skips the Maven tests if the release pull request passed this
   # workflow on the same source; the smoke test always runs (ADR-048).
@@ -101,6 +101,8 @@ jobs:
     name: Build, Smoke-Test & Push
     runs-on: ubuntu-latest
     permissions:
+      # The released components of this repository come from GitHub Packages (.mvn/settings.xml, ADR-048).
+      packages: read
       contents: read
       # The release run reads the runs and the pull request of the release commit (tested-pull-request).
       actions: read
@@ -157,6 +159,8 @@ jobs:
     # builds and checks, even with release versions (for example during a release train).
     - name: Get Versions
       env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         RELEASE_PLEASE: ${{ steps.release-please.outputs.release-please }}
       run: |
         SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data-schema -Dexpression=project.version -DforceStdout)

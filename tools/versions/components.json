@@ -1,0 +1,260 @@
+{
+  "$comment": "SPDX-License-Identifier: AGPL-3.0-or-later. The release components and their references for tools/versions/versions.py (ADR-048). The key is the package path of release-please-config.json; tag is the component name of the tags <tag>/v<version>. The Keycloak theme is no component here: it versions itself only (release-please).",
+  "components": {
+    "torg-parent": {
+      "tag": "torg-parent",
+      "paths": [
+        "torg-parent"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg:torg-parent"
+      ],
+      "versionFiles": [],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "core-root/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "codex-root/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "dcis-root/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/codex-data-schema/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/codex-data-test/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/codex-data-open/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/dcis-data-schema/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/dcis-data-test/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/dcis-data-open/pom.xml",
+          "kind": "parent"
+        }
+      ]
+    },
+    "spring-boot-starter-parent": {
+      "tag": "spring-boot-starter-parent",
+      "paths": [
+        "spring-boot-starter-parent"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.core:spring-boot-starter-parent"
+      ],
+      "versionFiles": [],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "codex-root/torg-codex/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "dcis-root/dcis/pom.xml",
+          "kind": "parent"
+        }
+      ]
+    },
+    "core-root": {
+      "tag": "core",
+      "paths": [
+        "core-root"
+      ],
+      "changeExclude": [
+        "core-root/torg-keycloak-theme"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.core:core-root"
+      ],
+      "versionFiles": [],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "codex-root/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        },
+        {
+          "file": "codex-root/torg-codex/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        },
+        {
+          "file": "dcis-root/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        },
+        {
+          "file": "dcis-root/dcis/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        }
+      ]
+    },
+    "codex-root": {
+      "tag": "codex",
+      "paths": [
+        "codex-root",
+        "torg-data/codex-data-test"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.codex:codex-root"
+      ],
+      "versionFiles": [
+        "codex-root/torg-codex/torg-codex-version.properties",
+        "torg-data/codex-data-test/src/main/resources/db/changelog/codex-data-test-version.properties"
+      ],
+      "ownProperties": [
+        {
+          "file": "torg-data/codex-data-test/pom.xml",
+          "name": "codex.version"
+        }
+      ],
+      "references": [
+        {
+          "file": "torg-data/codex-data-open/pom.xml",
+          "kind": "property",
+          "name": "codex.version"
+        }
+      ]
+    },
+    "dcis-root": {
+      "tag": "dcis",
+      "paths": [
+        "dcis-root",
+        "torg-data/dcis-data-test"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.dcis:dcis-root"
+      ],
+      "versionFiles": [
+        "dcis-root/dcis/dcis-version.properties",
+        "torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
+      ],
+      "ownProperties": [],
+      "references": []
+    },
+    "torg-data/codex-data-schema": {
+      "tag": "codex-data-schema",
+      "paths": [
+        "torg-data/codex-data-schema"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.codex:codex-data-schema"
+      ],
+      "schema": true,
+      "versionFiles": [
+        "torg-data/codex-data-schema/src/main/resources/db/changelog/codex-data-schema-version.properties"
+      ],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "codex-root/pom.xml",
+          "kind": "property",
+          "name": "codex-data-schema.version"
+        },
+        {
+          "file": "codex-root/torg-codex/pom.xml",
+          "kind": "property",
+          "name": "codex-data-schema.version"
+        },
+        {
+          "file": "torg-data/codex-data-open/pom.xml",
+          "kind": "property",
+          "name": "codex-data-schema.version",
+          "range": "torg.data.schema-versions"
+        },
+        {
+          "file": "torg-data/codex-data-test/pom.xml",
+          "kind": "property",
+          "name": "codex-data-schema.version"
+        }
+      ]
+    },
+    "torg-data/codex-data-open": {
+      "tag": "codex-data-open",
+      "paths": [
+        "torg-data/codex-data-open"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.codex:codex-data-open"
+      ],
+      "versionFiles": [
+        "torg-data/codex-data-open/src/main/resources/db/changelog/codex-data-open-version.properties"
+      ],
+      "ownProperties": [],
+      "references": []
+    },
+    "torg-data/dcis-data-schema": {
+      "tag": "dcis-data-schema",
+      "paths": [
+        "torg-data/dcis-data-schema"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.dcis:dcis-data-schema"
+      ],
+      "schema": true,
+      "versionFiles": [
+        "torg-data/dcis-data-schema/src/main/resources/db/changelog/dcis-data-schema-version.properties"
+      ],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "dcis-root/pom.xml",
+          "kind": "property",
+          "name": "dcis-data-schema.version"
+        },
+        {
+          "file": "dcis-root/dcis/pom.xml",
+          "kind": "property",
+          "name": "dcis-data-schema.version"
+        },
+        {
+          "file": "torg-data/dcis-data-open/pom.xml",
+          "kind": "property",
+          "name": "dcis-data-schema.version",
+          "range": "torg.data.schema-versions"
+        },
+        {
+          "file": "torg-data/dcis-data-test/pom.xml",
+          "kind": "property",
+          "name": "dcis-data-schema.version"
+        }
+      ]
+    },
+    "torg-data/dcis-data-open": {
+      "tag": "dcis-data-open",
+      "paths": [
+        "torg-data/dcis-data-open"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.dcis:dcis-data-open"
+      ],
+      "versionFiles": [
+        "torg-data/dcis-data-open/src/main/resources/db/changelog/dcis-data-open-version.properties"
+      ],
+      "ownProperties": [],
+      "references": []
+    }
+  }
+}

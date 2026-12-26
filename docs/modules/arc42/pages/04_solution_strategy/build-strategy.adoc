@@ -63,8 +63,8 @@ sources.
 == Builds in CI
 
 Each workflow builds only what a change affects. Its path filter lists the inputs of what it builds. The image
-workflows ignore the POMs: a version file of the component starts them for its release and snapshot pull requests
-({adr-048}).
+workflows ignore the POMs: a version file of the component starts them for its release pull request and the version
+pull requests of `versions.yml` ({adr-048}).
 
 * `torg-codex-container.yml` and `dcis-container.yml` build their application with `-pl :<module> -am` and the unit
   tests, then the application image.

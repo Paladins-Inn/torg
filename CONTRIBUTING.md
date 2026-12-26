@@ -124,6 +124,16 @@ These are some of the rules we try to follow:
 - Write a unit test
 - Do not do any incompatible changes, especially do not modify the name or behavior of public API methods or properties
 
+### Released Dependencies from GitHub Packages
+
+A component references the releases of the components it uses, not their snapshots (ADR-048). The reactor may hold
+the next snapshot of a dependency while a consumer needs its release, so Maven resolves the release from GitHub
+Packages: `.mvn/maven.config` loads `.mvn/settings.xml` as global settings with the repository `github-torg`
+(`https://maven.pkg.github.com/Paladins-Inn/torg`, releases only). Your own `~/.m2/settings.xml` still applies.
+GitHub Packages needs a login even for public packages. Either export `GITHUB_ACTOR` (your GitHub login) and
+`GITHUB_TOKEN` (a token with `read:packages`), or add a server `github-torg` with these credentials to your own
+settings. Without them, a build works only while your local repository holds the needed releases.
+
 ### Scoped and Cached Builds
 
 The repository is one Maven reactor with four aggregators: `core-root` (shared Torg core modules), `codex-root`
@@ -203,7 +213,12 @@ The GitHub workflows build only what a change affects:
 - `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
   `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.
 - `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to
-  date (ADR-048). It builds nothing.
+  date (ADR-048). It builds nothing. After a release, it calls `versions.yml` (command `follow`).
+- `versions.yml` starts for every push to `main` and moves a component with a release-relevant change to its next
+  `-SNAPSHOT` version (command `snapshot`); it opens and merges a pull request for that. It runs the tests of
+  `tools/versions/` in every pull request and fails a release pull request that references a `-SNAPSHOT` version of
+  another component. By hand, it offers `use-snapshot <consumer> <dependency>` (a consumer uses the snapshot of a
+  dependency on purpose) and `reconcile` (ADR-048). Never change a version by hand.
 
 CI switches the build cache off. Every workflow sets the environment variable
 `MAVEN_ARGS: -Dmaven.build.cache.enabled=false`, which Maven reads in every call. A runner starts with an empty cache,
@@ -223,8 +238,10 @@ version, changelog, and tags such as `codex/v1.5.0`. Between releases, the versi
 3. Name the new Spring Boot version in a commit of type `deps` when the shared parent changes it, so its changelog
    names the Spring Boot version of each release.
 4. To release a component, review and merge its release pull request `chore(main): release <component> <version>`.
-5. Merge the following snapshot pull request soon. Until then, `maven-packages.yml` skips the released component.
-6. Release a component after the components it depends on: a release MUST NOT depend on a `-SNAPSHOT` version.
+5. After the release, the component keeps its release version. `versions.yml` moves its consumers to the new release
+   at once; their release pull requests wait until you want to release them.
+6. Release a component after the components it depends on: the check `guard` of a release pull request fails while
+   it references a `-SNAPSHOT` version of another component.
 
 Change a shared build setting (test setup, coverage gate, Checkstyle, versions of third-party libraries) in both
 `torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. This includes
