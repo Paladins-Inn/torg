@@ -3,6 +3,17 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.0.0](https://github.com/Paladins-Inn/torg/compare/core/v2.0.0...core/v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+
+### Features
+
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+
 ## [2.0.0](https://github.com/Paladins-Inn/torg/compare/core/v1.1.0...core/v2.0.0) (2026-12-24)
 
 
