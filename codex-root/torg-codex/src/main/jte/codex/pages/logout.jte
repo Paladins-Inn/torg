@@ -12,9 +12,10 @@
                     </h1>
                 </div>
                 <div class="card-body p-4">
-                    @if(model.nav().signedIn())
+                    <%-- The controller sets the CSRF token only for a signed-in session, with the DriveThruRPG key, with OpenID Connect, or both. --%>
+                    @if(model.csrf() != null)
                         <p class="text-muted mb-4">
-                            Signing out clears your active DriveThruRPG library session on this browser and returns the codex to free-tier Core Rulebook access.
+                            Signing out ends every sign-in of this browser session, with the DriveThruRPG key and with your account, and returns the codex to free-tier Core Rulebook access.
                         </p>
                         <form action="/logout" method="post" class="d-grid gap-2">
                             @if(model.csrf() != null)

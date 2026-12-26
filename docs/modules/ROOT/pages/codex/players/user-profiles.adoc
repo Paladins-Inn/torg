@@ -21,6 +21,9 @@ Technical background: {adr-064}.
 The first two ways work exactly as before. You need the single sign-on only for a profile, for the editorial pages,
 and for the API keys of this page.
 
+The one **Sign Out** button in the sidebar ends every sign-in of the browser session: the DriveThruRPG library and
+the single sign-on, which also ends your session at the single sign-on.
+
 Editorial roles never unlock purchased content. To read locked content, also as an editor, {codex} needs your
 DriveThruRPG library: sign in with the key, or store the key in your profile.
 
@@ -52,6 +55,18 @@ through the single sign-on. You do not need to enter the key again.
 . Open the edit form of the profile.
 . Enter your DriveThruRPG API key and save the form.
 
+After the sign-in, {codex} loads your library as at a sign-in with the key:
+
+* The sign-in finishes at once. Publications that {codex} already knows from a sign-in within the last 12 hours
+  are unlocked at once.
+* Otherwise, {codex} loads your library in the background. Messages in the corner of the page tell you when the
+  loading starts and when it ends, and publications become available while it runs.
+* If DriveThruRPG rejects the key or is not available, you are still signed in, but without your purchased
+  publications. A message tells you so. Check the key in your profile, or sign in again later.
+* The sidebar shows **Reload Library** next to **My profile**. Use it to load the library again, for example after a
+  new purchase.
+
+The session holds only a fingerprint of the key and the session data of DriveThruRPG, never the key itself.
 {codex} stores the key only encrypted and never shows it again. To remove it, delete it in the edit form;
 {codex} then removes it from the database. If the key may have become known to somebody else, create a new key at
 DriveThruRPG and store the new one.

@@ -144,6 +144,25 @@ class CodexViewMapperBranchTest {
     }
 
     @Test
+    void anOidcSignInIsAReaderSignInOnlyWithTheLibraryOfItsProfileKey() {
+        java.util.List<org.springframework.security.core.GrantedAuthority> authorities =
+                AuthorityUtils.createAuthorityList("SSO");
+        var oidc = new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(
+                new org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser(authorities,
+                        new org.springframework.security.oauth2.core.oidc.OidcIdToken("id", java.time.Instant.EPOCH,
+                                java.time.Instant.EPOCH.plusSeconds(60), java.util.Map.of("sub", "s"))),
+                authorities, "sso");
+        var withLibrary = de.paladinsinn.torg.codex.api.security.CodexReaderOidcAuthentication.of(oidc,
+                new de.paladinsinn.security.DriveThruUserDetails(new de.paladinsinn.drivethru.token.DrivethruToken(),
+                        List.of()));
+
+        assertThat(mapper.isReaderSignedIn(reader)).isTrue();
+        assertThat(mapper.isReaderSignedIn(oidc)).isFalse();
+        assertThat(mapper.isReaderSignedIn(withLibrary)).isTrue();
+        assertThat(mapper.isReaderSignedIn(null)).isFalse();
+    }
+
+    @Test
     void navigationOfARequestCarriesTheCsrfTokenAndTheToastRegionOfTheNotificationSupport() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         CsrfToken token = new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token-1");

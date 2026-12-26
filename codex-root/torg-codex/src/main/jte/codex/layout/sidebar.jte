@@ -83,6 +83,7 @@
                 @endif
             </div>
             @if(nav.signedIn())
+                <%-- A DriveThruRPG library: the sign-in with the key, or OpenID Connect with the key of the profile (ADR-064). --%>
                 <div data-sync-status aria-live="polite">@template.codex.fragments.syncStatus(indicator = syncIndicator)</div>
                 <form method="post"
                       action="/library/reload"
@@ -96,16 +97,15 @@
                         <i class="bi bi-arrow-clockwise me-1"></i>Reload Library
                     </button>
                 </form>
-                <a class="btn btn-sm btn-outline-light w-100" href="/logout">
-                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
-                </a>
-            @elseif(menu.userName() != null)
+            @endif
+            @if(menu.userName() != null && menu.ownProfile() != null)
                 <%-- OpenID Connect sign-in with a user profile (ADR-064). --%>
-                @if(menu.ownProfile() != null)
-                    <a class="btn btn-sm btn-outline-light w-100 text-truncate" id="codex-own-profile" href="${menu.ownProfile()}">
-                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>My profile (${menu.userName()})
-                    </a>
-                @endif
+                <a class="btn btn-sm btn-outline-light w-100 text-truncate" id="codex-own-profile" href="${menu.ownProfile()}">
+                    <i class="bi bi-person-circle me-1" aria-hidden="true"></i>My profile (${menu.userName()})
+                </a>
+            @endif
+            @if(nav.signedIn() || menu.userName() != null)
+                <%-- One Sign Out ends the whole session: the DriveThruRPG library and the OpenID Connect sign-in. --%>
                 <a class="btn btn-sm btn-outline-light w-100" href="/logout">
                     <i class="bi bi-box-arrow-right me-1"></i>Sign Out
                 </a>

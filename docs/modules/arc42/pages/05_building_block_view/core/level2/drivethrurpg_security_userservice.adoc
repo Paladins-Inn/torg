@@ -127,8 +127,8 @@ entry paths:
   worker does not write to the `HttpSession` and runs without a `SecurityContext`. At each
   `drivethru.library.sync.heartbeat-interval` (default 10 s), it reports the complete state of the run as a cluster
   event (`LibrarySyncState`, without token and session ID). Each replica keeps this state in `LibrarySyncRegistry`.
-  On the next request of the session, `LibrarySyncMergeFilter` in the reader security chain merges the
-  `ROLE_<codex-id>` authorities monotonically. It stores the `SecurityContext` with a generation check through
+  On the next request of the session, `LibrarySyncMergeFilter` in the reader security chain or in the browser chain
+  of the admin surfaces merges the `ROLE_<codex-id>` authorities monotonically. It stores the `SecurityContext` with a generation check through
   `GenerationAwareSecurityContextRepository`. If the heartbeat is missing for longer than `stale-timeout` (default
   3 × heartbeat), `LibrarySyncWatchdog` marks the run as interrupted. The next request of the session restarts the
   run with the session token. With `POST /library/sync/cancel`, readers cancel a run and lose all permissions for
@@ -140,6 +140,15 @@ entry paths:
   (`POST /library/reload`), the existing session permissions and valid cache entries stay (`REAUTH_REQUIRED` and a
   persistent `ERROR` toast with a link to `/login`). The reason is that the service stores no plain-text API key for
   a new `/auth_key` exchange.
+* **DriveThruRPG key of the user profile after an OpenID Connect (OIDC) sign-in** ({adr-064}):
+  `CodexOidcSignIn` reads the key of the active profile in the success handler of the OIDC sign-in and calls
+  `ApiKeySessionAuthentication.authenticateStoredKey(...)`. This path shares the code of the interactive browser
+  login: the same key check, cache probe, initial ownership, background run, toasts, fingerprint, and key-free token.
+  The OIDC sign-in already rotated the session, so the session is not rotated again. The session holds a
+  `CodexReaderOidcAuthentication`: the OIDC sign-in with its authorities plus the `ROLE_<codex-id>` authorities of its
+  `DriveThruUserDetails`. Both sign-ins implement `DriveThruReaderAuthentication`, so reload, cancel, and merge treat
+  them alike. A rejected key or an unavailable DriveThruRPG stores the OIDC sign-in without ownership and sends an
+  `ERROR` toast. The 12-hour limit of the DriveThruRPG sign-in does not apply to this session.
 * **Stateless REST calls (`Authorization: ApiKey <key>` on `/api/**`)**:
   These calls stay fully synchronous for each single request, and stateless calls create no session. Through
   `DriveThruAuthenticationProvider` -> `LibraryLoadCoordinator.loadCoordinated(...)` (`@Cacheable`), they use the

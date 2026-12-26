@@ -83,7 +83,7 @@ class CodexAdminSecurityConfigTest {
         var clients = org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
 
         assertThatThrownBy(() -> new CodexAdminSecurityConfig.Sso().adminBrowser(null, null, null, null, null, null,
-                null, null, clients, new MockEnvironment()))
+                null, null, null, null, null, null, clients, new MockEnvironment()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("client registration sso");
     }
 

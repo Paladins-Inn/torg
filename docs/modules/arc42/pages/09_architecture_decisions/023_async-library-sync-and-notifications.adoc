@@ -67,9 +67,12 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
    * Active `HttpSession` state and background worker closures never retain the cleartext API key. Sessions store only `ApiKeyFingerprint` (lowercase hex SHA-256 of the stripped API key) and `DrivethruToken#sessionCopy()` (`applicationKey == null`).
    * A user with a user profile MAY store the own DriveThruRPG API key in the profile ({adr-064}). The profile keeps
      it only encrypted with the field encryption ({adr-009}). After an OIDC sign-in, the Torg Codex decrypts the key
-     once to exchange it for a token and loads the library as at a sign-in with the key. The session, the caches, and
-     the workers keep only the fingerprint and the key-free token, as for every other sign-in. A user who signs in
-     only with the key has no profile, and the key is not stored.
+     once to exchange it for a token and handles it exactly like `POST /login`: the sign-in completes at once, the
+     library loads in the background with the same toasts, `POST /library/reload` and the cancel work, and the merge
+     filter adds the ownership to the OIDC sign-in. A rejected key or an unavailable DriveThruRPG leaves the OIDC
+     sign-in without ownership and sends an `error` toast instead of failing the sign-in. The session, the caches,
+     and the workers keep only the fingerprint and the key-free token, as for every other sign-in. A user who signs
+     in only with the key has no profile, and the key is not stored.
    * Background synchronization and manual `POST /library/reload` renew expired access tokens exclusively via the refresh token (`/auth/refresh`). If renewal fails when no application key is present, existing session entitlements and valid cached snapshots remain intact, session sync status transitions to `REAUTH_REQUIRED`, and a sticky `error` toast prompts the user to sign in again.
 3. **Generic Event-Driven Toast Notification Subsystem ({adr-024})**:
    * Detailed in {adr-024}: framework-free notification ports and domain-agnostic models (`NotificationTarget` supporting both `SessionChannel` and `AllAuthenticatedUsers` broadcast for `/admin` use, `UserNotificationRequested`, `UserNotificationCommand`, `UserNotificationQuery`, `UserNotificationStorePort`, `UserNotificationService`) reside in `codex-application` and propagate in-process via Spring Events (`ApplicationEventPublisher` / `@EventListener`).
@@ -103,9 +106,9 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
      sessions. A replica forgets a run `registry-ttl` (default 2 h) after its last event. This setting MUST stay
      longer than the session timeout (default 30 min); otherwise a session that never merged the final state restarts
      the run with a full reload.
-   * *Merge filter:* A filter in the reader security chain merges newer run state into the request's
-     `SecurityContext` and saves it through `GenerationAwareSecurityContextRepository#saveExplicitAuthentication`,
-     always in the request thread. Merging is idempotent, so concurrent requests converge.
+   * *Merge filter:* A filter in the reader security chain and in the browser chain of the admin surfaces merges
+     newer run state into the request's `SecurityContext` and saves it through
+     `GenerationAwareSecurityContextRepository#saveExplicitAuthentication`, always in the request thread. Merging is idempotent, so concurrent requests converge.
    * *Watchdog:* A run without heartbeat for `stale-timeout` (default 3 × heartbeat) is marked interrupted on every
      replica. The reader's browser (signalled over SSE) or the next request restarts the run in the request with the
      session's token, with the next epoch. Concurrent restarts resolve deterministically: the smaller replica id wins.
@@ -163,6 +166,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The DriveThruRPG key of the user profile loads the library after an OIDC sign-in exactly like `POST /login`; the
+  merge filter also runs in the browser chain of the admin surfaces ({adr-064}).
 | 2026-12-25
 | A user MAY store the DriveThruRPG API key encrypted in the user profile; after an OIDC sign-in, the Torg Codex uses
   it to load the library, and the session still keeps no cleartext key ({adr-064}).

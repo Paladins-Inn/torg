@@ -48,4 +48,19 @@ class ApiKeyAuthenticationTokenTest {
         assertThat(token.getName()).isEqualTo(CUSTOMER_ID);
         assertThat(names(token.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER", "ROLE_core-rulebook");
     }
+
+    @Test
+    void readerDetailsAreThePrincipalOfAnAuthenticatedTokenOnly() {
+        DriveThruUserDetails details = new DriveThruUserDetails(token(CUSTOMER_ID), List.of(CORE));
+        DriveThruUserDetails other = new DriveThruUserDetails(token(CUSTOMER_ID), List.of());
+
+        ApiKeyAuthenticationToken token = ApiKeyAuthenticationToken.authenticated(details);
+        ApiKeyAuthenticationToken changed = token.withReaderDetails(other);
+
+        assertThat(ApiKeyAuthenticationToken.unauthenticated("raw-key").readerDetails()).isNull();
+        assertThat(token.readerDetails()).isSameAs(details);
+        assertThat(changed.readerDetails()).isSameAs(other);
+        assertThat(changed.isAuthenticated()).isTrue();
+        assertThat(names(changed.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER");
+    }
 }

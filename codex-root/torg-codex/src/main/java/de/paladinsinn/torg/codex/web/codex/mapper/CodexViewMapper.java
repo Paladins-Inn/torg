@@ -91,11 +91,13 @@ public class CodexViewMapper {
 
     /**
      * @param authentication the caller (nullable)
-     * @return whether the caller signed in as a reader with the DriveThruRPG key; an OpenID Connect sign-in is no
-     *         reader sign-in, it has the user menu instead (ADR-064)
+     * @return whether the caller signed in as a reader with a DriveThruRPG library: with the DriveThruRPG key, or
+     *         with OpenID Connect and the key of the user profile (ADR-064). An OpenID Connect sign-in without a
+     *         library is no reader sign-in; it has only the user menu.
      */
     public boolean isReaderSignedIn(final Authentication authentication) {
-        return isSignedIn(authentication) && !CodexSignIns.browserSso(authentication);
+        return isSignedIn(authentication)
+                && (!CodexSignIns.browserSso(authentication) || CodexSignIns.readerLibrary(authentication));
     }
 
     public NavContextViewModel toNavContext(final CatalogArea activeArea, final Authentication authentication) {

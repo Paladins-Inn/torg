@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.api.security;
 
+import de.paladinsinn.security.DriveThruReaderAuthentication;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -36,6 +37,16 @@ public final class CodexSignIns {
     public static boolean browserSso(final Authentication authentication) {
         return authentication instanceof OAuth2AuthenticationToken token && token.isAuthenticated()
                 && token.getPrincipal() instanceof OidcUser;
+    }
+
+    /**
+     * @param authentication the authentication of the request; may be {@code null}.
+     * @return whether the sign-in carries a DriveThruRPG library: the sign-in with the DriveThruRPG key or an OIDC
+     *         sign-in with the key of the user profile ({@link CodexReaderOidcAuthentication}).
+     */
+    public static boolean readerLibrary(final Authentication authentication) {
+        return authentication instanceof DriveThruReaderAuthentication reader && reader.isAuthenticated()
+                && reader.readerDetails() != null;
     }
 
     /**

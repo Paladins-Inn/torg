@@ -14,8 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -27,12 +25,16 @@ import java.util.Optional;
 /**
  * Takes the library sync state into the session of the request (ADR-023).
  *
- * <p>Runs in the reader security chain after the security context holder filter. For a session whose run is still
- * active it compares the session's revision with this replica's copy of the run; a newer revision becomes the
- * session's security context (publication roles united with the ones the session already had, none once the run
- * was cancelled) and is saved with the regular session handling, always in the request thread. An interrupted run,
- * or one this replica does not know although it listened for the stale timeout, is restarted here with the session's
- * token. Requests without such a session pass unchanged.</p>
+ * <p>Runs in the reader security chain and in the browser chain of the admin surfaces, each time after the security
+ * context holder filter. For a session whose run is still active it compares the session's revision with this
+ * replica's copy of the run; a newer revision becomes the session's security context (publication roles united with
+ * the ones the session already had, none once the run was cancelled) and is saved with the regular session handling,
+ * always in the request thread. An interrupted run, or one this replica does not know although it listened for the
+ * stale timeout, is restarted here with the session's token. Requests without such a session pass unchanged.</p>
+ *
+ * <p>The session's sign-in is a {@link DriveThruReaderAuthentication}: the sign-in with the DriveThruRPG key or an
+ * OpenID Connect sign-in with the key of the user profile (ADR-064). The merge keeps the kind of the sign-in and
+ * changes only its reader details.</p>
  */
 @RequiredArgsConstructor
 public class LibrarySyncMergeFilter extends OncePerRequestFilter {
@@ -67,19 +69,20 @@ public class LibrarySyncMergeFilter extends OncePerRequestFilter {
         if (!(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY) instanceof DriveThruSessionSyncState state)
                 || !state.status().isActive()
                 || !(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)
-                        instanceof ApiKeyFingerprint fingerprint)
-                || !(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
-                        instanceof SecurityContext context)
-                || !(context.getAuthentication() instanceof ApiKeyAuthenticationToken authentication)
-                || !(authentication.getPrincipal() instanceof DriveThruUserDetails details)
-                || details.token() == null) {
+                        instanceof ApiKeyFingerprint fingerprint)) {
             return;
         }
+        Optional<DriveThruReaderAuthentication> reader = DriveThruReaderAuthentication.stored(session);
+        if (reader.isEmpty()) {
+            return;
+        }
+        DriveThruReaderAuthentication authentication = reader.get();
+        DriveThruUserDetails details = authentication.readerDetails();
         Optional<LibrarySyncRun> known = registry.find(state.syncGenerationId());
         if (known.isEmpty()) {
             if (registry.isWarm(properties.staleTimeout())
                     && state.startedAt().isBefore(clock.instant().minus(properties.staleTimeout()))) {
-                restart(session, state, fingerprint, details, request, response);
+                restart(session, state, fingerprint, authentication, details, request, response);
             }
             return;
         }
@@ -92,29 +95,31 @@ public class LibrarySyncMergeFilter extends OncePerRequestFilter {
         if (run.revision() > state.appliedBatches() || run.status() != state.status()) {
             merged = new DriveThruSessionSyncState(state.syncGenerationId(), run.status(), state.startedAt(),
                     revisionOf(run));
-            mergedDetails = save(details, run, merged, fingerprint, request, response);
+            mergedDetails = save(authentication, details, run, merged, fingerprint, request, response);
         }
         if (run.status() == SyncStatus.INTERRUPTED) {
             // The restart keeps what this request has just merged.
-            restart(session, merged, fingerprint, mergedDetails, request, response);
+            restart(session, merged, fingerprint, authentication, mergedDetails, request, response);
         }
     }
 
     private void restart(final HttpSession session, final DriveThruSessionSyncState state,
-                         final ApiKeyFingerprint fingerprint, final DriveThruUserDetails details,
-                         final HttpServletRequest request, final HttpServletResponse response) {
+                         final ApiKeyFingerprint fingerprint, final DriveThruReaderAuthentication authentication,
+                         final DriveThruUserDetails details, final HttpServletRequest request,
+                         final HttpServletResponse response) {
         String channelId = session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR)
                 instanceof String channel ? channel : null;
         if (synchronizer.restartRun(state.syncGenerationId(), channelId, fingerprint, details.token())) {
             contextRepository.saveExplicitAuthentication(
-                    ApiKeyAuthenticationToken.authenticated(details),
+                    authentication.withReaderDetails(details),
                     new DriveThruSessionSyncState(state.syncGenerationId(), SyncStatus.RUNNING, state.startedAt(),
                             state.appliedBatches()),
                     fingerprint, request, response);
         }
     }
 
-    private DriveThruUserDetails save(final DriveThruUserDetails details, final LibrarySyncRun run,
+    private DriveThruUserDetails save(final DriveThruReaderAuthentication authentication,
+                                      final DriveThruUserDetails details, final LibrarySyncRun run,
                                       final DriveThruSessionSyncState newState, final ApiKeyFingerprint fingerprint,
                                       final HttpServletRequest request, final HttpServletResponse response) {
         List<String> owned = run.status() == SyncStatus.CANCELLED || run.status() == SyncStatus.CANCEL_REQUESTED
@@ -127,7 +132,7 @@ public class LibrarySyncMergeFilter extends OncePerRequestFilter {
         }
         DriveThruUserDetails merged = new DriveThruUserDetails(token, owned);
         contextRepository.saveExplicitAuthentication(
-                ApiKeyAuthenticationToken.authenticated(merged), newState, fingerprint, request, response);
+                authentication.withReaderDetails(merged), newState, fingerprint, request, response);
         return merged;
     }
 

@@ -527,19 +527,31 @@ class CodexNotificationController {
 
 
 class CodexOidcAuthoritiesMapper {
-	{field} {static} -ROLE_PREFIX : String
-	{field} -driveThru : AuthenticationManager
 	{field} {static} -log : Logger
 	{field} -profiles : GrantedAuthoritiesMapper
 	{field} -query : UserProfileQuery
 	{method} +mapAuthorities ( authorities : Collection ) : Collection
-	{method} -ownership ( profileId : UUID , token : OidcIdToken ) : List
+	{method} +storedKey ( signIn : Authentication ) : Optional
 }
 
 
 class CodexProfileConfiguration {
 	{method} ~codexLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
 	{method} ~codexProfileTimeZoneProvider ( callers : SecurityCallerFactory , profiles : UserProfileQuery ) : ProfileTimeZoneProvider
+}
+
+
+class CodexReaderOidcAuthentication {
+	{field} {static} -ROLE_PREFIX : String
+	{field} -reader : DriveThruUserDetails
+	{field} {static} -serialVersionUID : long
+	{field} -signInAuthorities : List
+	{method}  {static} -authorities ( signInAuthorities : List , reader : DriveThruUserDetails ) : List
+	{method} +equals ( other : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( signIn : OAuth2AuthenticationToken , reader : DriveThruUserDetails ) : CodexReaderOidcAuthentication
+	{method} +readerDetails () : DriveThruUserDetails
+	{method} +withReaderDetails ( details : DriveThruUserDetails ) : CodexReaderOidcAuthentication
 }
 
 
@@ -560,6 +572,7 @@ class CodexSignIns {
 	{method}  {static} -hasText ( value : String ) : boolean
 	{method}  {static} +profileCredential ( authentication : Authentication ) : boolean
 	{method}  {static} +profileId ( authentication : Authentication ) : Optional
+	{method}  {static} +readerLibrary ( authentication : Authentication ) : boolean
 	{method}  {static} +signedIn ( authentication : Authentication ) : boolean
 	{method}  {static} +userName ( authentication : Authentication ) : String
 }
@@ -3700,6 +3713,7 @@ class TorgCodexSecurityConfig {
 	{field} {static} -UI_CORS_METHODS : List
 	{field} {static} -log : Logger
 	{field} -meterRegistry : ObjectProvider
+	{method}  {static} ~addLibrarySyncMerge ( http : HttpSecurity , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider , contextRepository : GenerationAwareSecurityContextRepository ) : void
 	{method} +apiKeySessionAuthentication ( authenticationManager : AuthenticationManager , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , driveThruRPGService : ObjectProvider , synchronizer : ObjectProvider , observationRegistry : ObjectProvider ) : ApiKeySessionAuthentication
 	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository

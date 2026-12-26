@@ -17,8 +17,10 @@ import jakarta.servlet.http.HttpSession;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
@@ -34,11 +36,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Coordinates interactive token-first browser logins and session-aware header logins while storing
  * only non-reversible {@link ApiKeyFingerprint} digests and key-free {@link DrivethruToken#sessionCopy()}
- * tokens (FR-001, FR-002, FR-010, FR-013, FR-018, FR-019, ADR-023).
+ * tokens (FR-001, FR-002, FR-010, FR-013, FR-018, FR-019, ADR-023). The DriveThruRPG key stored in a user profile
+ * takes the same way into an OpenID Connect sign-in ({@link #authenticateStoredKey}, ADR-064).
  */
 @Slf4j
 public class ApiKeySessionAuthentication {
@@ -103,9 +107,73 @@ public class ApiKeySessionAuthentication {
         }
         String normalizedKey = apiKey.strip();
         DrivethruToken validatedToken = validateTokenWithObservation(normalizedKey);
-        ApiKeyFingerprint fingerprint = ApiKeyFingerprint.of(normalizedKey);
-        DrivethruToken sessionToken = validatedToken.sessionCopy();
+        return establish(ApiKeyFingerprint.of(normalizedKey), validatedToken.sessionCopy(), channelId,
+                ApiKeyAuthenticationToken::authenticated, true, request, response);
+    }
 
+    /**
+     * Takes the DriveThruRPG key stored in the user profile into a sign-in that already happened, for example an
+     * OpenID Connect sign-in (ADR-064). It works like {@link #authenticateInteractive}: the key is validated at once,
+     * the session gets the cached or the initial ownership, and the library streams in the background with the same
+     * progress toasts. The sign-in rotated the session already, so the session is not rotated again.
+     *
+     * <p>A failure never fails the sign-in: a rejected key or an unreachable DriveThruRPG stores {@code signIn}
+     * without ownership and tells the reader with a toast. Neither the key nor the message of the failure reaches the
+     * log or the toast. Without the DriveThruRPG service or the synchronizer, the sign-in stays without ownership.</p>
+     *
+     * @param apiKey              the decrypted key of the profile; it never leaves this call
+     * @param channelId           opaque session notification channel ID, or {@code null}
+     * @param signIn              the sign-in without the library
+     * @param readerAuthentication creates the sign-in with the reader details of the key
+     * @param request             current HTTP request
+     * @param response            current HTTP response
+     * @return the sign-in stored in the session: with the reader details, or {@code signIn} after a failure
+     */
+    public Authentication authenticateStoredKey(
+            final String apiKey,
+            final String channelId,
+            final Authentication signIn,
+            final Function<DriveThruUserDetails, ? extends DriveThruReaderAuthentication> readerAuthentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response) {
+        if (driveThruRPGService == null || synchronizer == null) {
+            contextRepository.saveSignIn(signIn, request, response);
+            return signIn;
+        }
+        String normalizedKey = apiKey.strip();
+        final DrivethruToken validatedToken;
+        try {
+            validatedToken = validateTokenWithObservation(normalizedKey);
+        } catch (RuntimeException failure) {
+            boolean rejected = failure instanceof AuthenticationException
+                    && !(failure instanceof AuthenticationServiceException);
+            // Never the key, never the message of the failure: it may contain the credential.
+            log.atWarn()
+                    .addKeyValue("event.action", "drivethru-stored-key-failed")
+                    .addKeyValue("reason", rejected ? "invalid-api-key" : "unavailable")
+                    .addKeyValue("exceptionClass", failure.getClass().getName())
+                    .log("DriveThruRPG key of the user profile not usable; the sign-in owns nothing.");
+            contextRepository.saveSignIn(signIn, request, response);
+            String effectiveChannelId = resolveOrCreateChannelId(request.getSession(true), channelId);
+            synchronizer.notifyStoredKeyFailed(effectiveChannelId, rejected);
+            return signIn;
+        }
+        return establish(ApiKeyFingerprint.of(normalizedKey), validatedToken.sessionCopy(), channelId,
+                readerAuthentication, false, request, response);
+    }
+
+    /**
+     * Stores a reader sign-in with the cached or the initial ownership and starts the background run, or attaches to
+     * a run of the same key that is still active (ADR-023).
+     */
+    private Authentication establish(
+            final ApiKeyFingerprint fingerprint,
+            final DrivethruToken sessionToken,
+            final String channelId,
+            final Function<DriveThruUserDetails, ? extends Authentication> readerAuthentication,
+            final boolean rotateSession,
+            final HttpServletRequest request,
+            final HttpServletResponse response) {
         Optional<DriveThruLibrarySynchronizer.CachedLibraryResolution> cachedOpt =
                 synchronizer.resolveCachedLibrary(fingerprint);
 
@@ -115,34 +183,33 @@ public class ApiKeySessionAuthentication {
         String effectiveChannelId;
         boolean startRun = false;
         synchronized (WebUtils.getSessionMutex(session)) {
+            DriveThruSessionSyncState syncState;
             if (cachedOpt.isPresent()) {
                 DriveThruLibrarySynchronizer.CachedLibraryResolution cached = cachedOpt.get();
                 if (sessionToken.getCustomerId() == null && cached.customerId() != null) {
                     sessionToken.setCustomerId(cached.customerId());
                 }
-                initialAuthentication = ApiKeyAuthenticationToken.authenticated(
+                initialAuthentication = readerAuthentication.apply(
                         new DriveThruUserDetails(sessionToken, cached.ownedCodexIds()));
-                sessionStrategy.onAuthentication(initialAuthentication, request, response);
-                effectiveChannelId = resolveOrCreateChannelId(session, channelId);
-                DriveThruSessionSyncState idleState = DriveThruSessionSyncState.idle(generationId, Instant.now());
-                contextRepository.saveExplicitAuthentication(
-                        initialAuthentication, idleState, fingerprint, request, response);
+                syncState = DriveThruSessionSyncState.idle(generationId, Instant.now());
             } else {
                 List<String> initialOwned = existingCompletedOrPartialIdsForSameKey(session, fingerprint);
                 // A run of the same key that is still active continues; signing in again never cancels it (ADR-023).
                 Object existingState = session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY);
                 boolean attach = isSameKey(session, fingerprint) && synchronizer.isActiveRun(existingState);
-                initialAuthentication = ApiKeyAuthenticationToken.authenticated(
+                initialAuthentication = readerAuthentication.apply(
                         new DriveThruUserDetails(sessionToken, initialOwned));
-                sessionStrategy.onAuthentication(initialAuthentication, request, response);
-                effectiveChannelId = resolveOrCreateChannelId(session, channelId);
-                DriveThruSessionSyncState syncState = attach
+                syncState = attach
                         ? (DriveThruSessionSyncState) existingState
                         : DriveThruSessionSyncState.running(generationId, Instant.now());
-                contextRepository.saveExplicitAuthentication(
-                        initialAuthentication, syncState, fingerprint, request, response);
                 startRun = !attach;
             }
+            if (rotateSession) {
+                sessionStrategy.onAuthentication(initialAuthentication, request, response);
+            }
+            effectiveChannelId = resolveOrCreateChannelId(session, channelId);
+            contextRepository.saveExplicitAuthentication(
+                    initialAuthentication, syncState, fingerprint, request, response);
         }
 
         if (cachedOpt.isPresent()) {
@@ -317,9 +384,9 @@ public class ApiKeySessionAuthentication {
                 && fingerprint.equals(storedFingerprint)
                 && session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
                         instanceof SecurityContext context
-                && context.getAuthentication() instanceof ApiKeyAuthenticationToken auth
-                && auth.getPrincipal() instanceof DriveThruUserDetails details) {
-            return details.ownedCodexIds();
+                && context.getAuthentication() instanceof DriveThruReaderAuthentication auth
+                && auth.readerDetails() != null) {
+            return auth.readerDetails().ownedCodexIds();
         }
         return List.of();
     }

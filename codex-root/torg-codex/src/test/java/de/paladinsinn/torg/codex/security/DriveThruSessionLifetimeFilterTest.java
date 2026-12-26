@@ -105,6 +105,24 @@ class DriveThruSessionLifetimeFilterTest {
     }
 
     @Test
+    void anOidcSignInWithTheLibraryOfTheProfileKeyFollowsTheSessionTimeoutOnly() throws Exception {
+        var idToken = new org.springframework.security.oauth2.core.oidc.OidcIdToken("id", SIGN_IN,
+                SIGN_IN.plusSeconds(60), java.util.Map.of("sub", "s"));
+        var oidc = new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(
+                new org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser(List.of(), idToken), List.of(),
+                "sso");
+        var session = new MockHttpSession();
+        session.setAttribute(DriveThruSessionLifetimeFilter.SIGNED_IN_AT, SIGN_IN);
+        session.setAttribute(CONTEXT, new SecurityContextImpl(
+                de.paladinsinn.torg.codex.api.security.CodexReaderOidcAuthentication.of(oidc,
+                        new DriveThruUserDetails(new DrivethruToken(), List.of("core-rulebook")))));
+
+        run(SIGN_IN.plusSeconds(86_400), request(session));
+
+        assertThat(session.isInvalid()).isFalse();
+    }
+
+    @Test
     void aSessionThatEndedConcurrentlyIsLeftAlone() throws Exception {
         SecurityContextHolder.setContext(driveThruContext());
         HttpSession session = mock(HttpSession.class);

@@ -5,11 +5,16 @@
 
 package de.paladinsinn.torg.codex.security;
 
+import de.paladinsinn.security.ApiKeySessionAuthentication;
+import de.paladinsinn.security.DriveThruLibrarySynchronizer;
 import de.paladinsinn.security.GenerationAwareSecurityContextRepository;
+import de.paladinsinn.security.LibrarySyncProperties;
+import de.paladinsinn.security.LibrarySyncRegistry;
 import de.paladinsinn.torg.codex.api.security.CodexOidcAuthoritiesMapper;
 import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.api.security.ProfileEditorialPermissions;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
+import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
@@ -32,7 +37,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.lang.NonNull;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -70,9 +74,11 @@ import static jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED;
  *       OpenID Connect (OIDC) sign-in starts at {@value #START} and returns to {@code /admin/login/oauth2/code/sso}; it
  *       replaces a DriveThruRPG sign-in of the session. {@code POST /logout} of the reader chain ends the whole
  *       session.</li>
- *   <li><b>Profiles.</b> The login mapper of torg-security creates or synchronizes the user profile; the Codex mapper
- *       adds the reader ownership of a DriveThruRPG key stored in the profile
- *       ({@link CodexOidcAuthoritiesMapper}).</li>
+ *   <li><b>Profiles.</b> The login mapper of torg-security creates or synchronizes the user profile
+ *       ({@link CodexOidcAuthoritiesMapper}). A DriveThruRPG key stored in the profile is handled like the sign-in
+ *       with the key ({@link CodexOidcSignIn}): the sign-in completes at once, and the library loads in the background
+ *       with progress toasts. The library sync merge runs in this chain too, because the reader ownership counts on
+ *       the admin surfaces for reading, for example in previews of locked content.</li>
  *   <li><b>Access.</b> {@code /admin/**} requires an OIDC sign-in with an active profile and an editorial role, the
  *       system information the role {@code admin}. {@code /api/admin/**} is stateless and requires a bearer token or a
  *       profile API key ({@code X-API-Key}); the profile REST API needs only the credential, because its use cases
@@ -161,7 +167,11 @@ public class CodexAdminSecurityConfig {
                                          @Qualifier("uiCorsConfigurationSource") final CorsConfigurationSource uiCors,
                                          final UserProfileLoginAuthoritiesMapper profileLogin,
                                          final UserProfileQuery profiles, final SecurityCallerFactory callers,
-                                         final AuthenticationManager authenticationManager,
+                                         final ApiKeySessionAuthentication sessionAuthentication,
+                                         final ObjectProvider<WebNotificationSupport> notifications,
+                                         final ObjectProvider<DriveThruLibrarySynchronizer> synchronizer,
+                                         final ObjectProvider<LibrarySyncRegistry> syncRegistry,
+                                         final ObjectProvider<LibrarySyncProperties> syncProperties,
                                          final ObjectProvider<ClientRegistrationRepository> clients,
                                          final Environment environment) {
             if (clients.getIfAvailable() == null) {
@@ -174,6 +184,12 @@ public class CodexAdminSecurityConfig {
             var toEditorial = successHandler(cache, EDITORIAL_HOME);
             var toProfile = successHandler(cache,
                     environment.getProperty(PROFILE_PAGES_PATH, DEFAULT_PROFILE_PAGES_PATH) + "/me");
+            CodexOidcAuthoritiesMapper authoritiesMapper = new CodexOidcAuthoritiesMapper(profileLogin, profiles);
+            CodexOidcSignIn signIns = new CodexOidcSignIn(contextRepository, authoritiesMapper, sessionAuthentication,
+                    notifications.getIfAvailable());
+            // The ownership of the library counts here too (ADR-064), so the running sync merges in this chain as well.
+            TorgCodexSecurityConfig.addLibrarySyncMerge(http, synchronizer, syncRegistry, syncProperties,
+                    contextRepository);
             http.securityMatcher("/admin", "/admin/**")
                     .cors(c -> c.configurationSource(uiCors))
                     .securityContext(c -> c.securityContextRepository(contextRepository))
@@ -197,11 +213,11 @@ public class CodexAdminSecurityConfig {
                     .oauth2Login(o -> o.loginPage(START)
                             .authorizationEndpoint(a -> a.baseUri(AUTHORIZATION_BASE))
                             .redirectionEndpoint(r -> r.baseUri(CALLBACK))
-                            .userInfoEndpoint(u -> u.userAuthoritiesMapper(
-                                    new CodexOidcAuthoritiesMapper(profileLogin, profiles, authenticationManager)))
-                            .successHandler((req, res, auth) -> {
-                                // One security context: the OIDC sign-in replaces a DriveThruRPG sign-in.
-                                contextRepository.saveSignIn(auth, req, res);
+                            .userInfoEndpoint(u -> u.userAuthoritiesMapper(authoritiesMapper))
+                            .successHandler((req, res, signIn) -> {
+                                // One security context: the OIDC sign-in replaces a DriveThruRPG sign-in; a key of
+                                // the profile loads its library in the background.
+                                Authentication auth = signIns.store(signIn, req, res);
                                 // The saved sign-in lives in the session, which therefore exists here.
                                 req.getSession().removeAttribute(DriveThruSessionLifetimeFilter.SIGNED_IN_AT);
                                 log.atInfo().addKeyValue("event.action", "sso-login")

@@ -29,8 +29,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.util.WebUtils;
 
 import java.time.Duration;
@@ -90,6 +88,13 @@ public class DriveThruLibrarySynchronizer {
     public static final String SYNC_ALREADY_RUNNING_TITLE = "Library Sync Running";
     public static final String SYNC_ALREADY_RUNNING_MESSAGE =
             "Your DriveThruRPG library is already being loaded.";
+    public static final String STORED_KEY_FAILED_TITLE = "Library Not Loaded";
+    public static final String STORED_KEY_REJECTED_MESSAGE =
+            "DriveThruRPG rejected the API key in your profile, so you are signed in without your purchased "
+            + "publications. Please check the key in your profile.";
+    public static final String STORED_KEY_UNAVAILABLE_MESSAGE =
+            "DriveThruRPG is temporarily unavailable, so you are signed in without your purchased publications. "
+            + "Please sign in again later to load them.";
 
     /**
      * Resolved publication codex IDs and customer ID derived from a cached library snapshot.
@@ -167,6 +172,18 @@ public class DriveThruLibrarySynchronizer {
     }
 
     /**
+     * Publishes the sticky error toast after the DriveThruRPG key of the user profile could not be used at an OpenID
+     * Connect sign-in (ADR-064). The toast names neither the key nor the failure.
+     *
+     * @param channelId opaque session notification channel ID
+     * @param rejected  {@code true} if DriveThruRPG rejected the key, {@code false} if it was unavailable
+     */
+    public void notifyStoredKeyFailed(final String channelId, final boolean rejected) {
+        publishIfPresent(channelId, UserNotificationRequested.error(channelId, STORED_KEY_FAILED_TITLE,
+                rejected ? STORED_KEY_REJECTED_MESSAGE : STORED_KEY_UNAVAILABLE_MESSAGE, null));
+    }
+
+    /**
      * Starts a forced manual library reload with the session's key-free token (FR-018). A run that is still active
      * for the same key is never replaced; the reader is told it is running.
      *
@@ -175,7 +192,8 @@ public class DriveThruLibrarySynchronizer {
      * @param contextRepository generation-aware security context repository
      * @param request           current HTTP request
      * @param response          current HTTP response
-     * @return {@code true} if the session holds a DriveThruRPG principal (reload started or already running)
+     * @return {@code true} if the session holds a DriveThruRPG reader sign-in, with the key or with the key of the
+     *         profile (reload started or already running)
      */
     public boolean startManualReload(
             final HttpSession session,
@@ -190,15 +208,13 @@ public class DriveThruLibrarySynchronizer {
         final DrivethruToken sessionToken;
         final UUID runId = UUID.randomUUID();
         synchronized (WebUtils.getSessionMutex(session)) {
+            Optional<DriveThruReaderAuthentication> reader = DriveThruReaderAuthentication.stored(session);
             if (!(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)
                     instanceof ApiKeyFingerprint storedFp)
-                    || !(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
-                            instanceof SecurityContext context)
-                    || !(context.getAuthentication() instanceof ApiKeyAuthenticationToken auth)
-                    || !(auth.getPrincipal() instanceof DriveThruUserDetails details)
-                    || details.token() == null) {
+                    || reader.isEmpty()) {
                 return false;
             }
+            DriveThruUserDetails details = reader.get().readerDetails();
             if (isActiveRun(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY))) {
                 publishIfPresent(channelId, UserNotificationRequested.info(
                         channelId, SYNC_ALREADY_RUNNING_TITLE, SYNC_ALREADY_RUNNING_MESSAGE));
@@ -207,8 +223,7 @@ public class DriveThruLibrarySynchronizer {
             fingerprint = storedFp;
             sessionToken = details.token().sessionCopy();
             contextRepository.saveExplicitAuthentication(
-                    ApiKeyAuthenticationToken.authenticated(
-                            new DriveThruUserDetails(sessionToken, details.ownedCodexIds())),
+                    reader.get().withReaderDetails(new DriveThruUserDetails(sessionToken, details.ownedCodexIds())),
                     DriveThruSessionSyncState.running(runId, support.clock().instant()),
                     fingerprint,
                     request,
@@ -227,7 +242,8 @@ public class DriveThruLibrarySynchronizer {
      * @param contextRepository generation-aware security context repository
      * @param request           current HTTP request
      * @param response          current HTTP response
-     * @return {@code true} if the session holds a DriveThruRPG principal (cancelled, or nothing was running)
+     * @return {@code true} if the session holds a DriveThruRPG reader sign-in, with the key or with the key of the
+     *         profile (cancelled, or nothing was running)
      */
     public boolean cancelFromSession(
             final HttpSession session,
@@ -241,13 +257,10 @@ public class DriveThruLibrarySynchronizer {
         final DriveThruSessionSyncState state;
         final ApiKeyFingerprint fingerprint;
         synchronized (WebUtils.getSessionMutex(session)) {
+            Optional<DriveThruReaderAuthentication> reader = DriveThruReaderAuthentication.stored(session);
             if (!(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)
                     instanceof ApiKeyFingerprint storedFp)
-                    || !(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
-                            instanceof SecurityContext context)
-                    || !(context.getAuthentication() instanceof ApiKeyAuthenticationToken auth)
-                    || !(auth.getPrincipal() instanceof DriveThruUserDetails details)
-                    || details.token() == null) {
+                    || reader.isEmpty()) {
                 return false;
             }
             if (!(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)
@@ -257,7 +270,8 @@ public class DriveThruLibrarySynchronizer {
             state = current;
             fingerprint = storedFp;
             contextRepository.saveExplicitAuthentication(
-                    ApiKeyAuthenticationToken.authenticated(new DriveThruUserDetails(details.token(), List.of())),
+                    reader.get().withReaderDetails(
+                            new DriveThruUserDetails(reader.get().readerDetails().token(), List.of())),
                     state.withStatus(SyncStatus.CANCELLED),
                     fingerprint,
                     request,

@@ -73,6 +73,26 @@ class CodexSignInsTest {
     }
 
     @Test
+    void onlyAnAuthenticatedSignInWithReaderDetailsCarriesALibrary() {
+        DriveThruUserDetails details = new DriveThruUserDetails(new DrivethruToken(), List.of("core-rulebook"));
+        Authentication driveThru = ApiKeyAuthenticationToken.authenticated(details);
+        Authentication oidcWithKey = CodexReaderOidcAuthentication.of(
+                (org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken)
+                        SignInFixtures.oidc(), details);
+        Authentication rawKey = ApiKeyAuthenticationToken.unauthenticated("raw-key");
+        ApiKeyAuthenticationToken forged = ApiKeyAuthenticationToken.unauthenticated("raw-key");
+        forged.setAuthenticated(true);
+
+        assertThat(CodexSignIns.readerLibrary(driveThru)).isTrue();
+        assertThat(CodexSignIns.readerLibrary(oidcWithKey)).isTrue();
+        assertThat(CodexSignIns.browserSso(oidcWithKey)).as("still an OIDC sign-in").isTrue();
+        assertThat(CodexSignIns.readerLibrary(rawKey)).isFalse();
+        assertThat(CodexSignIns.readerLibrary(forged)).isFalse();
+        assertThat(CodexSignIns.readerLibrary(SignInFixtures.oidc())).isFalse();
+        assertThat(CodexSignIns.readerLibrary(null)).isFalse();
+    }
+
+    @Test
     void driveThruAnonymousAndOtherSignInsAreNoProfileCredentials() {
         Authentication driveThru = ApiKeyAuthenticationToken.authenticated(
                 new DriveThruUserDetails(new DrivethruToken(), List.of("core-rulebook")));

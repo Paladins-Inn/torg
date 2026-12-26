@@ -117,9 +117,16 @@ on 2026-12-25:
   `retention_hold` is not deleted. An admin locks a profile with the soft lock: a locked profile gets no role of the
   profile at its sign-in, and its API keys are refused.
 . **The DriveThruRPG key in the profile.** A user MAY store the own DriveThruRPG API key in the profile. After an OIDC
-  login, the application uses it to resolve the reader ownership `ROLE_<codex-id>` as at a sign-in with the key
-  ({adr-019}, {adr-023}). The key is stored only encrypted. It never reaches a log, a cache, or the session in plain
-  text.
+  login, the application handles the key exactly like a sign-in with the key ({adr-019}, {adr-023}). The key is
+  stored only encrypted. It never reaches a log, a cache, or the session in plain text.
+  * The OIDC login completes at once, with the cached ownership or the initial ownership. The library loads in the
+    background, and the reader ownership `ROLE_<codex-id>` reaches the session as the run proceeds.
+  * The user gets the same progress toasts as at a sign-in with the key. The notification channel exists before the
+    redirect of the login, so the page after the redirect shows them.
+  * A rejected key or an unavailable DriveThruRPG never fails the OIDC login. The session then has no ownership, and
+    a toast tells the user so. Neither the toast nor the log names the key or the failure message.
+  * **Reload Library** and the cancel of a running sync work for this session as for a sign-in with the key.
+  * The session keeps the fingerprint of the key and the key-free DriveThruRPG token, as at a sign-in with the key.
 . **Extension fields.** An application declares extra fields of the profile in its `application.yaml`; there is no
   admin UI for them. Each field has a name, a type (`string`, `enum`, or `reference`), whether it is required, whether
   it is encrypted, its visibility, and who may edit it. The values live in `torg_user_profile_attribute`. An SPI
@@ -191,6 +198,9 @@ on 2026-12-25:
   roles also count on the admin surfaces for reading, for example for previews of locked content ({adr-026}). `/admin`
   and `/api/admin` require an OIDC sign-in; `/api/admin` also accepts a profile API key. Editorial grants for reading
   and writing come only from groups.
+. **One sign-out.** The one sign-out of the Torg Codex ends the whole session: the DriveThruRPG library of the
+  session and, after an OIDC login, the session at Keycloak (RP-initiated logout, {adr-007}). This holds for a sign-in
+  with the key, for an OIDC login, and for an OIDC login with the key of the profile.
 . **Timeouts.** The session timeouts follow Spring Boot: an OIDC session ends after 30 minutes of inactivity. A
   sign-in with the DriveThruRPG key lasts at most 12 hours. The editorial session is no longer bound to the expiry of
   the token.
@@ -286,6 +296,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The DriveThruRPG key of the profile is handled exactly like a sign-in with the key: asynchronous library load,
+  progress toasts, a toast after a failure, **Reload Library**, and the fingerprint in the session. The one sign-out
+  ends both the DriveThruRPG library and the OIDC session.
 | 2026-12-26
 | Chief editors of the Torg Codex see the lean list of the profiles (`profile-list-roles: [chief-editor]`).
 | 2026-12-25

@@ -242,13 +242,7 @@ public class TorgCodexSecurityConfig {
 
         // Distributed library sync (ADR-023): the session takes the run state over in the
         // request thread, right after the security context is available and before header authentication.
-        DriveThruLibrarySynchronizer librarySynchronizer = synchronizer.getIfAvailable();
-        LibrarySyncRegistry runRegistry = syncRegistry.getIfAvailable();
-        LibrarySyncProperties properties = syncProperties.getIfAvailable();
-        if (librarySynchronizer != null && runRegistry != null && properties != null) {
-            http.addFilterAfter(new LibrarySyncMergeFilter(runRegistry, librarySynchronizer, contextRepository,
-                    properties, Clock.systemUTC()), SecurityContextHolderFilter.class);
-        }
+        addLibrarySyncMerge(http, synchronizer, syncRegistry, syncProperties, contextRepository);
 
         // A DriveThruRPG sign-in lasts at most 12 hours in a browser session (ADR-064).
         http.addFilterAfter(new DriveThruSessionLifetimeFilter(Clock.systemUTC()), SecurityContextHolderFilter.class);
@@ -302,6 +296,30 @@ public class TorgCodexSecurityConfig {
 
         log.info("Torg Codex web security filter chain configured (order=1, UI CSRF/CORS enabled).");
         return http.build();
+    }
+
+    /**
+     * Adds the merge of the distributed library sync (ADR-023) right after the security context holder filter, if the
+     * library sync is wired. The reader chain and the browser chain of the admin surfaces use it.
+     *
+     * @param http              the security builder
+     * @param synchronizer      the library synchronizer
+     * @param syncRegistry      the registry of the runs
+     * @param syncProperties    the properties of the library sync
+     * @param contextRepository the shared generation-aware context repository
+     */
+    static void addLibrarySyncMerge(final HttpSecurity http,
+                                    final ObjectProvider<DriveThruLibrarySynchronizer> synchronizer,
+                                    final ObjectProvider<LibrarySyncRegistry> syncRegistry,
+                                    final ObjectProvider<LibrarySyncProperties> syncProperties,
+                                    final GenerationAwareSecurityContextRepository contextRepository) {
+        DriveThruLibrarySynchronizer librarySynchronizer = synchronizer.getIfAvailable();
+        LibrarySyncRegistry runRegistry = syncRegistry.getIfAvailable();
+        LibrarySyncProperties properties = syncProperties.getIfAvailable();
+        if (librarySynchronizer != null && runRegistry != null && properties != null) {
+            http.addFilterAfter(new LibrarySyncMergeFilter(runRegistry, librarySynchronizer, contextRepository,
+                    properties, Clock.systemUTC()), SecurityContextHolderFilter.class);
+        }
     }
 
     private static boolean isNonBrowserEndpoint(final HttpServletRequest request) {

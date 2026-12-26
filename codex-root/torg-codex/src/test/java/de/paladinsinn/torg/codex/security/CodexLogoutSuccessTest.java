@@ -63,6 +63,17 @@ class CodexLogoutSuccessTest {
     }
 
     @Test
+    void anOidcSignInWithTheLibraryOfTheProfileKeyEndsTheSessionAtTheIdentityProviderToo() throws Exception {
+        var combined = de.paladinsinn.torg.codex.api.security.CodexReaderOidcAuthentication.of(oidcSignIn(),
+                new de.paladinsinn.security.DriveThruUserDetails(new de.paladinsinn.drivethru.token.DrivethruToken(),
+                        List.of("core-rulebook")));
+
+        String target = logout(CodexLogoutSuccess.handler(registrations()), combined);
+
+        assertThat(target).startsWith(END_SESSION + "?").contains("id_token_hint=id-token-value");
+    }
+
+    @Test
     void anotherSignInGoesToTheTargetDirectly() throws Exception {
         String target = logout(CodexLogoutSuccess.handler(registrations()), new TestingAuthenticationToken("reader", "key"));
 

@@ -49,7 +49,9 @@ class ApiKeyAuthenticationToken {
 	{field} {static} -serialVersionUID : long
 	{method}  {static} +authenticated ( userDetails : DriveThruUserDetails ) : ApiKeyAuthenticationToken
 	{method} +eraseCredentials () : void
+	{method} +readerDetails () : DriveThruUserDetails
 	{method}  {static} +unauthenticated ( apiKey : String ) : ApiKeyAuthenticationToken
+	{method} +withReaderDetails ( details : DriveThruUserDetails ) : ApiKeyAuthenticationToken
 }
 
 
@@ -75,9 +77,11 @@ class ApiKeySessionAuthentication {
 	{method} +authenticate ( apiKey : String , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
 	{method} +authenticateHeaderWithExistingSession ( apiKey : String , request : HttpServletRequest ) : Authentication
 	{method} +authenticateInteractive ( apiKey : String , channelId : String , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
+	{method} +authenticateStoredKey ( apiKey : String , channelId : String , signIn : Authentication , readerAuthentication : Function , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
 	{method} +clear ( request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method}  {static} -completedSessionAuthentication ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : Authentication
 	{method} +currentFingerprint ( session : HttpSession ) : Optional
+	{method} -establish ( fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , channelId : String , readerAuthentication : Function , rotateSession : boolean , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
 	{method}  {static} -existingCompletedOrPartialIdsForSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : List
 	{method}  {static} -isSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : boolean
 	{method}  {static} -resolveOrCreateChannelId ( session : HttpSession , suppliedChannelId : String ) : String
@@ -599,6 +603,9 @@ class DriveThruLibrarySynchronizer {
 	{field} {static} +PUBLICATIONS_READY_TITLE : String
 	{field} {static} +REAUTH_REQUIRED_MESSAGE : String
 	{field} {static} +REAUTH_REQUIRED_TITLE : String
+	{field} {static} +STORED_KEY_FAILED_TITLE : String
+	{field} {static} +STORED_KEY_REJECTED_MESSAGE : String
+	{field} {static} +STORED_KEY_UNAVAILABLE_MESSAGE : String
 	{field} {static} +SYNC_ALREADY_RUNNING_MESSAGE : String
 	{field} {static} +SYNC_ALREADY_RUNNING_TITLE : String
 	{field} {static} +SYNC_CANCELLED_MESSAGE : String
@@ -633,6 +640,7 @@ class DriveThruLibrarySynchronizer {
 	{method} +latestToken ( runId : UUID ) : Optional
 	{method} -newRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , epoch : long ) : Run
 	{method} +notifyCachedReady ( channelId : String ) : void
+	{method} +notifyStoredKeyFailed ( channelId : String , rejected : boolean ) : void
 	{method} -publishIfPresent ( channelId : String , event : UserNotificationRequested ) : void
 	{method} -publishState ( run : Run , status : SyncStatus ) : void
 	{method} -resolve ( productIds : List ) : List
@@ -746,6 +754,13 @@ class DriveThruRPGService {
 	{method} +streamOwnedProductBatches ( token : DrivethruToken , batchListener : LibraryBatchListener ) : DriveThruLibrarySnapshot
 	{method} -tryRefreshToken ( currentToken : DrivethruToken ) : Optional
 	{method} -validateAccessToken ( token : DrivethruToken , operation : String , endpoint : String ) : void
+}
+
+
+interface DriveThruReaderAuthentication {
+	{method}  {abstract} +readerDetails () : DriveThruUserDetails
+	{method}  {static} +stored ( session : HttpSession ) : Optional
+	{method}  {abstract} +withReaderDetails ( details : DriveThruUserDetails ) : DriveThruReaderAuthentication
 }
 
 
@@ -1360,9 +1375,9 @@ class LibrarySyncMergeFilter {
 	{field} -clock : Clock
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
 	{method} -merge ( session : HttpSession , request : HttpServletRequest , response : HttpServletResponse ) : void
-	{method} -restart ( session : HttpSession , state : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , details : DriveThruUserDetails , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method} -restart ( session : HttpSession , state : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , authentication : DriveThruReaderAuthentication , details : DriveThruUserDetails , request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method}  {static} -revisionOf ( run : LibrarySyncRun ) : int
-	{method} -save ( details : DriveThruUserDetails , run : LibrarySyncRun , newState : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , request : HttpServletRequest , response : HttpServletResponse ) : DriveThruUserDetails
+	{method} -save ( authentication : DriveThruReaderAuthentication , details : DriveThruUserDetails , run : LibrarySyncRun , newState : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , request : HttpServletRequest , response : HttpServletResponse ) : DriveThruUserDetails
 	{method}  {static} -union ( first : List , second : List ) : List
 }
 
@@ -2212,6 +2227,7 @@ AccessPorts *--  CallerProductsPort : reader
 AccessPorts *--  EditorialPermissionsPort : editorial
 AllAuthenticatedUsers ..|>  NotificationTarget
 ApiKeyAuthenticationFilter -->  ApiKeySessionAuthentication : sessionAuthentication
+ApiKeyAuthenticationToken ..|>  DriveThruReaderAuthentication
 ApiKeySessionAuthentication *--  GenerationAwareSecurityContextRepository : contextRepository
 ApiKeySessionAuthentication -->  DriveThruLibrarySynchronizer : synchronizer
 ApiKeySessionAuthentication -->  DriveThruRPGService : driveThruRPGService

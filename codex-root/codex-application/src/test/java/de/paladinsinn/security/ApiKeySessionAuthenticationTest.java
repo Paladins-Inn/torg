@@ -507,6 +507,114 @@ class ApiKeySessionAuthenticationTest {
         assertThat(sanitized.getAuthorities()).isEqualTo(copyable.getAuthorities());
     }
 
+    @Test
+    void storedKeyWithoutAsyncCollaboratorsKeepsTheSignInWithoutOwnership() {
+        Authentication signIn = new TestingAuthenticationToken("sso-user", null, "SSO");
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, FINGERPRINT);
+
+        assertThat(subject.authenticateStoredKey(API_KEY, CHANNEL, signIn, TestReaderAuthentication::new, request,
+                response)).isSameAs(signIn);
+        subject.setDriveThruRPGService(driveThruRPGService);
+        assertThat(subject.authenticateStoredKey(API_KEY, CHANNEL, signIn, TestReaderAuthentication::new, request,
+                response)).isSameAs(signIn);
+
+        assertThat(storedAuthentication()).isSameAs(signIn);
+        assertThat(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)).isNull();
+        verifyNoInteractions(driveThruRPGService, synchronizer, authenticationManager);
+    }
+
+    @Test
+    void storedKeyCacheMissStartsTheRunLikeTheKeySignInWithoutRotatingTheSession() throws NoValidTokenException {
+        enableInteractive();
+        DrivethruToken upstream = token(CUSTOMER_ID);
+        upstream.setApplicationKey(API_KEY);
+        when(driveThruRPGService.getToken(API_KEY)).thenReturn(upstream);
+        when(synchronizer.resolveCachedLibrary(FINGERPRINT)).thenReturn(Optional.empty());
+        String sessionIdBefore = session.getId();
+        Authentication signIn = new TestingAuthenticationToken("sso-user", null, "SSO");
+
+        Authentication result = subject.authenticateStoredKey(" " + API_KEY + " ", CHANNEL, signIn,
+                TestReaderAuthentication::new, request, response);
+
+        assertThat(result).isInstanceOf(TestReaderAuthentication.class);
+        assertThat(names(result.getAuthorities())).containsExactly("SSO");
+        DriveThruUserDetails details = ((DriveThruReaderAuthentication) result).readerDetails();
+        assertThat(details.token()).isNotSameAs(upstream);
+        assertThat(details.token().getApplicationKey()).as("the key never reaches the session").isNull();
+        assertThat(session.getId()).as("the OIDC sign-in rotated the session already").isEqualTo(sessionIdBefore);
+        assertThat(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)).isEqualTo(FINGERPRINT);
+        assertThat(session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR)).isEqualTo(CHANNEL);
+        assertThat(storedAuthentication()).isSameAs(result);
+        assertThat(syncState().status()).isEqualTo(SyncStatus.RUNNING);
+        verify(synchronizer).startRun(eq(syncState().syncGenerationId()), eq(CHANNEL), eq(FINGERPRINT),
+                eq(details.token()));
+        verify(synchronizer, never()).notifyStoredKeyFailed(any(), org.mockito.ArgumentMatchers.anyBoolean());
+    }
+
+    @Test
+    void storedKeyCacheHitGrantsTheCachedOwnershipAtOnce() throws NoValidTokenException {
+        enableInteractive();
+        when(driveThruRPGService.getToken(API_KEY)).thenReturn(token(null));
+        when(synchronizer.resolveCachedLibrary(FINGERPRINT)).thenReturn(Optional.of(
+                new DriveThruLibrarySynchronizer.CachedLibraryResolution(List.of(CORE, AYSLE), CUSTOMER_ID)));
+
+        Authentication result = subject.authenticateStoredKey(API_KEY, CHANNEL,
+                new TestingAuthenticationToken("sso-user", null, "SSO"), TestReaderAuthentication::new, request,
+                response);
+
+        assertThat(names(result.getAuthorities()))
+                .containsExactly("SSO", "ROLE_core-rulebook", "ROLE_sourcebook-aysle");
+        assertThat(syncState().status()).isEqualTo(SyncStatus.IDLE);
+        verify(synchronizer).notifyCachedReady(CHANNEL);
+        verify(synchronizer, never()).startRun(any(), any(), any(), any());
+    }
+
+    @Test
+    void storedKeyOfTheSameReaderSignInKeepsItsPartialOwnership() throws NoValidTokenException {
+        enableInteractive();
+        when(driveThruRPGService.getToken(API_KEY)).thenReturn(token(null));
+        when(synchronizer.resolveCachedLibrary(FINGERPRINT)).thenReturn(Optional.empty());
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, FINGERPRINT);
+        session.setAttribute(CONTEXT_KEY, new SecurityContextImpl(new TestReaderAuthentication(
+                new DriveThruUserDetails(token(null), List.of(AYSLE)))));
+
+        Authentication result = subject.authenticateStoredKey(API_KEY, CHANNEL,
+                new TestingAuthenticationToken("sso-user", null, "SSO"), TestReaderAuthentication::new, request,
+                response);
+
+        assertThat(names(result.getAuthorities())).containsExactly("SSO", "ROLE_sourcebook-aysle");
+    }
+
+    @Test
+    void storedKeyFailuresNeverFailTheSignInAndTellTheReader() throws NoValidTokenException {
+        enableInteractive();
+        Authentication signIn = new TestingAuthenticationToken("sso-user", null, "SSO");
+        when(driveThruRPGService.getToken(API_KEY))
+                .thenThrow(new NoValidTokenException(API_KEY))
+                .thenThrow(new org.springframework.security.authentication.AuthenticationServiceException("down"))
+                .thenThrow(new IllegalStateException("broken " + API_KEY));
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, OTHER_FINGERPRINT);
+        session.setAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY, state(SyncStatus.COMPLETED));
+
+        Authentication rejected = subject.authenticateStoredKey(API_KEY, null, signIn,
+                TestReaderAuthentication::new, request, response);
+        String channel = (String) session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR);
+        Authentication unavailable = subject.authenticateStoredKey(API_KEY, CHANNEL, signIn,
+                TestReaderAuthentication::new, request, response);
+        Authentication broken = subject.authenticateStoredKey(API_KEY, CHANNEL, signIn,
+                TestReaderAuthentication::new, request, response);
+
+        assertThat(List.of(rejected, unavailable, broken)).containsOnly(signIn);
+        assertThat(storedAuthentication()).isSameAs(signIn);
+        assertThat(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)).isNull();
+        assertThat(syncState()).isNull();
+        assertThat(channel).isNotBlank();
+        assertThat(recorder.lastError().getMessage()).doesNotContain(API_KEY);
+        verify(synchronizer).notifyStoredKeyFailed(channel, true);
+        verify(synchronizer, times(2)).notifyStoredKeyFailed(CHANNEL, false);
+        verify(synchronizer, never()).startRun(any(), any(), any(), any());
+    }
+
     private void enableInteractive() {
         subject.setDriveThruRPGService(driveThruRPGService);
         subject.setSynchronizer(synchronizer);

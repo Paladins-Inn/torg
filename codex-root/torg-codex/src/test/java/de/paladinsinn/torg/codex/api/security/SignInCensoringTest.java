@@ -78,6 +78,22 @@ class SignInCensoringTest {
     }
 
     @Test
+    void oidcSessionWithTheStoredKeySeesTheGatedPassageOnlyAfterTheLibraryMerged() {
+        CodexReaderOidcAuthentication initial = CodexReaderOidcAuthentication.of(
+                (OAuth2AuthenticationToken) oidc(new SimpleGrantedAuthority(CodexRoles.CHIEF_EDITOR)),
+                new DriveThruUserDetails(new DrivethruToken(), List.of()));
+        SecurityContextHolder.getContext().setAuthentication(initial);
+        String before = render();
+
+        SecurityContextHolder.getContext().setAuthentication(initial.withReaderDetails(
+                new DriveThruUserDetails(new DrivethruToken(), List.of("sourcebook-aysle"))));
+        String after = render();
+
+        assertThat(before).as("sign-in completed, library still loading").contains(TEASER).doesNotContain(UNLOCKED);
+        assertThat(after).as("after the merge of the background run").contains(UNLOCKED).doesNotContain(TEASER);
+    }
+
+    @Test
     void editorsAndAdminsWithoutOwnershipSeeTheTeaser() {
         for (Authentication authentication : List.of(
                 oidc(new SimpleGrantedAuthority(CodexRoles.CHIEF_EDITOR)),

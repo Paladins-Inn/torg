@@ -5,18 +5,14 @@
 
 package de.paladinsinn.torg.codex.api.security;
 
-import de.paladinsinn.drivethru.token.DrivethruToken;
-import de.paladinsinn.security.ApiKeyAuthenticationToken;
-import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -36,24 +32,28 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * The OIDC sign-in of the Torg Codex adds the reader ownership of the DriveThruRPG key stored in the profile (ADR-064);
- * the roles of the profile never become ownership, and a failing key lets the sign-in succeed without ownership.
+ * The OIDC sign-in of the Torg Codex maps the authorities with the login mapper of torg-security and reads the
+ * DriveThruRPG key of the active profile for the asynchronous library load (ADR-064); the mapper itself never loads the
+ * library, and a profile that cannot be read yields no key.
  */
 class CodexOidcAuthoritiesMapperTest {
     private static final String KEY = "synthetic-drivethru-key";
 
     private final UserProfileQuery query = mock(UserProfileQuery.class);
-    private final AuthenticationManager driveThru = mock(AuthenticationManager.class);
 
     private CodexOidcAuthoritiesMapper mapper(final Collection<GrantedAuthority> mapped) {
         GrantedAuthoritiesMapper profiles = authorities -> mapped;
-        return new CodexOidcAuthoritiesMapper(profiles, query, driveThru);
+        return new CodexOidcAuthoritiesMapper(profiles, query);
     }
 
     private static List<GrantedAuthority> signedIn(final String... roles) {
         List<GrantedAuthority> authorities = new java.util.ArrayList<>(SignInFixtures.authorities(true, roles));
         authorities.add(SignInFixtures.oidcUserAuthority());
         return authorities;
+    }
+
+    private static Authentication signIn(final Collection<GrantedAuthority> authorities) {
+        return new TestingAuthenticationToken("quinn", null, List.copyOf(authorities));
     }
 
     private static UserProfile profile(final String key, final boolean locked) {
@@ -65,15 +65,22 @@ class CodexOidcAuthoritiesMapperTest {
     }
 
     @Test
-    void storedKeyAddsTheOwnershipOfTheLibraryButNoRoleOfTheCatalogue() {
+    void theAuthoritiesAreThoseOfTheProfileMapperWithoutOwnership() {
+        List<GrantedAuthority> mapped = signedIn(CodexRoles.CHIEF_EDITOR);
+
+        var result = mapper(mapped).mapAuthorities(List.of());
+
+        assertThat(result).isSameAs(mapped);
+        assertThat(AuthorityUtils.authorityListToSet(result)).noneMatch(a -> a.startsWith("ROLE_sourcebook"));
+        verifyNoInteractions(query);
+    }
+
+    @Test
+    void storedKeyOfTheActiveProfileIsRead() {
         when(query.findOwn(any())).thenReturn(Optional.of(profile(KEY, false)));
-        when(driveThru.authenticate(any())).thenReturn(ApiKeyAuthenticationToken.authenticated(
-                new DriveThruUserDetails(new DrivethruToken(), List.of("sourcebook-aysle", "ADMIN"))));
 
-        var result = mapper(signedIn(CodexRoles.CHIEF_EDITOR)).mapAuthorities(List.of());
+        assertThat(mapper(List.of()).storedKey(signIn(signedIn(CodexRoles.CHIEF_EDITOR)))).contains(KEY);
 
-        assertThat(AuthorityUtils.authorityListToSet(result)).contains("ROLE_sourcebook-aysle", CodexRoles.CHIEF_EDITOR)
-                .doesNotContain(CodexRoles.ADMIN);
         ArgumentCaptor<SecurityCaller> caller = ArgumentCaptor.forClass(SecurityCaller.class);
         verify(query).findOwn(caller.capture());
         assertThat(caller.getValue().profileId()).isEqualTo(SignInFixtures.PROFILE);
@@ -82,35 +89,31 @@ class CodexOidcAuthoritiesMapperTest {
     }
 
     @Test
-    void profileWithoutKeyOrLockedProfileOwnsNothing() {
+    void profileWithoutKeyOrLockedProfileHasNoKey() {
         for (UserProfile profile : List.of(profile(null, false), profile(KEY, true), profile(" ", false))) {
             when(query.findOwn(any())).thenReturn(Optional.of(profile));
 
-            var result = mapper(signedIn(CodexRoles.CHIEF_EDITOR)).mapAuthorities(List.of());
-
-            assertThat(AuthorityUtils.authorityListToSet(result)).noneMatch(a -> a.equals("ROLE_sourcebook-aysle"));
+            assertThat(mapper(List.of()).storedKey(signIn(signedIn()))).isEmpty();
         }
-        verifyNoInteractions(driveThru);
+        when(query.findOwn(any())).thenReturn(Optional.empty());
+        assertThat(mapper(List.of()).storedKey(signIn(signedIn()))).isEmpty();
     }
 
     @Test
-    void rejectedKeyOrForeignPrincipalOwnsNothing() {
-        when(query.findOwn(any())).thenReturn(Optional.of(profile(KEY, false)));
-        when(driveThru.authenticate(any())).thenThrow(new BadCredentialsException("rejected"))
-                .thenReturn(new TestingAuthenticationToken("foreign", null));
+    void unreadableProfileHasNoKey() {
+        when(query.findOwn(any())).thenThrow(new IllegalStateException("database down " + KEY));
 
-        assertThat(mapper(signedIn()).mapAuthorities(List.of())).hasSize(2);
-        assertThat(mapper(signedIn()).mapAuthorities(List.of())).hasSize(2);
+        assertThat(mapper(List.of()).storedKey(signIn(signedIn()))).isEmpty();
     }
 
     @Test
-    void signInWithoutProfileOrWithoutIdTokenIsLeftAsMapped() {
+    void signInWithoutProfileOrWithoutIdTokenHasNoKey() {
         List<GrantedAuthority> withoutProfile = List.of(new SimpleGrantedAuthority(CodexRoles.CHIEF_EDITOR),
                 SignInFixtures.oidcUserAuthority());
         List<GrantedAuthority> withoutIdToken = List.of(new UserProfileAuthority(SignInFixtures.PROFILE));
 
-        assertThat(mapper(withoutProfile).mapAuthorities(List.of())).isSameAs(withoutProfile);
-        assertThat(mapper(withoutIdToken).mapAuthorities(List.of())).isSameAs(withoutIdToken);
-        verifyNoInteractions(query, driveThru);
+        assertThat(mapper(List.of()).storedKey(signIn(withoutProfile))).isEmpty();
+        assertThat(mapper(List.of()).storedKey(signIn(withoutIdToken))).isEmpty();
+        verifyNoInteractions(query);
     }
 }

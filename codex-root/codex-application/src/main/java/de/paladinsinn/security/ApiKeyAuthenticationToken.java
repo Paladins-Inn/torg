@@ -14,8 +14,10 @@ import java.io.Serial;
  *
  * <p>Stored in the HTTP session: the fixed {@code serialVersionUID} keeps stored sessions readable across releases
  * (ADR-027).</p>
+ *
+ * <p>It is the {@link DriveThruReaderAuthentication} of the sign-in with the DriveThruRPG key.</p>
  */
-public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
+public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken implements DriveThruReaderAuthentication {
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -56,6 +58,16 @@ public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
     public Object getCredentials() {
         return credentials;
     }
+    @Override
+    public DriveThruUserDetails readerDetails() {
+        return principal instanceof DriveThruUserDetails details ? details : null;
+    }
+
+    @Override
+    public ApiKeyAuthenticationToken withReaderDetails(final DriveThruUserDetails details) {
+        return authenticated(details);
+    }
+
     @Override
     public void eraseCredentials() {
         super.eraseCredentials();

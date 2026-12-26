@@ -385,6 +385,38 @@ class LibrarySyncMergeFilterTest {
     }
 
     @Test
+    void anotherReaderSignInKeepsItsKindAndGainsTheMergedOwnership() throws ServletException, IOException {
+        activeSession(CORE);
+        session.setAttribute(CONTEXT_KEY, new SecurityContextImpl(new TestReaderAuthentication(
+                new DriveThruUserDetails(token(null), List.of(CORE)))));
+        List<String> before = names(sessionAuthentication().getAuthorities());
+        running(List.of(AYSLE), null);
+
+        doFilter(session);
+
+        assertThat(sessionAuthentication()).isInstanceOf(TestReaderAuthentication.class);
+        assertThat(before).as("before the merge").containsExactly("SSO", "ROLE_core-rulebook");
+        assertThat(names(sessionAuthentication().getAuthorities())).as("after the merge (censoring input differs)")
+                .containsExactly("SSO", "ROLE_core-rulebook", "ROLE_sourcebook-aysle");
+    }
+
+    @Test
+    void anotherReaderSignInKeepsItsKindWhenTheRunRestarts() throws ServletException, IOException {
+        activeSession(CORE);
+        session.setAttribute(CONTEXT_KEY, new SecurityContextImpl(new TestReaderAuthentication(
+                new DriveThruUserDetails(token(null), List.of(CORE)))));
+        running(List.of(), null);
+        registry.apply(new LibrarySyncInterrupted(runId, EPOCH, REPLICA, START));
+        when(synchronizer.restartRun(eq(runId), isNull(), eq(FINGERPRINT), any())).thenReturn(true);
+
+        doFilter(session);
+
+        assertThat(sessionState().status()).isEqualTo(SyncStatus.RUNNING);
+        assertThat(sessionAuthentication()).isInstanceOf(TestReaderAuthentication.class);
+        assertThat(names(sessionAuthentication().getAuthorities())).containsExactly("SSO", "ROLE_core-rulebook");
+    }
+
+    @Test
     void sessionInvalidatedDuringTheMergeIsSkipped() throws ServletException, IOException {
         HttpSession invalidated = mock(HttpSession.class);
         when(invalidated.getAttribute(anyString())).thenThrow(new IllegalStateException("session invalidated"));

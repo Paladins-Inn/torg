@@ -219,6 +219,51 @@ class DriveThruLibrarySynchronizerTest {
     }
 
     @Test
+    void storedKeyFailureToastNamesNeitherTheKeyNorTheFailure() {
+        subject.notifyStoredKeyFailed(null, true);
+        assertThat(events).isEmpty();
+
+        subject.notifyStoredKeyFailed(CHANNEL, true);
+        subject.notifyStoredKeyFailed(CHANNEL, false);
+
+        assertThat(events).containsExactly(
+                UserNotificationRequested.error(CHANNEL, DriveThruLibrarySynchronizer.STORED_KEY_FAILED_TITLE,
+                        DriveThruLibrarySynchronizer.STORED_KEY_REJECTED_MESSAGE, null),
+                UserNotificationRequested.error(CHANNEL, DriveThruLibrarySynchronizer.STORED_KEY_FAILED_TITLE,
+                        DriveThruLibrarySynchronizer.STORED_KEY_UNAVAILABLE_MESSAGE, null));
+    }
+
+    @Test
+    void manualReloadAndCancelKeepTheKindOfAnotherReaderSignIn() {
+        List<Runnable> queued = new ArrayList<>();
+        subject = synchronizer(queued::add);
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, FINGERPRINT);
+        session.setAttribute(CONTEXT_KEY, new SecurityContextImpl(new TestReaderAuthentication(
+                new DriveThruUserDetails(token(null), List.of(CORE)))));
+        session.setAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY,
+                DriveThruSessionSyncState.idle(generation, NOW).withStatus(SyncStatus.COMPLETED));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSession(session);
+
+        assertThat(subject.startManualReload(session, CHANNEL, contextRepository, request,
+                new MockHttpServletResponse())).isTrue();
+        SecurityContextHolder.clearContext();
+
+        assertThat(sessionAuthentication()).isInstanceOf(TestReaderAuthentication.class);
+        assertThat(names(sessionAuthentication().getAuthorities())).containsExactly("SSO", "ROLE_core-rulebook");
+        assertThat(sessionState().status()).isEqualTo(SyncStatus.RUNNING);
+        assertThat(queued).hasSize(1);
+
+        assertThat(subject.cancelFromSession(session, CHANNEL, contextRepository, request,
+                new MockHttpServletResponse())).isTrue();
+        SecurityContextHolder.clearContext();
+
+        assertThat(sessionAuthentication()).isInstanceOf(TestReaderAuthentication.class);
+        assertThat(names(sessionAuthentication().getAuthorities())).containsExactly("SSO");
+        assertThat(sessionState().status()).isEqualTo(SyncStatus.CANCELLED);
+    }
+
+    @Test
     void startInitialSyncRequiresSessionIdentity() {
         DrivethruToken token = token(null);
         assertThatThrownBy(() -> subject.startRun(null, CHANNEL, FINGERPRINT, token))
