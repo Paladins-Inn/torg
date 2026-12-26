@@ -27,7 +27,8 @@ class DiscordCommandRegistrarTest {
         Map<String, Object> codex = commands.getFirst();
         assertThat(codex).containsEntry("name", "codex").containsEntry("type", 1);
         List<Map<String, Object>> subs = (List<Map<String, Object>>) codex.get("options");
-        assertThat(subs).extracting(s -> s.get("name")).containsExactly("help", "register", "logout", "list", "show");
+        assertThat(subs).extracting(s -> s.get("name")).containsExactly("help", "register", "logout", "list", "show",
+                "link");
         assertThat(subs).allMatch(s -> Integer.valueOf(1).equals(s.get("type")));
         assertThat((List<?>) subs.get(0).get("options")).isEmpty();
 
@@ -42,6 +43,11 @@ class DiscordCommandRegistrarTest {
         assertThat(showOpts).extracting(o -> o.get("name")).containsExactly("area", "entry");
         assertThat(showOpts.get(1)).containsEntry("autocomplete", true);
         assertThat(showOpts.get(0)).doesNotContainKey("autocomplete");
+
+        // The persistent profile link (ADR-064): /codex link <code>.
+        List<Map<String, Object>> linkOpts = (List<Map<String, Object>>) subs.get(5).get("options");
+        assertThat(linkOpts).singleElement().satisfies(code -> assertThat(code)
+                .containsEntry("name", DiscordCommandRegistrar.OPTION_CODE).containsEntry("required", true));
 
         List<Map<String, Object>> choices = (List<Map<String, Object>>) showOpts.get(0).get("choices");
         assertThat(choices).hasSize(CatalogArea.values().length);

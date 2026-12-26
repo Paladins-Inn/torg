@@ -139,6 +139,47 @@ class DiscordInteractionDispatcherTest {
     }
 
     @Test
+    void linkWithoutProfilesIsNotAvailable() {
+        assertEphemeralText(dispatcher().dispatch(command(null, "link", option("code", "ABCD"))), "not available");
+    }
+
+    @Test
+    void linkConfirmsTheCodeAndReportsEachOutcome() {
+        DiscordProfileLinks links = mock(DiscordProfileLinks.class);
+        DiscordInteractionDispatcher dispatcher = dispatcher();
+        dispatcher.setProfileLinks(links);
+        when(links.link(USER, "ABCD")).thenReturn(DiscordProfileLinks.Outcome.LINKED,
+                DiscordProfileLinks.Outcome.INVALID_CODE, DiscordProfileLinks.Outcome.TAKEN,
+                DiscordProfileLinks.Outcome.UNAVAILABLE);
+
+        for (String expected : List.of("is linked", "unknown or expired", "already linked", "not reachable")) {
+            InteractionResponse response = dispatcher.dispatch(command(null, "link", option("code", "ABCD")));
+            assertThat(response.type()).isEqualTo(InteractionResponse.DEFERRED_MESSAGE);
+            assertThat(editedOriginal().content()).contains(expected);
+        }
+        verify(catalog, times(4)).forget(USER);
+        assertEphemeralText(dispatcher.dispatch(command(null, "link")), "enter the code");
+        assertEphemeralText(dispatcher.dispatch(command(null, "link", option("code", " "))), "enter the code");
+    }
+
+    @Test
+    void linkedUsersGetTheKeyOfTheProfileBeforeACatalogAnswerAndKeepTheLinkAtLogout() {
+        DiscordProfileLinks links = mock(DiscordProfileLinks.class);
+        DiscordInteractionDispatcher dispatcher = dispatcher();
+        dispatcher.setProfileLinks(links);
+        when(catalog.list(USER, CatalogArea.SPELL, null, null)).thenReturn(new Embed("x", null, null, null, null, null));
+        when(links.linked(USER)).thenReturn(true);
+
+        dispatcher.dispatch(command(null, "list", option("area", "spells")));
+        verify(links).ensureRegistered(USER);
+
+        assertEphemeralText(dispatcher.dispatch(command(null, "logout")), "stays linked");
+        when(links.linked(USER)).thenReturn(false);
+        assertThat(((Message) dispatcher.dispatch(command(null, "logout")).data()).content())
+                .doesNotContain("stays linked");
+    }
+
+    @Test
     void listIsDeferredPrivatelyAndCompletedWithAHintForUnregisteredUsers() {
         Embed list = new Embed("Spells (0)", null, "No entries.", null, null, null);
         when(catalog.list(USER, CatalogArea.SPELL, "aysle", "fire")).thenReturn(list);

@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param java.util.List<de.paladinsinn.torg.codex.web.admin.EditorialViews.Option> areas
 @param String editor = null
+!{var menu = de.paladinsinn.torg.codex.api.security.CodexAdministration.menu();}
 
 <aside class="codex-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1"
        id="adminSidebar" aria-labelledby="adminSidebarLabel">
@@ -30,23 +31,32 @@
                     </li>
                 @endfor
             </ul>
-            @if(de.paladinsinn.torg.codex.systeminformation.CodexSystemInformation.menuVisible())
+            @if(menu.profiles() != null || menu.systemInformation() != null)
                 <h3 class="codex-admin-sidebar-heading h6 fw-semibold py-2 mb-0" id="admin-nav-site">
                     <i class="bi bi-megaphone me-2"></i>Site
                 </h3>
                 <ul class="nav flex-column ms-3" id="admin-site" aria-labelledby="admin-nav-site">
-                    <li class="nav-item">
-                        <a class="nav-link py-1" id="admin-system-information" href="/admin/system-information">System information</a>
-                    </li>
+                    @if(menu.profiles() != null)
+                        <li class="nav-item">
+                            <a class="nav-link py-1" id="admin-user-profiles" href="${menu.profiles()}">User profiles</a>
+                        </li>
+                    @endif
+                    @if(menu.systemInformation() != null)
+                        <li class="nav-item">
+                            <a class="nav-link py-1" id="admin-system-information" href="${menu.systemInformation()}">System information</a>
+                        </li>
+                    @endif
                 </ul>
             @endif
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
             <div class="d-flex align-items-center gap-2">
-                @if(editor != null)
-                    <a class="btn btn-sm btn-outline-light flex-grow-1 text-truncate" id="admin-editor" href="/admin/editors"
-                       title="Change your display name"><i class="bi bi-person-circle me-1"></i>${editor}</a>
+                @if(editor != null && menu.ownProfile() != null)
+                    <a class="btn btn-sm btn-outline-light flex-grow-1 text-truncate" id="admin-editor" href="${menu.ownProfile()}"
+                       title="My profile"><i class="bi bi-person-circle me-1"></i>${editor}</a>
+                @elseif(editor != null)
+                    <span class="flex-grow-1 text-truncate small" id="admin-editor"><i class="bi bi-person-circle me-1"></i>${editor}</span>
                 @else
                     <span class="flex-grow-1"></span>
                 @endif

@@ -23,7 +23,7 @@ class DiscordHelpResponderTest {
         assertThat(embed.title()).isEqualTo("Torg Codex on Discord");
         assertThat(embed.url()).isNull();
         assertThat(embed.description()).doesNotContain("Documentation:");
-        assertThat(embed.fields()).hasSize(6);
+        assertThat(embed.fields()).hasSize(7);
         assertThat(embed.fields().getFirst().name()).isEqualTo("/codex register");
         assertThat(embed.fields()).allMatch(f -> !f.inline());
         assertThat(embed.color()).isEqualTo(0x2980B9);

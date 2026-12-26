@@ -52,6 +52,15 @@ It is database-agnostic, integrates seamlessly with JPA entities, and simplifies
   (`HMAC-SHA-256(<key>, "dcis-api-key-digest-v1")`, {adr-061}); it never uses a key of the field encryption itself
   for the digest. A key of the field encryption stays configured as long as stored values or API key digests use its
   key id.
+* The core module `torg-security` owns the field encryption of all applications ({adr-064}). Its properties have the
+  prefix `torg.encryption`: `torg.encryption.current-key` names the key of new values, and
+  `torg.encryption.keys.<key id>` holds each key. It encrypts with AES-256-GCM and stores a value as
+  `v1:<key id>:<base64>`. The keys come from the chart option `encryption` of the Helm chart as
+  `/etc/spring/application-encryption.yaml` with the profile `encryption` ({adr-027}). The DCIS keeps its properties
+  `dcis.encryption` until it switches to `torg-security`.
+* Credentials and contact data at rest are stored only encrypted, for example the email address, the Discord ID, and
+  the DriveThruRPG API key of a user profile. Secrets that the application only has to check, such as the secret of
+  an API key, are stored as a keyed digest instead, never in a reversible form.
 
 == Options
 
@@ -101,4 +110,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-24
 | The keys of the field encryption of the DCIS also derive the keys of the API key digest ({adr-061}).
+| 2026-12-25
+| The core module `torg-security` owns the field encryption with the properties `torg.encryption` and the keys from
+the chart option `encryption`; credentials are stored only encrypted, and secrets to check only as keyed digests
+({adr-064}).
 |===

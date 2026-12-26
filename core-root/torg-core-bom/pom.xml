@@ -59,6 +59,11 @@
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-security</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-test-support</artifactId>
         <version>${project.version}</version>
       </dependency>

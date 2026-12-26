@@ -7,6 +7,8 @@
 # * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
 # * torg-content and what it needs (torg-application): the data checks of torg-data-closed read the changelogs of
 #   torg-images and torg-system-information from it in test scope;
+# * torg-security and what it needs: the data checks of torg-data-closed read the changelog of the user profiles
+#   (torg-security) from it in test scope, because the schema master changelogs include it;
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
 # torg-root, the aggregator of the reactor, is never published.
@@ -62,7 +64,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-content'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-content,:torg-security'
 
 jobs:
   deploy:

@@ -165,6 +165,13 @@ header, and the documentation in Swagger UI.
   `2026-12-24-602-expand` adds the columns `rate_limit` (default `-1`) and `digest_key_id` and the table
   `dcis_api_key_role`; the changeset `2026-12-24-603-migrate` gives the keys of the first version the roles of their
   owners. The expand steps change nothing that exists ({adr-011}, {adr-047}).
+. **Move into `torg-security`.** The API keys of this ADR move into the core module `torg-security` ({adr-064}), so
+  that every application uses the same model: the header `X-API-Key`, the keyed digest, the roles of a key, the
+  maximum lifetimes, the rate limit, and the role check. In `torg-security`, each application configures the prefix
+  of its keys (`codex_`, `dcis_`), the tables are `torg_api_key` and `torg_api_key_role`, and the sub-keys of the
+  digest are derived from the keys of `torg.encryption` ({adr-009}). The Torg Codex uses the shared keys first. The
+  DCIS keeps the implementation of this ADR in its own modules and its tables `dcis_api_key` and `dcis_api_key_role`
+  until it switches; the switch migrates its keys into the shared tables.
 
 == Consequences
 
@@ -182,6 +189,8 @@ header, and the documentation in Swagger UI.
 * Every request with a key reads the key and the profile from the database; at most one request per minute writes the
   time of the last use, and at most one request per profile and interval calls Keycloak.
 * The contract files of the REST API do not declare the security schemes; the generated document does.
+* Until the DCIS switches to `torg-security`, two implementations of the same model exist: the one of the DCIS and the
+  shared one ({adr-064}).
 
 == Rejected Alternatives
 
@@ -240,6 +249,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-24
 | Roles per key, maximum lifetimes by roles, changing a key, rate limit with `429`, keyed HMAC-SHA-256 digest with
 sub-keys derived from the keys of the field encryption, and the role check at the login of the web UI.
+| 2026-12-25
+| The API keys move into the core module `torg-security` with a prefix per application; the DCIS keeps its own
+implementation until it switches ({adr-064}).
 |===
 
 

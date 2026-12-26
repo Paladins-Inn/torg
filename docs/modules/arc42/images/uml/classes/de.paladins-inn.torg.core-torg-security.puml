@@ -1,0 +1,2653 @@
+@startuml
+
+class AccessTokenValidators {
+	{field} {static} +ACCESS_TOKEN_TYPE : String
+	{field} {static} +TOKEN_TYPE_CLAIM : String
+	{method}  {static} +bearerTokenType () : OAuth2TokenValidator
+}
+
+
+interface AccountLifecycle {
+	{method}  {abstract} +close ( id : UUID ) : boolean
+	{method}  {abstract} +close ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +purge () : int
+	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean ) : boolean
+	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
+}
+
+
+class AccountLifecycleService {
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} {static} -log : Logger
+	{field} -retention : Period
+	{method} +close ( id : UUID ) : boolean
+	{method} +close ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +purge () : int
+	{method} +setRetentionHold ( id : UUID , held : boolean ) : boolean
+	{method} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
+}
+
+
+class AdminActions {
+	{field} -closeAction : String
+	{field} -holdAction : String
+	{field} -lockAction : String
+	{field} -releaseAction : String
+	{field} -restoreAction : String
+	{field} -unlockAction : String
+	{method} +closeAction () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +holdAction () : String
+	{method} +lockAction () : String
+	{method} +releaseAction () : String
+	{method} +restoreAction () : String
+	{method} +toString () : String
+	{method} +unlockAction () : String
+}
+
+
+class ApiKey {
+	{field} {static} +LAST_USED_RESOLUTION : Duration
+	{field} {static} +MAX_DESCRIPTION_LENGTH : int
+	{field} {static} +MAX_RATE_LIMIT : int
+	{field} {static} +UNLIMITED : int
+	{field} -created : Instant
+	{field} -description : String
+	{field} -digestKeyId : String
+	{field} -expires : Instant
+	{field} -id : UUID
+	{field} -lastUsed : Instant
+	{field} -modified : Instant
+	{field} -ownerProfileId : UUID
+	{field} -prefix : String
+	{field} -rateLimit : int
+	{field} -roles : Set
+	{field} -secretHash : String
+	{field} -version : Long
+	{method}  {static} +builder () : ApiKeyBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +effectiveRoles ( ownerRoles : Collection ) : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isExpired ( now : Instant ) : boolean
+	{method} +isRateLimited () : boolean
+	{method}  {static} +issue ( id : UUID , ownerProfileId : UUID , secret : ApiKeySecret , digest : SecretDigest , description : String , roles : Collection , expires : Instant , clock : Clock ) : ApiKey
+	{method} +matches ( presented : ApiKeySecret , digest : SecretDigest ) : boolean
+	{method} +needsUsageUpdate ( now : Instant ) : boolean
+	{method}  {static} -sorted ( source : Collection ) : Set
+	{method}  {static} -strip ( text : String ) : String
+	{method} +toBuilder () : ApiKeyBuilder
+	{method} +toString () : String
+	{method} +usedAt ( now : Instant ) : ApiKey
+	{method} +withDetails ( newDescription : String , newRoles : Collection , newExpires : Instant , clock : Clock ) : ApiKey
+	{method} +withRateLimit ( newRateLimit : int , clock : Clock ) : ApiKey
+}
+
+
+class ApiKeyAuthenticationFilter {
+	{field} {static} +HEADER : String
+	{field} {static} -REALM : Pattern
+	{field} -challenge : String
+	{field} -contexts : SecurityContextHolderStrategy
+	{field} {static} -log : Logger
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+	{method} -refuse ( response : HttpServletResponse ) : void
+}
+
+
+class ApiKeyAuthenticationFilterFactory {
+	{field} -realm : String
+	{method} +create () : ApiKeyAuthenticationFilter
+}
+
+
+class ApiKeyAuthenticationToken {
+	{field} {static} -serialVersionUID : long
+	{method}  {static} -authorities ( signIn : ApiKeySignIn , catalogue : RoleCatalogue ) : Collection
+	{method} +equals ( other : Object ) : boolean
+	{method} +getCredentials () : Object
+	{method} +hashCode () : int
+}
+
+
+class ApiKeyBuilder {
+	{field} -created : Instant
+	{field} -description : String
+	{field} -digestKeyId : String
+	{field} -expires : Instant
+	{field} -id : UUID
+	{field} -lastUsed : Instant
+	{field} -modified : Instant
+	{field} -ownerProfileId : UUID
+	{field} -prefix : String
+	{field} -rateLimit : int
+	{field} -roles : Set
+	{field} -secretHash : String
+	{field} -version : Long
+	{method} +build () : ApiKey
+	{method} +created ( created : Instant ) : ApiKeyBuilder
+	{method} +description ( description : String ) : ApiKeyBuilder
+	{method} +digestKeyId ( digestKeyId : String ) : ApiKeyBuilder
+	{method} +expires ( expires : Instant ) : ApiKeyBuilder
+	{method} +id ( id : UUID ) : ApiKeyBuilder
+	{method} +lastUsed ( lastUsed : Instant ) : ApiKeyBuilder
+	{method} +modified ( modified : Instant ) : ApiKeyBuilder
+	{method} +ownerProfileId ( ownerProfileId : UUID ) : ApiKeyBuilder
+	{method} +prefix ( prefix : String ) : ApiKeyBuilder
+	{method} +rateLimit ( rateLimit : int ) : ApiKeyBuilder
+	{method} +roles ( roles : Set ) : ApiKeyBuilder
+	{method} +secretHash ( secretHash : String ) : ApiKeyBuilder
+	{method} +toString () : String
+	{method} +version ( version : Long ) : ApiKeyBuilder
+}
+
+
+class ApiKeyChange {
+	{field} -rateLimit : Integer
+	{method} +details () : ApiKeyDetails
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isEmpty () : boolean
+	{method} +rateLimit () : Integer
+	{method} +toString () : String
+}
+
+
+interface ApiKeyCommand {
+	{method}  {abstract} +create ( profileId : UUID , details : ApiKeyDetails , caller : SecurityCaller ) : IssuedApiKey
+	{method}  {abstract} +revoke ( profileId : UUID , keyId : UUID , caller : SecurityCaller ) : void
+	{method}  {abstract} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : SecurityCaller ) : ApiKey
+}
+
+
+class ApiKeyCreatedView {
+	{field} -backUrl : String
+	{field} -description : String
+	{field} -expires : String
+	{field} -header : String
+	{field} -prefix : String
+	{field} -roles : String
+	{field} -secret : String
+	{method} +backUrl () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : String
+	{method} +hashCode () : int
+	{method} +header () : String
+	{method} +prefix () : String
+	{method} +roles () : String
+	{method} +secret () : String
+	{method} +toString () : String
+}
+
+
+class ApiKeyDetails {
+	{field} -description : String
+	{field} -expires : Instant
+	{field} -roles : Set
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : Instant
+	{method} +hashCode () : int
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+interface ApiKeyEntityMapper {
+	{method}  {abstract} +toDomain ( entity : TorgApiKeyEntity ) : ApiKey
+	{method}  {abstract} +toEntity ( model : ApiKey ) : TorgApiKeyEntity
+	{method}  {abstract} +update ( model : ApiKey , entity : TorgApiKeyEntity ) : void
+}
+
+
+class ApiKeyEntityMapperImpl {
+	{method} +toDomain ( entity : TorgApiKeyEntity ) : ApiKey
+	{method} +toEntity ( model : ApiKey ) : TorgApiKeyEntity
+	{method} +update ( model : ApiKey , entity : TorgApiKeyEntity ) : void
+}
+
+
+class ApiKeyFormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -description : String
+	{field} -descriptionInvalid : boolean
+	{field} -editsDetails : boolean
+	{field} -errors : List
+	{field} -expires : String
+	{field} -expiresHint : String
+	{field} -expiresInvalid : boolean
+	{field} -keyRoles : String
+	{field} -limitsRate : boolean
+	{field} -maxDate : String
+	{field} -maxRateLimit : int
+	{field} -minDate : String
+	{field} -prefix : String
+	{field} -rateLimit : String
+	{field} -rateLimitInvalid : boolean
+	{field} -rolesInvalid : boolean
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +csrf () : Csrf
+	{method} +description () : String
+	{method} +descriptionInvalid () : boolean
+	{method} +editsDetails () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +expires () : String
+	{method} +expiresHint () : String
+	{method} +expiresInvalid () : boolean
+	{method} +hashCode () : int
+	{method} +isNew () : boolean
+	{method} +keyRoles () : String
+	{method} +limitsRate () : boolean
+	{method} +maxDate () : String
+	{method} +maxRateLimit () : int
+	{method} +minDate () : String
+	{method} +prefix () : String
+	{method} +rateLimit () : String
+	{method} +rateLimitInvalid () : boolean
+	{method} +roles () : List
+	{method} +rolesInvalid () : boolean
+	{method} +toString () : String
+}
+
+
+class ApiKeyFormat {
+	{field} {static} -ID_BYTES : int
+	{field} {static} -MARKER : Pattern
+	{field} {static} +MAX_PREFIX_LENGTH : int
+	{field} {static} -SECRET_BYTES : int
+	{field} -form : Pattern
+	{field} -marker : String
+	{method} +generate ( random : SecureRandom ) : ApiKeySecret
+	{method} +marker () : String
+	{method} +parse ( presented : String ) : Optional
+	{method} -prefixLength () : int
+}
+
+
+class ApiKeyInput {
+	{field} -description : String
+	{field} -expires : String
+	{field} -rateLimit : String
+	{field} -roles : Set
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : String
+	{method} +hashCode () : int
+	{method} +rateLimit () : String
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+class ApiKeyLifetime {
+	{field} -privileged : Period
+	{field} -privilegedRoles : Set
+	{field} -standard : Period
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +latestExpiry ( roles : Collection , from : Instant ) : Instant
+	{method} +maximum ( roles : Collection ) : Period
+	{method} +privileged () : Period
+	{method} +privilegedRoles () : Set
+	{method}  {static} -requirePositive ( period : Period , name : String ) : void
+	{method} +standard () : Period
+	{method} +toString () : String
+}
+
+
+interface ApiKeyLogin {
+	{method}  {abstract} +authenticate ( presented : String ) : Optional
+}
+
+
+class ApiKeyNotFoundException {
+}
+
+
+interface ApiKeyPersistencePort {
+	{method}  {abstract} +create ( key : ApiKey , event : ProfileHistoryEvent ) : ApiKey
+	{method}  {abstract} +delete ( key : ApiKey , event : ProfileHistoryEvent ) : void
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByOwner ( profileId : UUID ) : List
+	{method}  {abstract} +findByPrefix ( prefix : String ) : List
+	{method}  {abstract} +recordUse ( id : UUID , lastUsed : Instant ) : void
+	{method}  {abstract} +update ( key : ApiKey , event : ProfileHistoryEvent ) : Optional
+}
+
+
+class ApiKeyPrincipal {
+	{field} -issuer : String
+	{field} -keyId : UUID
+	{field} -name : String
+	{field} -prefix : String
+	{field} -profileId : UUID
+	{field} -subject : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +getClaims () : Map
+	{method} +hashCode () : int
+	{method} +issuer () : String
+	{method} +keyId () : UUID
+	{method} +name () : String
+	{method} +prefix () : String
+	{method} +profileId () : UUID
+	{method} +subject () : String
+	{method} +toString () : String
+}
+
+
+interface ApiKeyQuery {
+	{method}  {abstract} +get ( profileId : UUID , keyId : UUID , caller : SecurityCaller ) : ApiKey
+	{method}  {abstract} +lifetime () : ApiKeyLifetime
+	{method}  {abstract} +list ( profileId : UUID , caller : SecurityCaller ) : List
+}
+
+
+class ApiKeyRateLimiter {
+	{field} {static} -MILLIS_PER_SECOND : long
+	{field} {static} ~SWEEP_THRESHOLD : int
+	{field} {static} ~WINDOW : Duration
+	{field} -clock : Clock
+	{field} -windows : ConcurrentMap
+	{method} +acquire ( keyId : UUID , limit : int ) : OptionalLong
+	{method} ~tracked () : int
+}
+
+
+class ApiKeyRole {
+	{field} -checked : boolean
+	{field} -label : String
+	{field} -privileged : boolean
+	{field} -value : String
+	{method} +checked () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +privileged () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class ApiKeyRow {
+	{field} -created : String
+	{field} -description : String
+	{field} -editUrl : String
+	{field} -expired : boolean
+	{field} -expires : String
+	{field} -id : String
+	{field} -lastUsed : String
+	{field} -modalId : String
+	{field} -prefix : String
+	{field} -rateLimit : String
+	{field} -revokeUrl : String
+	{field} -roles : String
+	{method} +created () : String
+	{method} +description () : String
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expired () : boolean
+	{method} +expires () : String
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +lastUsed () : String
+	{method} +modalId () : String
+	{method} +prefix () : String
+	{method} +rateLimit () : String
+	{method} +revokeUrl () : String
+	{method} +roles () : String
+	{method} +toString () : String
+}
+
+
+class ApiKeySecret {
+	{field} {static} -REDACTED : String
+	{field} -prefixLength : int
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +prefix () : String
+	{method} +prefixLength () : int
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class ApiKeyService {
+	{field} {static} -FIELD_DESCRIPTION : String
+	{field} {static} -FIELD_EXPIRES : String
+	{field} {static} -FIELD_RATE_LIMIT : String
+	{field} {static} -FIELD_ROLES : String
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} {static} -log : Logger
+	{field} -random : SecureRandom
+	{field} -roleCheckInterval : Duration
+	{method} -activeProfile ( profileId : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +authenticate ( presented : String ) : Optional
+	{method}  {static} +builder () : ApiKeyServiceBuilder
+	{method} -checkedRoles ( profile : UserProfile , now : Instant ) : Optional
+	{method}  {static} -codes ( violations : List ) : List
+	{method} +create ( profileId : UUID , details : ApiKeyDetails , caller : SecurityCaller ) : IssuedApiKey
+	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
+	{method} -event ( profileId : UUID , creator : UUID , type : ProfileHistoryType , data : String ) : ProfileHistoryEvent
+	{method} +get ( profileId : UUID , keyId : UUID , caller : SecurityCaller ) : ApiKey
+	{method} -keyOf ( profileId : UUID , keyId : UUID ) : ApiKey
+	{method} +lifetime () : ApiKeyLifetime
+	{method} +list ( profileId : UUID , caller : SecurityCaller ) : List
+	{method}  {static} -names ( roles : Set ) : String
+	{method} -requireManager ( profileId : UUID , caller : SecurityCaller ) : void
+	{method}  {static} -requireOwner ( profileId : UUID , caller : SecurityCaller ) : void
+	{method} +revoke ( profileId : UUID , keyId : UUID , caller : SecurityCaller ) : void
+	{method} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : SecurityCaller ) : ApiKey
+	{method} -violations ( details : ApiKeyDetails , profile : UserProfile , now : Instant ) : List
+}
+
+
+class ApiKeyServiceBuilder {
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} -random : SecureRandom
+	{field} -roleCheckInterval : Duration
+	{method} +access ( access : ProfileAccess ) : ApiKeyServiceBuilder
+	{method} +build () : ApiKeyService
+	{method} +clock ( clock : Clock ) : ApiKeyServiceBuilder
+	{method} +digest ( digest : SecretDigest ) : ApiKeyServiceBuilder
+	{method} +format ( format : ApiKeyFormat ) : ApiKeyServiceBuilder
+	{method} +identityProvider ( identityProvider : IdentityProviderRolePort ) : ApiKeyServiceBuilder
+	{method} +ids ( ids : Supplier ) : ApiKeyServiceBuilder
+	{method} +lifetime ( lifetime : ApiKeyLifetime ) : ApiKeyServiceBuilder
+	{method} +persistence ( persistence : ApiKeyPersistencePort ) : ApiKeyServiceBuilder
+	{method} +profiles ( profiles : UserProfilePersistencePort ) : ApiKeyServiceBuilder
+	{method} +random ( random : SecureRandom ) : ApiKeyServiceBuilder
+	{method} +roleCheckInterval ( roleCheckInterval : Duration ) : ApiKeyServiceBuilder
+	{method} +toString () : String
+}
+
+
+class ApiKeySignIn {
+	{field} -issuer : String
+	{field} -keyId : UUID
+	{field} -prefix : String
+	{field} -profileId : UUID
+	{field} -rateLimit : int
+	{field} -roles : Set
+	{field} -subject : String
+	{field} -userName : String
+	{method} +caller () : SecurityCaller
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isRateLimited () : boolean
+	{method} +issuer () : String
+	{method} +keyId () : UUID
+	{method} +prefix () : String
+	{method} +profileId () : UUID
+	{method} +rateLimit () : int
+	{method} +roles () : Set
+	{method} +subject () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+class ApiKeys {
+	{field} +maxLifetimePrivileged : Period
+	{field} +maxLifetimeStandard : Period
+	{field} +prefix : String
+	{field} +privilegedRoles : List
+	{field} +roleCheckInterval : Duration
+}
+
+
+class ApiKeysView {
+	{field} -newUrl : String
+	{method} +csrf () : Csrf
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +newUrl () : String
+	{method} +rows () : List
+	{method} +toString () : String
+}
+
+
+enum AttributeAccess {
+	{field} +ADMIN
+	{field} +OWNER
+	{field} +PUBLIC
+}
+
+
+class AttributeField {
+	{field} -invalid : boolean
+	{field} -label : String
+	{field} -maxLength : int
+	{field} -name : String
+	{field} -required : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +invalid () : boolean
+	{method} +label () : String
+	{method} +maxLength () : int
+	{method} +name () : String
+	{method} +options () : List
+	{method} +required () : boolean
+	{method} +select () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+enum AttributeType {
+	{field} +ENUM
+	{field} +REFERENCE
+	{field} +STRING
+}
+
+
+class BearerTokenProfileResolver {
+	{field} {static} +DEFAULT_CAPACITY : int
+	{field} {static} +DEFAULT_MAX_AGE : Duration
+	{field} {static} -INITIAL_TABLE_SIZE : int
+	{field} {static} -LOAD_FACTOR : float
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -maxAge : Duration
+	{method} +resolve ( identity : LoginIdentity ) : Optional
+}
+
+
+class ConcurrentChangeException {
+}
+
+
+class Csrf {
+	{field} -parameterName : String
+	{field} -token : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +parameterName () : String
+	{method} +toString () : String
+	{method} +token () : String
+}
+
+
+class DetailView {
+	{field} -closeOwn : String
+	{field} -editUrl : String
+	{field} -errors : List
+	{field} -id : String
+	{field} -listUrl : String
+	{field} -name : String
+	{field} -roles : List
+	{field} -version : Long
+	{method} +active ( tab : String ) : boolean
+	{method} +admin () : AdminActions
+	{method} +closeOwn () : String
+	{method} +csrf () : Csrf
+	{method} +discord () : DiscordView
+	{method} +driveThru () : DriveThruView
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +facts () : List
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +listUrl () : String
+	{method} +name () : String
+	{method} +roleForm () : RoleForm
+	{method} +roles () : List
+	{method} +tabs () : List
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+class Digest {
+	{field} -keyId : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +keyId () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class DiscordIdTakenException {
+}
+
+
+interface DiscordLink {
+	{method}  {abstract} +confirm ( code : String , discordUserId : String ) : UUID
+	{method}  {abstract} +findProfile ( discordUserId : String ) : Optional
+	{method}  {abstract} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
+	{method}  {abstract} +unlink ( profileId : UUID , caller : SecurityCaller ) : UserProfile
+}
+
+
+class DiscordLinkService {
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} -linkCodeLifetime : Duration
+	{field} {static} -log : Logger
+	{field} -random : SecureRandom
+	{method}  {static} +builder () : DiscordLinkServiceBuilder
+	{method} +confirm ( code : String , discordUserId : String ) : UUID
+	{method} +findProfile ( discordUserId : String ) : Optional
+	{method} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
+	{method} +unlink ( profileId : UUID , caller : SecurityCaller ) : UserProfile
+}
+
+
+class DiscordLinkServiceBuilder {
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} -linkCodeLifetime : Duration
+	{field} -random : SecureRandom
+	{method} +access ( access : ProfileAccess ) : DiscordLinkServiceBuilder
+	{method} +build () : DiscordLinkService
+	{method} +clock ( clock : Clock ) : DiscordLinkServiceBuilder
+	{method} +codeDigest ( codeDigest : SecretDigest ) : DiscordLinkServiceBuilder
+	{method} +codes ( codes : LinkCodePersistencePort ) : DiscordLinkServiceBuilder
+	{method} +discordIdDigest ( discordIdDigest : SecretDigest ) : DiscordLinkServiceBuilder
+	{method} +ids ( ids : Supplier ) : DiscordLinkServiceBuilder
+	{method} +linkCodeLifetime ( linkCodeLifetime : Duration ) : DiscordLinkServiceBuilder
+	{method} +profiles ( profiles : UserProfilePersistencePort ) : DiscordLinkServiceBuilder
+	{method} +random ( random : SecureRandom ) : DiscordLinkServiceBuilder
+	{method} +toString () : String
+}
+
+
+class DiscordView {
+	{field} -code : String
+	{field} -codeExpires : String
+	{field} -discordId : String
+	{field} -instruction : String
+	{field} -issueAction : String
+	{field} -linked : boolean
+	{field} -unlinkAction : String
+	{method} +code () : String
+	{method} +codeExpires () : String
+	{method} +discordId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +instruction () : String
+	{method} +issueAction () : String
+	{method} +linked () : boolean
+	{method} +toString () : String
+	{method} +unlinkAction () : String
+}
+
+
+class DriveThruView {
+	{field} -maxLength : int
+	{field} -removeAction : String
+	{field} -setAction : String
+	{field} -stored : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maxLength () : int
+	{method} +removeAction () : String
+	{method} +setAction () : String
+	{method} +stored () : boolean
+	{method} +toString () : String
+}
+
+
+class EncryptedStringConverter {
+	{method} +convertToDatabaseColumn ( attribute : String ) : String
+	{method} +convertToEntityAttribute ( column : String ) : String
+}
+
+
+class ErrorView {
+	{field} -backUrl : String
+	{field} -message : String
+	{field} -title : String
+	{method} +backUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class Extension {
+	{field} +editableBy : String
+	{field} +encrypted : boolean
+	{field} +maxLength : int
+	{field} +name : String
+	{field} +reference : String
+	{field} +required : boolean
+	{field} +type : String
+	{field} +values : List
+	{field} +visibility : String
+}
+
+
+class Fact {
+	{field} -code : boolean
+	{field} -label : String
+	{field} -value : String
+	{method} +code () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class FamilyChoice {
+	{field} -family : String
+	{field} -fieldName : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +family () : String
+	{method} +fieldName () : String
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +roles () : List
+	{method} +toString () : String
+}
+
+
+class FieldEncryption {
+	{field} {static} -IV_BYTES : int
+	{field} {static} -KEY_BYTES : int
+	{field} {static} -KEY_ID : Pattern
+	{field} {static} -PARTS : int
+	{field} {static} -TAG_BITS : int
+	{field} {static} -TRANSFORMATION : String
+	{field} {static} -UNKNOWN_FORMAT : String
+	{field} {static} ~VERSION : String
+	{field} -currentKey : String
+	{field} -keys : Map
+	{field} {static} -log : Logger
+	{field} -random : SecureRandom
+	{method}  {static} -checkedId ( id : String ) : String
+	{method} +decrypt ( stored : String ) : String
+	{method} +encrypt ( plain : String ) : String
+	{method}  {static} -key ( id : String , value : String ) : SecretKey
+	{method}  {static} -run ( mode : int , key : SecretKey , iv : byte[] , input : byte[] ) : byte[]
+}
+
+
+class FormErrors {
+	{field} -fields : Set
+	{field} -messages : List
+	{method} +add ( field : String , message : String ) : void
+	{method} +has ( field : String ) : boolean
+	{method} +isEmpty () : boolean
+	{method} +messages () : List
+}
+
+
+class FormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -errors : List
+	{field} -id : String
+	{field} -name : String
+	{field} -nameInvalid : boolean
+	{field} -nameMaxLength : int
+	{field} -publiclyVisible : boolean
+	{field} -version : Long
+	{field} -zoneInvalid : boolean
+	{method} +action () : String
+	{method} +attributes () : List
+	{method} +cancelUrl () : String
+	{method} +csrf () : Csrf
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +nameInvalid () : boolean
+	{method} +nameMaxLength () : int
+	{method} +publiclyVisible () : boolean
+	{method} +toString () : String
+	{method} +version () : Long
+	{method} +zoneInvalid () : boolean
+	{method} +zones () : List
+}
+
+
+class FragmentContext {
+	{field} -active : boolean
+	{field} -admin : boolean
+	{field} -owner : boolean
+	{field} -profileId : String
+	{field} -profileUrl : String
+	{method} +active () : boolean
+	{method} +admin () : boolean
+	{method} +csrf () : Csrf
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +owner () : boolean
+	{method} +profileId () : String
+	{method} +profileUrl () : String
+	{method} +texts () : UserProfileTexts
+	{method} +toString () : String
+}
+
+
+class HistoryRow {
+	{field} -byOther : boolean
+	{field} -created : String
+	{field} -data : String
+	{field} -type : String
+	{method} +byOther () : boolean
+	{method} +created () : String
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class HistoryView {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +paging () : Paging
+	{method} +rows () : List
+	{method} +toString () : String
+}
+
+
+class HmacSecretDigest {
+	{field} {static} ~ALGORITHM : String
+	{field} {static} +API_KEY_CONTEXT : String
+	{field} {static} -CONTEXT : Pattern
+	{field} {static} +DISCORD_ID_CONTEXT : String
+	{field} {static} +LINK_CODE_CONTEXT : String
+	{field} -currentKey : String
+	{field} {static} -log : Logger
+	{field} -subKeys : Map
+	{method} +candidates ( value : String ) : List
+	{method}  {static} -derive ( id : String , encoded : String , context : String ) : SecretKeySpec
+	{method} +digest ( value : String ) : Digest
+	{method}  {static} -hmac ( subKey : SecretKeySpec , text : String ) : String
+	{method}  {static} ~mac ( algorithm : String , key : byte[] , data : byte[] ) : byte[]
+	{method} +matches ( value : String , keyId : String , stored : String ) : boolean
+}
+
+
+class Identity {
+	{field} -issuer : String
+	{field} -subject : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +issuer () : String
+	{method} +subject () : String
+	{method} +toString () : String
+}
+
+
+interface IdentityProviderRolePort {
+	{method}  {abstract} +activeRoles ( subject : String ) : Optional
+	{method}  {abstract} +replaceRoles ( subject : String , roles : Set ) : Set
+	{method}  {abstract} +roles ( subject : String ) : Set
+}
+
+
+class IdentityProviderUnavailableException {
+}
+
+
+class InvalidApiKeyException {
+}
+
+
+class InvalidProfileException {
+}
+
+
+class IssuedApiKey {
+	{field} -secret : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : ApiKey
+	{method} +secret () : String
+	{method} +toString () : String
+}
+
+
+class IssuedLinkCode {
+	{field} -code : String
+	{field} -expires : Instant
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : Instant
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class JpaApiKeyPersistenceAdapter {
+	{field} {static} -log : Logger
+	{method} +create ( key : ApiKey , event : ProfileHistoryEvent ) : ApiKey
+	{method} +delete ( key : ApiKey , event : ProfileHistoryEvent ) : void
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByOwner ( profileId : UUID ) : List
+	{method} +findByPrefix ( prefix : String ) : List
+	{method} +recordUse ( id : UUID , lastUsed : Instant ) : void
+	{method} +update ( key : ApiKey , event : ProfileHistoryEvent ) : Optional
+}
+
+
+class JpaLinkCodePersistenceAdapter {
+	{field} {static} -log : Logger
+	{method} +delete ( code : LinkCode ) : void
+	{method} +find ( digests : Collection , purpose : String ) : Optional
+	{method} +purgeExpired ( now : Instant ) : int
+	{method} +replace ( code : LinkCode ) : void
+}
+
+
+class JpaProfileHistoryPersistenceAdapter {
+	{field} {static} -NEWEST_FIRST : Sort
+	{method} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
+}
+
+
+class JpaUserProfilePersistenceAdapter {
+	{field} {static} -BY_NAME : Sort
+	{field} {static} -ESCAPE : char
+	{field} {static} -log : Logger
+	{method} -encrypted ( plain : Map , stored : Map ) : Map
+	{method}  {static} -escaped ( text : String ) : String
+	{method} +find ( filter : UserProfileFilter , request : PageRequest ) : Page
+	{method} +findByDiscordIdDigest ( digests : Collection ) : Optional
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
+	{method} +findByUserName ( userName : String ) : Optional
+	{method} -isEncrypted ( name : String ) : boolean
+	{method}  {static} ~matching ( filter : UserProfileFilter ) : Specification
+	{method} +purge ( now : Instant ) : int
+	{method} +recordRolesVerified ( id : UUID , verified : Instant ) : void
+	{method} +save ( profile : UserProfile , event : ProfileHistoryEvent ) : UserProfile
+	{method} -toDomain ( entity : TorgUserProfileEntity ) : UserProfile
+}
+
+
+class KeycloakAdminRoleAdapter {
+	{field} {static} -AUTHORIZATION : String
+	{field} {static} -BEARER : String
+	{field} {static} ~DEFAULT_PAGE_SIZE : int
+	{field} {static} -GROUPS : String
+	{field} {static} -GROUP_LIST : ParameterizedTypeReference
+	{field} {static} -OBJECT : ParameterizedTypeReference
+	{field} {static} ~TOKEN_MARGIN_SECONDS : long
+	{field} -accessToken : String
+	{field} -accessTokenExpiry : Instant
+	{field} -adminBase : String
+	{field} -client : RestClient
+	{field} -clientId : String
+	{field} -clientSecret : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -pageSize : int
+	{field} -tokenUri : String
+	{method} +activeRoles ( subject : String ) : Optional
+	{method} -admin ( segments : String[] ) : URI
+	{method} -admin ( query : Map , segments : String[] ) : URI
+	{method} -apply ( subject : String , change : Change ) : void
+	{method}  {static} -call ( request : Supplier , action : String ) : Object
+	{method} -createGroup ( path : String ) : String
+	{method} -findGroup ( path : String ) : Optional
+	{method} -groupId ( role : String ) : String
+	{method} -groups ( subject : String ) : Map
+	{method} -join ( subject : String , groupId : String ) : Void
+	{method} -leave ( subject : String , groupId : String ) : Void
+	{method} +replaceRoles ( subject : String , roles : Set ) : Set
+	{method} -revert ( subject : String , applied : Deque ) : void
+	{method} +roles ( subject : String ) : Set
+	{method} -token () : String <<synchronized>> 
+}
+
+
+enum Kind {
+	{field} +API_KEY_CREATED
+	{field} +API_KEY_FORM
+	{field} +DETAIL
+	{field} +ERROR
+	{field} +FORM
+	{field} +LIST
+}
+
+
+class KpSsoProperties {
+	{field} {static} +PREFIX : String
+	{field} +groupsClaim : String
+	{field} +roleGroupParent : String
+}
+
+
+class LinkCode {
+	{field} {static} +DISCORD : String
+	{field} -codeDigest : String
+	{field} -expires : Instant
+	{field} -profileId : UUID
+	{field} -purpose : String
+	{method} +codeDigest () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : Instant
+	{method} +hashCode () : int
+	{method} +isExpired ( now : Instant ) : boolean
+	{method} +profileId () : UUID
+	{method} +purpose () : String
+	{method} +toString () : String
+}
+
+
+interface LinkCodeEntityMapper {
+	{method}  {abstract} +toDomain ( entity : TorgLinkCodeEntity ) : LinkCode
+	{method}  {abstract} +toEntity ( code : LinkCode ) : TorgLinkCodeEntity
+}
+
+
+class LinkCodeEntityMapperImpl {
+	{method} +toDomain ( entity : TorgLinkCodeEntity ) : LinkCode
+	{method} +toEntity ( code : LinkCode ) : TorgLinkCodeEntity
+}
+
+
+class LinkCodeInvalidException {
+}
+
+
+interface LinkCodePersistencePort {
+	{method}  {abstract} +delete ( code : LinkCode ) : void
+	{method}  {abstract} +find ( digests : Collection , purpose : String ) : Optional
+	{method}  {abstract} +purgeExpired ( now : Instant ) : int
+	{method}  {abstract} +replace ( code : LinkCode ) : void
+}
+
+
+class LinkCodeSecret {
+	{field} {static} +ALPHABET : String
+	{field} {static} -FORM : Pattern
+	{field} {static} +LENGTH : int
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +generate ( random : SecureRandom ) : LinkCodeSecret
+	{method} +hashCode () : int
+	{method}  {static} +parse ( presented : String ) : Optional
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class ListView {
+	{field} -action : String
+	{field} -includeClosed : boolean
+	{field} -includeLocked : boolean
+	{field} -lean : boolean
+	{field} -mayFilterState : boolean
+	{field} -text : String
+	{method} +action () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeClosed () : boolean
+	{method} +includeLocked () : boolean
+	{method} +lean () : boolean
+	{method} +mayFilterState () : boolean
+	{method} +paging () : Paging
+	{method} +roles () : List
+	{method} +rows () : List
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class LoginIdentity {
+	{field} -email : String
+	{field} -issuer : String
+	{field} -name : String
+	{field} -roles : Set
+	{field} -subject : String
+	{field} -timeZone : String
+	{field} -userName : String
+	{method} +email () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +issuer () : String
+	{method} +name () : String
+	{method} +roles () : Set
+	{method} +subject () : String
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+interface LoginTimeZoneSource {
+	{method}  {abstract} +current () : Optional
+}
+
+
+class Option {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Page {
+	{field} -content : List
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +map ( mapper : Function ) : Page
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class PageRequest {
+	{field} {static} +MAX_SIZE : int
+	{field} -page : int
+	{field} -size : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +offset () : long
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+}
+
+
+class Paging {
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{field} -total : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class Profile {
+	{field} +linkCodeLifetime : Duration
+	{field} +retention : Period
+}
+
+
+class ProfileAccess {
+	{method} +isAdmin ( caller : SecurityCaller ) : boolean
+	{method} +listsProfiles ( caller : SecurityCaller ) : boolean
+	{method} +manages ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +managesKeys ( caller : SecurityCaller , profileId : UUID ) : boolean
+	{method} +owns ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +policy () : RolePolicy
+	{method} +sees ( caller : SecurityCaller , profile : UserProfile ) : boolean
+}
+
+
+class ProfileAccessDeniedException {
+}
+
+
+class ProfileAttributeDefinition {
+	{field} {static} +MAX_ENCRYPTED_LENGTH : int
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} -NAME : Pattern
+	{field} -encrypted : boolean
+	{field} -maxLength : int
+	{field} -name : String
+	{field} -reference : String
+	{field} -required : boolean
+	{field} -values : List
+	{method}  {static} -allows ( access : AttributeAccess , owner : boolean , admin : boolean ) : boolean
+	{method} +editableBy () : AttributeAccess
+	{method} +editableBy ( owner : boolean , admin : boolean ) : boolean
+	{method} +encrypted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maxLength () : int
+	{method} +name () : String
+	{method} +reference () : String
+	{method} +required () : boolean
+	{method} +toString () : String
+	{method} +type () : AttributeType
+	{method} +values () : List
+	{method} +visibility () : AttributeAccess
+	{method} +visibleTo ( owner : boolean , admin : boolean ) : boolean
+}
+
+
+interface ProfileExtension {
+	{method} +fragments () : List
+	{method}  {abstract} +violationsOf ( profile : UserProfile , definition : ProfileAttributeDefinition , value : String ) : List
+}
+
+
+class ProfileExtensions {
+	{method} +definition ( name : String ) : Optional
+	{method} +definitions () : List
+	{method}  {static} -lengthOf ( value : String , definition : ProfileAttributeDefinition ) : int
+	{method} +merge ( stored : Map , requested : Map , owner : boolean , admin : boolean ) : Map
+	{method} +violationsOf ( attributes : Map ) : List
+	{method} +visible ( attributes : Map , owner : boolean , admin : boolean ) : Map
+}
+
+
+class ProfileFormInput {
+	{field} -attributes : Map
+	{field} -name : String
+	{field} -publiclyVisible : boolean
+	{field} -timeZone : String
+	{field} -version : Long
+	{method} +attributes () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +publiclyVisible () : boolean
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+interface ProfileHistoryEntityMapper {
+	{method}  {abstract} +toDomain ( entity : TorgUserProfileHistoryEntity ) : ProfileHistoryEvent
+	{method}  {abstract} +toEntity ( event : ProfileHistoryEvent ) : TorgUserProfileHistoryEntity
+}
+
+
+class ProfileHistoryEntityMapperImpl {
+	{method} +toDomain ( entity : TorgUserProfileHistoryEntity ) : ProfileHistoryEvent
+	{method} +toEntity ( event : ProfileHistoryEvent ) : TorgUserProfileHistoryEntity
+}
+
+
+class ProfileHistoryEvent {
+	{field} {static} +MAX_DATA_LENGTH : int
+	{field} -created : Instant
+	{field} -creatorProfileId : UUID
+	{field} -data : String
+	{field} -id : UUID
+	{field} -profileId : UUID
+	{method} +created () : Instant
+	{method} +creatorProfileId () : UUID
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method}  {static} +of ( id : UUID , profileId : UUID , creator : UUID , type : ProfileHistoryType , data : String , clock : Clock ) : ProfileHistoryEvent
+	{method} +profileId () : UUID
+	{method} +toString () : String
+	{method} +type () : ProfileHistoryType
+}
+
+
+interface ProfileHistoryPersistencePort {
+	{method}  {abstract} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
+}
+
+
+enum ProfileHistoryType {
+	{field} +API_KEY_CHANGED
+	{field} +API_KEY_CREATED
+	{field} +API_KEY_REVOKED
+	{field} +CLOSED
+	{field} +CREATED
+	{field} +DISCORD_LINKED
+	{field} +DISCORD_UNLINKED
+	{field} +DRIVETHRU_KEY_REMOVED
+	{field} +DRIVETHRU_KEY_SET
+	{field} +LOCKED
+	{field} +MODIFIED
+	{field} +RESTORED
+	{field} +RETENTION_HOLD_RELEASED
+	{field} +RETENTION_HOLD_SET
+	{field} +ROLES_CHANGED
+	{field} +ROLES_RELOADED
+	{field} +ROLES_SYNCHRONIZED
+	{field} +UNLOCKED
+	{field} +USER_NAME_CHANGED
+}
+
+
+class ProfileNotFoundException {
+}
+
+
+class ProfilePageFragment {
+	{field} -labelKey : String
+	{field} -tab : String
+	{field} -template : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +labelKey () : String
+	{method} +tab () : String
+	{method} +template () : String
+	{method} +toString () : String
+}
+
+
+class RoleCatalogue {
+	{field} {static} -AUTHORITY : Pattern
+	{field} {static} +AUTHORITY_PREFIX : String
+	{field} {static} +MAX_ROLE_LENGTH : int
+	{field} {static} -NAME : Pattern
+	{field} {static} +SCOPE_SEPARATOR : char
+	{field} -fixed : Set
+	{field} -scoped : Map
+	{method} +authorityOf ( role : String ) : String
+	{method}  {static} -checkedName ( name : String ) : String
+	{method} +families () : Set
+	{method} +familyOf ( role : String ) : Optional
+	{method} +fixedRoles () : Set
+	{method} +isKnown ( role : String ) : boolean
+	{method} +knownOf ( roles : Collection ) : Set
+	{method} +roleOfAuthority ( authority : String ) : Optional
+	{method} +scopedRole ( family : String , scope : String ) : String
+	{method}  {static} -validScope ( scope : String ) : boolean
+}
+
+
+class RoleChoice {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class RoleForm {
+	{field} -action : String
+	{field} -reloadAction : String
+	{method} +action () : String
+	{method} +changesRoles () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +families () : List
+	{method} +fixed () : List
+	{method} +hashCode () : int
+	{method} +reloadAction () : String
+	{method} +toString () : String
+}
+
+
+class RoleGroupAuthorities {
+	{field} -groupClaim : String
+	{field} {static} -log : Logger
+	{method} +authoritiesOf ( roles : Collection ) : Set
+	{method} +catalogue () : RoleCatalogue
+	{method}  {static} -groups ( claim : Object ) : List
+	{method} +rolesOf ( claims : Map ) : Set
+	{method} +rolesOfUsers ( authorities : Collection ) : Set
+}
+
+
+class RoleGroupJwtAuthenticationConverter {
+	{field} {static} ~EMAIL_CLAIM : String
+	{field} {static} ~NAME_CLAIM : String
+	{field} {static} +PRINCIPAL_CLAIM : String
+	{method} +convert ( jwt : Jwt ) : AbstractAuthenticationToken
+	{method} -identity ( jwt : Jwt , userName : String , roles : Set ) : Optional
+}
+
+
+class RoleGroupMapping {
+	{field} -base : String
+	{method} +catalogue () : RoleCatalogue
+	{method} +groupPathOf ( role : String ) : String
+	{method}  {static} -normalizedParent ( parent : String ) : String
+	{method} +roleOf ( group : String ) : Optional
+	{method} +rolesOf ( groups : Collection ) : Set
+}
+
+
+class RolePolicy {
+	{field} +grants : Map
+	{field} +profileListRoles : List
+	{field} +protectedOwn : List
+}
+
+
+class RolePolicy {
+	{field} {static} +ANY_SCOPE : String
+	{field} -adminRole : String
+	{field} -grants : Map
+	{field} -profileListRoles : Set
+	{field} -protectedOwn : Set
+	{method} +adminRole () : String
+	{method} +catalogue () : RoleCatalogue
+	{method} +changeableFamilies ( callerRoles : Collection ) : Set
+	{method} +changeableFixedRoles ( callerRoles : Collection ) : Set
+	{method} -checkedEntry ( entry : String ) : String
+	{method} -grantedBy ( callerRoles : Collection ) : Stream
+	{method} +isAdmin ( callerRoles : Collection ) : boolean
+	{method} +listsProfiles ( callerRoles : Collection ) : boolean
+	{method} +mayChange ( callerRoles : Collection , role : String ) : boolean
+	{method} -requireKnown ( role : String ) : String
+}
+
+
+class Roles {
+	{field} +admin : String
+	{field} +fixed : List
+	{field} +scoped : Map
+}
+
+
+class Row {
+	{field} -id : String
+	{field} -name : String
+	{field} -roles : List
+	{field} -status : String
+	{field} -url : String
+	{field} -userName : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +roles () : List
+	{method} +status () : String
+	{method} +toString () : String
+	{method} +url () : String
+	{method} +userName () : String
+}
+
+
+interface SecretDigest {
+	{method}  {abstract} +candidates ( value : String ) : List
+	{method}  {abstract} +digest ( value : String ) : Digest
+	{method}  {static} +equalInConstantTime ( computed : String , stored : String ) : boolean
+	{method}  {abstract} +matches ( value : String , keyId : String , stored : String ) : boolean
+}
+
+
+class SecurityCaller {
+	{field} -issuer : String
+	{field} -profileId : UUID
+	{field} -roles : Set
+	{field} -subject : String
+	{method}  {static} +anonymous () : SecurityCaller
+	{method} +equals ( o : Object ) : boolean
+	{method} +hasIdentity ( issuer : String , subject : String ) : boolean
+	{method} +hashCode () : int
+	{method} +isAnonymous () : boolean
+	{method} +issuer () : String
+	{method} +logId () : String
+	{method} +owns ( id : UUID ) : boolean
+	{method} +profileId () : UUID
+	{method} +roles () : Set
+	{method} +subject () : String
+	{method} +toString () : String
+}
+
+
+class SecurityCallerFactory {
+	{method} +from ( authentication : Authentication ) : SecurityCaller
+}
+
+
+class SignedIn {
+	{field} -active : boolean
+	{field} -profileId : UUID
+	{field} -roles : Set
+	{method} +active () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profileId () : UUID
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+class Tab {
+	{field} -active : boolean
+	{field} -id : String
+	{field} -label : String
+	{field} -url : String
+	{method} +active () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class TimeZoneIds {
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +UTC : String
+	{method}  {static} +isKnown ( id : String ) : boolean
+	{method}  {static} +orUtc ( id : String ) : String
+}
+
+
+class TorgApiKeyEntity {
+	{field} +created : Instant
+	{field} +description : String
+	{field} +digestKeyId : String
+	{field} +expires : Instant
+	{field} +id : UUID
+	{field} +lastUsed : Instant
+	{field} +modified : Instant
+	{field} +ownerProfileId : UUID
+	{field} +prefix : String
+	{field} +rateLimit : int
+	{field} +roles : Set
+	{field} +secretHash : String
+	{field} +version : Long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface TorgApiKeyRepository {
+	{method}  {abstract} +findByOwnerProfileIdOrderByCreatedDescIdAsc ( ownerProfileId : UUID ) : List
+	{method}  {abstract} +findByPrefix ( prefix : String ) : List
+	{method}  {abstract} +recordUse ( id : UUID , lastUsed : Instant ) : int
+}
+
+
+class TorgEncryptionProperties {
+	{field} {static} +PREFIX : String
+	{field} +currentKey : String
+	{field} +keys : Map
+}
+
+
+class TorgLinkCodeEntity {
+	{field} +codeDigest : String
+	{field} +expires : Instant
+	{field} +profileId : UUID
+	{field} +purpose : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface TorgLinkCodeRepository {
+	{method}  {abstract} +deleteByDigest ( codeDigest : String ) : int
+	{method}  {abstract} +deleteByProfile ( profileId : UUID , purpose : String ) : int
+	{method}  {abstract} +deleteExpired ( now : Instant ) : int
+	{method}  {abstract} +findFirstByCodeDigestInAndPurpose ( digests : Collection , purpose : String ) : Optional
+}
+
+
+class TorgSecurityApiConfiguration {
+	{method} ~torgUserProfileApiController ( query : UserProfileQuery , command : UserProfileCommand , lifecycle : AccountLifecycle , access : ProfileAccess , mapper : UserProfileApiMapper , callers : SecurityCallerFactory ) : UserProfileApiController
+	{method} ~torgUserProfileApiExceptionHandler () : UserProfileApiExceptionHandler
+	{method} ~torgUserProfileApiMapper () : UserProfileApiMapper
+}
+
+
+class TorgSecurityApiProperties {
+	{field} {static} +PREFIX : String
+	{field} +basePath : String
+	{field} +enabled : boolean
+}
+
+
+class TorgSecurityAutoConfiguration {
+	{field} {static} +API_KEY_DIGEST : String
+	{field} {static} +DISCORD_ID_DIGEST : String
+	{field} {static} +LINK_CODE_DIGEST : String
+	{method}  {static} -definition ( extension : Extension ) : ProfileAttributeDefinition
+	{method}  {static} -digest ( encryption : TorgEncryptionProperties , context : String ) : SecretDigest
+	{method}  {static} -requireCurrentKey ( encryption : TorgEncryptionProperties ) : void
+	{method} ~torgApiKeyDigest ( encryption : TorgEncryptionProperties ) : SecretDigest
+	{method} ~torgApiKeyFormat ( properties : TorgSecurityProperties ) : ApiKeyFormat
+	{method} ~torgApiKeyLifetime ( properties : TorgSecurityProperties ) : ApiKeyLifetime
+	{method} ~torgApiKeyRateLimiter ( clock : ObjectProvider ) : ApiKeyRateLimiter
+	{method} ~torgDiscordIdDigest ( encryption : TorgEncryptionProperties ) : SecretDigest
+	{method} ~torgFieldEncryption ( encryption : TorgEncryptionProperties ) : FieldEncryption
+	{method} ~torgLinkCodeDigest ( encryption : TorgEncryptionProperties ) : SecretDigest
+	{method} ~torgProfileAccess ( policy : RolePolicy ) : ProfileAccess
+	{method} ~torgRoleCatalogue ( properties : TorgSecurityProperties ) : RoleCatalogue
+	{method} ~torgRoleGroupMapping ( catalogue : RoleCatalogue , sso : KpSsoProperties ) : RoleGroupMapping
+	{method} ~torgRolePolicy ( catalogue : RoleCatalogue , properties : TorgSecurityProperties ) : RolePolicy
+	{method} ~torgUserProfilePolicy ( properties : TorgSecurityProperties ) : UserProfilePolicy
+	{method}  {static} -upper ( value : String ) : String
+}
+
+
+class TorgSecurityKeycloakProperties {
+	{field} {static} -DEFAULT_TIMEOUT_SECONDS : long
+	{field} {static} +PREFIX : String
+	{field} +timeout : Duration
+}
+
+
+class TorgSecurityPersistenceConfiguration {
+	{method} ~torgApiKeyPersistenceAdapter ( repository : TorgApiKeyRepository , history : TorgUserProfileHistoryRepository ) : JpaApiKeyPersistenceAdapter
+	{method} ~torgLinkCodePersistenceAdapter ( repository : TorgLinkCodeRepository ) : JpaLinkCodePersistenceAdapter
+	{method} ~torgProfileHistoryPersistenceAdapter ( repository : TorgUserProfileHistoryRepository ) : JpaProfileHistoryPersistenceAdapter
+	{method} ~torgUserProfilePersistenceAdapter ( repository : TorgUserProfileRepository , history : TorgUserProfileHistoryRepository , encryption : FieldEncryption , policy : UserProfilePolicy ) : JpaUserProfilePersistenceAdapter
+}
+
+
+class TorgSecurityProperties {
+	{field} {static} +DEFAULT_ATTRIBUTE_LENGTH : int
+	{field} {static} +DEFAULT_LINK_CODE_MINUTES : int
+	{field} {static} +DEFAULT_PRIVILEGED_MONTHS : int
+	{field} {static} +DEFAULT_RETENTION_YEARS : int
+	{field} {static} +DEFAULT_ROLE_CHECK_MINUTES : int
+	{field} {static} +DEFAULT_STANDARD_YEARS : int
+	{field} {static} +PREFIX : String
+	{field} +enabled : boolean
+}
+
+
+class TorgSecurityServiceConfiguration {
+	{field} {static} ~PORTS : Map
+	{field} {static} ~READ_ONLY_METHODS : Map
+	{method}  {static} -clock ( clock : ObjectProvider ) : Clock
+	{method}  {static} -ids () : Supplier
+	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
+	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : ApiKeyService
+	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : DiscordLinkService
+	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , beanFactory : BeanFactory ) : UserProfileService
+	{method}  {static} ~transactional ( service : Object , beanFactory : BeanFactory ) : Object
+}
+
+
+class TorgSecuritySpringSecurityConfiguration {
+	{field} {static} +BEARER_TOKEN_TYPE_VALIDATOR : String
+	{field} {static} ~DEFAULT_REALM : String
+	{field} {static} ~USER_NAME_ATTRIBUTE : String
+	{field} {static} -log : Logger
+	{method} ~torgApiKeyAuthenticationFilterFactory ( login : ApiKeyLogin , limiter : ApiKeyRateLimiter , catalogue : RoleCatalogue , environment : Environment ) : ApiKeyAuthenticationFilterFactory
+	{method} ~torgBearerTokenProfileResolver ( login : UserProfileLogin , clock : ObjectProvider ) : BearerTokenProfileResolver
+	{method} ~torgBearerTokenTypeValidator () : OAuth2TokenValidator
+	{method} ~torgIdentityProviderRolePort ( environment : Environment , mapping : RoleGroupMapping , keycloak : TorgSecurityKeycloakProperties , clock : ObjectProvider ) : IdentityProviderRolePort
+	{method} ~torgRoleGroupAuthorities ( mapping : RoleGroupMapping , sso : KpSsoProperties ) : RoleGroupAuthorities
+	{method} ~torgRoleGroupJwtAuthenticationConverter ( groups : RoleGroupAuthorities , profiles : BearerTokenProfileResolver ) : RoleGroupJwtAuthenticationConverter
+	{method} ~torgSecurityCallerFactory ( catalogue : RoleCatalogue ) : SecurityCallerFactory
+	{method} ~torgSecurityStartupCheck ( environment : Environment , encryption : TorgEncryptionProperties ) : TorgSecurityStartupCheck
+	{method} ~torgUserProfileLoginAuthoritiesMapper ( groups : RoleGroupAuthorities , login : UserProfileLogin , environment : Environment , timeZone : ObjectProvider ) : UserProfileLoginAuthoritiesMapper
+}
+
+
+class TorgSecurityStartupCheck {
+	{field} {static} ~CLIENT_ID : String
+	{field} {static} ~CLIENT_SECRET : String
+	{field} {static} ~CURRENT_KEY : String
+	{field} {static} ~ISSUER : String
+	{field} {static} +REGISTRATION : String
+	{field} {static} ~RESOURCE_ISSUER : String
+	{field} {static} ~RESOURCE_JWKS : String
+	{field} {static} +SSO_PROFILE : String
+	{field} {static} -log : Logger
+	{field} -sso : boolean
+	{method}  {static} -blank ( value : String ) : boolean
+	{method}  {static} +check ( environment : Environment , encryption : TorgEncryptionProperties ) : TorgSecurityStartupCheck
+	{method} +sso () : boolean
+	{method}  {static} +ssoClientConfigured ( environment : Environment ) : boolean
+}
+
+
+class TorgSecurityWebConfiguration {
+	{method} ~torgUserProfileApiKeyPagesController ( query : ApiKeyQuery , command : ApiKeyCommand , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings , time : UserTime ) : UserProfileApiKeyPagesController
+	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
+	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler
+	{method} ~torgUserProfileViews ( access : ProfileAccess , lifetime : ApiKeyLifetime , settings : UserProfileWebSettings , time : UserTime , extensions : ObjectProvider , clock : ObjectProvider , messages : ObjectProvider ) : UserProfileViews
+	{method} ~torgUserProfileWebSettings ( properties : TorgSecurityWebProperties ) : UserProfileWebSettings
+}
+
+
+class TorgSecurityWebProperties {
+	{field} {static} +DEFAULT_PAGE_SIZE : int
+	{field} {static} +PREFIX : String
+	{field} +apiKeyHeader : String
+	{field} +basePath : String
+	{field} +discordLinkCommand : String
+	{field} +enabled : boolean
+	{field} +layoutView : String
+	{field} +loginPath : String
+	{field} +pageSize : int
+}
+
+
+class TorgUserProfileEntity {
+	{field} +attributes : Map
+	{field} +closedAt : Instant
+	{field} +created : Instant
+	{field} +discordId : String
+	{field} +discordIdDigest : String
+	{field} +driveThruRpgApiKey : String
+	{field} +email : String
+	{field} +id : UUID
+	{field} +issuer : String
+	{field} +locked : Instant
+	{field} +modified : Instant
+	{field} +name : String
+	{field} +publiclyVisible : boolean
+	{field} +purgeAfter : Instant
+	{field} +retentionHold : boolean
+	{field} +roles : Set
+	{field} +rolesVerified : Instant
+	{field} +subject : String
+	{field} +timeZone : String
+	{field} +userName : String
+	{field} +version : Long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class TorgUserProfileHistoryEntity {
+	{field} +created : Instant
+	{field} +creatorProfileId : UUID
+	{field} +data : String
+	{field} +id : UUID
+	{field} +profileId : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface TorgUserProfileHistoryRepository {
+	{method}  {abstract} +findByProfileId ( profileId : UUID , pageable : Pageable ) : Page
+}
+
+
+interface TorgUserProfileRepository {
+	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +findFirstByDiscordIdDigestIn ( digests : Collection ) : Optional
+	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : int
+}
+
+
+class UnconfiguredRoleAdapter {
+	{field} {static} ~NOT_CONFIGURED : String
+	{method} +activeRoles ( subject : String ) : Optional
+	{method} +replaceRoles ( subject : String , roles : Set ) : Set
+	{method} +roles ( subject : String ) : Set
+}
+
+
+class UserNameTakenException {
+}
+
+
+class UserProfile {
+	{field} -attributes : Map
+	{field} -closedAt : Instant
+	{field} -created : Instant
+	{field} -discordId : String
+	{field} -discordIdDigest : String
+	{field} -driveThruRpgApiKey : String
+	{field} -email : String
+	{field} -id : UUID
+	{field} -issuer : String
+	{field} -locked : Instant
+	{field} -modified : Instant
+	{field} -name : String
+	{field} -publiclyVisible : boolean
+	{field} -purgeAfter : Instant
+	{field} -retentionHold : boolean
+	{field} -roles : Set
+	{field} -rolesVerified : Instant
+	{field} -subject : String
+	{field} -timeZone : String
+	{field} -userName : String
+	{field} -version : Long
+	{method}  {static} +builder () : UserProfileBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +close ( retention : Period , clock : Clock ) : UserProfile
+	{method} +equals ( o : Object ) : boolean
+	{method} +hasDriveThruRpgApiKey () : boolean
+	{method} +hasRole ( role : String ) : boolean
+	{method} +hashCode () : int
+	{method} +identity () : Identity
+	{method} +isActive () : boolean
+	{method} +isClosed () : boolean
+	{method} +isPurgeDue ( now : Instant ) : boolean
+	{method} +lock ( clock : Clock ) : UserProfile
+	{method}  {static} +newFor ( id : UUID , identity : Identity , userName : String , name : String , email : String , roles : Collection , timeZone : String , clock : Clock ) : UserProfile
+	{method} +reopen ( clock : Clock ) : UserProfile
+	{method}  {static} -sorted ( roles : Collection ) : Set
+	{method} +toBuilder () : UserProfileBuilder
+	{method} +toString () : String
+	{method} +unlock ( clock : Clock ) : UserProfile
+	{method} +withDetails ( newName : String , newPubliclyVisible : boolean , newTimeZone : String , newAttributes : Map , clock : Clock ) : UserProfile
+	{method} +withDiscordId ( newDiscordId : String , digest : String , clock : Clock ) : UserProfile
+	{method} +withDriveThruRpgApiKey ( key : String , clock : Clock ) : UserProfile
+	{method} +withRetentionHold ( held : boolean , clock : Clock ) : UserProfile
+	{method} +withRoles ( newRoles : Collection , clock : Clock ) : UserProfile
+	{method} +withRolesVerified ( verified : Instant ) : UserProfile
+	{method} +withUserName ( newUserName : String , clock : Clock ) : UserProfile
+}
+
+
+class UserProfileApiController {
+	{field} {static} -BY_ID : String
+	{field} {static} +DEFAULT_BASE_PATH : String
+	{field} {static} +DEFAULT_PAGE_SIZE : int
+	{field} {static} +MEDIA_TYPE : String
+	{method} +changeRoles ( id : UUID , body : UserProfileRolesWriteDto , authentication : Authentication ) : UserProfileDetailDto
+	{method} +close ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} -detail ( profile : UserProfile , caller : SecurityCaller ) : UserProfileDetailDto
+	{method} +get ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} +history ( id : UUID , page : int , size : int , authentication : Authentication ) : UserProfileHistoryPageDto
+	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , size : int , authentication : Authentication ) : UserProfilePageDto
+	{method} +lock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} +me ( authentication : Authentication ) : UserProfileDetailDto
+	{method} +reloadRoles ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} +retentionHold ( id : UUID , body : UserProfileRetentionHoldWriteDto , authentication : Authentication ) : UserProfileDetailDto
+	{method} -signedIn ( authentication : Authentication ) : SecurityCaller
+	{method} +unlock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} +update ( id : UUID , body : UserProfileWriteDto , authentication : Authentication ) : UserProfileDetailDto
+}
+
+
+class UserProfileApiExceptionHandler {
+	{field} {static} ~BUNDLE : String
+	{method} +conflict ( exception : ConcurrentChangeException ) : ResponseEntity
+	{method} +forbidden ( exception : ProfileAccessDeniedException ) : ResponseEntity
+	{method} +invalid ( exception : InvalidProfileException ) : ResponseEntity
+	{method}  {static} -lookup ( bundle : ResourceBundle , key : String , fallback : String ) : String
+	{method}  {static} -message ( bundle : ResourceBundle , locale : Locale , violation : Violation ) : String
+	{method} +notFound ( exception : ProfileNotFoundException ) : ResponseEntity
+	{method}  {static} -problem ( status : HttpStatus , title : String , detail : String , violations : List ) : ResponseEntity
+	{method} +unauthenticated ( exception : RuntimeException ) : ResponseEntity
+	{method} +unavailable ( exception : IdentityProviderUnavailableException ) : ResponseEntity
+}
+
+
+class UserProfileApiKeyPagesController {
+	{field} {static} -FIELD_EXPIRES : String
+	{field} {static} -FIELD_RATE_LIMIT : String
+	{field} {static} -FIELD_ROLES : String
+	{field} {static} -FRAGMENT : String
+	{field} {static} -KEY : String
+	{field} -time : UserTime
+	{method} -addAll ( errors : FormErrors , invalid : InvalidApiKeyException , t : UserProfileTexts ) : void
+	{method} +create ( id : UUID , description : String , roles : List , expires : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +edit ( id : UUID , keyId : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -expiry ( input : ApiKeyInput , errors : FormErrors , t : UserProfileTexts ) : Instant
+	{method} +form ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -form ( model : Model , request : HttpServletRequest , profile : UserProfile , key : ApiKey , input : ApiKeyInput , edits : boolean , limits : boolean , errors : FormErrors ) : String
+	{method} +list ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -rateLimit ( value : String , errors : FormErrors , t : UserProfileTexts ) : Integer
+	{method} -redirect ( request : HttpServletRequest , id : UUID ) : String
+	{method} -rejected ( response : HttpServletResponse , model : Model , request : HttpServletRequest , profile : UserProfile , key : ApiKey , input : ApiKeyInput , edits : boolean , limits : boolean , errors : FormErrors ) : String
+	{method} +revoke ( id : UUID , keyId : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method}  {static} -texts () : UserProfileTexts
+	{method} +update ( id : UUID , keyId : UUID , description : String , roles : List , expires : String , rateLimit : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+interface UserProfileApiMapper {
+	{method} +status ( profile : UserProfile ) : String
+	{method} +timestamp ( value : Instant ) : String
+	{method} +toChanges ( body : UserProfileWriteDto ) : UserProfileChanges
+	{method} +toDetail ( profile : UserProfile , manages : boolean , admin : boolean , attributes : Map ) : UserProfileDetailDto
+	{method}  {abstract} +toFullDetail ( profile : UserProfile ) : UserProfileDetailDto
+	{method}  {abstract} +toHistoryEntry ( event : ProfileHistoryEvent ) : UserProfileHistoryEntryDto
+	{method} +toHistoryPage ( page : Page ) : UserProfileHistoryPageDto
+	{method} +toPage ( page : Page ) : UserProfilePageDto
+	{method}  {abstract} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
+	{method} +type ( type : ProfileHistoryType ) : String
+}
+
+
+class UserProfileApiMapperImpl {
+	{method} +toFullDetail ( profile : UserProfile ) : UserProfileDetailDto
+	{method} +toHistoryEntry ( event : ProfileHistoryEvent ) : UserProfileHistoryEntryDto
+	{method} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
+}
+
+
+class UserProfileAuthority {
+	{field} {static} +AUTHORITY : String
+	{field} -profileId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
+class UserProfileBuilder {
+	{field} -attributes : Map
+	{field} -closedAt : Instant
+	{field} -created : Instant
+	{field} -discordId : String
+	{field} -discordIdDigest : String
+	{field} -driveThruRpgApiKey : String
+	{field} -email : String
+	{field} -id : UUID
+	{field} -issuer : String
+	{field} -locked : Instant
+	{field} -modified : Instant
+	{field} -name : String
+	{field} -publiclyVisible : boolean
+	{field} -purgeAfter : Instant
+	{field} -retentionHold : boolean
+	{field} -roles : Set
+	{field} -rolesVerified : Instant
+	{field} -subject : String
+	{field} -timeZone : String
+	{field} -userName : String
+	{field} -version : Long
+	{method} +attributes ( attributes : Map ) : UserProfileBuilder
+	{method} +build () : UserProfile
+	{method} +closedAt ( closedAt : Instant ) : UserProfileBuilder
+	{method} +created ( created : Instant ) : UserProfileBuilder
+	{method} +discordId ( discordId : String ) : UserProfileBuilder
+	{method} +discordIdDigest ( discordIdDigest : String ) : UserProfileBuilder
+	{method} +driveThruRpgApiKey ( driveThruRpgApiKey : String ) : UserProfileBuilder
+	{method} +email ( email : String ) : UserProfileBuilder
+	{method} +id ( id : UUID ) : UserProfileBuilder
+	{method} +issuer ( issuer : String ) : UserProfileBuilder
+	{method} +locked ( locked : Instant ) : UserProfileBuilder
+	{method} +modified ( modified : Instant ) : UserProfileBuilder
+	{method} +name ( name : String ) : UserProfileBuilder
+	{method} +publiclyVisible ( publiclyVisible : boolean ) : UserProfileBuilder
+	{method} +purgeAfter ( purgeAfter : Instant ) : UserProfileBuilder
+	{method} +retentionHold ( retentionHold : boolean ) : UserProfileBuilder
+	{method} +roles ( roles : Set ) : UserProfileBuilder
+	{method} +rolesVerified ( rolesVerified : Instant ) : UserProfileBuilder
+	{method} +subject ( subject : String ) : UserProfileBuilder
+	{method} +timeZone ( timeZone : String ) : UserProfileBuilder
+	{method} +toString () : String
+	{method} +userName ( userName : String ) : UserProfileBuilder
+	{method} +version ( version : Long ) : UserProfileBuilder
+}
+
+
+class UserProfileChanges {
+	{field} -attributes : Map
+	{field} -name : String
+	{field} -publiclyVisible : boolean
+	{field} -timeZone : String
+	{field} -version : Long
+	{method} +attributes () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +publiclyVisible () : boolean
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+interface UserProfileCommand {
+	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +grantRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +lock ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +reloadRoles ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +removeDriveThruRpgApiKey ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +restore ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +revokeRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +setDriveThruRpgApiKey ( id : UUID , key : String , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +unlock ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +update ( id : UUID , changes : UserProfileChanges , caller : SecurityCaller ) : UserProfile
+}
+
+
+class UserProfileDetailDto {
+	{field} -attributes : Map
+	{field} -closedAt : String
+	{field} -created : String
+	{field} -discordId : String
+	{field} -driveThruRpgKeyStored : Boolean
+	{field} -email : String
+	{field} -id : UUID
+	{field} -issuer : String
+	{field} -locked : String
+	{field} -modified : String
+	{field} -name : String
+	{field} -publiclyVisible : Boolean
+	{field} -purgeAfter : String
+	{field} -retentionHold : Boolean
+	{field} -roles : List
+	{field} -status : String
+	{field} -subject : String
+	{field} -timeZone : String
+	{field} -userName : String
+	{field} -version : Long
+	{method} +attributes () : Map
+	{method} +closedAt () : String
+	{method} +created () : String
+	{method} +discordId () : String
+	{method} +driveThruRpgKeyStored () : Boolean
+	{method} +email () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +issuer () : String
+	{method} +locked () : String
+	{method} +modified () : String
+	{method} +name () : String
+	{method} +publiclyVisible () : Boolean
+	{method} +purgeAfter () : String
+	{method} +retentionHold () : Boolean
+	{method} +roles () : List
+	{method} +status () : String
+	{method} +subject () : String
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +userName () : String
+	{method} +version () : Long
+}
+
+
+interface UserProfileEntityMapper {
+	{method}  {abstract} +toDomain ( entity : TorgUserProfileEntity ) : UserProfile
+	{method}  {abstract} +toEntity ( model : UserProfile ) : TorgUserProfileEntity
+	{method}  {abstract} +update ( model : UserProfile , entity : TorgUserProfileEntity ) : void
+}
+
+
+class UserProfileEntityMapperImpl {
+	{method} +toDomain ( entity : TorgUserProfileEntity ) : UserProfile
+	{method} +toEntity ( model : UserProfile ) : TorgUserProfileEntity
+	{method} +update ( model : UserProfile , entity : TorgUserProfileEntity ) : void
+}
+
+
+class UserProfileFilter {
+	{field} -includeClosed : boolean
+	{field} -includeLocked : boolean
+	{field} -role : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeClosed () : boolean
+	{method} +includeLocked () : boolean
+	{method} +role () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class UserProfileHistoryEntryDto {
+	{field} -created : String
+	{field} -creator : UUID
+	{field} -data : String
+	{field} -id : UUID
+	{field} -type : String
+	{method} +created () : String
+	{method} +creator () : UUID
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class UserProfileHistoryPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+interface UserProfileLogin {
+	{method}  {abstract} +signIn ( identity : LoginIdentity ) : SignedIn
+	{method}  {abstract} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
+}
+
+
+class UserProfileLoginAuthoritiesMapper {
+	{field} {static} +USER_NAME_TAKEN : String
+	{field} {static} ~USER_NAME_TAKEN_DESCRIPTION : String
+	{field} {static} -log : Logger
+	{field} -userNameAttribute : String
+	{method}  {static} -claim ( token : OidcIdToken , info : OidcUserInfo , name : String ) : String
+	{method} -identity ( authority : OidcUserAuthority , roles : Set ) : LoginIdentity
+	{method} +mapAuthorities ( authorities : Collection ) : Collection
+	{method}  {static} ~userNameTaken ( cause : UserNameTakenException ) : OAuth2AuthenticationException
+}
+
+
+class UserProfilePage {
+	{field} {static} +MODEL : String
+	{field} -title : String
+	{field} -view : Object
+	{method} +apiKeyCreated () : ApiKeyCreatedView
+	{method} +apiKeyForm () : ApiKeyFormView
+	{method} +detail () : DetailView
+	{method} +equals ( o : Object ) : boolean
+	{method} +error () : ErrorView
+	{method} +form () : FormView
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +list () : ListView
+	{method} +t () : UserProfileTexts
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +view () : Object
+}
+
+
+class UserProfilePageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class UserProfilePagesController {
+	{field} {static} -ATTRIBUTE : String
+	{field} {static} ~BY_ID : String
+	{field} {static} -VIEW_HISTORY : String
+	{field} {static} -VIEW_RESULTS : String
+	{method} +changeRoles ( id : UUID , roles : List , version : Long , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +close ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , errors : List , code : IssuedLinkCode ) : String
+	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : boolean , timeZone : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +issueDiscordCode ( id : UUID , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +lock ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -managed ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +me ( authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -page ( model : Model , title : String , kind : Kind , view : Object , t : UserProfileTexts ) : String
+	{method} -path ( id : UUID ) : String
+	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
+	{method} -rejected ( response : HttpServletResponse , model : Model , request : HttpServletRequest , id : UUID , caller : SecurityCaller , tab : String , violations : List ) : String
+	{method} +reloadRoles ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +removeDriveThruRpgKey ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +restore ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +retentionHold ( id : UUID , hold : boolean , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +setDriveThruRpgKey ( id : UUID , key : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method}  {static} -texts () : UserProfileTexts
+	{method} +unlinkDiscord ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +unlock ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+}
+
+
+class UserProfilePagesExceptionHandler {
+	{field} {static} -FRAGMENT : String
+	{method} +conflict ( exception : ConcurrentChangeException , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -error ( status : HttpStatus , reason : String , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +forbidden ( exception : ProfileAccessDeniedException , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +notFound ( exception : RuntimeException , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +unavailable ( exception : IdentityProviderUnavailableException , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+interface UserProfilePersistencePort {
+	{method}  {abstract} +find ( filter : UserProfileFilter , request : PageRequest ) : Page
+	{method}  {abstract} +findByDiscordIdDigest ( digests : Collection ) : Optional
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : void
+	{method}  {abstract} +save ( profile : UserProfile , event : ProfileHistoryEvent ) : UserProfile
+}
+
+
+class UserProfilePolicy {
+	{field} {static} +DISCORD_ID : Pattern
+	{field} {static} +DRIVETHRU_KEY_MAX_LENGTH : int
+	{field} {static} +EMAIL_MAX_LENGTH : int
+	{field} {static} +NAME_MAX_LENGTH : int
+	{method}  {static} -bytes ( value : String ) : int
+	{method} +extensions () : ProfileExtensions
+	{method}  {static} +isDiscordId ( discordId : String ) : boolean
+	{method} +violationsOf ( profile : UserProfile ) : List
+	{method} +violationsOfDriveThruRpgApiKey ( key : String ) : List
+}
+
+
+interface UserProfileQuery {
+	{method}  {abstract} +editableAttributes ( id : UUID , caller : SecurityCaller ) : List
+	{method}  {abstract} +findOwn ( caller : SecurityCaller ) : Optional
+	{method}  {abstract} +get ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {abstract} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
+}
+
+
+class UserProfileRetentionHoldWriteDto {
+	{field} -hold : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +hold () : boolean
+	{method} +toString () : String
+}
+
+
+class UserProfileRolesWriteDto {
+	{field} -roles : List
+	{field} -version : Long
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +roles () : List
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+class UserProfileService {
+	{field} {static} -NONE : String
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} {static} -log : Logger
+	{method} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
+	{method}  {static} -changedFields ( stored : UserProfile , changed : UserProfile ) : List
+	{method}  {static} -checkVersion ( stored : UserProfile , version : Long ) : void
+	{method} -compensate ( id : UUID , subject : String , before : Set ) : void
+	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
+	{method} +editableAttributes ( id : UUID , caller : SecurityCaller ) : List
+	{method} -event ( profileId : UUID , caller : SecurityCaller , type : ProfileHistoryType , data : String ) : ProfileHistoryEvent
+	{method} +findOwn ( caller : SecurityCaller ) : Optional
+	{method}  {static} -fits ( email : String ) : String
+	{method} +get ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +grantRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
+	{method} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {static} -invalid ( id : UUID , violations : List ) : InvalidProfileException
+	{method}  {static} -limit ( value : String , maxLength : int ) : String
+	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
+	{method} +lock ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {static} -names ( roles : Set ) : String
+	{method}  {static} -reject ( id : UUID , violations : List ) : void
+	{method} +reloadRoles ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +removeDriveThruRpgApiKey ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} -require ( id : UUID ) : UserProfile
+	{method} -requireAdminOn ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} -requireFreeUserName ( identity : LoginIdentity , userName : String ) : void
+	{method} -requireManaged ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} -requireOwn ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} -requireVisible ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +restore ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +revokeRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
+	{method}  {static} -roleChanges ( granted : Set , revoked : Set ) : String
+	{method} +setDriveThruRpgApiKey ( id : UUID , key : String , caller : SecurityCaller ) : UserProfile
+	{method} +signIn ( identity : LoginIdentity ) : SignedIn
+	{method} -signIn ( identity : LoginIdentity , web : boolean ) : SignedIn
+	{method} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
+	{method} -synchronize ( stored : UserProfile , userName : String , roles : Set ) : void
+	{method} +unlock ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +update ( id : UUID , changes : UserProfileChanges , caller : SecurityCaller ) : UserProfile
+	{method} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
+}
+
+
+class UserProfileSummaryDto {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -roles : List
+	{field} -status : String
+	{field} -userName : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +roles () : List
+	{method} +status () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+class UserProfileTexts {
+	{field} {static} +BUNDLE : String
+	{field} {static} -FAMILY : String
+	{field} {static} -FIELD : String
+	{field} {static} -GROUP : String
+	{field} {static} -ROLE : String
+	{field} -bundle : ResourceBundle
+	{field} -locale : Locale
+	{method} +family ( family : String ) : String
+	{method} +field ( field : String ) : String
+	{method}  {static} +forLocale ( locale : Locale ) : UserProfileTexts
+	{method} +has ( key : String ) : boolean
+	{method} +locale () : Locale
+	{method} +role ( role : String ) : String
+	{method} +text ( key : String , args : Object[] ) : String
+}
+
+
+class UserProfileViewModels {
+}
+
+
+class UserProfileViews {
+	{field} {static} +EXTENSION_TABS : String
+	{field} {static} -FIELD_DESCRIPTION : String
+	{field} {static} -FIELD_EXPIRES : String
+	{field} {static} -FIELD_RATE_LIMIT : String
+	{field} {static} -FIELD_ROLES : String
+	{field} {static} +TAB_API_KEYS : String
+	{field} {static} +TAB_CONNECTIONS : String
+	{field} {static} +TAB_DETAILS : String
+	{field} {static} +TAB_HISTORY : String
+	{field} -clock : Clock
+	{field} -messages : MessageSource
+	{field} -time : UserTime
+	{method}  {static} -adminActions ( base : String , profile : UserProfile ) : AdminActions
+	{method} +apiKeyCreated ( request : HttpServletRequest , id : UUID , key : ApiKey , secret : String , t : UserProfileTexts ) : ApiKeyCreatedView
+	{method} +apiKeyForm ( request : HttpServletRequest , profile : UserProfile , key : ApiKey , input : ApiKeyInput , edits : boolean , limits : boolean , errors : FormErrors , t : UserProfileTexts ) : ApiKeyFormView
+	{method} +apiKeys ( request : HttpServletRequest , id : UUID , keys : List , caller : SecurityCaller , t : UserProfileTexts ) : ApiKeysView
+	{method} -argument ( arg : Object ) : Object
+	{method} +base ( request : HttpServletRequest ) : String
+	{method}  {static} +csrf ( request : HttpServletRequest ) : Csrf
+	{method} -date ( value : Instant ) : String
+	{method} +detail ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts , activeTab : String , errors : List , code : IssuedLinkCode , attributes : Map ) : DetailView
+	{method} -discord ( base : String , profile : UserProfile , owner : boolean , code : IssuedLinkCode , t : UserProfileTexts ) : DiscordView
+	{method}  {static} -driveThru ( base : String , profile : UserProfile , owner : boolean ) : DriveThruView
+	{method}  {static} -field ( definition : ProfileAttributeDefinition , value : String , invalid : boolean , t : UserProfileTexts ) : AttributeField
+	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List ) : FormView
+	{method} -format ( value : Instant ) : String
+	{method} +fragmentContext ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts ) : FragmentContext
+	{method} +fragments () : List
+	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , t : UserProfileTexts ) : HistoryView
+	{method} -label ( key : String , t : UserProfileTexts ) : String
+	{method} +latestDay ( roles : Collection ) : LocalDate
+	{method} +list ( request : HttpServletRequest , filter : UserProfileFilter , found : Page , caller : SecurityCaller , t : UserProfileTexts ) : ListView
+	{method} +messages ( violations : List , t : UserProfileTexts ) : List
+	{method}  {static} -paging ( page : Page , url : IntFunction ) : Paging
+	{method}  {static} -parseZone ( zone : String ) : ZoneId
+	{method} +profile ( request : HttpServletRequest , id : UUID ) : String
+	{method} -roleForm ( base : String , profile : UserProfile , caller : SecurityCaller , admin : boolean , t : UserProfileTexts ) : RoleForm
+	{method}  {static} -roleLabels ( roles : Collection , t : UserProfileTexts ) : List
+	{method}  {static} -roleNames ( roles : Collection , t : UserProfileTexts ) : String
+	{method}  {static} -status ( profile : UserProfile , t : UserProfileTexts ) : String
+	{method} +tab ( request : HttpServletRequest , id : UUID , tab : String ) : String
+	{method} -tabs ( request : HttpServletRequest , id : UUID , manages : boolean , managesKeys : boolean , activeTab : String , t : UserProfileTexts ) : List
+}
+
+
+class UserProfileWebSettings {
+	{field} {static} +DEFAULT_BASE_PATH : String
+	{field} {static} +DEFAULT_LAYOUT_VIEW : String
+	{field} -apiKeyHeader : String
+	{field} -basePath : String
+	{field} -discordLinkCommand : String
+	{field} -layoutView : String
+	{field} -loginPath : String
+	{field} -pageSize : int
+	{method} +apiKeyHeader () : String
+	{method} +basePath () : String
+	{method} +discordLinkCommand () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +layoutView () : String
+	{method} +loginPath () : String
+	{method} +pageSize () : int
+	{method} +toString () : String
+}
+
+
+class UserProfileWriteDto {
+	{field} -attributes : Map
+	{field} -name : String
+	{field} -publiclyVisible : Boolean
+	{field} -timeZone : String
+	{field} -version : Long
+	{method} +attributes () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +publiclyVisible () : Boolean
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +version () : Long
+}
+
+
+class Violation {
+	{field} {static} +EXPIRY_PAST : String
+	{field} {static} +EXPIRY_TOO_LATE : String
+	{field} {static} +LENGTH : String
+	{field} {static} +NOT_ALLOWED : String
+	{field} {static} +OWN_ROLE_PROTECTED : String
+	{field} {static} +PATTERN : String
+	{field} {static} +RATE_LIMIT_RANGE : String
+	{field} {static} +REQUIRED : String
+	{field} {static} +ROLE_NOT_HELD : String
+	{field} {static} +TIME_ZONE : String
+	{field} {static} +UNKNOWN_ATTRIBUTE : String
+	{field} {static} +UNKNOWN_REFERENCE : String
+	{field} {static} +UNKNOWN_ROLE : String
+	{field} -args : List
+	{field} -code : String
+	{field} -field : String
+	{method} +args () : List
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method}  {static} +of ( field : String , code : String , args : Object[] ) : Violation
+	{method} +toString () : String
+}
+
+
+
+
+AccountLifecycleService *--  LinkCodePersistencePort : codes
+AccountLifecycleService *--  ProfileAccess : access
+AccountLifecycleService *--  UserProfilePersistencePort : profiles
+AccountLifecycleService ..|>  AccountLifecycle
+ApiKeyAuthenticationFilter *--  ApiKeyLogin : login
+ApiKeyAuthenticationFilter *--  ApiKeyRateLimiter : limiter
+ApiKeyAuthenticationFilter *--  RoleCatalogue : catalogue
+ApiKeyAuthenticationFilterFactory *--  ApiKeyLogin : login
+ApiKeyAuthenticationFilterFactory *--  ApiKeyRateLimiter : limiter
+ApiKeyAuthenticationFilterFactory *--  RoleCatalogue : catalogue
+ApiKeyAuthenticationToken *--  ApiKeyPrincipal : principal
+ApiKeyChange *--  ApiKeyDetails : details
+ApiKeyEntityMapperImpl ..|>  ApiKeyEntityMapper
+ApiKeyFormView "1" o-- "0..*"  ApiKeyRole : roles
+ApiKeyFormView *--  Csrf : csrf
+ApiKeyService *--  ApiKeyFormat : format
+ApiKeyService *--  ApiKeyLifetime : lifetime
+ApiKeyService *--  ApiKeyPersistencePort : persistence
+ApiKeyService *--  IdentityProviderRolePort : identityProvider
+ApiKeyService *--  ProfileAccess : access
+ApiKeyService *--  SecretDigest : digest
+ApiKeyService *--  UserProfilePersistencePort : profiles
+ApiKeyService ..|>  ApiKeyCommand
+ApiKeyService ..|>  ApiKeyLogin
+ApiKeyService ..|>  ApiKeyQuery
+ApiKeyServiceBuilder -->  ApiKeyFormat : format
+ApiKeyServiceBuilder -->  ApiKeyLifetime : lifetime
+ApiKeyServiceBuilder -->  ApiKeyPersistencePort : persistence
+ApiKeyServiceBuilder -->  IdentityProviderRolePort : identityProvider
+ApiKeyServiceBuilder -->  ProfileAccess : access
+ApiKeyServiceBuilder -->  SecretDigest : digest
+ApiKeyServiceBuilder -->  UserProfilePersistencePort : profiles
+ApiKeysView "1" o-- "0..*"  ApiKeyRow : rows
+ApiKeysView *--  Csrf : csrf
+AttributeField "1" o-- "0..*"  Option : options
+BearerTokenProfileResolver "1" o-- "0..*"  LoginIdentity : known
+BearerTokenProfileResolver *--  UserProfileLogin : login
+DetailView "1" o-- "0..*"  Fact : facts
+DetailView "1" o-- "0..*"  Tab : tabs
+DetailView *--  AdminActions : admin
+DetailView *--  Csrf : csrf
+DetailView *--  DiscordView : discord
+DetailView *--  DriveThruView : driveThru
+DetailView *--  RoleForm : roleForm
+DiscordLinkService *--  LinkCodePersistencePort : codes
+DiscordLinkService *--  ProfileAccess : access
+DiscordLinkService *--  SecretDigest : codeDigest
+DiscordLinkService *--  SecretDigest : discordIdDigest
+DiscordLinkService *--  UserProfilePersistencePort : profiles
+DiscordLinkService ..|>  DiscordLink
+DiscordLinkServiceBuilder -->  LinkCodePersistencePort : codes
+DiscordLinkServiceBuilder -->  ProfileAccess : access
+DiscordLinkServiceBuilder -->  SecretDigest : codeDigest
+DiscordLinkServiceBuilder -->  SecretDigest : discordIdDigest
+DiscordLinkServiceBuilder -->  UserProfilePersistencePort : profiles
+EncryptedStringConverter *--  FieldEncryption : encryption
+FamilyChoice "1" o-- "0..*"  RoleChoice : roles
+FormView "1" o-- "0..*"  AttributeField : attributes
+FormView "1" o-- "0..*"  Option : zones
+FormView *--  Csrf : csrf
+FragmentContext *--  Csrf : csrf
+FragmentContext *--  UserProfileTexts : texts
+HistoryView "1" o-- "0..*"  HistoryRow : rows
+HistoryView *--  Paging : paging
+HmacSecretDigest ..|>  SecretDigest
+InvalidApiKeyException "1" o-- "0..*"  Violation : violations
+InvalidProfileException "1" o-- "0..*"  Violation : violations
+IssuedApiKey *--  ApiKey : key
+JpaApiKeyPersistenceAdapter *--  ApiKeyEntityMapper : mapper
+JpaApiKeyPersistenceAdapter *--  ProfileHistoryEntityMapper : historyMapper
+JpaApiKeyPersistenceAdapter *--  TorgApiKeyRepository : repository
+JpaApiKeyPersistenceAdapter *--  TorgUserProfileHistoryRepository : history
+JpaApiKeyPersistenceAdapter ..|>  ApiKeyPersistencePort
+JpaLinkCodePersistenceAdapter *--  LinkCodeEntityMapper : mapper
+JpaLinkCodePersistenceAdapter *--  TorgLinkCodeRepository : repository
+JpaLinkCodePersistenceAdapter ..|>  LinkCodePersistencePort
+JpaProfileHistoryPersistenceAdapter *--  ProfileHistoryEntityMapper : mapper
+JpaProfileHistoryPersistenceAdapter *--  TorgUserProfileHistoryRepository : repository
+JpaProfileHistoryPersistenceAdapter ..|>  ProfileHistoryPersistencePort
+JpaUserProfilePersistenceAdapter *--  FieldEncryption : encryption
+JpaUserProfilePersistenceAdapter *--  ProfileExtensions : extensions
+JpaUserProfilePersistenceAdapter *--  ProfileHistoryEntityMapper : historyMapper
+JpaUserProfilePersistenceAdapter *--  TorgUserProfileHistoryRepository : history
+JpaUserProfilePersistenceAdapter *--  TorgUserProfileRepository : repository
+JpaUserProfilePersistenceAdapter *--  UserProfileEntityMapper : mapper
+JpaUserProfilePersistenceAdapter ..|>  UserProfilePersistencePort
+KeycloakAdminRoleAdapter *--  RoleGroupMapping : mapping
+KeycloakAdminRoleAdapter ..|>  IdentityProviderRolePort
+LinkCodeEntityMapperImpl ..|>  LinkCodeEntityMapper
+ListView "1" o-- "0..*"  Option : roles
+ListView "1" o-- "0..*"  Row : rows
+ListView *--  Paging : paging
+Profile "1" o-- "0..*"  Extension : extensions
+ProfileAccess *--  RolePolicy : policy
+ProfileAttributeDefinition *--  AttributeAccess : editableBy
+ProfileAttributeDefinition *--  AttributeAccess : visibility
+ProfileAttributeDefinition *--  AttributeType : type
+ProfileExtensions "1" o-- "0..*"  ProfileAttributeDefinition : definitions
+ProfileExtensions *--  ProfileExtensions : NONE
+ProfileHistoryEntityMapperImpl ..|>  ProfileHistoryEntityMapper
+ProfileHistoryEvent *--  ProfileHistoryType : type
+RoleForm "1" o-- "0..*"  FamilyChoice : families
+RoleForm "1" o-- "0..*"  RoleChoice : fixed
+RoleGroupAuthorities *--  RoleGroupMapping : mapping
+RoleGroupJwtAuthenticationConverter *--  BearerTokenProfileResolver : profiles
+RoleGroupJwtAuthenticationConverter *--  RoleGroupAuthorities : groups
+RoleGroupMapping *--  RoleCatalogue : catalogue
+RolePolicy *--  RoleCatalogue : catalogue
+SecurityCallerFactory *--  RoleCatalogue : catalogue
+TorgSecurityProperties -->  ApiKeys : apiKeys
+TorgSecurityProperties -->  Profile : profile
+TorgSecurityProperties -->  RolePolicy : rolePolicy
+TorgSecurityProperties -->  Roles : roles
+TorgUserProfileHistoryEntity -->  ProfileHistoryType :  @Column("type")\ntype
+UnconfiguredRoleAdapter ..|>  IdentityProviderRolePort
+UserProfileApiController *--  AccountLifecycle : lifecycle
+UserProfileApiController *--  ProfileAccess : access
+UserProfileApiController *--  SecurityCallerFactory : callers
+UserProfileApiController *--  UserProfileApiMapper : mapper
+UserProfileApiController *--  UserProfileCommand : command
+UserProfileApiController *--  UserProfileQuery : query
+UserProfileApiKeyPagesController *--  ApiKeyCommand : command
+UserProfileApiKeyPagesController *--  ApiKeyQuery : query
+UserProfileApiKeyPagesController *--  ProfileAccess : access
+UserProfileApiKeyPagesController *--  SecurityCallerFactory : callers
+UserProfileApiKeyPagesController *--  UserProfileQuery : profiles
+UserProfileApiKeyPagesController *--  UserProfileViews : views
+UserProfileApiKeyPagesController *--  UserProfileWebSettings : settings
+UserProfileApiMapperImpl ..|>  UserProfileApiMapper
+UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
+UserProfileFilter *--  UserProfileFilter : ACTIVE
+UserProfileHistoryPageDto "1" o-- "0..*"  UserProfileHistoryEntryDto : content
+UserProfileLoginAuthoritiesMapper *--  LoginTimeZoneSource : browserTimeZone
+UserProfileLoginAuthoritiesMapper *--  RoleGroupAuthorities : groups
+UserProfileLoginAuthoritiesMapper *--  UserProfileLogin : login
+UserProfilePage *--  Kind : kind
+UserProfilePage *--  UserProfileTexts : t
+UserProfilePageDto "1" o-- "0..*"  UserProfileSummaryDto : content
+UserProfilePagesController *--  AccountLifecycle : lifecycle
+UserProfilePagesController *--  DiscordLink : discord
+UserProfilePagesController *--  ProfileAccess : access
+UserProfilePagesController *--  SecurityCallerFactory : callers
+UserProfilePagesController *--  UserProfileCommand : command
+UserProfilePagesController *--  UserProfileQuery : query
+UserProfilePagesController *--  UserProfileViews : views
+UserProfilePagesController *--  UserProfileWebSettings : settings
+UserProfilePagesExceptionHandler *--  UserProfileWebSettings : settings
+UserProfilePolicy *--  ProfileExtensions : extensions
+UserProfileService "1" o-- "0..*"  ProfileExtension : extensions
+UserProfileService *--  IdentityProviderRolePort : identityProvider
+UserProfileService *--  ProfileAccess : access
+UserProfileService *--  ProfileHistoryPersistencePort : history
+UserProfileService *--  UserProfilePersistencePort : persistence
+UserProfileService *--  UserProfilePolicy : policy
+UserProfileService ..|>  UserProfileCommand
+UserProfileService ..|>  UserProfileLogin
+UserProfileService ..|>  UserProfileQuery
+UserProfileViews "1" o-- "0..*"  ProfileExtension : extensions
+UserProfileViews *--  ApiKeyLifetime : lifetime
+UserProfileViews *--  ProfileAccess : access
+UserProfileViews *--  UserProfileWebSettings : settings
+
+hide methods
+
+@enduml

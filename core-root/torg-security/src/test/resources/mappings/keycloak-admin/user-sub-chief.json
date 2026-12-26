@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/users/sub-chief",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": "sub-chief",
+      "username": "syn-chief",
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,174 @@
+= User Profiles in the Torg Codex
+include::partial$config.adoc[]
+:description: How {codex} creates user profiles at the single sign-on, how you store your DriveThruRPG API key, link Discord, and create API keys, and how admins and chief editors manage roles.
+
+{codex} keeps a user profile for everybody who signs in through the single sign-on of the Torganized Play.
+This page explains what the profile contains, how you store your DriveThruRPG API key in it, how you link your
+Discord account, and how you create API keys for your programs.
+The last sections are for chief editors and admins.
+Technical background: {adr-064}.
+
+== Ways to Sign In
+
+{codex} has three ways to use it:
+
+* **Without a sign-in**, you read the free content.
+* **With your DriveThruRPG API key**, {codex} unlocks the publications that you own. This sign-in creates no
+  profile, and {codex} does not store the key. It lasts at most 12 hours.
+* **With the single sign-on**, {codex} creates your user profile at your first sign-in. Editors, chief editors,
+  and admins sign in this way. The session ends after 30 minutes without activity.
+
+The first two ways work exactly as before. You need the single sign-on only for a profile, for the editorial pages,
+and for the API keys of this page.
+
+Editorial roles never unlock purchased content. To read locked content, also as an editor, {codex} needs your
+DriveThruRPG library: sign in with the key, or store the key in your profile.
+
+== Your Profile
+
+{codex} creates your profile at your first sign-in through the single sign-on; there is no form to create it.
+Your own profile is at `https://<codex-host>/user-profile/me`.
+
+The profile contains:
+
+* your user name and your name from the single sign-on,
+* your email address from the single sign-on, stored encrypted,
+* your Discord ID, if you link Discord, stored encrypted,
+* your DriveThruRPG API key, if you store it, stored encrypted,
+* your time zone, in which {codex} shows dates and times,
+* your roles, which come from your groups at the single sign-on,
+* the history of the profile: changes of the name and the roles, API keys, locks, and Discord links.
+
+Only you and admins see your profile in full. Chief editors see your name, your user name, and the roles of your
+profile, so that they can grant you publications. {codex} stores no password; the single sign-on checks it.
+The privacy policy at `https://<codex-host>/articles/data-protection` describes all stored data.
+
+== Your DriveThruRPG API Key in the Profile
+
+If you store your DriveThruRPG API key in your profile, {codex} unlocks your publications after every sign-in
+through the single sign-on. You do not need to enter the key again.
+
+. Open your profile at `https://<codex-host>/user-profile/me`.
+. Open the edit form of the profile.
+. Enter your DriveThruRPG API key and save the form.
+
+{codex} stores the key only encrypted and never shows it again. To remove it, delete it in the edit form;
+{codex} then removes it from the database. If the key may have become known to somebody else, create a new key at
+DriveThruRPG and store the new one.
+
+== Linking Your Discord Account
+
+The Discord bot of {codex} can use your profile, so that you do not need to register with `/codex register`
+again every 12 hours.
+
+. Open your profile at `https://<codex-host>/user-profile/me`.
+. Open the Discord link. The page shows a one-time code, which is valid for ten minutes.
+. Send `/link <code>` to the bot, preferably in a direct message.
+
+The bot stores your Discord ID in your profile and confirms the link. From then on, the bot uses your profile and the
+DriveThruRPG API key in it. You can remove the link in your profile at any time.
+xref:codex/players/register-to-discord.adoc[] describes the commands of the bot.
+
+[#api-keys]
+== API Keys
+
+An API key lets a program call the editorial REST API `/api/admin/**` with your rights, without a sign-in at the
+single sign-on. A key of {codex} starts with `codex_`. It does not work for the reader API: programs that read
+the catalogue send the DriveThruRPG API key in the header `Authorization: ApiKey <key>`, as before.
+
+=== Creating an API Key
+
+. Open your profile at `https://<codex-host>/user-profile/me`.
+. Open the API keys of the profile and create a new key.
+. Enter a description, choose the roles of the key from your own roles, and choose the last day on which the key works.
+. Copy the key from the page that follows.
+
+{codex} shows the key only once. It stores only a digest of the key, so nobody can read the key again, an
+admin included. If you lose the key, create a new one and revoke the old one.
+
+=== Using an API Key
+
+Send the key in the header `X-API-Key`:
+
+[source,bash]
+----
+curl -H 'X-API-Key: codex_<id>_<secret>' https://<codex-host>/api/admin/...
+----
+
+A request with an API key has the roles of the key, as far as your profile still holds them. {codex} checks
+your roles at the single sign-on at least every 15 minutes, so a removed role stops working through the key soon.
+
+=== Managing API Keys
+
+The list of your API keys shows the prefix, the description, the roles, the expiry, and the last use of each key. You
+change the description, the roles, and the expiry of a key, or revoke it. Revoking deletes the key at once. Keys are
+managed only on the profile pages; the REST API has no endpoints for keys.
+
+== Roles
+
+The single sign-on decides your roles. {codex} reads them from your groups below the parent group, by default
+`torg-codex`:
+
+[cols="<.<3m,<.<3m,<.<6a",options="header",frame="topbot",grid="rows"]
+|===
+| Group | Role | What it allows
+
+| /torg-codex/admin
+| ROLE_ADMIN
+| Sees and locks all profiles, grants and revokes the roles `admin` and `chief-editor`, grants and revokes
+  publications, and maintains the system information.
+
+| /torg-codex/chief-editor
+| ROLE_CHIEF_EDITOR
+| Edits the whole catalogue and grants and revokes publications.
+
+| /torg-codex/editors/<codex-id>
+| ROLE_EDITOR_<codex-id>
+| Edits the records of one publication.
+|===
+
+{codex} compares the full path of each group exactly, including the case. Other groups grant nothing. A first
+sign-in without one of these groups creates a profile without access to the editorial pages: the sign-in succeeds,
+and `/admin` answers with status 403 (**Forbidden**).
+
+== For Chief Editors and Admins
+
+=== The Administration Menu
+
+Chief editors and admins see the menu group **Administration** in the sidebar. It holds the links to the user
+profiles, to the system information, and to the editorial pages. Chief editors see the lean list of the profiles:
+the name, the user name, and the roles, but no email address, Discord ID, or DriveThruRPG key. Only admins see the
+profiles of other users in full, lock them, and maintain the system information.
+
+=== Granting and Revoking Roles
+
+Who may grant and revoke which role:
+
+* Admins grant and revoke `admin`, `chief-editor`, and publications.
+* Chief editors grant and revoke publications only.
+* Nobody removes the own role `admin`, so that nobody locks {codex} out.
+
+{codex} writes a change to the single sign-on first and to the profile afterwards. If the single sign-on is
+not available, nothing changes, and you get an error. If the group of a publication does not exist yet, {codex}
+creates it. Every change writes an entry into the history of the profile.
+
+A change at the single sign-on reaches the profile at the next sign-in of the user. For API keys, it reaches the
+profile within 15 minutes.
+
+=== Locking a Profile
+
+An admin locks a profile. A locked profile gets no role at its sign-in, and its API keys stop working. The admin can
+unlock the profile again.
+
+=== Closing and Deleting a Profile
+
+When a user no longer needs the profile, or when the editorial work ends, an admin closes the profile. Three years
+after closing, {codex} deletes the profile with its API keys and its history, unless a lawsuit is ongoing or
+expected, or the user agreed in writing to keep it. The catalogue content that the user edited stays.
+
+== Related Pages
+
+* xref:codex/players/register-to-discord.adoc[]
+* xref:dcis/players/user-profiles.adoc[]
+* xref:codex/administrators/keycloak-setup.adoc[]
+* xref:codex/administrators/system-information.adoc[]

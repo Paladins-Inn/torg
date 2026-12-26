@@ -295,6 +295,12 @@ changelogs.
   `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content` in its schema
   master the same way ({adr-059}). Its tables `torg_system_information` and `torg_system_information_text` live in the
   schema of that system.
+* *User profiles and API keys.* The core module `torg-security` ships its schema changelog
+  `db/changelog/torg-security/torg-security.changelog.yaml` in its jar ({adr-064}). The schema masters of the Torg
+  Codex and of DCIS include it with `errorIfMissing: false`, like the changelog of `torg-content`; the open master of
+  the Torg Codex mirrors the include. The schema images contain a copy of the changelog, so the database updater finds
+  it without the jar. Its tables (`torg_user_profile`, `torg_api_key`, and their child tables) live in the schema of
+  the system that includes it.
 * *Two images.* `<system>-data-schema` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the
   data image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the
   `open` image of the open data version that it names.

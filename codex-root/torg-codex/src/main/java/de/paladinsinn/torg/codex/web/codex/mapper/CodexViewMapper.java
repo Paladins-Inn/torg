@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.web.codex.mapper;
 
 import de.paladinsinn.security.NotLoggedInUserDetails;
+import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
 import de.paladinsinn.torg.codex.application.port.in.*;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.FacetOption;
@@ -88,12 +89,21 @@ public class CodexViewMapper {
                 && !(authentication.getPrincipal() instanceof NotLoggedInUserDetails);
     }
 
+    /**
+     * @param authentication the caller (nullable)
+     * @return whether the caller signed in as a reader with the DriveThruRPG key; an OpenID Connect sign-in is no
+     *         reader sign-in, it has the user menu instead (ADR-064)
+     */
+    public boolean isReaderSignedIn(final Authentication authentication) {
+        return isSignedIn(authentication) && !CodexSignIns.browserSso(authentication);
+    }
+
     public NavContextViewModel toNavContext(final CatalogArea activeArea, final Authentication authentication) {
-        boolean signedIn = isSignedIn(authentication);
+        boolean signedIn = isReaderSignedIn(authentication);
         NavContextViewModel nav = NavContextViewModel.create(activeArea, signedIn);
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
             var request = attrs.getRequest();
-            if (signedIn) {
+            if (isSignedIn(authentication)) {
                 nav = nav.withCsrf(CsrfViewModel.fromRequest(request));
             }
             if (notificationSupport != null) {

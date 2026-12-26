@@ -11,7 +11,6 @@ import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
 import de.paladinsinn.security.DriveThruUserDetails;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +34,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
@@ -301,13 +299,6 @@ class ApiKeySessionAuthenticationTest {
         @Bean
         CodexViewMapper viewMapper() {
             return mock(CodexViewMapper.class);
-        }
-
-        // The reader security configuration imports the editorial chains, as in production; without an identity
-        // provider they deny every admin request and never use this persistence port.
-        @Bean
-        EditorialIdentityPort editorialIdentities() {
-            return mock(EditorialIdentityPort.class);
         }
     }
 

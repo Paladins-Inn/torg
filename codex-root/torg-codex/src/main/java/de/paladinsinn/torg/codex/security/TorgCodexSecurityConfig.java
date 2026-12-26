@@ -78,7 +78,7 @@ import java.util.List;
 @Configuration
 @org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication(type =
         org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET)
-@org.springframework.context.annotation.Import(de.paladinsinn.security.editorial.EditorialSecurityConfig.class)
+@org.springframework.context.annotation.Import(CodexAdminSecurityConfig.class)
 @EnableMethodSecurity
 @EnableConfigurationProperties(WebCorsProperties.class)
 @RequiredArgsConstructor
@@ -246,6 +246,9 @@ public class TorgCodexSecurityConfig {
                     properties, Clock.systemUTC()), SecurityContextHolderFilter.class);
         }
 
+        // A DriveThruRPG sign-in lasts at most 12 hours in a browser session (ADR-064).
+        http.addFilterAfter(new DriveThruSessionLifetimeFilter(Clock.systemUTC()), SecurityContextHolderFilter.class);
+
         UserRequestLoggingFilter requestLogger = userRequestLoggingFilter.getIfAvailable();
         if (requestLogger != null) {
             http.addFilterBefore(requestLogger, DisableEncodeUrlFilter.class);
@@ -268,7 +271,8 @@ public class TorgCodexSecurityConfig {
                 .authorities("ROLE_" + NotLoggedInUserDetails.FREE_PRODUCT_ID))
             // Non-admin reader login (/login) is handled explicitly by CodexAuthController using
             // DriveThruRPG API keys rather than UsernamePasswordAuthenticationFilter (FR-014, D7).
-            // Role-based OIDC authentication (ADR-007) is reserved for a separate /admin/** chain (FR-019).
+            // The OIDC sign-in (ADR-007, ADR-064) starts and returns below /admin (CodexAdminSecurityConfig) and stores
+            // its authentication in the same security context; POST /logout ends the whole session.
             .logout(logout -> logout
                 .logoutRequestMatcher(request ->
                     "POST".equalsIgnoreCase(request.getMethod())
@@ -281,7 +285,7 @@ public class TorgCodexSecurityConfig {
                 .logoutSuccessHandler((request, response, authentication) -> {
                     log.atInfo()
                         .addKeyValue("event.action", "user-logout")
-                        .log("DriveThruRPG session signed out");
+                        .log("Session signed out");
                     response.sendRedirect("/login?logout");
                 })
                 .permitAll())

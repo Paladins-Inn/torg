@@ -187,7 +187,9 @@ Discord registrations live only in memory for 12 hours; `/codex logout` deletes 
 A missing or invalid signature is answered with `401`; requests with a timestamp older than five minutes are rejected (replay protection).
 
 |[[SE07,Credential minimisation (SE07)]] **SE07**
-|The DriveThruRPG API key is held only during authentication, never stored and never logged.
+|The DriveThruRPG API key is held only during authentication and never logged.
+A sign-in with the DriveThruRPG API key alone, in the browser or on Discord, never stores the key.
+The key is stored only when a user saves it in the own user profile, and then only encrypted, never in cleartext ({adr-064}).
 Discord user ids, tokens and role sets never appear in logs or metrics.
 
 |[[SE08,Limited disclosure in channels (SE08)]] **SE08**

@@ -82,7 +82,18 @@ sso:
   redirectUri: "{baseUrl}/admin/login/oauth2/code/sso"  # the sign-in lives below /admin
   rolesAttribute: ""                                    # the Torg Codex reads groups, no roles claim
   groupsAttribute: groups
-  roleGroupParent: torg-codex                           # /torg-codex/chief-editor, /torg-codex/editors/<codex-id>
+  roleGroupParent: torg-codex                           # /torg-codex/admin, /chief-editor, /editors/<codex-id>
+
+# Keys of the field encryption of the user profiles (profile encryption, /etc/spring/application-encryption.yaml in the
+# Secret torg-codex-ng-encryption). Create each key by hand ("openssl rand -base64 32"), store it in Bitwarden, and
+# reference its UUID; the chart never generates keys or writes to Bitwarden. NEVER delete or change a key while data
+# is encrypted with it; to rotate, add a key and switch currentKey.
+encryption:
+  enabled: true
+  currentKey: k1                                        # torg.encryption.current-key
+  keys:
+    - id: k1
+      vaultKey: "<bitwarden-uuid>"                      # Bitwarden secret with the Base64 of 32 random bytes
 
 # Optional Discord bot (profile discord-bot, /etc/spring/application-discord-bot.yaml).
 discord:

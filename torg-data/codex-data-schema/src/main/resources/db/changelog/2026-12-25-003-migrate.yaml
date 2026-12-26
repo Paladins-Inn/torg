@@ -1,0 +1,34 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the move of the editorial identities into the shared user profiles of torg-security (ADR-025,
+# ADR-064): the actor of an editorial audit row is now a user profile. Runs after 2026-12-25-002-migrate.
+#
+# Why this is safe: up to 2026-12-25-001-expand, fk_editorial_audit_actor guaranteed that every actor_id is the id of
+# an editorial identity. 2026-12-25-002-migrate copied every editorial identity into torg_user_profile with the same
+# id, so every actor_id is the id of a user profile now. PostgreSQL checks the existing rows when it adds the foreign
+# key; a row without profile stops the update instead of being lost. ON DELETE CASCADE keeps the behaviour of the old
+# foreign key: purging an account removes its audit rows.
+#
+# Precondition: like 2026-12-25-001-expand, the tables of torg-security must exist; onFail CONTINUE skips the
+# changeset without recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-25-003-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-2.0.1
+      comment: Points the actor of the editorial audit to the shared user profiles (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: torg_editorial_audit
+            baseColumnNames: actor_id
+            constraintName: fk_editorial_audit_actor_profile
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE

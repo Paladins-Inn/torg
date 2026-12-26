@@ -43,10 +43,10 @@ class AdminLayoutThemeTest {
                 "class=\"nav-link py-1 active\" href=\"/admin/catalog/spells\"",
                 "aria-current=\"page\">Spells</a>",
                 "class=\"nav-link py-1\" href=\"/admin/catalog/perks\"",
-                "id=\"admin-editor\" href=\"/admin/editors\"",
+                "id=\"admin-editor\"",
                 "Quinn &lt;Editor&gt;",
                 "href=\"/\"")
-                .doesNotContain("data-bs-theme=\"dark\"", "codex-admin-navbar", "Quinn <Editor>");
+                .doesNotContain("data-bs-theme=\"dark\"", "codex-admin-navbar", "Quinn <Editor>", "/admin/editors");
         assertThat(html.substring(html.indexOf("href=\"/admin/catalog/perks\""), html.indexOf("Perks</a>")))
                 .doesNotContain("aria-current");
     }

@@ -19,8 +19,9 @@ No login is needed to read it.
 The machine-readable OpenAPI document is available at `/v3/api-docs` (DCIS: `/operatives/v3/api-docs`).
 
 NOTE: Reading the documentation is public, but calling a protected endpoint from Swagger UI still needs the usual
-credentials (for example the `ApiKey` header for the Torg Codex REST API, or a bearer token or an API key for the
-DCIS). Calls to the Discord endpoint fail without a valid Discord signature.
+credentials (for example the `ApiKey` header with the DriveThruRPG API key for the reader API of the Torg Codex, a
+bearer token or a profile API key in the header `X-API-Key` for its admin API `/api/admin/**`, or a bearer token or an
+API key for the DCIS). Calls to the Discord endpoint fail without a valid Discord signature.
 
 If you put the application behind a reverse proxy and do not want the documentation to be public, block
 `/swagger-ui.html`, `/swagger-ui/**` and `/v3/api-docs/**` at the proxy.

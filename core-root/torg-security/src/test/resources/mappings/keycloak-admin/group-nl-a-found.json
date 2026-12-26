@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/group-by-path/syn-nolocation/editors/SYN-A",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": "g-nl-a",
+      "name": "SYN-A",
+      "path": "/syn-nolocation/editors/SYN-A"
+    }
+  },
+  "scenarioName": "nolocation",
+  "requiredScenarioState": "created"
+}

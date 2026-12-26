@@ -1,0 +1,69 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The API keys of the shared user profiles of torg-security (ADR-061, ADR-064): only the keyed digest of a key is
+# stored, never the secret. The roles of a key are a subset of the roles of its owner. Net-new, additive tables
+# (ADR-011). Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-25-501-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-2.0.1
+      # Stable logical path, like the other changesets of this changelog.
+      logicalFilePath: db/changelog/torg-security/2026-12-25-501-expand.yaml
+      comment: Creates the tables of the API keys of the shared user profiles (ADR-061, ADR-064).
+      changes:
+        - createTable:
+            tableName: torg_api_key
+            remarks: The API keys of the user profiles; only digests, never a secret.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: torg_api_key_pk}}
+              - column: {name: version, type: bigint, remarks: "Version for optimistic locking.", constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, remarks: "When the row was created.", constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone, remarks: "When the row was last changed.", constraints: {nullable: false}}
+              - column: {name: owner_profile_id, type: uuid, remarks: "The user profile whose permissions the key carries.", constraints: {nullable: false}}
+              - column: {name: prefix, type: varchar(32), remarks: "The non-secret prefix of the key, for example codex_<id>.", constraints: {nullable: false}}
+              - column: {name: secret_hash, type: varchar(64), remarks: "The keyed digest of the whole key in hexadecimal digits.", constraints: {nullable: false}}
+              - column: {name: digest_key_id, type: varchar(32), remarks: "The id of the server key of the digest (HMAC)."}
+              - column: {name: description, type: varchar(200), remarks: "What the owner uses the key for."}
+              - column: {name: expires, type: timestamp with time zone, remarks: "The end of the validity.", constraints: {nullable: false}}
+              - column: {name: last_used, type: timestamp with time zone, remarks: "The last use; NULL if never used."}
+              - column: {name: rate_limit, type: integer, defaultValueNumeric: -1, remarks: "The most requests per minute; -1 for no limit.", constraints: {nullable: false}}
+        - addUniqueConstraint:
+            tableName: torg_api_key
+            columnNames: secret_hash
+            constraintName: torg_api_key_secret_hash_uk
+        - addForeignKeyConstraint:
+            baseTableName: torg_api_key
+            baseColumnNames: owner_profile_id
+            constraintName: torg_api_key_owner_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: torg_api_key
+            indexName: torg_api_key_owner_idx
+            columns:
+              - column: {name: owner_profile_id}
+        - createIndex:
+            tableName: torg_api_key
+            indexName: torg_api_key_prefix_idx
+            columns:
+              - column: {name: prefix}
+        - createTable:
+            tableName: torg_api_key_role
+            remarks: The roles of the API keys, a subset of the roles of their owners.
+            columns:
+              - column: {name: api_key_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: role, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_api_key_role
+            columnNames: api_key_id, role
+            constraintName: torg_api_key_role_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_api_key_role
+            baseColumnNames: api_key_id
+            constraintName: torg_api_key_role_key_fk
+            referencedTableName: torg_api_key
+            referencedColumnNames: id
+            onDelete: CASCADE

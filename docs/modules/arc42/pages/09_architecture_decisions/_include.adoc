@@ -61,3 +61,4 @@
 :adr-061: xref:arc42:page$09_architecture_decisions/061_dcis-api-keys.adoc[&uparrow;ADR-061]
 :adr-062: xref:arc42:page$09_architecture_decisions/062_campaign-and-decision-points.adoc[&uparrow;ADR-062]
 :adr-063: xref:arc42:page$09_architecture_decisions/063_keycloak-theme.adoc[&uparrow;ADR-063]
+:adr-064: xref:arc42:page$09_architecture_decisions/064_shared-user-profiles-and-api-keys.adoc[&uparrow;ADR-064]

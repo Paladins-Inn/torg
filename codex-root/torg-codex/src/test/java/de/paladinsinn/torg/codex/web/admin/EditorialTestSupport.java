@@ -63,8 +63,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.security.oauth2.client.registration.sso.scope[0]=openid",
         "spring.security.oauth2.client.registration.sso.scope[1]=profile",
         "spring.security.oauth2.client.registration.sso.scope[2]=email",
-        "spring.security.oauth2.resourceserver.jwt.audiences=" + EditorialTestSupport.API_AUDIENCE})
+        "spring.security.oauth2.resourceserver.jwt.audiences=" + EditorialTestSupport.API_AUDIENCE,
+        // The user profiles of torg-security (ADR-064), as with the profile sso; synthetic test key only.
+        "torg.security.enabled=true",
+        "torg.security.web.enabled=true",
+        "torg.security.api.enabled=true",
+        "torg.security.role-policy.profile-list-roles=chief-editor",
+        "torg.encryption.current-key=" + EditorialTestSupport.TEST_KEY_ID,
+        "torg.encryption.keys." + EditorialTestSupport.TEST_KEY_ID + "=" + EditorialTestSupport.TEST_KEY})
 public abstract class EditorialTestSupport {
+    /** The id of the synthetic key of the field encryption of the tests. */
+    public static final String TEST_KEY_ID = "test";
+    /** A synthetic key of the field encryption: 32 bytes, Base64; tests only. */
+    public static final String TEST_KEY = "dGVzdC1vbmx5LWZpZWxkLWVuY3J5cHRpb24ta2V5ISE=";
+    public static final String ADMIN = "ROLE_ADMIN";
     public static final String CHIEF = "ROLE_CHIEF_EDITOR";
     /** The audience of the admin API, separate from the client id {@code browser} of the sign-in. */
     public static final String API_AUDIENCE = "browser";
@@ -79,10 +91,12 @@ public abstract class EditorialTestSupport {
     static void identityProvider(DynamicPropertyRegistry props) {
         props.add("spring.security.oauth2.client.provider.sso.issuer-uri", EditorialTestSupport::issuer);
         props.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", EditorialTestSupport::issuer);
+        // The same stub plays DriveThruRPG for the key stored in a profile (file-based mappings, ADR-012).
+        props.add("drivethru.base-url", () -> IDP.baseUrl() + "/api/vBeta");
     }
 
     public static String issuer() {
-        return IDP.baseUrl() + "/realm";
+        return IDP.baseUrl() + "/realms/torg";
     }
 
     public static String editorRole(String codexId) {
@@ -184,10 +198,41 @@ public abstract class EditorialTestSupport {
         }
     }
 
-    /** The Keycloak group paths of editorial roles (ADR-025); other names become groups that grant nothing. */
+    /** The Keycloak group paths of the roles (ADR-025, ADR-064); other names become groups that grant nothing. */
     private static List<String> groups(Collection<String> roles) {
         return roles.stream().map(role -> "ROLE_CHIEF_EDITOR".equals(role) ? "/torg-codex/chief-editor"
+                : ADMIN.equals(role) ? "/torg-codex/admin"
                 : role.startsWith("ROLE_EDITOR_") ? "/torg-codex/editors/" + role.substring("ROLE_EDITOR_".length())
                 : "/torg-codex/" + role).toList();
+    }
+
+    /**
+     * @param db      the database of the test.
+     * @param subject the subject of a user who signed in.
+     * @return the id of the user profile of the subject, which is the editor id of the audit (ADR-064).
+     */
+    public static UUID profileId(org.springframework.jdbc.core.JdbcTemplate db, String subject) {
+        return db.queryForObject("select id from torg_user_profile where issuer = ? and subject = ?", UUID.class,
+                issuer(), subject);
+    }
+
+    /**
+     * The editor id of a subject for audit rows written by the test itself: the id of its user profile, which a
+     * synthetic profile provides if the subject never signed in (ADR-064).
+     *
+     * @param db      the database of the test.
+     * @param subject the subject of the editor.
+     * @return the id of the user profile.
+     */
+    public static UUID actor(org.springframework.jdbc.core.JdbcTemplate db, String subject) {
+        var ids = db.queryForList("select id from torg_user_profile where issuer = ? and subject = ?", UUID.class,
+                issuer(), subject);
+        if (!ids.isEmpty()) {
+            return ids.getFirst();
+        }
+        UUID id = UUID.randomUUID();
+        db.update("insert into torg_user_profile (id, version, created, modified, issuer, subject, user_name) "
+                + "values (?, 0, now(), now(), ?, ?, ?)", id, issuer(), subject, "syn-" + subject);
+        return id;
     }
 }

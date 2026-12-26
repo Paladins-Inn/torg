@@ -162,6 +162,13 @@ class Autocomplete {
 }
 
 
+class BrowserTimeZone {
+	{field} -properties : TorgI18nProperties
+	{method} +current () : Optional
+	{method}  {static} -decode ( value : String ) : Optional
+}
+
+
 class CatalogAccessConfiguration {
 	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
 	{method} ~deckAccessPolicy () : DeckAccessPolicy
@@ -411,6 +418,42 @@ class ClusterEventStreamOffsetCustomizer {
 }
 
 
+class CodexAdminSecurityConfig {
+	{field} {static} -API_CHAIN_ORDER : int
+	{field} {static} ~API_MEDIA_TYPE : String
+	{field} {static} ~API_SYSTEM_INFORMATION : String
+	{field} {static} ~AUDIENCES : String
+	{field} {static} ~AUTHORIZATION_BASE : String
+	{field} {static} -BROWSER_CHAIN_ORDER : int
+	{field} {static} ~CALLBACK : String
+	{field} {static} ~DEFAULT_PROFILE_API_PATH : String
+	{field} {static} ~DEFAULT_PROFILE_PAGES_PATH : String
+	{field} {static} ~EDITORIAL_HOME : String
+	{field} {static} ~PROFILE_API_PATH : String
+	{field} {static} ~PROFILE_PAGES_PATH : String
+	{field} {static} +START : String
+	{field} {static} ~SYSTEM_INFORMATION : String
+	{field} {static} -WWW_AUTHENTICATE : String
+	{field} {static} -log : Logger
+	{method}  {static} ~allow ( rule : Predicate ) : AuthorizationManager
+	{method}  {static} -disabled ( http : HttpSecurity , status : int ) : SecurityFilterChain
+	{method} ~editorialPermissions () : ProfileEditorialPermissions
+	{method}  {static} ~problem ( res : HttpServletResponse , status : int , code : String ) : void
+	{method}  {static} ~requireAudience ( environment : Environment ) : void
+	{method}  {static} -successHandler ( cache : HttpSessionRequestCache , target : String ) : SavedRequestAwareAuthenticationSuccessHandler
+	{method}  {static} ~unavailable ( failure : Throwable ) : boolean
+}
+
+
+class CodexAdministration {
+	{field} {static} ~EDITORIAL_PATH : String
+	{field} {static} ~SYSTEM_INFORMATION_PATH : String
+	{method}  {static} +menu () : Menu
+	{method}  {static} ~menu ( authentication : Authentication , web : UserProfileWebSettings , access : ProfileAccess , callers : SecurityCallerFactory , systemInformation : Predicate ) : Menu
+	{method}  {static} -systemInformationAdmin ( context : WebApplicationContext ) : boolean
+}
+
+
 class CodexArticleController {
 	{field} -articles : ArticleQuery
 	{method} +article ( slug : String , locale : Locale , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
@@ -483,15 +526,55 @@ class CodexNotificationController {
 }
 
 
+class CodexOidcAuthoritiesMapper {
+	{field} {static} -ROLE_PREFIX : String
+	{field} -driveThru : AuthenticationManager
+	{field} {static} -log : Logger
+	{field} -profiles : GrantedAuthoritiesMapper
+	{field} -query : UserProfileQuery
+	{method} +mapAuthorities ( authorities : Collection ) : Collection
+	{method} -ownership ( profileId : UUID , token : OidcIdToken ) : List
+}
+
+
+class CodexProfileConfiguration {
+	{method} ~codexLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
+	{method} ~codexProfileTimeZoneProvider ( callers : SecurityCallerFactory , profiles : UserProfileQuery ) : ProfileTimeZoneProvider
+}
+
+
+class CodexRoles {
+	{field} {static} +ADMIN : String
+	{field} {static} +CHIEF_EDITOR : String
+	{field} {static} +EDITOR_PREFIX : String
+	{method}  {static} +isRole ( authority : String ) : boolean
+}
+
+
+class CodexSignIns {
+	{method}  {static} +admin ( authentication : Authentication ) : boolean
+	{method}  {static} +browserSso ( authentication : Authentication ) : boolean
+	{method}  {static} +chiefEditor ( authentication : Authentication ) : boolean
+	{method}  {static} +editorial ( authentication : Authentication ) : boolean
+	{method}  {static} -has ( authentication : Authentication , authority : String ) : boolean
+	{method}  {static} -hasText ( value : String ) : boolean
+	{method}  {static} +profileCredential ( authentication : Authentication ) : boolean
+	{method}  {static} +profileId ( authentication : Authentication ) : Optional
+	{method}  {static} +signedIn ( authentication : Authentication ) : boolean
+	{method}  {static} +userName ( authentication : Authentication ) : String
+}
+
+
 class CodexSystemInformation {
 	{method}  {static} +bar () : SystemInformationBarView
 	{method}  {static} -bean ( type : Class ) : Object
-	{method}  {static} +menuVisible () : boolean
 }
 
 
 class CodexSystemInformationCallers {
 	{field} -adminAuthority : String
+	{field} -profileNames : Function
+	{method} +authorName ( authentication : Authentication ) : String
 	{method} +current () : SystemInformationCaller
 	{method}  {static} ~displayName ( authentication : Authentication ) : String
 	{method}  {static} -hasText ( value : String ) : boolean
@@ -507,6 +590,7 @@ class CodexViewMapper {
 	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
 	{method} -categoryUrlBuilder ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : UriComponentsBuilder
 	{method}  {static} -isExternalUrl ( value : String ) : boolean
+	{method} +isReaderSignedIn ( authentication : Authentication ) : boolean
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
 	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
 	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
@@ -887,6 +971,7 @@ class DiscordCommandRegistrar {
 	{field} {static} -CHAT_INPUT : int
 	{field} {static} +COMMAND : String
 	{field} {static} +OPTION_AREA : String
+	{field} {static} +OPTION_CODE : String
 	{field} {static} +OPTION_COSM : String
 	{field} {static} +OPTION_ENTRY : String
 	{field} {static} +OPTION_SEARCH : String
@@ -906,7 +991,7 @@ class DiscordConfiguration {
 	{method} ~discordCardMapper ( censorFactory : CurrentUserCensorFactory , markdown : DiscordMarkdownConverter ) : DiscordCardMapper
 	{method} ~discordCatalogService ( browseQuery : CatalogBrowseQuery , cardMapper : DiscordCardMapper , sessions : DiscordSessionRegistry , transactionManager : PlatformTransactionManager ) : DiscordCatalogService
 	{method} ~discordCommandRegistrar ( messaging : DiscordMessagingPort ) : DiscordCommandRegistrar
-	{method} ~discordInteractionDispatcher ( properties : DiscordProperties , registration : DiscordRegistrationService , catalog : DiscordCatalogService , sessions : DiscordSessionRegistry , rateLimiter : DiscordRateLimiter , messaging : DiscordMessagingPort , executor : ThreadPoolTaskExecutor , meters : MeterRegistry ) : DiscordInteractionDispatcher
+	{method} ~discordInteractionDispatcher ( properties : DiscordProperties , registration : DiscordRegistrationService , catalog : DiscordCatalogService , sessions : DiscordSessionRegistry , rateLimiter : DiscordRateLimiter , messaging : DiscordMessagingPort , executor : ThreadPoolTaskExecutor , meters : MeterRegistry , discordLink : ObjectProvider ) : DiscordInteractionDispatcher
 	{method} ~discordInteractionExecutor ( properties : DiscordProperties ) : ThreadPoolTaskExecutor
 	{method} ~discordMarkdownConverter ( properties : DiscordProperties ) : DiscordMarkdownConverter
 	{method} ~discordMessagingPort ( properties : DiscordProperties , restClientBuilder : Builder ) : DiscordMessagingPort
@@ -988,10 +1073,12 @@ class DiscordInteractionDispatcher {
 	{method}  {static} -ephemeral ( text : String ) : InteractionResponse
 	{method}  {static} -hasCosmFacet ( area : CatalogArea ) : boolean
 	{method} -hint ( userId : String ) : String
+	{method} -link ( interaction : DiscordInteraction , userId : String ) : Result
 	{method} -list ( interaction : DiscordInteraction , userId : String ) : Result
 	{method} -logout ( userId : String ) : Result
 	{method} -memberList ( interaction : DiscordInteraction , userId : String , area : CatalogArea , filter : ListFilter ) : Result
 	{method} -modalSubmit ( interaction : DiscordInteraction ) : Result
+	{method} -prepare ( userId : String ) : void
 	{method}  {static} -registrationForm () : Modal
 	{method} -runFollowUp ( command : String , interaction : DiscordInteraction , work : Runnable ) : void
 	{method} -show ( interaction : DiscordInteraction , userId : String ) : Result
@@ -1019,6 +1106,16 @@ interface DiscordMessagingPort {
 	{method}  {abstract} +editOriginal ( interactionToken : String , message : Message ) : void
 	{method}  {abstract} +followUp ( interactionToken : String , message : Message ) : void
 	{method}  {abstract} +registerCommands ( commands : List ) : void
+}
+
+
+class DiscordProfileLinks {
+	{field} -link : DiscordLink
+	{field} {static} -log : Logger
+	{method} +ensureRegistered ( discordUserId : String ) : void
+	{method} +link ( discordUserId : String , code : String ) : Outcome
+	{method} +linked ( discordUserId : String ) : boolean
+	{method} -storedKey ( discordUserId : String ) : Optional
 }
 
 
@@ -1101,6 +1198,17 @@ class Draft {
 }
 
 
+class DriveThruSessionLifetimeFilter {
+	{field} {static} +MAX_LIFETIME : Duration
+	{field} {static} +SIGNED_IN_AT : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
+	{method}  {static} -driveThruSignIn ( session : HttpSession ) : boolean
+	{method} -expireOrRecord ( session : HttpSession ) : void
+}
+
+
 class Ed25519SignatureVerifier {
 	{field} {static} -RAW_KEY_LENGTH : int
 	{field} {static} -X509_ED25519_PREFIX : byte[]
@@ -1143,23 +1251,6 @@ class EditPage {
 }
 
 
-class EditorRow {
-	{field} -displayName : String
-	{field} -id : UUID
-	{field} -problem : String
-	{field} -self : boolean
-	{field} -value : String
-	{method} +displayName () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +problem () : String
-	{method} +self () : boolean
-	{method} +toString () : String
-	{method} +value () : String
-}
-
-
 class EditorialApiErrors {
 	{field} {static} -ADMIN_API : String
 	{method} ~editorial ( failure : EditorialCatalogException ) : ResponseEntity
@@ -1187,13 +1278,11 @@ interface EditorialApiMapper {
 	{method}  {static} -ids ( field : String , values : Object , issues : List ) : Set
 	{method} +kind ( kind : Kind ) : String
 	{method}  {static} -strings ( map : Map ) : Map
-	{method}  {abstract} +toDto ( editor : Editor ) : Editor
 	{method}  {abstract} +toDto ( field : Field ) : Field
 	{method}  {abstract} +toDto ( issue : Issue ) : Issue
 	{method}  {abstract} +toDto ( page : Page ) : Results
 	{method}  {abstract} +toDto ( record : Record ) : Record
 	{method}  {abstract} +toDto ( summary : Summary ) : Result
-	{method}  {abstract} +toEditorDtos ( editors : List ) : List
 	{method}  {abstract} +toFieldDtos ( fields : List ) : List
 	{method}  {abstract} +toIssueDtos ( issues : List ) : List
 	{method}  {static} -unknown ( body : Map , allowed : Set , prefix : String , issues : List ) : void
@@ -1202,13 +1291,11 @@ interface EditorialApiMapper {
 
 class EditorialApiMapperImpl {
 	{method} #summaryListToResultList ( list : List ) : List
-	{method} +toDto ( editor : Editor ) : Editor
 	{method} +toDto ( field : Field ) : Field
 	{method} +toDto ( issue : Issue ) : Issue
 	{method} +toDto ( page : Page ) : Results
 	{method} +toDto ( record : Record ) : Record
 	{method} +toDto ( summary : Summary ) : Result
-	{method} +toEditorDtos ( editors : List ) : List
 	{method} +toFieldDtos ( fields : List ) : List
 	{method} +toIssueDtos ( issues : List ) : List
 }
@@ -1234,7 +1321,6 @@ class EditorialCatalogApiController {
 class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
 	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
-	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
 	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
 	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService , catalogAccessPolicy : CatalogAccessPolicy , conditionalBlockProcessor : ConditionalBlockProcessor ) : EditorialDraftPreview
@@ -1311,43 +1397,7 @@ class EditorialCatalogController {
 }
 
 
-class EditorialDisplayNameApiController {
-	{field} {static} -NO_STORE : CacheControl
-	{field} -names : EditorialDisplayNames
-	{method} +editors () : ResponseEntity
-	{method} +rename ( id : UUID , change : DisplayNameChange ) : ResponseEntity
-}
-
-
-class EditorialDisplayNameController {
-	{field} {static} -FIELD : String
-	{field} {static} -MODEL : String
-	{field} {static} -PATH : String
-	{field} {static} -TITLE : String
-	{field} {static} -VIEW : String
-	{field} -chromes : EditorialChrome
-	{field} -names : EditorialDisplayNames
-	{method} -chrome ( title : String , view : String , model : Model , request : HttpServletRequest ) : String
-	{method} +editors ( saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
-	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
-	{method} -page ( rejected : Rejected , message : Message , request : HttpServletRequest ) : EditorsPage
-	{method} +rename ( id : UUID , displayName : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
-	{method}  {static} -row ( editor : Editor , rejected : Rejected ) : EditorRow
-}
-
-
 class EditorialViews {
-}
-
-
-class EditorsPage {
-	{method} +chrome () : Chrome
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +message () : Message
-	{method} +others () : List
-	{method} +self () : EditorRow
-	{method} +toString () : String
 }
 
 
@@ -1852,6 +1902,26 @@ class Member {
 }
 
 
+class Menu {
+	{field} -editorial : String
+	{field} -ownProfile : String
+	{field} -profiles : String
+	{field} -ssoSignIn : String
+	{field} -systemInformation : String
+	{field} -userName : String
+	{method} +administration () : boolean
+	{method} +editorial () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownProfile () : String
+	{method} +profiles () : String
+	{method} +ssoSignIn () : String
+	{method} +systemInformation () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
 class Message {
 	{field} -content : String
 	{field} -flags : Integer
@@ -2208,6 +2278,14 @@ class Options {
 	{method} +nextOffset () : Integer
 	{method} +options () : List
 	{method} +toString () : String
+}
+
+
+enum Outcome {
+	{field} +INVALID_CODE
+	{field} +LINKED
+	{field} +TAKEN
+	{field} +UNAVAILABLE
 }
 
 
@@ -2569,6 +2647,27 @@ class ProductOwnershipResolver {
 }
 
 
+class ProfileEditorialPermissions {
+	{method} +current () : Grants
+	{method} +currentEditor () : Optional
+	{method}  {static} ~denied () : AccessDeniedException
+	{method}  {static} -eligible ( authentication : Authentication ) : boolean
+}
+
+
+class ProfileLayout {
+	{method}  {static} +nav () : NavContextViewModel
+}
+
+
+class ProfileTimeZoneProvider {
+	{field} -callers : SecurityCallerFactory
+	{field} {static} -log : Logger
+	{field} -profiles : UserProfileQuery
+	{method} +timeZoneId ( request : HttpServletRequest ) : Optional
+}
+
+
 class PublicationCard {
 	{field} -codexId : String
 	{field} -coverUrl : String
@@ -2815,7 +2914,6 @@ class RedisSessionSource {
 	{field} {static} ~SESSION_KEY_PATTERN : String
 	{field} -clock : Clock
 	{field} -connectionFactory : RedisConnectionFactory
-	{field} -editorialField : byte[]
 	{field} {static} -log : Logger
 	{field} -readerField : byte[]
 	{field} -refreshInterval : Duration
@@ -2981,16 +3079,14 @@ class SessionCounts {
 
 
 class SessionKind {
-	{field} {static} +EDITORIAL_CONTEXT_KEY : String
 	{field} {static} +READER_CONTEXT_KEY : String
 	{field} -apiKey : boolean
 	{field} -oidc : boolean
 	{method} +apiKey () : boolean
-	{method}  {static} -authentication ( context : Object ) : Authentication
 	{method} +equals ( o : Object ) : boolean
 	{method} +freeTier () : boolean
 	{method} +hashCode () : int
-	{method}  {static} +of ( readerContext : Object , editorialContext : Object ) : SessionKind
+	{method}  {static} +of ( context : Object ) : SessionKind
 	{method} +oidc () : boolean
 	{method} +toString () : String
 }
@@ -3905,6 +4001,9 @@ DiscordInteractionDispatcher *--  DiscordRateLimiter : rateLimiter
 DiscordInteractionDispatcher *--  DiscordRegistrationService : registration
 DiscordInteractionDispatcher *--  DiscordSessionRegistry : sessions
 DiscordInteractionDispatcher *--  Settings : settings
+DiscordInteractionDispatcher -->  DiscordProfileLinks : profileLinks
+DiscordProfileLinks *--  DiscordRegistrationService : registration
+DiscordProfileLinks *--  DiscordSessionRegistry : sessions
 DiscordRegistrationService *--  DiscordSessionRegistry : sessions
 DiscordRestClientAdapter ..|>  DiscordMessagingPort
 EditPage "1" o-- "0..*"  Input : inputs
@@ -3914,11 +4013,6 @@ EditPage *--  Preview : preview
 EditorialApiErrors *--  EditorialApiMapper : mapper
 EditorialApiMapperImpl ..|>  EditorialApiMapper
 EditorialCatalogApiController *--  EditorialApiMapper : mapper
-EditorialDisplayNameApiController *--  EditorialApiMapper : mapper
-EditorsPage "1" o-- "0..*"  EditorRow : others
-EditorsPage *--  Chrome : chrome
-EditorsPage *--  EditorRow : self
-EditorsPage *--  Message : message
 Embed "1" o-- "0..*"  Field : fields
 Embed *--  Footer : footer
 EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
@@ -3961,6 +4055,7 @@ Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
 ListPage *--  Chrome : chrome
 Member *--  User : user
+Menu *--  Menu : NONE
 Message "1" o-- "0..*"  Embed : embeds
 Message *--  AllowedMentions : allowedMentions
 MiracleController *--  CatalogAccessResponses : responses

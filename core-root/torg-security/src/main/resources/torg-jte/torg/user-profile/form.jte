@@ -1,0 +1,66 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+<%-- The edit form of a user profile (ADR-064): name, visibility, time zone, and the fields of the profile extensions
+     that the viewer edits. The roles, the Discord link, and the DriveThruRPG key change on the detail page.
+
+     view   the form.
+     t      the texts. --%>
+@param de.paladinsinn.torg.core.security.web.UserProfileViewModels.FormView view
+@param de.paladinsinn.torg.core.security.web.UserProfileTexts t
+
+<h1 class="h4 mb-4"><i class="bi bi-pencil me-2" aria-hidden="true"></i>${t.text("user-profile.form.title")}</h1>
+
+@template.torg.user-profile.errors(errors = view.errors(), t = t)
+
+<form method="post" action="${view.action()}" novalidate>
+    @if(view.csrf() != null)
+        <input type="hidden" name="${view.csrf().parameterName()}" value="${view.csrf().token()}">
+    @endif
+    <input type="hidden" name="version" value="${view.version()}">
+    <div class="mb-3">
+        <label class="form-label" for="torg-up-name">${t.text("user-profile.field.name")}</label>
+        <input class="form-control${view.nameInvalid() ? " is-invalid" : ""}" id="torg-up-name" name="name" type="text"
+               value="${view.name()}" maxlength="${view.nameMaxLength()}" required aria-invalid="${view.nameInvalid() ? "true" : "false"}">
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="torg-up-visible" name="publiclyVisible" value="true"
+               checked="${view.publiclyVisible()}" aria-describedby="torg-up-visible-hint">
+        <label class="form-check-label" for="torg-up-visible">${t.text("user-profile.visibility.public")}</label>
+        <div class="form-text" id="torg-up-visible-hint">${t.text("user-profile.visibility.hint")}</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="torg-up-time-zone">${t.text("user-profile.field.timeZone")}</label>
+        <select class="form-select${view.zoneInvalid() ? " is-invalid" : ""}" id="torg-up-time-zone" name="timeZone" required
+                aria-describedby="torg-up-time-zone-hint" aria-invalid="${view.zoneInvalid() ? "true" : "false"}">
+            @for(var option : view.zones())
+                <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+            @endfor
+        </select>
+        <div class="form-text" id="torg-up-time-zone-hint">${t.text("user-profile.timeZone.hint")}</div>
+    </div>
+    @for(var field : view.attributes())
+        <div class="mb-3">
+            <label class="form-label" for="torg-up-attribute-${field.name()}">${field.label()}
+                @if(field.required())
+                    <span class="text-body-secondary">(${t.text("user-profile.field.required")})</span>
+                @endif
+            </label>
+            @if(field.select())
+                <select class="form-select${field.invalid() ? " is-invalid" : ""}" id="torg-up-attribute-${field.name()}"
+                        name="attribute.${field.name()}" required="${field.required()}" aria-invalid="${field.invalid() ? "true" : "false"}">
+                    @for(var option : field.options())
+                        <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                    @endfor
+                </select>
+            @else
+                <input class="form-control${field.invalid() ? " is-invalid" : ""}" id="torg-up-attribute-${field.name()}"
+                       name="attribute.${field.name()}" type="text" value="${field.value()}" maxlength="${field.maxLength()}"
+                       required="${field.required()}" aria-invalid="${field.invalid() ? "true" : "false"}">
+            @endif
+        </div>
+    @endfor
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("user-profile.action.save")}</button>
+        <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("user-profile.action.cancel")}</a>
+    </div>
+</form>

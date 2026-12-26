@@ -4,7 +4,7 @@
 -- Run after editorial-fixture-keys.sql and before the catalog cleanup.
 CREATE TEMP TABLE editorial_created ON COMMIT DROP AS
 SELECT id FROM editorial_keys
-UNION SELECT a.target_id FROM torg_editorial_audit a JOIN torg_editorial_identity i ON i.id = a.actor_id
+UNION SELECT a.target_id FROM torg_editorial_audit a JOIN torg_user_profile i ON i.id = a.actor_id
 WHERE a.action = 'create' AND i.subject LIKE current_setting('editorial.fixture_suite') || '-%'
 UNION SELECT id FROM torg_cosm WHERE name LIKE current_setting('editorial.fixture_suite') || ' %'
 UNION SELECT md5('editorial:' || current_setting('editorial.fixture_suite') || ':cosm')::uuid

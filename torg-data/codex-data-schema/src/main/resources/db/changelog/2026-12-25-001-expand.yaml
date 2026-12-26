@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Expand step of the move of the editorial identities into the shared user profiles of torg-security (ADR-025,
+# ADR-064): the audit rows stop referencing torg_editorial_identity. Dropping a foreign key only relaxes the schema, so
+# writers of the old and the new version keep working. 2026-12-25-002-migrate copies the identities, and
+# 2026-12-25-003-migrate adds the foreign key to torg_user_profile. The old table stays until a later contract step.
+#
+# Precondition: the tables of torg-security exist. The schema master includes the torg-security changelog before this
+# changeset with errorIfMissing: false, so it is absent where torg-security is not on the classpath (the tests of the
+# data modules). onFail CONTINUE skips the changeset without recording it: it runs at the first update that has the
+# tables, and the schema image always has them. The three changesets share this precondition, so the foreign key is
+# never dropped without the copy and the new foreign key.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-25-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-2.0.1
+      comment: Drops the foreign key of the editorial audit to the editorial identities (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - dropForeignKeyConstraint:
+            baseTableName: torg_editorial_audit
+            constraintName: fk_editorial_audit_actor

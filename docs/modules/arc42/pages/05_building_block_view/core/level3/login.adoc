@@ -7,6 +7,10 @@ use Keycloak ({adr-007}). A page of the DCIS that needs a login leads to the hom
 interface below `/admin` sends the user to the login page of the identity provider. Readers of the Torg Codex sign in
 with a DriveThruRPG API key instead (xref:attachment$bdd/codex/reader-login.feature[Feature File]).
 
+In the Torg Codex, the first OIDC login creates the user profile of `torg-security`, also without an editorial group
+({adr-064}). The OIDC login and the sign-in with the DriveThruRPG key share one session and one security context;
+editorial roles never grant reader ownership.
+
 == User Login
 
 [quote]

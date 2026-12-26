@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.systeminformation;
 
-import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformation;
@@ -28,8 +27,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * The calls of the layouts to the system information (ADR-059): the bar for the language of the request, empty without
@@ -85,29 +82,12 @@ class CodexSystemInformationTest {
     @Test
     void theBarIsEmptyWithoutARequestWithoutAContextAndWithoutTheBean() {
         assertThat(CodexSystemInformation.bar()).isNull();
-        assertThat(CodexSystemInformation.menuVisible()).isFalse();
 
         request(null);
         assertThat(CodexSystemInformation.bar()).isNull();
-        assertThat(CodexSystemInformation.menuVisible()).isFalse();
 
         request(new StaticWebApplicationContext());
         assertThat(CodexSystemInformation.bar()).isNull();
-        assertThat(CodexSystemInformation.menuVisible()).isFalse();
-    }
-
-    @Test
-    void theMenuEntryIsVisibleOnlyForAnAdmin() {
-        var callers = mock(CodexSystemInformationCallers.class);
-        var context = new StaticWebApplicationContext();
-        context.getBeanFactory().registerSingleton("callers", callers);
-        request(context);
-
-        when(callers.current()).thenReturn(new SystemInformationCaller("chief", true));
-        assertThat(CodexSystemInformation.menuVisible()).isTrue();
-
-        when(callers.current()).thenReturn(new SystemInformationCaller("editor", false));
-        assertThat(CodexSystemInformation.menuVisible()).isFalse();
     }
 
     @Test

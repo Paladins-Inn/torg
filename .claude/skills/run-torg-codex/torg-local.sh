@@ -29,16 +29,19 @@ DB_UPDATE_IMAGE="${DB_UPDATE_IMAGE:-localhost/torg-codex-db-update:local}"
 
 mkdir -p "${STATE}"
 log() { echo "[torg-local] $*"; }
+# Dummy key of the field encryption of torg-security (32 bytes, Base64; ADR-064). Local runs only: never use it in a
+# cluster, where the chart option "encryption" provides the keys.
+LOCAL_ENCRYPTION_KEY="bG9jYWwtb25seS1kdW1teS1lbmNyeXB0aW9uLWtleSE="
 
 free_port() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 build() {
   cd "${ROOT}"
   ./mvnw -o -B -q package -Dmaven.test.skip=true -Djacoco.skip=true \
-    -pl :torg-codex,:codex-data-schema,:codex-data-open,:torg-content -am 2>&1 \
+    -pl :torg-codex,:codex-data-schema,:codex-data-open,:torg-content,:torg-security -am 2>&1 \
     | grep -E "ERROR|BUILD" || true
   test -f codex-root/torg-codex/target/app.jar
-  codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh   # public bundle: schema and open data
+  codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh   # public bundle: schema, torg-security, and open data
   ${CTR} build -q --build-arg VERSION=local -f codex-root/codex-data/src/main/docker/Dockerfile \
     -t "${DB_UPDATE_IMAGE}" codex-root/codex-data/target/db-updater >/dev/null
 }
@@ -89,6 +92,8 @@ app() {
   SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_SSO_ISSUERURI="${ISSUER}" \
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI="${ISSUER}" \
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES="${CLIENT}" \
+  TORG_ENCRYPTION_CURRENTKEY=local \
+  TORG_ENCRYPTION_KEYS_LOCAL="${LOCAL_ENCRYPTION_KEY}" \
     nohup java -jar "${ROOT}/codex-root/torg-codex/target/app.jar" > "${STATE}/app.log" 2>&1 &
   echo $! > "${STATE}/app.pid"
   for _ in $(seq 1 90); do
@@ -116,17 +121,18 @@ login() {
       roles=""
       for r in ${2//,/ }; do
         case "${r}" in
+          ROLE_ADMIN) roles="${roles}\"/torg-codex/admin\"," ;;
           ROLE_CHIEF_EDITOR) roles="${roles}\"/torg-codex/chief-editor\"," ;;
           ROLE_EDITOR_*) roles="${roles}\"/torg-codex/editors/${r#ROLE_EDITOR_}\"," ;;
           *) roles="${roles}\"/torg-codex/${r}\"," ;;
         esac
       done
       roles="[${roles%,}]"
-      claims="{\"typ\":\"Bearer\",\"aud\":[\"${CLIENT}\"],\"name\":\"Local admin\",\"groups\":${roles}}"
+      claims="{\"typ\":\"Bearer\",\"aud\":[\"${CLIENT}\"],\"preferred_username\":\"${3:-local-admin}\",\"name\":\"Local admin\",\"groups\":${roles}}"
       auth=$(curl -s -c "${jar}" -b "${jar}" -D- -o /dev/null "${base}/admin/oauth2/authorization/sso" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
-      cb=$(curl -s -D- -o /dev/null --data-urlencode "username=local-admin" --data-urlencode "claims=${claims}" "${auth}" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
+      cb=$(curl -s -D- -o /dev/null --data-urlencode "username=${3:-local-admin}" --data-urlencode "claims=${claims}" "${auth}" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
       curl -s -o /dev/null -c "${jar}" -b "${jar}" "${cb}" ;;
-    *) log "usage: login reader <key> | admin <role,...>"; exit 2 ;;
+    *) log "usage: login reader <key> | admin <role,...> [user name]"; exit 2 ;;
   esac
   echo "${jar}"
 }

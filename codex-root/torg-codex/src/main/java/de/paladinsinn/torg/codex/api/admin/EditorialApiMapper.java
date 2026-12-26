@@ -8,7 +8,6 @@ package de.paladinsinn.torg.codex.api.admin;
 import de.paladinsinn.torg.codex.api.mapper.TorgMappingSupport;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
-import de.paladinsinn.torg.codex.application.port.in.EditorialDisplayNames;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -55,10 +54,6 @@ public interface EditorialApiMapper {
     EditorialApiDtos.Issue toDto(EditorialCatalog.Issue issue);
 
     List<EditorialApiDtos.Issue> toIssueDtos(List<EditorialCatalog.Issue> issues);
-
-    EditorialApiDtos.Editor toDto(EditorialDisplayNames.Editor editor);
-
-    List<EditorialApiDtos.Editor> toEditorDtos(List<EditorialDisplayNames.Editor> editors);
 
     default String kind(EditorialCatalog.Kind kind) {
         return kind == null ? null : kind.name().toLowerCase(Locale.ROOT);

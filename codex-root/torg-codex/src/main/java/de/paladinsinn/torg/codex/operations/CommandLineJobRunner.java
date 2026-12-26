@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.operations;
 
-import de.paladinsinn.torg.codex.data.EditorialJobPersistence;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.DefaultApplicationArguments;
@@ -29,7 +28,7 @@ public final class CommandLineJobRunner {
         int execute(ApplicationArguments arguments);
     }
 
-    @Import({EditorialAccountJobs.class, EditorialJobPersistence.class})
+    @Import({EditorialAccountJobs.class, ProfileJobPersistence.class})
     static class JobConfiguration {
     }
 

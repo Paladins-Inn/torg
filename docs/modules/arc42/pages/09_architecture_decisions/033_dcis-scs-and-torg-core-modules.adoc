@@ -107,7 +107,9 @@ its REST API or its events, never through a shared database ({adr-003}).
   `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
   log field `sessionId` as a Spring Boot auto-configuration ({adr-022}); it depends on no logging backend, and its
   functions are tested only in the module. `torg-persistence` (`de.paladinsinn.torg.core.persistence`) adds the
-  read-only connection pool of {adr-049} as a Spring Boot auto-configuration. Images are a shared function ({adr-042}). None of the core modules may
+  read-only connection pool of {adr-049} as a Spring Boot auto-configuration. Images are a shared function ({adr-042}).
+  `torg-security` (`de.paladinsinn.torg.core.security`) provides the user profiles, the role synchronisation with
+  Keycloak, the API keys, and the field encryption to every application ({adr-064}). None of the core modules may
   depend on DCIS or the Torg Codex.
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
   `codex-domain`, `codex-application` and `codex-data` and the application module
@@ -152,6 +154,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The new core module `torg-security` provides the user profiles, the role synchronisation, the API keys, and the
+field encryption to every application ({adr-064}).
 | 2026-12-24
 | Every signed-in user lists and restores the own deleted briefings, reports, and debriefs, not only the commander;
 managers list all deleted entries.

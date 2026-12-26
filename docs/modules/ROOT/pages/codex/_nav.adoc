@@ -1,6 +1,7 @@
 ** Players
 *** xref:codex/players/browsing-lists-and-filters.adoc[]
 *** xref:codex/players/register-to-discord.adoc[]
+*** xref:codex/players/user-profiles.adoc[]
 ** Administrators
 *** xref:codex/administrators/keycloak-setup.adoc[]
 *** xref:codex/administrators/deployment-with-argocd.adoc[]

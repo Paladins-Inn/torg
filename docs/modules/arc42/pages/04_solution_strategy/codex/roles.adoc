@@ -27,19 +27,34 @@ Receive purchase teasers for unowned entries requested directly.
 Owned publications provide `ROLE_<codex-id>` authorities.
 | Read entries and conditional passages granted by owned publications, plus the free tier.
 Product ownership grants no editorial access.
+The sign-in lasts at most 12 hours and creates no user profile.
+
+| Signed-in User
+| Sign-in with the single sign-on (OIDC).
+The first sign-in creates the user profile ({adr-064}).
+| Maintain the own user profile: name, time zone, Discord link, the own DriveThruRPG API key, and API keys.
+Without a role group, the user has no access to the administration; `/admin` answers with status `403`.
+A stored DriveThruRPG API key gives the reader ownership of the user's publications.
 
 | Editor
-| Editorial sign-in with `ROLE_EDITOR_<codex-id>` and the matching publication permissions.
+| Sign-in with the single sign-on and the group `/<parent>/editors/<codex-id>`, which grants
+`ROLE_EDITOR_<codex-id>` and the matching publication permissions.
 | Read uncensored source and maintain records within the editorial publication scope.
 Access requires coverage of every assigned publication and every positive or negated publication condition.
 Editorial access does not require reader ownership of those publications.
 
 | Editor-in-Chief
-| Editorial sign-in with `ROLE_CHIEF_EDITOR`.
+| Sign-in with the single sign-on and the group `/<parent>/chief-editor` (`ROLE_CHIEF_EDITOR`).
 | Maintain the catalog across all publications without publication-specific permissions.
 Create publications, change storefront identifiers, and maintain tag definitions.
-Maintain the system information, the message of the administrators above the content of every page ({adr-059}).
+Grant and revoke publications (`editors/<codex-id>`) in the user profiles.
 Reader access still follows actual product ownership.
+
+| Admin
+| Sign-in with the single sign-on and the group `/<parent>/admin` (`ROLE_ADMIN`).
+| See and lock all user profiles, grant and revoke the roles `admin` and `chief-editor` and the publications.
+Maintain the system information, the message of the administrators above the content of every page ({adr-059}).
+Nobody removes the own role `admin` ({adr-064}).
 |===
 
 == Use Cases
@@ -188,9 +203,9 @@ a|
 * xref:attachment$bdd/codex/editorial-preview.feature[Preview a Draft with Simulated Ownership]
 
 a|
-* Change the own display name
+* Maintain the own user profile: name and time zone
 |
-* xref:attachment$bdd/codex/editorial-display-name.feature[Maintain Editor Display Names]
+* xref:attachment$bdd/codex/user-profile.feature[Maintain the User Profiles]
 |===
 
 === Editors-in-Chief
@@ -225,15 +240,37 @@ a|
 * xref:attachment$bdd/codex/tag-maintain.feature[Maintain Tag Definitions]
 
 a|
-* Change the display names of all editors
+* Grant and revoke publications in the user profiles
 |
-* xref:attachment$bdd/codex/editorial-display-name.feature[Maintain Editor Display Names]
+* xref:attachment$bdd/codex/user-profile.feature[Maintain the User Profiles]
+|===
+
+=== Admins
+
+Admins manage the user profiles and the roles, and they maintain the system information ({adr-059}, {adr-064}).
+
+.Use Case Diagram for Admins
+[plantuml,codex-uc-admin]
+----
+include::image$codex/use-cases/admin.puml[]
+----
+
+.Features of the Use Cases for Admins
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* See and lock all user profiles
+* Grant and revoke the roles `admin` and `chief-editor` and the publications
+|
+* xref:attachment$bdd/codex/user-profile.feature[Maintain the User Profiles]
 
 a|
 * Create, replace, and delete the current system information
 * Change a message and look up the history of old messages
 |
-* xref:attachment$bdd/codex/system-information-access.feature[Restrict the System Information to the Editor-in-Chief]
+* xref:attachment$bdd/codex/system-information-access.feature[Restrict the System Information to the Admins]
 * xref:attachment$bdd/shared/system-information-create.feature[Create System Information]
 * xref:attachment$bdd/shared/system-information-edit.feature[Change System Information]
 * xref:attachment$bdd/shared/system-information-delete.feature[Delete the Current System Information]
@@ -252,7 +289,9 @@ Product-bound entries without publication assignments behave like missing entrie
 The free tier applies to anonymous and authenticated readers alike ({adr-019}).
 
 Editorial access uses Keycloak OpenID Connect (OIDC).
-The browser editor at `/admin` and the API at `/api/admin` use editorial credentials, not reader API keys.
+The browser editor at `/admin` needs a sign-in with the single sign-on.
+The API at `/api/admin` accepts a bearer token or a profile API key in the header `X-API-Key` ({adr-064}).
+The DriveThruRPG API key of a reader opens neither of them.
 Publication editors need the Keycloak group `/<parent>/editors/<codex-id>` (default parent `torg-codex`) of every
 publication of a record; the group grants reading and writing alike.
 The check covers stored records, proposed changes, and affected relationship endpoints ({adr-025}).
@@ -266,9 +305,9 @@ It does not grant real ownership, change the reader security context, or save th
 Discord and API clients are access channels, not additional roles.
 Their reader access follows product ownership; Discord-specific channel behaviour is defined in {adr-038}.
 The bar of the system information is visible to every reader, anonymous readers included.
-Only the authority `ROLE_CHIEF_EDITOR` changes it, in the administration at `/admin/system-information` and through the
+Only the authority `ROLE_ADMIN` changes it, in the administration at `/admin/system-information` and through the
 REST API at `/api/admin/system-information`.
-Other editors get status `403`.
+Chief editors and editors get status `403`.
 DCIS roles such as Handler, Commander, Orga, Judge, and Admin grant no extra Codex permissions.
 
 == Related Documentation

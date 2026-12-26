@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 22. Dezember 2026
+Stand: 25. Dezember 2026
 
 Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du die
 Dienste der Torg-Plattform nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
@@ -41,12 +41,16 @@ Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
 
 * Lesen ist ohne Anmeldung möglich.
   Der Torg Codex zeigt ohne Anmeldung die kostenlosen Inhalte, das DCIS die öffentlichen Daten der Kampagne.
-* Dein DriveThruRPG-API-Key wird **nie gespeichert**.
-  Er wird einmal an DriveThruRPG übermittelt, um deine Bibliothek zu lesen, und danach verworfen.
-* Der Torg Codex legt für Leser **kein Konto** an.
-  Deine Anmeldung im Web-Reader und im Bot liegt nur im Arbeitsspeicher und im Sitzungsspeicher unserer Server.
-* Im DCIS ist ein Nutzerprofil nötig, weil du dort Beiträge zur gemeinsamen Kampagne schreibst.
-  Deine E-Mail-Adresse und deine Discord-ID sind darin verschlüsselt gespeichert.
+* Zugangsdaten werden **nur verschlüsselt** gespeichert, Passwörter gar nicht.
+  Deinen DriveThruRPG-API-Key speichern wir nur, wenn du ihn selbst in deinem Nutzerprofil hinterlegst, und dann nur
+  verschlüsselt.
+  Von den API-Keys eines Nutzerprofils speichern wir nur einen schlüsselgebundenen Prüfwert (Digest), nie den Key selbst.
+* Meldest du dich beim Torg Codex nur mit deinem DriveThruRPG-API-Key an, legt der Torg Codex für dich **kein Konto**
+  an.
+  Deine Anmeldung im Web-Reader und im Bot liegt dann nur im Arbeitsspeicher und im Sitzungsspeicher unserer Server.
+* Meldest du dich über den Anmeldedienst an, legen der Torg Codex und das DCIS ein Nutzerprofil für dich an.
+  Deine E-Mail-Adresse, deine Discord-ID und, falls du ihn hinterlegst, dein DriveThruRPG-API-Key sind darin
+  verschlüsselt gespeichert.
 * Wir setzen keine Cookies oder Werkzeuge zur Analyse, zur Werbung oder zur Verfolgung deines Verhaltens ein.
 * API-Keys, Zugangstokens, die Kennung deiner Sitzung und die Liste deiner Publikationen erscheinen *weder in
   Protokollen noch in Metriken*.
@@ -61,7 +65,7 @@ organisatorischen Maßnahmen (TOM).
 Die Server stehen in den Rechenzentren in Falkenstein (Deutschland) und in Finnland.
 Dort liegen auch die Datenbanken, die Sitzungsspeicher und die Protokolle.
 
-Der Anmeldedienst, über den du dich beim DCIS und bei der Redaktion des Torg Codex anmeldest, ist das
+Der Anmeldedienst, über den du dich mit einem Nutzerprofil beim DCIS und beim Torg Codex anmeldest, ist das
 Identitäts- und Zugriffsverwaltungssystem (IAM-System, Keycloak) von pandur.org.
 Dein Konto dort ist ein registrierter Account (siehe „Anmeldung über den Anmeldedienst“).
 
@@ -90,7 +94,9 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   Zeilen einer Tabelle im Torg Codex) von Seite zu Seite erkennt, und zum Schutz von Formularen gegen gefälschte
   Anfragen.
   Beim reinen Lesen ohne Anmeldung legt der Torg Codex keine Sitzung an.\
-  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet, spätestens nach 12 Stunden.
+  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet. Eine Sitzung mit einer Anmeldung über den
+  Anmeldedienst endet nach 30 Minuten ohne Aktivität. Eine Sitzung mit einer Anmeldung nur mit deinem DriveThruRPG-API-Key
+  endet spätestens nach 12 Stunden.
 
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
   **Zweck:** Anzeige der Plattform in deiner Sprache.
@@ -149,7 +155,7 @@ Dabei entstehen folgende Daten:
   DriveThruRPG-Kundennummer und die Liste deiner freigeschalteten Publikationen, gespeichert in deiner Sitzung\
   **Zweck:** Damit der Torg Codex dir die Inhalte zeigt, die du besitzt, ohne dass du dich auf jeder Seite neu
   anmelden musst.\
-  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet.
+  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet, spätestens nach 12 Stunden.
 
 * **Daten:** Die Produkt-Nummern deiner DriveThruRPG-Bibliothek und deine Kundennummer, abgelegt unter dem
   SHA-256-Fingerabdruck deines API-Keys im Arbeitsspeicher. Aus dem Fingerabdruck lässt sich der Key nicht
@@ -166,39 +172,74 @@ Dabei entstehen folgende Daten:
 
 Dein API-Key selbst wird weder in der Sitzung noch in einem Zwischenspeicher aufbewahrt, nicht auf einen Datenträger
 geschrieben, nicht protokolliert und an keine andere Stelle als DriveThruRPG übermittelt.
+Wenn du dich nur mit deinem API-Key anmeldest, hast du kein Nutzerprofil, und der Torg Codex speichert über deine
+Sitzung und den oben beschriebenen Zwischenspeicher hinaus keine Daten über dich.
 
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 
-### Konten der Redaktion
+### Dein Nutzerprofil im Torg Codex
 
-Dieser Abschnitt betrifft nur Personen, die in der Redaktion des Torg Codex mitarbeiten.
-Sie melden sich über den Anmeldedienst an (siehe unten).
+Wenn du dich zum ersten Mal über den Anmeldedienst (siehe unten) beim Torg Codex anmeldest, legt der Torg Codex ein
+Nutzerprofil für dich an.
+Das gilt für jede Person, die sich so anmeldet, unabhängig davon, ob sie in der Redaktion mitarbeitet.
+Das Nutzerprofil enthält:
 
-* **Daten:** Die Anmeldekennung (Aussteller und Subject) deines Kontos beim Anmeldedienst, eine interne Kennung (UUID)
-  und ein Anzeigename, anfangs dein Benutzername beim Anmeldedienst\
-  **Zweck:** Zuordnung deiner redaktionellen Arbeit zu deinem Konto.
-  Der Anzeigename erscheint nur in den Seiten der Redaktion.\
-  **Speicherdauer:** Bis zur Löschung des Kontos, siehe unten.
+* die Anmeldekennung (Aussteller und Subject) deines Kontos beim Anmeldedienst und eine interne Kennung (UUID),
+* deinen Benutzernamen und deinen Namen, anfangs aus dem Anmeldedienst übernommen,
+* deine E-Mail-Adresse aus dem Anmeldedienst, verschlüsselt gespeichert (AES-256 im GCM-Modus),
+* deine Discord-ID, wenn du dein Discord-Konto verknüpfst (siehe „Discord-Bot ‚Torg Codex‘“), verschlüsselt
+  gespeichert; damit ein Discord-Konto nicht mit zwei Profilen verknüpft wird, speichern wir zusätzlich einen
+  schlüsselgebundenen Prüfwert der Discord-ID, aus dem sich die Kennung nicht zurückrechnen lässt,
+* deinen DriveThruRPG-API-Key, nur wenn du ihn selbst in deinem Profil hinterlegst, verschlüsselt gespeichert,
+* deine Zeitzone und die Einstellung, ob dein Profil öffentlich sichtbar ist,
+* deine Rollen, die aus den Gruppen deines Kontos beim Anmeldedienst stammen, und den Zeitpunkt der letzten Prüfung
+  der Rollen,
+* die Zeitpunkte der Erstellung, der letzten Änderung, einer Sperre und des Schließens sowie die Historie des Profils:
+  Änderungen der Rollen, Erstellen und Widerrufen von API-Keys, Sperren und Verknüpfungen eines Discord-Kontos.
 
-* **Daten:** Ein Prüfprotokoll jeder gespeicherten redaktionellen Änderung: interne Kennung des Handelnden, Art und
-  Kennung des geänderten Eintrags, Zeitpunkt, Aktion und Revision. Es enthält weder Namen noch Texte.\
-  **Zweck:** Nachvollziehbarkeit der Änderungen am Katalog.\
-  **Speicherdauer:** Zusammen mit dem Konto.
+Dein Profil sehen nur du und Admins.
 
-Deine Rollen in der Redaktion speichert nur der Anmeldedienst.
-Wenn deine Mitarbeit endet, schließen wir dein Konto; es ist dann sofort gesperrt.
-Drei Jahre nach dem Schließen löschen wir das Konto zusammen mit seinem Prüfprotokoll.
+* **Dein DriveThruRPG-API-Key im Profil:** Wenn du den Key hinterlegst, nutzt der Torg Codex ihn nach jeder Anmeldung
+  über den Anmeldedienst, um die Publikationen freizuschalten, die du besitzt, genau wie bei einer Anmeldung mit dem
+  Key.
+  Dazu übermittelt er den Key an DriveThruRPG.
+  Sitzung und Zwischenspeicher enthalten dann nur, was unter „Anmeldung mit deinem DriveThruRPG-API-Key“ beschrieben
+  ist, nie den Key selbst.
+  Du kannst den Key jederzeit aus deinem Profil löschen; er wird dann aus der Datenbank entfernt.
+* **API-Keys deines Profils:** Du kannst API-Keys für Programme anlegen, die die Schnittstelle der Redaktion nutzen.
+  Der Torg Codex zeigt einen Key nur einmal, direkt nach dem Anlegen.
+  Er speichert nur ein Präfix, das den Key bezeichnet, und einen schlüsselgebundenen Prüfwert des Keys (HMAC-SHA-256),
+  nie den Key selbst, dazu die Beschreibung, die Rollen, das Ablaufdatum, den Zeitpunkt der letzten Nutzung und eine
+  Begrenzung der Anfragen.
+  Aus dem Prüfwert lässt sich der Key nicht zurückrechnen.
+  Ein API-Key wird gelöscht, wenn du ihn widerrufst oder dein Profil gelöscht wird.
+* **Discord-Verknüpfungscodes:** Zum Verknüpfen deines Discord-Kontos zeigt dein Profil einen Einmalcode.
+  Der Torg Codex speichert nur einen schlüsselgebundenen Prüfwert des Codes zusammen mit dem Bezug zu deinem Profil.
+  Der Code gilt zehn Minuten; er wird nach seiner Nutzung oder nach seinem Ablauf gelöscht.
+* **Keine Passwörter:** Der Torg Codex speichert keine Passwörter; deine Zugangsdaten prüft der Anmeldedienst.
+* **Prüfprotokoll der Redaktion:** Wenn du in der Redaktion mitarbeitest, hält ein Prüfprotokoll jede gespeicherte
+  redaktionelle Änderung fest: interne Kennung des Handelnden, Art und Kennung des geänderten Eintrags, Zeitpunkt,
+  Aktion und Revision.
+  Es enthält weder Namen noch Texte.
+
+**Zweck:** Dein Konto im Torg Codex, die Prüfung deiner Rechte, die Freischaltung der Publikationen, die du besitzt,
+die Verknüpfung des Bots mit deinem Konto, der Zugang für deine Programme und die Nachvollziehbarkeit der Änderungen am
+Katalog.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; für das Prüfprotokoll und die Historie des Profils zusätzlich
+Art. 6 Abs. 1 lit. f DSGVO (unser Interesse an nachvollziehbaren Änderungen und an der Abwehr von Ansprüchen).\
+**Speicherdauer:** Solange dein Konto besteht.
+Wenn du dein Konto nicht mehr brauchst oder deine Mitarbeit in der Redaktion endet, schließen wir dein Konto; es ist
+dann sofort gesperrt.
+Drei Jahre nach dem Schließen löschen wir das Profil zusammen mit seinen API-Keys, seiner Historie und seinem
+Prüfprotokoll.
 Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist oder du der Aufbewahrung schriftlich
 zugestimmt hast.
 Die Inhalte des Katalogs, die du bearbeitet hast, bleiben erhalten, sind danach aber mit keinem Konto mehr verbunden.
 
-**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO (deine Mitarbeit in der Redaktion) und Art. 6 Abs. 1 lit. f DSGVO
-(unser Interesse an nachvollziehbaren Änderungen und an der Abwehr von Ansprüchen).
-
 ## Anmeldung über den Anmeldedienst
 
-Beim DCIS und bei der Redaktion des Torg Codex meldest du dich über den Anmeldedienst an, das IAM-System (Keycloak)
-von pandur.org. Dort hast du einen registrierten Account.
+Beim DCIS und beim Torg Codex meldest du dich mit einem Nutzerprofil über den Anmeldedienst an, das IAM-System
+(Keycloak) von pandur.org. Dort hast du einen registrierten Account.
 Der Anmeldedienst speichert dein Konto: deinen Benutzernamen, deinen Namen, deine E-Mail-Adresse, deine Zugangsdaten
 und die Gruppen, die deine Rollen festlegen.
 
@@ -230,6 +271,9 @@ Es enthält:
   verschlüsselt (AES-256 im GCM-Modus),
 * die Einstellung, ob dein Profil öffentlich sichtbar ist; ein neues Profil ist nicht öffentlich sichtbar,
 * deine Rollen,
+* die API-Keys, die du für Programme anlegst: Das DCIS speichert nur ein Präfix, das den Key bezeichnet, und einen
+  schlüsselgebundenen Prüfwert des Keys (HMAC-SHA-256), nie den Key selbst, dazu die Beschreibung, die Rollen, das
+  Ablaufdatum, den Zeitpunkt der letzten Nutzung und eine Begrenzung der Anfragen,
 * eine Sperrliste mit anderen Nutzerprofilen, die du selbst pflegst,
 * Zeitpunkte der Erstellung, der letzten Änderung und einer Deaktivierung sowie die Historie des Profils.
 
@@ -395,8 +439,10 @@ Für das Aufbewahren wegen eines Rechtsstreits Art. 17 Abs. 3 lit. e DSGVO.
 
 Dieser Abschnitt gilt für den Bot.
 Der Bot hat **keine eigene Datenbank** für Discord-Nutzer.
-Alles, was zu deiner Anmeldung gehört, liegt nur im Arbeitsspeicher des Servers und verschwindet spätestens nach
-12 Stunden, bei `/codex logout` oder bei einem Neustart des Dienstes.
+Alles, was zu deiner Anmeldung mit `/codex register` gehört, liegt nur im Arbeitsspeicher des Servers und verschwindet
+spätestens nach 12 Stunden, bei `/codex logout` oder bei einem Neustart des Dienstes.
+Nur wenn du dein Discord-Konto mit deinem Nutzerprofil im Torg Codex verknüpfst, wird deine Discord-ID verschlüsselt in
+deinem Profil gespeichert (siehe „Verknüpfung mit deinem Nutzerprofil“).
 Deine Discord-Nutzerkennung, dein API-Key und deine DriveThruRPG-Zugangstokens erscheinen *weder in Protokollen noch in
 Metriken*.
 
@@ -444,6 +490,20 @@ Dein API-Key selbst wird weder im Arbeitsspeicher aufbewahrt noch auf einen Date
 oder an andere Stellen als DriveThruRPG übermittelt.
 
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
+
+### Verknüpfung mit deinem Nutzerprofil
+
+Wenn du ein Nutzerprofil im Torg Codex hast, kannst du dein Discord-Konto damit verknüpfen.
+Deine Profilseite zeigt einen Einmalcode; du sendest `/link <Code>` an den Bot.
+Der Bot speichert dann deine Discord-ID verschlüsselt in deinem Profil und löscht den Code.
+Danach nutzt der Bot dein Profil und den darin hinterlegten DriveThruRPG-API-Key, falls vorhanden, statt einer
+Anmeldung im Arbeitsspeicher.
+Du kannst die Verknüpfung jederzeit in deinem Profil entfernen; die Discord-ID wird dann aus dem Profil gelöscht.
+
+**Zweck:** Nutzung des Bots mit den Publikationen, die du besitzt, ohne erneute Registrierung.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
+**Speicherdauer:** Der Code höchstens zehn Minuten; die Discord-ID, bis du die Verknüpfung entfernst oder dein Profil
+gelöscht wird.
 
 ### Kurzlebige Daten zum Schutz und zur Beschleunigung des Dienstes
 
@@ -527,7 +587,8 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
 * **Mail-Relay des Betreibers der Plattform**: Zustellung der E-Mail-Benachrichtigungen des DCIS an die Adresse in deinem
   Nutzerprofil, als Auftragsverarbeiter nach Art. 28 DSGVO.
 * **DriveThruRPG** (Betreiber der Plattform DriveThruRPG, USA): Empfänger deines API-Keys bei der Anmeldung im
-  Torg Codex oder im Bot und Quelle deiner Bibliotheksdaten. DriveThruRPG ist dafür selbst verantwortlich.
+  Torg Codex oder im Bot oder wenn der Torg Codex den in deinem Nutzerprofil hinterlegten Key nutzt, und Quelle deiner
+  Bibliotheksdaten. DriveThruRPG ist dafür selbst verantwortlich.
 * **Betreiber externer Bildserver**: Wenn ein Porträt im DCIS über eine externe Adresse eingebunden ist, erhält dieser
   Server beim Anzeigen die IP-Adresse des Betrachters.
 
@@ -554,7 +615,8 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 
 ## Speicherdauer im Überblick
 
-* Sitzung und Anmeldung im Torg Codex: bis zur Abmeldung oder bis die Sitzung endet.
+* Sitzung und Anmeldung im Torg Codex: bis zur Abmeldung oder bis die Sitzung endet; mit dem Anmeldedienst nach
+  30 Minuten ohne Aktivität, nur mit dem DriveThruRPG-API-Key spätestens nach 12 Stunden.
 * Bibliothek im Zwischenspeicher und Anmeldung im Bot: höchstens 12 Stunden.
 * Hinweise zum Laden der Bibliothek: höchstens eine Stunde.
 * Zähler und Namensvorschläge des Bots: eine Minute und zwei Minuten.
@@ -562,7 +624,10 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
   wiederholt.
 * Cookie `TORG_LANG`: ein Jahr.
 * Technische Protokolle: 90 Tage.
-* Konten der Redaktion: bis drei Jahre nach dem Schließen.
+* Nutzerprofil im Torg Codex mit seinen API-Keys, seiner Historie und dem Prüfprotokoll der Redaktion: solange das
+  Konto besteht; Löschung drei Jahre nach dem Schließen.
+* DriveThruRPG-API-Key im Nutzerprofil: bis du ihn löschst oder das Profil gelöscht wird.
+* Discord-Verknüpfungscodes: höchstens zehn Minuten.
 * Nutzerprofil im DCIS: solange das Konto besteht; vorgesehen ist die Löschung drei Jahre nach dem Schließen.
 * Als gelöscht markierte Objekte: Pseudonymisierung und Löschung innerhalb von 14 Tagen, sobald sie für die Kampagne
   nicht mehr notwendig sind.
@@ -574,6 +639,7 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 Die Nutzung der Plattform ist freiwillig.
 Ohne Anmeldung zeigt der Torg Codex nur die kostenlosen Inhalte und das DCIS nur die öffentlichen Daten.
 Wenn du deinen API-Key nicht angibst, kann der Torg Codex deine gekauften Publikationen nicht freischalten.
+Das Hinterlegen des API-Keys in deinem Nutzerprofil ist freiwillig; ohne es gibst du den Key bei der Anmeldung ein.
 Ohne Konto beim Anmeldedienst kannst du im DCIS keine Beiträge schreiben.
 
 ## Keine automatisierte Entscheidung und kein Profiling
@@ -588,9 +654,11 @@ Ein Profiling findet nicht statt.
 Du hast nach der DSGVO folgende Rechte:
 
 * **Auskunft** über die zu dir verarbeiteten Daten (Art. 15 DSGVO),
-* **Berichtigung** unrichtiger Daten (Art. 16 DSGVO); deinen Namen im DCIS kannst du selbst ändern,
+* **Berichtigung** unrichtiger Daten (Art. 16 DSGVO); deinen Namen im DCIS und im Torg Codex kannst du selbst
+  ändern,
 * **Löschung** (Art. 17 DSGVO): Mit `/codex logout` löschst du deine Anmeldung im Bot sofort selbst, mit der Abmeldung
-  deine Sitzung im Torg Codex; zur Löschung deines Kontos im DCIS siehe oben,
+  deine Sitzung im Torg Codex; den DriveThruRPG-API-Key, die API-Keys und die Discord-Verknüpfung in deinem
+  Nutzerprofil löschst du selbst; zur Löschung deines Kontos siehe oben,
 * **Einschränkung der Verarbeitung** (Art. 18 DSGVO),
 * **Datenübertragbarkeit** (Art. 20 DSGVO),
 * **Widerspruch** gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO aus Gründen, die sich aus deiner
@@ -612,9 +680,14 @@ Gustav-Stresemann-Ring 1, 65189 Wiesbaden\
 
 Alle Verbindungen zur Plattform sowie zwischen der Plattform, Discord und DriveThruRPG sind per TLS verschlüsselt.
 Der Bot nimmt nur Anfragen an, die Discord signiert hat.
-Das DCIS speichert E-Mail-Adressen und Discord-IDs verschlüsselt; die Schlüssel liegen getrennt von der Datenbank.
+Die Dienste speichern Zugangs- und Kontaktdaten nur verschlüsselt (AES-256 im GCM-Modus): E-Mail-Adressen,
+Discord-IDs und die in Nutzerprofilen hinterlegten DriveThruRPG-API-Keys.
+Die Schlüssel dieser Verschlüsselung liegen getrennt von der Datenbank.
+Von API-Keys und Discord-Verknüpfungscodes speichern die Dienste nur einen schlüsselgebundenen Prüfwert, aus dem sich der
+Key oder der Code nicht zurückrechnen lässt.
+Die Dienste speichern keine Passwörter.
 Die Dienste prüfen bei jedem Zugriff deine Rollen und deine Eigentümerschaft.
-Anmeldedaten für DriveThruRPG werden nicht dauerhaft gespeichert.
+Deinen DriveThruRPG-API-Key speichern wir nur, wenn du ihn in deinem Nutzerprofil hinterlegst.
 Wenn du deinen API-Key versehentlich öffentlich gepostet hast, erzeuge bitte bei DriveThruRPG einen neuen Key; der
 alte ist dann ungültig.
 

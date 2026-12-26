@@ -16,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The schema image {@code dcis-data-schema} has the same form as the one of the Torg Codex (ADR-047): an image
  * {@code FROM scratch} with the version as build argument, and a stage script that copies only files of git below
- * {@code db/} of this module and of {@code torg-images} into {@code target/docker/schema}.
+ * {@code db/} of this module and of the core modules {@code torg-content} and {@code torg-security} into
+ * {@code target/docker/schema}.
  */
 class SchemaImageTest {
     private static final Path DOCKER = Path.of("src", "main", "docker");
@@ -40,6 +41,7 @@ class SchemaImageTest {
                 .contains("MASTER=\"db/changelog/dcis-schema.changelog-master.yaml\"")
                 .contains("ls-files -z --cached --others --exclude-standard -- \"${relative}/src/main/resources/db\")")
                 .contains("copy_changelogs \"${MODULE}\"")
-                .contains("copy_changelogs \"${ROOT}/core-root/torg-content\"");
+                .contains("copy_changelogs \"${ROOT}/core-root/torg-content\"")
+                .contains("copy_changelogs \"${ROOT}/core-root/torg-security\"");
     }
 }

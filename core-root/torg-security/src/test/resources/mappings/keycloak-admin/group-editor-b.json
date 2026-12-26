@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/group-by-path/syn-codex/editors/SYN-B",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": "g-ed-b",
+      "name": "SYN-B",
+      "path": "/syn-codex/editors/SYN-B"
+    }
+  }
+}

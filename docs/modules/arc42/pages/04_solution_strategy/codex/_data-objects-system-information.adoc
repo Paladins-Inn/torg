@@ -12,14 +12,14 @@ applications, so they are described once in xref:04_solution_strategy/core/data-
 | Item | Value in the Torg Codex
 
 | Maintained by
-| The editor-in-chief (`ROLE_CHIEF_EDITOR`), in the administration at `/admin/system-information` and through the REST
+| The admins (`ROLE_ADMIN`, {adr-064}), in the administration at `/admin/system-information` and through the REST
 API at `/api/admin/system-information`.
 
 | Languages
 | `en`, `de`, `fr`, and `es`; the text in `en` is required.
 
 | Time window
-| The form takes dates in the time zone of the browser, otherwise UTC. The application stores UTC.
+| The form takes dates in the time zone of the user profile ({adr-064}). The application stores UTC.
 
 | Changelog
 | `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content`, included by the schema

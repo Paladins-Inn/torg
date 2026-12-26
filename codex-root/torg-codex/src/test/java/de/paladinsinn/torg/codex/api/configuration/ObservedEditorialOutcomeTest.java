@@ -6,7 +6,6 @@ package de.paladinsinn.torg.codex.api.configuration;
 
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
-import de.paladinsinn.torg.codex.application.port.in.EditorialDisplayNames;
 import de.paladinsinn.torg.codex.application.port.in.EditorialPreview;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -22,8 +21,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Outcomes of the observed editorial operations that the admin tests do not reach: a denied operation keeps Spring
- * Security's exception, an unavailable authorization service of the display names becomes the shared
- * {@code unavailable} outcome, and an operation without area is tagged {@code unknown}.
+ * Security's exception, an unavailable authorization service becomes the shared {@code unavailable} outcome, and an
+ * operation without area is tagged {@code unknown}.
  */
 class ObservedEditorialOutcomeTest {
 
@@ -33,8 +32,6 @@ class ObservedEditorialOutcomeTest {
     private final EditorialCatalog catalog = mock(EditorialCatalog.class);
     private final ObservedEditorialCatalog observedCatalog =
             new ObservedEditorialCatalog(catalog, mock(EditorialPreview.class), meters);
-    private final EditorialDisplayNames names = mock(EditorialDisplayNames.class);
-    private final ObservedEditorialDisplayNames observedNames = new ObservedEditorialDisplayNames(names, meters);
 
     @Test
     void deniedCatalogOperationWithoutAreaIsRecordedAsDeniedInTheUnknownArea() {
@@ -50,25 +47,14 @@ class ObservedEditorialOutcomeTest {
     }
 
     @Test
-    void unavailableAuthorizationServiceOfTheDisplayNamesIsTheSharedUnavailableOutcome() {
-        when(names.editors()).thenThrow(new EditorialPermissionsPort.UnavailableException());
+    void unavailableAuthorizationServiceIsTheSharedUnavailableOutcome() {
+        when(catalog.read("spells", ID)).thenThrow(new EditorialPermissionsPort.UnavailableException());
 
-        assertThatThrownBy(observedNames::editors)
+        assertThatThrownBy(() -> observedCatalog.read("spells", ID))
                 .isInstanceOfSatisfying(EditorialCatalogException.class, failure ->
                         assertThat(failure.reason()).isEqualTo(EditorialCatalogException.Reason.UNAVAILABLE));
 
-        assertThat(meters.find(ObservedEditorialDisplayNames.METRIC)
-                .tags("operation", "list-editors", "outcome", "unavailable").timer()).isNotNull();
-    }
-
-    @Test
-    void deniedDisplayNameChangeKeepsTheAccessDeniedException() {
-        AccessDeniedException denied = new AccessDeniedException("denied");
-        when(names.rename(ID, "Quin")).thenThrow(denied);
-
-        assertThatThrownBy(() -> observedNames.rename(ID, "Quin")).isSameAs(denied);
-
-        assertThat(meters.find(ObservedEditorialDisplayNames.METRIC)
-                .tags("operation", "rename-display-name", "outcome", "denied").timer()).isNotNull();
+        assertThat(meters.find(ObservedEditorialCatalog.METRIC)
+                .tags("operation", "read", "area", "spells", "outcome", "unavailable").timer()).isNotNull();
     }
 }

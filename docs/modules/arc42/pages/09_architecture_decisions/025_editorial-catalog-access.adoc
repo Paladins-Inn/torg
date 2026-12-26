@@ -32,34 +32,65 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   protected application boundary. They produce editorial DTOs only after current
   editorial authorization and never act as reader queries. No web adapter reads a
   catalog repository, and no broad architecture-test exemption is granted.
-* Apply {adr-007} to `/admin` (OpenID Connect and isolated browser context) and
-  `/api/admin` (stateless access tokens). `ROLE_EDITOR_<codex-id>` names a single
+* The editorial identity is the user profile of `torg-security` ({adr-064}). The
+  first OpenID Connect (OIDC) login creates the profile. A first login without an
+  editorial group creates a profile without access to the admin surfaces.
+* Apply {adr-007} to `/admin` and `/api/admin`. `/admin` requires an OIDC
+  sign-in. `/api/admin` requires an access token of the OIDC client or an API key
+  of a profile in the header `X-API-Key` ({adr-064}). A sign-in with the
+  DriveThruRPG key alone opens neither surface. `ROLE_EDITOR_<codex-id>` names a single
   publication. A scoped editor reads and writes exactly the records whose
   assigned publications and positive and negated conditional publications are
   all covered by its editor roles. All publication assignments are required even
   when the source has no markers. `ROLE_CHIEF_EDITOR` grants catalog-wide
-  editorial access. There is no read-only editorial state: an editor either
+  editorial access. `ROLE_ADMIN` grants the administration of the profiles and
+  the system information ({adr-059}); only `admin` maintains the system
+  information. There is no read-only editorial state: an editor either
   reads and writes a record or gets no editorial access to it. The admin API
   `v1` keeps the field `RelationMember.editable` as deprecated; its value is
   always `true` ({adr-008}).
 * The Torg Codex uses no Keycloak Authorization Services (UMA). It registers no
   resources, requests no permission tickets, and accepts no requesting party
-  tokens (RPTs). The roles of the token decide alone.
+  tokens (RPTs). The roles of the token, or the stored roles of the profile for
+  an API key, decide alone.
 * One confidential Keycloak client serves both surfaces. It signs in the
   admin browser, and it is the required audience of the admin API access
   tokens. ID tokens of the client carry the same audience. They stay invalid
   as bearer credentials, because the admin API accepts only tokens with the
-  claim `typ` set to `Bearer`.
+  claim `typ` set to `Bearer`. The service account of the client is the client
+  of the Keycloak Admin REST API ({adr-064}).
 * The editorial roles come from Keycloak groups, following the exact-path rule
   of {adr-056}. The group claim (default `groups`) MUST carry full group paths,
   in the ID token for the browser and in the access token for the API. Below a
-  configurable parent group (default `torg-codex`), `/<parent>/chief-editor`
-  grants `ROLE_CHIEF_EDITOR` and `/<parent>/editors/<codex-id>` grants
-  `ROLE_EDITOR_<codex-id>`. The list of role groups is closed. Matching compares
+  configurable parent group (default `torg-codex`), `/<parent>/admin` grants
+  `ROLE_ADMIN`, `/<parent>/chief-editor` grants `ROLE_CHIEF_EDITOR`, and
+  `/<parent>/editors/<codex-id>` grants `ROLE_EDITOR_<codex-id>`. The list of role groups is closed. Matching compares
   the full path exactly: case-sensitive and without trimming. The Codex ID is
   exactly one path segment. Group names without path, the same names at other
   paths, deeper groups, other groups, client roles (`resource_access`), and
   realm roles grant nothing.
+* Editorial grants for reading and writing come only from these groups.
+  `chief-editor` and `admin` grant and revoke publications through the profile
+  pages: the change goes to the Keycloak group first and to the profile
+  afterwards ({adr-064}). Only `admin` grants and revokes `chief-editor` and
+  `admin`, and nobody removes the own `admin` role. The application creates a
+  missing group `/<parent>/editors/<codex-id>` before it grants it.
+* One session and one security context hold both sign-ins: OIDC with the
+  profile and the DriveThruRPG key without a profile. Editorial roles never
+  grant reader ownership `ROLE_<codex-id>`. The ownership roles of a
+  DriveThruRPG sign-in or of the DriveThruRPG key stored in the profile count
+  for reading on the admin surfaces as well, for example in previews of locked
+  content ({adr-026}).
+* The session timeouts follow the defaults of Spring Boot for an OIDC sign-in.
+  A sign-in with the DriveThruRPG key lasts at most 12 hours. The editorial
+  session is not bound to the expiry of the token.
+* If the profile `sso` is active but its configuration is incomplete, the
+  application does not start. Without the profile `sso`, there is no OIDC
+  sign-in, and `/admin` and `/api/admin` stay closed.
+* The editor pages `/admin/editors` and the REST API `/api/admin/editors` are
+  removed at once, without the deprecation period of constitution section III.
+  The profile pages of `torg-security` replace them. The project owner approved
+  this exception ({adr-064}).
 * Scope applies to stored and proposed records and the affected endpoints of
   relationship writes. Do not expose partial editorial records when a check
   fails. The application service enforces shared rules and writes with
@@ -75,15 +106,18 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
 == Editorial Role Names
 
 The chief editor role is `ROLE_CHIEF_EDITOR`, outside the `ROLE_EDITOR_<codex-id>` namespace. The
-name `ROLE_EDITOR_CHIEF` is not an alias for chief access. Verified OIDC role claims may remain
-effective until their credential expires; renewal must replace them. The publication
-checks of the editor roles still apply to scoped editors, including on marker-free records.
+name `ROLE_EDITOR_CHIEF` is not an alias for chief access. The administrator role is `ROLE_ADMIN`;
+it grants no editorial access to records by itself. Each OIDC login takes the roles of the token
+into the profile ({adr-064}). The publication checks of the editor roles still apply to scoped
+editors, including on marker-free records.
 
 == Consequences
 
 Architecture tests must distinguish the new explicitly authorized path from
 reader calls and reject editor DTO use on reader routes. The
-Keycloak client, the group mapper, and the role groups are documented and verified.
+Keycloak client, its service account, the group mapper, and the role groups are documented and
+verified. The service account of the client needs the `realm-management` roles to read users and
+to manage groups ({adr-064}).
 The table `torg_editorial_publication_resource` of the former publication resources
 receives no writes; a later `contract` changeset drops it ({adr-011}).
 A raw repository read from admin controllers, synthetic product grants
@@ -98,13 +132,16 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-25
-| The Torg Codex drops the Keycloak Authorization Services (UMA): the editor groups alone decide read and write
-  access, and the read-only editorial state is gone.
-| 2026-12-25
-| One confidential Keycloak client replaces the separate browser client and API audience client.
-| 2026-12-25
-| Keycloak groups at exact paths below a parent group replace the editorial client roles
-  (`resource_access.<client>.roles`) as the source of the editorial roles.
+| The editorial roles come from Keycloak groups at exact paths below a parent group (`admin`, `chief-editor`,
+  `editors/<codex-id>`) instead of client roles, and one confidential Keycloak client replaces the browser client and
+  the API audience client. The Torg Codex no longer uses the Keycloak Authorization Services (UMA): the groups alone
+  decide read and write access. The user profile of `torg-security` replaces the editorial identity ({adr-064}). The
+  new role `admin` alone maintains the system information; `admin` and `chief-editor` grant publications through the
+  profile, Keycloak first. One session holds the OIDC and DriveThruRPG sign-ins; editorial roles never grant reader
+  ownership, and ownership roles count for reading on the admin surfaces. `/admin` and `/api/admin` require OIDC, a
+  bearer token, or a profile API key. Session timeouts follow Spring Boot (at most 12 hours for a DriveThruRPG
+  sign-in) instead of the token expiry. An incomplete `sso` profile stops the start. `/admin/editors` and
+  `/api/admin/editors` are removed at once (approved exception to constitution section III).
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

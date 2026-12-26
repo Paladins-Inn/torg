@@ -1,0 +1,131 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.security.autoconfigure;
+
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeyLogin;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
+import de.paladinsinn.torg.core.security.application.service.ApiKeyRateLimiter;
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
+import de.paladinsinn.torg.core.security.domain.RoleGroupMapping;
+import de.paladinsinn.torg.core.security.keycloak.KeycloakAdminRoleAdapter;
+import de.paladinsinn.torg.core.security.keycloak.UnconfiguredRoleAdapter;
+import de.paladinsinn.torg.core.security.security.AccessTokenValidators;
+import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
+import de.paladinsinn.torg.core.security.security.BearerTokenProfileResolver;
+import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
+import de.paladinsinn.torg.core.security.security.RoleGroupAuthorities;
+import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
+import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
+import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.client.RestClient;
+
+import java.net.http.HttpClient;
+import java.time.Clock;
+import java.util.Optional;
+
+/**
+ * The Spring Security building blocks and the Keycloak adapter of the shared security function (ADR-064), imported by
+ * {@link TorgSecurityAutoConfiguration}. The applications build their security filter chains from these beans; this
+ * configuration defines no chain. Every bean backs off if the application defines its own.
+ */
+@Slf4j
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(TorgSecurityKeycloakProperties.class)
+public class TorgSecuritySpringSecurityConfiguration {
+    /** The bean name of the validator of the token type. */
+    public static final String BEARER_TOKEN_TYPE_VALIDATOR = "torgBearerTokenTypeValidator";
+    static final String USER_NAME_ATTRIBUTE = "spring.security.oauth2.client.provider."
+            + TorgSecurityStartupCheck.REGISTRATION + ".user-name-attribute";
+    static final String DEFAULT_REALM = "torg";
+
+    @Bean
+    TorgSecurityStartupCheck torgSecurityStartupCheck(final Environment environment,
+                                                      final TorgEncryptionProperties encryption) {
+        return TorgSecurityStartupCheck.check(environment, encryption);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    IdentityProviderRolePort torgIdentityProviderRolePort(final Environment environment,
+                                                          final RoleGroupMapping mapping,
+                                                          final TorgSecurityKeycloakProperties keycloak,
+                                                          final ObjectProvider<Clock> clock) {
+        if (!TorgSecurityStartupCheck.ssoClientConfigured(environment)) {
+            log.info("No SSO client configured; roles cannot be changed at the identity provider.");
+            return new UnconfiguredRoleAdapter();
+        }
+        JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(keycloak.getTimeout()).build());
+        requests.setReadTimeout(keycloak.getTimeout());
+        return new KeycloakAdminRoleAdapter(RestClient.builder().requestFactory(requests).build(),
+                environment.getProperty(TorgSecurityStartupCheck.ISSUER),
+                environment.getProperty(TorgSecurityStartupCheck.CLIENT_ID),
+                environment.getProperty(TorgSecurityStartupCheck.CLIENT_SECRET),
+                mapping, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    RoleGroupAuthorities torgRoleGroupAuthorities(final RoleGroupMapping mapping, final KpSsoProperties sso) {
+        return new RoleGroupAuthorities(mapping, sso.getGroupsClaim());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    UserProfileLoginAuthoritiesMapper torgUserProfileLoginAuthoritiesMapper(
+            final RoleGroupAuthorities groups, final UserProfileLogin login, final Environment environment,
+            final ObjectProvider<LoginTimeZoneSource> timeZone) {
+        return new UserProfileLoginAuthoritiesMapper(groups, login,
+                environment.getProperty(USER_NAME_ATTRIBUTE, RoleGroupJwtAuthenticationConverter.PRINCIPAL_CLAIM),
+                timeZone.getIfAvailable(() -> Optional::empty));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    BearerTokenProfileResolver torgBearerTokenProfileResolver(final UserProfileLogin login,
+                                                              final ObjectProvider<Clock> clock) {
+        return new BearerTokenProfileResolver(login, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    RoleGroupJwtAuthenticationConverter torgRoleGroupJwtAuthenticationConverter(
+            final RoleGroupAuthorities groups, final BearerTokenProfileResolver profiles) {
+        return new RoleGroupJwtAuthenticationConverter(groups, profiles);
+    }
+
+    @Bean(BEARER_TOKEN_TYPE_VALIDATOR)
+    @ConditionalOnMissingBean(name = BEARER_TOKEN_TYPE_VALIDATOR)
+    OAuth2TokenValidator<Jwt> torgBearerTokenTypeValidator() {
+        return AccessTokenValidators.bearerTokenType();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ApiKeyAuthenticationFilterFactory torgApiKeyAuthenticationFilterFactory(
+            final ApiKeyLogin login, final ApiKeyRateLimiter limiter, final RoleCatalogue catalogue,
+            final Environment environment) {
+        return new ApiKeyAuthenticationFilterFactory(login, limiter, catalogue,
+                environment.getProperty("spring.application.name", DEFAULT_REALM));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    SecurityCallerFactory torgSecurityCallerFactory(final RoleCatalogue catalogue) {
+        return new SecurityCallerFactory(catalogue);
+    }
+}

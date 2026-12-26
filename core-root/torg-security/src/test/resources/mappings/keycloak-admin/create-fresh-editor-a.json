@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/admin/realms/syn-admin/groups/g-fresh-editors/children",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      },
+      "Content-Type": {
+        "contains": "application/json"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "equalToJson": {
+          "name": "SYN-A"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "Location": "http://localhost/admin/realms/syn-admin/groups/g-fresh-a"
+    }
+  }
+}

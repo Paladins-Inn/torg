@@ -5,21 +5,22 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
-import de.paladinsinn.torg.codex.application.port.in.EditorialDisplayNames;
+import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
 import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Builds the shared chrome of the admin pages: title, CSRF metadata, toast region, the signed-in editor's display
- * name (FR-017), never the identity provider's subject or issuer, and the sidebar navigation to every editable
+ * Builds the shared chrome of the admin pages: title, CSRF metadata, toast region, the user name of the signed-in
+ * editor (ADR-064), never the identity provider's subject or issuer, and the sidebar navigation to every editable
  * category (ADR-029).
  */
 @Component
@@ -28,7 +29,6 @@ class EditorialChrome {
     private static final String SUFFIX = " · Torg Codex Administration";
     private static final String BASE = "/admin/catalog/";
     private final WebNotificationSupport notifications;
-    private final EditorialDisplayNames names;
 
     /**
      * Chrome of a page outside any category.
@@ -59,11 +59,9 @@ class EditorialChrome {
                         area.slug().equals(current))).toList();
     }
 
-    private String editor() {
-        try {
-            return names.current().displayName();
-        } catch (EditorialCatalogException withoutEditor) {
-            return null;
-        }
+    /** The user name of the OIDC sign-in (ADR-064), or {@code null} without one. */
+    static String editor() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return CodexSignIns.browserSso(authentication) ? CodexSignIns.userName(authentication) : null;
     }
 }

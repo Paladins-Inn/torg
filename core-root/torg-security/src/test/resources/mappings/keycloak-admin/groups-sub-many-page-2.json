@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/users/sub-many/groups",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    },
+    "queryParameters": {
+      "first": {
+        "equalTo": "2"
+      },
+      "max": {
+        "equalTo": "2"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "id": "g-ed-a",
+        "name": "SYN-A",
+        "path": "/syn-codex/editors/SYN-A"
+      }
+    ]
+  }
+}

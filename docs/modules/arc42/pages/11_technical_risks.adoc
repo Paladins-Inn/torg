@@ -67,6 +67,21 @@ download fails ({adr-058}). The tests also make the build slower.
 application share one Spring context ({adr-050}) and one browser for each test JVM. `-Dtorg.ui-tests.skip=true` skips
 them in a quick local build; no workflow sets it.
 
+.3+m| [[TR013, TR-013 Loss of a key of the field encryption]] TR-013
+h| Loss of a key of the field encryption
+| The field encryption of `torg-security` ({adr-009}, {adr-064}) encrypts the email address, the Discord ID, and the
+DriveThruRPG API key of the user profiles. A lost key makes every value that it encrypted unreadable; a database backup
+does not help, because the keys are not in the database. An operator creates each key by hand
+(`openssl rand -base64 32`) and stores it in Bitwarden, which then holds the only lasting copy; the chart option `encryption`
+references it by its UUID (`vaultKey`, {adr-027}). Deleting the Bitwarden secret, or changing the key or its key id,
+loses the data. A new key under the old key id does not restore it.
+| *Mitigation:* The chart only reads keys from Bitwarden; it never generates, writes, or deletes them, so deleting the
+chart objects or the namespace loses no key. Operators check after the first rollout that the Secret
+`<fullname>-encryption` is synchronised and that the key has 32 bytes. They never delete or change a key while data is
+encrypted with it. A rotation adds a key and switches `currentKey`; the old keys stay. Bitwarden keeps the backup of
+the keys, apart from the database backup. The guide
+xref:ROOT:codex/administrators/deployment-with-argocd.adoc[] describes the steps.
+
 |===
 
 <<<

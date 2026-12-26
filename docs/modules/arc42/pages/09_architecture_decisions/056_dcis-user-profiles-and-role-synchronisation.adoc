@@ -72,7 +72,7 @@ how a change reaches the other one.
     case-sensitive and without trimming, so `/Admin` or ` /admin` grants no role.
   * The five role groups at their exact path are a closed list. Every other group grants no role, for example
     `/other` or `/<parent>/unknown`. The reason is that a group that is no role group MUST NOT become an authority by
-    accident. The Torg Codex applies the same closed list to its editorial groups.
+    accident. The Torg Codex applies the same closed list to its role groups through `torg-security` ({adr-064}).
   * The login mapper of the web UI (`KeycloakGroupAuthoritiesMapper`), the converter of the bearer tokens of the
     REST API (`KeycloakGroupJwtAuthenticationConverter`), and the Keycloak adapter (see below) use the same rule and
     the same property.
@@ -234,8 +234,8 @@ how a change reaches the other one.
   * This is an exception to decision 6 of {adr-007}, which also lets `ORGA` see deleted entries. The reason is the
     rule of the data protection concept for closed accounts.
 . **Data protection.**
-  * Issuer and subject are stored unencrypted. They are pseudonymous identifiers, as for the editors of the Torg Codex
-    in the data protection concept.
+  * Issuer and subject are stored unencrypted. They are pseudonymous identifiers, as for the user profiles of the
+    Torg Codex in the data protection concept.
   * The email address and the Discord ID are encrypted with the field encryption of {adr-009}: a JPA
     `AttributeConverter` with AES-256 in GCM mode and a random IV per value. The column holds
     `v1:<key id>:<cipher text>`. The key id allows key rotation: the current key encrypts new values, and every
@@ -324,6 +324,10 @@ how a change reaches the other one.
   database backup.
 * The retention of closed accounts (deletion three years after closing, data protection concept) is open and needs a
   decision of its own.
+* The generic parts of this decision move to the core module `torg-security` ({adr-064}): the profile, the role
+  synchronisation with Keycloak, the closed list of role groups, and the field encryption. The Torg Codex uses them
+  first. The DCIS keeps the implementation of this ADR until it switches to `torg-security` in a later change, which
+  migrates `dcis_user_profile` into the shared tables and changes this ADR.
 
 == Rejected Alternatives
 
@@ -370,6 +374,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The generic parts of the profile, the role synchronisation, and the field encryption move to the core module
+  `torg-security` ({adr-064}); the Torg Codex uses it first, and the DCIS switches in a later change.
 | 2026-12-25
 | The role groups are a closed list: only the five role groups at their exact path grant a role, compared
 case-sensitive and without trimming, and every other group grants none. Before, the last segment of every other group became a role. The DCIS reads the name of the group claim

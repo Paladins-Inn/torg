@@ -50,8 +50,14 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - Groups and roles are authored and managed in Keycloak and issued in tokens (claim `groups` with full paths).
 2. **RBAC (coarse-grained) in Spring Security**
 - Spring Boot apps validate JWTs and map Keycloak role groups to Spring authorities for endpoint-level access control.
-- The REST API of the DCIS also accepts API keys of the user profiles in the header `X-API-Key`; such a request has
-  the roles stored in the user profile, checked at Keycloak again after a short interval ({adr-061}).
+- The REST API of the DCIS and the admin API `/api/admin` of the Torg Codex also accept API keys of the user profiles
+  in the header `X-API-Key`; such a request has the roles stored in the user profile, checked at Keycloak again after a
+  short interval ({adr-061}, {adr-064}).
+- The Torg Codex has the roles `admin` (group `/torg-codex/admin`, authority `ROLE_ADMIN`), `chief-editor` (group
+  `/torg-codex/chief-editor`, authority `ROLE_CHIEF_EDITOR`), and `editors/<codex-id>` (group
+  `/torg-codex/editors/<codex-id>`, authority `ROLE_EDITOR_<codex-id>`) below the configurable parent group
+  `torg-codex` ({adr-025}, {adr-064}). The ownership roles `ROLE_<codex-id>` of readers come from DriveThruRPG, never
+  from Keycloak ({adr-019}).
 3. **Fine-grained access through Keycloak groups**
 - Fine-grained access, such as the editorial access of the Torg Codex to single publications, uses Keycloak groups
   per resource, for example `/torg-codex/editors/<codex-id>` ({adr-025}).
@@ -78,8 +84,8 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
   access gets a group of its own; the application stores no Keycloak resource IDs.
 - **One token path:** APIs accept plain access tokens. Clients need no ticket exchange.
 - **Token size:** Each group membership adds a path to the tokens. Many fine-grained groups make the tokens larger.
-- **Role changes:** A changed group membership takes effect with the next token. A browser session keeps its roles
-  until the earliest expiry of its tokens.
+- **Role changes:** A changed group membership takes effect with the next login in the browser and with the next
+  token at the REST API. A browser session keeps the roles of its login until it ends ({adr-056}, {adr-064}).
 - **Testing:** Tests use signed tokens with group claims; they need no Keycloak Authorization Services.
 - **Observability:** Logs and audit capture the subject and the decision, never the token.
 
@@ -137,6 +143,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The roles of the Torg Codex are `admin`, `chief-editor`, and `editors/<codex-id>`; the admin API of the Torg Codex
+  accepts profile API keys ({adr-064}). A browser session keeps the roles of its login instead of ending them with
+  the expiry of its tokens.
 | 2026-12-25
 | Keycloak groups at exact paths replace UMA 2.0 (Keycloak Authorization Services) for fine-grained access
   (decisions 3 and 4); UMA becomes a rejected option.

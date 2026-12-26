@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 22 December 2026
+As of: 25 December 2026
 
 ## § 1 Provider and Scope
 
@@ -53,7 +53,8 @@ Keep your API key secret.
 If the key may have become known to third parties, generate a new key at DriveThruRPG immediately.
 
 (2) For the DCIS and for the editorial team of the Torg Codex, you need an account at our sign-in service.
-At your first sign-in to the DCIS, the DCIS creates your user profile.
+You can also sign in to the Torg Codex with this account as a reader.
+At your first sign-in through the sign-in service, the DCIS and the Torg Codex each create your user profile.
 An account belongs to exactly one natural person and must not be passed on to others.
 
 (3) Keep your credentials secret and give true information in your account.
@@ -61,6 +62,15 @@ If you suspect that someone else knows your credentials, change them and inform 
 
 (4) A username must not be chosen in a way that deceives about your identity, infringes the rights of others, or is
 offensive.
+
+(5) You may save your own DriveThruRPG API key in your user profile in the Torg Codex; we store it only encrypted.
+Paragraph 1 applies to it as well.
+You can delete it from your profile at any time.
+
+(6) In your user profile, you can create API keys for your programs.
+Keep them as secret as your credentials, and use them only for your own programs.
+If a key may have become known to third parties, revoke it in your profile immediately.
+Requests made with your API keys count as your own use of the Platform.
 
 ## § 4 Roles
 
@@ -75,6 +85,11 @@ We may withdraw a role at any time.
 (3) Use the powers of a role only for its task in the campaign.
 You may use data of other users that you see through your role only for this task and must not pass it on to third
 parties.
+
+(4) The Torg Codex has the editorial roles admin, chief editor, and editor of a publication.
+Paragraphs 2 and 3 apply to them accordingly; use them only for the editorial work and the administration of the
+Torg Codex.
+An editorial role does not unlock purchased content; only your DriveThruRPG library does.
 
 ## § 5 Content of the Users
 
@@ -183,6 +198,11 @@ Use this function only in channels of your gaming group and not to make content 
 (7) You can end your use of the Bot at any time: `/codex logout` deletes your registration immediately.
 Server operators can remove the Bot from their server at any time.
 
+(8) If you have a user profile in the Torg Codex, you can link your Discord account to it with `/link <code>`.
+Send the code only from your own Discord account and do not pass it on.
+The Bot then uses your profile instead of a registration; paragraph 3 does not apply to it.
+You can remove the link in your profile at any time.
+
 ## § 10 Availability and Changes to the Services
 
 (1) We strive for trouble-free operation but cannot promise any particular availability.
@@ -193,7 +213,7 @@ Maintenance, disruptions at Discord, DriveThruRPG, or our sign-in service, and r
 ## § 11 Suspension and Termination
 
 (1) You can end your use at any time.
-In the Torg Codex, you sign out.
+In the Torg Codex, you sign out; you can ask us at any time to close or delete your user profile.
 In the DCIS, you can deactivate your user profile yourself and thereby close your account; you can ask us at any time
 to delete your account.
 

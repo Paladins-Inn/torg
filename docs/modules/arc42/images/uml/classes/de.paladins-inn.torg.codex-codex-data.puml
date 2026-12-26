@@ -218,21 +218,6 @@ class EditorialIdentity {
 }
 
 
-interface EditorialIdentityRepository {
-	{method}  {abstract} +close ( account : UUID , now : Instant , deadline : Instant ) : int
-	{method}  {abstract} +existsByDisplayName ( displayName : String ) : boolean
-	{method}  {abstract} +existsByDisplayNameAndIdNot ( displayName : String , id : UUID ) : boolean
-	{method}  {abstract} +findAllByClosedAtIsNullOrderByDisplayNameAscIdAsc () : List
-	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
-	{method}  {abstract} +purge ( now : Instant ) : int
-	{method}  {abstract} +setHold ( account : UUID , held : boolean ) : int
-}
-
-
-class EditorialJobPersistence {
-}
-
-
 annotation EnableTorgData
 
 class EntryTag {
@@ -342,19 +327,6 @@ class JpaEditorialCatalogWriter {
 	{method} -tag ( area : CatalogArea , entry : UUID , tagging : Tagging , actor : UUID ) : void
 	{method}  {static} -type ( area : CatalogArea ) : Class
 	{method} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
-}
-
-
-class JpaEditorialIdentityAdapter {
-	{field} {static} -AUDIT_CATEGORY : String
-	{field} {static} -MAX_ATTEMPTS : int
-	{field} {static} -RENAME_ACTION : String
-	{method} +active () : List
-	{method} -create ( issuer : String , subject : String , preferredUsername : String ) : EditorialIdentity
-	{method} +displayName ( editor : UUID ) : Optional
-	{method} -initialDisplayName ( issuer : String , subject : String , preferredUsername : String ) : String
-	{method} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
-	{method} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
 }
 
 
@@ -1085,8 +1057,6 @@ JpaEditorialCatalogWriter *--  EditorialEntityMapper : mapper
 JpaEditorialCatalogWriter *--  JpaEditorialAuditAdapter : audit
 JpaEditorialCatalogWriter *--  JpaEditorialRelationships : relationships
 JpaEditorialCatalogWriter *--  JpaEntryTagAdapter : tags
-JpaEditorialIdentityAdapter *--  EditorialIdentityRepository : identities
-JpaEditorialIdentityAdapter *--  JpaEditorialAuditAdapter : audit
 JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository

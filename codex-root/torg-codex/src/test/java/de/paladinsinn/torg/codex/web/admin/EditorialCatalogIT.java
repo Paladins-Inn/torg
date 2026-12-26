@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.data.repository.SpellRepository;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,7 +65,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
     private final WebApplicationContext context;
     private final SpellRepository spells;
-    private final EditorialIdentityPort identities;
+    private final org.springframework.jdbc.core.JdbcTemplate profiles;
     private final DataSource dataSource;
     private final TransactionTemplate transactions;
     private final EntityManager entities;
@@ -113,7 +112,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(text(3)).startsWith("## Heading\n\nDraft. <IF:" + B + ">");
         assertThat(revision(open(session, 3))).isNotEqualTo(revision);
 
-        UUID actor = identities.resolveActive(issuer(), "catalog-chief", null).orElseThrow();
+        UUID actor = actor(profiles, "catalog-chief");
         var audit = reviewerAudit(spell(3));
         assertThat(audit).hasSize(1);
         assertThat(audit.getFirst()).containsEntry("actor_id", actor).containsEntry("target_category", "spell")
@@ -461,7 +460,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(mvc.perform(get("/admin/catalog/spells/" + spell).session(editor)).andReturn().getResponse()
                 .getStatus()).isEqualTo(200);
         assertThat(IDP.findAll(com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor(
-                com.github.tomakehurst.wiremock.client.WireMock.urlMatching("/realm/authz/.*")))).isEmpty();
+                com.github.tomakehurst.wiremock.client.WireMock.urlMatching("/realms/torg/authz/.*")))).isEmpty();
         assertThat(IDP.findAll(com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor(
                 com.github.tomakehurst.wiremock.client.WireMock.urlMatching("/admin/.*")))).isEmpty();
 

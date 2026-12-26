@@ -59,7 +59,12 @@ Codex IDs of the caller's `ROLE_EDITOR_<codex-id>` roles, which come from the ex
 `/<parent>/editors/<codex-id>` (see xref:08_concepts/rbac.adoc#catalog-editorial-credentials[Catalog editorial
 credentials]). The resource attribute is the set of assigned and condition-referenced publications of a record. An
 editor reads and writes a record only if the subject attribute covers all of them; `ROLE_CHIEF_EDITOR` covers every
-record. Keycloak only holds the group memberships; it evaluates no resource policies (no UMA).
+record. `ROLE_ADMIN` covers no record by itself. Keycloak only holds the group memberships; it evaluates no resource
+policies (no UMA).
+
+The reader policy and the editorial policy stay apart, although one security context holds both sign-ins
+({adr-064}). The owned products of the caller never cover a record editorially, and the editorial roles never add an
+owned product. On the admin surfaces, the owned products decide only what a reader preview shows ({adr-026}).
 
 == Example Policy
 

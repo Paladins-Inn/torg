@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +53,7 @@ class EditorialTagsIT extends EditorialTestSupport {
     private final WebApplicationContext context;
     private final TransactionTemplate transactions;
     private final EntityManager entities;
-    private final EditorialIdentityPort identities;
+    private final org.springframework.jdbc.core.JdbcTemplate profiles;
     private MockMvc mvc;
 
     @BeforeEach
@@ -81,7 +80,7 @@ class EditorialTagsIT extends EditorialTestSupport {
         assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(303);
         UUID ice = tag("tags Ice");
         assertThat(assigned(spell)).containsExactlyInAnyOrder(FIRE, ice);
-        UUID actor = identities.resolveActive(issuer(), subject, null).orElseThrow();
+        UUID actor = actor(profiles, subject);
         assertThat(created(ice, actor)).isOne();
         var reopened = open(editor, spell);
         assertThat(reopened.getContentAsString()).contains("<option value=\"" + FIRE + "\" selected>tags Magic › tags Fire")

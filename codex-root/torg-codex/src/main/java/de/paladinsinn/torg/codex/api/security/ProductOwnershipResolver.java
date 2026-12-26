@@ -53,6 +53,8 @@ public class ProductOwnershipResolver implements CallerProductsPort {
         return authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .filter(authority -> authority.startsWith(ROLE_PREFIX))
+                // Editorial and administrative roles never grant reader ownership (ADR-064, constitution V).
+                .filter(authority -> !CodexRoles.isRole(authority))
                 .map(authority -> authority.substring(ROLE_PREFIX.length()))
                 .collect(Collectors.toUnmodifiableSet());
     }

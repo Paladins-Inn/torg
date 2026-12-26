@@ -76,7 +76,9 @@ as code, not as a service or a shared table, in the same way as the image functi
 . **Administrators per application.** The property `torg.system-information.admin-authority` (default `ROLE_ADMIN`)
   names the authority that maintains the system information. Each application sets the authority of its own admin
   role. The application secures its admin pages and the REST API with it as well, and the REST controller and the
-  service check it again.
+  service check it again. The Torg Codex sets `ROLE_ADMIN`, the authority of its role group `admin` ({adr-064}); the
+  chief editor does not maintain the system information. Its REST API lies below `/api/admin` and accepts a bearer
+  token or a profile API key in the header `X-API-Key`.
 . **REST API.** The REST API is contract-first ({adr-006}). The contract
   `system-information-api.openapi.yaml` of `torg-content` starts with `info.version` `1.0.0`. The API uses the
   versioned media type of {adr-008} and is only for administrators. It reads the current message, lists the old
@@ -127,6 +129,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The Torg Codex maintains the system information with `ROLE_ADMIN` of its role group `admin`, no longer with
+  `ROLE_CHIEF_EDITOR`. Its REST API below `/api/admin` also accepts a profile API key ({adr-064}).
 | 2026-12-24
 | The author of a message that a REST call writes is named by the interface `SystemInformationAuthorResolver`. The DCIS
   resolves the user profile from the claims `iss` and `sub` (also for an API key) and stores the name of the profile,

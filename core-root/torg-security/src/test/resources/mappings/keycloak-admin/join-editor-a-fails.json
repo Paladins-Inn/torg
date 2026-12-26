@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "PUT",
+    "urlPathPattern": "/admin/realms/syn-admin/users/sub-(failing|broken)/groups/g-ed-a",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 500
+  },
+  "priority": 1
+}

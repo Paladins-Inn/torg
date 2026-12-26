@@ -1,0 +1,140 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The shared user profiles of torg-security (ADR-064): the profile of every OpenID Connect login, its roles, its typed
+# extension attributes, its history, and the short-lived one-time codes that link a Discord account. Net-new, additive
+# tables; a system that had profiles of its own copies them in a migrate changeset of its schema module (ADR-011).
+# Encrypted columns hold the stored form v1:<key id>:<base64> (ADR-009). Applied changesets are immutable: never edit
+# this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-25-500-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-2.0.1
+      # Stable logical path: the changelog is shipped inside the torg-security jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-security/2026-12-25-500-expand.yaml
+      comment: Creates the tables of the shared user profiles (ADR-064).
+      changes:
+        - createTable:
+            tableName: torg_user_profile
+            remarks: The user profiles; one for every OpenID Connect login.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: torg_user_profile_pk}}
+              - column: {name: version, type: bigint, remarks: "Version for optimistic locking.", constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, remarks: "When the row was created.", constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone, remarks: "When the row was last changed.", constraints: {nullable: false}}
+              - column: {name: issuer, type: varchar(512), remarks: "The OpenID Connect issuer of the user.", constraints: {nullable: false}}
+              - column: {name: subject, type: varchar(255), remarks: "The OpenID Connect subject, the user id at the identity provider.", constraints: {nullable: false}}
+              - column: {name: user_name, type: varchar(255), remarks: "The unique user name of the profile.", constraints: {nullable: false}}
+              - column: {name: name, type: varchar(255), remarks: "The name of the profile that other users see."}
+              - column: {name: email, type: varchar(512), remarks: "The encrypted email address (ADR-009)."}
+              - column: {name: discord_id, type: varchar(256), remarks: "The encrypted Discord id (ADR-009)."}
+              - column: {name: discord_id_digest, type: varchar(64), remarks: "The keyed digest (HMAC) of the Discord id; keeps the Discord id unique, because encrypted values differ for the same id."}
+              - column: {name: drivethru_api_key, type: varchar(1024), remarks: "The encrypted DriveThruRPG API key of the user (ADR-009); optional."}
+              - column: {name: time_zone, type: varchar(64), defaultValue: UTC, remarks: "The time zone of the web UI (ADR-044).", constraints: {nullable: false}}
+              - column: {name: publicly_visible, type: boolean, defaultValueBoolean: false, constraints: {nullable: false}}
+              - column: {name: roles_verified, type: timestamp with time zone, remarks: "The last check of the roles at the identity provider."}
+              - column: {name: locked, type: timestamp with time zone, remarks: "The soft lock of the profile; NULL for an active profile."}
+              - column: {name: closed_at, type: timestamp with time zone, remarks: "When the account was closed; NULL for an open account."}
+              - column: {name: purge_after, type: timestamp with time zone, remarks: "When the closed account may be purged (three years after closing)."}
+              - column: {name: retention_hold, type: boolean, defaultValueBoolean: false, remarks: "Blocks the purge of a closed account.", constraints: {nullable: false}}
+        - addUniqueConstraint:
+            tableName: torg_user_profile
+            columnNames: issuer, subject
+            constraintName: torg_user_profile_identity_uk
+        - addUniqueConstraint:
+            tableName: torg_user_profile
+            columnNames: user_name
+            constraintName: torg_user_profile_user_name_uk
+        - addUniqueConstraint:
+            tableName: torg_user_profile
+            columnNames: discord_id_digest
+            constraintName: torg_user_profile_discord_digest_uk
+        - createIndex:
+            tableName: torg_user_profile
+            indexName: torg_user_profile_purge_after_idx
+            columns:
+              - column: {name: purge_after}
+        - createTable:
+            tableName: torg_user_profile_role
+            remarks: The roles of the user profiles, mirrored from the identity provider.
+            columns:
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: role, type: varchar(255), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: torg_user_profile_role
+            columnNames: user_profile_id, role
+            constraintName: torg_user_profile_role_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_role
+            baseColumnNames: user_profile_id
+            constraintName: torg_user_profile_role_profile_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createTable:
+            tableName: torg_user_profile_attribute
+            remarks: The extension attributes of the user profiles that the application configures.
+            columns:
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: name, type: varchar(64), constraints: {nullable: false}}
+              - column: {name: value, type: varchar(2048), remarks: "The value; encrypted if the attribute is configured as encrypted."}
+        - addPrimaryKey:
+            tableName: torg_user_profile_attribute
+            columnNames: user_profile_id, name
+            constraintName: torg_user_profile_attribute_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_attribute
+            baseColumnNames: user_profile_id
+            constraintName: torg_user_profile_attribute_profile_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createTable:
+            tableName: torg_user_profile_history
+            remarks: The events of the user profiles (roles, API keys, lock, link).
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: torg_user_profile_history_pk}}
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: creator_profile_id, type: uuid, remarks: "The profile that caused the event; NULL for the system or a purged profile."}
+              - column: {name: type, type: varchar(32), constraints: {nullable: false}}
+              - column: {name: data, type: varchar(5000)}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_history
+            baseColumnNames: user_profile_id
+            constraintName: torg_user_profile_history_profile_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_history
+            baseColumnNames: creator_profile_id
+            constraintName: torg_user_profile_history_creator_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: torg_user_profile_history
+            indexName: torg_user_profile_history_profile_idx
+            columns:
+              - column: {name: user_profile_id}
+              - column: {name: created}
+        - createTable:
+            tableName: torg_user_profile_link_code
+            remarks: >-
+              One-time codes that link an external account (for example Discord) to a user profile. A code lives ten
+              minutes; it is a table because the application runs with several replicas.
+            columns:
+              - column: {name: code_digest, type: varchar(64), remarks: "The digest of the code; never the code itself.", constraints: {nullable: false, primaryKey: true, primaryKeyName: torg_user_profile_link_code_pk}}
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: purpose, type: varchar(32), remarks: "What the code links, for example discord.", constraints: {nullable: false}}
+              - column: {name: expires, type: timestamp with time zone, constraints: {nullable: false}}
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_link_code
+            baseColumnNames: user_profile_id
+            constraintName: torg_user_profile_link_code_profile_fk
+            referencedTableName: torg_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE

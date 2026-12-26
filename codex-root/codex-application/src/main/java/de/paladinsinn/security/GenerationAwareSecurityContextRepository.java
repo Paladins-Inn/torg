@@ -140,6 +140,32 @@ public class GenerationAwareSecurityContextRepository implements SecurityContext
     }
 
     /**
+     * Atomically writes a sign-in that replaces a DriveThruRPG sign-in of the session, for example an OpenID Connect
+     * sign-in (ADR-064): the session keeps one security context, so the fingerprint and the synchronization state of
+     * the DriveThruRPG sign-in are removed and later saves of this request are not stale.
+     *
+     * @param authentication the new authentication
+     * @param request        current HTTP request
+     * @param response       current HTTP response
+     */
+    public void saveSignIn(
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response) {
+        HttpSession session = request.getSession(true);
+        synchronized (WebUtils.getSessionMutex(session)) {
+            session.removeAttribute(DriveThruSessionSyncState.LOGGED_OUT_KEY);
+            session.removeAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY);
+            session.removeAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR);
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+            delegate.saveContext(context, request, response);
+            request.setAttribute(LOADED_REVISION_ATTR, new LoadedRevision(session.getId(), null, 0, null));
+        }
+    }
+
+    /**
      * Marks the request's session as logged out and detaches any active synchronization generation
      * before session invalidation completes.
      *

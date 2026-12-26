@@ -19,8 +19,7 @@ public interface EditorialPermissionsPort {
     EditorialScope.Grants current();
 
     /**
-     * Whether the current caller is the chief editor, for operations that need no publication grants such as
-     * display-name changes.
+     * Whether the current caller is the chief editor, for operations that need no publication grants.
      * @throws UnavailableException when a required authorization service cannot be reached
      */
     default boolean chief() {

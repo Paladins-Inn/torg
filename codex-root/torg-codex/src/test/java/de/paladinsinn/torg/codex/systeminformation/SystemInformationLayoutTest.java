@@ -44,6 +44,17 @@ class SystemInformationLayoutTest {
     @AfterEach
     void clear() {
         RequestContextHolder.resetRequestAttributes();
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    /** The menu group Administration appears only for an OpenID Connect sign-in (ADR-064). */
+    private static void oidcSignIn() {
+        var token = new org.springframework.security.oauth2.core.oidc.OidcIdToken("id", Instant.now(),
+                Instant.now().plusSeconds(60), Map.of("sub", "synthetic-subject", "iss", "https://issuer.example.test"));
+        var user = new org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser(java.util.List.of(), token);
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(user,
+                        java.util.List.of(), "sso"));
     }
 
     private static void request(final boolean message, final boolean admin) {
@@ -105,6 +116,7 @@ class SystemInformationLayoutTest {
 
     @Test
     void theAdminSidebarOffersTheMenuEntryOnlyToAdmins() {
+        oidcSignIn();
         request(false, true);
         assertThat(render("admin/layout/page.jte", Map.of()))
                 .contains("id=\"admin-system-information\" href=\"/admin/system-information\">System information</a>");

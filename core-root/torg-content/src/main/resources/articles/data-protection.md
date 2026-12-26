@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 22 December 2026
+As of: 25 December 2026
 
 This privacy policy informs you which personal data is processed when you use the services of the Torg Platform,
 for which purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -40,13 +40,14 @@ The platform is built to process as little data as possible:
 
 * Reading is possible without signing in.
   Without signing in, the Torg Codex shows the free content and the DCIS shows the public data of the campaign.
-* Your DriveThruRPG API key is **never stored**.
-  It is transmitted once to DriveThruRPG to read your library, and is then discarded.
-* The Torg Codex creates **no account** for readers.
-  Your sign-in to the web reader and to the Bot is held only in the working memory and the session store of our
+* Credentials are stored **only encrypted**, and passwords are not stored at all.
+  Your DriveThruRPG API key is stored only if you save it yourself in your user profile, and then only encrypted.
+  Of the API keys of a user profile, we store only a keyed digest, never the key itself.
+* If you sign in to the Torg Codex only with your DriveThruRPG API key, the Torg Codex creates **no account** for you.
+  Your sign-in to the web reader and to the Bot is then held only in the working memory and the session store of our
   servers.
-* The DCIS needs a user profile, because you write contributions to the shared campaign there.
-  Your email address and your Discord ID are stored encrypted in it.
+* If you sign in through the sign-in service, the Torg Codex and the DCIS create a user profile for you.
+  Your email address, your Discord ID, and, if you save it, your DriveThruRPG API key are stored encrypted in it.
 * We use no cookies or tools for analysis, advertising, or tracking your behaviour.
 * API keys, access tokens, the identifier of your session, and the list of your publications appear **neither in
   logs nor in metrics**.
@@ -60,7 +61,7 @@ organisational measures (TOM).
 The servers stand in the data centres in Falkenstein (Germany) and in Finland.
 The databases, the session stores, and the logs are located there as well.
 
-The sign-in service, through which you sign in to the DCIS and to the editorial team of the Torg Codex, is the
+The sign-in service, through which you sign in to the DCIS and to the Torg Codex with a user profile, is the
 identity and access management system (IAM system, Keycloak) of pandur.org.
 Your account there is a registered account (see "Sign-in Through the Sign-in Service").
 
@@ -87,7 +88,9 @@ The platform uses only cookies and browser storage that are technically required
   **Purpose:** So that the server recognises your sign-in and your selection (for example the faction in the DCIS or
   the number of rows of a table in the Torg Codex) from page to page, and to protect forms against forged requests.
   When you only read without signing in, the Torg Codex creates no session.\
-  **Storage period:** Until you sign out or until the session ends, after 12 hours at the latest.
+  **Storage period:** Until you sign out or until the session ends. A session with a sign-in through the sign-in service
+  ends after 30 minutes without activity. A session with a sign-in with only your DriveThruRPG API key ends
+  after 12 hours at the latest.
 
 * **Data:** Cookie `TORG_LANG` with the language you have selected\
   **Purpose:** Showing the platform in your language.
@@ -146,7 +149,7 @@ This creates the following data:
   DriveThruRPG customer number, and the list of your unlocked publications, stored in your session\
   **Purpose:** So that the Torg Codex shows you the content you own without you having to sign in again on every
   page.\
-  **Storage period:** Until you sign out or until the session ends.
+  **Storage period:** Until you sign out or until the session ends, after 12 hours at the latest.
 
 * **Data:** The product numbers of your DriveThruRPG library and your customer number, stored under the SHA-256
   fingerprint of your API key in working memory. The key cannot be calculated back from the fingerprint.\
@@ -162,38 +165,68 @@ This creates the following data:
 
 Your API key itself is not kept in the session or in a cache, is not written to a storage medium, is not logged, and
 is not transmitted to any place other than DriveThruRPG.
+If you sign in only with your API key, you have no user profile, and the Torg Codex stores no data about you beyond
+your session and the cache described above.
 
 **Legal basis:** Art. 6(1)(b) GDPR.
 
-### Editorial accounts
+### Your user profile in the Torg Codex
 
-This section concerns only persons who work in the editorial team of the Torg Codex.
-They sign in through the sign-in service (see below).
+When you sign in to the Torg Codex through the sign-in service (see below) for the first time, the Torg Codex creates
+a user profile for you.
+This applies to every person who signs in this way, whether or not they work in the editorial team.
+The user profile contains:
 
-* **Data:** The sign-in identifier (issuer and subject) of your account at the sign-in service, an internal ID (UUID),
-  and a display name, initially your username at the sign-in service\
-  **Purpose:** Linking your editorial work to your account.
-  The display name appears only on the editorial pages.\
-  **Storage period:** Until the account is deleted, see below.
+* the sign-in identifier (issuer and subject) of your account at the sign-in service and an internal ID (UUID),
+* your username and your name, initially taken from the sign-in service,
+* your email address from the sign-in service, stored encrypted (AES-256 in GCM mode),
+* your Discord ID, if you link your Discord account (see "Discord Bot 'Torg Codex'"), stored encrypted; to prevent one
+  Discord account from being linked to two profiles, we also store a keyed digest of the Discord ID, from which the ID
+  cannot be calculated back,
+* your DriveThruRPG API key, only if you save it in your profile yourself, stored encrypted,
+* your time zone and the setting whether your profile is publicly visible,
+* your roles, which come from the groups of your account at the sign-in service, and the time of the last check of
+  the roles,
+* the times of creation, of the last change, of a lock, and of the closing, and the history of the profile: changes of
+  the roles, creation and revocation of API keys, locks, and links of a Discord account.
 
-* **Data:** An audit log of every saved editorial change: internal ID of the actor, type and ID of the changed entry,
-  time, action, and revision. It contains neither names nor texts.\
-  **Purpose:** Traceability of the changes to the catalogue.\
-  **Storage period:** Together with the account.
+Only you and admins see your profile.
 
-Only the sign-in service stores your editorial roles.
-When your work ends, we close your account; it is then blocked at once.
-Three years after closing, we delete the account together with its audit log.
+* **Your DriveThruRPG API key in the profile:** If you save the key, the Torg Codex uses it after each sign-in through
+  the sign-in service to unlock the publications you own, exactly as at a sign-in with the key.
+  For this, it transmits the key to DriveThruRPG.
+  The session and the cache then contain only what is described in "Sign-in with your DriveThruRPG API key", never
+  the key itself.
+  You can delete the key from your profile at any time; it is then removed from the database.
+* **API keys of your profile:** You can create API keys for programs that use the editorial interface.
+  The Torg Codex shows a key only once, right after its creation.
+  It stores only a prefix that names the key and a keyed digest of the key (HMAC-SHA-256), never the key itself, and
+  in addition the description, the roles, the expiry, the time of the last use, and a limit of requests.
+  The key cannot be calculated back from the digest.
+  An API key is deleted when you revoke it or when your profile is deleted.
+* **Discord link codes:** To link your Discord account, your profile shows a one-time code.
+  The Torg Codex stores only a keyed digest of the code, together with the link to your profile.
+  The code is valid for ten minutes; it is deleted after its use or when it has expired.
+* **No passwords:** The Torg Codex stores no passwords; the sign-in service checks your credentials.
+* **Editorial audit log:** If you work in the editorial team, an audit log records every saved editorial change:
+  internal ID of the actor, type and ID of the changed entry, time, action, and revision.
+  It contains neither names nor texts.
+
+**Purpose:** Your account in the Torg Codex, checking your rights, unlocking the publications you own, linking the
+Bot to your account, access for your programs, and the traceability of the changes to the catalogue.\
+**Legal basis:** Art. 6(1)(b) GDPR; for the audit log and the history of the profile also Art. 6(1)(f) GDPR (our
+interest in traceable changes and in the defence against claims).\
+**Storage period:** As long as your account exists.
+When you no longer need your account, or when your work in the editorial team ends, we close your account; it is then
+blocked at once.
+Three years after closing, we delete the profile together with its API keys, its history, and its audit log.
 The deletion does not take place while a lawsuit is ongoing or expected, or if you have agreed in writing to the
 retention.
 The catalogue content you edited remains, but is then no longer linked to any account.
 
-**Legal basis:** Art. 6(1)(b) GDPR (your work in the editorial team) and Art. 6(1)(f) GDPR (our interest in traceable
-changes and in the defence against claims).
-
 ## Sign-in Through the Sign-in Service
 
-You sign in to the DCIS and to the editorial team of the Torg Codex through the sign-in service, the IAM system
+You sign in to the DCIS and to the Torg Codex with a user profile through the sign-in service, the IAM system
 (Keycloak) of pandur.org. You hold a registered account there.
 The sign-in service stores your account: your username, your name, your email address, your credentials, and the
 groups that define your roles.
@@ -225,6 +258,9 @@ It contains:
   (AES-256 in GCM mode),
 * the setting whether your profile is publicly visible; a new profile is not publicly visible,
 * your roles,
+* the API keys that you create for programs: the DCIS stores only a prefix that names the key and a keyed digest of
+  the key (HMAC-SHA-256), never the key itself, and in addition the description, the roles, the expiry, the time of
+  the last use, and a limit of requests,
 * a block list of other user profiles, which you maintain yourself,
 * the times of creation, of the last change, and of a deactivation, and the history of the profile.
 
@@ -386,8 +422,10 @@ For keeping data because of a lawsuit, Art. 17(3)(e) GDPR.
 
 This section applies to the Bot.
 The Bot has **no database of its own** for Discord users.
-Everything that belongs to your registration is held only in the server's working memory and disappears after
-12 hours at the latest, on `/codex logout`, or when the service restarts.
+Everything that belongs to your registration with `/codex register` is held only in the server's working memory and
+disappears after 12 hours at the latest, on `/codex logout`, or when the service restarts.
+Only if you link your Discord account to your user profile in the Torg Codex is your Discord ID stored, encrypted, in
+your profile (see "Linking with your user profile").
 Your Discord user ID, your API key, and your DriveThruRPG access tokens appear **neither in logs nor in metrics**.
 
 ### Data that Discord transmits with every command
@@ -434,6 +472,20 @@ Your API key itself is neither kept in working memory nor written to a storage m
 place other than DriveThruRPG.
 
 **Legal basis:** Art. 6(1)(b) GDPR.
+
+### Linking with your user profile
+
+If you have a user profile in the Torg Codex, you can link your Discord account to it.
+Your profile page shows a one-time code; you send `/link <code>` to the Bot.
+The Bot then stores your Discord ID in your profile, encrypted, and deletes the code.
+After that, the Bot uses your profile and the DriveThruRPG API key saved in it, if any, instead of a registration in
+working memory.
+You can remove the link in your profile at any time; the Discord ID is then deleted from the profile.
+
+**Purpose:** Using the Bot with the publications you own without registering again.\
+**Legal basis:** Art. 6(1)(b) GDPR.\
+**Storage period:** The code for ten minutes at most; the Discord ID until you remove the link or your profile is
+deleted.
 
 ### Short-lived data for protecting and speeding up the service
 
@@ -511,7 +563,8 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **Mail relay of the operator of the platform**: Delivery of the email notifications of the DCIS to the address in your
   user profile, as a processor under Art. 28 GDPR.
 * **DriveThruRPG** (operator of the DriveThruRPG platform, USA): Recipient of your API key when you sign in to the
-  Torg Codex or the Bot, and source of your library data. DriveThruRPG is itself responsible for this.
+  Torg Codex or the Bot, or when the Torg Codex uses the key saved in your user profile, and source of your library
+  data. DriveThruRPG is itself responsible for this.
 * **Operators of external image servers**: If a portrait in the DCIS is embedded through an external address, that
   server receives the IP address of the viewer when the portrait is shown.
 
@@ -537,14 +590,18 @@ be in a third country, which we cannot influence.
 
 ## Storage Periods at a Glance
 
-* Session and sign-in in the Torg Codex: until you sign out or until the session ends.
+* Session and sign-in in the Torg Codex: until you sign out or until the session ends; with the sign-in service after
+  30 minutes without activity, with only the DriveThruRPG API key after 12 hours at the latest.
 * Library in the cache and registration in the Bot: at most 12 hours.
 * Notices about the loading of the library: at most one hour.
 * Counter and name suggestions of the Bot: one minute and two minutes.
 * Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
 * Cookie `TORG_LANG`: one year.
 * Technical logs: 90 days.
-* Editorial accounts: until three years after closing.
+* User profile in the Torg Codex, with its API keys, its history, and the editorial audit log: as long as the account
+  exists; deletion three years after closing.
+* DriveThruRPG API key in the user profile: until you delete it or the profile is deleted.
+* Discord link codes: at most ten minutes.
 * User profile in the DCIS: as long as the account exists; deletion three years after closing is planned.
 * Objects marked as deleted: pseudonymisation and deletion within 14 days as soon as the campaign no longer needs
   them.
@@ -556,6 +613,7 @@ be in a third country, which we cannot influence.
 Using the platform is voluntary.
 Without signing in, the Torg Codex shows only the free content and the DCIS only the public data.
 If you do not provide your API key, the Torg Codex cannot unlock your purchased publications.
+Saving the API key in your user profile is voluntary; without it, you enter the key when you sign in.
 Without an account at the sign-in service, you cannot write contributions in the DCIS.
 
 ## No Automated Decision-Making and No Profiling
@@ -570,9 +628,11 @@ No profiling takes place.
 Under the GDPR you have the following rights:
 
 * **Access** to the data processed about you (Art. 15 GDPR),
-* **Rectification** of inaccurate data (Art. 16 GDPR); you can change your name in the DCIS yourself,
+* **Rectification** of inaccurate data (Art. 16 GDPR); you can change your name in the DCIS and in the Torg Codex
+  yourself,
 * **Erasure** (Art. 17 GDPR): with `/codex logout` you delete your registration in the Bot yourself immediately, and by
-  signing out you delete your session in the Torg Codex; for the deletion of your account in the DCIS, see above,
+  signing out you delete your session in the Torg Codex; you delete the DriveThruRPG API key, the API keys, and the
+  Discord link in your user profile yourself; for the deletion of your account, see above,
 * **Restriction of processing** (Art. 18 GDPR),
 * **Data portability** (Art. 20 GDPR),
 * **Objection** to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation
@@ -594,9 +654,14 @@ Gustav-Stresemann-Ring 1, 65189 Wiesbaden\
 
 All connections to the platform and between the platform, Discord, and DriveThruRPG are encrypted with TLS.
 The Bot accepts only requests that Discord has signed.
-The DCIS stores email addresses and Discord IDs encrypted; the keys are kept apart from the database.
+The services store credentials and contact data only encrypted (AES-256 in GCM mode): email addresses, Discord IDs,
+and the DriveThruRPG API keys saved in user profiles.
+The keys of this encryption are kept apart from the database.
+Of API keys and Discord link codes, the services store only a keyed digest, from which the key or the code cannot be
+calculated back.
+The services store no passwords.
 The services check your roles and your ownership on every access.
-Sign-in data for DriveThruRPG is not stored permanently.
+Your DriveThruRPG API key is stored only if you save it in your user profile.
 If you have accidentally posted your API key publicly, please generate a new key at DriveThruRPG; the old one is then
 invalid.
 

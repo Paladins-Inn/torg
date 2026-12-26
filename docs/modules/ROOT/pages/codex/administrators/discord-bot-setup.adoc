@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 
 The Discord bot is an inbound adapter inside {codex} ({adr-038}).
 Discord calls the HTTPS endpoint `/discord/interactions` for every slash command, autocomplete request and form submission.
-There is no gateway connection, no extra deployable and no extra database.
+There is no gateway connection, no extra deployable and no database of its own: a persistent link of a Discord account lives in the user profile of {codex} ({adr-064}).
 
 This guide describes how to create the Discord application, how to provide the secrets, how to activate the adapter and how to operate it.
 End users find their instructions in xref:codex/players/register-to-discord.adoc[].
@@ -158,11 +158,29 @@ The adapter registers the slash command `/codex` with Discord when the applicati
 Global commands may take a while to appear for the users.
 If the registration fails, the application keeps running with the previous commands and logs the event `discord-commands-registration-failed`.
 
+== Persistent Link With the User Profile
+
+A user who signs in with OIDC has a user profile ({adr-064}).
+The Discord ID in the profile is the persistent mapping of the bot:
+
+. The user opens the own profile page and requests a link code.
+  The code lives ten minutes and is stored only as a keyed digest.
+. The user sends `/link <code>` to the bot.
+. The bot stores the Discord ID in the profile, encrypted, and deletes the code.
+. From then on, the bot uses the profile and the DriveThruRPG API key stored in it.
+  The link survives restarts, deployments, and several replicas, because it lives in the database.
+
+The link needs the keys of the field encryption (profile `encryption`, see
+xref:codex/administrators/deployment-with-argocd.adoc#encryption[Deployment with Argo CD]).
+A user without a stored DriveThruRPG API key in the profile sees only free content.
+The user ends the link by removing the Discord ID from the profile.
+
 == Operation
 
 * Run exactly *one replica*.
-  Registrations live in memory ({adr-038}, TR-004); with several replicas a user would be registered on only one of them.
-  A restart or a deployment drops all registrations, the users have to register again.
+  Registrations without a linked profile live in memory ({adr-038}, TR-004); with several replicas a user would be registered on only one of them.
+  A restart or a deployment drops these registrations, the users have to register again.
+  Linked profiles are not affected.
 * The adapter uses its own bounded executor `discordInteractionExecutor` (4 worker threads, queue of 100).
   When the queue is full, users get _The bot is busy_.
 * The first library load of a user can take about a minute; the answer then arrives as a follow-up message.
@@ -253,6 +271,11 @@ See xref:arc42:08_concepts/observability.adoc[Observability].
 | Users always see only free content
 | The registration expired or the pod restarted.
   The gauge `torg.codex.discord.sessions` shows the current number of registrations.
+  A linked user needs a DriveThruRPG API key in the profile.
+
+| `/link` reports an invalid code
+| The code expired after ten minutes or was used already.
+  The user requests a new code on the profile page.
 
 | Cards without links
 | `TORG_CODEX_PUBLIC_BASE_URL` is not set.

@@ -16,9 +16,9 @@ package "Records" {
   UC4 -[hidden]down- UC5
 }
 
-package "Preview and Names" {
+package "Preview and Profile" {
   usecase "Preview a draft with\nsimulated reader ownership" as UC6
-  usecase "Change the own display name" as UC7
+  usecase "Maintain the own user profile" as UC7
   UC6 -[hidden]down- UC7
 }
 

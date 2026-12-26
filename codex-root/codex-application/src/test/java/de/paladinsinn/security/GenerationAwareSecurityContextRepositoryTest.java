@@ -75,6 +75,41 @@ class GenerationAwareSecurityContextRepositoryTest {
         assertThat(subject.containsContext(request)).isTrue();
     }
 
+    /** An OpenID Connect sign-in replaces the DriveThruRPG sign-in of the session (ADR-064). */
+    @Test
+    void saveSignInReplacesTheDriveThruSignInAndIsNotStale() {
+        MockHttpServletRequest request = requestWithSession();
+        session.setAttribute(DriveThruSessionSyncState.LOGGED_OUT_KEY, Boolean.TRUE);
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, FINGERPRINT);
+        session.setAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY,
+                DriveThruSessionSyncState.running(UUID.randomUUID(), STARTED));
+        Authentication oidc = SecurityTestFixtures.authenticated(CORE);
+
+        subject.saveSignIn(oidc, request, response);
+
+        assertThat(session.getAttribute(DriveThruSessionSyncState.LOGGED_OUT_KEY)).isNull();
+        assertThat(session.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)).isNull();
+        assertThat(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)).isNull();
+        assertThat(storedAuthentication()).isSameAs(oidc);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isSameAs(oidc);
+
+        SecurityContext later = SecurityContextHolder.createEmptyContext();
+        later.setAuthentication(oidc);
+        subject.saveContext(later, request, response);
+        assertThat(session.getAttribute(CONTEXT_KEY)).isSameAs(later);
+    }
+
+    @Test
+    void saveSignInCreatesTheSession() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        Authentication oidc = SecurityTestFixtures.authenticated(CORE);
+
+        subject.saveSignIn(oidc, request, response);
+
+        assertThat(request.getSession(false)).isNotNull();
+        assertThat(subject.containsContext(request)).isTrue();
+    }
+
     @Test
     void saveExplicitAuthenticationWithoutSyncStateRemovesPreviousStateAndCreatesSession() {
         MockHttpServletRequest request = new MockHttpServletRequest();

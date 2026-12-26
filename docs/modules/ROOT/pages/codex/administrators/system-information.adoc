@@ -10,17 +10,17 @@ This page describes what is specific to the Torg Codex.
 The Torg Codex shows the bar in the reader UI and in the administration. The messages are stored in the schema `codex`
 and are independent of the DCIS.
 
-* Only the editor-in-chief (`ROLE_CHIEF_EDITOR`) maintains the system information. Other editors get status `403`, and
-  their sidebar shows no menu entry.
-* The menu entry **System information** is in the section **Site** of the administration sidebar at `/admin`. The
-  pages are below `/admin/system-information`.
-* The form takes dates in the time zone of your browser. If the browser has not sent its time zone, for example on the
-  first request or without JavaScript, the Torg Codex uses UTC.
+* Only admins (`ROLE_ADMIN`, group `/torg-codex/admin`) maintain the system information. Chief editors and editors
+  get status `403`, and their sidebar shows no menu entry
+  (xref:codex/players/user-profiles.adoc[User Profiles in the Torg Codex]).
+* The menu entry **System information** is in the menu group **Administration** of the sidebar. The pages are below
+  `/admin/system-information`.
+* The form takes dates in the time zone of your user profile.
 * Success messages appear as toasts. A conflict with another administrator appears as a toast that stays until you
   close it.
-* The REST API is below `/api/admin/system-information`. It belongs to the editorial API: send a bearer token of the
-  editorial identity provider with the role `ROLE_CHIEF_EDITOR`. A request with an API key of a DriveThruRPG reader
-  does not reach it. See xref:codex/administrators/api-documentation.adoc#torg-codex-system-information-api[API
+* The REST API is below `/api/admin/system-information`. It belongs to the admin API: send a bearer token of the
+  single sign-on with the role `ROLE_ADMIN`, or a profile API key with this role in the header `X-API-Key`. The
+  DriveThruRPG API key of a reader does not reach it. See xref:codex/administrators/api-documentation.adoc#torg-codex-system-information-api[API
   Documentation of the Torg Codex, Torg Codex System Information API].
 * The Torg Codex offers the languages `en`, `de`, `fr`, and `es`.
 

@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.codex.web.admin;
 
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.model.PerkGroup;
 import de.paladinsinn.torg.codex.domain.model.Spell;
@@ -74,7 +73,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
     private final TransactionTemplate transactions;
     private final EntityManager entities;
     private final EditorialCatalogWritePort writer;
-    private final EditorialIdentityPort identities;
+    private final org.springframework.jdbc.core.JdbcTemplate profiles;
     private MockMvc mvc;
 
     @BeforeEach
@@ -284,7 +283,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
     @Test
     void aRelatedRecordConflictRollsBackEveryChangeOfTheSave() throws Exception {
         aAndB("collections-guard");
-        UUID actor = identities.resolveActive(issuer(), "collections-guard", null).orElseThrow();
+        UUID actor = actor(profiles, "collections-guard");
         UUID group = extra("group-a2");
         UUID perk = extra("perk-a2");
         long groupRevision = revision("torg_perk_group", group);
@@ -457,7 +456,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(members("torg_spell_list_entries", "spell_id", list)).doesNotContain(spell);
         assertThat(revision("torg_spell_list", list)).isEqualTo(listRevision);
 
-        UUID actor = identities.resolveActive(issuer(), "collections-list-conflict", null).orElseThrow();
+        UUID actor = actor(profiles, "collections-list-conflict");
         int audits = auditActions(list).size();
         var proposed = new Spell(spell, "collections Conflict spell", null, Set.of(A), null, Map.of(), null, null,
                 "Conflicting range", null, "Member.", null);

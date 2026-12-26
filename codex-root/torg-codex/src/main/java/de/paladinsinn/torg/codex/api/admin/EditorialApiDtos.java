@@ -89,27 +89,4 @@ final class EditorialApiDtos {
      */
     record Valid(boolean valid) {
     }
-
-    /**
-     * An editor with its display name; never the identity provider's issuer or subject.
-     * @param id local editor UUID
-     * @param displayName unique display name
-     * @param self whether this is the calling editor
-     */
-    record Editor(UUID id, String displayName, boolean self) {
-    }
-
-    /**
-     * Editors whose display name the caller may change.
-     * @param items editors sorted by display name
-     */
-    record Editors(List<Editor> items) {
-    }
-
-    /**
-     * Requested display name.
-     * @param displayName new display name
-     */
-    record DisplayNameChange(String displayName) {
-    }
 }

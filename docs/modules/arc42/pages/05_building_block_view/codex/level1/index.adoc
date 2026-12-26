@@ -32,6 +32,7 @@ package "Shared Core Libraries" {
   [torg-content] as imageAdapter
   [torg-observability] as observability
   [torg-persistence] as persistence
+  [torg-security] as security
 }
 
 application --> domain
@@ -44,6 +45,8 @@ domain --> kernel
 app --> imageAdapter
 app --> observability
 app --> persistence
+app --> security
+security --> imageApplication
 imageAdapter --> imageApplication
 imageApplication --> kernel
 
@@ -129,11 +132,16 @@ The following table describes these modules and the related building blocks.
   transactions themselves. The use cases of `codex-application` run in transactions that `torg-persistence` decides
   from their driving ports: the `Query` ports read only, and the editorial ports read and write. Both layouts include
   the script `/torg/js/time-zone.js` of `torg-i18n`, which stores the time zone of the browser in the cookie
-  `TORG_TZ` ({adr-044}). The reader web UI has no user profiles and so no `UserTimeZoneProvider`: it shows times in
-  the zone of the browser, otherwise in UTC. The REST API stays in UTC. The application also uses the system
+  `TORG_TZ` ({adr-044}). The Torg Codex supplies the time zone of the user profile as `UserTimeZoneProvider`
+  ({adr-064}); without a profile, for example for anonymous readers and readers with only the DriveThruRPG key, it
+  shows times in the zone of the browser, otherwise in UTC. The REST API stays in UTC. The application also uses the system
   information of `torg-content` ({adr-059}): the package `systeminformation..` wires the caller and the layout
   helpers, both layouts show the bar above the content, and the admin UI (`web.admin..`) offers the pages for the
-  editor-in-chief; see xref:05_building_block_view/codex/level3/system-information.adoc[].
+  role `admin`; see xref:05_building_block_view/codex/level3/system-information.adoc[].
+  The user profiles, the role synchronisation with Keycloak, the API keys of `/api/admin`, the field encryption, and
+  the Discord link come from `torg-security` ({adr-064}). The reader layout shows the profile pages at
+  `/user-profile`, and the menu group **Administration** links the profiles, the system information, and the
+  editorial pages.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 
@@ -161,7 +169,7 @@ The following table describes these modules and the related building blocks.
 | Java 25, Spring Boot 4
 
 
-3+h| Level 1: Shared Core Adapters and Test Support ({adr-022}, {adr-042}, {adr-044})
+3+h| Level 1: Shared Core Adapters and Test Support ({adr-022}, {adr-042}, {adr-044}, {adr-064})
 
 | [[bb-torg-content,torg-content]] **core-root: torg-content**
 | Shared image function (hexagonal adapter): JPA entity `ImageEntity` (table `torg_image`), persistence adapter,
@@ -171,6 +179,15 @@ The following table describes these modules and the related building blocks.
   Each application has its own table. The module has no dependency on `codex*` or `dcis-*`
   modules.
 | Java 25, Spring Web/Data JPA, Liquibase, MapStruct
+
+| [[bb-torg-security,torg-security]] **core-root: torg-security**
+| User profiles of OIDC users, role synchronisation with Keycloak through the one SSO client, API keys in the header
+  `X-API-Key`, field encryption (`torg.encryption`), Discord link codes, the shared JTE profile pages, and the REST
+  contract `/api/user-profile` ({adr-064}). Its Liquibase changelog creates the tables `torg_user_profile*` and
+  `torg_api_key*` in the schema of each application. The auto-configuration is `TorgSecurityAutoConfiguration`. The
+  module has no dependency on `codex*` or `dcis-*` modules; see
+  xref:05_building_block_view/core/level1/index.adoc[].
+| Java 25, Spring Security, OAuth2 client and resource server, Spring Data JPA, MapStruct, Liquibase, JTE
 
 | [[bb-torg-i18n,torg-i18n]] **core-root: torg-i18n**
 | Locale resolution (`?lang`, cookie `TORG_LANG`, `Accept-Language`, default en-GB) and JTE localisation

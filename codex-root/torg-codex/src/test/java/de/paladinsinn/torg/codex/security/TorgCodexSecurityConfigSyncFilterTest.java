@@ -5,13 +5,11 @@
 
 package de.paladinsinn.torg.codex.security;
 
-import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.security.ApiKeyAuthenticationFilter;
 import de.paladinsinn.security.DriveThruLibrarySynchronizer;
 import de.paladinsinn.security.LibrarySyncMergeFilter;
 import de.paladinsinn.security.LibrarySyncProperties;
 import de.paladinsinn.security.LibrarySyncRegistry;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import org.junit.jupiter.api.Test;
@@ -28,7 +26,6 @@ import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
@@ -138,11 +135,6 @@ class TorgCodexSecurityConfigSyncFilterTest {
         @Bean
         CodexViewMapper viewMapper() {
             return mock(CodexViewMapper.class);
-        }
-
-        @Bean
-        EditorialIdentityPort editorialIdentities() {
-            return mock(EditorialIdentityPort.class);
         }
     }
 }

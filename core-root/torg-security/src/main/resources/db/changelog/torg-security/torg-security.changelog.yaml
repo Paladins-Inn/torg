@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+databaseChangeLog:
+  # Shared user profiles and API keys of torg-security (ADR-064). Applications include this file from their schema
+  # master changelog, like the changelogs of torg-content (ADR-042, ADR-047, ADR-059); every application keeps its own
+  # tables in its own schema.
+  - include:
+      # The user profiles with their roles, extension attributes, history, and one-time link codes.
+      file: 2026-12-25-500-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The API keys of the user profiles with their roles.
+      file: 2026-12-25-501-expand.yaml
+      relativeToChangelogFile: true

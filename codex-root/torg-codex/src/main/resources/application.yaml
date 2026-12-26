@@ -109,7 +109,7 @@ torg:
   transactions:
     use-cases:
       service-packages: de.paladinsinn.torg.codex.application.service
-      read-write-suffixes: EditorialCatalog,EditorialDisplayNames
+      read-write-suffixes: EditorialCatalog
   articles:
     # Directory with further articles besides classpath*:articles/*.md, as a Spring resource location; in the
     # cluster the mounted data image: file:/data/articles/ (ADR-045, ADR-047). Empty or missing directory: only
@@ -158,18 +158,62 @@ torg:
     # ones included (ADR-059). The Codex keeps its own messages in the schema codex (torg_system_information, included
     # by codex-schema.changelog-master.yaml). The admin pages are below /admin/system-information (OIDC chain).
     enabled: true
-    # The chief editor maintains the system information (ADR-007). The editorial API chain (/api/admin/**, stateless
-    # bearer token) carries the REST API, so a client needs no session and no CSRF token.
-    admin-authority: ROLE_CHIEF_EDITOR
+    # The role admin maintains the system information (ADR-059, ADR-064); the chief editor does not. The admin API chain
+    # (/api/admin/**, stateless bearer token or profile API key) carries the REST API, so a client needs no session and
+    # no CSRF token.
+    admin-authority: ROLE_ADMIN
     api-path: /api/admin/system-information
     # The languages of the articles and of the language switch of torg-i18n (ADR-044, ADR-054).
     languages: [en, de, fr, es]
     default-language: en
     cache-ttl: 30s
+  security:
+    # User profiles, roles, profile API keys, field encryption, and the Discord link of torg-security (ADR-064). The
+    # function is switched on only with the profile "sso" (document below): without it the Torg Codex runs without
+    # OIDC, profiles, and admin surfaces, and reading anonymously or with the DriveThruRPG key works as before.
+    enabled: false
+    roles:
+      # The role groups below kp.sso.role-group-parent (ADR-025, ADR-064): /<parent>/admin, /<parent>/chief-editor,
+      # and /<parent>/editors/<codex-id>, which grants ROLE_EDITOR_<codex-id>.
+      fixed: [admin, chief-editor]
+      scoped:
+        editors: ROLE_EDITOR_
+      admin: admin
+    role-policy:
+      # admin grants and revokes admin, chief-editor, and every editors/<codex-id>; chief-editor only editors/<codex-id>.
+      grants:
+        admin: [admin, chief-editor, "editors/*"]
+        chief-editor: ["editors/*"]
+      # Nobody removes the own admin role.
+      protected-own: [admin]
+      # The lean profile list (name, user name, editor grants) for other roles than admin; the profile "sso" below
+      # gives it to chief editors (ADR-064).
+      profile-list-roles: []
+    api-keys:
+      # Profile API keys in the header X-API-Key; in the Torg Codex they are valid only for /api/admin (ADR-064).
+      prefix: codex_
+    web:
+      # The shared profile pages in the reader layout (codex/layout/userProfile.jte).
+      base-path: /user-profile
+      layout-view: codex/layout/userProfile
+      # "me" without a sign-in starts the OIDC sign-in below the admin surface.
+      login-path: /admin/oauth2/authorization/sso
+      # The sub-command of the Discord bot that confirms the one-time link code (ADR-038, ADR-064).
+      discord-link-command: /codex link
+    api:
+      # The REST API of the profiles follows the rules of the admin API: bearer token or profile API key.
+      base-path: /api/admin/user-profile
   images:
     # Upload endpoint of the shared image function (ADR-042) behind the admin OIDC chain (/admin/**).
     # Reading (GET /images/{id}) stays anonymous.
     upload-path: /admin/images
+
+kp:
+  sso:
+    # The Keycloak groups of the roles (ADR-025, ADR-064): full group paths in the claim "groups" below the parent group
+    # torg-codex. The sso file of the Helm chart MAY override both (sso.groupsClaim, sso.roleGroupParent).
+    groups-claim: groups
+    role-group-parent: torg-codex
 
 logging:
   # Spring Boot native structured JSON logging in ECS format (ADR-017, ADR-022, constitution Principle VII).
@@ -264,7 +308,8 @@ management:
 ---
 # Profile "k8s" (ADR-027): the microservice Helm chart always activates it and mounts /etc/spring/application-k8s.yaml
 # (graceful shutdown, forwarded headers, management port, shutdown access, endpoint exposure), which overrides this
-# document. K8sManagementSecurityConfig needs the management port; the chart sets it only with metrics.enabled.
+# document. K8sManagementSecurityConfig needs the management port; the chart always sets it (metrics.port with
+# metrics.enabled, otherwise 8081), and this document keeps the same default for a start without the chart file.
 spring:
   config:
     activate:
@@ -272,6 +317,27 @@ spring:
 management:
   server:
     port: 8081
+
+---
+# Single sign-on (ADR-007, ADR-027, ADR-064). The microservice Helm chart activates the profile "sso" (group "k8s")
+# and mounts /etc/spring/application-sso.yaml with the client registration "sso", its provider, and the resource server.
+# The profile switches on the user profiles, the OIDC sign-in, the admin surfaces, the profile pages, and the profile
+# REST API. torg-security refuses to start if the configuration of the profile or the keys of the field encryption
+# (torg.encryption, chart option "encryption") are incomplete.
+spring:
+  config:
+    activate:
+      on-profile: sso
+torg:
+  security:
+    enabled: true
+    role-policy:
+      # Chief editors see the lean profile list, so that they can find the editors to grant publications (ADR-064).
+      profile-list-roles: [chief-editor]
+    web:
+      enabled: true
+    api:
+      enabled: true
 
 ---
 # Discord interactions adapter (ADR-038). Active with the profile "discord-bot" of the microservice Helm chart, whose

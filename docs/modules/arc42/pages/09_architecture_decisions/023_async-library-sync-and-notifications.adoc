@@ -65,6 +65,11 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
    * `GenerationAwareSecurityContextRepository` guards request-end `SecurityContext` saves and sign-out with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. `Authorization: ApiKey` requests on the stateless `/api/**` chain (decision 5) retain full single-request ownership resolution and never use a browser session.
 2. **Key-Free Session Tokens and Refresh-Only Background Renewal**:
    * Active `HttpSession` state and background worker closures never retain the cleartext API key. Sessions store only `ApiKeyFingerprint` (lowercase hex SHA-256 of the stripped API key) and `DrivethruToken#sessionCopy()` (`applicationKey == null`).
+   * A user with a user profile MAY store the own DriveThruRPG API key in the profile ({adr-064}). The profile keeps
+     it only encrypted with the field encryption ({adr-009}). After an OIDC sign-in, the Torg Codex decrypts the key
+     once to exchange it for a token and loads the library as at a sign-in with the key. The session, the caches, and
+     the workers keep only the fingerprint and the key-free token, as for every other sign-in. A user who signs in
+     only with the key has no profile, and the key is not stored.
    * Background synchronization and manual `POST /library/reload` renew expired access tokens exclusively via the refresh token (`/auth/refresh`). If renewal fails when no application key is present, existing session entitlements and valid cached snapshots remain intact, session sync status transitions to `REAUTH_REQUIRED`, and a sticky `error` toast prompts the user to sign in again.
 3. **Generic Event-Driven Toast Notification Subsystem ({adr-024})**:
    * Detailed in {adr-024}: framework-free notification ports and domain-agnostic models (`NotificationTarget` supporting both `SessionChannel` and `AllAuthenticatedUsers` broadcast for `/admin` use, `UserNotificationRequested`, `UserNotificationCommand`, `UserNotificationQuery`, `UserNotificationStorePort`, `UserNotificationService`) reside in `codex-application` and propagate in-process via Spring Events (`ApplicationEventPublisher` / `@EventListener`).
@@ -159,6 +164,9 @@ The following table lists the changes of this ADR.
 |===
 | Date | Change
 | 2026-12-25
+| A user MAY store the DriveThruRPG API key encrypted in the user profile; after an OIDC sign-in, the Torg Codex uses
+  it to load the library, and the session still keeps no cleartext key ({adr-064}).
+| 2026-12-25
 | Updated the link to the building block view after its move to `05_building_block_view/<system>/level<n>/`.
 | 2026-12-23
 | The reader REST API `/api/**` has a stateless security filter chain of its own without sessions and without CSRF
@@ -188,6 +196,7 @@ The following table lists the changes of this ADR.
 * {adr-022}
 * {adr-024}
 * {adr-027}
+* {adr-064}
 * xref:05_building_block_view/core/level2/drivethrurpg_security_userservice.adoc[]
 * xref:08_concepts/observability.adoc[]
 * xref:08_concepts/data-protection.adoc[]

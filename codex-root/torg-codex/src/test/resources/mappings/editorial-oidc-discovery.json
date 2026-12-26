@@ -1,10 +1,10 @@
 {
-  "request": {"method":"GET","urlPath":"/realm/.well-known/openid-configuration"},
+  "request": {"method":"GET","urlPath":"/realms/torg/.well-known/openid-configuration"},
   "response": {
     "headers":{"Content-Type":"application/json"},
     "transformers":["response-template"],
     "jsonBody":{
-      "issuer":"{{request.baseUrl}}/realm",
+      "issuer":"{{request.baseUrl}}/realms/torg",
       "authorization_endpoint":"{{request.baseUrl}}/auth",
       "token_endpoint":"{{request.baseUrl}}/token",
       "jwks_uri":"{{request.baseUrl}}/jwks",

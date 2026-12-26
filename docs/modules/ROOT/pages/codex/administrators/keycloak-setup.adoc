@@ -3,10 +3,12 @@ include::partial$config.adoc[]
 :description: Step-by-step guide to configure Keycloak and the runtime environment for the {codex} admin interface and admin API.
 
 The admin interface (`/admin`) and the admin API (`/api/admin`) of {codex} are protected by OpenID Connect (OIDC).
-The editorial roles come from Keycloak groups, like the roles of the DCIS.
+The roles of the administration come from Keycloak groups, like the roles of the DCIS.
+The first OIDC login creates a user profile in {codex}; the profile pages manage roles, API keys, and the Discord
+link.
 {codex} needs no Keycloak Authorization Services (UMA).
-The reader pages and the reader API are not affected: readers still sign in with their DriveThruRPG API key and never
-need Keycloak.
+The reader pages and the reader API are not affected: readers can still sign in with their DriveThruRPG API key alone
+and never need Keycloak.
 
 This guide walks you through a complete setup, from an empty Keycloak realm to a running {codex} instance with a
 verified admin login.
@@ -17,8 +19,8 @@ account jobs in xref:arc42:08_concepts/data-protection.adoc[].
 NOTE: The admin console labels below refer to Keycloak 26.
 Older or newer versions may name some fields slightly differently.
 
-IMPORTANT: Without the Spring profile `sso` and its complete configuration, {codex} still starts, but `/admin` and
-`/api/admin` deny every request.
+IMPORTANT: Without the Spring profile `sso`, {codex} still starts, but `/admin` and `/api/admin` deny every request.
+With the profile `sso` and an incomplete configuration, {codex} does not start.
 If the admin surfaces stay closed after the setup, check the <<troubleshooting>> section first.
 
 == Overview
@@ -38,19 +40,26 @@ The names of the groups below the parent group are fixed.
 
 | `torg-codex`
 | Confidential client ("editorial client")
-| The one client of the admin surfaces.
-  It signs in the admin browser with the authorization code login.
+| The one client of {codex}.
+  It signs in the browser with the authorization code login.
   Its client ID is the required audience (`aud`) of every access token the admin API accepts.
-  It needs no service account and no authorization settings.
+  Its service account changes the group memberships of the users through the Keycloak Admin REST API.
+  It needs no authorization settings.
 
 | `torg-codex`
 | Group
-| Parent group of the editorial groups (Helm value `sso.roleGroupParent`, property `kp.sso.role-group-parent`).
+| Parent group of the role groups (Helm value `sso.roleGroupParent`, property `kp.sso.role-group-parent`).
   It grants nothing itself.
+
+| `admin`
+| Group `/torg-codex/admin`
+| Administrators (role `ROLE_ADMIN`): see and lock all user profiles, grant and revoke `chief-editor`, `admin`, and
+  publications, and maintain the system information.
+  The role grants no editorial access to entries.
 
 | `chief-editor`
 | Group `/torg-codex/chief-editor`
-| Chief editors (role `ROLE_CHIEF_EDITOR`): may edit every publication and manage display names of all editors.
+| Chief editors (role `ROLE_CHIEF_EDITOR`): may edit every publication and grant and revoke publications to editors.
 
 | `editors`
 | Group `/torg-codex/editors`
@@ -62,6 +71,7 @@ The names of the groups below the parent group are fixed.
 | Editors of exactly one publication (role `ROLE_EDITOR_<codex-id>`), for example
   `/torg-codex/editors/core-rulebook`.
   They read and write the entries of this publication.
+  {codex} creates a missing group of this kind when a chief editor or an admin grants the publication.
 |===
 
 The issuer URL, the client ID, and the client secret end up in the Helm values of the option `sso` (see
@@ -75,6 +85,8 @@ The DCIS uses the same option of the Helm chart (xref:dcis/administrators/keyclo
 * An account with administrator rights in the target realm.
 * The public base URL of {codex}, for example `https://codex.example.org`.
 * A PostgreSQL database for {codex} (see <<environment>>).
+* The keys of the field encryption: {codex} stores the email address, the Discord ID, and the DriveThruRPG API key of
+  a profile only encrypted (see <<encryption>>).
 * For Kubernetes: the Helm chart `microservice` 4.0.0 and access to Bitwarden Secrets Manager (see <<kubernetes>>).
 * For a local test only: Podman or Docker (see <<local-keycloak>>).
 
@@ -85,8 +97,9 @@ The DCIS uses the same option of the Helm chart (xref:dcis/administrators/keyclo
 . Open *Realm settings* > *General* and make sure *Frontend URL* is empty or exactly the public Keycloak URL.
   The issuer in the tokens must be exactly the issuer of the Helm values, here `https://sso.example.org/realms/torg`.
 . Open *Realm settings* > *Tokens* and set *Access Token Lifespan* to `5 minutes`.
-  {codex} ends the admin session as soon as the shortest of ID token, access token, and session expires.
-  A short access token lifetime limits how long a removed editor can keep working.
+  A short access token lifetime limits how long a removed editor can keep working with the admin API.
+  A browser session keeps the roles of its login until the session ends; its timeout follows the defaults of Spring
+  Boot.
 
 TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of {codex}
 and DCIS.
@@ -99,15 +112,14 @@ xref:common/administrators/keycloak-theme.adoc[] describes how to install and se
 . *Capability config*:
 ** *Client authentication*: `On` (confidential client).
 ** *Authorization*: `Off`.
-** *Authentication flow*: enable *Standard flow* only.
-   Leave *Service accounts roles*, *Direct access grants*, *Implicit flow*, and *OAuth 2.0 Device Authorization
-   Grant* disabled.
+** *Authentication flow*: enable *Standard flow* and *Service accounts roles*.
+   Leave *Direct access grants*, *Implicit flow*, and *OAuth 2.0 Device Authorization Grant* disabled.
 . *Login settings*:
 ** *Root URL*: `https://codex.example.org`
 ** *Valid redirect URIs*: `https://codex.example.org/admin/login/oauth2/code/sso`
    (exactly this path; do not use wildcards).
 ** *Valid post logout redirect URIs*: leave empty.
-   `POST /admin/logout` only ends the {codex} admin session and does not redirect to Keycloak.
+   The logout of {codex} does not redirect to Keycloak.
 ** *Web origins*: `https://codex.example.org`
 . Select *Save*, open the *Credentials* tab, and copy the *Client secret*.
 
@@ -116,10 +128,26 @@ The sign-in starts at `/admin/oauth2/authorization/sso`.
 The Helm chart sends the client secret in the request body (`client_secret_post`); Keycloak accepts it with the
 default *Client Authenticator* `Client Id and Secret`.
 
-NOTE: A client of an earlier version of {codex} may still have *Authorization* and *Service accounts roles* on, with
-the scopes `publication:read` and `publication:write` and one resource per publication.
+[[service-account]]
+=== 2.1 Give the service account its roles
+
+{codex} changes group memberships in Keycloak first and stores the roles in the profile afterwards.
+It also creates missing groups `/torg-codex/editors/<codex-id>`.
+It calls the Keycloak Admin REST API as the service account of the client.
+
+. Open *Clients* > `torg-codex` > *Service accounts roles* and select *Assign role*.
+. Select *Filter by clients* and search for `realm-management`.
+. Select the client roles `view-users`, `manage-users`, `query-groups`, and `manage-groups`, then select *Assign*.
+
+WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
+The secret of the client can change the group memberships of every user of the realm; protect it like an admin
+account.
+
+NOTE: A client of an earlier version of {codex} may still have *Authorization* on, with the scopes
+`publication:read` and `publication:write` and one resource per publication.
 {codex} no longer uses them.
-Switch both off; Keycloak then deletes the authorization settings of the client.
+Switch *Authorization* off; Keycloak then deletes the authorization settings of the client.
+Keep *Service accounts roles* on.
 
 == Step 3: Configure the tokens
 
@@ -127,7 +155,7 @@ Switch both off; Keycloak then deletes the authorization settings of the client.
 === 3.1 Put the groups into the tokens
 
 The browser login reads the groups from the *ID token*, the admin API reads them from the *access token*.
-{codex} turns a group into an editorial role only at its exact path below the parent group (Helm value
+{codex} turns a group into a role only at its exact path below the parent group (Helm value
 `sso.roleGroupParent`, default `torg-codex`).
 It follows the same exact-path rule as the DCIS:
 
@@ -135,11 +163,12 @@ It follows the same exact-path rule as the DCIS:
 |===
 | Group path in the token | Role
 
+| `/torg-codex/admin` | `ROLE_ADMIN`
 | `/torg-codex/chief-editor` | `ROLE_CHIEF_EDITOR`
 | `/torg-codex/editors/<codex-id>` | `ROLE_EDITOR_<codex-id>`
 |===
 
-The two paths are a closed list.
+The three paths are a closed list.
 The comparison is exact: case-sensitive and without trimming spaces.
 The `<codex-id>` is exactly one path segment.
 A group name without the leading slash, the same names at another path (for example `/some-team/chief-editor`),
@@ -186,11 +215,9 @@ the claim `typ` set to `Bearer`.
 
 Open *Clients* > `torg-codex` > *Client scopes* and make sure `profile` is assigned as *Default*.
 
-* `profile` provides `preferred_username`.
-  {codex} uses it as the initial display name of an editor; if the name is already taken, the issuer is appended in
-  parentheses.
-  Without `preferred_username`, the display name becomes `<subject> (<issuer>)`.
-  Editors can change their display name later in the admin interface (chief editors can change all of them).
+* `profile` provides `preferred_username` and the name.
+  {codex} uses `preferred_username` as the user name of the profile; the user name is unique.
+* `email` provides the email address of the profile, which {codex} stores only encrypted.
 * The Helm chart requests the scopes `openid`, `profile`, `email`, and `roles` by default.
   Keep the default client scopes `email` and `roles` assigned, or set the Helm value `sso.scopes` to the assigned
   scopes.
@@ -199,17 +226,26 @@ Open *Clients* > `torg-codex` > *Client scopes* and make sure `profile` is assig
 
 . Open *Groups* > *Create group* and create the top-level group `torg-codex`.
   If you use another parent group, set the Helm value `sso.roleGroupParent` to its name, without slashes.
-. Select `torg-codex` > *Child groups* > *Create child group* and create `chief-editor` and `editors`.
-. Below `editors`, create one child group for every publication that should have its own editors.
+. Select `torg-codex` > *Child groups* > *Create child group* and create `admin`, `chief-editor`, and `editors`.
+. Below `editors`, you MAY create one child group for every publication that should have its own editors.
   The name is the Codex ID of the publication as shown in the admin interface, for example `core-rulebook`.
   The Codex ID is case-sensitive.
+  {codex} creates a missing publication group itself when a chief editor or an admin grants the publication on the
+  profile pages.
 . Open *Users* > *Add user*, enter a *Username* (this becomes `preferred_username`), and select *Create*.
 . Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
 . Open *Groups* > *Join group* and select:
+** `/torg-codex/admin` for the first administrator,
 ** `/torg-codex/chief-editor` for chief editors, or
 ** one or more `/torg-codex/editors/<codex-id>` groups for publication editors.
 
-A user without any of these groups is rejected at login with `insufficient_scope`.
+You only need the first administrator in the admin console.
+Afterwards, admins and chief editors grant the roles on the profile pages of {codex}, which change the groups in
+Keycloak.
+Chief editors find the editors in the lean list of the profiles, which shows no contact data, and grant only
+publications.
+A user who signs in with OIDC for the first time gets a user profile, also without any of these groups.
+Without one of the groups, the profile has no access to the admin surfaces.
 The group alone grants access: an editor of `/torg-codex/editors/<codex-id>` reads and writes every entry whose
 assigned and condition-referenced publications are all covered by the editor's groups.
 There are no read-only editors.
@@ -231,7 +267,8 @@ With the option `sso`, the chart also includes the profile `sso` itself and moun
 The microservice Helm chart (version 4.0.0 or later) writes the configuration of the login into the file
 `/etc/spring/application-sso.yaml` of the profile `sso`.
 The jar of {codex} contains no SSO configuration.
-Without the profile `sso`, or with an incomplete configuration, the admin surfaces stay closed.
+Without the profile `sso`, the admin surfaces stay closed.
+With the profile `sso` and an incomplete configuration, {codex} does not start.
 Set these values of the chart:
 
 [cols="<.<1,<.<3a", options="header", frame="topbot", grid="rows"]
@@ -265,7 +302,7 @@ Set these values of the chart:
 | Claim that holds the groups (property `kp.sso.groups-claim`), default `groups` (see <<groups>>).
 
 | `sso.roleGroupParent`
-| Parent group of `chief-editor` and `editors`, without slashes (property `kp.sso.role-group-parent`).
+| Parent group of `admin`, `chief-editor`, and `editors`, without slashes (property `kp.sso.role-group-parent`).
   Empty leaves the property out, so {codex} uses its default `torg-codex`.
 |===
 
@@ -289,7 +326,30 @@ Outside Kubernetes, {codex} uses the standard Spring Boot datasource variables:
 
 On Kubernetes, the profile `jdbc` of the Helm chart sets the same properties in `/etc/spring/application-jdbc.yaml`
 (see <<kubernetes>>).
-The editorial audit tables and the account jobs are described in xref:arc42:08_concepts/data-protection.adoc[].
+The user profiles, the editorial audit tables, and the account jobs are described in
+xref:arc42:08_concepts/data-protection.adoc[].
+
+[[encryption]]
+=== Field encryption
+
+{codex} stores the email address, the Discord ID, and the DriveThruRPG API key of a user profile only encrypted
+(AES-256-GCM), and it derives the keyed digests of API keys from the same keys.
+The profile `encryption` provides the keys:
+
+* `torg.encryption.current-key`: the id of the key for new values.
+* `torg.encryption.keys.<id>`: each key, the Base64 text of 32 random bytes, for example from
+  `openssl rand -base64 32`.
+
+On Kubernetes, the chart option `encryption` writes `/etc/spring/application-encryption.yaml` from keys that you
+create by hand in Bitwarden and reference by their UUID; xref:codex/administrators/deployment-with-argocd.adoc#encryption[Deployment with Argo CD]
+describes the values and the checks.
+Outside Kubernetes, write the file yourself, keep it out of every Git repository, and back up the keys apart from the
+database.
+Without a current key, {codex} refuses to start.
+
+WARNING: Never change, rename, or delete a key while data is encrypted with it.
+A lost key makes the values that it encrypted unreadable.
+To rotate, add a key and switch the current key; keep the old keys.
 
 === Optional tuning
 
@@ -335,7 +395,9 @@ Never put the secret values into source control, images, or Helm values files.
 
 . In Bitwarden Secrets Manager, create one secret for the client ID and one for the client secret, and note their IDs
   (UUIDs).
-. Add the option `sso` to the values file.
+. Create the key of the field encryption with `openssl rand -base64 32`, store it as a third Bitwarden secret, and
+  note its UUID (<<encryption>>).
+. Add the options `sso` and `encryption` to the values file.
   The example uses the release name `torg-codex-ng`:
 +
 [source,yaml]
@@ -348,7 +410,14 @@ sso:
   redirectUri: "{baseUrl}/admin/login/oauth2/code/sso"  # the sign-in lives below /admin
   rolesAttribute: ""                                    # Torg Codex reads groups, no roles claim
   groupsAttribute: groups
-  roleGroupParent: torg-codex                           # /torg-codex/chief-editor, /torg-codex/editors/<codex-id>
+  roleGroupParent: torg-codex                           # /torg-codex/admin, /chief-editor, /editors/<codex-id>
+
+encryption:
+  enabled: true
+  currentKey: k1                                        # torg.encryption.current-key
+  keys:
+    - id: k1
+      vaultKey: "<bitwarden-uuid>"                      # Bitwarden secret with the key (openssl rand -base64 32)
 
 postgres:
   enabled: true
@@ -412,12 +481,23 @@ kp:
     role-group-parent: torg-codex
 ----
 
-Keep the file out of every Git repository, because it holds the client secret.
+Write the keys of the field encryption into a second file, for example `~/torg-local/application-encryption.yaml`:
+
+[source,yaml]
+----
+torg:
+  encryption:
+    current-key: local
+    keys:
+      "[local]": "<output of openssl rand -base64 32>"
+----
+
+Keep both files out of every Git repository, because they hold the client secret and the key.
 Then start {codex} locally:
 
 [source,bash]
 ----
-export SPRING_PROFILES_ACTIVE=dev,sso
+export SPRING_PROFILES_ACTIVE=dev,sso,encryption
 export SPRING_CONFIG_ADDITIONAL_LOCATION=file:$HOME/torg-local/
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torg
 export SPRING_DATASOURCE_USERNAME=torg
@@ -435,7 +515,7 @@ It starts PostgreSQL, `mock-oauth2-server` as the issuer `http://localhost:8180/
 DriveThruRPG API, and {codex} with the profile `sso`.
 The script sets the properties of the file above as environment variables.
 The mock server signs any claims that you enter at the login, so use it for local runs only.
-`ROLE_CHIEF_EDITOR` and `ROLE_EDITOR_<codex-id>` both work completely.
+`ROLE_ADMIN`, `ROLE_CHIEF_EDITOR`, and `ROLE_EDITOR_<codex-id>` work completely.
 
 == Step 7: Verify the setup
 
@@ -453,16 +533,25 @@ The mock server signs any claims that you enter at the login, so use it for loca
 
 . Open `https://codex.example.org/admin`.
   You are redirected to the Keycloak login page (sign-in starts at `/admin/oauth2/authorization/sso`).
+. Sign in with the first administrator.
+  {codex} creates the user profile; the menu group **Administration** shows the profiles, the system information,
+  and the link to the editorial pages.
+. Open the profile of a user and grant a publication.
+  Check in the Keycloak admin console that the user is now a member of `/torg-codex/editors/<codex-id>`, and that
+  {codex} created the group if it was missing.
 . Sign in with a chief editor.
-  The admin interface opens and shows your display name.
+  The admin interface opens.
 . Sign in with a publication editor in a private window.
   Only the entries of the publications of the editor's groups are listed and editable.
-. The reader pages (`/`, `/<category>/...`) still use the DriveThruRPG API-key login; the Keycloak session grants no
-  reader access.
+. The reader pages (`/`, `/<category>/...`) still work with the DriveThruRPG API-key login.
+  The OIDC sign-in grants no reader access by itself; a user who stores the own DriveThruRPG API key in the profile
+  gets the owned publications after the OIDC login.
 
 === Admin API
 
-Admin API calls need an access token issued for the user with audience `torg-codex`.
+Admin API calls need an access token issued for the user with audience `torg-codex`, or an API key of the user
+profile in the header `X-API-Key`.
+A user creates API keys on the profile pages; their roles are a subset of the roles of the user.
 For a quick test in a *non-production* realm you may temporarily enable *Direct access grants* on
 `torg-codex`; disable it again afterwards.
 
@@ -478,8 +567,10 @@ TOKEN=$(curl -s "$ISSUER/protocol/openid-connect/token" \
   -d username='<editor>' -d password='<password>' | jq -r .access_token)
 
 # 2. Call the admin API with the access token
-curl -s -H "Authorization: Bearer $TOKEN" -H "Accept: $MEDIA" "$CODEX/api/admin/editors"
 curl -s -H "Authorization: Bearer $TOKEN" -H "Accept: $MEDIA" "$CODEX/api/admin/catalog/perks"
+
+# 3. The same call with an API key of the profile
+curl -s -H "X-API-Key: <api-key>" -H "Accept: $MEDIA" "$CODEX/api/admin/catalog/perks"
 ----
 
 A publication editor gets only the entries of the publications of its groups; a chief editor gets all entries.
@@ -491,7 +582,8 @@ A publication editor gets only the entries of the publications of its groups; a 
 | Status | Meaning
 
 | `200` | Request granted.
-| `401` | Missing, expired, or invalid token (wrong issuer, wrong audience, not a `Bearer` token).
+| `401` | Missing, expired, or invalid token (wrong issuer, wrong audience, not a `Bearer` token), or an unknown,
+  expired, or revoked API key.
 | `403` | The token is valid, but the role or the operation is not allowed, for example a token without an editorial
   group or a change that names a publication outside the editor's groups.
 | `404` | The requested area or entry does not exist or is outside the editorial scope; both answers look the same.
@@ -502,14 +594,18 @@ A publication editor gets only the entries of the publications of its groups; a 
 
 == Step 8: Operations
 
-* *Removing an editor*: first remove the user from the editorial groups or disable the user in Keycloak, then close
-  the editorial account in {codex}.
-  Because access tokens are short-lived (Step 1), the removal takes effect within minutes.
-* *Account jobs*: closing, holding, releasing, and purging editorial accounts are one-off jobs
+* *Removing an editor*: revoke the publications on the profile page, or remove the user from the groups or disable
+  the user in Keycloak.
+  Because access tokens are short-lived (Step 1), the removal takes effect at the admin API within minutes; a running
+  browser session keeps its roles until it ends.
+  An admin can lock the profile, which refuses its API keys at once.
+  Close the account in {codex} when the person leaves.
+* *Account jobs*: closing, holding, releasing, and purging accounts are one-off jobs
   (`--torg.codex.job=editorial-account-close|hold|release|purge`).
   The commands, the CronJob for the daily purge, and the audit reviewer role are documented in
   xref:arc42:08_concepts/data-protection.adoc[].
-* *Adding a publication*: create the group `/torg-codex/editors/<codex-id>` and add its editors.
+* *Adding a publication*: grant it to its editors on their profile pages; {codex} creates the group
+  `/torg-codex/editors/<codex-id>` if it is missing.
   {codex} needs no other change in Keycloak.
 * *Rotating the client secret*: regenerate the secret on the *Credentials* tab of `torg-codex` in Keycloak and
   update the secret in Bitwarden Secrets Manager.
@@ -526,9 +622,10 @@ A publication editor gets only the entries of the publications of its groups; a 
 | Symptom | Cause and fix
 
 | `/admin` and `/api/admin` deny every request, no redirect to Keycloak
-| The configuration of the login is missing or incomplete.
+| The configuration of the login is missing.
   Check that the profile `sso` is active (on Kubernetes through `k8s`) and that `/etc/spring/application-sso.yaml`
   exists.
+  An incomplete configuration with the profile `sso` stops the start instead.
   On Kubernetes, check `sso.enabled`, `sso.issuerUri`, and that `externalsecret/<fullname>-sso` reports
   `SecretSynced`.
   Check that `sso.redirectUri` is exactly `+{baseUrl}+/admin/login/oauth2/code/sso`.
@@ -537,11 +634,16 @@ A publication editor gets only the entries of the publications of its groups; a 
 | The valid redirect URI of `torg-codex` does not match exactly, or {codex} builds an `http://` URI behind a proxy.
   Check the proxy headers; outside Kubernetes set `SERVER_FORWARD_HEADERS_STRATEGY=framework`.
 
-| Login ends with `insufficient_scope`
-| The ID token contains no editorial group path.
+| Login works, but `/admin` answers `403`
+| The ID token contains no role group path.
   Check the group membership of the user (Step 4) and the *Group Membership* mapper with *Add to ID token* and
   *Full group path* `On` (Step 3.1).
   Check that the group path matches `sso.roleGroupParent` exactly, including upper and lower case.
+
+| Granting a role on the profile page fails
+| The service account of `torg-codex` lacks a role of `realm-management` (Step 2.1), or *Service accounts roles* is
+  off.
+  {codex} changes Keycloak first and keeps the profile unchanged when Keycloak refuses the change.
 
 | Nobody is an editor, although the users are in the groups
 | *Full group path* is `Off`, so the token carries group names without path, which grant nothing (Step 3.1).
@@ -568,9 +670,6 @@ A publication editor gets only the entries of the publications of its groups; a 
 | The eligibility check failed, for example because the database is unreachable.
   Check the {codex} log and the database connection.
 
-| Display name shows `<subject> (<issuer>)`
-| The token contains no `preferred_username`.
-  Assign the `profile` client scope as *Default* (Step 3.3) or change the name in the admin interface.
 |===
 
 NOTE: This guide was written against the configuration and tests of {codex}; the Keycloak interaction is covered by

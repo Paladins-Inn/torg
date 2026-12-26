@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/group-by-path/syn-nolocation/editors/SYN-A",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 404
+  },
+  "scenarioName": "nolocation",
+  "requiredScenarioState": "Started"
+}

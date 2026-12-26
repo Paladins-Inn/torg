@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/admin/realms/syn-admin/groups/g-editors/children",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      },
+      "Content-Type": {
+        "contains": "application/json"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "equalToJson": {
+          "name": "SYN-DENIED"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 403
+  }
+}

@@ -36,6 +36,8 @@ public class DiscordCommandRegistrar {
     public static final String OPTION_COSM = "cosm";
     /** Option name of the name filter. */
     public static final String OPTION_SEARCH = "search";
+    /** Option name of the one-time code of {@code /codex link} (ADR-064). */
+    public static final String OPTION_CODE = "code";
 
     private static final int CHAT_INPUT = 1;
     private static final int SUB_COMMAND = 1;
@@ -89,7 +91,9 @@ public class DiscordCommandRegistrar {
                         subarea,
                         option(OPTION_COSM, "Only entries of this cosm (slug, e.g. aysle)", false),
                         option(OPTION_SEARCH, "Only entries whose name contains this text", false))),
-                subCommand("show", "Shows an entry as a card", List.of(area, entry))));
+                subCommand("show", "Shows an entry as a card", List.of(area, entry)),
+                subCommand("link", "Links your Discord account to your Torg Codex profile", List.of(
+                        option(OPTION_CODE, "The one-time code of your profile page", true)))));
         return List.of(command);
     }
 

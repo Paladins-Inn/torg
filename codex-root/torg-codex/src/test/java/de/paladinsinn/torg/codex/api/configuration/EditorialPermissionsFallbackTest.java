@@ -5,14 +5,12 @@
 package de.paladinsinn.torg.codex.api.configuration;
 
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
-import de.paladinsinn.torg.codex.application.port.in.EditorialDisplayNames;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.service.EditorialCatalogService;
@@ -26,27 +24,20 @@ import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaSpellPersistenc
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
 import de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 /**
- * Without editorial credentials (non-web contexts) the editorial wiring fails closed: no editorial permissions, no
- * and no acting editor are available, so editorial searches find nothing, creations are
- * denied, and an editor sees only their own display name.
+ * Without editorial credentials (non-web contexts) the editorial wiring fails closed: no editorial permissions and no
+ * acting editor are available, so editorial searches find nothing and creations are denied.
  */
 class EditorialPermissionsFallbackTest {
 
@@ -89,33 +80,5 @@ class EditorialPermissionsFallbackTest {
                 .isInstanceOfSatisfying(EditorialCatalogException.class,
                         denied -> assertThat(denied.reason()).isEqualTo(EditorialCatalogException.Reason.DENIED));
         verifyNoInteractions(writer);
-    }
-
-    @Test
-    void displayNamesWithoutActingEditorAreDenied() {
-        EditorialIdentityPort identities = mock(EditorialIdentityPort.class);
-
-        EditorialDisplayNames names = new EditorialCatalogConfiguration().editorialDisplayNames(noActors,
-                noPermissions, identities, new SimpleMeterRegistry());
-
-        assertThatThrownBy(names::editors)
-                .isInstanceOfSatisfying(EditorialCatalogException.class,
-                        denied -> assertThat(denied.reason()).isEqualTo(EditorialCatalogException.Reason.DENIED));
-        verify(identities, never()).active();
-    }
-
-    @Test
-    void displayNamesWithoutEditorialPermissionsListOnlyTheOwnEditor() {
-        EditorialIdentityPort identities = mock(EditorialIdentityPort.class);
-        when(identities.displayName(EDITOR)).thenReturn(Optional.of("Quin"));
-        DefaultListableBeanFactory withActor = new DefaultListableBeanFactory();
-        withActor.registerSingleton("actor", (EditorialActorPort) () -> Optional.of(EDITOR));
-
-        EditorialDisplayNames names = new EditorialCatalogConfiguration().editorialDisplayNames(
-                withActor.getBeanProvider(EditorialActorPort.class), noPermissions, identities,
-                new SimpleMeterRegistry());
-
-        assertThat(names.editors()).isEqualTo(List.of(new EditorialDisplayNames.Editor(EDITOR, "Quin", true)));
-        verify(identities, never()).active();
     }
 }

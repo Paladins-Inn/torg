@@ -92,6 +92,12 @@
       <artifactId>torg-persistence</artifactId>
     </dependency>
 
+    <!-- User profiles, roles, profile API keys, field encryption, and the Discord link (ADR-064) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-security</artifactId>
+    </dependency>
+
     <!-- Front matter of the article files (ADR-045); version managed by Spring Boot -->
     <dependency>
       <groupId>org.yaml</groupId>
@@ -152,6 +158,10 @@
                        template source; a reactor JAR cannot be unpacked before the package phase (MDEP-98), so the
                        build copies the sources from the module. -->
                   <directory>${project.basedir}/../../core-root/torg-content/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
+                  <!-- Shared profile pages of torg-security (ADR-064), copied like those of torg-content. -->
+                  <directory>${project.basedir}/../../core-root/torg-security/src/main/resources/torg-jte</directory>
                 </resource>
                 <resource>
                   <directory>${project.basedir}/src/main/jte</directory>

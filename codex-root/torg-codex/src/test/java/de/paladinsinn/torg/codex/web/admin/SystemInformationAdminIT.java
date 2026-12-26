@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * chief editor creates, replaces, changes, and deletes the message on the admin pages, with the history of the old
  * messages; other editors and visitors without a login are refused; every visitor, anonymous ones included, sees the
  * bar above the content of the reader and of the admin pages inside the time window and nowhere else; the REST API
- * below {@code /api/admin} serves bearer tokens of the chief editor only.
+ * below {@code /api/admin} serves bearer tokens of the admin only; chief editors are refused (ADR-064).
  */
 @Sql(scripts = {"/sql/editorial-suite-system-information.sql", "/sql/editorial-fixture-keys.sql",
         "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
@@ -67,7 +67,13 @@ class SystemInformationAdminIT extends EditorialTestSupport {
         bar.changed();
     }
 
+    /** An admin who is also chief editor, so the admin pages show the catalog too (ADR-064). */
     private MockHttpSession chief(String subject) throws Exception {
+        return browserLogin(mvc, "sysinfo-" + subject, "sysinfo-" + subject, List.of(ADMIN, CHIEF));
+    }
+
+    /** A chief editor without the role admin: no system information (ADR-064). */
+    private MockHttpSession chiefOnly(String subject) throws Exception {
         return browserLogin(mvc, "sysinfo-" + subject, "sysinfo-" + subject, List.of(CHIEF));
     }
 
@@ -210,20 +216,27 @@ class SystemInformationAdminIT extends EditorialTestSupport {
     }
 
     @Test
-    void otherEditorsAndVisitorsWithoutALoginAreRefused() throws Exception {
+    void otherEditorsChiefEditorsAndVisitorsWithoutALoginAreRefused() throws Exception {
         var editor = editor("editor");
-        for (String path : List.of(PAGE, PAGE + "/new", PAGE + "/history")) {
-            assertThat(mvc.perform(get(path).session(editor)).andReturn().getResponse().getStatus()).as(path)
-                    .isEqualTo(403);
+        var chiefEditor = chiefOnly("chief-only");
+        for (var session : List.of(editor, chiefEditor)) {
+            for (String path : List.of(PAGE, PAGE + "/new", PAGE + "/history")) {
+                assertThat(mvc.perform(get(path).session(session)).andReturn().getResponse().getStatus()).as(path)
+                        .isEqualTo(403);
+            }
         }
+        assertThat(mvc.perform(post(PAGE).session(chiefEditor).with(csrf()).param("texts[en]", "Hijacked"))
+                .andReturn().getResponse().getStatus()).isEqualTo(403);
         assertThat(mvc.perform(post(PAGE).session(editor).with(csrf()).param("texts[en]", "Hijacked")).andReturn()
                 .getResponse().getStatus()).isEqualTo(403);
         assertThat(mvc.perform(post(PAGE + "/current/delete").session(editor).with(csrf())).andReturn().getResponse()
                 .getStatus()).isEqualTo(403);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_system_information", Integer.class)).isZero();
-        // The menu entry is offered to the chief only.
+        // The menu entry is offered to the admin only.
         var catalog = body(mvc.perform(get("/admin/catalog/spells").session(editor)).andReturn().getResponse());
         assertThat(catalog).doesNotContain("admin-system-information");
+        assertThat(body(mvc.perform(get("/admin/catalog/spells").session(chiefEditor)).andReturn().getResponse()))
+                .doesNotContain("admin-system-information");
         assertThat(body(mvc.perform(get("/admin/catalog/spells").session(chief("menu"))).andReturn().getResponse()))
                 .contains("id=\"admin-system-information\"");
 
@@ -245,9 +258,11 @@ class SystemInformationAdminIT extends EditorialTestSupport {
     }
 
     @Test
-    void theRestApiServesBearerTokensOfTheChiefEditorOnly() throws Exception {
-        String chief = accessToken("sysinfo-api-chief", "sysinfo-api-chief", List.of(CHIEF));
+    void theRestApiServesBearerTokensOfTheAdminOnly() throws Exception {
+        String chief = accessToken("sysinfo-api-admin", "sysinfo-api-admin", List.of(ADMIN));
         String editor = accessToken("sysinfo-api-editor", "sysinfo-api-editor", List.of(editorRole(SUITE + "-a")));
+        String chiefEditor = accessToken("sysinfo-api-chief", "sysinfo-api-chief", List.of(CHIEF));
+        assertThat(api(HttpMethod.GET, API + "/current", chiefEditor, null).getStatus()).isEqualTo(403);
         String body = "{\"texts\":{\"en\":\"API **message**\"},\"start\":\"" + today(-1) + "T00:00:00Z\"}";
 
         assertThat(api(HttpMethod.GET, API + "/current", null, null).getStatus()).isEqualTo(401);

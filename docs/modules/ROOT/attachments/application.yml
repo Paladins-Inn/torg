@@ -21,7 +21,7 @@ spec:
     - chart: microservice
       path: microservice
       repoURL: 'quay.io/kaiserpfalzedv/helm'
-      targetRevision: 4.0.0-alpha.8
+      targetRevision: 4.0.0
       helm:
         valueFiles:
           - $config/pandur/rollenspiel-cons/config/torg-codex-ng.yml

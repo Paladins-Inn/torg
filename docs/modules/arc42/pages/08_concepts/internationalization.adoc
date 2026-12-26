@@ -62,7 +62,8 @@ timestamps in UTC only (ISO 8601 with the suffix `Z`); they never use the time z
 attribute. It takes the first valid zone of these sources:
 
 . The zone of the signed-in user. The application supplies it through beans of the interface `UserTimeZoneProvider`,
-  asked in their order; the DCIS reads the zone of the user profile. Anonymous visitors have none.
+  asked in their order; the DCIS and the Torg Codex read the zone of the user profile ({adr-064}). Anonymous
+  visitors and readers who sign in only with the DriveThruRPG key have none.
 . The zone of the browser. The script `/torg/js/time-zone.js` of `torg-i18n` stores
   `Intl.DateTimeFormat().resolvedOptions().timeZone` in the cookie `TORG_TZ` (URL-encoded, `Path=/`, one year,
   SameSite=Lax, `Secure` on HTTPS). A page includes it with `<script src="/torg/js/time-zone.js" defer></script>`;

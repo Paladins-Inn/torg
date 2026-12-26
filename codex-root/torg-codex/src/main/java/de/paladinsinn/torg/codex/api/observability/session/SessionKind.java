@@ -6,40 +6,32 @@
 package de.paladinsinn.torg.codex.api.observability.session;
 
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
-import de.paladinsinn.security.editorial.EditorialSecurityConfig;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 /**
- * Classification of one session by the two security contexts kept in it.
+ * Classification of one session by the one security context kept in it (ADR-064): a sign-in with the DriveThruRPG key
+ * or an OpenID Connect sign-in.
  *
- * @param apiKey the reader context holds an {@link ApiKeyAuthenticationToken}
- * @param oidc   the editorial context holds an authenticated, non-anonymous authentication
+ * @param apiKey the context holds a DriveThruRPG sign-in ({@link ApiKeyAuthenticationToken})
+ * @param oidc   the context holds an authenticated OpenID Connect sign-in
  */
 public record SessionKind(boolean apiKey, boolean oidc) {
 
-    /** Session attribute of the reader security context. */
+    /** Session attribute of the security context. */
     public static final String READER_CONTEXT_KEY = HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 
-    /** Session attribute of the editorial security context. */
-    public static final String EDITORIAL_CONTEXT_KEY = EditorialSecurityConfig.EDITORIAL_CONTEXT_KEY;
-
-    /** Classifies a session from its two context attributes; attributes of foreign types are ignored. */
-    public static SessionKind of(final Object readerContext, final Object editorialContext) {
-        final Authentication reader = authentication(readerContext);
-        final Authentication editorial = authentication(editorialContext);
-        return new SessionKind(reader instanceof ApiKeyAuthenticationToken,
-                editorial != null && editorial.isAuthenticated() && !(editorial instanceof AnonymousAuthenticationToken));
+    /** Classifies a session from its context attribute; attributes of foreign types are ignored. */
+    public static SessionKind of(final Object context) {
+        final Authentication authentication = context instanceof SecurityContext c ? c.getAuthentication() : null;
+        return new SessionKind(authentication instanceof ApiKeyAuthenticationToken,
+                authentication instanceof OAuth2AuthenticationToken oidc && oidc.isAuthenticated());
     }
 
     /** A session without any sign-in. */
     public boolean freeTier() {
         return !apiKey && !oidc;
-    }
-
-    private static Authentication authentication(final Object context) {
-        return context instanceof SecurityContext c ? c.getAuthentication() : null;
     }
 }

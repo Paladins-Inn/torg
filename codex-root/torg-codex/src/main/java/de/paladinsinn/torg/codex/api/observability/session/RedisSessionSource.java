@@ -37,7 +37,6 @@ public class RedisSessionSource implements ActiveSessionSource {
     private final Duration refreshInterval;
     private final JdkSerializationRedisSerializer serializer;
     private final byte[] readerField = field(SessionKind.READER_CONTEXT_KEY);
-    private final byte[] editorialField = field(SessionKind.EDITORIAL_CONTEXT_KEY);
 
     private SessionCounts snapshot = SessionCounts.EMPTY;
     private Instant refreshedAt;
@@ -78,8 +77,7 @@ public class RedisSessionSource implements ActiveSessionSource {
                 if (new String(key, StandardCharsets.UTF_8).startsWith(EXPIRES_PREFIX)) {
                     continue;
                 }
-                counts = counts.plus(SessionKind.of(
-                        read(connection, key, readerField), read(connection, key, editorialField)));
+                counts = counts.plus(SessionKind.of(read(connection, key, readerField)));
             }
         }
         return counts;

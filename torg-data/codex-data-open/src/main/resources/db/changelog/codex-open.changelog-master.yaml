@@ -24,6 +24,25 @@ databaseChangeLog:
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
   - include:
+      # Shared user profiles and API keys (ADR-064), shipped inside the torg-security jar: the torg_user_profile* and
+      # torg_api_key* tables of the Torg Codex in the schema codex. Absent where torg-security is not on the classpath
+      # (the tests of the data modules); the application torg-codex and the schema image carry torg-security.
+      file: classpath:db/changelog/torg-security/torg-security.changelog.yaml
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      # The editorial identities become user profiles (ADR-064): the audit drops its foreign key to the identities, the
+      # identities are copied, and the audit references the profiles. Needs the tables of torg-security; the
+      # changesets wait (precondition, onFail CONTINUE) where they are absent.
+      file: 2026-12-25-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-25-002-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-25-003-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of codex-data-schema (ADR-047): the last changeset of the schema master.
       file: codex-data-version.yaml
       relativeToChangelogFile: true

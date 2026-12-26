@@ -3,6 +3,7 @@
 @import de.paladinsinn.torg.codex.domain.catalog.NavigationSection
 @param de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel nav
 @param de.paladinsinn.torg.codex.web.notification.SyncIndicator syncIndicator = de.paladinsinn.torg.codex.web.notification.SyncIndicator.NONE
+!{var menu = de.paladinsinn.torg.codex.api.security.CodexAdministration.menu();}
 
 <aside class="codex-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1"
        id="codexSidebar" aria-labelledby="codexSidebarLabel">
@@ -47,6 +48,29 @@
                     </div>
                 </div>
             @endfor
+            @if(menu.administration())
+                <%-- The menu group Administration (ADR-064), like the DCIS: only the entries of the roles of the caller. --%>
+                <div class="codex-admin-menu mt-3 pt-2 border-top border-light-subtle" role="group" aria-labelledby="codex-admin-menu-title">
+                    <h2 class="small text-uppercase fw-semibold mb-1 opacity-75" id="codex-admin-menu-title">Administration</h2>
+                    <ul class="nav flex-column ms-3">
+                        @if(menu.profiles() != null)
+                            <li class="nav-item">
+                                <a class="nav-link py-1" id="codex-admin-user-profiles" href="${menu.profiles()}"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>User profiles</a>
+                            </li>
+                        @endif
+                        @if(menu.systemInformation() != null)
+                            <li class="nav-item">
+                                <a class="nav-link py-1" id="codex-admin-system-information" href="${menu.systemInformation()}"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>System information</a>
+                            </li>
+                        @endif
+                        @if(menu.editorial() != null)
+                            <li class="nav-item">
+                                <a class="nav-link py-1" id="codex-admin-editorial" href="${menu.editorial()}"><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Editorial pages</a>
+                            </li>
+                        @endif
+                    </ul>
+                </div>
+            @endif
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
@@ -75,10 +99,25 @@
                 <a class="btn btn-sm btn-outline-light w-100" href="/logout">
                     <i class="bi bi-box-arrow-right me-1"></i>Sign Out
                 </a>
+            @elseif(menu.userName() != null)
+                <%-- OpenID Connect sign-in with a user profile (ADR-064). --%>
+                @if(menu.ownProfile() != null)
+                    <a class="btn btn-sm btn-outline-light w-100 text-truncate" id="codex-own-profile" href="${menu.ownProfile()}">
+                        <i class="bi bi-person-circle me-1" aria-hidden="true"></i>My profile (${menu.userName()})
+                    </a>
+                @endif
+                <a class="btn btn-sm btn-outline-light w-100" href="/logout">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                </a>
             @else
                 <a class="btn btn-sm btn-warning w-100" href="/login">
                     <i class="bi bi-key-fill me-1"></i>Sign In
                 </a>
+                @if(menu.ssoSignIn() != null)
+                    <a class="btn btn-sm btn-outline-light w-100" id="codex-sso-sign-in" href="${menu.ssoSignIn()}">
+                        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>Sign in with your account
+                    </a>
+                @endif
             @endif
         </div>
     </div>

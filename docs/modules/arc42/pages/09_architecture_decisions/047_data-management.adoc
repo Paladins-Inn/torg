@@ -384,7 +384,11 @@ threat tables.
 . **One schema per system.** All database objects of a system MUST live in a PostgreSQL schema of its own: `codex`
   for the Torg Codex, `dcis` for DCIS, and `torgen` for Torgen. No object lives in the schema `public`.
   The table `torg_image` of the shared image function ({adr-042}) lives in the schema of the application whose master
-  includes the changelog of `torg-content`.
+  includes the changelog of `torg-content`. In the same way, the tables of the user profiles and API keys
+  ({adr-064}) live in the schema of each application whose master includes the changelog
+  `db/changelog/torg-security/torg-security.changelog.yaml` from the jar of `torg-security`. The schema masters of
+  `codex-data-schema` and `dcis-data-schema` include it with `errorIfMissing: false`, and the schema images contain a
+  copy of it.
 . **Liquibase tables in the schema.** The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` of a system live in
   its schema. The Liquibase settings `defaultSchemaName` and `liquibaseSchemaName` both name the schema of the system.
 . **Schema from the configuration.** Changesets and the SQL of the schema baseline MUST NOT name a schema: they use
@@ -541,6 +545,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The schema masters of `codex-data-schema` and `dcis-data-schema` include the changelog of `torg-security` with
+  `errorIfMissing: false`, like the changelog of `torg-content`, and the schema images contain a copy of it
+  ({adr-064}).
 | 2026-12-23
 | The article `home` of the DCIS is open data in `dcis-data-open`, not protected data in `dcis-data-closed`.
 | 2026-12-23

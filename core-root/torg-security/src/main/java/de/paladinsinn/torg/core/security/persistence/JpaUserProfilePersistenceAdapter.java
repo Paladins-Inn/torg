@@ -1,0 +1,197 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.security.persistence;
+
+import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.core.security.application.port.in.Page;
+import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.application.service.FieldEncryption;
+import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
+import de.paladinsinn.torg.core.security.domain.ProfileExtensions;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
+import jakarta.persistence.criteria.Predicate;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * JPA implementation of the {@link UserProfilePersistencePort} (ADR-064). The converter of the entity encrypts email,
+ * Discord id, and DriveThruRPG API key; this adapter encrypts the attributes that the profile extensions mark as
+ * encrypted (ADR-009) and keeps the stored cipher text of an unchanged encrypted attribute, so a save rewrites only
+ * changed attributes.
+ *
+ * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
+ */
+@Slf4j
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class JpaUserProfilePersistenceAdapter implements UserProfilePersistencePort {
+    private static final Sort BY_NAME = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
+    private static final char ESCAPE = '\\';
+
+    @NonNull
+    private final TorgUserProfileRepository repository;
+    @NonNull
+    private final UserProfileEntityMapper mapper;
+    @NonNull
+    private final TorgUserProfileHistoryRepository history;
+    @NonNull
+    private final ProfileHistoryEntityMapper historyMapper;
+    @NonNull
+    private final FieldEncryption encryption;
+    @NonNull
+    private final ProfileExtensions extensions;
+
+    @Override
+    public Optional<UserProfile> findById(final UUID id) {
+        return repository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<UserProfile> findByIdentity(final String issuer, final String subject) {
+        return repository.findByIssuerAndSubject(issuer, subject).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<UserProfile> findByUserName(final String userName) {
+        return repository.findByUserName(userName).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<UserProfile> findByDiscordIdDigest(final Collection<String> digests) {
+        if (digests.isEmpty()) {
+            return Optional.empty();
+        }
+        return repository.findFirstByDiscordIdDigestIn(digests).map(this::toDomain);
+    }
+
+    @Override
+    public Page<UserProfile> find(final UserProfileFilter filter, final PageRequest request) {
+        org.springframework.data.domain.Page<TorgUserProfileEntity> page = repository.findAll(matching(filter),
+                org.springframework.data.domain.PageRequest.of(request.page(), request.size(), BY_NAME));
+        return new Page<>(page.getContent().stream().map(this::toDomain).toList(), request.page(), request.size(),
+                page.getTotalElements());
+    }
+
+    /**
+     * @param filter the filter.
+     * @return the specification of the profiles that match the filter.
+     */
+    static Specification<TorgUserProfileEntity> matching(final UserProfileFilter filter) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filter.role() != null) {
+                predicates.add(builder.equal(root.join("roles"), filter.role()));
+            }
+            if (filter.text() != null) {
+                String pattern = "%" + escaped(filter.text().toLowerCase(Locale.ROOT)) + "%";
+                predicates.add(builder.or(
+                        builder.like(builder.lower(root.get("userName")), pattern, ESCAPE),
+                        builder.like(builder.lower(root.get("name")), pattern, ESCAPE)));
+            }
+            if (!filter.includeLocked()) {
+                predicates.add(builder.isNull(root.get("locked")));
+            }
+            if (!filter.includeClosed()) {
+                predicates.add(builder.isNull(root.get("closedAt")));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    private static String escaped(final String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    @Override
+    @Transactional
+    public UserProfile save(final UserProfile profile, final ProfileHistoryEvent event) {
+        // One transaction: the profile and the event of its change are stored together or not at all.
+        TorgUserProfileEntity entity;
+        if (profile.getVersion() == null) {
+            entity = mapper.toEntity(profile);
+            entity.setAttributes(encrypted(profile.getAttributes(), Map.of()));
+            log.debug("Creating user profile. id={}", entity.getId());
+        } else {
+            entity = repository.findById(profile.getId())
+                    .orElseThrow(() -> new ConcurrentChangeException(profile.getId(), profile.getVersion(), null));
+            if (!Objects.equals(entity.getVersion(), profile.getVersion())) {
+                throw new ConcurrentChangeException(profile.getId(), profile.getVersion(), entity.getVersion());
+            }
+            mapper.update(profile, entity);
+            Map<String, String> attributes = encrypted(profile.getAttributes(), entity.getAttributes());
+            entity.getAttributes().clear();
+            entity.getAttributes().putAll(attributes);
+            log.debug("Updating user profile. id={}", entity.getId());
+        }
+        UserProfile result = toDomain(repository.saveAndFlush(entity));
+        history.saveAndFlush(historyMapper.toEntity(event));
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void recordRolesVerified(final UUID id, final Instant verified) {
+        int changed = repository.recordRolesVerified(id, verified);
+        log.trace("Recorded the role check of a user profile. id={}, changed={}", id, changed);
+    }
+
+    @Override
+    @Transactional
+    public int purge(final Instant now) {
+        int purged = repository.purge(now);
+        log.info("Purged closed user profiles. count={}", purged);
+        return purged;
+    }
+
+    private UserProfile toDomain(final TorgUserProfileEntity entity) {
+        Map<String, String> attributes = new TreeMap<>();
+        entity.getAttributes().forEach((name, value) -> attributes.put(name,
+                isEncrypted(name) ? encryption.decrypt(value) : value));
+        return mapper.toDomain(entity).toBuilder().attributes(attributes).build();
+    }
+
+    /**
+     * @param plain  the plain attributes of the domain model.
+     * @param stored the stored attributes; an unchanged encrypted value keeps its cipher text.
+     * @return the attributes to store.
+     */
+    private Map<String, String> encrypted(final Map<String, String> plain, final Map<String, String> stored) {
+        Map<String, String> result = new HashMap<>();
+        plain.forEach((name, value) -> {
+            if (!isEncrypted(name)) {
+                result.put(name, value);
+                return;
+            }
+            String cipherText = stored.get(name);
+            result.put(name, cipherText != null && value.equals(encryption.decrypt(cipherText))
+                    ? cipherText : encryption.encrypt(value));
+        });
+        return result;
+    }
+
+    private boolean isEncrypted(final String name) {
+        return extensions.definition(name).map(ProfileAttributeDefinition::encrypted).orElse(false);
+    }
+}

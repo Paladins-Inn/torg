@@ -93,14 +93,11 @@ class RedisSessionSourceIT {
         return new RedisSessionSource(factory, clock, Duration.ofSeconds(30), getClass().getClassLoader());
     }
 
-    private void session(final Object reader, final Object editorial) {
+    private void session(final Object context) {
         var created = repository.createSession();
         org.springframework.session.Session session = created;
-        if (reader != null) {
-            session.setAttribute(SessionKind.READER_CONTEXT_KEY, reader);
-        }
-        if (editorial != null) {
-            session.setAttribute(SessionKind.EDITORIAL_CONTEXT_KEY, editorial);
+        if (context != null) {
+            session.setAttribute(SessionKind.READER_CONTEXT_KEY, context);
         }
         repository.save(created);
     }
@@ -112,17 +109,16 @@ class RedisSessionSourceIT {
 
     @Test
     void countsSessionsPerKindFromTheRealKeyLayout() {
-        session(null, null);
-        session(SessionKindTest.reader(), null);
-        session(null, SessionKindTest.editorial());
-        session(SessionKindTest.reader(), SessionKindTest.editorial());
+        session(null);
+        session(SessionKindTest.reader());
+        session(SessionKindTest.oidc());
 
-        assertThat(source().counts()).isEqualTo(new SessionCounts(4, 1, 2, 2));
+        assertThat(source().counts()).isEqualTo(new SessionCounts(3, 1, 1, 1));
     }
 
     @Test
     void foreignOrUnreadableAttributesAndForeignKeysAreHandled() {
-        session("foreign type", 42);
+        session("foreign type");
         var created = repository.createSession();
         org.springframework.session.Session other = created;
         repository.save(created);
@@ -140,10 +136,10 @@ class RedisSessionSourceIT {
     @Test
     void snapshotIsCachedForThirtySecondsThenRefreshed() {
         var source = source();
-        session(null, null);
+        session(null);
         assertThat(source.counts().total()).isEqualTo(1);
 
-        session(null, null);
+        session(null);
         now.set(now.get().plusSeconds(29));
         assertThat(source.counts().total()).isEqualTo(1);
 

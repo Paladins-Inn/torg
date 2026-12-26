@@ -1,0 +1,126 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.security.application.service;
+
+import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
+import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.Period;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * The account lifecycle of the user profiles (data protection concept, ADR-064): closing, retention hold, and purging
+ * after the retention. The operational entry point calls the methods without caller, whose history events have no
+ * creator; the web calls the methods with caller, which check the caller.
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class AccountLifecycleService implements AccountLifecycle {
+    @NonNull
+    private final UserProfilePersistencePort profiles;
+    @NonNull
+    private final LinkCodePersistencePort codes;
+    @NonNull
+    private final ProfileAccess access;
+    /** How long a closed account is kept. */
+    @NonNull
+    private final Period retention;
+    @NonNull
+    private final Clock clock;
+    @NonNull
+    private final Supplier<UUID> ids;
+
+    @Override
+    public boolean close(final UUID id) {
+        Optional<UserProfile> stored = profiles.findById(id);
+        if (stored.isEmpty()) {
+            log.info("Account not closed: unknown profile. profile={}", id);
+            return false;
+        }
+        if (!stored.get().isClosed()) {
+            UserProfile closed = stored.get().close(retention, clock);
+            profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, null, ProfileHistoryType.CLOSED,
+                    "purge after: " + closed.getPurgeAfter(), clock));
+            log.info("Account closed. profile={}, purgeAfter={}", id, closed.getPurgeAfter());
+        }
+        return true;
+    }
+
+    @Override
+    public boolean setRetentionHold(final UUID id, final boolean held) {
+        Optional<UserProfile> stored = profiles.findById(id);
+        if (stored.isEmpty()) {
+            log.info("Retention hold not changed: unknown profile. profile={}", id);
+            return false;
+        }
+        if (stored.get().isRetentionHold() != held) {
+            profiles.save(stored.get().withRetentionHold(held, clock), ProfileHistoryEvent.of(ids.get(), id, null,
+                    held ? ProfileHistoryType.RETENTION_HOLD_SET : ProfileHistoryType.RETENTION_HOLD_RELEASED, null,
+                    clock));
+            log.info("Retention hold changed. profile={}, held={}", id, held);
+        }
+        return true;
+    }
+
+    @Override
+    public UserProfile close(final UUID id, final SecurityCaller caller) {
+        UserProfile stored = profiles.findById(id).filter(found -> access.manages(caller, found))
+                .orElseThrow(() -> new ProfileNotFoundException(id));
+        if (access.owns(caller, stored) && access.isAdmin(caller)) {
+            log.info("Account not closed: an admin does not close the own account. profile={}", id);
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
+        if (stored.isClosed()) {
+            return stored;
+        }
+        UserProfile closed = stored.close(retention, clock);
+        UserProfile result = profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, caller.profileId(),
+                ProfileHistoryType.CLOSED, "purge after: " + closed.getPurgeAfter(), clock));
+        log.info("Account closed. profile={}, caller={}, purgeAfter={}", id, caller.logId(), closed.getPurgeAfter());
+        return result;
+    }
+
+    @Override
+    public UserProfile setRetentionHold(final UUID id, final boolean held, final SecurityCaller caller) {
+        if (!access.isAdmin(caller)) {
+            log.info("Retention hold denied: the caller is no admin. profile={}, caller={}", id, caller.logId());
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
+        UserProfile stored = profiles.findById(id).orElseThrow(() -> new ProfileNotFoundException(id));
+        if (stored.isRetentionHold() == held) {
+            return stored;
+        }
+        UserProfile result = profiles.save(stored.withRetentionHold(held, clock), ProfileHistoryEvent.of(ids.get(),
+                id, caller.profileId(), held ? ProfileHistoryType.RETENTION_HOLD_SET
+                        : ProfileHistoryType.RETENTION_HOLD_RELEASED, null, clock));
+        log.info("Retention hold changed. profile={}, held={}, caller={}", id, held, caller.logId());
+        return result;
+    }
+
+    @Override
+    public int purge() {
+        Instant now = clock.instant();
+        int purged = profiles.purge(now);
+        int expiredCodes = codes.purgeExpired(now);
+        log.info("Accounts purged. profiles={}, expiredLinkCodes={}", purged, expiredCodes);
+        return purged;
+    }
+}

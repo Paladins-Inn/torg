@@ -1,0 +1,17 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Test master of the persistence tests of torg-security: the changelog of torg-security as an application includes it,
+# plus a table of the "application" that proves its own entity scan survives the auto-configuration.
+databaseChangeLog:
+  - include:
+      file: classpath:db/changelog/torg-security/torg-security.changelog.yaml
+  - changeSet:
+      id: 2026-12-25-900-expand
+      author: paladins-inn
+      labels: torg-security-test
+      comment: A table of the stand-in application of the tests.
+      changes:
+        - createTable:
+            tableName: security_probe
+            columns:
+              - column: {name: id, type: bigint, constraints: {nullable: false, primaryKey: true}}

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Builds the data images of the Torg Codex (ADR-047) and pushes their snapshots to
-#   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data-schema and torg-images, /schema)
+#   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data-schema, torg-content, and torg-security,
+#                                          /schema)
 #   quay.io/paladinsinn/codex-data-open    (open master changelog, open data, and the credits article, /data)
 # tagged with the version from the POM of the module that builds the image: the schema image with the version of
 # codex-data-schema, the open data image with the version of codex-data-open (ADR-047).
@@ -24,11 +25,13 @@ on:
     branches: [ "main" ]
     paths:
       # Only the inputs of the images: the modules codex-data-schema and codex-data-open, the Liquibase changelogs
-      # of the core module torg-content, and the build setup of the reactor without the POMs (ADR-036, ADR-048).
+      # of the core modules torg-content and torg-security, and the build setup of the reactor without the POMs
+      # (ADR-036, ADR-048).
       # Other changes skip this build.
       - 'torg-data/codex-data-schema/**'
       - 'torg-data/codex-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
@@ -41,6 +44,7 @@ on:
       - 'torg-data/codex-data-schema/**'
       - 'torg-data/codex-data-open/**'
       - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-security/src/main/resources/db/**'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/codex-data-images.yml'
@@ -267,12 +271,15 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # baseline, torg-system-information (2), torg-images, version tag of codex-data-schema, open loads, version tag
-        # of codex-data-open (ADR-047, ADR-059)
-        test "${FIRST}" = "7"
+        # baseline, torg-system-information (2), torg-images, torg-security (2), the move of the editorial identities
+        # into the user profiles (3), version tag of codex-data-schema, open loads, version tag of codex-data-open
+        # (ADR-047, ADR-059, ADR-064)
+        test "${FIRST}" = "12"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_system_information') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_user_profile') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_api_key') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_article') IS NULL")" = "t"
         test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
         test "$(psql -At -c "SELECT count(*) FROM codex.torg_publication")" -gt 0

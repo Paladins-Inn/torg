@@ -47,7 +47,7 @@ public class DiscordInteractionDispatcher {
     static final String FOLLOW_UP_METRIC = "torg.codex.discord.followups";
 
     /** Known sub-commands; anything else is reported as {@code unknown} to keep metric tags bounded. */
-    private static final Set<String> SUB_COMMANDS = Set.of("help", "register", "logout", "list", "show");
+    private static final Set<String> SUB_COMMANDS = Set.of("help", "register", "logout", "link", "list", "show");
 
     /** Display names of the areas whose entries are lists or groups with members, for the {@code subarea} hint. */
     private static final String LIST_AREAS = Arrays.stream(CatalogArea.values())
@@ -72,6 +72,8 @@ public class DiscordInteractionDispatcher {
     private final DiscordMessagingPort messaging;
     private final TaskExecutor executor;
     private final MeterRegistry meters;
+    /** The persistent link of Discord users to user profiles; {@code null} without torg-security (ADR-064). */
+    private DiscordProfileLinks profileLinks;
 
     /**
      * Behaviour switches of the dispatcher.
@@ -117,6 +119,16 @@ public class DiscordInteractionDispatcher {
     }
 
     /**
+     * Switches on the persistent link of Discord users to user profiles (ADR-064): {@code /codex link} with a one-time
+     * code and the registration of the DriveThruRPG key stored in a linked profile.
+     *
+     * @param links the profile links; {@code null} keeps them off
+     */
+    public void setProfileLinks(final DiscordProfileLinks links) {
+        this.profileLinks = links;
+    }
+
+    /**
      * Answers an authentic interaction.
      *
      * @param interaction verified interaction
@@ -150,6 +162,7 @@ public class DiscordInteractionDispatcher {
             case "help" -> new Result(sub, "success", InteractionResponse.message(help.help(true)));
             case "register" -> new Result(sub, "success", InteractionResponse.modal(registrationForm()));
             case "logout" -> logout(userId);
+            case "link" -> link(interaction, userId);
             case "list" -> list(interaction, userId);
             case "show" -> show(interaction, userId);
             default -> new Result("unknown", "unsupported", ephemeral("This command is not supported."));
@@ -159,9 +172,40 @@ public class DiscordInteractionDispatcher {
     private Result logout(final String userId) {
         boolean removed = sessions.remove(userId);
         catalog.forget(userId);
-        return new Result("logout", "success", ephemeral(removed
-                ? "Your registration has been removed."
-                : "You were not registered."));
+        String text = removed ? "Your registration has been removed." : "You were not registered.";
+        if (profileLinks != null && profileLinks.linked(userId)) {
+            text += " Your Discord account stays linked to your Torg Codex profile; remove the link on your profile page.";
+        }
+        return new Result("logout", "success", ephemeral(text));
+    }
+
+    private Result link(final DiscordInteraction interaction, final String userId) {
+        Optional<String> code = interaction.optionValue(OPTION_CODE);
+        if (profileLinks == null) {
+            return new Result("link", "unsupported", ephemeral("Linking a profile is not available."));
+        }
+        if (code.isEmpty()) {
+            return new Result("link", "invalid", ephemeral("Please enter the code of your profile page."));
+        }
+        return deferred("link", interaction, true, () -> {
+            DiscordProfileLinks.Outcome outcome = profileLinks.link(userId, code.get());
+            catalog.forget(userId);
+            String text = switch (outcome) {
+                case LINKED -> "Your Discord account is linked to your Torg Codex profile. If your profile holds your "
+                        + "DriveThruRPG API key, your publications are unlocked.";
+                case INVALID_CODE -> "This code is unknown or expired. Please create a new code on your profile page.";
+                case TAKEN -> "This Discord account is already linked to another profile.";
+                case UNAVAILABLE -> "The Torg Codex is currently not reachable. Please try again later.";
+            };
+            messaging.editOriginal(interaction.token(), Message.text(text, true));
+        });
+    }
+
+    /** Registers the key of a linked profile before a catalog answer; runs in the worker thread. */
+    private void prepare(final String userId) {
+        if (profileLinks != null) {
+            profileLinks.ensureRegistered(userId);
+        }
     }
 
     private Result list(final DiscordInteraction interaction, final String userId) {
@@ -176,6 +220,7 @@ public class DiscordInteractionDispatcher {
             return memberList(interaction, userId, area.get(), new ListFilter(subarea.get(), cosm, search));
         }
         return deferred("list", interaction, true, () -> {
+            prepare(userId);
             Embed list = catalog.list(userId, area.get(), cosm, search);
             messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), List.of(list), true));
         });
@@ -194,6 +239,7 @@ public class DiscordInteractionDispatcher {
                     + " have no cosm. Leave out the option `cosm` when you use `subarea`."));
         }
         return deferred("list", interaction, true, () -> {
+            prepare(userId);
             Embed list = catalog.list(userId, area, filter.subarea(), filter.cosm(), filter.search());
             messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), List.of(list), true));
         });
@@ -212,6 +258,7 @@ public class DiscordInteractionDispatcher {
         boolean publicPost = interaction.inGuild() && settings.publicChannelCards();
         boolean ephemeral = interaction.inGuild() && !publicPost;
         return deferred("show", interaction, ephemeral, () -> {
+            prepare(userId);
             DiscordCard card = catalog.show(userId, area.get(), entry.get());
             if (publicPost) {
                 String requester = "Requested by <@" + userId + ">";

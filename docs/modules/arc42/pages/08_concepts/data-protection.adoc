@@ -55,35 +55,70 @@ The user may check this logfile via Web UI.
 **Retention Time:** The audit log is preserved for the whole existence of an account.
 It will be deleted with the removal of the account.
 
-=== Editorial operations
+[[codex-user-profiles, User Profiles of the Torg Codex]]
+=== User Profiles of the Torg Codex
 
-Each editor is mapped to a local UUID through a unique `(issuer, subject)` pair.
-The verified OIDC `issuer` and `subject` are stored unencrypted.
-They are a pseudonymous identifier, not credentials: neither can be used to sign in without the identity provider's secrets, which Torg Codex never holds. {adr-009} field encryption therefore does not apply.
-The pair is still personal data and follows the retention rules above.
-The identity row also holds the editor's display name: unique and changeable, initially the verified `preferred_username`, otherwise `<subject> (<issuer>)`, with ` (<issuer>)` appended when the name is already taken.
-Editors may change their own name and the chief editor any editor's name.
-The display name is personal data of the same account, shown only inside the admin surfaces; it grants no permission, is never logged, measured or written to the audit, and is deleted together with the identity row.
-Role assignments (Keycloak group memberships), tokens and IdP sessions are never stored locally; they live only at the identity provider and are outside the local retention rules (see xref:arc42:page$08_concepts/rbac.adoc[Role based access control]).
+The Torg Codex keeps a user profile of `torg-security` for every user who signs in with OpenID Connect (OIDC)
+({adr-064}). A reader who signs in only with the DriveThruRPG API key has no profile. The editorial identities of
+earlier releases became user profiles with the same UUID; their display name became the name and the user name.
+
+* **Identity.** The profile maps the unique pair (issuer, subject) to a local UUID. Issuer and subject are stored
+  unencrypted. They are a pseudonymous identifier, not credentials: neither can be used to sign in without the
+  secrets of the identity provider, which the Torg Codex never holds. The pair is still personal data and follows the
+  retention rules below.
+* **Names.** The user name is unique; the name is the name that the profile shows. Both are personal data of the
+  account.
+* **Encrypted fields.** The email address, the Discord ID, and the DriveThruRPG API key are stored only encrypted with
+  the field encryption of `torg-security` ({adr-009}): AES-256-GCM, a random IV per value, and the id of the key in
+  the stored value (`v1:<key id>:<base64>`). An encrypted value cannot be unique, so a keyed digest of the Discord ID
+  makes it unique. The keys are deployment secrets, kept apart from the database (see below).
+* **DriveThruRPG key on request.** A user MAY store the own DriveThruRPG API key in the profile. The Torg Codex then
+  resolves the owned publications after an OIDC login without asking for the key again. The key never reaches a log,
+  a cache, a metric, or the session in plain text. A user who removes the key from the profile removes the stored
+  value.
+* **Roles.** The profile stores a copy of the roles of the Keycloak groups and the time of the last role check.
+  Keycloak leads ({adr-064}). Tokens and the sessions of the identity provider are never stored.
+* **History.** The history of a profile records role changes, API keys, locks, and Discord links, with the profile
+  that made the change. It never contains a secret.
+* **Link codes.** A Discord link code lives ten minutes. The database holds only its keyed digest, and the code is
+  deleted when it is used or expires.
+* **API keys.** The database holds only the prefix and a keyed digest of the secret of an API key, never the key
+  itself and never a reversible form of it.
+* **Visibility.** The owner sees and changes the own profile. In the Torg Codex, only `admin` sees the profiles of
+  other users. The secrets of API keys and the plain values of encrypted fields never appear in logs, metrics, or the
+  audit.
+* **Lock.** An admin may lock a profile. A locked profile gets no role of the profile at its sign-in, and its API keys
+  are refused.
+* **Closing.** Closing a profile sets the closing time and the deletion deadline three years later. A retention hold
+  keeps the profile beyond the deadline. Deleting a profile deletes its roles, extension fields, history, link codes,
+  and API keys with it.
 
 ==== External key and secret configuration
 
 Token signatures are verified with the issuer's published JWKS; no signing key is deployed with the application.
-The secret of the editorial OIDC client, the database credentials, and any {adr-009} encryption keys are supplied as deployment secrets and rotated there.
-In Kubernetes the client ID and secret come from the file `application-sso.yaml` and the database credentials from the file `application-jdbc.yaml` of the Helm chart, both in `/etc/spring` ({adr-027}).
+The secret of the OIDC client, the database credentials, and the keys of the field encryption are supplied as
+deployment secrets and rotated there.
+In Kubernetes the client ID and secret come from the file `application-sso.yaml`, the keys of the field encryption from
+the file `application-encryption.yaml`, and the database credentials from the file `application-jdbc.yaml` of the Helm
+chart, all in `/etc/spring` ({adr-027}).
+The keys of the field encryption live in Bitwarden and nowhere else. Losing a key makes the values that it encrypted
+unreadable ({tr013}).
 They never appear in source control, images, logs or metrics.
-Editorial logs, the `torg.codex.editorial.operations` timer and the `torg.codex.editorial.editors` timer of display-name listings and changes carry only the operation, category (where applicable) and outcome; never record identities, source, drafts, tokens, subjects or display names.
+Editorial logs and the `torg.codex.editorial.operations` timer carry only the operation, category (where applicable)
+and outcome; never record identities, source, drafts, tokens, subjects, names, or user names.
 
 ==== Audit reviewers
 
 Successful editorial writes append a metadata-only audit row (actor UUID, target category and UUID, time, action and resulting revision) in the same transaction.
-A display-name change is audited the same way with target category `editor`, the renamed editor's UUID, action `rename` and resulting revision `0`; neither the old nor the new name is recorded.
+The actor UUID is the UUID of the user profile ({adr-064}).
+Audit rows of earlier display-name changes remain with target category `editor`, the renamed editor's UUID, action `rename` and resulting revision `0`; neither the old nor the new name is recorded.
+Changes of a profile are recorded in the history of the profile instead.
 After running `db-updater`, the database owner provisions the audit view role
 with `operations/postgresql/provision-audit-reviewer.sql` from `codex-data`.
 Grant `torg_editorial_audit_reviewer` only to authorized operational reviewers
 with no other catalog privileges. It permits `SELECT` on
-`torg_editorial_audit_review`, not on the identity or audit tables, so reviewers
-see actor UUIDs but never the `(issuer, subject)` pair. Neither the admin browser
+`torg_editorial_audit_review`, not on the profile or audit tables, so reviewers
+see actor UUIDs but never the `(issuer, subject)` pair or the profile. Neither the admin browser
 nor the admin API exposes the audit; resolving an actor UUID to a person is a
 separate, documented request to the identity owner.
 
@@ -94,6 +129,9 @@ The application image runs one-shot operational jobs when started with
 migration, logs only the job name, count and outcome, and exits with status `0`
 on success and nonzero on failure, on an unknown job name or a wrong account
 argument. Without the parameter the image starts the normal web application.
+The jobs keep the names from the time of the editorial identities, but they act on the user profiles of
+`torg-security` ({adr-064}); the account argument is the UUID of the profile, which the migration took over from the
+editorial identity.
 
 [cols="1,1,3"]
 |===
@@ -113,7 +151,7 @@ argument. Without the parameter the image starts the normal web application.
 
 | `editorial-account-purge`
 | none (an account argument is rejected)
-| Deletes, in one transaction, every closed, unheld identity whose deadline has passed together with its audit rows. Catalog content stays unchanged.
+| Deletes, in one transaction, every closed, unheld profile whose deadline has passed together with its audit rows and the data of the profile. Catalog content stays unchanged.
 |===
 
 Restrict job execution and the database credentials to authorized operators.
@@ -149,7 +187,7 @@ spec:
 |===
 | Step | Decided or requested by | Performed by
 
-| IdP deprovisioning (editorial group memberships, IdP user)
+| IdP deprovisioning (role group memberships, IdP user)
 | Data protection contact of the Torganized Play organisation, on the editor's request or when the editorial assignment ends
 | Keycloak realm administrator
 
@@ -170,17 +208,18 @@ spec:
 | Holder of `torg_editorial_audit_reviewer`; resolving an actor UUID to a person is a separate request to the identity owner
 |===
 
-Each step is performed only after the previous one is confirmed. The chief editor provides the local account UUID
-from `GET /api/admin/editors` (listed by display name) before closure; closed accounts are no longer listed, so
-record the UUID with the closure for a later hold or release. It is never derived from catalog data. The named persons for these roles are
+Each step is performed only after the previous one is confirmed. An admin provides the UUID of the user profile from
+the profile list of the administration before closure. Record the UUID with the closure for a later hold or
+release. It is never derived from catalog data. The named persons for these roles are
 assigned per deployment and are recorded outside this repository.
 
 ==== Closure, hold and purge procedure
 
-. Deprovision the person at the identity provider first: remove the editorial
+. Deprovision the person at the identity provider first: remove the role
   group memberships and disable or delete the IdP user.
-  Removing a group membership alone does not close the local account, and unexpired credentials may
-  stay usable until they expire.
+  Removing a group membership alone does not close the local account. A running
+  browser session keeps its roles until it ends, and unexpired tokens stay usable
+  until they expire. Lock the profile to refuse its API keys at once.
 . Close the local account with `editorial-account-close`. The account stays
   blocked until it is purged.
 . If a lawsuit is ongoing or expected, or the owner agreed in writing, apply
@@ -191,7 +230,7 @@ assigned per deployment and are recorded outside this repository.
   link remains; a later login of the same IdP identity creates a new account with
   a new UUID and no connection to the deleted audit.
 
-Display-name changes by the chief editor are audited with the chief as actor and the renamed editor's UUID as
+Earlier display-name changes by the chief editor were audited with the chief as actor and the renamed editor's UUID as
 target. When the renamed editor is purged, these rows remain with the chief's account and keep the now unresolvable
 target UUID. This is intentional: once the identity row is deleted the UUID is no longer linked to any personal data,
 and deleting the rows would remove part of the chief editor's own audit trail. They are deleted with the chief
@@ -212,9 +251,10 @@ Only administrators see the name in the history, the detail view, and the REST A
 The DCIS uses the name of the profile, else the user name of the login; the Torg Codex uses the user name of the login.
 The name is not erased when an account is closed.
 
-. Credentials (API Key) to DriveThrough may be submitted by readers on `/login` or in stateless `Authorization: ApiKey` headers.
+. Credentials (API Key) to DriveThruRPG may be submitted by readers on `/login` or in stateless `Authorization: ApiKey` headers.
 In `torg-codex` ({adr-023}), the cleartext DriveThruRPG Application Key is **never** stored in `HttpSession` state, background worker closures, or cache keys: active sessions and the 12-hour in-memory `"drivethru.library"` cache retain only a non-reversible lowercase hex SHA-256 digest (`ApiKeyFingerprint`) plus a session-safe token copy (`DrivethruToken.sessionCopy()`) whose `applicationKey` is `null`.
 Keys, bearer/refresh tokens, digests, session identifiers, and `ROLE_<codex-id>` ownership sets are never displayed or emitted in logs or metrics.
+The only place where the Torg Codex keeps a DriveThruRPG key is the user profile of a user who asks for it, encrypted ({adr-064}, see <<codex-user-profiles>>).
 
 === Session Correlation Id in Logs ({adr-022})
 
@@ -239,14 +279,16 @@ All state-changing browser requests across both the reader UI and `/admin` surfa
 
 . Discord users of the bot ({adr-038}).
 The Discord user id is personal data.
-It is kept only in memory (`DiscordSessionRegistry`) as key of the registration, for at most 12 hours, and is deleted at once by `/codex logout`; a restart of the service also drops it.
-It is never written to a database, to logs or to metrics (no tag, no log field), and it is not part of any cache key that outlives the registration.
+A user who links the Discord account to the user profile (`/link <code>`, {adr-064}) stores the Discord ID in the profile, encrypted and with a keyed digest; removing it from the profile ends the link.
+Without a link, it is kept only in memory (`DiscordSessionRegistry`) as key of the registration, for at most 12 hours, and is deleted at once by `/codex logout`; a restart of the service also drops it.
+It never reaches logs or metrics (no tag, no log field), and it is not part of any cache key that outlives the registration.
 The DriveThruRPG API key that a user enters in the private registration form is passed once to the `AuthenticationManager` and is **never** stored, logged or put into metrics; the registration keeps only the key-free `DrivethruToken.sessionCopy()`, the `ApiKeyFingerprint` and the authorities, as for web sessions.
 Users are warned in the bot help and in xref:ROOT:codex/players/register-to-discord.adoc[] never to paste the key into a chat; if that happens they must create a new key at DriveThruRPG.
 The front side of an entry card shown in a guild channel contains attribute data but no prose and no personal data of the requester except the mention that the requester chose by asking.
 
 . API Keys for third party systems.
-They are generated by users to enable third party systems to use the DCIS apis ({adr-061}).
+They are generated by users to enable third party systems to use the DCIS apis ({adr-061}) and the admin API of the Torg Codex ({adr-064}).
+The rules below describe the DCIS; in the Torg Codex, the keys follow the same storage rule, and only `admin` sees the profiles of other users.
 Judges and admins list and revoke the keys of every user and see their metadata: prefix, description, roles,
 creation, last use, expiry, and rate limit. They never see a secret, create no key for another user, and change no
 description, roles, or expiry of another user; only admins change the rate limit.
@@ -325,7 +367,8 @@ The concept xref:08_concepts/testing.adoc[Testing] describes the rules for test 
 
 Data loads of the data images ({adr-047}) contain no personal data and no runtime state. The editorial runtime tables
 `torg_editorial_identity`, `torg_editorial_audit`, `torg_editorial_audit_review`, and
-`torg_editorial_publication_resource` are never distributed as data loads. The table `torg_image` holds user-uploaded
+`torg_editorial_publication_resource` and the tables of `torg-security` (`torg_user_profile*` and `torg_api_key*`)
+are never distributed as data loads. The table `torg_image` holds user-uploaded
 portraits, which users maintain, and is not distributed either.
 
 

@@ -16,14 +16,17 @@ import de.paladinsinn.torg.codex.discord.client.DiscordRestClientAdapter;
 import de.paladinsinn.torg.codex.discord.command.DiscordCatalogService;
 import de.paladinsinn.torg.codex.discord.command.DiscordHelpResponder;
 import de.paladinsinn.torg.codex.discord.command.DiscordInteractionDispatcher;
+import de.paladinsinn.torg.codex.discord.command.DiscordProfileLinks;
 import de.paladinsinn.torg.codex.discord.command.DiscordRegistrationService;
 import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
 import de.paladinsinn.torg.codex.discord.security.DiscordSecurityScope;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.discord.security.Ed25519SignatureVerifier;
+import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -127,11 +130,18 @@ public class DiscordConfiguration {
             final DiscordRateLimiter rateLimiter,
             final DiscordMessagingPort messaging,
             @Qualifier(EXECUTOR) final ThreadPoolTaskExecutor executor,
-            final MeterRegistry meters) {
-        return new DiscordInteractionDispatcher(
+            final MeterRegistry meters,
+            final ObjectProvider<DiscordLink> discordLink) {
+        DiscordInteractionDispatcher dispatcher = new DiscordInteractionDispatcher(
                 new DiscordInteractionDispatcher.Settings(properties.isPublicChannelCards()),
                 new DiscordInteractionDispatcher.Collaborators(new DiscordHelpResponder(properties.getHelpUrl()),
                         registration, catalog, sessions, rateLimiter, messaging, executor, meters));
+        // The persistent profile link needs torg-security (profile sso, ADR-064).
+        DiscordLink link = discordLink.getIfAvailable();
+        if (link != null) {
+            dispatcher.setProfileLinks(new DiscordProfileLinks(link, registration, sessions));
+        }
+        return dispatcher;
     }
 
     @Bean

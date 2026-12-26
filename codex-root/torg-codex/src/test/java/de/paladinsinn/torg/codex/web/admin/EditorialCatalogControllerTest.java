@@ -110,6 +110,30 @@ class EditorialCatalogControllerTest {
     }
 
     @Test
+    void aSearchWithoutAuthorizationServiceFailsClosed() {
+        when(catalog.search(AREA, null, 0, EditorialCatalog.DEFAULT_PAGE_SIZE))
+                .thenThrow(EditorialCatalogException.unavailable());
+
+        assertThat(controller.list(AREA, null, 0, model, request, response)).isEqualTo(UNAVAILABLE);
+
+        assertThat(response.getStatus()).isEqualTo(503);
+    }
+
+    @Test
+    void aSaveWithoutAuthorizationServiceFailsClosedWithoutTheDraft() {
+        when(catalog.fields(AREA, ID)).thenReturn(List.of(TITLE));
+        when(catalog.read(AREA, ID)).thenReturn(RECORD);
+        when(catalog.update(eq(AREA), eq(ID), eq(3L), any())).thenThrow(EditorialCatalogException.unavailable());
+
+        assertThat(controller.save(AREA, ID, form("revision", "3", "values.title", "Secret"), model, request,
+                response)).isEqualTo(UNAVAILABLE);
+
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(model.getAttribute("page")).isEqualTo(new EditorialViews.Chrome("Temporarily unavailable", null,
+                null, null));
+    }
+
+    @Test
     void aCreationWithoutAuthorizationServiceFailsClosedWithoutTheDraft() {
         when(catalog.fields(AREA, null)).thenReturn(List.of(TITLE));
         when(catalog.create(eq(AREA), any())).thenThrow(EditorialCatalogException.unavailable());

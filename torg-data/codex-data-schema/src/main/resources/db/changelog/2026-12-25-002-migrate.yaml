@@ -1,0 +1,35 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the move of the editorial identities into the shared user profiles of torg-security (ADR-025,
+# ADR-064): every editorial identity becomes a user profile with the same UUID, issuer, and subject. The display name
+# becomes both the name and the user name, because display names are unique (uq_editorial_identity_display_name). The
+# lifecycle of the account (closed_at, purge_after, retention_hold) is copied unchanged; version is 0, created and
+# modified are the time of the migration. The profiles get no roles: the roles come from the Keycloak groups at the
+# next login. A display name longer than 255 characters (the column allows 1024) stops the update instead of being
+# cut, so no name changes silently. Runs after 2026-12-25-001-expand; the old table stays until a later contract step.
+#
+# Precondition: like 2026-12-25-001-expand, the tables of torg-security must exist; onFail CONTINUE skips the
+# changeset without recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-25-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: codex-data-schema-2.0.1
+      comment: Copies the editorial identities into the shared user profiles (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - sql:
+            comment: Every editorial identity becomes a user profile with the same id; existing profiles stay unchanged.
+            sql: >-
+              INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name, name,
+              closed_at, purge_after, retention_hold)
+              SELECT e.id, 0, now(), now(), e.issuer, e.subject, e.display_name, e.display_name,
+              e.closed_at, e.purge_after, e.retention_hold
+              FROM torg_editorial_identity e
+              WHERE NOT EXISTS (SELECT 1 FROM torg_user_profile p WHERE p.id = e.id)

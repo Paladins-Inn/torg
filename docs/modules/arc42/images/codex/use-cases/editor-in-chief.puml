@@ -20,14 +20,8 @@ package "Publications and Tags" {
   UC4 -[hidden]down- UC5
 }
 
-package "Editors" {
-  usecase "Change display names of all editors" as UC6
-}
-
-package "System Information" {
-  usecase "Create, replace, and delete\nthe current system information" as UC7
-  usecase "Change a message and look up\nthe history of old messages" as UC8
-  UC7 -[hidden]down- UC8
+package "User Profiles" {
+  usecase "Grant and revoke publications\nin the user profiles" as UC6
 }
 
 Chief --> UC1
@@ -36,8 +30,6 @@ Chief --> UC3
 Chief --> UC4
 Chief --> UC5
 Chief --> UC6
-Chief --> UC7
-Chief --> UC8
 note right of UC1
   No publication-specific permissions needed.
   Reader access still follows product ownership.

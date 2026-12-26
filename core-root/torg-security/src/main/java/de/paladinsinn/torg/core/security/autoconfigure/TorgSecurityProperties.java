@@ -1,0 +1,155 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.security.autoconfigure;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.time.Duration;
+import java.time.Period;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Configuration of the shared security function ({@code torg.security}, ADR-064): the role catalogue of the
+ * application, the role policy, the API keys, and the profile extensions. The group claim and the parent group of the
+ * role groups come from {@code kp.sso.groups-claim} and {@code kp.sso.role-group-parent} ({@link KpSsoProperties}).
+ */
+@Getter
+@Setter
+@ConfigurationProperties(TorgSecurityProperties.PREFIX)
+public class TorgSecurityProperties {
+    /** The prefix of the properties. */
+    public static final String PREFIX = "torg.security";
+    /** The default role check interval of the API keys in minutes. */
+    public static final int DEFAULT_ROLE_CHECK_MINUTES = 15;
+    /** The default maximum lifetime of a standard API key in years. */
+    public static final int DEFAULT_STANDARD_YEARS = 2;
+    /** The default maximum lifetime of a privileged API key in months. */
+    public static final int DEFAULT_PRIVILEGED_MONTHS = 3;
+    /** The default retention of a closed account in years. */
+    public static final int DEFAULT_RETENTION_YEARS = 3;
+    /** The default lifetime of a link code in minutes. */
+    public static final int DEFAULT_LINK_CODE_MINUTES = 10;
+    /** The default longest value of an attribute. */
+    public static final int DEFAULT_ATTRIBUTE_LENGTH = 255;
+
+    /**
+     * Switches the function on. An application that enables it MUST include the changelog
+     * {@code db/changelog/torg-security/torg-security.changelog.yaml} in its schema master.
+     */
+    private boolean enabled;
+
+    /** The role catalogue: the fixed role groups and the scoped role-group families. */
+    private Roles roles = new Roles();
+
+    /** Who grants and revokes which role. */
+    private RolePolicy rolePolicy = new RolePolicy();
+
+    /** The API keys of the user profiles (ADR-061). */
+    private ApiKeys apiKeys = new ApiKeys();
+
+    /** The user profiles: lifecycle, link codes, and extensions. */
+    private Profile profile = new Profile();
+
+    /** The role catalogue of the application. */
+    @Getter
+    @Setter
+    public static class Roles {
+        /** The fixed role groups, for example {@code admin} and {@code chief-editor}. */
+        private List<String> fixed = new ArrayList<>();
+
+        /**
+         * The scoped role-group families by name with the prefix of their authorities, for example
+         * {@code editors: ROLE_EDITOR_}: the group {@code editors/<id>} grants {@code ROLE_EDITOR_<id>}.
+         */
+        private Map<String, String> scoped = new LinkedHashMap<>();
+
+        /** The role that sees, locks, and restores the profiles of others and limits API keys. */
+        private String admin = "admin";
+    }
+
+    /** The role policy of the application. */
+    @Getter
+    @Setter
+    public static class RolePolicy {
+        /**
+         * The roles that a role grants and revokes, by the granting role; an entry {@code <family>/*} stands for every
+         * role of a scoped family. Example: {@code admin: [admin, chief-editor, "editors/*"]}.
+         */
+        private Map<String, List<String>> grants = new LinkedHashMap<>();
+
+        /**
+         * The roles that see the lean list of the profiles (name, user name, roles) besides the admin, for example
+         * {@code chief-editor}; empty by default.
+         */
+        private List<String> profileListRoles = new ArrayList<>();
+
+        /** The roles that nobody removes from the own profile. */
+        private List<String> protectedOwn = new ArrayList<>(List.of("admin"));
+    }
+
+    /** The API keys of the user profiles. */
+    @Getter
+    @Setter
+    public static class ApiKeys {
+        /** The marker at the start of every key, for example {@code codex_}. */
+        private String prefix = "torg_";
+
+        /** How long the verified roles of a profile count for an API key before the next check at Keycloak. */
+        private Duration roleCheckInterval = Duration.ofMinutes(DEFAULT_ROLE_CHECK_MINUTES);
+
+        /** The maximum lifetime of a key without a privileged role. */
+        private Period maxLifetimeStandard = Period.ofYears(DEFAULT_STANDARD_YEARS);
+
+        /** The maximum lifetime of a key with a privileged role. */
+        private Period maxLifetimePrivileged = Period.ofMonths(DEFAULT_PRIVILEGED_MONTHS);
+
+        /** The roles that make a key privileged. */
+        private List<String> privilegedRoles = new ArrayList<>(List.of("admin"));
+    }
+
+    /** The user profiles. */
+    @Getter
+    @Setter
+    public static class Profile {
+        /** How long a closed account is kept before it is purged. */
+        private Period retention = Period.ofYears(DEFAULT_RETENTION_YEARS);
+
+        /** How long a one-time link code (Discord) is valid. */
+        private Duration linkCodeLifetime = Duration.ofMinutes(DEFAULT_LINK_CODE_MINUTES);
+
+        /** The typed extra fields of the profiles, stored as attributes. */
+        private List<Extension> extensions = new ArrayList<>();
+    }
+
+    /** A typed extra field of the profiles. */
+    @Getter
+    @Setter
+    public static class Extension {
+        /** The name of the attribute: 1 to 64 lowercase letters, digits, or hyphens. */
+        private String name;
+        /** The type: {@code string}, {@code enum}, or {@code reference}. */
+        private String type = "string";
+        /** The allowed values of an {@code enum}. */
+        private List<String> values = new ArrayList<>();
+        /** The kind of the reference of a {@code reference}; a {@code ProfileExtension} validates it. */
+        private String reference;
+        /** Whether the attribute is required. */
+        private boolean required;
+        /** Whether the attribute is stored encrypted. */
+        private boolean encrypted;
+        /** The longest value in characters; at most 2048. */
+        private int maxLength = DEFAULT_ATTRIBUTE_LENGTH;
+        /** Who sees the attribute: {@code public}, {@code owner}, or {@code admin}. */
+        private String visibility = "owner";
+        /** Who edits the attribute: {@code owner} or {@code admin}. */
+        private String editableBy = "owner";
+    }
+}

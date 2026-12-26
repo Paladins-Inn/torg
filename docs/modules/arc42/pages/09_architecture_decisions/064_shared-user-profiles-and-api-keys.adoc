@@ -1,0 +1,296 @@
+:adr-title: Shared User Profiles, Role Synchronisation, and API Keys in torg-security
+:adr-state: Accepted
+:adr-date: 2026-12-25
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 064
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the applications of the Torg Platform share one model of user profiles, roles, API keys, and
+field encryption in the new core module `torg-security`, and how the Torg Codex uses it.
+
+== Context
+
+The Delphi Council Information System (DCIS) has user profiles that Keycloak synchronises at every login
+({adr-056}), API keys of the profiles in the header `X-API-Key` ({adr-061}), and an encryption of sensitive fields
+({adr-009}). All of this lives in the DCIS modules.
+
+The Torg Codex has editorial identities of its own (table `torg_editorial_identity`) with a display name and a
+lifecycle of closing and deletion. Its editorial roles come from Keycloak groups ({adr-025}). Its admin surfaces
+`/admin` and `/api/admin` have their own sign-in and their own session rules. Readers sign in with their
+DriveThruRPG API key and get no account ({adr-007}, {adr-023}). The Discord bot of the Torg Codex keeps its
+registrations only in memory ({adr-038}). The single sign-on (SSO) configuration of both applications comes from the
+Helm chart `microservice` ({adr-027}).
+
+Two models of profiles, roles, and keys would drift apart, and Torgen would need a third. The project owner decided
+on 2026-12-25:
+
+* A shared core module provides profiles, role synchronisation, API keys, and field encryption to every application.
+* The Torg Codex uses it first, as a prototype. The DCIS keeps its own code and switches in a later change.
+* The Torg Codex keeps working without a sign-in and with the DriveThruRPG key exactly as before. This is a defining
+  function of the Torg Codex.
+* Credentials and personal data are stored only encrypted; the secret of an API key is stored only as a keyed digest.
+
+== Decision
+
+=== Module
+
+. **Core module.** `core-root/torg-security` is a new core module ({adr-033}). It has the version of `core-root` and
+  is part of `torg-core-bom`.
+. **Internal layers.** The module is hexagonal inside ({adr-005}). Its packages are `domain`, `application` (ports and
+  services), `persistence` (JPA entities, repositories, adapters, and MapStruct mappers), `web` (controllers and JTE
+  fragments as template source, like `torg-content`), `api` (REST), and `security` (Spring Security integration,
+  filters, and authority mappers), next to the wiring in `autoconfigure`. The base package is
+  `de.paladinsinn.torg.core.security`. ArchUnit tests enforce the boundaries between the packages.
+. **Dependencies.** The module MAY depend on `torg-domain`, `torg-application`, `torg-i18n`, Spring Core, Context,
+  Web, Security, the OAuth2 client and resource server, Spring Data JPA, MapStruct, and the Spring `RestClient`; JTE is
+  allowed in test scope and as template source. It MUST NOT depend on any `codex*` or `dcis*` module.
+. **Auto-configuration.** The auto-configuration `TorgSecurityAutoConfiguration` wires the module, like the
+  auto-configurations of `torg-content`. An application opts in with properties below `torg.security`.
+
+=== Schema
+
+. **Changelog in the module.** The schema changelog ships in the jar of `torg-security` as
+  `db/changelog/torg-security/torg-security.changelog.yaml`. The schema master changelogs of `codex-data-schema` and
+  `dcis-data-schema` include it with `errorIfMissing: false`, like the changelog of `torg-content` ({adr-042},
+  {adr-047}). The open master of the Torg Codex mirrors the include. The changelog guard tests check the include.
+. **Changeset rules.** The changesets carry the label `torg-security-<version>` and the author `paladins-inn`, follow
+  the name pattern `<YYYY-MM-DD>-<seq>-<phase>`, and name no schema ({adr-011}, {adr-047}).
+. **Neutral tables.** The tables live in the schema of each system and carry no system prefix: `torg_user_profile`,
+  `torg_user_profile_role`, `torg_user_profile_attribute` (extension fields), `torg_user_profile_history`,
+  `torg_user_profile_link_code`, `torg_api_key`, and `torg_api_key_role`. All identifiers are `uuid`, and all
+  timestamps are `timestamptz`.
+  * `torg_user_profile` has a unique pair (`issuer`, `subject`), a unique `user_name`, the encrypted columns `email`,
+    `discord_id`, and `drivethru_api_key`, and the time zone (default `UTC`). An encrypted value has a random
+    initialisation vector, so the Discord ID cannot be unique itself: the column `discord_id_digest` holds a keyed
+    digest of the Discord ID with a unique constraint.
+  * The lifecycle columns are `locked` (soft lock; empty means active), `closed_at`, `purge_after`, and
+    `retention_hold`, and `roles_verified` records the last role check.
+  * `torg_user_profile_link_code` holds the digests of the one-time link codes. It is a table and not memory, because
+    the applications run with several replicas.
+  * `torg_api_key` holds the prefix, the digest of the secret (unique), the key id of the digest, the description,
+    the expiry, the time of the last use, and the rate limit (default `-1`).
+  * Every child table references its profile or key with `ON DELETE CASCADE`. A history entry references its creator
+    with `ON DELETE SET NULL`.
+. **The DCIS includes the changelog only.** The DCIS gets the empty tables in its schema and keeps using its own
+  tables `dcis_user_profile` and `dcis_api_key` until it switches.
+. **Migration of the Torg Codex.** `codex-data-schema` migrates the editorial identities with expand and migrate
+  changesets in this release ({adr-011}):
+  * Each row of `torg_editorial_identity` becomes a row of `torg_user_profile` with the same UUID, issuer, and
+    subject. The display name becomes the name and the user name, because display names are unique. `closed_at`,
+    `purge_after`, and `retention_hold` are copied; the version is `0`, and the creation and the last change are the
+    time of the migration.
+  * The migrated profiles have no roles: the next login takes them from the Keycloak groups.
+  * A display name longer than 255 characters stops the migration on purpose instead of being cut, so no name
+    changes silently. The column of the user name allows 255 characters, the old column 1024.
+  * The foreign key of `torg_editorial_audit.actor_id` points to `torg_user_profile`.
+  * A later release drops `torg_editorial_identity` (contract).
+  * The account jobs of the Torg Codex keep their names (`editorial-account-close`, `editorial-account-hold`,
+    `editorial-account-release`, and `editorial-account-purge`) and act on the user profile.
+
+=== Profiles
+
+. **A profile for every OIDC login.** The first login with OpenID Connect (OIDC) creates the profile, in the web UI or
+  with a bearer token at the REST API, as in the DCIS ({adr-056}). A user who signs in only with the DriveThruRPG key
+  has no profile.
+. **Core fields.** A profile has an ID, a version, the issuer and the subject, the user name, the name, the email
+  address (encrypted), the Discord ID (encrypted), the time zone, the public visibility, the roles, the time of the
+  last role check, the lifecycle of closing and deletion, the soft lock, the history, and the optional DriveThruRPG API
+  key of the user (encrypted).
+. **Time zone.** The application supplies the time zone of the profile to the web UI as `UserTimeZoneProvider`
+  ({adr-044}), like the DCIS.
+. **Lifecycle.** Closing a profile sets `closed_at` and `purge_after` three years later. A profile with
+  `retention_hold` is not deleted. An admin locks a profile with the soft lock: a locked profile gets no role of the
+  profile at its sign-in, and its API keys are refused.
+. **The DriveThruRPG key in the profile.** A user MAY store the own DriveThruRPG API key in the profile. After an OIDC
+  login, the application uses it to resolve the reader ownership `ROLE_<codex-id>` as at a sign-in with the key
+  ({adr-019}, {adr-023}). The key is stored only encrypted. It never reaches a log, a cache, or the session in plain
+  text.
+. **Extension fields.** An application declares extra fields of the profile in its `application.yaml`; there is no
+  admin UI for them. Each field has a name, a type (`string`, `enum`, or `reference`), whether it is required, whether
+  it is encrypted, its visibility, and who may edit it. The values live in `torg_user_profile_attribute`. An SPI
+  resolves and validates references, for example the factions of the DCIS, and a second SPI adds page fragments or
+  tabs to the profile pages.
+. **Who sees profiles.** The own profile (`me`) behaves as in the DCIS ({adr-056}). In the Torg Codex, only `admin`
+  sees the profiles of other users in full. The roles of `torg.security.role-policy.profile-list-roles` see the lean
+  list and the lean view of the profiles (name, user name, and roles, without the email address, the Discord
+  ID, or the DriveThruRPG key), so that they find the profiles whose roles they change. The Torg Codex sets it to
+  `chief-editor`.
+. **History.** The history of a profile records its events: role changes, name changes, API keys, locks, and Discord
+  links. An entry names its creator, if there is one.
+
+=== Field Encryption
+
+. **Owner.** `torg-security` owns the field encryption of {adr-009}. The properties have the prefix
+  `torg.encryption`: `torg.encryption.current-key` names the key of new values, and `torg.encryption.keys.<key id>`
+  holds each key.
+. **Algorithm and form.** The encryption is AES-256-GCM. A stored value has the form `v1:<key id>:<base64>`, so the
+  keys rotate and older values stay readable while their key stays configured.
+. **Keys from the chart.** The chart option `encryption` of the Helm chart provides the keys as
+  `/etc/spring/application-encryption.yaml` with the profile `encryption` ({adr-027}). The operators create each key by
+  hand in Bitwarden and reference it by its UUID; the chart neither generates keys nor writes them. A key MUST NOT
+  change or disappear while data is encrypted with it; a rotation adds a key and switches the current key.
+. **Credentials only encrypted.** Credentials and contact data at rest are stored only encrypted: the email address,
+  the Discord ID, the DriveThruRPG API key, and every extension field marked as encrypted. The secret of an API key
+  and a link code are stored only as a keyed digest, never in a reversible form. The application stores no passwords.
+
+=== Roles and Keycloak
+
+. **Role catalogue.** Each application lists its roles in its `application.yaml` as fixed role groups and scoped role
+  groups. The Torg Codex has the fixed groups `admin` and `chief-editor` and the scoped group `editors` with the
+  authority prefix `ROLE_EDITOR_` ({adr-025}). The DCIS will have the fixed groups `handler`, `commander`, `orga`,
+  `judge`, and `admin`. The profile stores roles as strings.
+. **Closed list and exact comparison.** The group claim is `kp.sso.groups-claim`, and the parent group is
+  `kp.sso.role-group-parent`. A group grants a role only if its full path equals the path of a role group below the
+  parent, compared case-sensitively and without trimming. A scoped group adds exactly one path segment. Every other
+  group grants nothing.
+. **Keycloak leads.** Keycloak is the source of the roles, as in {adr-056}.
+  * Every OIDC login takes the roles of the token into the profile.
+  * A role change goes to Keycloak first and to the profile afterwards. If the profile cannot be stored, the service
+    sets the roles in Keycloak back (compensation).
+  * The application creates a missing group `editors/<codex-id>` in Keycloak before it grants it.
+. **One client.** The one SSO client of an application signs users in and, with its service account, is also the
+  client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`,
+  `query-groups`, and `manage-groups` of `realm-management`. It MUST NOT get `manage-realm` or `realm-admin`.
+. **Role check for API keys.** An API key works with the stored roles only while the last role check of its profile is
+  more recent than the role check interval (default `PT15M`); otherwise the application asks Keycloak first, as in
+  {adr-061}.
+. **Role matrix of the Torg Codex.**
+  * `admin` sees and locks all profiles, grants and revokes `chief-editor` and `admin`, grants and revokes
+    publications, and maintains the system information ({adr-059}).
+  * `chief-editor` sees the lean list of the profiles and grants and revokes publications (`editors/<codex-id>`). It
+    does not see the contact data of other users, does not grant or revoke `chief-editor` or `admin`, and does not
+    maintain the system information.
+  * Nobody removes the own `admin` role.
+  * A first OIDC login without an editorial group creates a profile without access to the admin surfaces. The login
+    succeeds, and `/admin` then answers HTTP 403.
+. **Administration menu.** The Torg Codex shows the menu group **Administration** like the DCIS, with the profiles,
+  the system information, and the link to the editorial pages.
+
+=== Session and Sign-In
+
+. **One session.** An application has one session and one security context. The Torg Codex has two ways to sign in:
+  OIDC, which uses the profile, and the DriveThruRPG key, which has no profile.
+. **The Torg Codex without a sign-in.** Reading without a sign-in and with the DriveThruRPG key stays exactly as before
+  ({adr-019}, {adr-023}).
+. **Ownership and editorial roles stay apart.** Editorial roles never grant reader ownership. The DriveThruRPG ownership
+  roles also count on the admin surfaces for reading, for example for previews of locked content ({adr-026}). `/admin`
+  and `/api/admin` require an OIDC sign-in; `/api/admin` also accepts a profile API key. Editorial grants for reading
+  and writing come only from groups.
+. **Timeouts.** The session timeouts follow Spring Boot: an OIDC session ends after 30 minutes of inactivity. A
+  sign-in with the DriveThruRPG key lasts at most 12 hours. The editorial session is no longer bound to the expiry of
+  the token.
+. **Fail closed.** If the profile `sso` is active but its configuration is incomplete, the application does not start.
+  Without the profile `sso`, there is no OIDC sign-in, and the admin surfaces stay closed. If `torg-security` is
+  enabled but no current key of the field encryption is configured (`torg.encryption.current-key`), the application
+  does not start either.
+
+=== API Keys
+
+. **Model of ADR-061.** The API keys of {adr-061} move into `torg-security`: the header `X-API-Key`, the keyed
+  HMAC-SHA-256 digest with sub-keys derived from the keys of `torg.encryption`, roles that are a subset of the roles
+  of the owner, maximum lifetimes, and a rate limit.
+. **Prefix per application.** Each application configures the prefix of its keys, for example `codex_` and `dcis_`.
+. **Scope in the Torg Codex.** A profile API key of the Torg Codex is valid only for `/api/admin`.
+  `Authorization: ApiKey` stays the DriveThruRPG key of readers at the reader API.
+. **Management only in the web UI.** Keys are created, changed, and revoked only on the profile pages; the REST API has
+  no endpoints for keys.
+
+=== Pages and REST API
+
+. **Shared pages.** `torg-security` provides the JTE pages of the profiles: the list for admins and the lean list,
+  the own profile, the details, the edit form, the API keys, and the Discord link. The application renders them in
+  its own layout; the Torg Codex uses the reader layout at `/user-profile`.
+. **REST contract.** `torg-security` provides the REST contract `/api/user-profile` with an OpenAPI specification and
+  header versioning ({adr-006}, {adr-008}). In the Torg Codex, it follows the access rules of the admin API.
+. **Removal of the editor endpoints (exception of constitution III).** The pages `/admin/editors` and the REST API
+  `/api/admin/editors` are removed at once, without the deprecation period of six months that constitution
+  section III requires for incompatible API changes. The project owner approved this exception on 2026-12-25. Reason:
+  only the editorial team used these endpoints, the profiles replace the editorial identities, and keeping them would
+  keep a second identity model alive.
+
+=== Discord Link
+
+. **Discord ID as core field.** The Discord ID stays a core field of the profile and is the persistent mapping of the
+  Discord bot of the Torg Codex.
+. **One-time code.** The profile page shows a one-time code. The code lives ten minutes and is stored only as a keyed
+  digest in `torg_user_profile_link_code`. The user sends `/link <code>` to the bot; the bot stores the Discord ID in
+  the profile and deletes the code.
+. **Use by the bot.** `torg-security` implements the link flow, and the Torg Codex provides the bot command. After the
+  link, the bot uses the profile and its DriveThruRPG key instead of the registration in memory ({adr-038}). The DCIS
+  reuses the flow when it switches.
+
+== Consequences
+
+* All applications share one model of profiles, roles, API keys, and field encryption; Torgen gets it without code of
+  its own.
+* The Torg Codex has user profiles for every OIDC user. Readers who sign in only with the DriveThruRPG key keep
+  using the Torg Codex without a profile.
+* A user who stores the DriveThruRPG key in the profile gets the owned content after an OIDC login without entering the
+  key again. The database then holds the key, encrypted with a key that is kept apart from the database.
+* The Torg Codex needs the keys of the field encryption (chart option `encryption`) and an SSO client whose service
+  account may manage groups.
+* The DCIS gets the empty tables now and keeps its own profiles and keys. The switch of the DCIS needs a migration of
+  `dcis_user_profile` and `dcis_api_key` into the shared tables and a change of {adr-056} and {adr-061}.
+* `torg_editorial_identity` stays until its contract release. Until then, both tables exist in the Codex schema.
+* The move of the audit foreign key is not safe for a rolling update. An instance of the old version that still runs
+  after the changeset `2026-12-25-003-migrate` creates new editorial identities without a profile; their audit rows
+  violate the new foreign key, and the old instance fails to write them until it is replaced.
+* Clients of `/api/admin/editors` break at once; the editorial team uses the profile pages instead.
+* The privacy policy and the terms of service of the Torg Platform name the stored credentials and personal data.
+
+== Rejected Alternatives
+
+=== Moving the Changesets of the DCIS
+
+The tables of the DCIS could be renamed into the shared tables by changing their changesets. Applied changesets are
+immutable since the first productive release (constitution section IV, {adr-047}). A later migration of the DCIS
+copies the data into the shared tables instead.
+
+=== UMA 2.0 Resources per Publication
+
+Keycloak could hold a resource per publication and decide the editorial access with User-Managed Access (UMA) 2.0.
+This adds a call to Keycloak and a second place of the grants. The scoped role groups `editors/<codex-id>` carry the
+same grant in the token, and the application checks it.
+
+=== Separate Sessions for Readers and Editors
+
+A session for the reader and another for the admin surfaces would keep the ownership and the editorial roles apart.
+It doubles the sign-in for editors and complicates previews of locked content. One security context with ownership
+roles that never grant editorial rights keeps them apart as well.
+
+=== A Separate Admin Client for Keycloak
+
+A second confidential client could call the Keycloak Admin REST API. It adds a secret and a client to maintain. The
+service account of the one SSO client with narrow `realm-management` roles is enough, as in the DCIS.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-064
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-26
+| Chief editors of the Torg Codex see the lean list of the profiles (`profile-list-roles: [chief-editor]`).
+| 2026-12-25
+| Decision accepted.
+|===
+
+
+<<<

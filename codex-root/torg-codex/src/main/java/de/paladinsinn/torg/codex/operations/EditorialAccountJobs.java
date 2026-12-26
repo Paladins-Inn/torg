@@ -5,33 +5,36 @@
 
 package de.paladinsinn.torg.codex.operations;
 
-import de.paladinsinn.torg.codex.application.port.out.EditorialAccountLifecyclePort;
+import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.context.annotation.Bean;
 
-import java.time.Clock;
 import java.util.UUID;
 
+/**
+ * The operational jobs of the account lifecycle (ADR-064): they keep their names and act on the user profiles of
+ * torg-security, whose ids are the former editor ids. {@code close} closes a profile and sets its purge time three
+ * years later, {@code hold} and {@code release} set and release the retention hold, and {@code purge} deletes the
+ * closed profiles whose purge time has come and that are not on hold.
+ */
 @RequiredArgsConstructor
 class EditorialAccountJobs {
-    private final EditorialAccountLifecyclePort accounts;
-    private final ObjectProvider<Clock> clocks;
+    private final AccountLifecycle accounts;
 
     @Bean("editorial-account-close")
     CommandLineJobRunner.Job close() {
-        return args -> requireAccount(accounts.close(target(args), clocks.getIfAvailable(Clock::systemUTC).instant()));
+        return args -> requireAccount(accounts.close(target(args)));
     }
 
     @Bean("editorial-account-hold")
     CommandLineJobRunner.Job hold() {
-        return args -> requireAccount(accounts.setHold(target(args), true));
+        return args -> requireAccount(accounts.setRetentionHold(target(args), true));
     }
 
     @Bean("editorial-account-release")
     CommandLineJobRunner.Job release() {
-        return args -> requireAccount(accounts.setHold(target(args), false));
+        return args -> requireAccount(accounts.setRetentionHold(target(args), false));
     }
 
     @Bean("editorial-account-purge")
@@ -40,7 +43,7 @@ class EditorialAccountJobs {
             if (args.containsOption("torg.codex.job.account")) {
                 throw new IllegalArgumentException();
             }
-            return accounts.purge(clocks.getIfAvailable(Clock::systemUTC).instant());
+            return accounts.purge();
         };
     }
 
@@ -52,10 +55,10 @@ class EditorialAccountJobs {
         return UUID.fromString(values.getFirst());
     }
 
-    private static int requireAccount(int count) {
-        if (count != 1) {
+    private static int requireAccount(boolean found) {
+        if (!found) {
             throw new IllegalArgumentException();
         }
-        return count;
+        return 1;
     }
 }

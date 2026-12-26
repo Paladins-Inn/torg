@@ -6,13 +6,13 @@
 package de.paladinsinn.torg.codex.api.observability.session;
 
 /**
- * Counts of active sessions. A session with a reader and an editorial sign-in counts in both {@code apiKey} and
- * {@code oidc}, so {@code total} is not the sum of the kinds.
+ * Counts of active sessions. A session has one security context with at most one sign-in (ADR-064), so
+ * {@code total} is the sum of the kinds.
  *
  * @param total    all active sessions
  * @param freeTier sessions without any sign-in
  * @param apiKey   sessions with a DriveThruRPG reader sign-in
- * @param oidc     sessions with an editorial OIDC sign-in
+ * @param oidc     sessions with an OpenID Connect sign-in (user profile)
  */
 public record SessionCounts(long total, long freeTier, long apiKey, long oidc) {
 

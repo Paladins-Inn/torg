@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/users/sub-many/groups",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    },
+    "queryParameters": {
+      "first": {
+        "equalTo": "0"
+      },
+      "max": {
+        "equalTo": "2"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "id": "g-admin",
+        "name": "admin",
+        "path": "/syn-codex/admin"
+      },
+      {
+        "id": "g-other",
+        "name": "other",
+        "path": "/other"
+      }
+    ]
+  }
+}

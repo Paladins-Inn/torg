@@ -347,28 +347,4 @@ public final class EditorialViews {
             return preview != null;
         }
     }
-
-    /**
-     * An editor row of the display-name page.
-     * @param id local editor UUID
-     * @param displayName stored display name
-     * @param self whether this is the signed-in editor
-     * @param value value of the input: the rejected proposal after a failure, otherwise the stored name
-     * @param problem field diagnostic of a rejected proposal, or {@code null}
-     */
-    public record EditorRow(UUID id, String displayName, boolean self, String value, String problem) {
-    }
-
-    /**
-     * The display-name page: the signed-in editor first, then the other editors the chief editor may rename.
-     * @param chrome shared chrome
-     * @param self the signed-in editor
-     * @param others other editors, empty unless the caller is the chief editor
-     * @param message outcome message, or {@code null}
-     */
-    public record EditorsPage(Chrome chrome, EditorRow self, List<EditorRow> others, Message message) {
-        public EditorsPage {
-            others = List.copyOf(others);
-        }
-    }
 }

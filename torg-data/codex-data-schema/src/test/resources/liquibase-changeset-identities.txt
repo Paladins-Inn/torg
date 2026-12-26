@@ -4,3 +4,6 @@
 # the old chain is retired with the old databases, and the new chain was rewritten before it was applied anywhere.
 changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|paladins-inn
 changelog/codex-data-version.yaml|codex-data-version|paladins-inn
+changelog/2026-12-25-001-expand.yaml|2026-12-25-001-expand|paladins-inn
+changelog/2026-12-25-002-migrate.yaml|2026-12-25-002-migrate|paladins-inn
+changelog/2026-12-25-003-migrate.yaml|2026-12-25-003-migrate|paladins-inn

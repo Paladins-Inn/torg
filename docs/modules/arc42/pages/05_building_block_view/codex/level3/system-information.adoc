@@ -19,8 +19,8 @@ The following table lists the building blocks of the Torg Codex around the share
 
 | `CodexSystemInformationCallers` (`torg-codex`, `systeminformation..`)
 | Tells the use cases who the caller is: the caller is an admin if the security context holds the authority
-  `torg.system-information.admin-authority`, which is `ROLE_CHIEF_EDITOR` in the Torg Codex ({adr-007}). Web adapters
-  ask this bean and never read the granted authorities themselves.
+  `torg.system-information.admin-authority`, which is `ROLE_ADMIN` in the Torg Codex ({adr-007}, {adr-064}). Web
+  adapters ask this bean and never read the granted authorities themselves.
 
 | `CodexSystemInformation` (`torg-codex`, `systeminformation..`)
 | Two static methods that the JTE layouts call, because a template has no access to beans: `bar()` returns the bar for
@@ -58,15 +58,16 @@ The Torg Codex switches the function on in `application.yaml`:
 | The function is off by default.
 
 | `torg.system-information.admin-authority`
-| `ROLE_CHIEF_EDITOR`
-| The editor-in-chief maintains the system information. Editors with `ROLE_EDITOR_<codex-id>` have publication
-  scopes, which a message of all visitors does not have.
+| `ROLE_ADMIN`
+| Only an admin maintains the system information ({adr-064}). The chief editor maintains the catalog, not the
+  administration. Editors with `ROLE_EDITOR_<codex-id>` have publication scopes, which a message of all visitors does
+  not have.
 
 | `torg.system-information.api-path`
 | `/api/admin/system-information`
-| The path lies below the editorial API chain `/api/admin/**`: it is stateless, accepts only bearer tokens of the
-  editorial identity provider, and needs no CSRF token. A client of the REST API therefore authenticates like every
-  other client of the editorial API. The reader chain `/api/**` with API keys never reaches the path.
+| The path lies below the editorial API chain `/api/admin/**`: it is stateless, accepts only bearer tokens of the SSO
+  client and API keys of user profiles in the header `X-API-Key` ({adr-064}), and needs no CSRF token. A client of the
+  REST API therefore authenticates like every other client of the editorial API. The reader chain `/api/**` with API keys never reaches the path.
 
 | `torg.system-information.languages`
 | `en`, `de`, `fr`, `es`
@@ -79,13 +80,14 @@ The Torg Codex switches the function on in `application.yaml`:
 
 == Security
 
-* The pages below `/admin/system-information` lie in the OIDC browser chain of the editorial login (`/admin/**`). The
-  chain admits every signed-in editor; the controller then admits only callers with `ROLE_CHIEF_EDITOR` and answers all
-  other editors with `403`.
+* The pages below `/admin/system-information` lie in the browser chain of the admin surface (`/admin/**`), which
+  requires an OIDC sign-in. The chain admits every signed-in user with a role of the Torg Codex; the controller then
+  admits only callers with `ROLE_ADMIN` and answers all others with `403`.
 * Every change is a form post with the CSRF token of the admin session. A post without the token fails in the chain
   with status `403`.
-* The REST API below `/api/admin/system-information` needs a bearer token. The editorial chain answers a missing token
-  with `401`. The shared controller answers a token without the admin authority with `403`.
+* The REST API below `/api/admin/system-information` needs a bearer token or a profile API key. The editorial chain
+  answers a missing credential with `401`. The shared controller answers a caller without the admin authority with
+  `403`.
 * The bar needs no endpoint. It is part of the page, and the reader route allowlist ({adr-040}) does not touch it.
   Anonymous visitors see it too, because the message is not protected content and the bar bypasses no censoring.
 * The pages and the REST API read and write the messages only through the use cases of the shared core module
@@ -93,9 +95,9 @@ The Torg Codex switches the function on in `application.yaml`:
 
 == Time Zone and Language
 
-The Torg Codex has no user profiles. The admin pages show timestamps and read the date fields in the time zone of the
-browser, which `/torg/js/time-zone.js` stores in the cookie `TORG_TZ`. Without the cookie, for example on the first
-request or without JavaScript, the pages use UTC ({adr-044}). `UserTime` of `torg-i18n` resolves the zone, and the
+The admin pages show timestamps and read the date fields in the time zone of the
+user profile of the admin, which the Torg Codex supplies as `UserTimeZoneProvider` ({adr-064}). Without a valid zone
+in the profile, the pages use the zone of the browser from the cookie `TORG_TZ`, otherwise UTC ({adr-044}). `UserTime` of `torg-i18n` resolves the zone, and the
 default conversion of `torg-content` turns the chosen start date into 00:00:00 and the end date into 23:59:59 of that
 day. The application stores UTC, and the REST API reads and writes UTC with the suffix `Z`.
 
@@ -115,11 +117,11 @@ xref:05_building_block_view/core/level3/system-information.adoc[]. The following
 [quote]
 ____
 As the operator of the Torg Codex
-I want only the editor-in-chief to maintain the system information
-So that the message above every page stays under editorial control
+I want only an admin to maintain the system information
+So that the message above every page stays under the control of the administration
 ____
 
 xref:attachment$bdd/codex/system-information-access.feature[Feature File]
 
-The use cases of the editor-in-chief and of the anonymous reader are listed in
+The use cases of the admin and of the anonymous reader are listed in
 xref:04_solution_strategy/codex/roles.adoc[Roles of the Torg Codex].

@@ -17,10 +17,9 @@ class ContainerSessionSourceTest {
 
     private final ContainerSessionSource source = new ContainerSessionSource();
 
-    private HttpSession session(final Object reader, final Object editorial) {
+    private HttpSession session(final Object context) {
         var session = mock(HttpSession.class);
-        when(session.getAttribute(SessionKind.READER_CONTEXT_KEY)).thenReturn(reader);
-        when(session.getAttribute(SessionKind.EDITORIAL_CONTEXT_KEY)).thenReturn(editorial);
+        when(session.getAttribute(SessionKind.READER_CONTEXT_KEY)).thenReturn(context);
         source.sessionCreated(new HttpSessionEvent(session));
         return session;
     }
@@ -32,18 +31,17 @@ class ContainerSessionSourceTest {
 
     @Test
     void countsSessionsPerKind() {
-        session(null, null);
-        session(SessionKindTest.reader(), null);
-        session(null, SessionKindTest.editorial());
-        session(SessionKindTest.reader(), SessionKindTest.editorial());
+        session(null);
+        session(SessionKindTest.reader());
+        session(SessionKindTest.oidc());
 
-        assertThat(source.counts()).isEqualTo(new SessionCounts(4, 1, 2, 2));
+        assertThat(source.counts()).isEqualTo(new SessionCounts(3, 1, 1, 1));
     }
 
     @Test
     void destroyedSessionsAreNoLongerCounted() {
-        var gone = session(null, null);
-        session(null, null);
+        var gone = session(null);
+        session(null);
 
         source.sessionDestroyed(new HttpSessionEvent(gone));
 
@@ -55,7 +53,7 @@ class ContainerSessionSourceTest {
         var invalid = mock(HttpSession.class);
         when(invalid.getAttribute(SessionKind.READER_CONTEXT_KEY)).thenThrow(new IllegalStateException("invalidated"));
         source.sessionCreated(new HttpSessionEvent(invalid));
-        session(null, null);
+        session(null);
 
         assertThat(source.counts()).isEqualTo(new SessionCounts(1, 1, 0, 0));
     }

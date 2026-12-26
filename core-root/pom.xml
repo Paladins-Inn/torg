@@ -31,6 +31,7 @@
     <module>torg-observability</module>
     <module>torg-persistence</module>
     <module>torg-notifications</module>
+    <module>torg-security</module>
   </modules>
 
   <profiles>

@@ -843,41 +843,6 @@ class DrivethruToken {
 }
 
 
-class DuplicateDisplayNameException {
-}
-
-
-class Editor {
-	{field} -displayName : String
-	{field} -id : UUID
-	{field} -self : boolean
-	{method} +displayName () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +self () : boolean
-	{method} +toString () : String
-}
-
-
-class Editor {
-	{field} -displayName : String
-	{field} -id : UUID
-	{method} +displayName () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +toString () : String
-}
-
-
-interface EditorialAccountLifecyclePort {
-	{method}  {abstract} +close ( account : UUID , now : Instant ) : int
-	{method}  {abstract} +purge ( now : Instant ) : int
-	{method}  {abstract} +setHold ( account : UUID , held : boolean ) : int
-}
-
-
 interface EditorialActorPort {
 	{method}  {abstract} +currentEditor () : Optional
 }
@@ -959,26 +924,6 @@ class EditorialDetail {
 }
 
 
-class EditorialDisplayNameService {
-	{method} +current () : Editor
-	{method}  {static} -denied () : EditorialCatalogException
-	{method} +editors () : List
-	{method}  {static} -issue ( code : String , message : String ) : EditorialCatalogException
-	{method} +rename ( editor : UUID , displayName : String ) : Editor
-	{method} -self () : UUID
-	{method}  {static} -validated ( displayName : String ) : String
-}
-
-
-interface EditorialDisplayNames {
-	{field} {static} +FIELD : String
-	{field} {static} +MAX_LENGTH : int
-	{method}  {abstract} +current () : Editor
-	{method}  {abstract} +editors () : List
-	{method}  {abstract} +rename ( editor : UUID , displayName : String ) : Editor
-}
-
-
 class EditorialDraftPreview {
 	{field} -conditions : ConditionalBlockProcessor
 	{field} -markup : TorgMarkupService
@@ -1056,14 +1001,6 @@ class EditorialFields {
 }
 
 
-interface EditorialIdentityPort {
-	{method}  {abstract} +active () : List
-	{method}  {abstract} +displayName ( editor : UUID ) : Optional
-	{method}  {abstract} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
-	{method}  {abstract} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
-}
-
-
 class EditorialMarkupValidator {
 	{field} {static} -CLOSE : String
 	{field} {static} -CONDITION : Pattern
@@ -1134,25 +1071,6 @@ class EditorialRelationships {
 	{method}  {static} -unavailable ( prop : Prop ) : Issue
 	{method}  {static} -value ( member : CatalogEntry ) : Map
 	{method} ~values ( entry : CatalogEntry ) : Map
-}
-
-
-class EditorialSecurityConfig {
-	{field} {static} -API_CHAIN_ORDER : int
-	{field} {static} -API_MEDIA_TYPE : String
-	{field} {static} +EDITORIAL_CONTEXT_KEY : String
-	{field} {static} -START : String
-	{field} {static} -WWW_AUTHENTICATE : String
-	{field} -provider : EditorialProvider
-	{method}  {static} ~bearerTokenTypeValidator () : OAuth2TokenValidator
-	{method} -browserUser ( req : OidcUserRequest , permissions : KeycloakEditorialPermissions ) : EditorialBrowserUser
-	{method}  {static} -disabled ( http : HttpSecurity , status : int ) : SecurityFilterChain
-	{method} ~editorialApi ( http : HttpSecurity , permissions : KeycloakEditorialPermissions ) : SecurityFilterChain
-	{method} ~editorialBrowser ( http : HttpSecurity , permissions : KeycloakEditorialPermissions , uiCors : CorsConfigurationSource ) : SecurityFilterChain
-	{method} ~editorialPermissions ( identities : EditorialIdentityPort , groupClaim : String , roleGroupParent : String ) : KeycloakEditorialPermissions
-	{method}  {static} ~editorialProvider ( clients : ObjectProvider , decoders : ObjectProvider , resources : OAuth2ResourceServerProperties ) : EditorialProvider
-	{method}  {static} -problem ( res : HttpServletResponse , status : int , code : String ) : void
-	{method}  {static} -unavailable ( failure : Throwable ) : boolean
 }
 
 
@@ -1263,6 +1181,7 @@ class GenerationAwareSecurityContextRepository {
 	{method} +markLoggedOut ( request : HttpServletRequest ) : void
 	{method} +saveContext ( context : SecurityContext , request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method} +saveExplicitAuthentication ( authentication : Authentication , syncState : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method} +saveSignIn ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse ) : void
 }
 
 
@@ -1380,21 +1299,6 @@ class JsonApiResource {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
-}
-
-
-class KeycloakEditorialPermissions {
-	{field} {static} -CHIEF : String
-	{field} {static} -EDITOR : String
-	{field} -groups : EditorialRoleGroups
-	{field} -provider : EditorialProvider
-	{method} +chief () : boolean
-	{method}  {static} -credential ( auth : Authentication ) : Credential
-	{method} +current () : Grants
-	{method} +currentEditor () : Optional
-	{method}  {static} ~denied () : AccessDeniedException
-	{method} ~eligible ( auth : Authentication ) : Eligible
-	{method} ~roles ( claims : Map ) : Collection
 }
 
 
@@ -2379,10 +2283,6 @@ EditorialCatalogService *--  EditorialRelationships : relationships
 EditorialCatalogService *--  EditorialSources : sources
 EditorialCatalogService *--  EditorialTags : tags
 EditorialCatalogService ..|>  EditorialCatalog
-EditorialDisplayNameService *--  EditorialActorPort : actors
-EditorialDisplayNameService *--  EditorialIdentityPort : identities
-EditorialDisplayNameService *--  EditorialPermissionsPort : permissions
-EditorialDisplayNameService ..|>  EditorialDisplayNames
 EditorialDraftPreview "1" o-- "0..*"  Visibility : VISIBILITY
 EditorialDraftPreview *--  EditorialCatalogService : catalog
 EditorialDraftPreview ..|>  EditorialPreview
@@ -2406,9 +2306,6 @@ JsonApiCollectionDocument -->  JsonApiLinks : links
 JsonApiCollectionDocument -->  JsonApiMeta : meta
 JsonApiDocument "1" o-- "0..*"  JsonApiResource : included
 JsonApiDocument -->  JsonApiResource : data
-KeycloakEditorialPermissions *--  EditorialIdentityPort : identities
-KeycloakEditorialPermissions ..|>  EditorialActorPort
-KeycloakEditorialPermissions ..|>  EditorialPermissionsPort
 LibraryLoadCoordinator "1" o-- "0..*"  ApiKeyFingerprint : locks
 LibraryLoadCoordinator *--  DriveThruLibraryCacheService : cacheService
 LibrarySyncCancelRequested *--  ApiKeyFingerprint : fingerprint

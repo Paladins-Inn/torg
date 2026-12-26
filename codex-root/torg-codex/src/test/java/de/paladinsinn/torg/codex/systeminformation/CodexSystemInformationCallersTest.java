@@ -63,4 +63,15 @@ class CodexSystemInformationCallersTest {
         SecurityContextHolder.getContext().setAuthentication(unauthenticated);
         assertThat(callers.current().admin()).isFalse();
     }
+
+    @Test
+    void aBlankOrMissingProfileNameFallsBackToTheNameOfTheLogin() {
+        var properties = new TorgSystemInformationProperties();
+        var authentication = new TestingAuthenticationToken("login-name", "n/a", "ROLE_ADMIN");
+
+        assertThat(new CodexSystemInformationCallers(properties, auth -> java.util.Optional.of(" "))
+                .authorName(authentication)).isEqualTo("login-name");
+        assertThat(new CodexSystemInformationCallers(properties, auth -> java.util.Optional.of("Profile Name"))
+                .authorName(authentication)).isEqualTo("Profile Name");
+    }
 }

@@ -321,8 +321,6 @@ whichever surface triggered it:
 | `operation` (`search`, `fields`, `read`, `create`, `update`, `choices`, `validate`, `preview`), `area` (one of the
   16 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
   `unavailable`, `error`)
-| `torg.codex.editorial.editors` (Timer; Prometheus `torg_codex_editorial_editors_seconds_*`)
-| `operation` (`list-editors`, `rename-display-name`), `outcome` (same values)
 |===
 
 Each measurement also emits one `INFO` ECS event (`event.action=editorial-<operation>`, `event.outcome`

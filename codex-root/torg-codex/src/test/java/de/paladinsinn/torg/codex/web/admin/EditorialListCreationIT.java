@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,7 +66,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
     private final WebApplicationContext context;
     private final TransactionTemplate transactions;
     private final EntityManager entities;
-    private final EditorialIdentityPort identities;
+    private final org.springframework.jdbc.core.JdbcTemplate profiles;
     private MockMvc mvc;
 
     @BeforeEach
@@ -79,7 +78,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
     void scopedEditorsCreateEveryCollectionTypeInTheBrowserWithinTheirPublications() throws Exception {
         String subject = "creation-browser-a";
         var editor = browserLogin(mvc, subject, List.of(editorRole(A)));
-        UUID actor = identities.resolveActive(issuer(), subject, null).orElseThrow();
+        UUID actor = actor(profiles, subject);
         for (Kind kind : KINDS) {
             assertThat(mvc.perform(get(BASE + kind.area() + "/new").session(editor)).andReturn().getResponse()
                     .getStatus()).as(kind.area()).isEqualTo(200);
@@ -148,7 +147,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
             assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(201);
             UUID id = UUID.fromString((String) ((Map<String, Object>) json(created).get("record")).get("id"));
             assertThat(created.getHeader("Location")).isEqualTo(API + kind.area() + "/" + id);
-            UUID actor = identities.resolveActive(issuer(), subject, null).orElseThrow();
+            UUID actor = actor(profiles, subject);
             assertThat(products(kind, id)).as(kind.area()).containsExactly(A);
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create");
 

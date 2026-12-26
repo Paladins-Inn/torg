@@ -36,9 +36,7 @@ public class ContainerSessionSource implements ActiveSessionSource, HttpSessionL
         SessionCounts counts = SessionCounts.EMPTY;
         for (final HttpSession session : sessions) {
             try {
-                counts = counts.plus(SessionKind.of(
-                        session.getAttribute(SessionKind.READER_CONTEXT_KEY),
-                        session.getAttribute(SessionKind.EDITORIAL_CONTEXT_KEY)));
+                counts = counts.plus(SessionKind.of(session.getAttribute(SessionKind.READER_CONTEXT_KEY)));
             } catch (final IllegalStateException invalidated) {
                 // invalidated between the lifecycle event and now: not an active session
             }

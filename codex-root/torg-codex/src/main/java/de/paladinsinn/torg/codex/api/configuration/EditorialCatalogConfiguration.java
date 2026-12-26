@@ -6,17 +6,14 @@
 package de.paladinsinn.torg.codex.api.configuration;
 
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
-import de.paladinsinn.torg.codex.application.port.in.EditorialDisplayNames;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLookup;
 import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
 import de.paladinsinn.torg.codex.application.service.EditorialCatalogService;
-import de.paladinsinn.torg.codex.application.service.EditorialDisplayNameService;
 import de.paladinsinn.torg.codex.application.service.EditorialDraftPreview;
 import de.paladinsinn.torg.codex.application.service.EditorialMarkupValidator;
 import de.paladinsinn.torg.codex.application.service.EditorialRelationships;
@@ -59,8 +56,7 @@ import java.util.Optional;
  * Composition root of the editorial use cases shared by the admin browser and API. It binds the restricted
  * queries of the 14 product-bound areas, the public reference queries, the effective editorial permissions, the
  * transactional write port, the relationship lookup and the publication registry through interface types only. Without editorial
- * credentials (non-web contexts) every operation fails closed and nothing is registered. Editor display names use the
- * local identities with the own-or-chief rule. Both admin surfaces receive
+ * credentials (non-web contexts) every operation fails closed and nothing is registered. Both admin surfaces receive
  * the observed operations, which record low-cardinality results without source, credentials or subject identifiers.
  */
 @Configuration
@@ -143,19 +139,6 @@ public class EditorialCatalogConfiguration {
     ObservedEditorialCatalog editorialOperations(EditorialCatalogService editorialCatalog,
                                                  EditorialDraftPreview editorialPreview, MeterRegistry meters) {
         return new ObservedEditorialCatalog(editorialCatalog, editorialPreview, meters);
-    }
-
-    /**
-     * Editor display names as injected into both admin surfaces (FR-017, FR-018): the own-or-chief rule over the local
-     * identities, with low-cardinality results recorded without names or identifiers. Without editorial credentials
-     * every operation is denied.
-     */
-    @Bean
-    EditorialDisplayNames editorialDisplayNames(ObjectProvider<EditorialActorPort> actors,
-                                                ObjectProvider<EditorialPermissionsPort> permissions,
-                                                EditorialIdentityPort identities, MeterRegistry meters) {
-        return new ObservedEditorialDisplayNames(new EditorialDisplayNameService(
-                actors.getIfAvailable(() -> Optional::empty), grants(permissions), identities), meters);
     }
 
     private static EditorialPermissionsPort grants(ObjectProvider<EditorialPermissionsPort> permissions) {

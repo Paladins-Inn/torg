@@ -1,0 +1,35 @@
+[
+  {
+    "id": "g-chief",
+    "name": "chief-editor",
+    "path": "/syn-codex/chief-editor"
+  },
+  {
+    "id": "g-ed-a",
+    "name": "SYN-A",
+    "path": "/syn-codex/editors/SYN-A"
+  },
+  {
+    "id": "g-editors",
+    "name": "editors",
+    "path": "/syn-codex/editors"
+  },
+  {
+    "id": "g-other-admin",
+    "name": "admin",
+    "path": "/other/admin"
+  },
+  {
+    "id": "g-case",
+    "name": "Admin",
+    "path": "/syn-codex/Admin"
+  },
+  {
+    "id": "g-without-path",
+    "name": "admin"
+  },
+  {
+    "name": "admin",
+    "path": "/syn-codex/admin"
+  }
+]

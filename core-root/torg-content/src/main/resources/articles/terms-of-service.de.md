@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 22. Dezember 2026
+Stand: 25. Dezember 2026
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -54,7 +54,8 @@ Halte deinen API-Key geheim.
 Wenn der Key Dritten bekannt geworden sein könnte, erzeuge bei DriveThruRPG sofort einen neuen Key.
 
 (2) Für das DCIS und für die Redaktion des Torg Codex brauchst du ein Konto bei unserem Anmeldedienst.
-Bei deiner ersten Anmeldung im DCIS legt das DCIS dein Nutzerprofil an.
+Mit diesem Konto kannst du dich auch als Leser beim Torg Codex anmelden.
+Bei deiner ersten Anmeldung über den Anmeldedienst legen das DCIS und der Torg Codex jeweils dein Nutzerprofil an.
 Ein Konto gehört genau einer natürlichen Person und darf nicht an andere weitergegeben werden.
 
 (3) Halte deine Zugangsdaten geheim und mache in deinem Konto wahre Angaben.
@@ -62,6 +63,16 @@ Wenn du vermutest, dass jemand anderes deine Zugangsdaten kennt, ändere sie und
 
 (4) Ein Benutzername darf nicht so gewählt sein, dass er über deine Identität täuscht, die Rechte anderer verletzt oder
 beleidigend ist.
+
+(5) Du darfst deinen eigenen DriveThruRPG-API-Key in deinem Nutzerprofil im Torg Codex hinterlegen; wir speichern ihn
+nur verschlüsselt.
+Absatz 1 gilt auch für ihn.
+Du kannst ihn jederzeit aus deinem Profil löschen.
+
+(6) In deinem Nutzerprofil kannst du API-Keys für deine Programme anlegen.
+Halte sie so geheim wie deine Zugangsdaten und nutze sie nur für deine eigenen Programme.
+Wenn ein Key Dritten bekannt geworden sein könnte, widerrufe ihn sofort in deinem Profil.
+Anfragen mit deinen API-Keys gelten als deine eigene Nutzung der Plattform.
 
 ## § 4 Rollen
 
@@ -76,6 +87,11 @@ Wir dürfen eine Rolle jederzeit wieder entziehen.
 (3) Nutze die Befugnisse einer Rolle nur für ihre Aufgabe in der Kampagne.
 Daten anderer Nutzer, die du durch deine Rolle siehst, darfst du nur für diese Aufgabe verwenden und nicht an Dritte
 weitergeben.
+
+(4) Im Torg Codex gibt es die Rollen der Redaktion Admin, Chefredakteur und Redakteur einer Publikation.
+Die Absätze 2 und 3 gelten für sie entsprechend; nutze sie nur für die redaktionelle Arbeit und die Verwaltung des
+Torg Codex.
+Eine Rolle der Redaktion schaltet keine gekauften Inhalte frei; das tut nur deine DriveThruRPG-Bibliothek.
 
 ## § 5 Inhalte der Nutzer
 
@@ -190,6 +206,11 @@ machen.
 (7) Du kannst die Nutzung des Bots jederzeit beenden: `/codex logout` löscht deine Registrierung sofort.
 Server-Betreiber können den Bot jederzeit aus ihrem Server entfernen.
 
+(8) Wenn du ein Nutzerprofil im Torg Codex hast, kannst du dein Discord-Konto mit `/link <Code>` damit verknüpfen.
+Sende den Code nur von deinem eigenen Discord-Konto und gib ihn nicht weiter.
+Der Bot nutzt dann dein Profil statt einer Registrierung; Absatz 3 gilt dafür nicht.
+Du kannst die Verknüpfung jederzeit in deinem Profil entfernen.
+
 ## § 10 Verfügbarkeit und Änderungen der Dienste
 
 (1) Wir bemühen uns um einen störungsfreien Betrieb, können aber keine bestimmte Verfügbarkeit zusagen.
@@ -201,7 +222,8 @@ unterbrechen.
 ## § 11 Sperrung und Beendigung
 
 (1) Du kannst die Nutzung jederzeit beenden.
-Im Torg Codex meldest du dich ab.
+Im Torg Codex meldest du dich ab; das Schließen oder die Löschung deines Nutzerprofils kannst du jederzeit bei uns
+verlangen.
 Im DCIS kannst du dein Nutzerprofil selbst deaktivieren und damit dein Konto schließen; die Löschung deines Kontos
 kannst du jederzeit bei uns verlangen.
 

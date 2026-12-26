@@ -192,7 +192,7 @@ class SyncStatusIndicatorTest {
         templateEngine.render("admin/layout/page.jte", Map.of("content", content, "editor", "Ed"), out);
 
         assertThat(out.toString())
-                .contains("data-notification-history=\"true\"", "id=\"admin-editor\" href=\"/admin/editors\"")
+                .contains("data-notification-history=\"true\"", "id=\"admin-editor\"")
                 .doesNotContain("data-sync-status");
         assertThat(out.toString().split("data-notification-bell", -1)).hasSize(3);
 

@@ -1,19 +1,64 @@
 = API Documentation of the Torg Codex
 include::partial$config.adoc[]
-:description: The REST API and the Swagger UI of the Torg Codex, and the system information API of the editorial API.
+:description: The REST API and the Swagger UI of the Torg Codex, its admin API with the user profiles, and the system information API.
 
 The Torg Codex serves interactive API documentation (Swagger UI).
 It documents its REST API (`/api/**`) and the Discord interactions endpoint (`/discord/**`).
 The address, the OpenAPI document, the credentials, and how to hide the documentation behind a reverse proxy are
 described in xref:common/administrators/api-documentation.adoc[].
 
+[[codex-admin-api, Torg Codex Admin API]]
+== Torg Codex Admin API
+
+The admin API of the Torg Codex lies below `/api/admin/**` ({adr-064}). Its calls are stateless and need no CSRF
+token. A client authenticates in one of two ways:
+
+* a bearer token of the single sign-on, or
+* a profile API key in the header `X-API-Key`. A key of the Torg Codex starts with `codex_` and works only for
+  `/api/admin/**`. The user creates it on the own profile page; the REST API has no endpoints for keys
+  (xref:codex/players/user-profiles.adoc#api-keys[API Keys]).
+
+The DriveThruRPG API key of a reader (`Authorization: ApiKey <key>`) does not reach the admin API. The endpoints
+`/api/admin/editors` no longer exist; the user profiles replace them.
+
+[[codex-user-profile-api, User Profiles]]
+=== User Profiles
+
+The REST API of the user profiles has the base path `/api/admin/user-profile` and the media type
+`application/vnd.1.3.6.1.4.1.33132.1.v1+json` or `application/json`. Its OpenAPI contract comes from `torg-security`.
+
+[cols="2,3",options="header"]
+|===
+| Endpoint | Function
+
+| `GET /api/admin/user-profile`
+| Lists the user profiles, ordered by name. Admins see all fields; chief editors see the lean list (name, user name,
+  and roles); the others get `403`.
+| `GET /api/admin/user-profile/me`
+| Reads the own profile; `404` without a profile.
+| `GET /api/admin/user-profile/+{id}+`
+| Reads a profile with the fields that the caller may see; the owner and admins see it in full, chief editors the
+  lean view.
+| `PUT /api/admin/user-profile/+{id}+`
+| Changes the name, the visibility, the time zone, and the extension fields. Only the owner and admins.
+| `PUT /api/admin/user-profile/+{id}+/roles`
+| Replaces the roles. Admins grant `admin`, `chief-editor`, and `editors/<codex-id>`; chief editors only
+  `editors/<codex-id>`. Keycloak changes first; if it fails, nothing changes (`503`).
+| `POST /api/admin/user-profile/+{id}+/roles/reload`
+| Reads the roles from Keycloak (admins only).
+| `POST /api/admin/user-profile/+{id}+/lock`, `.../unlock`
+| Locks or unlocks a profile (admins only, never the own profile).
+| `GET /api/admin/user-profile/+{id}+/history`
+| Reads the history of the profile, the newest event first (owner and admins only).
+|===
+
 [[torg-codex-system-information-api, Torg Codex System Information API]]
 == Torg Codex System Information API
 
-The administrators of the Torg Codex maintain the system information ({adr-059}) through the editorial API in the base
-path `/api/admin/system-information`. The path belongs to the editorial API chain `/api/admin/**`: the call is
-stateless, needs no CSRF token, and takes a bearer token of the editorial identity provider with the role
-`ROLE_CHIEF_EDITOR`. A missing token answers `401`, and a token of another editor answers `403`. The methods, the
+The admins of the Torg Codex maintain the system information ({adr-059}) through the admin API in the base path
+`/api/admin/system-information`. The path belongs to the admin API chain `/api/admin/**` (<<codex-admin-api>>) and
+needs the role `ROLE_ADMIN`. A request without credentials answers `401`, and a caller without the role `ROLE_ADMIN`,
+a chief editor included, gets `403`. The methods, the
 bodies, and the violation codes are the same as in the DCIS and are described in
 xref:common/administrators/system-information.adoc[]. All timestamps are UTC with the suffix `Z`, whatever the time zone
 of the browser is. The OpenAPI contract of the shared function is `system-information-api.openapi.yaml` in

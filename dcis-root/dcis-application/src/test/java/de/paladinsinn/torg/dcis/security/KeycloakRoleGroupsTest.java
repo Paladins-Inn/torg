@@ -43,8 +43,9 @@ class KeycloakRoleGroupsTest {
     void aConfiguredParentIsTheOnlyPlaceOfTheRoleGroups() {
         KeycloakGroupAuthoritiesMapper strict = new KeycloakGroupAuthoritiesMapper("groups", "/delphi-council/");
 
+        // The path is compared exactly (case-sensitive, ADR-056): "/Delphi-Council/Orga" is another group.
         assertThat(roles(strict, List.of("/delphi-council/admin", "/admin", "/other/judge", "/Delphi-Council/Orga",
-                "delphi-council/judge")))
+                "/delphi-council/orga", "delphi-council/judge")))
                 .containsExactly("ROLE_ADMIN", "ROLE_ORGA");
     }
 

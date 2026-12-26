@@ -1,0 +1,27 @@
+@startuml
+title Torg Codex - Admin
+skinparam actorStyle awesome
+
+actor "Admin" as Admin
+
+package "User Profiles" {
+  usecase "See and lock\nall user profiles" as UC1
+  usecase "Grant and revoke admin,\nchief-editor, and publications" as UC2
+  UC1 -[hidden]down- UC2
+}
+
+package "System Information" {
+  usecase "Create, replace, and delete\nthe current system information" as UC3
+  usecase "Change a message and look up\nthe history of old messages" as UC4
+  UC3 -[hidden]down- UC4
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+note right of UC2
+  Nobody removes the own role admin.
+end note
+
+@enduml

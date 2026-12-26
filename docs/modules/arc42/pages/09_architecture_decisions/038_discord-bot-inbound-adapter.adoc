@@ -65,7 +65,7 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   `/etc/spring/application-discord-bot.yaml` ({adr-027}). Without the profile the application starts as before and
   `/discord/interactions` answers `404`.
 . **Commands.** `/codex help`, `/codex register` (opens a modal with one key field), `/codex logout`,
-  `/codex list` and `/codex show` (with autocomplete). Every slow command is answered with a deferred response and
+  `/codex link <code>`, `/codex list`, and `/codex show` (with autocomplete). Every slow command is answered with a deferred response and
   completed by a follow-up message. `/codex list` has the optional option `subarea` with autocomplete. For a list
   area (spell lists, miracle lists, power lists, and perk groups), it names one list, and the command lists the
   readable members of that list through `CatalogBrowseQuery.browseMembers`. The lookup of the list counts one view
@@ -79,6 +79,15 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   stored, logged or put into metrics ({adr-023}). A restart or the end of the time to live requires a new
   registration. The adapter does not watch the expiry of the DriveThruRPG token: a registration ends only after the
   12 hours, however long the token itself stays valid. Unregistered users are treated as anonymous readers with the free tier.
+. **Persistent link through the user profile.** A user with a user profile of `torg-security` ({adr-064}) MAY link
+  the Discord account to the profile. The profile page issues a one-time code, and the user sends it with
+  `/codex link <code>`. `torg-security` stores the Discord ID in the profile, encrypted and with a digest for the
+  lookup, and deletes the code. An unknown, used, or expired code, and a Discord ID that is linked to another profile,
+  are refused. After the link, the bot resolves the Discord user to the profile. If the profile is active and holds
+  a DriveThruRPG key, the bot registers that key through the same `AuthenticationManager` whenever the user has no
+  registration in memory, so the user needs no `/codex register`. The bot itself stores neither the key nor the
+  link. The user removes the link on the profile page. Users without a linked profile keep the registration in
+  memory described above.
 . **Single censoring mechanism.** For each interaction the adapter sets the stored authentication (or the
   anonymous free-tier authentication) into the `SecurityContext` of the worker thread and clears it afterwards via
   a `TaskDecorator`. Access decisions and censoring therefore come from the core, exactly as for the web reader.
@@ -114,6 +123,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| A user profile MAY carry a persistent link to a Discord account, made with a one-time code and `/codex link <code>`;
+  the bot then uses the DriveThruRPG key stored in the profile ({adr-064}). The registration in memory stays for users
+  without a linked profile.
 | 2026-12-25
 | The profile `discord-bot` of the Helm chart `microservice` replaces the profile `discord`. The chart file
   `application-discord-bot.yaml` in `/etc/spring` replaces the config tree `/etc/torg-codex/discord/`.

@@ -16,8 +16,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.data.repository.editorial.EditorialIdentityRepository;
+import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,8 +53,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Production admin security chains with a WireMock identity provider (annotation-based server, file-based OIDC
- * mappings) and the registration {@code sso}. It covers credentials (issuer, audience, expiry, exact group roles),
- * sessions, and the grants of the Keycloak groups; it runs real catalog operations of the {@code secured} fixture
+ * mappings), the registration {@code sso}, and the user profiles of torg-security (ADR-064). It covers credentials
+ * (issuer, audience, expiry, exact group roles), the one session of the reader and the admin surfaces, the profile
+ * lifecycle, and the grants of the Keycloak groups; it runs real catalog operations of the {@code secured} fixture
  * suite (seeded and removed around every test, because the issuer is only known once the WireMock server started)
  * for chief, non-editor, editor of an unknown publication, A-only and A+B editors on both surfaces, including
  * marker-free A+B records, foreign positive and negated markers, and expiry and renewal with changed claims.
@@ -79,7 +79,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.security.oauth2.client.registration.sso.scope[0]=openid",
         "spring.security.oauth2.client.registration.sso.scope[1]=profile",
         "spring.security.oauth2.client.registration.sso.scope[2]=email",
-        "spring.security.oauth2.resourceserver.jwt.audiences=browser"})
+        "spring.security.oauth2.resourceserver.jwt.audiences=browser",
+        "torg.security.enabled=true",
+        "torg.encryption.current-key=" + EditorialTestSupport.TEST_KEY_ID,
+        "torg.encryption.keys." + EditorialTestSupport.TEST_KEY_ID + "=" + EditorialTestSupport.TEST_KEY})
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialSecurityIT {
     static String issuer;
@@ -99,14 +102,14 @@ class EditorialSecurityIT {
         }
     }
 
-    private final EditorialIdentityPort identities;
-    private final EditorialIdentityRepository accounts;
+    private final org.springframework.jdbc.core.JdbcTemplate profiles;
+    private final AccountLifecycle accounts;
     private final AdminNotificationsFixture notificationFixture;
     private final org.springframework.transaction.support.TransactionTemplate transactions;
 
     @BeforeAll
     static void configure(WireMockRuntimeInfo wm) throws Exception {
-        issuer = wm.getHttpBaseUrl() + "/realm";
+        issuer = wm.getHttpBaseUrl() + "/realms/torg";
         key = new RSAKeyGenerator(2048).keyID("test").generate();
     }
 
@@ -153,19 +156,39 @@ class EditorialSecurityIT {
                 .andExpect(status().isNotFound()).andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
     }
 
+    /** One session, one security context (ADR-064): the sign-in lives in the reader context; logout ends it all. */
     @Test
-    void oidcCallbackEstablishesOnlyAdminStateAndLogoutRequiresCsrf() throws Exception {
+    void oidcSignInUsesTheOneSecurityContextAndLogoutEndsTheWholeSession() throws Exception {
         var session = browserLogin("ROLE_CHIEF_EDITOR", 300);
-        session.setAttribute("reader-sentinel","reader");
+        assertThat(session.getAttribute("SPRING_SECURITY_CONTEXT")).isNotNull();
+        assertThat(session.getAttribute("EDITORIAL_SECURITY_CONTEXT")).isNull();
+        // The admin API stays stateless: a browser session is no credential there.
         mvc.perform(get(API).session(session)).andExpect(status().isUnauthorized());
         mvc.perform(get("/admin/security-probe").session(session)).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/logout").session(session)).andExpect(status().isForbidden());
-        assertThat(session.getAttribute("SPRING_SECURITY_CONTEXT")).isNull();
+        // The reader pages see the same sign-in.
+        mvc.perform(get("/logout").session(session)).andExpect(status().isOk());
         mvc.perform(post("/admin/logout").session(session)
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
-                .andExpect(status().isNoContent());
-        assertThat(session.getAttribute("reader-sentinel")).isEqualTo("reader");
-        mvc.perform(get("/admin/security-probe").session(session)).andExpect(status().is3xxRedirection());
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/logout").session(session)).andExpect(status().isForbidden());
+        assertThat(session.isInvalid()).isFalse();
+        mvc.perform(post("/logout").session(session)
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(session.isInvalid()).isTrue();
+        mvc.perform(get("/admin/security-probe")).andExpect(status().is3xxRedirection());
+    }
+
+    /** The first OIDC sign-in creates the user profile (ADR-064); its id is the editor id. */
+    @Test
+    void theFirstSignInCreatesTheUserProfile() throws Exception {
+        assertThat(profiles.queryForList("select id from torg_user_profile where issuer = ? and subject = ?",
+                java.util.UUID.class, issuer, subject)).isEmpty();
+        browserLogin("ROLE_CHIEF_EDITOR", 300);
+        assertThat(profiles.queryForObject("select count(*) from torg_user_profile where issuer = ? and subject = ?",
+                Integer.class, issuer, subject)).isEqualTo(1);
+        assertThat(profiles.queryForList("select role from torg_user_profile_role r join torg_user_profile p "
+                + "on p.id = r.user_profile_id where p.subject = ?", String.class, subject)).containsExactly("chief-editor");
     }
 
     @Test
@@ -183,26 +206,27 @@ class EditorialSecurityIT {
         var session = browserLogin(role, 300);
         mvc.perform(get("/admin/security-grants").session(session)).andExpect(content().string("security-a"));
         verify(0, postRequestedFor(urlEqualTo("/token")).withRequestBody(containing("uma-ticket")));
-        verify(0, postRequestedFor(urlPathMatching("/realm/authz/.*")));
+        verify(0, postRequestedFor(urlPathMatching("/realms/torg/authz/.*")));
     }
 
     @Test
     void closingAnAccountDeniesExistingCredentials() throws Exception {
         var session = browserLogin("ROLE_CHIEF_EDITOR",300);
-        var id = identities.resolveActive(issuer, subject, null).orElseThrow();
-        var closedAt = Instant.now();
-        transactions.executeWithoutResult(tx -> accounts.close(id, closedAt, closedAt.plus(java.time.Duration.ofDays(1095))));
+        var id = profiles.queryForObject("select id from torg_user_profile where issuer = ? and subject = ?",
+                java.util.UUID.class, issuer, subject);
+        assertThat(accounts.close(id)).isTrue();
         mvc.perform(get("/admin/notifications/stream").session(session)).andExpect(status().isForbidden());
         mvc.perform(get(API).header("Authorization","Bearer " + token("browser","ROLE_CHIEF_EDITOR",300,null)))
                 .andExpect(status().isForbidden());
     }
 
-    @Test void liveSessionActivityCannotRenewRoleSnapshot() throws Exception {
+    /** The session is no longer bound to the expiry of the tokens (ADR-064); it follows the session timeout. */
+    @Test void theSessionOutlivesTheLifetimeOfTheIdToken() throws Exception {
         var session = browserLogin("ROLE_CHIEF_EDITOR",4);
         mvc.perform(get("/admin/security-probe").session(session)).andExpect(status().isNotFound());
-        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(8)).until(() ->
-                mvc.perform(get("/admin/security-probe").session(session)).andReturn().getResponse().getStatus() == 302);
-        assertThat(session.getAttribute("EDITORIAL_SECURITY_CONTEXT")).isNull();
+        Instant deadline = Instant.now().plusSeconds(5);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(8)).until(() -> Instant.now().isAfter(deadline));
+        mvc.perform(get("/admin/security-probe").session(session)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -283,10 +307,11 @@ class EditorialSecurityIT {
             assertThat(denied.getStatus()).as("non-editor %s", path).isEqualTo(403);
             assertThat(denied.getContentAsString()).doesNotContain("Editorial spell");
         }
-        var refused = callback(List.of("ROLE_" + A), 300);
-        assertThat(refused.getResponse().getStatus()).isEqualTo(401);
-        mvc.perform(get(EDITOR).session((MockHttpSession) refused.getRequest().getSession(false)))
-                .andExpect(status().is3xxRedirection());
+        // A sign-in without an editorial group succeeds and creates the profile, but the admin pages answer 403.
+        var signedIn = callback(List.of("ROLE_" + A), 300);
+        assertThat(signedIn.getResponse().getStatus()).isEqualTo(302);
+        mvc.perform(get(EDITOR).session((MockHttpSession) signedIn.getRequest().getSession(false)))
+                .andExpect(status().isForbidden());
 
         // An editor group of a publication without records grants access to nothing.
         String unassigned = "ROLE_EDITOR_" + SUITE + "-none";
@@ -328,25 +353,22 @@ class EditorialSecurityIT {
         assertThat(api("GET", SPELLS, token("browser", List.of("ROLE_" + B), 300, null), null, null)
                 .getStatus()).isEqualTo(403);
 
-        var session = browserLogin(List.of(roleA), 3);
-        Instant deadline = Instant.now().plusSeconds(3);
+        var session = browserLogin(List.of(roleA), 300);
         var opened = mvc.perform(get(EDITOR + "/" + spell(4)).session(session)).andReturn().getResponse();
         assertThat(opened.getStatus()).isEqualTo(200);
         String revision = revision(opened);
-        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(8))
-                .until(() -> Instant.now().isAfter(deadline.plusMillis(500)));
-        var late = save(session, 4, revision, Map.of("values.text", secret));
-        assertThat(late.getStatus()).isEqualTo(302);
-        assertThat(late.getRedirectedUrl()).endsWith(START);
-        assertThat(late.getContentAsString()).doesNotContain(secret);
 
+        // A new sign-in takes the roles of its own token: the grant of A is gone.
         var renewedSession = browserLogin(List.of(roleB), 300);
         for (var response : List.of(save(renewedSession, 4, revision, Map.of("values.text", secret)),
                 preview(renewedSession, 4, secret))) {
             assertThat(response.getStatus()).isEqualTo(404);
             assertThat(response.getContentAsString()).doesNotContain(secret).doesNotContain("Plain draft");
         }
-        assertThat(callback(List.of("ROLE_" + B), 300).getResponse().getStatus()).isEqualTo(401);
+        var readerOnly = callback(List.of("ROLE_" + B), 300);
+        assertThat(readerOnly.getResponse().getStatus()).isEqualTo(302);
+        mvc.perform(get(EDITOR).session((MockHttpSession) readerOnly.getRequest().getSession(false)))
+                .andExpect(status().isForbidden());
         assertThat(text(4)).doesNotContain(secret);
 
         mvc.perform(get("/login")).andExpect(status().isOk());

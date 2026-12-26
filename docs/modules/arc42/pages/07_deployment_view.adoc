@@ -61,10 +61,12 @@ Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
         Boundary(secretsB, "Secrets (External Secrets Operator)") {
             System(esSso, "torg-codex-ng-sso", "ExternalSecret")
             System(esDiscord, "torg-codex-ng-discord-bot", "ExternalSecret")
+            System(esEnc, "torg-codex-ng-encryption", "ExternalSecret")
             System(esJdbc, "torg-codex-ng-jdbc, -messaging", "ExternalSecret")
             System(reader, "torg-codex-ng-secret-reader", "SecretStore, Kubernetes provider")
             KubernetesSecret(sSso, "torg-codex-ng-sso", "application-sso.yaml")
             KubernetesSecret(sDiscord, "torg-codex-ng-discord-bot", "application-discord-bot.yaml")
+            KubernetesSecret(sEnc, "torg-codex-ng-encryption", "application-encryption.yaml")
             KubernetesSecret(sJdbc, "torg-codex-ng-jdbc, -messaging", "application-jdbc.yaml, application-messaging.yaml")
             KubernetesCm(cmK8s, "torg-codex-ng-k8s", "application-k8s.yaml")
         }
@@ -141,6 +143,7 @@ Rel(watcherRb, watcherSa, "binds", "")
 
 Rel(esSso, sSso, "creates", "External Secrets")
 Rel(esDiscord, sDiscord, "creates", "External Secrets")
+Rel(esEnc, sEnc, "creates", "External Secrets")
 Rel(esJdbc, reader, "reads -app, -user-credentials through", "External Secrets")
 Rel(esJdbc, sJdbc, "creates", "External Secrets")
 Rel(pw, esRedis, "generates passwords for", "External Secrets")
@@ -184,8 +187,14 @@ objects in the namespace `torganized-play`. Kubernetes and the operators derive 
 The pods mount the data image (`/data`), the job also the schema image (`/schema`), as image volumes
 ({adr-047}). The pods also mount the Spring configuration files of the chart in `/etc/spring`: `application-k8s.yaml`
 from the ConfigMap `-k8s`, and `application-jdbc.yaml`, `application-redis.yaml`, `application-messaging.yaml`, and
-`application-discord-bot.yaml`, and `application-sso.yaml` from their secrets ({adr-027}). The dev instance
-`torg-codex-ng-dev` has the same objects with the suffix `-dev`.
+`application-discord-bot.yaml`, `application-sso.yaml`, and `application-encryption.yaml` from their secrets
+({adr-027}). The dev instance `torg-codex-ng-dev` has the same objects with the suffix `-dev`.
+
+The chart option `encryption` creates the `ExternalSecret` `-encryption`, which builds the secret with
+`/etc/spring/application-encryption.yaml` and the keys of the field encryption of `torg-security` ({adr-064}). The
+pods get the profile `encryption`. The operators create each key by hand in Bitwarden, and the values reference it
+by its UUID (`keys[].vaultKey`); the chart neither generates keys nor writes to Bitwarden. Bitwarden holds the only
+lasting copy of the keys ({tr013}).
 
 The application connects to the service `-rw` with the connection data of `application-jdbc.yaml`, which External
 Secrets builds from the secret `-app`. {adr-049} describes how read-only transactions can use the service `-ro` later.
@@ -278,7 +287,8 @@ in the application's values (`gitops-paladins-inn`, `pandur/torganized-play/conf
 {adr-047} replaces the combined database updater image with two images that the generic database updater mounts as
 image volumes at `/schema` and `/data`. The GitHub workflow `codex-data-images.yml` builds and pushes the public ones:
 
-* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema` and `torg-content`.
+* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema`, `torg-content`, and
+  `torg-security` ({adr-064}).
 * `quay.io/paladinsinn/codex-data-open` holds the open master, the open data, and the credits article.
 
 Both images have the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`. `<version>` is the version of the module

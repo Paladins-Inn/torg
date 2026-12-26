@@ -120,6 +120,12 @@ databaseChangeLog:
       file: 2026-12-24-603-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # Shared user profiles and API keys (ADR-064), shipped inside the torg-security jar. DCIS gets the empty tables;
+      # it keeps its own profiles and API keys for now. Absent where torg-security is not on the classpath (the tests of
+      # the data modules); the schema image carries it.
+      file: db/changelog/torg-security/torg-security.changelog.yaml
+      errorIfMissing: false
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

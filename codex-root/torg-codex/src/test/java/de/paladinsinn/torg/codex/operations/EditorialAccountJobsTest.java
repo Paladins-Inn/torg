@@ -5,15 +5,10 @@
 
 package de.paladinsinn.torg.codex.operations;
 
-import de.paladinsinn.torg.codex.application.port.out.EditorialAccountLifecyclePort;
+import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.DefaultApplicationArguments;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,18 +19,15 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Argument checks of the editorial account jobs: the account jobs need exactly one target account that exists,
- * and the purge job refuses a target account.
+ * Argument checks of the editorial account jobs, which act on the user profiles of torg-security (ADR-064): the account
+ * jobs need exactly one target profile that exists, and the purge job refuses a target profile.
  */
 class EditorialAccountJobsTest {
 
-    private static final Instant NOW = Instant.parse("2026-12-16T10:00:00Z");
     private static final UUID ACCOUNT = UUID.fromString("7d4b6c1e-2f3a-4b5c-8d9e-0f1a2b3c4d5e");
 
-    private final EditorialAccountLifecyclePort accounts = mock(EditorialAccountLifecyclePort.class);
-    private final EditorialAccountJobs jobs = new EditorialAccountJobs(accounts,
-            new StaticListableBeanFactory(Map.of("clock", Clock.fixed(NOW, ZoneOffset.UTC)))
-                    .getBeanProvider(Clock.class));
+    private final AccountLifecycle accounts = mock(AccountLifecycle.class);
+    private final EditorialAccountJobs jobs = new EditorialAccountJobs(accounts);
 
     @Test
     void purgeRefusesATargetAccount() {
@@ -46,8 +38,8 @@ class EditorialAccountJobsTest {
     }
 
     @Test
-    void purgeUsesTheConfiguredClock() {
-        when(accounts.purge(NOW)).thenReturn(3);
+    void purgeReturnsTheNumberOfPurgedProfiles() {
+        when(accounts.purge()).thenReturn(3);
 
         assertThat(jobs.purge().execute(args())).isEqualTo(3);
     }
@@ -65,16 +57,25 @@ class EditorialAccountJobsTest {
 
     @Test
     void unknownTargetAccountFailsTheJob() {
-        when(accounts.setHold(ACCOUNT, true)).thenReturn(0);
+        when(accounts.setRetentionHold(ACCOUNT, true)).thenReturn(false);
 
         assertThatThrownBy(() -> jobs.hold().execute(args("--torg.codex.job.account=" + ACCOUNT)))
                 .isInstanceOf(IllegalArgumentException.class);
-        verify(accounts).setHold(ACCOUNT, true);
+        verify(accounts).setRetentionHold(ACCOUNT, true);
+    }
+
+    @Test
+    void holdAndReleaseChangeTheRetentionHold() {
+        when(accounts.setRetentionHold(ACCOUNT, true)).thenReturn(true);
+        when(accounts.setRetentionHold(ACCOUNT, false)).thenReturn(true);
+
+        assertThat(jobs.hold().execute(args("--torg.codex.job.account=" + ACCOUNT))).isEqualTo(1);
+        assertThat(jobs.release().execute(args("--torg.codex.job.account=" + ACCOUNT))).isEqualTo(1);
     }
 
     @Test
     void closeChangesExactlyTheTargetAccount() {
-        when(accounts.close(ACCOUNT, NOW)).thenReturn(1);
+        when(accounts.close(ACCOUNT)).thenReturn(true);
 
         assertThat(jobs.close().execute(args("--torg.codex.job.account=" + ACCOUNT))).isEqualTo(1);
     }
