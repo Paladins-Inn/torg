@@ -21,7 +21,7 @@ include::partial$config.adoc[]
 |===
 
 This ADR decides how users of the Delphi Council Information System (DCIS) create API keys and how the REST API
-authenticates a request with such a key.
+authenticates a request with such a key. The DCIS implements it with the core module `torg-security` ({adr-064}).
 
 == Context
 
@@ -56,16 +56,17 @@ header, and the documentation in Swagger UI.
   characters of Base64url without padding, which encode 32 random bytes (256 bit) from `SecureRandom`. The prefix
   `dcis_<id>` is no secret; the 256 bit of the secret part do not depend on it.
 . **Storage.** The DCIS shows the whole key once, on the page right after the creation, with `Cache-Control: no-store`.
-  It stores only the prefix and a digest of the whole key (table `dcis_api_key`, unique digest), behind the strategy
-  `ApiKeyDigest`.
-  * The active digest `HmacApiKeyDigest` is an HMAC-SHA-256 of the whole key. Its key is never a key of the field
-    encryption itself: for each configured key `dcis.encryption.keys.<key id>` ({adr-009}, {adr-027}) it derives a
-    sub-key `HMAC-SHA-256(<key>, "dcis-api-key-digest-v1")` (domain separation). A copy of the table alone therefore
-    does not allow to test a guessed key.
-  * A new key gets the digest with the current key `dcis.encryption.current-key`; the column `digest_key_id` stores
+  It stores only the prefix and a digest of the whole key (table `torg_api_key`, unique digest, {adr-064}).
+  * The digest is an HMAC-SHA-256 of the whole key. Its key is never a key of the field encryption itself: for each
+    configured key `torg.encryption.keys.<key id>` ({adr-009}, {adr-027}) it derives a sub-key
+    `HMAC-SHA-256(<key>, "dcis-api-key-digest-v1")` (domain separation). The DCIS sets this context with
+    `torg.security.api-keys.digest-context` ({adr-064}). A copy of the table alone therefore does not allow to test a
+    guessed key.
+  * A new key gets the digest with the current key `torg.encryption.current-key`; the column `digest_key_id` stores
     its key id. A stored digest is checked with the key of its stored key id, so the keys rotate and older digests
     stay verifiable while their key stays configured. A digest whose key is no longer configured is refused.
-  * A digest without a key id is a plain SHA-256 hash of the first version; the DCIS still accepts it.
+  * A key of the first version, whose digest is a plain SHA-256 hash without a key id, was not copied into
+    `torg-security` and no longer works ({adr-064}). Its owner creates a new key.
   * Without a current key, no key can be created (fail closed).
   * A slow password hash is not needed: the key has 256 random bits, so a guess of the digest is as hard as a guess
     of the key. The DCIS finds a key by its prefix and compares the digests in constant time
@@ -73,25 +74,25 @@ header, and the documentation in Swagger UI.
   * No log, exception message, `toString()`, or history entry contains the key, its digest, or a server key; they
     name the key by its ID or its prefix.
 . **Data of a key.** A key has an ID, a version, the owner profile, the prefix, the digest and its key id, a
-  description (required, at most 200 characters), its roles (table `dcis_api_key_role`), an expiry, a rate limit, the
+  description (required, at most 200 characters), its roles (table `torg_api_key_role`), an expiry, a rate limit, the
   time of the creation and of the last change, and the time of the last use. The time of the last use changes at most once per minute, with one update
   statement that changes neither the version nor the time of the last change. Deleting a user profile in the database
   deletes its keys.
 . **Roles of a key.** The owner chooses the roles of a key from the current roles of the own profile when creating or
   changing the key; a key may have no role. A role that the profile does not hold is rejected. The form preselects
-  the roles that are not privileged; the owner chooses `JUDGE`, `ADMIN`, and `ORGA` on purpose. A key of the first
-  version gets the roles of its owner at the migration (changeset `2026-12-24-603-migrate`), so it keeps working.
+  the roles that are not privileged; the owner chooses `JUDGE`, `ADMIN`, and `ORGA` on purpose.
 . **Maximum lifetime.** The expiry is required, in the future, and at most the maximum lifetime of the roles of the
-  key after the creation or the change (`ApiKeyLifetime`): `dcis.api-keys.max-lifetime.standard` (default `P2Y`) for a
-  key with only `HANDLER`, `COMMANDER`, or no role, and `dcis.api-keys.max-lifetime.privileged` (default `P3M`) for a
-  key with `JUDGE`, `ADMIN`, or `ORGA`.
+  key after the creation or the change (`ApiKeyLifetime`): `torg.security.api-keys.max-lifetime-standard` (default
+  `P2Y`) for a key with only `HANDLER`, `COMMANDER`, or no role, and `torg.security.api-keys.max-lifetime-privileged`
+  (default `P3M`) for a key with `JUDGE`, `ADMIN`, or `ORGA`, which the DCIS names in
+  `torg.security.api-keys.privileged-roles`.
   * The form takes the last day of the validity: the key works until the end of that day in the time zone of the user
     (`UserTime`). The form offers and proposes the day before the day on which the standard maximum ends, so the end
     of the chosen day never passes the maximum.
   * A change that makes a key privileged and keeps an expiry beyond the privileged maximum is rejected with a form
     error at the expiry; the DCIS never shortens an expiry on its own.
-  * A key of the first version without an expiry expires at its creation plus the maximum lifetime of its roles. The
-    authentication and the list apply this rule; the column stays nullable (expand only).
+  * A copied key without an expiry got its creation plus the maximum lifetime of its roles at the migration into
+    `torg-security` ({adr-064}).
 . **Changing a key.** The owner changes the description, the roles, and the expiry of an own key; the maximum counts
   from the time of the change, so a change also extends the key. The secret stays.
 . **Rate limit.** A key stores the most requests per minute (`rate_limit`); `-1`, the default, means no limit. Only
@@ -102,7 +103,8 @@ header, and the documentation in Swagger UI.
 . **Who manages keys.** Only the owner of a user profile creates its keys and changes their description, roles, and
   expiry; nobody does so for another user, an admin included. The owner, `JUDGE`, and `ADMIN` list and revoke the keys
   of a profile and see their metadata (prefix, description, roles, creation, last use, expiry, and rate limit), as the
-  concept xref:08_concepts/data-protection.adoc[Data Protection] requires (`ApiKeyVisibility`); `ORGA` and other users
+  concept xref:08_concepts/data-protection.adoc[Data Protection] requires (`JUDGE` is a key viewer role of
+  {adr-064}); `ORGA` and other users
   get `403` on a visible profile. Nobody but the owner ever sees a secret, and the owner only once. A deactivated
   profile gets no new key and no changed details. Revoking deletes the key. Creating, changing, and revoking write a
   `private` entry into the history of the profile that names the prefix ({adr-053}). The keys are managed in the web UI only:
@@ -127,14 +129,15 @@ header, and the documentation in Swagger UI.
   roles of its token ({adr-056}, decision 4).
 . **Role check (stale authorization).** The profile stores when the DCIS last checked its roles and its account at
   Keycloak for an API key (`roles_verified`). A key works with the stored roles only while this check is more recent
-  than the role check interval: property `dcis.api-keys.role-check-interval`, default `PT15M`. Otherwise the DCIS calls
-  `IdentityProviderRolePort.activeRoles(subject)` before it accepts the key. The Keycloak adapter reads the user
-  (`GET /admin/realms/<realm>/users/<id>`) and its role groups.
+  than the role check interval: property `torg.security.api-keys.role-check-interval`, default `PT15M`. Otherwise the
+  DCIS calls `IdentityProviderRolePort.activeRoles(subject)` before it accepts the key. The Keycloak adapter reads the
+  user (`GET /admin/realms/<realm>/users/<id>`) and its role groups.
   * An enabled account gives its roles. Changed roles are stored in the profile with the history entry
     `Synchronised roles with the identity provider for an API key: granted <roles>; revoked <roles>`; unchanged roles
     only record the time of the check.
   * A disabled or missing account refuses the key with `401`.
-  * A failure of Keycloak refuses the key with `401` (fail closed). Without a configured admin client, a key
+  * A failure of Keycloak refuses the key with `401` (fail closed). Without a working service account of the SSO
+    client ({adr-056}), a key
     therefore works only for the role check interval after the last check; the first request with a new key
     checks the roles at once, because the profile has never been checked.
   * At most one call per profile and interval reaches Keycloak. A role that Keycloak revokes, or an account that it
@@ -150,28 +153,21 @@ header, and the documentation in Swagger UI.
   * every other operation lists `[{bearerAuth: []}, {apiKey: []}]`;
   * an operation that declares its own requirement with the springdoc annotation keeps it.
   A new controller needs no annotation. Swagger UI stays open without login ({adr-039}).
-. **Hexagonal split** ({adr-005}).
-  * `dcis-domain`: `ApiKey`, `ApiKeySecret`, `ApiKeyDigest`, and `ApiKeyLifetime`.
-  * `dcis-application`: the driving ports `ApiKeyQuery`, `ApiKeyCommand`, and `ApiKeyLogin` (read-write, because it
-    records the use and the role check, {adr-049}); the rules `ApiKeyVisibility`; the driven port `ApiKeyPersistencePort`; the method `activeRoles`
-    of `IdentityProviderRolePort`; the method `recordRolesVerified` of `UserProfilePersistencePort`; and the service
-    `ApiKeyService`.
-  * `dcis-data`: the entity, the repository, the MapStruct mapper, and `JpaApiKeyPersistenceAdapter`.
-  * `dcis`: `ApiKeyAuthenticationFilter`, `ApiKeyRateLimiter`, `HmacApiKeyDigest`, `ApiKeyAuthenticationToken`,
-    `ApiKeyPrincipal`, `DcisOpenApiSecurity`, `ApiKeyPagesController`, and `ApiKeyTabAdvice`.
-. **Persistence.** The changeset `2026-12-24-600-expand` creates the table `dcis_api_key` with a unique constraint on
-  the hash, indexes on the owner and the prefix, and a foreign key to `dcis_user_profile` with `ON DELETE CASCADE`.
-  The changeset `2026-12-24-601-expand` adds the nullable column `roles_verified` to `dcis_user_profile`. The changeset
-  `2026-12-24-602-expand` adds the columns `rate_limit` (default `-1`) and `digest_key_id` and the table
-  `dcis_api_key_role`; the changeset `2026-12-24-603-migrate` gives the keys of the first version the roles of their
-  owners. The expand steps change nothing that exists ({adr-011}, {adr-047}).
-. **Move into `torg-security`.** The API keys of this ADR move into the core module `torg-security` ({adr-064}), so
-  that every application uses the same model: the header `X-API-Key`, the keyed digest, the roles of a key, the
-  maximum lifetimes, the rate limit, and the role check. In `torg-security`, each application configures the prefix
-  of its keys (`codex_`, `dcis_`), the tables are `torg_api_key` and `torg_api_key_role`, and the sub-keys of the
-  digest are derived from the keys of `torg.encryption` ({adr-009}). The Torg Codex uses the shared keys first. The
-  DCIS keeps the implementation of this ADR in its own modules and its tables `dcis_api_key` and `dcis_api_key_role`
-  until it switches; the switch migrates its keys into the shared tables.
+. **Hexagonal split** ({adr-005}). `torg-security` holds the model, the ports, the services, the filter
+  `ApiKeyAuthenticationFilter`, the rate limit, the digest, and the key pages ({adr-064}). The DCIS keeps
+  `DcisOpenApiSecurity` in `dcis` and wires the filter of `torg-security` into its security filter chain of `/api/**`.
+. **Persistence.** The tables `torg_api_key` and `torg_api_key_role` of `torg-security` hold the keys ({adr-064}),
+  with a foreign key to `torg_user_profile` and `ON DELETE CASCADE`. The former tables `dcis_api_key` and
+  `dcis_api_key_role` of the changesets `2026-12-24-600-expand` to `2026-12-24-603-migrate` stay unused until their
+  contract release; the migration of {adr-064} copied the keys with a key id.
+. **Model in `torg-security`.** The API keys of this ADR live in the core module `torg-security` ({adr-064}), so that
+  every application uses the same model: the header `X-API-Key`, the keyed digest, the roles of a key, the maximum
+  lifetimes, the rate limit, and the role check. Each application configures the prefix of its keys (`codex_`,
+  `dcis_`) and the context of the digest.
+. **REST API of the profiles (exception of constitution III).** The REST API of the user profiles of the DCIS
+  switched to the shared contract of `torg-security` at once, without a parallel old version and without the
+  deprecation period of six months. The project owner approved this exception on 2026-12-26 ({adr-064}). The keys
+  keep working for it with the roles of the key.
 
 == Consequences
 
@@ -189,8 +185,8 @@ header, and the documentation in Swagger UI.
 * Every request with a key reads the key and the profile from the database; at most one request per minute writes the
   time of the last use, and at most one request per profile and interval calls Keycloak.
 * The contract files of the REST API do not declare the security schemes; the generated document does.
-* Until the DCIS switches to `torg-security`, two implementations of the same model exist: the one of the DCIS and the
-  shared one ({adr-064}).
+* The DCIS and the Torg Codex share one implementation of the keys ({adr-064}). Tools that use the profile API of the
+  DCIS change with the switch to the shared contract.
 
 == Rejected Alternatives
 
@@ -252,6 +248,12 @@ sub-keys derived from the keys of the field encryption, and the role check at th
 | 2026-12-25
 | The API keys move into the core module `torg-security` with a prefix per application; the DCIS keeps its own
 implementation until it switches ({adr-064}).
+| 2026-12-26
+| The DCIS uses the API keys of `torg-security` ({adr-064}): the tables `torg_api_key` and `torg_api_key_role`, the
+  digest context `dcis-api-key-digest-v1` as a configured option, the keys of `torg.encryption`, and the options
+  `torg.security.api-keys.*`. Keys of the first version without a key id are not copied and no longer work. The REST
+  API of the profiles switched to the shared contract at once, an exception of constitution section III that the
+  project owner approved.
 |===
 
 

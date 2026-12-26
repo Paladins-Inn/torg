@@ -78,7 +78,7 @@ again every 12 hours.
 
 . Open your profile at `https://<codex-host>/user-profile/me`.
 . Open the Discord link. The page shows a one-time code, which is valid for ten minutes.
-. Send `/link <code>` to the bot, preferably in a direct message.
+. Send `/codex link <code>` to the bot, preferably in a direct message.
 
 The bot stores your Discord ID in your profile and confirms the link. From then on, the bot uses your profile and the
 DriveThruRPG API key in it. You can remove the link in your profile at any time.
@@ -172,8 +172,9 @@ profile within 15 minutes.
 
 === Locking a Profile
 
-An admin locks a profile. A locked profile gets no role at its sign-in, and its API keys stop working. The admin can
-unlock the profile again.
+An admin locks a profile. A locked profile gets no role at its sign-in, and its API keys stop working. A profile that
+is locked during a session loses its roles and the ownership of its publications within one minute, on the next
+request of the session. The owner still reads the own profile. The admin can unlock the profile again.
 
 === Closing and Deleting a Profile
 

@@ -35,12 +35,12 @@ when the user clicks it for the first time. The tabs *Personnel file* and *Missi
 | The operatives of the *Operatives* tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
 faction.
 
-| UserProfilePagesController
-| The tabs of a user profile: *Details*, *Missions*, *Reports*, *Operatives*, and *History*. `?tab=briefings`,
-`?tab=reports`, and `?tab=operatives` open a tab directly; `?tab=commander` is an alias of *Missions*, and
-`?tab=handler`, the former name of *Operatives*, an alias of *Operatives*. A profile that
-the viewer may not see, and each sub-resource of it, leads back to the last page with the notice `not-found`; a change
-that the viewer may not make on a visible profile answers 403.
+| UserProfileTabsPagesController
+| The tabs of the DCIS on the shared profile pages of `torg-security` ({adr-064}): *Operatives*, *Missions*, *Reports*,
+*Blacklist*, and *Commander factions*, each loaded through the `ProfileExtension` of the DCIS. `?tab=briefings`,
+`?tab=reports`, and `?tab=operatives` open a tab directly; the former names `?tab=commander` and `?tab=handler`
+redirect to *Missions* and *Operatives*. A tab that the viewer may not see answers like a missing profile; a change that
+the viewer may not make on a visible profile answers 403.
 
 | DataObjectHistoryPagesController
 | The History fragments of missions, briefings, and debriefs (ADR-053).

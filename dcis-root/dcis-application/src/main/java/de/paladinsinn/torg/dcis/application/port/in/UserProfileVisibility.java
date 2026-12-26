@@ -10,19 +10,21 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import java.util.Set;
 
 /**
- * Who sees and changes which part of a user profile (ADR-056, {@code roles.adoc}, data protection concept). The use
- * cases enforce the rules; the adapters use them only to hide controls and fields.
+ * Who sees which user profile and changes the data that only the DCIS keeps (ADR-056, {@code roles.adoc}, data protection
+ * concept). The use cases of the DCIS enforce the rules on its read model; the adapters use them only to hide controls.
  *
  * <ul>
  *     <li>An active, publicly visible profile is visible to everyone, anonymous users included.</li>
- *     <li>The owner, {@code JUDGE}, and {@code ADMIN} see and manage every profile, deactivated ones included: they edit
- *     it, deactivate it, restore it, and see its blacklist. {@code ORGA} has no rights on the profiles of other
- *     users ({@code orga-management.feature}).</li>
- *     <li>The email address and the Discord ID are visible to the owner and {@code ADMIN} only; issuer and subject to
- *     {@code ADMIN} only.</li>
- *     <li>{@link UserProfileRolePolicy} decides who grants and removes which role; {@code JUDGE} and {@code ADMIN} reload
- *     the roles from the identity provider.</li>
+ *     <li>The owner, {@code JUDGE}, and {@code ADMIN} see and manage every profile, deactivated ones included: they see
+ *     and edit its blacklist. {@code ORGA} has no rights on the profiles of other users
+ *     ({@code orga-management.feature}).</li>
+ *     <li>The owner and {@code ADMIN} change the commander factions.</li>
  * </ul>
+ *
+ * <p>These are the rules that {@code torg-security} applies to the shared profiles with the configuration of the DCIS
+ * ({@code torg.security.visibility.public-profiles}, the manager role {@code judge}, ADR-064); a test of the DCIS keeps
+ * both in step. Everything else of a profile (contact data, roles, lifecycle, API keys) follows the rules of
+ * {@code torg-security} alone.</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -34,7 +36,7 @@ public final class UserProfileVisibility {
 
     /** The roles that manage every user profile. */
     public static final Set<String> MANAGERS = Set.of("JUDGE", "ADMIN");
-    /** The role that sees the identity and the contact data of every profile, and changes roles. */
+    /** The role that changes the commander factions of every profile. */
     public static final String ADMIN = "ADMIN";
 
     /**
@@ -61,50 +63,16 @@ public final class UserProfileVisibility {
      * @return {@code true} if the caller may see the profile.
      */
     public static boolean sees(final OperativeCaller caller, final UserProfile profile) {
-        return (!profile.isDeleted() && profile.isPubliclyVisible()) || manages(caller, profile);
+        return (profile.isActive() && profile.isPubliclyVisible()) || manages(caller, profile);
     }
 
     /**
      * @param caller  the caller.
      * @param profile the profile.
-     * @return {@code true} if the caller may edit, deactivate, and restore the profile and see its blacklist.
+     * @return {@code true} if the caller may see the profile in full and see and edit its blacklist.
      */
     public static boolean manages(final OperativeCaller caller, final UserProfile profile) {
         return owns(caller, profile) || managesAll(caller);
-    }
-
-    /**
-     * @param caller  the caller.
-     * @param profile the profile.
-     * @return {@code true} if the caller may see the email address and the Discord ID.
-     */
-    public static boolean seesContact(final OperativeCaller caller, final UserProfile profile) {
-        return owns(caller, profile) || isAdmin(caller);
-    }
-
-    /**
-     * @param caller the caller.
-     * @return {@code true} if the caller may see issuer and subject of every profile.
-     */
-    public static boolean seesIdentity(final OperativeCaller caller) {
-        return isAdmin(caller);
-    }
-
-    /**
-     * @param caller the caller.
-     * @return {@code true} if the caller may change every role of every profile; {@link UserProfileRolePolicy} decides
-     *         the single roles.
-     */
-    public static boolean changesRoles(final OperativeCaller caller) {
-        return isAdmin(caller);
-    }
-
-    /**
-     * @param caller the caller.
-     * @return {@code true} if the caller may reload the roles of every profile from the identity provider.
-     */
-    public static boolean reloadsRoles(final OperativeCaller caller) {
-        return managesAll(caller);
     }
 
     /**

@@ -37,6 +37,5 @@ class TimeFormInputsTest {
         assertThat(briefing.hour()).isNull();
         assertThat(briefing.minute()).isNull();
         assertThat(briefing.timeZone()).isNull();
-        assertThat(new UserProfileFormInput(1, "n", null, null, null).timeZone()).isNull();
     }
 }

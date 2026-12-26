@@ -91,4 +91,18 @@ class DcisOpenApiSecurityIT {
         assertThat(security("/api/system-information/history", "get")).isEqualTo(PROTECTED);
         assertThat(security("/api/system-information/{id}", "put")).isEqualTo(PROTECTED);
     }
+
+    @Test
+    void theSharedProfileContractAndTheSubResourcesOfTheDcisAreDocumented() {
+        // The shared REST contract of torg-security serves the profiles (ADR-064) ...
+        assertThat(security("/api/user-profile/{id}/roles", "put")).isEqualTo(PROTECTED);
+        assertThat(security("/api/user-profile/{id}/history", "get")).isEqualTo(OPTIONAL);
+        // ... and the DCIS adds its sub-resources below the same path (ADR-056).
+        assertThat(security("/api/user-profile/{id}/operatives", "get")).isEqualTo(OPTIONAL);
+        assertThat(security("/api/user-profile/{id}/commander-factions", "get")).isEqualTo(OPTIONAL);
+        assertThat(security("/api/user-profile/{id}/commander-factions", "put")).isEqualTo(PROTECTED);
+        assertThat(security("/api/user-profile/{id}/blacklist", "get")).isEqualTo(PROTECTED);
+        assertThat(security("/api/user-profile/{id}/blacklist", "put")).isEqualTo(PROTECTED);
+        assertThat(security("/api/user-profile/{id}/briefings", "get")).isEqualTo(PROTECTED);
+    }
 }

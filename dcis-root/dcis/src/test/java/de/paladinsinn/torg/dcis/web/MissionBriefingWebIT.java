@@ -5,16 +5,16 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
-import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
+import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.BeforeEach;
@@ -378,10 +378,15 @@ class MissionBriefingWebIT {
         mvc.perform(get("/briefings/calendar").with(login("it-commander", "COMMANDER")).queryParam("month", "2026-02"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing)));
-        // The Missions tab of the profile opens directly and loads the briefings of the commander as a fragment.
+        // The Missions tab of the shared profile page opens directly; its loader loads the briefings of the commander
+        // as a fragment (ADR-064).
+        String tabs = "/user-profile/" + user("it-commander").profileId() + "/tabs/briefings";
         mvc.perform(get(commanderPage("it-commander")).with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("id=\"dcis-tab-briefings\"")))
+                .andExpect(content().string(containsString("id=\"torg-up-tab-briefings\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + tabs + "\"")));
+        mvc.perform(get(tabs).with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
                 .andExpect(content().string(containsString("hx-get=\"" + commanderBriefings("it-commander") + "\"")));
         mvc.perform(get(commanderBriefings("it-commander")).with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())

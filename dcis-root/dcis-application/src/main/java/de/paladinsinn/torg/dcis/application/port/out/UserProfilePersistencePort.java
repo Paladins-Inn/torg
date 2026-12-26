@@ -10,14 +10,16 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 
-import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Driven port: persistence of the user profiles (ADR-056).
+ * Driven port: the directory of the user profiles of the DCIS (ADR-056, ADR-064), the anti-corruption layer between the
+ * DCIS and the shared user profiles of {@code torg-security}. The adapter reads the shared profiles, which the login
+ * creates and {@code torg-security} changes, and adds the data that only the DCIS keeps (the blacklist and the commander
+ * factions). It checks no caller: the use cases decide who sees what.
  */
 public interface UserProfilePersistencePort {
     /**
@@ -59,21 +61,16 @@ public interface UserProfilePersistencePort {
     List<UserProfile> findAll(UserProfileSearch search);
 
     /**
-     * Stores the profile and its history entry in one transaction: both are stored, or neither (ADR-053).
+     * Stores the data that only the DCIS keeps (the blacklist and the commander factions) and the history entry of the
+     * change in one transaction: both are stored, or neither (ADR-053). The entry goes into the history of the shared
+     * profile with its type as visibility; the version of the shared profile grows, so a concurrent change of another
+     * editor is refused (optimistic locking). Every other field of the profile is ignored: {@code torg-security} owns
+     * it.
      *
-     * @param profile the profile to create or update.
+     * @param profile the profile with the new blacklist and commander factions and the version the change read.
      * @param entry   the history entry of the change.
-     * @return the persisted profile.
+     * @return the stored profile.
+     * @throws java.util.NoSuchElementException if the shared profile does not exist.
      */
     UserProfile save(UserProfile profile, HistoryEntry entry);
-
-    /**
-     * Records the time of the last check of the roles and the account at the identity provider for an API key
-     * (ADR-061); changes neither the version nor the time of the last change of the profile, and writes no history
-     * entry.
-     *
-     * @param id       the id of the profile.
-     * @param verified the time of the check.
-     */
-    void recordRolesVerified(UUID id, OffsetDateTime verified);
 }

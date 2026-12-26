@@ -1,49 +1,5 @@
 @startuml
 
-class ApiKey {
-	{field} +created : OffsetDateTime
-	{field} +description : String
-	{field} +digestKeyId : String
-	{field} +expires : OffsetDateTime
-	{field} +id : UUID
-	{field} +lastUsed : OffsetDateTime
-	{field} +modified : OffsetDateTime
-	{field} +ownerProfileId : UUID
-	{field} +prefix : String
-	{field} +rateLimit : int
-	{field} +roles : Set
-	{field} +secretHash : String
-	{field} +version : Integer
-	{method} #canEqual ( other : Object ) : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} #prePersist () : void
-	{method} #preUpdate () : void
-	{method} +toString () : String
-}
-
-
-interface ApiKeyEntityMapper {
-	{method}  {abstract} +toDomain ( entity : ApiKey ) : ApiKey
-	{method}  {abstract} +toEntity ( model : ApiKey ) : ApiKey
-	{method}  {abstract} +update ( model : ApiKey , entity : ApiKey ) : void
-}
-
-
-class ApiKeyEntityMapperImpl {
-	{method} +toDomain ( entity : ApiKey ) : ApiKey
-	{method} +toEntity ( model : ApiKey ) : ApiKey
-	{method} +update ( model : ApiKey , entity : ApiKey ) : void
-}
-
-
-interface ApiKeyRepository {
-	{method}  {abstract} +findByOwnerProfileIdOrderByCreatedDescIdAsc ( ownerProfileId : UUID ) : List
-	{method}  {abstract} +findByPrefix ( prefix : String ) : List
-	{method}  {abstract} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : int
-}
-
-
 class Arbitration {
 	{field} +claim : String
 	{field} +judge : UUID
@@ -201,8 +157,6 @@ class CampaignSpecifications {
 
 
 class DcisDataConfiguration {
-	{method} +fieldEncryption ( properties : FieldEncryptionProperties , random : SecureRandom ) : FieldEncryption
-	{method} +fieldEncryptionRandom () : SecureRandom
 }
 
 
@@ -315,12 +269,6 @@ class DecisionPointSpecifications {
 
 annotation EnableDcisData
 
-class EncryptedStringConverter {
-	{method} +convertToDatabaseColumn ( attribute : String ) : String
-	{method} +convertToEntityAttribute ( column : String ) : String
-}
-
-
 class Faction {
 	{field} +cosm : String
 	{field} +cosmId : UUID
@@ -404,32 +352,6 @@ class FactionXpEntityMapperImpl {
 }
 
 
-class FieldEncryption {
-	{field} {static} -IV_BYTES : int
-	{field} {static} -KEY_BYTES : int
-	{field} {static} -KEY_ID : Pattern
-	{field} {static} -PARTS : int
-	{field} {static} -TAG_BITS : int
-	{field} {static} -TRANSFORMATION : String
-	{field} {static} ~VERSION : String
-	{field} -currentKey : String
-	{field} -keys : Map
-	{field} {static} -log : Logger
-	{field} -random : SecureRandom
-	{method}  {static} -checkedId ( id : String ) : String
-	{method} +decrypt ( stored : String ) : String
-	{method} +encrypt ( plain : String ) : String
-	{method}  {static} -key ( id : String , value : String ) : SecretKey
-	{method}  {static} -run ( mode : int , key : SecretKey , iv : byte[] , input : byte[] ) : byte[]
-}
-
-
-class FieldEncryptionProperties {
-	{field} +currentKey : String
-	{field} +keys : Map
-}
-
-
 class HistoryEntry {
 	{field} +created : OffsetDateTime
 	{field} +creator : UUID
@@ -467,19 +389,6 @@ interface HistoryEntryRepository {
 
 class HistoryEntrySpecifications {
 	{method}  {static} +visible ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean ) : Specification
-}
-
-
-class JpaApiKeyPersistenceAdapter {
-	{field} -history : HistoryPersistencePort
-	{field} {static} -log : Logger
-	{method} +create ( key : ApiKey , entry : HistoryEntry ) : ApiKey
-	{method} +delete ( key : ApiKey , entry : HistoryEntry ) : void
-	{method} +findById ( id : UUID ) : Optional
-	{method} +findByOwner ( profileId : UUID ) : List
-	{method} +findByPrefix ( prefix : String ) : List
-	{method} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : void
-	{method} +update ( key : ApiKey , entry : HistoryEntry ) : Optional
 }
 
 
@@ -659,18 +568,34 @@ class JpaReportPersistenceAdapter {
 }
 
 
-class JpaUserProfilePersistenceAdapter {
-	{field} {static} -BY_NAME : Sort
-	{field} -history : HistoryPersistencePort
+class JpaUserProfileExtensionAdapter {
 	{field} {static} -log : Logger
-	{method} +find ( search : UserProfileSearch , request : PageRequest ) : Page
-	{method} +findAll ( search : UserProfileSearch ) : List
-	{method} +findAllById ( ids : Collection ) : List
-	{method} +findById ( id : UUID ) : Optional
-	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
-	{method} +findByUserName ( userName : String ) : Optional
-	{method} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : void
-	{method} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+	{method} +blacklists ( profiles : Collection ) : Map
+	{method} +commanderFactions ( profiles : Collection ) : Map
+	{method} +replaceBlacklist ( profile : UUID , blocked : Set ) : void
+	{method} +replaceCommanderFactions ( profile : UUID , slugs : Set ) : void
+}
+
+
+class Key {
+	{field} -faction : String
+	{field} -profile : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +profile () : UUID
+	{method} +toString () : String
+}
+
+
+class Key {
+	{field} -blocked : UUID
+	{field} -profile : UUID
+	{method} +blocked () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profile () : UUID
+	{method} +toString () : String
 }
 
 
@@ -871,19 +796,9 @@ interface ReportRepository {
 }
 
 
-class UserProfile {
-	{field} +blacklist : Set
-	{field} +commanderFactions : Set
-	{field} +discordId : String
-	{field} +email : String
-	{field} +issuer : String
-	{field} +name : String
-	{field} +publiclyVisible : boolean
-	{field} +roles : Set
-	{field} +rolesVerified : OffsetDateTime
-	{field} +subject : String
-	{field} +timeZone : String
-	{field} +userName : String
+class UserProfileBlacklistEntry {
+	{field} -blocked : UUID
+	{field} -profile : UUID
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -891,35 +806,30 @@ class UserProfile {
 }
 
 
-interface UserProfileEntityMapper {
-	{method}  {abstract} +toDomain ( entity : UserProfile ) : UserProfile
-	{method}  {abstract} +toEntity ( model : UserProfile ) : UserProfile
-	{method}  {abstract} +update ( model : UserProfile , entity : UserProfile ) : void
+interface UserProfileBlacklistRepository {
+	{method}  {abstract} +deleteByProfile ( profile : UUID ) : int
+	{method}  {abstract} +findByProfileIn ( profiles : Collection ) : List
 }
 
 
-class UserProfileEntityMapperImpl {
-	{method} +toDomain ( entity : UserProfile ) : UserProfile
-	{method} +toEntity ( model : UserProfile ) : UserProfile
-	{method} +update ( model : UserProfile , entity : UserProfile ) : void
+class UserProfileCommanderFaction {
+	{field} -faction : String
+	{field} -profile : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
-interface UserProfileRepository {
-	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
-	{method}  {abstract} +findByUserName ( userName : String ) : Optional
-	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : int
-}
-
-
-class UserProfileSpecifications {
-	{method}  {static} +matching ( search : UserProfileSearch ) : Specification
+interface UserProfileCommanderFactionRepository {
+	{method}  {abstract} +deleteByProfile ( profile : UUID ) : int
+	{method}  {abstract} +findByProfileIn ( profiles : Collection ) : List
 }
 
 
 
 
-ApiKeyEntityMapperImpl ..|>  ApiKeyEntityMapper
 Arbitration "1" o-- "0..*"  ArbitrationBlock : blocklist
 Arbitration "1" o-- "0..*"  ArbitrationParty : parties
 Arbitration "1" o-- "0..*"  HistoryEntry : historyEntries
@@ -937,7 +847,6 @@ DecisionPoint "1" o-- "0..*"  DecisionPointFaction : factions
 DecisionPoint "1" o-- "0..*"  HistoryEntry : historyEntries
 DecisionPoint --|>  DcisEntity
 DecisionPointEntityMapperImpl ..|>  DecisionPointEntityMapper
-EncryptedStringConverter *--  FieldEncryption : encryption
 Faction "1" o-- "0..*"  HistoryEntry : historyEntries
 Faction -->  FactionImageColumns : favicon
 Faction -->  FactionImageColumns : logo
@@ -946,8 +855,6 @@ Faction --|>  DcisEntity
 FactionEntityMapperImpl ..|>  FactionEntityMapper
 FactionXpEntityMapperImpl ..|>  FactionXpEntityMapper
 HistoryEntryEntityMapperImpl ..|>  HistoryEntryEntityMapper
-JpaApiKeyPersistenceAdapter *--  ApiKeyEntityMapper : mapper
-JpaApiKeyPersistenceAdapter *--  ApiKeyRepository : repository
 JpaArbitrationPersistenceAdapter *--  ArbitrationEntityMapper : mapper
 JpaArbitrationPersistenceAdapter *--  ArbitrationRepository : repository
 JpaBriefingPersistenceAdapter *--  BriefingEntityMapper : mapper
@@ -983,8 +890,8 @@ JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
 JpaOperativePersistenceAdapter *--  OperativeRepository : repository
 JpaReportPersistenceAdapter *--  ReportEntityMapper : mapper
 JpaReportPersistenceAdapter *--  ReportRepository : repository
-JpaUserProfilePersistenceAdapter *--  UserProfileEntityMapper : mapper
-JpaUserProfilePersistenceAdapter *--  UserProfileRepository : repository
+JpaUserProfileExtensionAdapter *--  UserProfileBlacklistRepository : blacklists
+JpaUserProfileExtensionAdapter *--  UserProfileCommanderFactionRepository : factions
 Mission "1" o-- "0..*"  HistoryEntry : historyEntries
 Mission --|>  DcisEntity
 MissionEntityMapperImpl ..|>  MissionEntityMapper
@@ -998,9 +905,6 @@ Report "1" o-- "0..*"  HistoryEntry : historyEntries
 Report "1" o-- "0..*"  ReportParticipant : team
 Report --|>  DcisEntity
 ReportEntityMapperImpl ..|>  ReportEntityMapper
-UserProfile "1" o-- "0..*"  HistoryEntry : historyEntries
-UserProfile --|>  DcisEntity
-UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
 
 hide methods
 

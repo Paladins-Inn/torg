@@ -208,6 +208,15 @@ torg:
     default-language: en
     # A pod keeps the current message at most this long (at most 60 s; the cache is local, never in Redis).
     cache-ttl: 30s
+  i18n:
+    # The Discord interactions get neither a language cookie nor the language headers (ADR-038, ADR-044): the endpoint
+    # answers in the language that Discord sends with the interaction. The list replaces the default of torg-i18n as a
+    # whole, so it repeats the defaults.
+    excluded-paths:
+      - /images/**
+      - /webjars/**
+      - /actuator/**
+      - /discord/**
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images
@@ -216,6 +225,79 @@ torg:
     # the mounted data image: file:/data/articles/ (ADR-047, ADR-054). It holds the article "home" of the home page.
     # Empty or missing directory: only the articles of the class path, and the home page shows no article.
     location: ${DCIS_ARTICLES_LOCATION:}
+  # The shared user profiles, roles, API keys, field encryption, and Discord link of torg-security (ADR-064). The DCIS
+  # keeps the rules of ADR-056, ADR-061, and ADR-053 through the options of torg-security. The keys of the field
+  # encryption come from the chart option "encryption" (/etc/spring/application-encryption.yaml, profile "encryption",
+  # torg.encryption.current-key and torg.encryption.keys.<key id>; the DCIS keeps its key id "local", ADR-009). Without
+  # a current key the DCIS does not start (fail closed).
+  security:
+    enabled: true
+    roles:
+      # The role groups below kp.sso.role-group-parent (ADR-056): /<parent>/handler, /<parent>/commander, /<parent>/orga,
+      # /<parent>/judge, and /<parent>/admin; no scoped role groups.
+      fixed: [handler, commander, orga, judge, admin]
+      admin: admin
+      # The first login of the web UI adds handler and asks Keycloak for the group, best effort (ADR-056).
+      base-role: handler
+    role-policy:
+      # admin grants and revokes every role; orga grants and revokes judge, but never on the own profile.
+      grants:
+        admin: [handler, commander, orga, judge, admin]
+        orga: [judge]
+      not-on-own: [orga]
+      # Nobody removes the own admin role.
+      protected-own: [admin]
+      # The owner adds and removes handler and commander; only the holder resigns judge or orga.
+      self-service: [handler, commander]
+      resignable: [judge, orga]
+      # judge sees and manages every profile, closed ones included, reloads roles, and restores, but grants nothing.
+      manager-roles: [judge]
+      key-viewer-roles: [judge]
+      restore-roles: [judge]
+      owner-restores: true
+    visibility:
+      # Active, publicly visible profiles are visible to everyone, anonymous users included (ADR-056).
+      public-profiles: true
+    profile:
+      # The DCIS does not use the DriveThruRPG key of the profile.
+      drivethru-key:
+        enabled: false
+      history:
+        # The visibility levels of ADR-053: admin, judge, and orga read every entry.
+        read-all-roles: [admin, judge, orga]
+        # Manual entries: judge and admin add every type, orga private and secret, handler public and private.
+        manual-entries:
+          admin: [public, private, secret]
+          judge: [public, private, secret]
+          orga: [private, secret]
+          handler: [public, private]
+    api-keys:
+      # API keys of the profiles in the header X-API-Key, valid for /api/** (ADR-061, ADR-064). The digest context keeps
+      # the digests of the keys that the DCIS issued before the switch valid.
+      prefix: dcis_
+      digest-context: dcis-api-key-digest-v1
+      privileged-roles: [judge, admin, orga]
+      max-lifetime-standard: P2Y
+      max-lifetime-privileged: P3M
+      role-check-interval: PT15M
+    # A profile locked or closed during a web session loses its roles and its ownership within one minute.
+    session-state:
+      enabled: true
+    web:
+      # The shared profile pages at /user-profile (ADR-064), with the Discord link (/link of the DCIS bot).
+      enabled: true
+      base-path: /user-profile
+      # The pages render in the page frame and the sidebar of the DCIS (src/main/jte/dcis/layout/userProfile.jte).
+      layout-view: dcis/layout/userProfile
+      discord-link:
+        enabled: true
+      # The profile list offers the switch between table and tiles, like the other lists of the DCIS.
+      view-switch:
+        enabled: true
+    api:
+      # The shared REST contract of the profiles at /api/user-profile (ADR-064).
+      enabled: true
+      base-path: /api/user-profile
   # The delivery of the notifications (ADR-055). The DCIS sends nothing unless dcis.notifications.enabled is true.
   # Then the switch also requires a delivery channel: the start fails unless torg.notifications.mail.enabled or
   # torg.notifications.discord.enabled is true. The placeholder reads the switch in every spelling, also from the environment
@@ -313,3 +395,24 @@ spring:
   autoconfigure:
     # Both optional infrastructures are wanted: nothing stays excluded.
     exclude: []
+
+---
+# Discord interactions endpoint with the command /link (ADR-038). Active with the profile "discord-bot" of the
+# microservice Helm chart, whose /etc/spring/application-discord-bot.yaml sets discord.bot.application-id,
+# discord.bot.public-key, and discord.bot.bot-token (ADR-027). Every deployment has a Discord application of its own.
+spring:
+  config:
+    activate:
+      on-profile: discord-bot
+dcis:
+  discord:
+    enabled: true
+    application-id: ${discord.bot.application-id}
+    public-key: ${discord.bot.public-key}
+    bot-token: ${discord.bot.bot-token}
+    commands-per-minute: ${DCIS_DISCORD_COMMANDS_PER_MINUTE:10}
+torg:
+  notifications:
+    discord:
+      # The bot of the same Discord application sends the direct messages of the notifications (ADR-055, ADR-038).
+      token: ${discord.bot.bot-token}

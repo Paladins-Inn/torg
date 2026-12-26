@@ -19,7 +19,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class OperativeCallerFactoryTest {
-    private final OperativeCallerFactory factory = new OperativeCallerFactory();
+    /** Reads the profile of the authority type of this test, as the DCIS wiring reads the one of torg-security. */
+    private final OperativeCallerFactory factory = new OperativeCallerFactory(authorities -> authorities.stream()
+            .filter(ProfileAuthority.class::isInstance).map(ProfileAuthority.class::cast)
+            .map(ProfileAuthority::profileId).findFirst());
+
+    /** The profile authority of the test: recognized by its type. */
+    private record ProfileAuthority(UUID profileId) implements GrantedAuthority {
+        @Override
+        public String getAuthority() {
+            return "TORG_USER_PROFILE";
+        }
+    }
 
     @Test
     void takesNameAndRolesWithoutPrefix() {
@@ -53,7 +64,7 @@ class OperativeCallerFactoryTest {
     void theProfileIdComesFromTheProfileAuthorityOnly() {
         UUID profile = UUID.fromString("00000000-0000-4000-8000-0000000000e1");
         TestingAuthenticationToken signedIn = new TestingAuthenticationToken("tester42", "n/a", List.of(
-                new SimpleGrantedAuthority("ROLE_PLAYER"), new UserProfileAuthority(profile)));
+                new SimpleGrantedAuthority("ROLE_PLAYER"), new ProfileAuthority(profile)));
 
         OperativeCaller caller = factory.from(signedIn);
 
@@ -66,21 +77,16 @@ class OperativeCallerFactoryTest {
     void anAuthorityStringNamedLikeTheProfileAuthorityGivesNoProfile() {
         TestingAuthenticationToken forged = new TestingAuthenticationToken("tester42", "n/a", List.of(
                 new SimpleGrantedAuthority("ROLE_PLAYER"),
-                new SimpleGrantedAuthority(UserProfileAuthority.AUTHORITY)));
+                new SimpleGrantedAuthority("TORG_USER_PROFILE")));
 
         OperativeCaller caller = factory.from(forged);
 
-        assertThat(UserProfileAuthority.AUTHORITY).isEqualTo("DCIS_USER_PROFILE");
         assertThat(caller.profileId()).isNull();
         assertThat(caller.owns(UUID.randomUUID())).isFalse();
     }
 
     @Test
-    void theProfileAuthorityNeedsAProfileAndIsNoRole() {
-        UUID profile = UUID.fromString("00000000-0000-4000-8000-0000000000e2");
-
-        assertThat(new UserProfileAuthority(profile).getAuthority()).isEqualTo("DCIS_USER_PROFILE");
-        assertThat(new UserProfileAuthority(profile).profileId()).isEqualTo(profile);
-        assertThatNullPointerException().isThrownBy(() -> new UserProfileAuthority(null));
+    void theFactoryNeedsTheReaderOfTheProfile() {
+        assertThatNullPointerException().isThrownBy(() -> new OperativeCallerFactory(null));
     }
 }

@@ -61,10 +61,11 @@ session cookie has `SameSite=Lax`.
 
 == Roles
 
-Roles (HANDLER, COMMANDER, ORGA, JUDGE, ADMIN) are *global* ({adr-007}, {adr-056}); the tenant only separates data.
-User profiles are global as well. The UI authenticates
-with `oauth2Login`, the API is an OAuth2 resource server validating bearer JWTs. Reading (list, detail) is anonymous;
-every write needs a login.
+Roles (HANDLER, COMMANDER, ORGA, JUDGE, ADMIN) are *global* ({adr-007}, {adr-056}); the tenant only separates data. User
+profiles are global as well: they live in the tables of `torg-security` (`torg_user_profile*` and `torg_api_key*`,
+{adr-064}), which carry no faction. Only the commander factions of a profile name factions. The UI authenticates with
+`oauth2Login`, the API is an OAuth2 resource server validating bearer JWTs. Reading (list, detail) is anonymous; every
+write needs a login.
 
 == Asynchronous Processing
 

@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.ui;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
+import de.paladinsinn.torg.core.security.keycloak.UnconfiguredRoleAdapter;
 import de.paladinsinn.torg.core.test.ui.OidcStandIn;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.core.test.ui.UiBrowser;
@@ -20,7 +22,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,16 +39,17 @@ import java.util.function.Predicate;
  * The base of all DCIS UI tests (ADR-058): one Spring context for all of them (ADR-050), the OIDC stand-in, the
  * browser, and the UI data.
  *
- * <p>The DCIS runs on a random port with the profile {@code sso}, so it uses its real OIDC login
- * ({@code application-sso.yaml}) against the {@link OidcStandIn}. The base sets the properties that the microservice
- * Helm chart provides in production: the client registration and the provider {@code sso}, the resource server, and
- * {@code kp.sso.role-group-parent}. The Keycloak Admin REST API stays off: no client id. Each UI test class inserts the {@link DcisUiData} before its first test and removes it after its last test,
+ * <p>The DCIS runs on a random port with the profile {@code sso}, so it uses its real OIDC login against the
+ * {@link OidcStandIn}. The base sets the properties that the microservice Helm chart provides in production: the client
+ * registration and the provider {@code sso}, the resource server, and {@code kp.sso.role-group-parent}. The Keycloak
+ * Admin REST API of torg-security stays off ({@link NoKeycloakAdmin}): the stand-in is no Keycloak. Each UI test
+ * class inserts the {@link DcisUiData} before its first test and removes it after its last test,
  * because the PostgreSQL container is shared with the other integration tests of the module, which expect the known
  * data of {@code dcis-data-test}.</p>
  */
 @UiTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, DcisUiTestSupport.NoKeycloakAdmin.class})
 @ActiveProfiles("sso")
 public abstract class DcisUiTestSupport {
     /** The client id of the DCIS at the stand-in, the audience of its tokens. */
@@ -99,8 +104,6 @@ public abstract class DcisUiTestSupport {
         registry.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> CLIENT_ID);
         // Top-level role groups such as /handler (ADR-056), whatever the environment of the build says.
         registry.add("kp.sso.role-group-parent", () -> "");
-        // The Keycloak Admin REST API stays off, also when the environment names a client id.
-        registry.add("dcis.keycloak-admin.client-id", () -> "");
     }
 
     @BeforeAll
@@ -207,5 +210,14 @@ public abstract class DcisUiTestSupport {
                 () -> page.locator(FACTION_SELECT)
                         .selectOption(DcisUiData.FACTION_SLUG, new Locator.SelectOptionOptions().setForce(true)));
         page.waitForLoadState();
+    }
+
+    /** The roles at the identity provider stay unchanged: the stand-in is no Keycloak realm (ADR-064). */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class NoKeycloakAdmin {
+        @Bean
+        IdentityProviderRolePort identityProviderRolePort() {
+            return new UnconfiguredRoleAdapter();
+        }
     }
 }

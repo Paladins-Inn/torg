@@ -5,12 +5,12 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -14,7 +14,6 @@ import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
-import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
@@ -53,9 +52,10 @@ import java.util.Map;
         CatalogReferenceApiController.class, FactionApiController.class,
         // The faction images (ADR-042).
         FactionImageApiController.class,
-        // The user profile resource (ADR-056).
-        UserProfileApiController.class, UserProfileHistoryApiController.class,
+        // The activities of the user profiles (ADR-056); torg-security answers for the profiles themselves (ADR-064).
         UserProfileActivitiesApiController.class,
+        // The blacklist and the commander factions of the user profiles (ADR-056, ADR-064).
+        UserProfileExtensionsApiController.class,
         // The mission resource.
         MissionApiController.class,
         // The arbitration resource (ADR-060).
@@ -164,7 +164,7 @@ public class ApiExceptionHandler {
     // --- User profiles (ADR-056) -------------------------------------------------------------------------------------
 
     /**
-     * The rules of a user profile are rules of the content, like those of an operative, not of the syntax.
+     * The rules of the blacklist and of the commander factions are rules of the content, not of the syntax.
      *
      * @param exception the violated rules of a user profile.
      * @return 422 with the localized violations.
@@ -194,17 +194,6 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> concurrentChange(final ConcurrentChangeException exception) {
         log.info("API concurrent change. type={}, id={}", exception.getType(), exception.getId());
         return respond(problem(HttpStatus.CONFLICT, "concurrent-change"));
-    }
-
-    /**
-     * @param exception the failed call of the identity provider; nothing has changed.
-     * @return 503.
-     */
-    @ExceptionHandler(IdentityProviderUnavailableException.class)
-    public ResponseEntity<ProblemDetail> identityProviderUnavailable(
-            final IdentityProviderUnavailableException exception) {
-        log.warn("API identity provider unavailable. reason={}", exception.getMessage());
-        return respond(problem(HttpStatus.SERVICE_UNAVAILABLE, "identity-provider-unavailable"));
     }
 
     // --- End of the user profiles ----------------------------------------------------------------------------------

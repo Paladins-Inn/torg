@@ -6,14 +6,12 @@
 package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -39,33 +37,11 @@ class UserProfilePortsTest {
     }
 
     @Test
-    void theLoginIdentityNeedsIssuerSubjectAndUserName() {
-        Set<String> roles = new HashSet<>(Set.of("ORGA"));
-        LoginIdentity identity = new LoginIdentity("issuer", "subject", "user", null, null, roles);
-        roles.add("ADMIN");
-
-        assertThat(identity.roles()).containsExactly("ORGA");
-        assertThat(new LoginIdentity("issuer", "subject", "user", null, null, null).roles()).isEmpty();
-        assertThatNullPointerException().isThrownBy(() -> new LoginIdentity(null, "s", "u", null, null, null));
-        assertThatNullPointerException().isThrownBy(() -> new LoginIdentity("i", null, "u", null, null, null));
-        assertThatNullPointerException().isThrownBy(() -> new LoginIdentity("i", "s", null, null, null, null));
-    }
-
-    @Test
     void aBlacklistEntryNeedsAnIdOnly() {
         UUID id = UUID.randomUUID();
 
         assertThat(new BlacklistEntry(id, null).name()).isNull();
         assertThatNullPointerException().isThrownBy(() -> new BlacklistEntry(null, "n"));
-    }
-
-    @Test
-    void theChangesCopyTheBlacklist() {
-        UUID blocked = UUID.randomUUID();
-
-        assertThat(new UserProfileChanges(1, "n", true, Set.of(blocked)).blacklist()).containsExactly(blocked);
-        assertThat(new UserProfileChanges(null, "n", false, null).blacklist()).isEmpty();
-        assertThat(UserProfileFilter.all()).isEqualTo(new UserProfileFilter(null, false));
     }
 
     @Test
@@ -78,17 +54,13 @@ class UserProfilePortsTest {
         assertThat(new OperativeCaller("u", Set.of(), null, "sub", null).hasIdentity(null, "sub")).isFalse();
         assertThat(new OperativeCaller("u", Set.of(), ISSUER, null, null).hasIdentity(ISSUER, null)).isFalse();
         assertThat(new OperativeCaller("u", Set.of()).issuer()).isNull();
-        assertThat(new UserNameTakenException()).hasMessageNotContaining("syn");
     }
 
     @Test
     void theExceptionsCarryTheirReason() {
         UUID id = UUID.randomUUID();
-        IllegalStateException cause = new IllegalStateException("down");
 
         assertThat(new UserProfileNotFoundException(id)).hasMessageContaining(id.toString());
-        assertThat(new IdentityProviderUnavailableException("not configured")).hasMessage("not configured");
-        assertThat(new IdentityProviderUnavailableException("not reachable", cause)).hasCause(cause);
         assertThat(new InvalidUserProfileException(List.of(Violation.of("name", Violation.REQUIRED)))
                 .violationCodes()).containsExactly(Violation.of("name", Violation.REQUIRED));
     }
@@ -105,6 +77,8 @@ class UserProfilePortsTest {
         assertThat(UserProfileVisibility.sees(OWNER, hidden)).isTrue();
         assertThat(UserProfileVisibility.sees(JUDGE, hidden)).isTrue();
         assertThat(UserProfileVisibility.sees(OTHER, visible.delete(CLOCK))).isFalse();
+        assertThat(UserProfileVisibility.sees(OTHER, visible.toBuilder().locked(visible.getCreated()).build()))
+                .as("a locked profile is not active").isFalse();
     }
 
     @Test
@@ -114,19 +88,12 @@ class UserProfilePortsTest {
         assertThat(UserProfileVisibility.manages(OWNER, profile)).isTrue();
         assertThat(UserProfileVisibility.manages(ORGA, profile)).isFalse();
         assertThat(UserProfileVisibility.manages(ADMIN, profile)).isTrue();
-        assertThat(UserProfileVisibility.seesContact(OWNER, profile)).isTrue();
-        assertThat(UserProfileVisibility.seesContact(ADMIN, profile)).isTrue();
-        assertThat(UserProfileVisibility.seesContact(JUDGE, profile)).isFalse();
-        assertThat(UserProfileVisibility.seesIdentity(ADMIN)).isTrue();
-        assertThat(UserProfileVisibility.seesIdentity(JUDGE)).isFalse();
-        assertThat(UserProfileVisibility.changesRoles(ADMIN)).isTrue();
-        assertThat(UserProfileVisibility.changesRoles(JUDGE)).isFalse();
-        assertThat(UserProfileVisibility.reloadsRoles(JUDGE)).isTrue();
-        assertThat(UserProfileVisibility.reloadsRoles(ORGA)).isFalse();
+        assertThat(UserProfileVisibility.changesCommanderFactions(OWNER, profile)).isTrue();
+        assertThat(UserProfileVisibility.changesCommanderFactions(ADMIN, profile)).isTrue();
+        assertThat(UserProfileVisibility.changesCommanderFactions(JUDGE, profile)).isFalse();
         assertThat(UserProfileVisibility.listsDeleted(ADMIN)).isTrue();
         assertThat(UserProfileVisibility.listsDeleted(ORGA)).isFalse();
         assertThat(UserProfileVisibility.owns(new OperativeCaller("syn-owner", Set.of("HANDLER")), profile))
                 .as("the user name alone owns nothing").isFalse();
-        assertThat(UserRole.BASE).isEqualTo(UserRole.HANDLER);
     }
 }

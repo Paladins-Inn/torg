@@ -14,6 +14,12 @@ An arbitration-blocklist also prevents listed user pairs from sharing a gaming s
 All judges and admins may manage it through an arbitration.
 The personal blacklist, arbitration-blocklist, and briefing-specific handler blocks remain separate.
 
+A user profile has a lifecycle ({adr-064}): an admin locks the profile of another user and unlocks it again, the owner,
+a judge, or an admin closes the account, and the owner, a judge, or an admin restores it. A locked or closed profile
+signs in without roles, reads its own profile, and writes nothing, except the restore of a closed account and the
+sign-out. Its API keys are refused. The state of a web session is read again at most once a minute, so a lock reaches a
+running session within that time.
+
 The owner of a user profile manages the API keys of the profile in its API keys tab; a key lets a tool use the REST
 API with the permissions of the user (xref:05_building_block_view/dcis/level3/api-key.adoc[API Key], {adr-061}).
 
@@ -29,69 +35,59 @@ The following table lists its building blocks.
 
 | `UserProfile`, `UserRole`, `UserProfilePolicy`
 | `dcis-domain`
-| The immutable user profile, its five roles (`HANDLER` is the role of a new profile, not a fixed one), and its rules.
+| The read model of the shared user profile with its five roles and the rules of the DCIS that remain here: nobody
+blacklists themselves, the blacklisted user exists, and a commander has the role `COMMANDER`.
 
 | `UserProfileQuery`, `UserProfileCommand`
 | `dcis-application`
-| Driving ports: read, list, edit, deactivate, and restore profiles; change, set (self-service), resign, and reload
-roles.
-
-| `UserProfileRolePolicy`
-| `dcis-application`
-| The one place that decides who grants and removes which role; the use cases and the forms use it.
-
-| `UserProfileLogin`
-| `dcis-application`
-| Driving port: creates or synchronises the profile at the start of a session.
+| Driving ports: read, list, the blacklist, the commander factions, and the arbitrations that keep their judge.
 
 | `UserProfilePersistencePort`
 | `dcis-application`
-| Driven port: stores the profiles with their history entries.
+| Driven port: the read directory of the shared profiles; it stores only the data of the DCIS with a history entry.
 
-| `IdentityProviderRolePort`
+| `UserProfileExtensionPersistencePort`
 | `dcis-application`
-| Driven port: reads and writes the role groups of a user at the identity provider.
+| Driven port: the blacklists and the commander factions.
 
 | `UserProfileService`
 | `dcis-application`
-| Use-case service of the three driving ports.
+| Use-case service of the two driving ports.
 
-| `UserProfileSyncAuthoritiesMapper`
-| `dcis-application` (package `de.paladinsinn.torg.dcis.security`)
-| Maps the groups of the OIDC login to roles and calls `UserProfileLogin` at every login of the web UI. It puts the ID
-of the profile into the session.
+| `UserProfile`, `UserProfileService`, `UserProfileLoginAuthoritiesMapper`, `RoleGroupJwtAuthenticationConverter`,
+`KeycloakAdminRoleAdapter`
+| `torg-security`
+| The shared profile, its lifecycle, the login, the roles and their synchronisation with Keycloak, the pages, and the
+REST contract {adr-064}.
 
-| `BearerTokenProfileResolver`
-| `dcis-application` (package `de.paladinsinn.torg.dcis.security`)
-| Resolves the profile of a bearer token of the REST API for each request, with a bounded cache of token identities.
-
-| `UserProfileAuthority`
-| `dcis-application` (package `de.paladinsinn.torg.dcis.security`)
-| Carries the ID of the profile in the authentication of the session or of the API request.
-
-| `JpaUserProfilePersistenceAdapter`
+| `JpaUserProfileExtensionAdapter`
 | `dcis-data`
-| Adapter of `UserProfilePersistencePort` with JPA.
+| Adapter of `UserProfileExtensionPersistencePort` with JPA.
 
-| `KeycloakAdminRoleAdapter`
-| `dcis` (package `de.paladinsinn.torg.dcis.api.keycloak`)
-| Adapter of `IdentityProviderRolePort` with the Keycloak Admin REST API and the Spring `RestClient`.
+| `SharedUserProfileDirectory`, `SharedUserProfiles`
+| `dcis` (package `de.paladinsinn.torg.dcis.api.profiles`)
+| The directory of the shared profiles for the DCIS and the mapping to the read model.
 
-| `UserProfilePagesController`
+| `UserProfileEventListener`
+| `dcis` (package `de.paladinsinn.torg.dcis.api.events`)
+| Turns the event of a lost role `judge` into the domain event `JudgeRoleLost`.
+
+| `DcisProfileExtension`
+| `dcis` (package `de.paladinsinn.torg.dcis.web`)
+| The tabs of the DCIS on the shared profile pages: *Operatives*, *Missions*, *Reports*, *Blacklist*, and
+*Commander factions*.
+
+| `UserProfileActivitiesApiController`, `UserProfileExtensionsApiController`
 | `dcis`
-| Pages of the web UI below `/user-profile`, with the tabs *Details*, *Missions*, *Reports*, *Handler*, and *History*. A
-profile that the viewer may not see leads to the home page with the notice `not-found`, like an unknown one, as do its
-sub-resources (xref:05_building_block_view/dcis/level3/web-home.adoc[Web UI of the Home Page]).
-
-| `UserProfileApiController`
-| `dcis`
-| REST API below `/api/user-profile`.
+| The sub-resources of the DCIS below `/api/user-profile/<id>`; the contract `/api/user-profile` itself comes from
+`torg-security`.
 |===
 
 == Role Synchronisation
 
 Keycloak leads the roles of a user profile ({adr-056}).
 
+* `torg-security` does the synchronisation described here; the DCIS only sets its role policy ({adr-064}).
 * Every login of the web UI creates the profile of a new user or synchronises the profile of a known user. The profile
   takes the roles of the token. A login whose user name belongs to another identity is refused.
 * Only the login that creates the profile adds the role `HANDLER`. If the token lacks the group `handler`, this login
@@ -180,103 +176,271 @@ include::attachment$bdd/dcis/user-profile-create.feature[lines=56..60,indent=0]
 include::attachment$bdd/dcis/user-profile-create.feature[lines=63..67,indent=0]
 ----
 
+==== Logging in with a locked user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=70..75,indent=0]
+----
+
+==== Logging in with a closed account
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=78..83,indent=0]
+----
+
 ==== Creating a user profile without a login
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=70..73,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=86..89,indent=0]
 ----
 
 ==== Creating a user profile when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=76..80,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=92..96,indent=0]
 ----
 
 ==== Creating the user profile at the first use of the API
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=83..90,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=99..106,indent=0]
+----
+
+==== Using the API with the bearer token of a locked or closed user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=109..114,indent=0]
 ----
 
 ==== Using the API with a user name that belongs to another identity
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=93..97,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=117..121,indent=0]
 ----
 
 ==== Creating a user profile in the time zone of the browser
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=100..103,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=124..127,indent=0]
 ----
 
 ==== Creating a user profile without a known time zone
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-create.feature[lines=106..108,indent=0]
+include::attachment$bdd/dcis/user-profile-create.feature[lines=130..132,indent=0]
 ----
 
-=== Deleting a user profile
+=== Viewing a user profile
 
 [quote]
 ____
-As a user profile owner, judge, or admin
-I want to deactivate a user profile
-So that the user profile is no longer available for new gaming sessions
+As a user of the system
+I want to view a user profile
+So that I can see common data and data for the profile owner's roles
 ____
 
-xref:attachment$bdd/dcis/user-profile-delete.feature[Feature File]
+xref:attachment$bdd/dcis/user-profile-view.feature[Feature File]
 
-==== Deleting own user profile successfully
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=7..12,indent=0]
-----
-
-==== Deleting a user profile as a judge or admin
+==== Viewing a user profile anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=15..19,indent=0]
+include::attachment$bdd/dcis/user-profile-view.feature[lines=10..14,indent=0]
 ----
 
-==== Deleting a user profile without permission
+==== Viewing own user profile for a role
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/user-profile-view.feature[lines=20..34,indent=0]
 ----
 
-==== Deleting a user profile without logging in
+==== Viewing another user's profile as a judge or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/user-profile-view.feature[lines=40..44,indent=0]
 ----
 
-==== Deleting a user profile that does not exist
+==== Viewing the contact data and the identity of a user profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=34..38,indent=0]
+include::attachment$bdd/dcis/user-profile-view.feature[lines=47..51,indent=0]
 ----
 
-The REST API treats deleting as idempotent: `DELETE /api/user-profile/{id}` answers `204` for a profile that does not
-exist, so a repeated request or a request for a profile that the caller may not see reveals nothing. The web UI has no
-such need and leads to the home page with the notice `not-found`.
-
-==== Deleting a user profile when the system fails
+==== Opening the own user profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=41..44,indent=0]
+include::attachment$bdd/dcis/user-profile-view.feature[lines=54..56,indent=0]
+----
+
+==== Viewing a locked or closed user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=59..62,indent=0]
+----
+
+==== Viewing a non-public user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=65..69,indent=0]
+----
+
+==== Viewing a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=72..73,indent=0]
+----
+
+==== Opening the Operatives tab of a user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=76..80,indent=0]
+----
+
+==== The tabs of a user profile page
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=83..90,indent=0]
+----
+
+==== The former tab links
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=93..95,indent=0]
+----
+
+==== Showing the time zone of a user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=98..101,indent=0]
+----
+
+==== Showing times in the time zone of the viewer
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=104..107,indent=0]
+----
+
+=== Listing user profiles
+
+[quote]
+____
+As a user of the system
+I want to list user profiles or view them as tiles
+So that I can find campaign participants by their roles
+____
+
+xref:attachment$bdd/dcis/user-profile-list.feature[Feature File]
+
+==== Listing user profiles anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=7..11,indent=0]
+----
+
+==== Listing user profiles when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=14..19,indent=0]
+----
+
+==== Listing user profiles as a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=22..27,indent=0]
+----
+
+==== Listing user profiles as an admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=30..35,indent=0]
+----
+
+==== Listing locked and closed user profiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=38..42,indent=0]
+----
+
+==== Requesting locked or closed user profiles without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=45..48,indent=0]
+----
+
+==== Listing user profiles as an orga
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=51..54,indent=0]
+----
+
+==== Filtering user profiles by role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=60..71,indent=0]
+----
+
+==== Listing a user with several roles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=74..77,indent=0]
+----
+
+==== Viewing user profile tiles anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=80..84,indent=0]
+----
+
+==== Viewing user profile tiles when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=87..92,indent=0]
+----
+
+==== Viewing user profile tiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=95..99,indent=0]
+----
+
+==== Switching between the table and the tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=102..105,indent=0]
 ----
 
 === Editing a user profile
@@ -285,7 +449,7 @@ include::attachment$bdd/dcis/user-profile-delete.feature[lines=41..44,indent=0]
 ____
 As a user profile owner, judge, or admin
 I want to edit a user profile and its shared blacklist
-So that role-specific data stays current and incompatible users are not scheduled together
+So that the name, the visibility, the time zone, and the blacklist stay current and incompatible users are not scheduled together
 ____
 
 xref:attachment$bdd/dcis/user-profile-edit.feature[Feature File]
@@ -304,74 +468,88 @@ include::attachment$bdd/dcis/user-profile-edit.feature[lines=10..23,indent=0]
 include::attachment$bdd/dcis/user-profile-edit.feature[lines=29..33,indent=0]
 ----
 
+==== Editing the common data of a user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=36..40,indent=0]
+----
+
 ==== Editing a user profile without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=36..39,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=43..46,indent=0]
+----
+
+==== Editing a locked or closed user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=49..53,indent=0]
 ----
 
 ==== Editing fields for a role the profile owner does not have
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=45..50,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=59..64,indent=0]
 ----
 
 ==== Saving a user profile changed by another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=53..59,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=67..73,indent=0]
 ----
 
 ==== Adding a user to the shared blacklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=62..76,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=76..90,indent=0]
 ----
 
 ==== Removing a user from the shared blacklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=79..84,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=93..98,indent=0]
 ----
 
 ==== Changing roles without losing the shared blacklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=87..92,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=101..106,indent=0]
 ----
 
 ==== Editing a user profile when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=95..98,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=109..112,indent=0]
 ----
 
 ==== The handler role can be removed from a user profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=101..104,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=115..118,indent=0]
 ----
 
 ==== Changing the time zone of a user profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=107..110,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=121..124,indent=0]
 ----
 
 ==== Changing the time zone to an unknown zone
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-edit.feature[lines=113..115,indent=0]
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=127..129,indent=0]
 ----
 
 === Setting, appointing, and resigning roles
@@ -497,196 +675,513 @@ include::attachment$bdd/dcis/profile-roles.feature[lines=102..105,indent=0]
 include::attachment$bdd/dcis/profile-roles.feature[lines=108..111,indent=0]
 ----
 
+==== Reloading the roles from the identity provider
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=114..118,indent=0]
+----
+
+==== A locked or closed user profile changes no role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=121..124,indent=0]
+----
+
+==== Saving the roles of a user profile changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=127..131,indent=0]
+----
+
+==== Removing the own admin role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=134..137,indent=0]
+----
+
 ==== A later login does not give the handler role back
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/profile-roles.feature[lines=114..117,indent=0]
+include::attachment$bdd/dcis/profile-roles.feature[lines=140..143,indent=0]
 ----
 
-=== Listing user profiles
-
-[quote]
-____
-As a user of the system
-I want to list user profiles or view them as tiles
-So that I can find campaign participants by their roles
-____
-
-xref:attachment$bdd/dcis/user-profile-list.feature[Feature File]
-
-==== Listing user profiles anonymously
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=7..11,indent=0]
-----
-
-==== Listing user profiles when logged in
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=14..19,indent=0]
-----
-
-==== Listing user profiles as a judge or admin
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=22..27,indent=0]
-----
-
-==== Listing inactive user profiles
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=30..33,indent=0]
-----
-
-==== Filtering user profiles by role
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=39..50,indent=0]
-----
-
-==== Listing a user with several roles
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=53..56,indent=0]
-----
-
-==== Viewing user profile tiles anonymously
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=59..63,indent=0]
-----
-
-==== Viewing user profile tiles when logged in
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=66..71,indent=0]
-----
-
-==== Viewing user profile tiles as a judge or admin
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=74..78,indent=0]
-----
-
-=== Undeleting a user profile
+=== Closing a user profile account
 
 [quote]
 ____
 As a user profile owner, judge, or admin
-I want to reactivate a user profile
-So that it is available for new gaming sessions again
+I want to close a user profile account
+So that the account is blocked for everyone but its owner, the judges, and the admins, and its data is deleted after the retention period
+____
+
+xref:attachment$bdd/dcis/user-profile-delete.feature[Feature File]
+
+Since the switch to `torg-security` ({adr-064}), the REST API offers `POST /api/user-profile/{id}/close` of the
+shared contract. A profile that does not exist or that the caller may not see answers `404`, and the web UI shows the
+page **Not found**.
+
+==== Closing the own account successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=7..13,indent=0]
+----
+
+==== Closing an account as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=16..20,indent=0]
+----
+
+==== An admin does not close the own account
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=23..26,indent=0]
+----
+
+==== A closed account is blocked
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=29..33,indent=0]
+----
+
+==== Closing the account of a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=36..40,indent=0]
+----
+
+==== Setting a retention hold on a closed account
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=43..48,indent=0]
+----
+
+==== Deleting a closed account after the retention period
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=51..53,indent=0]
+----
+
+==== Closing a user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=56..60,indent=0]
+----
+
+==== Closing a user profile without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=63..66,indent=0]
+----
+
+==== Closing a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=69..73,indent=0]
+----
+
+==== Closing an account when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=76..79,indent=0]
+----
+
+=== Restoring a user profile account
+
+[quote]
+____
+As a user profile owner, judge, or admin
+I want to restore a closed account
+So that the user profile is available for gaming sessions again
 ____
 
 xref:attachment$bdd/dcis/user-profile-undelete.feature[Feature File]
 
-==== Undeleting own user profile successfully
+==== Restoring the own account successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-undelete.feature[lines=10..16,indent=0]
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=7..13,indent=0]
 ----
 
-==== Undeleting a user profile as a judge or admin
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-undelete.feature[lines=19..23,indent=0]
-----
-
-==== Undeleting a user profile without permission
+==== Restoring an account as a judge or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-undelete.feature[lines=26..29,indent=0]
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=16..21,indent=0]
 ----
 
-==== Undeleting a user profile that does not exist
+==== Restoring an account that is not closed
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=24..29,indent=0]
+----
+
+==== The roles after a restore
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/user-profile-undelete.feature[lines=32..35,indent=0]
 ----
 
-==== Undeleting a user profile when the system fails
+==== Restoring a user profile without permission
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/user-profile-undelete.feature[lines=38..42,indent=0]
 ----
 
-=== Viewing a user profile
+==== Restoring a user profile without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=45..47,indent=0]
+----
+
+==== Restoring a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=50..53,indent=0]
+----
+
+==== Restoring a user profile when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=56..60,indent=0]
+----
+
+=== Locking and unlocking a user profile
 
 [quote]
 ____
-As a user of the system
-I want to view a user profile
-So that I can see common data and data for the profile owner's roles
+As an admin
+I want to lock the user profile of another user
+So that the user no longer acts in the DCIS until I unlock the profile again
 ____
 
-xref:attachment$bdd/dcis/user-profile-view.feature[Feature File]
+xref:attachment$bdd/dcis/user-profile-lock.feature[Feature File]
 
-==== Viewing a user profile anonymously
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=10..14,indent=0]
-----
-
-==== Viewing own user profile for a role
+==== Locking the user profile of another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=20..34,indent=0]
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=7..12,indent=0]
 ----
 
-==== Viewing another user's profile as a judge or admin
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=40..44,indent=0]
-----
-
-==== Viewing a non-public user profile without permission
+==== Unlocking a user profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=47..51,indent=0]
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=15..21,indent=0]
 ----
 
-==== Viewing a user profile that does not exist
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=54..55,indent=0]
-----
-
-==== Opening the Operatives tab of a user profile
+==== An admin does not lock the own profile
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=58..62,indent=0]
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=24..27,indent=0]
 ----
 
-==== Showing the time zone of a user profile
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=65..68,indent=0]
-----
-
-==== Showing times in the time zone of the viewer
+==== Locking a user profile without being an admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-view.feature[lines=71..74,indent=0]
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=30..34,indent=0]
+----
+
+==== Locking a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=37..40,indent=0]
+----
+
+==== Locking a locked user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=43..47,indent=0]
+----
+
+==== Logging in with a locked user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=50..53,indent=0]
+----
+
+==== A user profile that is locked during a session
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=56..60,indent=0]
+----
+
+==== A locked user profile cannot be read by the others
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=63..65,indent=0]
+----
+
+==== A locked or closed user profile writes nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=68..81,indent=0]
+----
+
+==== A locked or closed user profile reads
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=84..88,indent=0]
+----
+
+==== A closed owner restores the own account
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=91..94,indent=0]
+----
+
+==== A locked user profile uses no API key
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-lock.feature[lines=97..101,indent=0]
+----
+
+=== The history of a user profile
+
+[quote]
+____
+As a user profile owner, judge, orga, or admin
+I want to read the history of a user profile and to add entries to it
+So that changes and notes are traceable, and every reader sees only the entries meant for the reader
+____
+
+xref:attachment$bdd/dcis/user-profile-history.feature[Feature File]
+
+==== The history records the events of the profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=7..10,indent=0]
+----
+
+==== Reading entries by their visibility
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=13..26,indent=0]
+----
+
+==== Reading the history of a public user profile anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=29..32,indent=0]
+----
+
+==== Reading the history of a user profile that the user may not see
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=35..38,indent=0]
+----
+
+==== Adding a manual entry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=41..60,indent=0]
+----
+
+==== Adding an entry with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=63..67,indent=0]
+----
+
+==== Adding an entry to the history of a user profile that the user may not read
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=70..73,indent=0]
+----
+
+==== Existing entries survive the switch to the shared history
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-history.feature[lines=76..79,indent=0]
+----
+
+=== Linking a user profile to a Discord account
+
+[quote]
+____
+As the owner of an active user profile
+I want to link my Discord account to my user profile with a one-time code
+So that the bot of the DCIS knows me and can send me messages
+____
+
+xref:attachment$bdd/dcis/user-profile-discord-link.feature[Feature File]
+
+==== Creating a link code
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=7..12,indent=0]
+----
+
+==== Linking with the code
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=15..20,indent=0]
+----
+
+==== Refusing a link
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=23..32,indent=0]
+----
+
+==== Removing the link
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=35..39,indent=0]
+----
+
+==== An admin removes the link of another user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=42..45,indent=0]
+----
+
+==== Creating a link code without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=48..52,indent=0]
+----
+
+==== Using the interactions endpoint without the profile discord-bot
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=55..57,indent=0]
+----
+
+==== Using the interactions endpoint with an invalid request
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=60..62,indent=0]
+----
+
+==== Notifications go to the linked account
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-discord-link.feature[lines=65..69,indent=0]
+----
+
+=== The REST API of the user profiles
+
+[quote]
+____
+As a client of the REST API of the DCIS
+I want to read and change user profiles through the shared contract /api/user-profile
+So that tools work with the profiles of the DCIS as they do with the profiles of every application of the Torg Platform
+____
+
+xref:attachment$bdd/dcis/user-profile-api.feature[Feature File]
+
+==== Using the shared contract
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=7..10,indent=0]
+----
+
+==== The operations of the contract
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=13..16,indent=0]
+----
+
+==== Reading the own profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=19..21,indent=0]
+----
+
+==== Reading a user profile that the caller may not see
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=24..27,indent=0]
+----
+
+==== Changing a user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=30..33,indent=0]
+----
+
+==== Changing a user profile that changed in the meantime
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=36..39,indent=0]
+----
+
+==== Changing a user profile with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=42..44,indent=0]
+----
+
+==== Reading the sub-resources of the DCIS
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=47..50,indent=0]
+----
+
+==== Using the API with an outdated client
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-api.feature[lines=53..56,indent=0]
 ----

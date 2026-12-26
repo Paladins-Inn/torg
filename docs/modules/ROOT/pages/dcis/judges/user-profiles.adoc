@@ -5,20 +5,23 @@ include::partial$config.adoc[]
 Judges and admins look after the user profiles of all users. This page describes what they may do beyond their own
 profile. xref:dcis/players/user-profiles.adoc[] describes the profiles in general, and
 xref:dcis/orga/user-profiles.adoc[] describes how orgas and admins change the roles of other users.
-Technical background: {adr-056}.
+Technical background: {adr-056} and {adr-064}.
 
 == Managing User Profiles
 
-Judges and admins see and manage every profile, deactivated ones included.
+Judges and admins see and manage every profile, locked and closed ones included.
 
-* The check box **Include deactivated profiles** (query parameter `includeDeleted=true`) adds the deactivated profiles.
-  Only judges and admins see it and may use it.
-* Judges and admins edit, deactivate, and restore every profile.
+* The check boxes **Include locked profiles** (query parameter `includeLocked=true`) and **Include closed accounts**
+  (query parameter `includeClosed=true`) add the locked and the closed profiles. Only judges and admins see them and
+  may use them.
+* Judges and admins edit and restore every profile. Only admins close the account of another user, and only admins
+  lock and unlock a profile (**Lock profile**, **Unlock profile**).
+* A locked or closed profile changes no data in the DCIS; its owner may only read and restore the own account.
 
 == Reloading Roles
 
 Judges and admins may reload the roles of a profile from the single sign-on, for example after a change in the
-Keycloak admin console. Open the profile and click **Reload roles from Keycloak**. If the roles differ, the DCIS stores the roles of the
+Keycloak admin console. Open the profile and click **Reload roles from the identity provider**. If the roles differ, the DCIS stores the roles of the
 single sign-on and writes a history entry.
 
 == API Keys of Other Users

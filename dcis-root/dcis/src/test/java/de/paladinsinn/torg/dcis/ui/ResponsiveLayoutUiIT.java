@@ -168,11 +168,12 @@ class ResponsiveLayoutUiIT extends DcisUiTestSupport {
                         () -> "/history/" + decisionPoint, Kind.PAGE, ResponsiveLayoutUiIT::showEvaluation,
                         false),
                 page("decision-points", "timeline", anonymous, "anonymous", () -> "/history/timeline"),
+                // The user profiles: the shared pages of torg-security in the DCIS layout (ADR-064).
                 page("user-profiles", "detail", handler, "handler", () -> "/user-profile/me"),
                 new Cell("user-profiles", "operatives-tab", handler, "handler", () -> "/user-profile/me", Kind.PAGE,
-                        pageOf -> showTab(pageOf, "operatives"), false),
+                        pageOf -> showProfileTab(pageOf, "operatives"), false),
                 new Cell("user-profiles", "api-keys-tab", handler, "handler", () -> "/user-profile/me", Kind.PAGE,
-                        pageOf -> showTab(pageOf, "api-keys"), false),
+                        pageOf -> showProfileTab(pageOf, "api-keys"), false),
                 form("user-profiles", "edit-form", handler, "handler",
                         () -> "/user-profile/" + DcisUiData.PROFILE_HANDLER_A + "/edit"),
                 page("factions", "detail", admin, "admin", () -> "/factions/" + DcisUiData.FACTION_SLUG),
@@ -206,6 +207,14 @@ class ResponsiveLayoutUiIT extends DcisUiTestSupport {
         // The pane fades in; the page is ready when the tab is active and the pane is shown.
         assertThat(page.locator("#dcis-tab-" + tab)).hasClass(Pattern.compile(".*\\bactive\\b.*"));
         assertThat(page.locator("#dcis-pane-" + tab)).hasClass(Pattern.compile(".*\\bshow\\b.*"));
+    }
+
+    /** A tab of the shared profile pages of torg-security (ADR-064), whose ids carry the prefix {@code torg-up-}. */
+    private static void showProfileTab(final Page page, final String tab) {
+        page.locator("#torg-up-tab-" + tab).click();
+        // The pane fades in; the page is ready when the tab is active and the pane is shown.
+        assertThat(page.locator("#torg-up-tab-" + tab)).hasClass(Pattern.compile(".*\\bactive\\b.*"));
+        assertThat(page.locator("#torg-up-pane-" + tab)).hasClass(Pattern.compile(".*\\bshow\\b.*"));
     }
 
     private static void showEvaluation(final Page page) {

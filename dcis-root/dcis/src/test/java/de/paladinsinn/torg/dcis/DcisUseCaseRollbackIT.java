@@ -5,11 +5,11 @@
 
 package de.paladinsinn.torg.dcis;
 
+import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
@@ -49,7 +49,8 @@ import static org.mockito.Mockito.doThrow;
  * The use cases run in one transaction each, decided by the suffix of the port ({@code Command}, {@code Login}; ADR-049):
  * a failure late in a use case rolls back everything it wrote before. The test proves it for the rating of a decision
  * point, which books the XP of several factions before it saves the decision point, and for the loss of the role
- * {@code JUDGE}, whose listener runs inside the transaction of the use case.
+ * {@code JUDGE} when torg-security closes the profile of a judge, whose listener runs inside the transaction of the use
+ * case (ADR-060, ADR-064).
  */
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class, DcisUseCaseRollbackIT.FailingListener.class})
@@ -68,7 +69,7 @@ class DcisUseCaseRollbackIT {
     @Autowired
     private UserProfileLogin login;
     @Autowired
-    private UserProfileCommand profileCommand;
+    private AccountLifecycle lifecycle;
     @Autowired
     private UserProfileQuery profileQuery;
     @MockitoSpyBean
@@ -150,7 +151,7 @@ class DcisUseCaseRollbackIT {
         OperativeCaller owner = judge.caller("JUDGE");
         LISTENER_FAILS.set(true);
 
-        assertThatThrownBy(() -> profileCommand.delete(judge.profileId(), owner))
+        assertThatThrownBy(() -> lifecycle.close(judge.profileId(), judge.securityCaller("judge")))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("listener of the test");
 
         LISTENER_FAILS.set(false);

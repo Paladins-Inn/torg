@@ -161,7 +161,8 @@ The field is not mandatory, because the system writes the entry after the user p
   every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.
 * Only `JUDGE` and `ADMIN` may list deactivated user profiles. This is an exception to {adr-007}, which {adr-056}
   explains.
-* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, `dcis_user_profile_blacklist`, and
+* The profile and its roles live in the shared tables `torg_user_profile` and `torg_user_profile_role` of
+  `torg-security` ({adr-064}). The DCIS keeps only `dcis_user_profile_blacklist` and
   `dcis_user_profile_commander_faction`.
 * The operatives, briefings, and reports of a user profile are read-only sub-resources of the profile in the UI and in
   the REST API ({adr-056}).

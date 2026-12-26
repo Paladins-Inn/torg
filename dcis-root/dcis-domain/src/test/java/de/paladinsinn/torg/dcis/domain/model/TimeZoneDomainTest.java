@@ -23,7 +23,6 @@ class TimeZoneDomainTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC);
     private static final String ISSUER = "https://sso.example.invalid/realms/syn";
 
-    private final UserProfilePolicy profiles = new UserProfilePolicy();
     private final BriefingPolicy briefings = new BriefingPolicy();
 
     @Test
@@ -70,15 +69,6 @@ class TimeZoneDomainTest {
 
         assertThat(moved.getTimeZone()).isEqualTo("Asia/Tokyo");
         assertThat(kept.getTimeZone()).isEqualTo("Asia/Tokyo");
-    }
-
-    @Test
-    void anUnknownZoneOfAProfileIsAViolation() {
-        UserProfile profile = UserProfile.newFor(ISSUER, "s", "syn-user", "SYN User", null, Set.of(), CLOCK);
-
-        assertThat(profiles.violationsOf(profile)).isEmpty();
-        assertThat(profiles.violationsOf(profile.withDetails("SYN User", false, Set.of(), "Mars/Base", CLOCK)))
-                .containsExactly(Violation.of("timeZone", Violation.TIME_ZONE));
     }
 
     @Test

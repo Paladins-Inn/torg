@@ -5,10 +5,10 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -147,8 +147,7 @@ class NavigationWebIT {
         RequestPostProcessor orga = login("nav-orga", "ORGA");
 
         for (String path : List.of("/missions/" + MISSION + "/edit", "/briefings/" + BRIEFING + "/edit",
-                "/factions/delphi-council/edit", "/notes-to-operatives/" + NOTE + "/edit",
-                "/user-profile/" + users.get("nav-orga").profileId() + "/edit")) {
+                "/factions/delphi-council/edit", "/notes-to-operatives/" + NOTE + "/edit")) {
             assertThat(titleActions(page(path, orga))).as(path).contains("hx-get=\"" + path.replace("/edit", "")
                     + "/history\"");
         }
@@ -156,7 +155,9 @@ class NavigationWebIT {
 
     @Test
     void theUserProfileListKeepsItsViewSwitchInTheActions() throws Exception {
-        assertThat(titleActions(anonymous("/user-profile"))).contains("btn-group");
+        // The shared list of torg-security has its own title bar (torg-up-page-header, torg-up-page-actions).
+        assertThat(titleActions(anonymous("/user-profile"), "torg-up-page-header", "torg-up-page-actions"))
+                .contains("btn-group");
     }
 
     /**
@@ -164,10 +165,17 @@ class NavigationWebIT {
      * the {@code dcis-page-header}.
      */
     private static String titleActions(final String html) {
-        int header = html.indexOf("dcis-page-header");
+        return titleActions(html, "dcis-page-header", ACTIONS);
+    }
+
+    /**
+     * The actions of a title bar: the content of the actions container, which has to be a child of the title bar.
+     */
+    private static String titleActions(final String html, final String headerClass, final String actionsClass) {
+        int header = html.indexOf(headerClass);
         assertThat(header).as("title bar").isPositive();
         String bar = block(html, html.lastIndexOf("<div", header));
-        int actions = bar.indexOf(ACTIONS);
+        int actions = bar.indexOf(actionsClass);
         assertThat(actions).as("page actions in the title bar").isPositive();
         assertThat(bar.substring(0, actions)).contains("</h1>");
         return block(bar, bar.lastIndexOf("<div", actions));

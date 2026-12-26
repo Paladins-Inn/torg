@@ -39,12 +39,18 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
 . **One table for all objects.** The table `history_entry` holds the entries of all data objects. The columns
   `owner_type` (the kind of data object) and `owner_id` (its ID) tie an entry to its object. There is no database
   foreign key for the owner, because one column cannot reference 14 tables. The application service checks the owner.
-  The creator is the ID of a user profile in `creator_profile_id`, with a foreign key to `dcis_user_profile`
-  ({adr-056}). User profiles are deactivated and never removed, so this foreign key never blocks a deletion. An
+  The creator is the ID of a user profile in `creator_profile_id`, with a foreign key to `torg_user_profile`
+  ({adr-056}, {adr-064}). The DCIS does not purge user profiles yet, so this foreign key never blocks a deletion. An
   empty creator means that the entry belongs to the organisation. An index on
   (`owner_type`, `owner_id`, `created`) serves the display. Each JPA entity maps its `Set<HistoryEntry>` with
   `@OneToMany(fetch = LAZY)` and a restriction on `owner_type`. The set is never loaded with the object: pages read the
   history in a query of their own.
+. **The history of a user profile lives in `torg-security`.** The entries of a user profile are rows of
+  `torg_user_profile_history` of the core module `torg-security` ({adr-064}), not of `history_entry`. They have the
+  same types `public`, `private`, and `secret` and the same rules of visibility, manual entries, and creators as this
+  ADR decides. `torg-security` provides the history pages and `GET` and `POST /api/user-profile/<id>/history`. The
+  migration of {adr-064} moved the entries of the owner type `USER_PROFILE` with their type, creator, text, and times.
+  `history_entry` holds the history of every other data object.
 . **The service writes the entry.** The application service of every use case writes the entry in the transaction
   of the change. If the entry cannot be written, the change is rolled back, so the log has no gaps.
   * Create writes `Created <type>`, modify writes `Modified <type>`, and delete writes `Deleted <type>`. `<type>` is the
@@ -153,6 +159,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The history of a user profile lives in `torg_user_profile_history` of `torg-security` with the same types and rules
+  ({adr-064}); the entries of the owner type `USER_PROFILE` moved there. The creator references `torg_user_profile`.
 | 2026-12-24
 | The owner type `DECISION_POINT` replaces the unused owner type `CAMPAIGN`; the campaign has no data object of its
 own ({adr-062}).

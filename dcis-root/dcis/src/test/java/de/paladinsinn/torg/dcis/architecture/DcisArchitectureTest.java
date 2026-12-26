@@ -82,12 +82,14 @@ class DcisArchitectureTest {
 
     @Test
     void transactionsAreOnlyDemarcatedInPersistence() {
-        // The shared image function owns the transactions of its own persistence adapter (ADR-042).
-        noMethods().that().areDeclaredInClassesThat()
-                .resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..")
+        // The shared image function owns the transactions of its own persistence adapter (ADR-042), and so does the
+        // persistence of the shared user profiles of torg-security (ADR-064).
+        String[] persistence = {"de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..",
+            "de.paladinsinn.torg.core.security.persistence.."};
+        noMethods().that().areDeclaredInClassesThat().resideOutsideOfPackages(persistence)
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
-        noClasses().that().resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..")
+        noClasses().that().resideOutsideOfPackages(persistence)
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
     }
@@ -99,6 +101,29 @@ class DcisArchitectureTest {
                         "de.paladinsinn.torg.codex..",
                         "de.paladinsinn.drivethru..",
                         "de.paladinsinn.security..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void theInnerModulesUseOnlyTheFrameworkFreePackagesOfTorgSecurity() {
+        // Constitution, section 1: dcis-application may use the packages domain and application.port of torg-security;
+        // the domain and the persistence of the DCIS use none of it (ADR-064).
+        noClasses().that().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.application..",
+                        "de.paladinsinn.torg.dcis.security..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "de.paladinsinn.torg.core.security.application.service..",
+                        "de.paladinsinn.torg.core.security.persistence..",
+                        "de.paladinsinn.torg.core.security.security..",
+                        "de.paladinsinn.torg.core.security.web..",
+                        "de.paladinsinn.torg.core.security.api..",
+                        "de.paladinsinn.torg.core.security.keycloak..",
+                        "de.paladinsinn.torg.core.security.autoconfigure..")
+                .check(CLASSES);
+        noClasses().that().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.domain..",
+                        "de.paladinsinn.torg.dcis.data..")
+                .should().dependOnClassesThat().resideInAPackage("de.paladinsinn.torg.core.security..")
                 .check(CLASSES);
     }
 

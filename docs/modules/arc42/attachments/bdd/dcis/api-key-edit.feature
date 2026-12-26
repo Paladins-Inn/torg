@@ -14,7 +14,7 @@ Feature: Changing an API key
   Scenario: Making an API key privileged with a late expiry
     Given a user is logged in
     And the user owns an API key with an expiry more than three months ahead
-    When the user gives the key the role JUDGE, ADMIN, or ORGA and keeps the expiry
+    When the user gives the key the role judge, admin, or orga and keeps the expiry
     Then the form shows the maximum lifetime at the expiry field and answers 422
     And the key keeps its roles and its expiry
 
@@ -35,6 +35,12 @@ Feature: Changing an API key
     Given a user is logged in
     When the user sends the form of a key with invalid data, or an admin sends a rate limit that is not -1 and not between 1 and 100000
     Then the form shows the errors at the fields, keeps the input, and answers 422
+
+  Scenario: Changing an API key of a locked or closed user profile
+    Given a user is logged in
+    And the own user profile is locked or closed
+    When the user attempts to change the description, the roles, or the expiry of a key
+    Then access is denied and the key remains unchanged
 
   Scenario: Changing an API key without permission
     Given a user is logged in

@@ -21,7 +21,8 @@ include::partial$config.adoc[]
 |===
 
 This ADR defines the user profile of the Delphi Council Information System (DCIS): how the DCIS creates it, who owns
-it, who sees it, and how its roles stay in line with the identity provider Keycloak.
+it, who sees it, and how its roles stay in line with the identity provider Keycloak. The DCIS implements it with the
+core module `torg-security` ({adr-064}).
 
 == Context
 
@@ -72,16 +73,16 @@ how a change reaches the other one.
     case-sensitive and without trimming, so `/Admin` or ` /admin` grants no role.
   * The five role groups at their exact path are a closed list. Every other group grants no role, for example
     `/other` or `/<parent>/unknown`. The reason is that a group that is no role group MUST NOT become an authority by
-    accident. The Torg Codex applies the same closed list to its role groups through `torg-security` ({adr-064}).
-  * The login mapper of the web UI (`KeycloakGroupAuthoritiesMapper`), the converter of the bearer tokens of the
-    REST API (`KeycloakGroupJwtAuthenticationConverter`), and the Keycloak adapter (see below) use the same rule and
-    the same property.
+    accident. `torg-security` applies the closed list for the DCIS and the Torg Codex ({adr-064}).
+  * The login mapper of the web UI, the converter of the bearer tokens of the REST API, and the Keycloak adapter of
+    `torg-security` (see below) use the same rule and the same property.
   * The web UI and the REST API read the groups from the claim that the property `kp.sso.groups-claim` names. The
     default is `groups`, and the microservice Helm chart sets the property.
-  * No role is fixed. `HANDLER` is the role of a new profile (`UserRole.BASE`): the first login of the web UI gives it
+  * No role is fixed. `HANDLER` is the role of a new profile (`torg.security.roles.base-role-at-first-login`,
+    {adr-064}): the first login of the web UI gives it
     to the profile and asks Keycloak for the group `handler` (decision 5). Afterwards the owner and an admin add and
     remove `HANDLER` like `COMMANDER` (decision 6). A profile without `HANDLER` keeps its operatives; it only loses
-    the rights of a handler, and the **Operatives** tab of the profile no longer shows.
+    the rights of a handler. The **Operatives** tab stays visible to every viewer who sees the profile ({adr-064}).
 . **The login and the REST API create the profile.** The DCIS creates the profile of a new user at the login of the web
   UI or at the first request of the user to the REST API. There is no form that creates a profile.
   * A new profile takes the name from the `name` claim, or the user name if the claim is missing. It takes the email
@@ -125,8 +126,9 @@ how a change reaches the other one.
     succeeds. The session then gets the roles of the token only, and no ID of a profile, so it owns nothing. The next
     login synchronises the profile.
   * A change of the groups in Keycloak reaches a running session only at the next login.
-. **Who changes which role.** The policy `UserProfileRolePolicy` of `dcis-application` decides who grants and removes
-  which role, according to the principle of least privilege. The use cases, the role forms, and the REST API use it.
+. **Who changes which role.** The role policy of `torg-security` decides who grants and removes which role, according
+  to the principle of least privilege. The DCIS configures it with the role policy options of {adr-064}. The use
+  cases, the role forms, and the REST API use it.
   `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
   * `ADMIN` grants and removes every role of every profile.
   * `ORGA` appoints judges: it grants and removes the role `JUDGE` of the profiles of other users. It never grants or
@@ -150,26 +152,27 @@ how a change reaches the other one.
     (compensation). If the compensation fails too, the service logs an error, and an admin reloads the roles of the
     profile.
   * Every change, the self-service and the resignation included, takes this write path. The web UI checks the version
-    of the profile (decision 13); the REST API does not send or receive a version.
+    of the profile (decision 13); the REST API follows the shared contract of `torg-security` ({adr-064}).
   * Every change writes a history entry ({adr-053}). The default text is `Changed roles: granted <roles>; revoked
     <roles>`; an admin or an orga may replace it with a text of their own. A resignation writes `Resigned the role
     <role>`. A reload writes `Reloaded roles from the identity provider: granted <roles>; revoked <roles>` if the roles
     differ.
   * When a judge resigns or loses the role `JUDGE`, every active arbitration of which the judge is the preceding judge
     loses this judge. The judge loses the role by resignation, by a change of an admin or an orga, by a reload of the
-    roles, or by the synchronisation at the login; the deactivation of the profile of a judge counts the same. The
-    change publishes the domain event `JudgeRoleLost` in its transaction, and the automatic assignment of {adr-060}
-    gives each arbitration a new preceding judge: no conflict with the parties, and the judge who has gone longest
-    without an assignment. The former judge never gets the case back. If no judge is available, the arbitration has no
-    preceding judge, and its history records an error message.
-. **Access to the Keycloak Admin REST API.** The driven port `IdentityProviderRolePort` of `dcis-application` reads and
-  writes the roles of a user at the identity provider. It has four operations: `roles(subject)` reads the roles,
-  `grant(subject, role)` adds one role, `replaceRoles(subject, roles)` sets exactly the given roles and returns
-  the roles from before the change, and `activeRoles(subject)` reads the roles of an enabled account and nothing for
-  a disabled or missing one (the role check of the API keys, {adr-061}).
-  * The adapter `KeycloakAdminRoleAdapter` lives in the module `dcis`, package `de.paladinsinn.torg.dcis.api.keycloak`.
-    It uses the Spring `RestClient` and adds no dependency: no Keycloak admin client library.
-  * It signs in as the service account of a confidential client, with the client credentials grant at
+    roles, or by the synchronisation at the login; the deactivation of the profile of a judge counts the same.
+    `torg-security` publishes its event of role changes and closing in the transaction of the change ({adr-064}). The
+    DCIS listens to it and publishes the domain event `JudgeRoleLost` in the same transaction, and the automatic
+    assignment of {adr-060} gives each arbitration a new preceding judge: no conflict with the parties, and the judge
+    who has gone longest without an assignment. The former judge never gets the case back. If no judge is available, the
+    arbitration has no preceding judge, and its history records an error message.
+. **Access to the Keycloak Admin REST API.** The driven port `IdentityProviderRolePort` of `torg-security` reads and
+  writes the roles of a user at the identity provider ({adr-064}). It has four operations: `roles(subject)` reads the
+  roles, `grant(subject, role)` adds one role, `replaceRoles(subject, roles)` sets exactly the given roles and returns
+  the roles from before the change, and `activeRoles(subject)` reads the roles of an enabled account and nothing for a
+  disabled or missing one (the role check of the API keys, {adr-061}).
+  * The adapter `KeycloakAdminRoleAdapter` lives in `torg-security`. It uses the Spring `RestClient` and adds no
+    dependency: no Keycloak admin client library.
+  * It signs in as the service account of the one SSO client of the DCIS, with the client credentials grant at
     `<issuer>/protocol/openid-connect/token`.
   * The Keycloak user ID equals the OIDC `subject`. The adapter calls these endpoints of the realm:
     `GET /admin/realms/<realm>/users/<id>`, `GET /admin/realms/<realm>/users/<id>/groups`,
@@ -177,47 +180,21 @@ how a change reaches the other one.
     `PUT` and `DELETE /admin/realms/<realm>/users/<id>/groups/<group id>`.
   * If one call fails, the adapter reverts the calls that it made before and reports the failure.
   * The adapter changes only the memberships of the five role groups. Other groups of the user stay.
-  * Without a configured admin client, every change and every reload of roles answers that the identity provider is
-    unavailable. Logins work unchanged.
+  * Without a configured SSO client, every change and every reload of roles answers that the identity provider is
+    unavailable.
   * The service account gets only the client roles `view-users`, `manage-users`, and `query-groups` of the client
     `realm-management`. It MUST NOT get `manage-realm` or `realm-admin`.
 . **Configuration.** The configuration follows {adr-027}. The microservice Helm chart provides the configuration of
   the login in its file `application-sso.yaml` of the profile `sso`: the client registration and the provider `sso`,
-  the resource server, `kp.sso.groups-claim`, and `kp.sso.role-group-parent`. The values of the admin client come
-  from the environment of the DCIS.
-+
-.Configuration of the Keycloak Admin Client
-[cols="<.<4m,<.<4m,<.<8a", options="header", frame="topbot", grid="rows"]
-|===
-| Variable | Property | Meaning
-
-| SSO_ADMIN_CLIENT_ID
-| dcis.keycloak-admin.client-id
-| Client ID of the admin client. Required for changes and reloads of roles.
-
-| SSO_ADMIN_CLIENT_SECRET
-| dcis.keycloak-admin.client-secret
-| Client secret of the admin client. Required for changes and reloads of roles.
-
-| ./.
-| dcis.keycloak-admin.issuer
-| Issuer of the realm; the default is the issuer of the provider `sso`
-  (`spring.security.oauth2.client.provider.sso.issuer-uri`).
-
-| ./.
-| kp.sso.role-group-parent
-| Optional parent group of the role groups, for example `delphi-council` for `/delphi-council/handler`. The default is
-  empty: the role groups are top-level groups. The microservice Helm chart sets it. The web UI, the REST API, and
-  the adapter share the value.
-
-| SSO_ADMIN_TIMEOUT
-| dcis.keycloak-admin.timeout
-| Optional timeout of each call; the default is `5s`.
-|===
+  the resource server, `kp.sso.groups-claim`, and `kp.sso.role-group-parent`. The client ID and the secret of the
+  registration `sso` also sign in the service account at the Keycloak Admin REST API, and the issuer of the provider
+  `sso` names the realm. `torg.security.keycloak.timeout` sets the timeout of each call. The DCIS has no admin client
+  of its own and no variables `SSO_ADMIN_*` ({adr-064}).
 . **Visibility and management.**
-  * An active, publicly visible profile is visible to everyone, anonymous users included.
-  * The owner, `JUDGE`, and `ADMIN` see and manage every profile. They edit the name, the visibility, and the
-    blacklist; they deactivate and restore the profile; and they see the blacklist.
+  * An active, publicly visible profile is visible to everyone, anonymous users included
+    (`torg.security.visibility.public-profiles`, {adr-064}).
+  * The owner, `JUDGE`, and `ADMIN` see and manage every profile; `JUDGE` is a manager role of {adr-064}. They edit the
+    name, the visibility, and the blacklist; they deactivate and restore the profile; and they see the blacklist.
   * The email address and the Discord ID are visible to the owner and to `ADMIN` only. Issuer and subject are visible
     to `ADMIN` only.
   * The blacklist never reveals a profile that the reader may not see. It shows the name of a blocked profile only if
@@ -226,54 +203,57 @@ how a change reaches the other one.
   * A profile that the caller may not see answers like a missing one, in the UI and in the REST API: a read, a change,
     and each sub-resource answer `404`, and a deletion answers like the deletion of a missing profile. A change that
     the caller may not make on a visible profile answers `403`.
-. **Deactivated profiles are blocked accounts.** Deleting a profile deactivates it (soft delete); its roles stay.
-  Restoring activates it again. Deleting a profile that does not exist succeeds without a change.
+. **Deactivated profiles are blocked accounts.** Deactivating a profile closes it ({adr-064}): it sets the closing
+  time and the deletion deadline three years later; its roles stay. Restoring activates it again.
   * The data protection concept blocks a closed account for everyone but judges and admins. A deactivated profile
     therefore is visible only to its owner, `JUDGE`, and `ADMIN`. Only `JUDGE` and `ADMIN` may list deactivated
-    profiles with `includeDeleted=true`; any other caller gets `403`.
+    profiles; any other caller gets `403`.
   * This is an exception to decision 6 of {adr-007}, which also lets `ORGA` see deleted entries. The reason is the
     rule of the data protection concept for closed accounts.
 . **Data protection.**
   * Issuer and subject are stored unencrypted. They are pseudonymous identifiers, as for the user profiles of the
     Torg Codex in the data protection concept.
-  * The email address and the Discord ID are encrypted with the field encryption of {adr-009}: a JPA
-    `AttributeConverter` with AES-256 in GCM mode and a random IV per value. The column holds
+  * The email address and the Discord ID are encrypted with the field encryption of `torg-security` ({adr-009},
+    {adr-064}): a JPA `AttributeConverter` with AES-256 in GCM mode and a random IV per value. The column holds
     `v1:<key id>:<cipher text>`. The key id allows key rotation: the current key encrypts new values, and every
     configured key decrypts the values that it encrypted.
-  * The keys come from a mounted secret ({adr-027}): `dcis.encryption.current-key` names the current key, and
-    `dcis.encryption.keys.<key id>` holds the Base64 text of 32 random bytes. No key is in the code, the image, or a
-    log. Without a key, the DCIS stores and reads no encrypted value.
-  * The DCIS never searches by the email address or the Discord ID, so neither needs a blind index.
+  * The keys come from the chart option `encryption` ({adr-027}, {adr-064}): `torg.encryption.current-key` names the
+    current key, and `torg.encryption.keys.<key id>` holds the Base64 text of 32 random bytes. The DCIS keeps its key
+    id `local`. No key is in the code, the image, or a log. Without a current key, the DCIS does not start.
+  * The DCIS never searches by the email address. The Discord link finds a profile by the keyed digest of the Discord
+    ID ({adr-064}).
   * Only the owner and `ADMIN` see the email address and the Discord ID, and no log contains them.
   * Logs carry IDs and role names only: no name, user name, email address, issuer, or subject.
-  * This ADR does not decide the retention of closed accounts.
-. **History.** The history of a profile follows {adr-053} with the owner type `USER_PROFILE`. The owner of the profile
-  controls it in the sense of {adr-053} and sees its `private` entries. The owner is the reader whose issuer and
+  * A closed profile is deleted three years after its closing, unless a retention hold applies (concept
+    xref:08_concepts/data-protection.adoc[Data Protection], {adr-064}). The DCIS does not run the purge yet. A later
+    change adds a hook that runs before the purge: it pseudonymizes the data objects of the profile ({adr-041}) and
+    clears the references to it.
+. **History.** The history of a profile lives in `torg_user_profile_history` of `torg-security`, with the types
+  `public`, `private`, and `secret` and the rules of {adr-053} ({adr-064}). The owner of the profile controls it in
+  the sense of {adr-053} and sees its `private` entries. The owner is the reader whose issuer and
   subject match the profile; the user name decides nothing.
-. **Concurrent changes.** A profile has a version for optimistic locking. A change of the web UI of an outdated version
-  answers `409` (`ConcurrentChangeException`). The REST DTOs of the profile have no `version` field; a concurrent change
-  that the use case detects internally still answers `409`.
+. **Concurrent changes.** A profile has a version for optimistic locking. A change of an outdated version answers
+  `409`. The REST API follows the shared contract of `torg-security` ({adr-064}).
 . **Hexagonal split** ({adr-005}).
-  * `dcis-domain`: `UserProfile`, `UserRole`, and `UserProfilePolicy`.
-  * `dcis-application`: the driving ports `UserProfileQuery`, `UserProfileCommand`, and `UserProfileLogin`; the
-    policy of the role changes `UserProfileRolePolicy`; the driven ports `UserProfilePersistencePort` and
-    `IdentityProviderRolePort`; and the service `UserProfileService`.
-    The integration package `de.paladinsinn.torg.dcis.security` holds the login mapper
-    `UserProfileSyncAuthoritiesMapper`, the resolver of bearer tokens `BearerTokenProfileResolver`, and the authority
-    `UserProfileAuthority`, which carries the ID of the profile in the authentication.
-  * `dcis-data`: the JPA entities, the repository, the MapStruct mapper, and `JpaUserProfilePersistenceAdapter`.
-  * `dcis`: `KeycloakAdminRoleAdapter`, `UserProfilePagesController`, and `UserProfileApiController`.
-. **Persistence.** The table `dcis_user_profile` holds the profile: `id`, `version`, `created`, `modified`, `deleted`,
-  `issuer`, `subject`, `user_name`, `name`, `email`, `discord_id`, `publicly_visible`, `roles_verified` (the last
-  role check of an API key, {adr-061}), and `time_zone` (default `UTC`, its own expand changeset). It has a unique
-  constraint
-  on (`issuer`, `subject`) and one on `user_name`. The table `dcis_user_profile_role` holds the roles
-  (`user_profile_id`, `role`), and the table `dcis_user_profile_blacklist` holds the blacklist (`user_profile_id`,
-  `blocked_id`), and the table `dcis_user_profile_commander_faction` holds the commander factions (`user_profile_id`,
-  `faction_slug`). The tables are one new expand changeset in `dcis-data-schema` ({adr-011}, {adr-047}).
+  * `torg-security`: the profile, its role policy, the ports, the services, the Keycloak adapter, the login mapper,
+    the resolver of bearer tokens, the authority `UserProfileAuthority`, the shared pages, and the REST API of the
+    profile ({adr-064}).
+  * `dcis-domain`: `UserProfile` and `UserRole` as the read model of the DCIS, so that the domain of the DCIS does not
+    depend on `torg-security`.
+  * `dcis-application`: the port through which the use cases of the DCIS read the profiles, and the use cases of the
+    blacklist, the commander factions, and the activities of a profile.
+  * `dcis-data`: the JPA entities, the repositories, and the adapters of the blacklist and the commander factions.
+  * `dcis`: the adapter of the profile port over the ports of `torg-security`, the page fragments of the DCIS tabs,
+    the REST endpoints of the DCIS below `/api/user-profile/<id>`, and the listener that publishes `JudgeRoleLost`.
+. **Persistence.** The tables of `torg-security` hold the profile, its roles, and its history ({adr-064}):
+  `torg_user_profile`, `torg_user_profile_role`, and `torg_user_profile_history`. The table
+  `dcis_user_profile_blacklist` holds the blacklist (`user_profile_id`, `blocked_id`), and the table
+  `dcis_user_profile_commander_faction` holds the commander factions (`user_profile_id`, `faction_slug`); both
+  reference `torg_user_profile`. The former tables `dcis_user_profile` and `dcis_user_profile_role` stay unused until
+  their contract release; the migration of {adr-064} copied their rows.
 . **Data objects reference the profile.** Other data objects store the ID of a user profile, never a user name. Each
-  reference is a nullable column with a foreign key to `dcis_user_profile`. Profiles are deactivated and never
-  removed (decision 10), so the foreign keys never block a deletion. An empty reference means that the data object
+  reference is a nullable column with a foreign key to `torg_user_profile`. The DCIS does not purge profiles yet
+  (decision 11), so the foreign keys never block a deletion. An empty reference means that the data object
   belongs to the organisation.
   * An operative belongs to the profile of its handler: `owner_profile_id` ({adr-041}). The name of an operative is
     unique among the operatives of its owner (unique constraint `dcis_operative_owner_name_uk` on
@@ -303,11 +283,12 @@ how a change reaches the other one.
   API, never in its own data alone.
 * A change of groups in the Keycloak admin console reaches the profile and the session at the next login of the user.
   Until then, the profile shows the old roles, unless a judge or an admin reloads them.
-* The service account of the admin client can change the group memberships of every user of the realm. Its secret is
+* The service account of the SSO client can change the group memberships of every user of the realm. Its secret is
   as sensitive as an admin account. The least-privilege client roles reduce, but do not remove, this risk.
-* Without an admin client, the DCIS cannot add the group `handler` in Keycloak at the first login. The profile then
-  loses `HANDLER` at the next login, and the user adds the role again once the admin client works. A user who uses only
-  the REST API gets no `HANDLER` either, because the REST API writes no roles to Keycloak; an admin adds the group.
+* Without a working service account, the DCIS cannot add the group `handler` in Keycloak at the first login. The profile
+  then loses `HANDLER` at the next login, and the user adds the role again once the service account works. A user who
+  uses only the REST API gets no `HANDLER` either, because the REST API writes no roles to Keycloak; an admin adds the
+  group.
 * If the compensation of a role change fails, Keycloak and the profile differ until an admin reloads the roles.
 * A user whom Keycloak renames to the user name of another profile cannot log in and cannot use the REST API until an
   admin resolves the conflict.
@@ -322,12 +303,12 @@ how a change reaches the other one.
   with the next request that carries it.
 * Losing a key makes the values that it encrypted unreadable. The keys need a backup of their own, apart from the
   database backup.
-* The retention of closed accounts (deletion three years after closing, data protection concept) is open and needs a
-  decision of its own.
-* The generic parts of this decision move to the core module `torg-security` ({adr-064}): the profile, the role
-  synchronisation with Keycloak, the closed list of role groups, and the field encryption. The Torg Codex uses them
-  first. The DCIS keeps the implementation of this ADR until it switches to `torg-security` in a later change, which
-  migrates `dcis_user_profile` into the shared tables and changes this ADR.
+* Closed profiles get a deletion deadline, but the DCIS deletes none until the hook before the purge exists.
+* The profiles of the DCIS live in `torg-security` ({adr-064}): the profile, the role synchronisation with Keycloak,
+  the closed list of role groups, the role policy, and the field encryption. The DCIS keeps only its read model, its
+  extension tables, and its tabs.
+* The REST API of the profile follows the shared contract of `torg-security`. The DCIS switched to it at once, without
+  a parallel old version, as an exception of constitution section III that the project owner approved ({adr-064}).
 
 == Rejected Alternatives
 
@@ -374,6 +355,15 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The DCIS uses `torg-security` for its profiles ({adr-064}): the role policy with its options, the Keycloak adapter
+  with the service account of the one SSO client instead of the admin client `SSO_ADMIN_*`, the field encryption
+  `torg.encryption`, the history in `torg_user_profile_history` with the types of {adr-053}, closing instead of the
+  soft delete, foreign keys to `torg_user_profile`, and the shared REST contract without a parallel old version (an
+  exception of constitution section III that the project owner approved). Closed profiles get a deletion deadline of
+  three years; the purge waits for a hook that pseudonymizes the data objects first.
+  The **Operatives** tab shows on every profile that the viewer sees, also without `HANDLER`; the tabs of a
+  commander show only on profiles with `COMMANDER`.
 | 2026-12-25
 | The generic parts of the profile, the role synchronisation, and the field encryption move to the core module
   `torg-security` ({adr-064}); the Torg Codex uses it first, and the DCIS switches in a later change.

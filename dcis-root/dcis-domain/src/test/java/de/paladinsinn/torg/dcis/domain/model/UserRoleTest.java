@@ -17,7 +17,6 @@ class UserRoleTest {
     void theRolesAreExactlyTheUserRolesOfTheRoleConcept() {
         assertThat(UserRole.values()).extracting(UserRole::name)
                 .containsExactly("HANDLER", "COMMANDER", "ORGA", "JUDGE", "ADMIN");
-        assertThat(UserRole.BASE).isEqualTo(UserRole.HANDLER);
     }
 
     @Test
@@ -32,14 +31,6 @@ class UserRoleTest {
         assertThat(UserRole.of(" ADMIN ")).contains(UserRole.ADMIN);
         assertThat(UserRole.of("player")).isEmpty();
         assertThat(UserRole.of(null)).isEmpty();
-    }
-
-    @Test
-    void theRoleOfANewProfileIsAddedAndUnknownNamesAreIgnored() {
-        assertThat(UserRole.withBase(Arrays.asList("ORGA", "PLAYER", null, "judge")))
-                .containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.ORGA, UserRole.JUDGE);
-        assertThat(UserRole.withBase(List.of())).containsExactly(UserRole.HANDLER);
-        assertThat(UserRole.withBase(null)).containsExactly(UserRole.HANDLER);
     }
 
     @Test

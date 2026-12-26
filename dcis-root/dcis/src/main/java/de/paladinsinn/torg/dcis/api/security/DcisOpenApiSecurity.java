@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.security;
 
+import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilter;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -28,7 +29,7 @@ import java.util.regex.Pattern;
  *
  * <p>The document declares two security schemes with fixed names: {@value #BEARER_AUTH} (HTTP bearer, a JWT of the
  * identity provider) and {@value #API_KEY} (an API key of the user profile in the header
- * {@value ApiKeyAuthenticationFilter#HEADER}). The customizer derives the requirement of every operation from the rules
+ * {@value ApiKeyAuthenticationFilter#HEADER} of torg-security (ADR-064)). The customizer derives the requirement of every operation from the rules
  * of the security filter chain ({@link DcisSecurityConfig#PUBLIC_API_READS}), so a new controller needs no annotation:</p>
  *
  * <ul>

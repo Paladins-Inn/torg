@@ -9,11 +9,14 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import com.jayway.jsonpath.JsonPath;
+import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.api.BearerTokenApiTestSupport;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -37,11 +40,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
- * The user profile of a bearer token, just in time (ADR-056): the first request of a token creates the profile of its
- * identity, a later one finds it again, a user name of another identity is refused with 401, and the ownership of an
- * operative follows the id of the profile, never the user name. The Keycloak admin client is configured against a
- * WireMock server without stubs (ADR-012): the REST API writes no role to Keycloak, so the server never receives a
- * request.
+ * The shared user profile of a bearer token, just in time (ADR-056, ADR-064): the first request of a token creates the
+ * profile of its identity, a later one finds it again, a user name of another identity is refused with 401, and the
+ * ownership of an operative follows the id of the profile, never the user name. The SSO client of torg-security, whose
+ * service account changes the roles at Keycloak, is configured against a WireMock server without stubs (ADR-012): the
+ * REST API writes no role to Keycloak, so the server never receives a request.
  */
 @WireMockTest
 class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
@@ -66,9 +69,9 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
 
     @DynamicPropertySource
     static void properties(final DynamicPropertyRegistry registry) {
-        registry.add("dcis.keycloak-admin.issuer", () -> keycloak + "/realms/" + REALM);
-        registry.add("dcis.keycloak-admin.client-id", () -> "dcis-admin-test");
-        registry.add("dcis.keycloak-admin.client-secret", () -> "syn-secret");
+        registry.add("spring.security.oauth2.client.provider.sso.issuer-uri", () -> keycloak + "/realms/" + REALM);
+        registry.add("spring.security.oauth2.client.registration.sso.client-id", () -> "dcis-admin-test");
+        registry.add("spring.security.oauth2.client.registration.sso.client-secret", () -> "syn-secret");
     }
 
     @BeforeEach
@@ -85,16 +88,16 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
     }
 
     private List<Map<String, Object>> profilesOf(final String issuer, final String subject) {
-        return jdbc.queryForList("select id, user_name, name, publicly_visible from dcis_user_profile "
+        return jdbc.queryForList("select id, user_name, name, publicly_visible from torg_user_profile "
                 + "where issuer = ? and subject = ?", issuer, subject);
     }
 
     private long profilesNamed(final String userName) {
-        return jdbc.queryForObject("select count(*) from dcis_user_profile where user_name = ?", Long.class, userName);
+        return jdbc.queryForObject("select count(*) from torg_user_profile where user_name = ?", Long.class, userName);
     }
 
     private List<String> rolesOf(final Object profile) {
-        return jdbc.queryForList("select role from dcis_user_profile_role where user_profile_id = ? order by role",
+        return jdbc.queryForList("select role from torg_user_profile_role where user_profile_id = ? order by role",
                 String.class, profile);
     }
 
@@ -115,7 +118,7 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
         Object id = created.getFirst().get("id");
         assertThat((String) JsonPath.read(first, "$.id")).isEqualTo(id.toString());
         // The roles of the profile are exactly the roles of the token: the REST API adds no role (ADR-056).
-        assertThat(rolesOf(id)).containsExactly("COMMANDER");
+        assertThat(rolesOf(id)).containsExactly("commander");
 
         String second = mvc.perform(token(get("/api/user-profile/me"), user, "commander", REALM).accept(MEDIA_TYPE))
                 .andReturn().getResponse().getContentAsString();
@@ -125,7 +128,7 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(second, "$.id")).isEqualTo(id.toString());
         assertThat(profilesOf(ISSUER, "sub-" + user)).hasSize(1);
         assertThat(profilesNamed(user)).isEqualTo(1);
-        assertThat(rolesOf(id)).containsExactly("HANDLER");
+        assertThat(rolesOf(id)).containsExactly("handler");
         // The REST API neither writes nor reads roles at Keycloak, not even the group handler.
         WireMock.verify(0, anyRequestedFor(anyUrl()));
     }
@@ -181,5 +184,11 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(mvc.perform(get(url).accept(MEDIA_TYPE)).andReturn().getResponse()
                 .getContentAsString(), "$.name")).isEqualTo("Renamed-" + run);
         WireMock.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    /** The client registration {@code sso} as a bean, so Spring Boot asks no identity provider at the start. */
+    @TestConfiguration(proxyBeanMethods = false)
+    @Import(TestSsoRegistration.class)
+    static class Sso {
     }
 }

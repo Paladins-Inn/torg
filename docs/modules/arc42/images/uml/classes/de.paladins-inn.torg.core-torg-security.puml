@@ -428,6 +428,7 @@ class ApiKeyService {
 	{field} {static} -log : Logger
 	{field} -random : SecureRandom
 	{field} -roleCheckInterval : Duration
+	{method}  {static} -$default$events () : UserProfileEventPublisher
 	{method} -activeProfile ( profileId : UUID , caller : SecurityCaller ) : UserProfile
 	{method} +authenticate ( presented : String ) : Optional
 	{method}  {static} +builder () : ApiKeyServiceBuilder
@@ -451,6 +452,7 @@ class ApiKeyService {
 
 class ApiKeyServiceBuilder {
 	{field} -clock : Clock
+	{field} -events$set : boolean
 	{field} -ids : Supplier
 	{field} -random : SecureRandom
 	{field} -roleCheckInterval : Duration
@@ -458,6 +460,7 @@ class ApiKeyServiceBuilder {
 	{method} +build () : ApiKeyService
 	{method} +clock ( clock : Clock ) : ApiKeyServiceBuilder
 	{method} +digest ( digest : SecretDigest ) : ApiKeyServiceBuilder
+	{method} +events ( events : UserProfileEventPublisher ) : ApiKeyServiceBuilder
 	{method} +format ( format : ApiKeyFormat ) : ApiKeyServiceBuilder
 	{method} +identityProvider ( identityProvider : IdentityProviderRolePort ) : ApiKeyServiceBuilder
 	{method} +ids ( ids : Supplier ) : ApiKeyServiceBuilder
@@ -496,6 +499,7 @@ class ApiKeySignIn {
 
 
 class ApiKeys {
+	{field} +digestContext : String
 	{field} +maxLifetimePrivileged : Period
 	{field} +maxLifetimeStandard : Period
 	{field} +prefix : String
@@ -625,9 +629,15 @@ class DiscordIdTakenException {
 
 interface DiscordLink {
 	{method}  {abstract} +confirm ( code : String , discordUserId : String ) : UUID
+	{method}  {abstract} +discordIdOf ( profileId : UUID ) : Optional
 	{method}  {abstract} +findProfile ( discordUserId : String ) : Optional
 	{method}  {abstract} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
 	{method}  {abstract} +unlink ( profileId : UUID , caller : SecurityCaller ) : UserProfile
+}
+
+
+class DiscordLink {
+	{field} +enabled : boolean
 }
 
 
@@ -639,6 +649,7 @@ class DiscordLinkService {
 	{field} -random : SecureRandom
 	{method}  {static} +builder () : DiscordLinkServiceBuilder
 	{method} +confirm ( code : String , discordUserId : String ) : UUID
+	{method} +discordIdOf ( profileId : UUID ) : Optional
 	{method} +findProfile ( discordUserId : String ) : Optional
 	{method} +issueCode ( profileId : UUID , caller : SecurityCaller ) : IssuedLinkCode
 	{method} +unlink ( profileId : UUID , caller : SecurityCaller ) : UserProfile
@@ -682,6 +693,11 @@ class DiscordView {
 	{method} +linked () : boolean
 	{method} +toString () : String
 	{method} +unlinkAction () : String
+}
+
+
+class DriveThruKey {
+	{field} +enabled : boolean
 }
 
 
@@ -823,19 +839,61 @@ class FormView {
 class FragmentContext {
 	{field} -active : boolean
 	{field} -admin : boolean
+	{field} -manages : boolean
 	{field} -owner : boolean
 	{field} -profileId : String
 	{field} -profileUrl : String
+	{field} -viewerProfileId : String
+	{field} -viewerRoles : Set
 	{method} +active () : boolean
 	{method} +admin () : boolean
 	{method} +csrf () : Csrf
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +manages () : boolean
 	{method} +owner () : boolean
 	{method} +profileId () : String
 	{method} +profileUrl () : String
 	{method} +texts () : UserProfileTexts
 	{method} +toString () : String
+	{method} +viewerProfileId () : String
+	{method} +viewerRoles () : Set
+}
+
+
+class FragmentViewer {
+	{field} -manages : boolean
+	{field} -owner : boolean
+	{field} -profileRoles : Set
+	{field} -viewerRoles : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +manages () : boolean
+	{method} +owner () : boolean
+	{method} +profileHas ( role : String ) : boolean
+	{method} +profileRoles () : Set
+	{method} +toString () : String
+	{method} +viewerHas ( role : String ) : boolean
+	{method} +viewerRoles () : Set
+}
+
+
+class History {
+	{field} +manualEntries : Map
+	{field} +readAllRoles : List
+}
+
+
+class HistoryForm {
+	{field} -action : String
+	{field} -maxLength : int
+	{method} +action () : String
+	{method} +csrf () : Csrf
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maxLength () : int
+	{method} +toString () : String
+	{method} +visibilities () : List
 }
 
 
@@ -844,6 +902,7 @@ class HistoryRow {
 	{field} -created : String
 	{field} -data : String
 	{field} -type : String
+	{field} -visibility : String
 	{method} +byOther () : boolean
 	{method} +created () : String
 	{method} +data () : String
@@ -851,15 +910,26 @@ class HistoryRow {
 	{method} +hashCode () : int
 	{method} +toString () : String
 	{method} +type () : String
+	{method} +visibility () : String
 }
 
 
 class HistoryView {
+	{field} -errors : List
 	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +form () : HistoryForm
 	{method} +hashCode () : int
 	{method} +paging () : Paging
 	{method} +rows () : List
 	{method} +toString () : String
+}
+
+
+enum HistoryVisibility {
+	{field} +PRIVATE
+	{field} +PUBLIC
+	{field} +SECRET
 }
 
 
@@ -894,6 +964,7 @@ class Identity {
 
 interface IdentityProviderRolePort {
 	{method}  {abstract} +activeRoles ( subject : String ) : Optional
+	{method} +grant ( subject : String , role : String ) : void
 	{method}  {abstract} +replaceRoles ( subject : String , roles : Set ) : Set
 	{method}  {abstract} +roles ( subject : String ) : Set
 }
@@ -955,7 +1026,11 @@ class JpaLinkCodePersistenceAdapter {
 
 class JpaProfileHistoryPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
+	{method} +append ( event : ProfileHistoryEvent ) : ProfileHistoryEvent
 	{method} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
+	{method} +findByProfile ( profileId : UUID , visible : Set , privateCreator : UUID , request : PageRequest ) : Page
+	{method}  {static} -pageable ( request : PageRequest ) : PageRequest
+	{method} -toPage ( page : Page , request : PageRequest ) : Page
 }
 
 
@@ -1092,20 +1167,27 @@ class ListView {
 	{field} -includeClosed : boolean
 	{field} -includeLocked : boolean
 	{field} -lean : boolean
+	{field} -listUrl : String
 	{field} -mayFilterState : boolean
 	{field} -text : String
+	{field} -tiles : boolean
+	{field} -tilesUrl : String
 	{method} +action () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +includeClosed () : boolean
 	{method} +includeLocked () : boolean
 	{method} +lean () : boolean
+	{method} +listUrl () : String
 	{method} +mayFilterState () : boolean
 	{method} +paging () : Paging
 	{method} +roles () : List
 	{method} +rows () : List
 	{method} +text () : String
+	{method} +tiles () : boolean
+	{method} +tilesUrl () : String
 	{method} +toString () : String
+	{method} +viewSwitch () : boolean
 }
 
 
@@ -1203,12 +1285,25 @@ class Profile {
 
 class ProfileAccess {
 	{method} +isAdmin ( caller : SecurityCaller ) : boolean
+	{method} +isManager ( caller : SecurityCaller ) : boolean
+	{method} +listsAll ( caller : SecurityCaller ) : boolean
 	{method} +listsProfiles ( caller : SecurityCaller ) : boolean
 	{method} +manages ( caller : SecurityCaller , profile : UserProfile ) : boolean
 	{method} +managesKeys ( caller : SecurityCaller , profileId : UUID ) : boolean
+	{method} +manualHistoryVisibilities ( caller : SecurityCaller ) : Set
 	{method} +owns ( caller : SecurityCaller , profile : UserProfile ) : boolean
 	{method} +policy () : RolePolicy
+	{method} +publicProfiles () : boolean
+	{method} +readsAllHistory ( caller : SecurityCaller ) : boolean
+	{method} +readsHistory ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +reloadsRoles ( caller : SecurityCaller ) : boolean
+	{method} +restores ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +restoresAny ( caller : SecurityCaller ) : boolean
 	{method} +sees ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +seesContactData ( caller : SecurityCaller , profile : UserProfile ) : boolean
+	{method} +seesCreator ( caller : SecurityCaller , profile : UserProfile , event : ProfileHistoryEvent ) : boolean
+	{method} +seesEntry ( caller : SecurityCaller , profile : UserProfile , event : ProfileHistoryEvent ) : boolean
+	{method} +visibleHistory ( caller : SecurityCaller , profile : UserProfile ) : Set
 }
 
 
@@ -1246,6 +1341,7 @@ class ProfileAttributeDefinition {
 
 interface ProfileExtension {
 	{method} +fragments () : List
+	{method} +fragments ( viewer : FragmentViewer ) : List
 	{method}  {abstract} +violationsOf ( profile : UserProfile , definition : ProfileAttributeDefinition , value : String ) : List
 }
 
@@ -1306,11 +1402,15 @@ class ProfileHistoryEvent {
 	{method} +profileId () : UUID
 	{method} +toString () : String
 	{method} +type () : ProfileHistoryType
+	{method} +visibility () : HistoryVisibility
+	{method} +withoutCreator () : ProfileHistoryEvent
 }
 
 
 interface ProfileHistoryPersistencePort {
-	{method}  {abstract} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +append ( event : ProfileHistoryEvent ) : ProfileHistoryEvent
+	{method} +findByProfile ( profileId : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +findByProfile ( profileId : UUID , visible : Set , privateCreator : UUID , request : PageRequest ) : Page
 }
 
 
@@ -1326,12 +1426,14 @@ enum ProfileHistoryType {
 	{field} +DRIVETHRU_KEY_SET
 	{field} +LOCKED
 	{field} +MODIFIED
+	{field} +NOTE
 	{field} +RESTORED
 	{field} +RETENTION_HOLD_RELEASED
 	{field} +RETENTION_HOLD_SET
 	{field} +ROLES_CHANGED
 	{field} +ROLES_RELOADED
 	{field} +ROLES_SYNCHRONIZED
+	{field} +ROLE_RESIGNED
 	{field} +UNLOCKED
 	{field} +USER_NAME_CHANGED
 }
@@ -1343,14 +1445,36 @@ class ProfileNotFoundException {
 
 class ProfilePageFragment {
 	{field} -labelKey : String
+	{field} -publicTab : boolean
 	{field} -tab : String
 	{field} -template : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +labelKey () : String
+	{method} +publicTab () : boolean
 	{method} +tab () : String
 	{method} +template () : String
 	{method} +toString () : String
+}
+
+
+class ProfileSessionState {
+	{field} {static} +DEFAULT_CAPACITY : int
+	{field} {static} +DEFAULT_MAX_AGE : Duration
+	{field} {static} -INITIAL_TABLE_SIZE : int
+	{field} {static} -LOAD_FACTOR : float
+	{field} -clock : Clock
+	{field} -known : Map
+	{field} {static} -log : Logger
+	{field} -maxAge : Duration
+	{method} -active ( profileId : UUID , session : Authentication ) : boolean
+	{method} +current ( authentication : Authentication ) : Authentication
+}
+
+
+class ProfileSessionStateFilter {
+	{field} -contexts : SecurityContextHolderStrategy
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
 }
 
 
@@ -1375,6 +1499,15 @@ class RoleCatalogue {
 }
 
 
+enum RoleChangeCause {
+	{field} +API_KEY_CHECK
+	{field} +CHANGED
+	{field} +RELOADED
+	{field} +RESIGNED
+	{field} +SYNCHRONIZED
+}
+
+
 class RoleChoice {
 	{field} -label : String
 	{field} -selected : boolean
@@ -1391,6 +1524,7 @@ class RoleChoice {
 class RoleForm {
 	{field} -action : String
 	{field} -reloadAction : String
+	{field} -resignAction : String
 	{method} +action () : String
 	{method} +changesRoles () : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -1398,6 +1532,9 @@ class RoleForm {
 	{method} +fixed () : List
 	{method} +hashCode () : int
 	{method} +reloadAction () : String
+	{method} +resign () : List
+	{method} +resignAction () : String
+	{method} +resigns () : boolean
 	{method} +toString () : String
 }
 
@@ -1434,8 +1571,15 @@ class RoleGroupMapping {
 
 class RolePolicy {
 	{field} +grants : Map
+	{field} +keyViewerRoles : List
+	{field} +managerRoles : List
+	{field} +notOnOwn : List
+	{field} +ownerRestores : boolean
 	{field} +profileListRoles : List
 	{field} +protectedOwn : List
+	{field} +resignable : List
+	{field} +restoreRoles : List
+	{field} +selfService : List
 }
 
 
@@ -1446,20 +1590,33 @@ class RolePolicy {
 	{field} -profileListRoles : Set
 	{field} -protectedOwn : Set
 	{method} +adminRole () : String
+	{method}  {static} -anyOf ( callerRoles : Collection , roles : Set ) : boolean
 	{method} +catalogue () : RoleCatalogue
 	{method} +changeableFamilies ( callerRoles : Collection ) : Set
 	{method} +changeableFixedRoles ( callerRoles : Collection ) : Set
+	{method} +changeableFixedRoles ( callerRoles : Collection , own : boolean ) : Set
 	{method} -checkedEntry ( entry : String ) : String
 	{method} -grantedBy ( callerRoles : Collection ) : Stream
 	{method} +isAdmin ( callerRoles : Collection ) : boolean
+	{method} +isKeyViewer ( callerRoles : Collection ) : boolean
+	{method} +isManager ( callerRoles : Collection ) : boolean
+	{method} +isResignable ( role : String ) : boolean
+	{method} +isRestorer ( callerRoles : Collection ) : boolean
+	{method} -known ( roles : Collection ) : void
 	{method} +listsProfiles ( callerRoles : Collection ) : boolean
+	{method} +manualHistoryVisibilities ( callerRoles : Collection ) : Set
 	{method} +mayChange ( callerRoles : Collection , role : String ) : boolean
+	{method} +mayGrant ( callerRoles : Collection , role : String , own : boolean ) : boolean
+	{method} +mayRevoke ( callerRoles : Collection , role : String , own : boolean ) : boolean
+	{method} +readsAllHistory ( callerRoles : Collection ) : boolean
 	{method} -requireKnown ( role : String ) : String
+	{method} +rules () : Rules
 }
 
 
 class Roles {
 	{field} +admin : String
+	{field} +baseRole : String
 	{field} +fixed : List
 	{field} +scoped : Map
 }
@@ -1481,6 +1638,65 @@ class Row {
 	{method} +toString () : String
 	{method} +url () : String
 	{method} +userName () : String
+}
+
+
+class Rules {
+	{field} -baseRole : String
+	{field} -historyReadAllRoles : Set
+	{field} -keyViewerRoles : Set
+	{field} -managerRoles : Set
+	{field} -manualHistory : Map
+	{field} -notOnOwn : Set
+	{field} -ownerRestores : boolean
+	{field} -publicProfiles : boolean
+	{field} -resignable : Set
+	{field} -restoreRoles : Set
+	{field} -selfService : Set
+	{method} +baseRole () : String
+	{method}  {static} +builder () : RulesBuilder
+	{method}  {static} -copy ( roles : Set ) : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyReadAllRoles () : Set
+	{method} +keyViewerRoles () : Set
+	{method} +managerRoles () : Set
+	{method} +manualHistory () : Map
+	{method} +notOnOwn () : Set
+	{method} +ownerRestores () : boolean
+	{method} +publicProfiles () : boolean
+	{method} +resignable () : Set
+	{method} +restoreRoles () : Set
+	{method} +selfService () : Set
+	{method} +toString () : String
+}
+
+
+class RulesBuilder {
+	{field} -baseRole : String
+	{field} -historyReadAllRoles : Set
+	{field} -keyViewerRoles : Set
+	{field} -managerRoles : Set
+	{field} -manualHistory : Map
+	{field} -notOnOwn : Set
+	{field} -ownerRestores : boolean
+	{field} -publicProfiles : boolean
+	{field} -resignable : Set
+	{field} -restoreRoles : Set
+	{field} -selfService : Set
+	{method} +baseRole ( baseRole : String ) : RulesBuilder
+	{method} +build () : Rules
+	{method} +historyReadAllRoles ( historyReadAllRoles : Set ) : RulesBuilder
+	{method} +keyViewerRoles ( keyViewerRoles : Set ) : RulesBuilder
+	{method} +managerRoles ( managerRoles : Set ) : RulesBuilder
+	{method} +manualHistory ( manualHistory : Map ) : RulesBuilder
+	{method} +notOnOwn ( notOnOwn : Set ) : RulesBuilder
+	{method} +ownerRestores ( ownerRestores : boolean ) : RulesBuilder
+	{method} +publicProfiles ( publicProfiles : boolean ) : RulesBuilder
+	{method} +resignable ( resignable : Set ) : RulesBuilder
+	{method} +restoreRoles ( restoreRoles : Set ) : RulesBuilder
+	{method} +selfService ( selfService : Set ) : RulesBuilder
+	{method} +toString () : String
 }
 
 
@@ -1609,7 +1825,7 @@ interface TorgLinkCodeRepository {
 
 
 class TorgSecurityApiConfiguration {
-	{method} ~torgUserProfileApiController ( query : UserProfileQuery , command : UserProfileCommand , lifecycle : AccountLifecycle , access : ProfileAccess , mapper : UserProfileApiMapper , callers : SecurityCallerFactory ) : UserProfileApiController
+	{method} ~torgUserProfileApiController ( query : UserProfileQuery , command : UserProfileCommand , lifecycle : AccountLifecycle , access : ProfileAccess , mapper : UserProfileApiMapper , callers : SecurityCallerFactory , properties : ObjectProvider ) : UserProfileApiController
 	{method} ~torgUserProfileApiExceptionHandler () : UserProfileApiExceptionHandler
 	{method} ~torgUserProfileApiMapper () : UserProfileApiMapper
 }
@@ -1629,7 +1845,8 @@ class TorgSecurityAutoConfiguration {
 	{method}  {static} -definition ( extension : Extension ) : ProfileAttributeDefinition
 	{method}  {static} -digest ( encryption : TorgEncryptionProperties , context : String ) : SecretDigest
 	{method}  {static} -requireCurrentKey ( encryption : TorgEncryptionProperties ) : void
-	{method} ~torgApiKeyDigest ( encryption : TorgEncryptionProperties ) : SecretDigest
+	{method}  {static} ~rules ( properties : TorgSecurityProperties ) : Rules
+	{method} ~torgApiKeyDigest ( encryption : TorgEncryptionProperties , properties : TorgSecurityProperties ) : SecretDigest
 	{method} ~torgApiKeyFormat ( properties : TorgSecurityProperties ) : ApiKeyFormat
 	{method} ~torgApiKeyLifetime ( properties : TorgSecurityProperties ) : ApiKeyLifetime
 	{method} ~torgApiKeyRateLimiter ( clock : ObjectProvider ) : ApiKeyRateLimiter
@@ -1640,8 +1857,10 @@ class TorgSecurityAutoConfiguration {
 	{method} ~torgRoleCatalogue ( properties : TorgSecurityProperties ) : RoleCatalogue
 	{method} ~torgRoleGroupMapping ( catalogue : RoleCatalogue , sso : KpSsoProperties ) : RoleGroupMapping
 	{method} ~torgRolePolicy ( catalogue : RoleCatalogue , properties : TorgSecurityProperties ) : RolePolicy
+	{method} ~torgUserProfileEventPublisher ( publisher : ApplicationEventPublisher ) : UserProfileEventPublisher
 	{method} ~torgUserProfilePolicy ( properties : TorgSecurityProperties ) : UserProfilePolicy
 	{method}  {static} -upper ( value : String ) : String
+	{method}  {static} -visibilities ( role : String , levels : Collection ) : Set
 }
 
 
@@ -1661,6 +1880,7 @@ class TorgSecurityPersistenceConfiguration {
 
 
 class TorgSecurityProperties {
+	{field} {static} +DEFAULT_API_KEY_DIGEST_CONTEXT : String
 	{field} {static} +DEFAULT_ATTRIBUTE_LENGTH : int
 	{field} {static} +DEFAULT_LINK_CODE_MINUTES : int
 	{field} {static} +DEFAULT_PRIVILEGED_MONTHS : int
@@ -1676,11 +1896,12 @@ class TorgSecurityServiceConfiguration {
 	{field} {static} ~PORTS : Map
 	{field} {static} ~READ_ONLY_METHODS : Map
 	{method}  {static} -clock ( clock : ObjectProvider ) : Clock
+	{method}  {static} -events ( events : ObjectProvider ) : UserProfileEventPublisher
 	{method}  {static} -ids () : Supplier
-	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
-	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : ApiKeyService
+	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
+	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : ApiKeyService
 	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : DiscordLinkService
-	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , beanFactory : BeanFactory ) : UserProfileService
+	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : UserProfileService
 	{method}  {static} ~transactional ( service : Object , beanFactory : BeanFactory ) : Object
 }
 
@@ -1688,12 +1909,14 @@ class TorgSecurityServiceConfiguration {
 class TorgSecuritySpringSecurityConfiguration {
 	{field} {static} +BEARER_TOKEN_TYPE_VALIDATOR : String
 	{field} {static} ~DEFAULT_REALM : String
+	{field} {static} ~SESSION_STATE : String
 	{field} {static} ~USER_NAME_ATTRIBUTE : String
 	{field} {static} -log : Logger
 	{method} ~torgApiKeyAuthenticationFilterFactory ( login : ApiKeyLogin , limiter : ApiKeyRateLimiter , catalogue : RoleCatalogue , environment : Environment ) : ApiKeyAuthenticationFilterFactory
 	{method} ~torgBearerTokenProfileResolver ( login : UserProfileLogin , clock : ObjectProvider ) : BearerTokenProfileResolver
 	{method} ~torgBearerTokenTypeValidator () : OAuth2TokenValidator
 	{method} ~torgIdentityProviderRolePort ( environment : Environment , mapping : RoleGroupMapping , keycloak : TorgSecurityKeycloakProperties , clock : ObjectProvider ) : IdentityProviderRolePort
+	{method} ~torgProfileSessionState ( query : UserProfileQuery , callers : SecurityCallerFactory , catalogue : RoleCatalogue , environment : Environment , clock : ObjectProvider ) : ProfileSessionState
 	{method} ~torgRoleGroupAuthorities ( mapping : RoleGroupMapping , sso : KpSsoProperties ) : RoleGroupAuthorities
 	{method} ~torgRoleGroupJwtAuthenticationConverter ( groups : RoleGroupAuthorities , profiles : BearerTokenProfileResolver ) : RoleGroupJwtAuthenticationConverter
 	{method} ~torgSecurityCallerFactory ( catalogue : RoleCatalogue ) : SecurityCallerFactory
@@ -1725,7 +1948,7 @@ class TorgSecurityWebConfiguration {
 	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
 	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler
 	{method} ~torgUserProfileViews ( access : ProfileAccess , lifetime : ApiKeyLifetime , settings : UserProfileWebSettings , time : UserTime , extensions : ObjectProvider , clock : ObjectProvider , messages : ObjectProvider ) : UserProfileViews
-	{method} ~torgUserProfileWebSettings ( properties : TorgSecurityWebProperties ) : UserProfileWebSettings
+	{method} ~torgUserProfileWebSettings ( properties : TorgSecurityWebProperties , securityProperties : ObjectProvider ) : UserProfileWebSettings
 }
 
 
@@ -1786,6 +2009,9 @@ class TorgUserProfileHistoryEntity {
 
 interface TorgUserProfileHistoryRepository {
 	{method}  {abstract} +findByProfileId ( profileId : UUID , pageable : Pageable ) : Page
+	{method}  {abstract} +findByProfileIdAndVisibilityAndCreatorProfileId ( profileId : UUID , visibility : HistoryVisibility , creator : UUID , pageable : Pageable ) : Page
+	{method}  {abstract} +findByProfileIdAndVisibilityIn ( profileId : UUID , visible : Collection , pageable : Pageable ) : Page
+	{method}  {abstract} +findVisibleOrCreatedBy ( profileId : UUID , visible : Collection , creator : UUID , pageable : Pageable ) : Page
 }
 
 
@@ -1865,19 +2091,25 @@ class UserProfileApiController {
 	{field} {static} +DEFAULT_BASE_PATH : String
 	{field} {static} +DEFAULT_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
+	{field} -driveThruKey : boolean
+	{method} +addHistoryEntry ( id : UUID , body : UserProfileHistoryWriteDto , authentication : Authentication ) : UserProfileHistoryEntryDto
 	{method} +changeRoles ( id : UUID , body : UserProfileRolesWriteDto , authentication : Authentication ) : UserProfileDetailDto
 	{method} +close ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} -detail ( profile : UserProfile , caller : SecurityCaller ) : UserProfileDetailDto
 	{method} +get ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
-	{method} +history ( id : UUID , page : int , size : int , authentication : Authentication ) : UserProfileHistoryPageDto
+	{method} +history ( id : UUID , visibility : String , page : int , size : int , authentication : Authentication ) : UserProfileHistoryPageDto
 	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , size : int , authentication : Authentication ) : UserProfilePageDto
 	{method} +lock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +me ( authentication : Authentication ) : UserProfileDetailDto
+	{method} -reader ( authentication : Authentication ) : SecurityCaller
 	{method} +reloadRoles ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
+	{method} +resign ( id : UUID , body : UserProfileResignWriteDto , authentication : Authentication ) : UserProfileDetailDto
+	{method} +restore ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +retentionHold ( id : UUID , body : UserProfileRetentionHoldWriteDto , authentication : Authentication ) : UserProfileDetailDto
 	{method} -signedIn ( authentication : Authentication ) : SecurityCaller
 	{method} +unlock ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
 	{method} +update ( id : UUID , body : UserProfileWriteDto , authentication : Authentication ) : UserProfileDetailDto
+	{method}  {static} -visibilityOf ( slug : String ) : HistoryVisibility
 }
 
 
@@ -1923,12 +2155,14 @@ interface UserProfileApiMapper {
 	{method} +timestamp ( value : Instant ) : String
 	{method} +toChanges ( body : UserProfileWriteDto ) : UserProfileChanges
 	{method} +toDetail ( profile : UserProfile , manages : boolean , admin : boolean , attributes : Map ) : UserProfileDetailDto
+	{method} +toDetail ( profile : UserProfile , manages : boolean , contact : boolean , admin : boolean , driveThruKey : boolean , attributes : Map ) : UserProfileDetailDto
 	{method}  {abstract} +toFullDetail ( profile : UserProfile ) : UserProfileDetailDto
 	{method}  {abstract} +toHistoryEntry ( event : ProfileHistoryEvent ) : UserProfileHistoryEntryDto
 	{method} +toHistoryPage ( page : Page ) : UserProfileHistoryPageDto
 	{method} +toPage ( page : Page ) : UserProfilePageDto
 	{method}  {abstract} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
 	{method} +type ( type : ProfileHistoryType ) : String
+	{method} +visibility ( visibility : HistoryVisibility ) : String
 }
 
 
@@ -1941,7 +2175,9 @@ class UserProfileApiMapperImpl {
 
 class UserProfileAuthority {
 	{field} {static} +AUTHORITY : String
+	{field} -active : boolean
 	{field} -profileId : UUID
+	{method} +active () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +profileId () : UUID
@@ -2014,12 +2250,29 @@ class UserProfileChanges {
 }
 
 
+class UserProfileClosed {
+	{field} -actorProfileId : UUID
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{field} -roles : Set
+	{method} +actorProfileId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
 interface UserProfileCommand {
+	{method}  {abstract} +addHistoryEntry ( id : UUID , visibility : HistoryVisibility , data : String , caller : SecurityCaller ) : ProfileHistoryEvent
 	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +grantRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +lock ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +reloadRoles ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +removeDriveThruRpgApiKey ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +resignRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +restore ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +revokeRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +setDriveThruRpgApiKey ( id : UUID , key : String , caller : SecurityCaller ) : UserProfile
@@ -2089,15 +2342,32 @@ class UserProfileEntityMapperImpl {
 }
 
 
+interface UserProfileEvent {
+	{method}  {abstract} +actorProfileId () : UUID
+	{method}  {abstract} +occurredAt () : Instant
+	{method}  {abstract} +profileId () : UUID
+}
+
+
+interface UserProfileEventPublisher {
+	{method}  {abstract} +publish ( event : UserProfileEvent ) : void
+}
+
+
 class UserProfileFilter {
 	{field} -includeClosed : boolean
 	{field} -includeLocked : boolean
+	{field} -ownProfileId : UUID
+	{field} -publicOnly : boolean
 	{field} -role : String
 	{field} -text : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +includeClosed () : boolean
 	{method} +includeLocked () : boolean
+	{method} +ownProfileId () : UUID
+	{method} +publicFor ( ownProfileId : UUID ) : UserProfileFilter
+	{method} +publicOnly () : boolean
 	{method} +role () : String
 	{method} +text () : String
 	{method} +toString () : String
@@ -2110,6 +2380,7 @@ class UserProfileHistoryEntryDto {
 	{field} -data : String
 	{field} -id : UUID
 	{field} -type : String
+	{field} -visibility : String
 	{method} +created () : String
 	{method} +creator () : UUID
 	{method} +data () : String
@@ -2118,6 +2389,7 @@ class UserProfileHistoryEntryDto {
 	{method} +id () : UUID
 	{method} +toString () : String
 	{method} +type () : String
+	{method} +visibility () : String
 }
 
 
@@ -2134,6 +2406,17 @@ class UserProfileHistoryPageDto {
 	{method} +toString () : String
 	{method} +totalElements () : long
 	{method} +totalPages () : int
+}
+
+
+class UserProfileHistoryWriteDto {
+	{field} -data : String
+	{field} -visibility : String
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +visibility () : String
 }
 
 
@@ -2196,6 +2479,7 @@ class UserProfilePagesController {
 	{field} {static} ~BY_ID : String
 	{field} {static} -VIEW_HISTORY : String
 	{field} {static} -VIEW_RESULTS : String
+	{method} +addHistoryEntry ( id : UUID , visibility : String , data : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +changeRoles ( id : UUID , roles : List , version : Long , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +close ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -2204,6 +2488,7 @@ class UserProfilePagesController {
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -historyFragment ( model : Model , request : HttpServletRequest , id : UUID , page : int , caller : SecurityCaller , errors : List ) : String
 	{method} +issueDiscordCode ( id : UUID , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +list ( text : String , role : String , includeLocked : boolean , includeClosed : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +lock ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
@@ -2215,6 +2500,9 @@ class UserProfilePagesController {
 	{method} -rejected ( response : HttpServletResponse , model : Model , request : HttpServletRequest , id : UUID , caller : SecurityCaller , tab : String , violations : List ) : String
 	{method} +reloadRoles ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +removeDriveThruRpgKey ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -requireDiscordLink ( id : UUID ) : void
+	{method} -requireDriveThruKey ( id : UUID ) : void
+	{method} +resignRole ( id : UUID , role : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +restore ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +retentionHold ( id : UUID , hold : boolean , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +setDriveThruRpgKey ( id : UUID , key : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -2263,9 +2551,20 @@ interface UserProfileQuery {
 	{method}  {abstract} +editableAttributes ( id : UUID , caller : SecurityCaller ) : List
 	{method}  {abstract} +findOwn ( caller : SecurityCaller ) : Optional
 	{method}  {abstract} +get ( id : UUID , caller : SecurityCaller ) : UserProfile
-	{method}  {abstract} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
+	{method} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {abstract} +history ( id : UUID , visibility : HistoryVisibility , request : PageRequest , caller : SecurityCaller ) : Page
 	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
+	{method}  {abstract} +manualHistoryVisibilities ( id : UUID , caller : SecurityCaller ) : Set
 	{method}  {abstract} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
+}
+
+
+class UserProfileResignWriteDto {
+	{field} -role : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +role () : String
+	{method} +toString () : String
 }
 
 
@@ -2274,6 +2573,27 @@ class UserProfileRetentionHoldWriteDto {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +hold () : boolean
+	{method} +toString () : String
+}
+
+
+class UserProfileRolesChanged {
+	{field} -actorProfileId : UUID
+	{field} -after : Set
+	{field} -before : Set
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{method} +actorProfileId () : UUID
+	{method} +after () : Set
+	{method} +before () : Set
+	{method} +cause () : RoleChangeCause
+	{method} +equals ( o : Object ) : boolean
+	{method} +granted () : Set
+	{method} +hashCode () : int
+	{method} +lost ( role : String ) : boolean
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +revoked () : Set
 	{method} +toString () : String
 }
 
@@ -2290,10 +2610,12 @@ class UserProfileRolesWriteDto {
 
 
 class UserProfileService {
+	{field} {static} -FIELD_ROLE : String
 	{field} {static} -NONE : String
 	{field} -clock : Clock
 	{field} -ids : Supplier
 	{field} {static} -log : Logger
+	{method} +addHistoryEntry ( id : UUID , visibility : HistoryVisibility , data : String , caller : SecurityCaller ) : ProfileHistoryEvent
 	{method} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
 	{method}  {static} -changedFields ( stored : UserProfile , changed : UserProfile ) : List
 	{method}  {static} -checkVersion ( stored : UserProfile , version : Long ) : void
@@ -2305,11 +2627,12 @@ class UserProfileService {
 	{method}  {static} -fits ( email : String ) : String
 	{method} +get ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} +grantRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
-	{method} +history ( id : UUID , request : PageRequest , caller : SecurityCaller ) : Page
+	{method} +history ( id : UUID , visibility : HistoryVisibility , request : PageRequest , caller : SecurityCaller ) : Page
 	{method}  {static} -invalid ( id : UUID , violations : List ) : InvalidProfileException
 	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
 	{method} +lock ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +manualHistoryVisibilities ( id : UUID , caller : SecurityCaller ) : Set
 	{method}  {static} -names ( roles : Set ) : String
 	{method}  {static} -reject ( id : UUID , violations : List ) : void
 	{method} +reloadRoles ( id : UUID , caller : SecurityCaller ) : UserProfile
@@ -2317,12 +2640,15 @@ class UserProfileService {
 	{method} -require ( id : UUID ) : UserProfile
 	{method} -requireAdminOn ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} -requireFreeUserName ( identity : LoginIdentity , userName : String ) : void
+	{method} -requireHistoryReader ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} -requireManaged ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} -requireOwn ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} -requireVisible ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +resignRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method} +restore ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} +revokeRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method}  {static} -roleChanges ( granted : Set , revoked : Set ) : String
+	{method} -rolesChanged ( stored : UserProfile , after : Set , cause : RoleChangeCause , actor : UUID ) : void
 	{method} +setDriveThruRpgApiKey ( id : UUID , key : String , caller : SecurityCaller ) : UserProfile
 	{method} +signIn ( identity : LoginIdentity ) : SignedIn
 	{method} -signIn ( identity : LoginIdentity , web : boolean ) : SignedIn
@@ -2331,6 +2657,8 @@ class UserProfileService {
 	{method} +unlock ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} +update ( id : UUID , changes : UserProfileChanges , caller : SecurityCaller ) : UserProfile
 	{method} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
+	{method} -withBaseRole ( identity : LoginIdentity , roles : Set , web : boolean ) : Set
+	{method} -writeRoles ( stored : UserProfile , granted : Set , revoked : Set , caller : SecurityCaller , type : ProfileHistoryType , data : String , cause : RoleChangeCause ) : UserProfile
 }
 
 
@@ -2383,10 +2711,11 @@ class UserProfileViews {
 	{field} {static} +TAB_CONNECTIONS : String
 	{field} {static} +TAB_DETAILS : String
 	{field} {static} +TAB_HISTORY : String
+	{field} {static} +VIEW_PARAMETER : String
+	{field} {static} +VIEW_TILES : String
 	{field} -clock : Clock
 	{field} -messages : MessageSource
 	{field} -time : UserTime
-	{method}  {static} -adminActions ( base : String , profile : UserProfile ) : AdminActions
 	{method} +apiKeyCreated ( request : HttpServletRequest , id : UUID , key : ApiKey , secret : String , t : UserProfileTexts ) : ApiKeyCreatedView
 	{method} +apiKeyForm ( request : HttpServletRequest , profile : UserProfile , key : ApiKey , input : ApiKeyInput , edits : boolean , limits : boolean , errors : FormErrors , t : UserProfileTexts ) : ApiKeyFormView
 	{method} +apiKeys ( request : HttpServletRequest , id : UUID , keys : List , caller : SecurityCaller , t : UserProfileTexts ) : ApiKeysView
@@ -2398,24 +2727,28 @@ class UserProfileViews {
 	{method} -discord ( base : String , profile : UserProfile , owner : boolean , code : IssuedLinkCode , t : UserProfileTexts ) : DiscordView
 	{method}  {static} -driveThru ( base : String , profile : UserProfile , owner : boolean ) : DriveThruView
 	{method}  {static} -field ( definition : ProfileAttributeDefinition , value : String , invalid : boolean , t : UserProfileTexts ) : AttributeField
+	{method}  {static} -filtered ( action : String , filter : UserProfileFilter , tiles : boolean ) : UriComponentsBuilder
 	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List ) : FormView
 	{method} -format ( value : Instant ) : String
 	{method} +fragmentContext ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts ) : FragmentContext
-	{method} +fragments () : List
+	{method} +fragmentViewer ( profile : UserProfile , caller : SecurityCaller ) : FragmentViewer
+	{method} +fragments ( viewer : FragmentViewer ) : List
 	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , t : UserProfileTexts ) : HistoryView
+	{method} +history ( request : HttpServletRequest , id : UUID , found : Page , visibilities : Set , errors : List , t : UserProfileTexts ) : HistoryView
 	{method} -label ( key : String , t : UserProfileTexts ) : String
 	{method} +latestDay ( roles : Collection ) : LocalDate
+	{method} -lifecycle ( base : String , profile : UserProfile , caller : SecurityCaller , owner : boolean , admin : boolean ) : AdminActions
 	{method} +list ( request : HttpServletRequest , filter : UserProfileFilter , found : Page , caller : SecurityCaller , t : UserProfileTexts ) : ListView
 	{method} +messages ( violations : List , t : UserProfileTexts ) : List
 	{method}  {static} -paging ( page : Page , url : IntFunction ) : Paging
 	{method}  {static} -parseZone ( zone : String ) : ZoneId
 	{method} +profile ( request : HttpServletRequest , id : UUID ) : String
-	{method} -roleForm ( base : String , profile : UserProfile , caller : SecurityCaller , admin : boolean , t : UserProfileTexts ) : RoleForm
+	{method} -roleForm ( base : String , profile : UserProfile , caller : SecurityCaller , owner : boolean , t : UserProfileTexts ) : RoleForm
 	{method}  {static} -roleLabels ( roles : Collection , t : UserProfileTexts ) : List
 	{method}  {static} -roleNames ( roles : Collection , t : UserProfileTexts ) : String
 	{method}  {static} -status ( profile : UserProfile , t : UserProfileTexts ) : String
 	{method} +tab ( request : HttpServletRequest , id : UUID , tab : String ) : String
-	{method} -tabs ( request : HttpServletRequest , id : UUID , manages : boolean , managesKeys : boolean , activeTab : String , t : UserProfileTexts ) : List
+	{method} -tabs ( request : HttpServletRequest , id : UUID , shown : TabAccess , activeTab : String , t : UserProfileTexts ) : List
 }
 
 
@@ -2424,19 +2757,25 @@ class UserProfileWebSettings {
 	{field} {static} +DEFAULT_LAYOUT_VIEW : String
 	{field} -apiKeyHeader : String
 	{field} -basePath : String
+	{field} -discordLink : boolean
 	{field} -discordLinkCommand : String
+	{field} -driveThruKey : boolean
 	{field} -layoutView : String
 	{field} -loginPath : String
 	{field} -pageSize : int
+	{field} -viewSwitch : boolean
 	{method} +apiKeyHeader () : String
 	{method} +basePath () : String
+	{method} +discordLink () : boolean
 	{method} +discordLinkCommand () : String
+	{method} +driveThruKey () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +layoutView () : String
 	{method} +loginPath () : String
 	{method} +pageSize () : int
 	{method} +toString () : String
+	{method} +viewSwitch () : boolean
 }
 
 
@@ -2457,6 +2796,11 @@ class UserProfileWriteDto {
 }
 
 
+class ViewSwitch {
+	{field} +enabled : boolean
+}
+
+
 class Violation {
 	{field} {static} +EXPIRY_PAST : String
 	{field} {static} +EXPIRY_TOO_LATE : String
@@ -2466,6 +2810,7 @@ class Violation {
 	{field} {static} +PATTERN : String
 	{field} {static} +RATE_LIMIT_RANGE : String
 	{field} {static} +REQUIRED : String
+	{field} {static} +RESIGN_ROLE : String
 	{field} {static} +ROLE_NOT_HELD : String
 	{field} {static} +TIME_ZONE : String
 	{field} {static} +UNKNOWN_ATTRIBUTE : String
@@ -2484,10 +2829,16 @@ class Violation {
 }
 
 
+class Visibility {
+	{field} +publicProfiles : boolean
+}
+
+
 
 
 AccountLifecycleService *--  LinkCodePersistencePort : codes
 AccountLifecycleService *--  ProfileAccess : access
+AccountLifecycleService *--  UserProfileEventPublisher : events
 AccountLifecycleService *--  UserProfilePersistencePort : profiles
 AccountLifecycleService ..|>  AccountLifecycle
 ApiKeyAuthenticationFilter *--  ApiKeyLogin : login
@@ -2507,6 +2858,7 @@ ApiKeyService *--  ApiKeyPersistencePort : persistence
 ApiKeyService *--  IdentityProviderRolePort : identityProvider
 ApiKeyService *--  ProfileAccess : access
 ApiKeyService *--  SecretDigest : digest
+ApiKeyService *--  UserProfileEventPublisher : events
 ApiKeyService *--  UserProfilePersistencePort : profiles
 ApiKeyService ..|>  ApiKeyCommand
 ApiKeyService ..|>  ApiKeyLogin
@@ -2517,6 +2869,7 @@ ApiKeyServiceBuilder -->  ApiKeyPersistencePort : persistence
 ApiKeyServiceBuilder -->  IdentityProviderRolePort : identityProvider
 ApiKeyServiceBuilder -->  ProfileAccess : access
 ApiKeyServiceBuilder -->  SecretDigest : digest
+ApiKeyServiceBuilder -->  UserProfileEventPublisher : events$value
 ApiKeyServiceBuilder -->  UserProfilePersistencePort : profiles
 ApiKeysView "1" o-- "0..*"  ApiKeyRow : rows
 ApiKeysView *--  Csrf : csrf
@@ -2548,7 +2901,10 @@ FormView "1" o-- "0..*"  Option : zones
 FormView *--  Csrf : csrf
 FragmentContext *--  Csrf : csrf
 FragmentContext *--  UserProfileTexts : texts
+HistoryForm "1" o-- "0..*"  Option : visibilities
+HistoryForm *--  Csrf : csrf
 HistoryView "1" o-- "0..*"  HistoryRow : rows
+HistoryView *--  HistoryForm : form
 HistoryView *--  Paging : paging
 HmacSecretDigest ..|>  SecretDigest
 InvalidApiKeyException "1" o-- "0..*"  Violation : violations
@@ -2579,6 +2935,8 @@ ListView "1" o-- "0..*"  Option : roles
 ListView "1" o-- "0..*"  Row : rows
 ListView *--  Paging : paging
 Profile "1" o-- "0..*"  Extension : extensions
+Profile -->  DriveThruKey : drivethruKey
+Profile -->  History : history
 ProfileAccess *--  RolePolicy : policy
 ProfileAttributeDefinition *--  AttributeAccess : editableBy
 ProfileAttributeDefinition *--  AttributeAccess : visibility
@@ -2586,19 +2944,31 @@ ProfileAttributeDefinition *--  AttributeType : type
 ProfileExtensions "1" o-- "0..*"  ProfileAttributeDefinition : definitions
 ProfileExtensions *--  ProfileExtensions : NONE
 ProfileHistoryEntityMapperImpl ..|>  ProfileHistoryEntityMapper
+ProfileHistoryEvent *--  HistoryVisibility : visibility
 ProfileHistoryEvent *--  ProfileHistoryType : type
+ProfileSessionState *--  RoleCatalogue : catalogue
+ProfileSessionState *--  SecurityCallerFactory : callers
+ProfileSessionState *--  UserProfileQuery : query
+ProfileSessionStateFilter *--  ProfileSessionState : state
 RoleForm "1" o-- "0..*"  FamilyChoice : families
 RoleForm "1" o-- "0..*"  RoleChoice : fixed
+RoleForm "1" o-- "0..*"  RoleChoice : resign
 RoleGroupAuthorities *--  RoleGroupMapping : mapping
 RoleGroupJwtAuthenticationConverter *--  BearerTokenProfileResolver : profiles
 RoleGroupJwtAuthenticationConverter *--  RoleGroupAuthorities : groups
 RoleGroupMapping *--  RoleCatalogue : catalogue
 RolePolicy *--  RoleCatalogue : catalogue
+RolePolicy *--  Rules : rules
+Rules *--  Rules : NONE
 SecurityCallerFactory *--  RoleCatalogue : catalogue
 TorgSecurityProperties -->  ApiKeys : apiKeys
 TorgSecurityProperties -->  Profile : profile
 TorgSecurityProperties -->  RolePolicy : rolePolicy
 TorgSecurityProperties -->  Roles : roles
+TorgSecurityProperties -->  Visibility : visibility
+TorgSecurityWebProperties -->  DiscordLink : discordLink
+TorgSecurityWebProperties -->  ViewSwitch : viewSwitch
+TorgUserProfileHistoryEntity -->  HistoryVisibility :  @Column("visibility")\nvisibility
 TorgUserProfileHistoryEntity -->  ProfileHistoryType :  @Column("type")\ntype
 UnconfiguredRoleAdapter ..|>  IdentityProviderRolePort
 UserProfileApiController *--  AccountLifecycle : lifecycle
@@ -2615,7 +2985,9 @@ UserProfileApiKeyPagesController *--  UserProfileQuery : profiles
 UserProfileApiKeyPagesController *--  UserProfileViews : views
 UserProfileApiKeyPagesController *--  UserProfileWebSettings : settings
 UserProfileApiMapperImpl ..|>  UserProfileApiMapper
+UserProfileClosed ..|>  UserProfileEvent
 UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
+UserProfileEventPublisher *--  UserProfileEventPublisher : NONE
 UserProfileFilter *--  UserProfileFilter : ACTIVE
 UserProfileHistoryPageDto "1" o-- "0..*"  UserProfileHistoryEntryDto : content
 UserProfileLoginAuthoritiesMapper *--  LoginTimeZoneSource : browserTimeZone
@@ -2634,10 +3006,13 @@ UserProfilePagesController *--  UserProfileViews : views
 UserProfilePagesController *--  UserProfileWebSettings : settings
 UserProfilePagesExceptionHandler *--  UserProfileWebSettings : settings
 UserProfilePolicy *--  ProfileExtensions : extensions
+UserProfileRolesChanged *--  RoleChangeCause : cause
+UserProfileRolesChanged ..|>  UserProfileEvent
 UserProfileService "1" o-- "0..*"  ProfileExtension : extensions
 UserProfileService *--  IdentityProviderRolePort : identityProvider
 UserProfileService *--  ProfileAccess : access
 UserProfileService *--  ProfileHistoryPersistencePort : history
+UserProfileService *--  UserProfileEventPublisher : events
 UserProfileService *--  UserProfilePersistencePort : persistence
 UserProfileService *--  UserProfilePolicy : policy
 UserProfileService ..|>  UserProfileCommand

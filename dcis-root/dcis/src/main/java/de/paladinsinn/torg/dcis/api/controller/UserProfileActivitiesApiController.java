@@ -33,14 +33,18 @@ import java.util.UUID;
 /**
  * The operatives, briefings, and reports of a user profile as read-only sub-resources of the profile (ADR-006,
  * ADR-008, ADR-056). The faction (tenant) is the query parameter {@code faction} (default faction if absent), like for
- * the operatives. Thin controller: HTTP mapping only; the use cases decide what the caller sees.
+ * the operatives. Thin controller: HTTP mapping only; the use cases decide what the caller sees. They stay endpoints of
+ * the DCIS below the shared REST contract of the profiles of torg-security (ADR-064).
  */
 @RestController
 @RequestMapping(
-        value = UserProfileApiController.BASE + "/{id}",
+        value = UserProfileActivitiesApiController.BASE + "/{id}",
         produces = {OperativeApiController.MEDIA_TYPE, "application/json"})
 @RequiredArgsConstructor
 public class UserProfileActivitiesApiController {
+    /** The path of the profiles; the shared REST contract of torg-security serves the profiles themselves (ADR-064). */
+    public static final String BASE = "/api/user-profile";
+
     private final UserProfileQuery profiles;
     private final OperativeQuery operatives;
     private final ActivityQuery activities;

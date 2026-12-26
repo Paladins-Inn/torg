@@ -8,7 +8,7 @@ Feature: Listing API keys
     When the user opens the API keys tab of the own user profile
     Then the tab lists the keys of the profile, the newest first
     And each key shows its prefix, its description, its roles, its creation time, its expiry, its last use, and its rate limit
-    And a key without a stored expiry shows its creation plus the maximum lifetime of its roles
+    And a key that the switch to torg-security copied without an expiry shows its creation plus the maximum lifetime of its roles
     And an expired key is marked as expired
     And no key shows its secret again
 

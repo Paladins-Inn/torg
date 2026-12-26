@@ -16,8 +16,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Driving port: reading user profiles (ADR-056). The rules of {@link UserProfileVisibility} decide which profiles a
- * caller sees; the adapters hide the fields that the caller may not see.
+ * Driving port: reading the DCIS read model of the user profiles (ADR-056, ADR-064). The rules of
+ * {@link UserProfileVisibility} decide which profiles a caller sees; the adapters hide the fields that the caller may not
+ * see. The pages and the REST API of the shared profiles belong to {@code torg-security}.
  */
 public interface UserProfileQuery {
     /**
@@ -28,21 +29,6 @@ public interface UserProfileQuery {
      */
     static HistoryOwner historyOwner(final UserProfile profile) {
         return new HistoryOwner(HistoryOwnerType.USER_PROFILE, profile.getId(), null);
-    }
-
-    /**
-     * The profile as owner of its history for a reader (ADR-053, ADR-056). The owner of the profile controls it and
-     * sees its {@code private} entries. The history service decides control by the id of the user profile of the
-     * reader; the controller is set only after the immutable identity (issuer and subject) of the reader matched the
-     * profile as well. For every other reader nobody controls the profile.
-     *
-     * @param profile the profile.
-     * @param reader  the reader of the history, or the writer of a manual entry.
-     * @return the profile as owner of its history.
-     */
-    static HistoryOwner historyOwner(final UserProfile profile, final OperativeCaller reader) {
-        return new HistoryOwner(HistoryOwnerType.USER_PROFILE, profile.getId(),
-                UserProfileVisibility.owns(reader, profile) ? profile.getId() : null);
     }
 
     /**

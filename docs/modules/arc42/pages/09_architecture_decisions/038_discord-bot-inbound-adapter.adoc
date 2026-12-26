@@ -41,6 +41,10 @@ Three cuts were considered:
   module matrix (constitution §1: `torg-codex` hosts inbound adapters) intend. {adr-019} already states that all
   present and future inbound adapters inherit the access rule from the core.
 
+The Delphi Council Information System (DCIS) needs the Discord ID of its users to send them notifications
+({adr-055}). The user profiles of `torg-security` link a Discord account with a one-time code that the user sends to
+the bot of the application ({adr-064}). The DCIS therefore needs an interactions endpoint as well.
+
 Discord offers two ways to receive commands: a long-lived gateway WebSocket, or an HTTPS *interactions endpoint*
 that Discord calls for every slash command, autocomplete request and modal submission. Discord expects an answer
 to every interaction within 3 seconds and signs every request with Ed25519.
@@ -101,6 +105,24 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   ephemeral card.
 . **Load protection.** Interactions are processed on a bounded executor; each Discord user may issue a limited
   number of commands per minute.
+. **Interactions endpoint of the DCIS.** The DCIS has an inbound adapter of the same cut in its module `dcis`, package
+  `de.paladinsinn.torg.dcis.discord`.
+  * The DCIS has a Discord application of its own, separate from the one of the Torg Codex. Every deployment of the
+    DCIS has its own application. The bot of this application also sends the Discord messages of the notifications of
+    the DCIS ({adr-055}).
+  * The transport is the same as for the Torg Codex: `POST /discord/interactions`, the Ed25519 signature, the replay
+    protection of five minutes, a stateless security filter chain of its own, and no gateway connection or Discord
+    library. The endpoint is a webhook, not a public API of the DCIS.
+  * The adapter is active only with the profile `discord-bot` of the Helm chart, which supplies the application ID,
+    the public key, and the bot token ({adr-027}). Without it, `/discord/interactions` answers `404`.
+  * The only command is `/link <code>`. It calls the link flow of `torg-security` with the Discord ID of the user,
+    which stores the Discord ID in the profile and deletes the code ({adr-064}). An unknown, used, or expired code, and
+    a Discord ID that is linked to another profile, are refused. Every answer is private (ephemeral).
+  * The adapter reads no DCIS data and keeps no registrations or sessions.
+  * The reply is in the language that Discord sends with the interaction (English, German, French, or Spanish), and in
+    British English for any other language.
+  * The endpoint reads the request body only up to a limit of 64 KiB, and only after both signature headers are
+    present. A larger body answers `413` before the signature is verified.
 
 == Consequences
 
@@ -114,6 +136,8 @@ to every interaction within 3 seconds and signs every request with Ed25519.
 * HTML produced by the markup pipeline is converted to Discord Markdown. Tables become code blocks and long texts
   are shortened with a link to the web reader ({tr008}).
 * The ArchUnit surface rule W1 allows `de.paladinsinn.torg.codex.discord..` as a third inbound surface.
+* The DCIS reaches the public endpoint `https://<host>/discord/interactions` of each deployment, and every deployment
+  needs a Discord application of its own.
 
 == Changelog
 
@@ -123,6 +147,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The interactions endpoint of the DCIS answers in the language of the Discord user, and it limits the size of the
+  request body before it verifies the signature.
+| 2026-12-26
+| The DCIS gets an interactions endpoint of the same cut with the command `/link <code>` and a Discord application of
+  its own per deployment, whose bot also sends the notifications of the DCIS ({adr-064}, {adr-055}).
 | 2026-12-26
 | A user profile MAY carry a persistent link to a Discord account, made with a one-time code and `/codex link <code>`;
   the bot then uses the DriveThruRPG key stored in the profile ({adr-064}). The registration in memory stays for users

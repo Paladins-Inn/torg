@@ -915,8 +915,9 @@ The module uses these properties:
   exist. If the property is `false`, the module starts
   without a channel and delivers nothing.
 * `torg.notifications.discord.*` for the API base URL and the bot token, the token from a configuration tree. The
-  Torg Codex MAY use the bot of {adr-038}. The DCIS uses a Discord bot of its own, with its own token and its own
-  configuration tree.
+  Torg Codex MAY use the bot of {adr-038}. The DCIS uses the bot of its own Discord application, with its own token and
+  its own configuration tree. The interactions endpoint of the same application links the Discord IDs of the user
+  profiles ({adr-038}, {adr-064}).
 * `torg.notifications.tenants.<tenant>.*` for the sender profiles, including the validity of invitations (at most
   `604800` s).
 * `torg.notifications.delivery.*` for the executor size, the number of attempts, and the backoff.
@@ -1098,6 +1099,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The Discord bot of the DCIS belongs to the Discord application of the DCIS whose interactions endpoint links the
+  Discord IDs of the user profiles ({adr-038}, {adr-064}).
 | 2026-12-24
 | The DCIS is the first consumer: switch `dcis.notifications.enabled` bound to `require-channel`, tenant `dcis`, the
   listener with `@EventListener`, a Discord bot of its own, and the second JTE execution for the message templates

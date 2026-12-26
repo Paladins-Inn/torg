@@ -13,6 +13,11 @@ databaseChangeLog:
       file: ../load/dcis-test-user-profiles.yaml
       relativeToChangelogFile: true
   - include:
+      # The same profiles as shared user profiles of torg-security (ADR-064), before the data they own; waits while
+      # torg-security is absent.
+      file: ../load/dcis-test-torg-user-profiles.yaml
+      relativeToChangelogFile: true
+  - include:
       file: ../load/dcis-test-operatives.yaml
       relativeToChangelogFile: true
   - include:

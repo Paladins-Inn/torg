@@ -1,0 +1,182 @@
+= Configuration of the DCIS
+include::partial$config.adoc[]
+:description: The configuration of the DCIS in Kubernetes and outside: the profiles of the Helm chart, the field encryption torg.encryption, and the options of torg.security.
+
+This page lists the configuration that the DCIS needs for the shared user profiles, roles, API keys, and the Discord
+link ({adr-064}), and how the Helm chart `microservice` supplies it ({adr-027}).
+The login and its Keycloak client are described in xref:dcis/administrators/keycloak-setup.adoc[], the Discord
+application in xref:dcis/administrators/discord-bot-setup.adoc[].
+
+== Profiles of the Helm Chart
+
+The chart 4.0.0 or later writes one file for each option into `/etc/spring` and adds the matching Spring profile.
+The DCIS imports no configuration tree of its own: the directories `/etc/dcis/encryption/`, `/etc/dcis/sso/`, and
+`/etc/dcis/database/` are gone.
+
+[cols="1,2,2",options="header"]
+|===
+| Profile | Chart option | Content
+
+| `jdbc`
+| `postgres.injectEnvironment: true`
+| The connection to the database of the DCIS: URL, user name, and password.
+
+| `sso`
+| `sso`
+| The Keycloak login, the bearer tokens, and the service account (see xref:dcis/administrators/keycloak-setup.adoc[]).
+
+| `encryption`
+| `encryption`
+| The keys of the field encryption `torg.encryption` (see <<encryption>>).
+
+| `discord-bot`
+| `discord.bot`
+| The secrets of the Discord application (see xref:dcis/administrators/discord-bot-setup.adoc[]).
+
+| `redis`
+| `redis`
+| The session store, if the DCIS runs with several pods.
+
+| `messaging`
+| `messaging`
+| RabbitMQ for the events between the systems.
+|===
+
+The profile `k8s` sets the Kubernetes defaults, such as the graceful shutdown and the actuator endpoints.
+It does not switch on any of the profiles above.
+
+[[encryption]]
+== Field Encryption
+
+The DCIS stores the email address and the Discord ID of a user profile only encrypted (AES-256-GCM), and it derives the
+digests of the API keys from the same keys ({adr-009}, {adr-064}).
+The profile `encryption` provides the keys:
+
+* `torg.encryption.current-key` is the ID of the key for new values.
+* `torg.encryption.keys.<id>` is each key, the Base64 text of 32 random bytes.
+
+The properties replace `dcis.encryption.*`.
+The DCIS keeps its key ID `local` with the same key, because the stored values name their key ID.
+Keep the key `local` configured while any value or API key uses it.
+
+. Create the key:
++
+[source,bash]
+----
+openssl rand -base64 32
+----
+. Store it as a secret in your secret store and note the identifier.
+. Enter the identifier in the values of the deployment:
++
+[source,yaml]
+----
+encryption:
+  enabled: true
+  currentKey: local              # torg.encryption.current-key
+  keys:
+    - id: local
+      vaultKey: "<secret-id>"    # the secret with the key
+----
+
+To rotate, add a key with a new ID and set `currentKey` to it.
+Keep every old key: it still decrypts the values that it encrypted.
+
+WARNING: A lost key makes the values that it encrypted unreadable, and a new key under the old ID does not bring them
+back.
+Never delete, change, or rename a key while data uses it, and back up the keys apart from the database.
+Never put a key into source control, an image, or a values file.
+
+Without a current key the DCIS does not start.
+For a local run, the profile `dev` has a synthetic key that protects no real data.
+
+== Options of `torg.security`
+
+The DCIS switches on the shared profile function with `torg.security.enabled` and keeps its rules of the roles
+({adr-056}) through the options of `torg-security`.
+You normally change none of them; the table shows what the DCIS sets.
+
+[cols="2m,3",options="header"]
+|===
+| Option | Value in the DCIS
+
+| roles.fixed
+| `handler`, `commander`, `orga`, `judge`, `admin`; the DCIS has no scoped role groups.
+
+| roles.base-role
+| `handler`: the first login adds it and asks Keycloak for the group.
+
+| role-policy.grants
+| `admin` grants every role; `orga` grants `judge`, but never on the own profile.
+
+| role-policy.self-service, resignable
+| The owner sets `handler` and `commander`; only the holder resigns `judge` or `orga`.
+
+| role-policy.manager-roles, key-viewer-roles, restore-roles
+| `judge` manages every profile, sees the API keys, and restores closed profiles.
+
+| visibility.public-profiles
+| `true`: active, publicly visible profiles are visible to everyone.
+
+| profile.drivethru-key.enabled
+| `false`: the DCIS hides the DriveThruRPG key.
+
+| profile.history
+| Visibility levels of the history ({adr-053}) and the types of manual entries for each role.
+
+| api-keys.prefix
+| `dcis_`: every new API key starts with it.
+
+| api-keys.digest-context
+| `dcis-api-key-digest-v1`: it keeps the digests of the existing keys valid.
+
+| api-keys.max-lifetime-standard, max-lifetime-privileged
+| Two years, and three months for `judge`, `admin`, and `orga`.
+
+| api-keys.role-check-interval
+| 15 minutes, until the roles of the owner are checked at Keycloak again.
+
+| web.base-path, api.base-path
+| `/user-profile` for the pages and `/api/user-profile` for the REST API.
+
+| web.discord-link.enabled
+| `true`: the profile page shows the Discord link with the command `/link`.
+
+| session-state.enabled
+| `true`: a profile locked or closed during a web session loses its roles and its ownership within one minute
+  (`session-state.max-age`, default `PT1M`).
+
+| web.view-switch.enabled
+| `true`: the profile list offers the switch between a table and tiles.
+
+| keycloak.timeout
+| The timeout of the calls of the service account (default `5s`).
+|===
+
+== Former Properties
+
+The release that moves the DCIS to `torg-security` changes the configuration incompatibly ({adr-064}).
+
+[cols="2,3",options="header"]
+|===
+| Former | Now
+
+| `dcis.encryption.current-key`, `dcis.encryption.keys.<id>`
+| `torg.encryption.current-key`, `torg.encryption.keys.<id>`; the chart option `encryption`.
+
+| `dcis.api-keys.*`
+| `torg.security.api-keys.*`
+
+| `dcis.keycloak-admin.*`, `SSO_ADMIN_CLIENT_ID`, `SSO_ADMIN_CLIENT_SECRET`, `SSO_ADMIN_TIMEOUT`
+| None: the service account of the SSO client changes the groups; `torg.security.keycloak.timeout` sets the timeout.
+
+| Config trees below `/etc/dcis/`
+| The profile files in `/etc/spring`.
+|===
+
+== Rollout
+
+The release copies the user profiles, the API keys, and their history into the shared tables.
+An instance of the old version would write the old tables after the copy, so no instance of the old version may run
+while the database updater runs.
+Use the strategy `Recreate`, or scale the DCIS to zero pods, for this one rollout; the downtime is a few minutes.
+Owners of API keys of the first version create new keys; every other key keeps working ({adr-064}).

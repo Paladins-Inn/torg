@@ -55,7 +55,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.security.oauth2.resourceserver.jwt.audiences=dcis",
         "spring.security.oauth2.resourceserver.jwt.issuer-uri=" + FactionApiIdentityIT.ISSUER,
-        "spring.security.oauth2.client.provider.sso.issuer-uri=" + FactionApiIdentityIT.ISSUER
+        "spring.security.oauth2.client.provider.sso.issuer-uri=" + FactionApiIdentityIT.ISSUER,
+        // The profile sso of torg-security needs the client of the login (fail fast, ADR-064).
+        "spring.security.oauth2.client.registration.sso.client-id=dcis",
+        "spring.security.oauth2.client.registration.sso.client-secret=syn-secret"
 })
 class FactionApiIdentityIT {
     /** The issuer of the token fixtures. */

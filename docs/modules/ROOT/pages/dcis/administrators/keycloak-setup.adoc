@@ -13,7 +13,7 @@ It follows the structure of xref:codex/administrators/keycloak-setup.adoc[], whi
 clients for the {codex} admin editor.
 The DCIS needs no Authorization Services (UMA): its roles come from Keycloak groups.
 Keycloak leads the roles: the DCIS copies them into the user profile at every login, and an admin of the DCIS changes
-them in Keycloak through an admin client ({adr-056}).
+them in Keycloak through the service account of the one SSO client ({adr-056}, {adr-064}).
 
 NOTE: The admin console labels below refer to Keycloak 26.
 Older or newer versions may name some fields slightly differently.
@@ -22,7 +22,7 @@ Older or newer versions may name some fields slightly differently.
 
 You will create the following objects.
 The names of the clients and of the realm are only suggestions; use your own names consistently.
-The names of the five groups are fixed.
+The names of the five groups and of their parent group `dcis` are fixed.
 
 [cols="1,1,3"]
 |===
@@ -33,14 +33,14 @@ The names of the five groups are fixed.
 | Holds the users and groups of the DCIS.
 
 | `dcis`
-| Confidential client ("browser client")
+| Confidential client with a service account (the one SSO client)
 | Used by the web UI for the authorization code login.
   Its client ID is also the required audience (`aud`) of every access token the REST API accepts.
+  Its service account changes the role groups of users in Keycloak.
 
-| `dcis-admin`
-| Confidential client with a service account ("admin client")
-| Used by the DCIS to change the role groups of users in Keycloak.
-  Nobody signs in to this client.
+| `dcis`
+| Parent group
+| Holds the five role groups, so that their full paths are `/dcis/handler` and so on.
 
 | `handler`
 | Group
@@ -78,19 +78,18 @@ The names of the five groups are fixed.
 The page xref:arc42:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS] describes the roles in full.
 `ORGA`, `JUDGE`, and `ADMIN` also see the creator of history entries.
 
-The values of the login go into the values of the microservice Helm chart, which writes the configuration of the
+The values of the client go into the values of the microservice Helm chart, which writes the configuration of the
 profile `sso` (see <<environment>>).
-The values of the admin client go into two environment variables:
+The DCIS has no further environment variables for Keycloak: the same client signs users in and changes their groups.
 
 [cols="1,2"]
 |===
 | Value | Value in this guide
 
 | Issuer of the realm (Helm chart) | `https://sso.example.org/realms/delphi-council`
-| Client ID of the browser client (Helm chart) | `dcis`
-| Client secret of the browser client (Helm chart) | client secret of `dcis`
-| `SSO_ADMIN_CLIENT_ID` | `dcis-admin`
-| `SSO_ADMIN_CLIENT_SECRET` | client secret of `dcis-admin`
+| Client ID (Helm chart) | `dcis`
+| Client secret (Helm chart) | client secret of `dcis`
+| Role group parent (Helm chart) | `dcis`
 |===
 
 == Prerequisites
@@ -112,7 +111,7 @@ TIP: The Keycloak theme `torganized-play` gives the login pages and the emails o
 the Torg Codex.
 xref:common/administrators/keycloak-theme.adoc[] describes how to install and select it.
 
-== Step 2: Create the browser client
+== Step 2: Create the client
 
 === 2.1 Create the client
 
@@ -121,8 +120,8 @@ xref:common/administrators/keycloak-theme.adoc[] describes how to install and se
 . *Capability config*:
 ** *Client authentication*: `On`.
 ** *Authorization*: `Off`.
-** *Authentication flow*: enable *Standard flow* only.
-   Leave *Direct access grants*, *Implicit flow* and *Service accounts roles* disabled.
+** *Authentication flow*: enable *Standard flow* and *Service accounts roles*.
+   Leave *Direct access grants* and *Implicit flow* disabled.
 . *Login settings*:
 ** *Root URL*: `https://dcis.example.org`
 ** *Valid redirect URIs*: `https://dcis.example.org/login/oauth2/code/sso`
@@ -140,12 +139,12 @@ The web UI reads the groups from the *ID token* and the *userinfo* response, the
 token*.
 Only the five role groups `handler`, `commander`, `orga`, `judge`, and `admin` grant roles.
 The DCIS turns a role group into a role with the name of the group in upper case and the prefix `ROLE_`.
-A role group counts only at its exact path: `/handler` for a top-level group, or `/<parent>/handler` if
-the property `kp.sso.role-group-parent` names a parent group ({adr-056}).
-The comparison is case-sensitive and does not trim spaces, so `/Handler` or ` /handler` grants no role.
+A role group counts only at its exact path: `/dcis/handler` below the parent group `dcis` that the chart value
+`roleGroupParent` (property `kp.sso.role-group-parent`) names, or `/handler` if the parent is empty ({adr-056}).
+The comparison is case-sensitive and does not trim spaces, so `/dcis/Handler` or ` /dcis/handler` grants no role.
 The web UI and the REST API ignore a role group at any other path, for example `/some-team/admin`, and a role group
 name without path, for example `admin`.
-Every other group grants no role, for example `/delphi-council/player`.
+Every other group grants no role, for example `/dcis/player`.
 
 . Open *Clients* > `dcis` > *Client scopes* > `dcis-dedicated`.
 . Select *Configure a new mapper* (or *Add mapper* > *By configuration*) > *Group Membership*.
@@ -193,47 +192,45 @@ Open *Clients* > `dcis` > *Client scopes* and make sure `profile` and `email` ar
   (`openid,profile,email`).
 
 [[admin-client]]
-== Step 3: Create the admin client for role changes
+== Step 3: Give the service account its roles
 
-The DCIS changes the role groups of users through the Keycloak Admin REST API ({adr-056}).
-It signs in as the service account of a confidential client.
-It needs this client to change and to reload roles, and to give new users the group `handler`.
-Without the client, logins work, but every change and every reload of roles answers that the identity provider is
+The DCIS changes the role groups of users through the Keycloak Admin REST API ({adr-056}, {adr-064}).
+It signs in as the service account of the client `dcis`, the one SSO client of the application.
+The DCIS needs this account to change and to reload roles, and to give new users the group `handler`.
+Without the roles, logins work, but every change and every reload of roles answers that the identity provider is
 unavailable.
 
-. Open *Clients* > *Create client*.
-. *General settings*: *Client type* `OpenID Connect`, *Client ID* `dcis-admin`, select *Next*.
-. *Capability config*:
-** *Client authentication*: `On`.
-** *Authorization*: `Off`.
-** *Authentication flow*: enable *Service accounts roles* only.
-   Leave *Standard flow*, *Direct access grants*, and *Implicit flow* disabled.
-. *Login settings*: leave all fields empty and select *Save*.
-. Open the *Service accounts roles* tab and select *Assign role*.
+. Open *Clients* > `dcis` > *Service accounts roles* and select *Assign role*.
 . Select *Filter by clients* and search for `realm-management`.
 . Select the client roles `view-users`, `manage-users`, and `query-groups`, then select *Assign*.
-. Open the *Credentials* tab and copy the *Client secret*.
-  This is `SSO_ADMIN_CLIENT_SECRET`; the client ID `dcis-admin` is `SSO_ADMIN_CLIENT_ID`.
 
-WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
-The DCIS needs only the three roles above.
-The secret of this client can change the group memberships of every user in the realm: treat it like an admin
+WARNING: Do not assign `manage-groups`, `manage-realm`, or `realm-admin` to the service account.
+The DCIS has no scoped role groups, so it needs only the three roles above.
+Create the five role groups yourself (Step 4); the DCIS never creates a group.
+The secret of the client can change the group memberships of every user in the realm: treat it like an admin
 password.
+
+NOTE: The DCIS no longer has an admin client of its own.
+Remove the client `dcis-admin` and the variables `SSO_ADMIN_CLIENT_ID`, `SSO_ADMIN_CLIENT_SECRET`, and
+`SSO_ADMIN_TIMEOUT` when you move to this version ({adr-064}).
 
 == Step 4: Create groups and users
 
-. Open *Groups* > *Create group* and create the top-level groups `handler`, `commander`, `orga`, `judge`, and `admin`.
-  If you use a parent group, create them below the group that `kp.sso.role-group-parent` names instead.
+. Open *Groups* > *Create group* and create the top-level group `dcis`.
+  Open it and create the groups `handler`, `commander`, `orga`, `judge`, and `admin` below it.
+  If you use no parent group, create the five groups at the top level and leave the chart value `roleGroupParent`
+  empty.
 . Open *Users* > *Add user*, enter a *Username* (this becomes `preferred_username`) and select *Create*.
 . Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
-. For users with more roles open *Groups* > *Join group* and select `commander`, `orga`, `judge`, or `admin`.
+. For users with more roles open *Groups* > *Join group* and select `/dcis/commander`, `/dcis/orga`, `/dcis/judge`, or
+  `/dcis/admin`.
 
 Every new user starts as a handler.
 At the first login the DCIS creates the user profile and adds the user to the group `handler` in Keycloak, if the
-admin client of <<admin-client>> is configured.
+service account of <<admin-client>> has its roles.
 Only this first login adds the group; a later login never adds it again.
 The user may leave the group `handler` on the own profile, and the DCIS then removes the membership in Keycloak.
-Without the admin client, add new users to `handler` yourself; otherwise they lose the role at their second login.
+Without these roles, add new users to `handler` yourself; otherwise they lose the role at their second login.
 
 The first request of a user to the REST API also creates the user profile.
 The REST API takes the roles only from the token and never writes a role to Keycloak, not even the group `handler`.
@@ -458,125 +455,68 @@ The other document stays confirmed.
 
 The microservice Helm chart (version 4.0.0 or later) writes the configuration of the login into a file
 `application-sso.yaml` of the profile `sso` and adds the profile.
-The DCIS needs no `SSO_*` environment variables for the login.
+The DCIS needs no `SSO_*` environment variables.
 Set these values of the chart:
+
+[source,yaml]
+----
+sso:
+  enabled: true
+  issuerUri: https://sso.example.org/realms/delphi-council
+  clientId: "<secret-id>"        # secret with the client ID
+  clientSecret: "<secret-id>"    # secret with the client secret
+  rolesAttribute: ""             # the DCIS reads groups, no roles claim
+  groupsAttribute: groups
+  roleGroupParent: dcis          # /dcis/handler, /dcis/commander, /dcis/orga, /dcis/judge, /dcis/admin
+  redirectUri: "{baseUrl}/login/oauth2/code/sso"
+----
 
 [cols="1,3"]
 |===
 | Value | Meaning
 
-| Issuer
-| Issuer URL of the realm, for example `https://sso.example.org/realms/delphi-council`.
-  Used for the browser login, for validating bearer tokens, and for the admin client.
+| `issuerUri`
+| Issuer URL of the realm.
+  Used for the browser login, for validating bearer tokens, and for the calls of the service account.
 
-| Client ID
-| Client ID of the browser client, for example `dcis`.
-  The chart also makes it the required audience of every access token the REST API accepts.
+| `clientId`
+| The identifier of the secret that holds the client ID (`dcis` in this guide) in your secret store.
+  The chart also makes the client ID the required audience of every access token the REST API accepts.
 
-| Client secret
-| Client secret of the browser client.
+| `clientSecret`
+| The identifier of the secret that holds the client secret.
+  The identifiers are not confidential; the values are.
 
-| Groups claim
-| Optional claim that holds the groups, property `kp.sso.groups-claim`; the default is `groups` (see <<groups>>).
+| `groupsAttribute`
+| The claim that holds the groups, property `kp.sso.groups-claim`; the default is `groups` (see <<groups>>).
 
-| Role group parent
-| Optional parent group of the five role groups, property `kp.sso.role-group-parent`, for example `delphi-council`
-  for `/delphi-council/handler`.
+| `roleGroupParent`
+| The parent group of the five role groups, property `kp.sso.role-group-parent`, here `dcis` for `/dcis/handler`.
   The DCIS default is empty: top-level groups.
-  The web UI, the REST API, and the admin client use the same value.
+  The web UI, the REST API, and the service account use the same value.
 |===
 
-Without the profile `sso`, for example in a local run, the DCIS has no login: it denies every request that is not
-public and carries no API key.
+With the profile `sso`, a missing audience, JWT decoder, or client registration stops the start.
+Without the profile, for example in a local run, the DCIS has no login: it denies every request that is not public and
+carries no API key.
 
-=== Required for Role Changes
-
-[cols="1,3"]
-|===
-| Variable | Meaning
-
-| `SSO_ADMIN_CLIENT_ID`
-| Client ID of the admin client, for example `dcis-admin` (property `dcis.keycloak-admin.client-id`).
-
-| `SSO_ADMIN_CLIENT_SECRET`
-| Client secret of the admin client (property `dcis.keycloak-admin.client-secret`).
-|===
-
-Without these two values the DCIS starts and signs users in, but it cannot change or reload roles, and it cannot add
-new users to the group `handler`.
+The configuration page xref:dcis/administrators/configuration.adoc[] lists all profiles of the chart, the field
+encryption, and the options of `torg.security`.
 
 === Optional
 
-[cols="1,1,3"]
-|===
-| Variable | Default | Meaning
+The service account of the DCIS uses the timeout `torg.security.keycloak.timeout` (default `5s`).
+The old variable `SSO_ADMIN_TIMEOUT` is gone.
 
-| `SSO_ADMIN_TIMEOUT` | `5s` | Timeout of each call of the admin client (property `dcis.keycloak-admin.timeout`).
-|===
-
-=== Kubernetes example
-
-On Kubernetes the DCIS runs with the `k8s` profile, which also activates `sso`.
-Put the client secrets into Secrets and pass them to the Helm chart and to the environment of the DCIS, never into
-source control, images, or Helm values files.
-
-[source,bash]
-----
-kubectl create secret generic dcis-admin-client \
-  --from-literal=SSO_ADMIN_CLIENT_ID='dcis-admin' \
-  --from-literal=SSO_ADMIN_CLIENT_SECRET='<admin-client-secret>'
-----
-
-[source,yaml]
-----
-spec:
-  template:
-    spec:
-      containers:
-        - name: dcis
-          envFrom:
-            - secretRef:
-                name: dcis-admin-client
-----
-
-The DCIS reads the values at startup; after changing a Secret, restart the pods.
+The DCIS reads the values at startup; after changing a Secret, the chart restarts the pods, or you restart them by hand.
 
 [[encryption]]
 === Field encryption key
 
-The DCIS encrypts the email address and the Discord ID of the user profiles in the database ({adr-009}, {adr-056}).
-The key comes from a second mounted Secret below `/etc/dcis/encryption/` (path configurable with
-`dcis.k8s.encryption-path`).
-The `k8s` profile requires this mount; without it the DCIS does not start.
-
-. Create a key of 32 random bytes and keep a copy in your password store:
-+
-[source,bash]
-----
-openssl rand -base64 32
-----
-. Create the Secret. The file names are the property names; the key id (here `k1`) is part of the file name.
-+
-[source,bash]
-----
-kubectl create secret generic dcis-encryption \
-  --from-literal=dcis.encryption.current-key='k1' \
-  --from-literal=dcis.encryption.keys.k1='<base64-key>'
-----
-. Mount it at `/etc/dcis/encryption`, read-only.
-
-To rotate the key, add a new key (for example `dcis.encryption.keys.k2`), set `dcis.encryption.current-key` to `k2`,
-and restart the pods.
-Keep the old key in the Secret: it still decrypts the values that it encrypted.
-
-WARNING: A lost key makes the values that it encrypted unreadable.
-Back up the keys apart from the database backup.
-Never put a key into source control, an image, or a Helm values file.
-
-Outside Kubernetes, set the same properties as environment variables, for example `DCIS_ENCRYPTION_CURRENTKEY=k1` and
-`DCIS_ENCRYPTION_KEYS_K1=<base64-key>`.
-Without a key the DCIS starts, but it can neither store nor read an email address; the first login of a user then
-creates no profile if the token carries an email address.
+The DCIS encrypts the email address and the Discord ID of the user profiles in the database ({adr-009}, {adr-064}).
+The keys come from the chart option `encryption`, which writes the profile `encryption`.
+The configuration page describes the keys and their rotation:
+xref:dcis/administrators/configuration.adoc#encryption[Field Encryption].
 
 == Step 7: Verify the setup
 
@@ -587,7 +527,7 @@ creates no profile if the token carries an email address.
 . Check:
 ** `aud` contains `dcis`,
 ** `typ` is `Bearer`,
-** `groups` contains the full path of the group of the user, for example `/orga`,
+** `groups` contains the full path of the group of the user, for example `/dcis/orga`,
 ** `preferred_username` is the user name.
 . Open *Generated ID token* and check that `groups` is present there too.
 
@@ -596,8 +536,8 @@ creates no profile if the token carries an email address.
 . Open `https://dcis.example.org/operative` and sign in with a new user without groups.
   The user can create an operative; it belongs to the user profile of the user.
 . Open *Users* > the new user > *Groups* in Keycloak.
-  The user is a member of `handler`.
-. Sign in with a member of `orga` in a private window.
+  The user is a member of `/dcis/handler`.
+. Sign in with a member of `/dcis/orga` in a private window.
   This user can open and change the operatives of other users.
 
 === Terms of Service and Privacy Policy
@@ -613,12 +553,12 @@ creates no profile if the token carries an email address.
 
 === Role Changes
 
-. Sign in to the DCIS with a member of `admin`.
+. Sign in to the DCIS with a member of `/dcis/admin`.
 . Open `https://dcis.example.org/user-profile` and open the profile of another user.
 . Change its roles, for example add `COMMANDER`.
 . Open *Users* > that user > *Groups* in Keycloak.
-  The user is a member of `commander`.
-. Stop Keycloak or remove the secret of the admin client, and change the roles again.
+  The user is a member of `/dcis/commander`.
+. Stop Keycloak or remove a role of the service account, and change the roles again.
   The DCIS answers that the identity provider is unavailable, and the roles stay unchanged.
 
 === REST API
@@ -641,6 +581,8 @@ If the user of the token has no user profile yet, this request creates it.
 
 * xref:dcis/players/operatives.adoc[] for what players see.
 * xref:dcis/players/user-profiles.adoc[] for the user profiles and xref:dcis/orga/user-profiles.adoc[] for the role changes.
+* xref:dcis/administrators/configuration.adoc[] for the chart profiles, the field encryption, and `torg.security`.
+* xref:dcis/administrators/discord-bot-setup.adoc[] for the Discord application and the command `/link`.
 * xref:dcis/administrators/api-documentation.adoc[] for the REST API.
 * xref:common/administrators/keycloak-theme.adoc[] for the design of the login pages and the emails.
 * xref:arc42:08_concepts/data-protection.adoc[Data protection] for pseudonymization.

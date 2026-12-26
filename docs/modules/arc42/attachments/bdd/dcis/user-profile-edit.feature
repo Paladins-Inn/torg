@@ -1,7 +1,7 @@
 Feature: Editing a user profile
   As a user profile owner, judge, or admin
   I want to edit a user profile and its shared blacklist
-  So that role-specific data stays current and incompatible users are not scheduled together
+  So that the name, the visibility, the time zone, and the blacklist stay current and incompatible users are not scheduled together
 
   # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
   # the user profile edits only its name, its visibility, and its blacklist.
@@ -32,11 +32,25 @@ Feature: Editing a user profile
     Then the editable role-specific fields follow the profile owner's roles
     And valid changes are saved without changing the profile owner's roles
 
+  Scenario: Editing the common data of a user profile
+    Given a user is logged in
+    And the user owns the user profile or is a judge or admin
+    When the user saves a valid name, a visibility, and a time zone
+    Then the changes are saved in the same user profile, and the history records the names of the changed fields
+    And the email address, the Discord ID, the issuer, and the subject stay unchanged, and the roles stay unchanged
+
   Scenario: Editing a user profile without permission
     Given a user is logged in
     And the user does not own the user profile and is not a judge or admin
     When the user attempts to edit the user profile or its blacklist
     Then access is denied, or the user profile is reported as not found if the user may not see it, and it remains unchanged
+
+  Scenario: Editing a locked or closed user profile
+    Given a user is logged in
+    And the user profile is locked or closed
+    When the owner attempts to edit the user profile or its blacklist
+    Then access is denied and the user profile remains unchanged
+    And a judge or admin edits the profile of another user as for an active one
 
   # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
   # the user profile edits only its name, its visibility, and its blacklist.
@@ -101,7 +115,7 @@ Feature: Editing a user profile
     Given a user is logged in
     When the owner or an admin removes the handler role from the user profile
     Then the user profile no longer has the handler role
-    And the operatives of the user profile stay unchanged and the Operatives tab of the profile no longer shows
+    And the operatives of the user profile stay unchanged
 
   Scenario: Changing the time zone of a user profile
     Given a user is logged in with a user profile

@@ -39,7 +39,8 @@ class UserProfileTest {
         assertThat(profile.getUserName()).isEqualTo("syn-user");
         assertThat(profile.getName()).isEqualTo("SYN User");
         assertThat(profile.getEmail()).isEqualTo("syn@example.invalid");
-        assertThat(profile.getDiscordId()).isNull();
+        assertThat(profile.isLocked()).isFalse();
+        assertThat(profile.isActive()).isTrue();
         assertThat(profile.isPubliclyVisible()).isFalse();
         assertThat(profile.getRoles()).containsExactly(UserRole.COMMANDER);
         assertThat(profile.getBlacklist()).isEmpty();
@@ -152,5 +153,16 @@ class UserProfileTest {
         assertThat(chosen.getRoles()).isEqualTo(profile.getRoles());
         assertThat(chosen.getModified()).isEqualTo(NOW);
         assertThat(chosen.withCommanderFactions(null, CLOCK).getCommanderFactions()).isEmpty();
+    }
+
+    @Test
+    void aLockedOrDeactivatedProfileIsNotActive() {
+        UserProfile profile = profile();
+
+        UserProfile locked = profile.toBuilder().locked(NOW).build();
+        assertThat(locked.isLocked()).isTrue();
+        assertThat(locked.isDeleted()).isFalse();
+        assertThat(locked.isActive()).isFalse();
+        assertThat(profile.delete(CLOCK).isActive()).isFalse();
     }
 }

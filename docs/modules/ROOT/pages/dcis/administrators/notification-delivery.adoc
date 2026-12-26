@@ -66,7 +66,10 @@ spring:
 ----
 
 * Put the SMTP password into `/etc/dcis/mail/spring.mail.password`.
-* Put the token of the Discord bot into `/etc/dcis/notifications/torg.notifications.discord.token`.
+* The token of the Discord bot is the token of the Discord application of the DCIS. With the profile `discord-bot`,
+  the DCIS sets `torg.notifications.discord.token` from `discord.bot.bot-token`, so you configure the token once (see
+  xref:dcis/administrators/discord-bot-setup.adoc[]). Without the profile, put the token into
+  `/etc/dcis/notifications/torg.notifications.discord.token`.
 * The DCIS needs a Discord bot of its own: create a bot application for the DCIS, do not reuse the bot of the Torg
   Codex.
   A user receives a DM only if the user shares a Discord server with this bot.

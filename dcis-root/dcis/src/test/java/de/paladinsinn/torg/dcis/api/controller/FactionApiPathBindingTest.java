@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.mapper.FactionApiMapperImpl;
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
@@ -83,7 +84,7 @@ class FactionApiPathBindingTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         FactionApiController controller = new FactionApiController(query, command, new FactionApiMapperImpl(),
-                new OperativeCallerFactory(), TestLocalizer.create());
+                new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf), TestLocalizer.create());
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiExceptionHandler(TestLocalizer.create()))
                 .build();

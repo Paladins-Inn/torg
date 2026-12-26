@@ -173,7 +173,7 @@ public final class DcisUiData {
                 ID_PATTERN, FACTION_SLUG, ID_PATTERN, missions);
         String debriefs = ids(jdbc, "SELECT id FROM dcis_debrief WHERE id::text LIKE ? OR briefing_id = ANY(?::uuid[])",
                 ID_PATTERN, briefings);
-        String profiles = ids(jdbc, "SELECT id FROM dcis_user_profile WHERE id::text LIKE ? OR subject LIKE ?",
+        String profiles = ids(jdbc, "SELECT id FROM torg_user_profile WHERE id::text LIKE ? OR subject LIKE ?",
                 ID_PATTERN, DcisPersonas.SUBJECT_PREFIX + "%");
 
         jdbc.update("DELETE FROM history_entry WHERE id::text LIKE ? OR owner_id::text LIKE ?"
@@ -201,8 +201,8 @@ public final class DcisUiData {
                 + " OR faction_slug = ?", profiles, FACTION_SLUG);
         jdbc.update("DELETE FROM dcis_user_profile_blacklist WHERE user_profile_id = ANY(?::uuid[])"
                 + " OR blocked_id = ANY(?::uuid[])", profiles, profiles);
-        jdbc.update("DELETE FROM dcis_user_profile_role WHERE user_profile_id = ANY(?::uuid[])", profiles);
-        jdbc.update("DELETE FROM dcis_user_profile WHERE id = ANY(?::uuid[])", profiles);
+        // The roles, the history, and the API keys of the shared profiles go with them (ON DELETE CASCADE, ADR-064).
+        jdbc.update("DELETE FROM torg_user_profile WHERE id = ANY(?::uuid[])", profiles);
         jdbc.update("DELETE FROM dcis_faction WHERE id::text LIKE ? OR slug = ?", ID_PATTERN, FACTION_SLUG);
     }
 
@@ -301,13 +301,13 @@ public final class DcisUiData {
     private static void insertProfiles(final JdbcTemplate jdbc, final String issuer) {
         for (Persona persona : DcisPersonas.SIGNED_IN) {
             UUID profile = profileOf(persona);
-            jdbc.update("INSERT INTO dcis_user_profile (id, version, created, issuer, subject, user_name, name,"
-                            + " publicly_visible) VALUES (?, 0, ?::timestamptz, ?, ?, ?, ?, ?)",
-                    profile, CREATED, issuer, persona.subject(), persona.userName(), persona.displayName(),
+            jdbc.update("INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name, name,"
+                            + " publicly_visible) VALUES (?, 0, ?::timestamptz, ?::timestamptz, ?, ?, ?, ?, ?)",
+                    profile, CREATED, CREATED, issuer, persona.subject(), persona.userName(), persona.displayName(),
                     !DcisPersonas.HANDLER_B.equals(persona));
             for (UserRole role : DcisPersonas.roles(persona)) {
-                jdbc.update("INSERT INTO dcis_user_profile_role (user_profile_id, role) VALUES (?, ?)",
-                        profile, role.name());
+                jdbc.update("INSERT INTO torg_user_profile_role (user_profile_id, role) VALUES (?, ?)",
+                        profile, role.getGroup());
             }
         }
         jdbc.update("INSERT INTO dcis_user_profile_commander_faction (user_profile_id, faction_slug) VALUES (?, ?)",

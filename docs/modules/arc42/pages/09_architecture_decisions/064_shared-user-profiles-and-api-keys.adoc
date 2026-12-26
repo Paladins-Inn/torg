@@ -21,7 +21,8 @@ include::partial$config.adoc[]
 |===
 
 This ADR decides how the applications of the Torg Platform share one model of user profiles, roles, API keys, and
-field encryption in the new core module `torg-security`, and how the Torg Codex uses it.
+field encryption in the new core module `torg-security`, and how the Torg Codex and the Delphi Council Information
+System (DCIS) use it.
 
 == Context
 
@@ -40,10 +41,20 @@ Two models of profiles, roles, and keys would drift apart, and Torgen would need
 on 2026-12-25:
 
 * A shared core module provides profiles, role synchronisation, API keys, and field encryption to every application.
-* The Torg Codex uses it first, as a prototype. The DCIS keeps its own code and switches in a later change.
+* The Torg Codex uses it first, as a prototype. The DCIS switches after it.
 * The Torg Codex keeps working without a sign-in and with the DriveThruRPG key exactly as before. This is a defining
   function of the Torg Codex.
 * Credentials and personal data are stored only encrypted; the secret of an API key is stored only as a keyed digest.
+
+The project owner decided on 2026-12-26 that the DCIS switches to `torg-security` now:
+
+* The DCIS keeps the rules of {adr-056}, {adr-061}, and {adr-053} for its users. `torg-security` gets generic options
+  for the rules that the Torg Codex does not have, and every option is off by default.
+* The profiles and API keys of the DCIS move into the shared tables. API keys of the first version of {adr-061} are
+  not moved.
+* The DCIS uses the shared pages and the shared REST contract. Its REST API changes at once, without a parallel old
+  version.
+* The DCIS gets the Discord link with a Discord application of its own.
 
 == Decision
 
@@ -86,8 +97,31 @@ on 2026-12-25:
     the expiry, the time of the last use, and the rate limit (default `-1`).
   * Every child table references its profile or key with `ON DELETE CASCADE`. A history entry references its creator
     with `ON DELETE SET NULL`.
-. **The DCIS includes the changelog only.** The DCIS gets the empty tables in its schema and keeps using its own
-  tables `dcis_user_profile` and `dcis_api_key` until it switches.
+. **Migration of the DCIS.** `dcis-data-schema` copies the profiles and API keys of the DCIS into the shared tables
+  with migrate changesets in one release; the shared tables are the expand step ({adr-011}). The DCIS then uses only
+  the shared tables.
+  * Each row of `dcis_user_profile` becomes a row of `torg_user_profile` with the same UUID, so the references of
+    the DCIS data objects stay valid. The encrypted email address and Discord ID are copied unchanged, because both
+    applications use the same encryption and the DCIS keeps its key id `local` ({adr-009}).
+  * A deactivated profile is a closed account (concept xref:08_concepts/data-protection.adoc[Data Protection]): the
+    time of the deactivation becomes `closed_at`, and `purge_after` is three years later. No copied profile has a
+    retention hold.
+  * The roles become the names of the role groups, in lower case (`handler`, `commander`, `orga`, `judge`, and
+    `admin`).
+  * Each API key with a key id of its digest becomes a row of `torg_api_key` with its digest and key id unchanged. A
+    key without an expiry gets its creation plus the maximum lifetime of its roles ({adr-061}). The keys of the first
+    version, whose digest is a plain SHA-256 without a key id, are not copied. They stop working, and their owners
+    create new keys.
+  * The history entries of the owner type `USER_PROFILE` move from `history_entry` into `torg_user_profile_history`,
+    with their type, creator, text, and times ({adr-053}).
+  * The foreign keys of the DCIS data objects that reference `dcis_user_profile` point to `torg_user_profile`: the
+    operatives, the briefings, the reports, the history entries, the arbitrations, their parties, the
+    arbitration-blocklist, the blacklist, and the commander factions. Each keeps its `ON DELETE` rule.
+  * The blacklist (`dcis_user_profile_blacklist`) and the commander factions (`dcis_user_profile_commander_faction`)
+    stay tables of the DCIS. Each holds a set of values per profile, and an extension field holds one value; an
+    encoded list would repeat the problem of {adr-018}.
+  * This is no single-deployment exception of {adr-018}. A later release drops `dcis_user_profile`,
+    `dcis_user_profile_role`, `dcis_api_key`, and `dcis_api_key_role` (contract).
 . **Migration of the Torg Codex.** `codex-data-schema` migrates the editorial identities with expand and migrate
   changesets in this release ({adr-011}):
   * Each row of `torg_editorial_identity` becomes a row of `torg_user_profile` with the same UUID, issuer, and
@@ -132,13 +166,41 @@ on 2026-12-25:
   it is encrypted, its visibility, and who may edit it. The values live in `torg_user_profile_attribute`. An SPI
   resolves and validates references, for example the factions of the DCIS, and a second SPI adds page fragments or
   tabs to the profile pages.
-. **Who sees profiles.** The own profile (`me`) behaves as in the DCIS ({adr-056}). In the Torg Codex, only `admin`
+. **Visibility of the tabs.** By default, a tab of an application shows either to every viewer who sees the profile
+  or only to the viewers who manage it. An application MAY decide instead per viewer and per profile (opt-in): it
+  receives whether the viewer owns or manages the profile, the roles of the viewer, and the roles of the shown
+  profile. A tab that the viewer does not see is missing on the page, and its address answers like a missing
+  profile. The Torg Codex keeps the default.
+. **Who sees profiles.** The own profile (`me`) behaves as in the DCIS ({adr-056}). By default, only `admin`
   sees the profiles of other users in full. The roles of `torg.security.role-policy.profile-list-roles` see the lean
   list and the lean view of the profiles (name, user name, and roles, without the email address, the Discord
   ID, or the DriveThruRPG key), so that they find the profiles whose roles they change. The Torg Codex sets it to
   `chief-editor`.
+. **Public profiles (opt-in).** With `torg.security.visibility.public-profiles` set to `true`, an active profile that
+  its owner marks as publicly visible is visible to everyone, anonymous users included. The DCIS sets it, so the
+  visibility of {adr-056} stays: the email address and the Discord ID are visible to the owner and to `admin`, issuer
+  and subject to `admin` only, and a profile that the caller may not see answers `404`. The default `false` keeps the
+  Torg Codex as it is.
 . **History.** The history of a profile records its events: role changes, name changes, API keys, locks, and Discord
   links. An entry names its creator, if there is one.
+. **Visibility levels of the history.** Every history entry has one of the types of {adr-053}: `public`, `private`, or
+  `secret`, with the same rules.
+  * `public`: everyone who may see the history of the profile.
+  * `private`: the owner of the profile, the creator of the entry, and the configured privileged roles.
+  * `secret`: the configured privileged roles only.
+  * The application configures the privileged roles of the history and the type of the entries that `torg-security`
+    writes itself. The DCIS sets the privileged roles `admin`, `judge`, and `orga`.
+  * An application MAY allow manual entries, on the profile page and with `POST /api/user-profile/<id>/history`. It
+    configures which roles add which types. The DCIS keeps the rules of {adr-053}: `judge` and `admin` add every type,
+    `orga` adds `private` and `secret`, and `handler` adds `public` and `private`.
+  * The defaults keep the history of the Torg Codex: no manual entries, and only the owner and `admin` see the
+    entries.
+. **Profile pages of the DCIS.** The DCIS adds its tabs to the shared pages with the page fragment SPI: the
+  operatives, the briefings, the reports, the blacklist, and the commander factions.
+  * The operatives show to every viewer who sees the profile, and the blacklist to the viewers who manage it.
+  * The briefings, the reports, and the commander factions show only on a profile with the role `commander`.
+  * The briefings and the reports show to the viewers who manage the profile and to `orga`, as before the switch
+    ({adr-056}); the commander factions show to the viewers who manage the profile.
 
 === Field Encryption
 
@@ -159,8 +221,8 @@ on 2026-12-25:
 
 . **Role catalogue.** Each application lists its roles in its `application.yaml` as fixed role groups and scoped role
   groups. The Torg Codex has the fixed groups `admin` and `chief-editor` and the scoped group `editors` with the
-  authority prefix `ROLE_EDITOR_` ({adr-025}). The DCIS will have the fixed groups `handler`, `commander`, `orga`,
-  `judge`, and `admin`. The profile stores roles as strings.
+  authority prefix `ROLE_EDITOR_` ({adr-025}). The DCIS has the fixed groups `handler`, `commander`, `orga`,
+  `judge`, and `admin` and no scoped group. The profile stores roles as strings.
 . **Closed list and exact comparison.** The group claim is `kp.sso.groups-claim`, and the parent group is
   `kp.sso.role-group-parent`. A group grants a role only if its full path equals the path of a role group below the
   parent, compared case-sensitively and without trimming. A scoped group adds exactly one path segment. Every other
@@ -171,11 +233,38 @@ on 2026-12-25:
     sets the roles in Keycloak back (compensation).
   * The application creates a missing group `editors/<codex-id>` in Keycloak before it grants it.
 . **One client.** The one SSO client of an application signs users in and, with its service account, is also the
-  client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`,
-  `query-groups`, and `manage-groups` of `realm-management`. It MUST NOT get `manage-realm` or `realm-admin`.
+  client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`, and
+  `query-groups` of `realm-management`, and `manage-groups` only if the application has scoped role groups. The Torg
+  Codex therefore gets all four, and the DCIS gets three. It MUST NOT get `manage-realm` or `realm-admin`. The DCIS
+  has no admin client of its own anymore.
 . **Role check for API keys.** An API key works with the stored roles only while the last role check of its profile is
   more recent than the role check interval (default `PT15M`); otherwise the application asks Keycloak first, as in
   {adr-061}.
+. **Role policy options.** The role policy has options for the rules of the DCIS ({adr-056}). Each option is empty or
+  off by default, so the Torg Codex keeps its rules.
+  * `torg.security.role-policy.self-service`: the roles that the owner adds to and removes from the own profile. The
+    DCIS sets `handler` and `commander`.
+  * `torg.security.role-policy.resignable`: the roles that the holder resigns from the own profile; an admin may
+    remove them as well. The DCIS sets `judge` and `orga`.
+  * `torg.security.role-policy.not-on-own`: the roles whose grants apply only to the profiles of other users, so that
+    the holder never changes the own profile with them. The DCIS sets `orga`.
+  * `torg.security.role-policy.manager-roles`: the roles that see and manage every profile, closed profiles included,
+    close and restore profiles, and reload the roles from Keycloak, but grant no role. The DCIS sets `judge`.
+  * `torg.security.role-policy.key-viewer-roles`: the roles that list and revoke the API keys of other users and see
+    their metadata, never a secret. The DCIS sets `judge`.
+  * Restoring: besides `admin`, the manager roles restore a closed profile, and the application MAY let the owner
+    restore the own profile. The DCIS lets the owner restore.
+  * `torg.security.roles.base-role-at-first-login`: the role that the first OIDC login of the web UI adds to a new
+    profile. The application asks Keycloak for the group as well, best effort, as in {adr-056}. A later login never
+    adds it again. The DCIS sets `handler`.
+. **Events of role changes and closing.** `torg-security` publishes a Spring event in the transaction of the change
+  when the roles of a profile change and when a profile is closed. It covers every path: a change, a resignation, a
+  reload, the synchronisation at a login, and the role check of an API key. An application listens to it with
+  `@EventListener`. The DCIS publishes `JudgeRoleLost` when a profile loses the role `judge` or a profile with that
+  role is closed ({adr-060}).
+. **Role matrix of the DCIS.** The roles of the DCIS follow {adr-056}: `admin` grants and revokes every role, `orga`
+  grants and revokes `judge` of other users, the owner sets `handler` and `commander` of the own profile, only the
+  holder resigns `judge` or `orga`, and `judge` manages profiles but grants nothing.
 . **Role matrix of the Torg Codex.**
   * `admin` sees and locks all profiles, grants and revokes `chief-editor` and `admin`, grants and revokes
     publications, and maintains the system information ({adr-059}).
@@ -204,6 +293,22 @@ on 2026-12-25:
 . **Timeouts.** The session timeouts follow Spring Boot: an OIDC session ends after 30 minutes of inactivity. A
   sign-in with the DriveThruRPG key lasts at most 12 hours. The editorial session is no longer bound to the expiry of
   the token.
+. **Inactive profiles.** A locked or closed profile signs in without roles. Its session and its bearer tokens still
+  carry the profile, marked as inactive, so that its owner reads the own profile and restores it. An application MUST
+  NOT give such a caller the ownership of its own data.
+  * A bearer token remembers the state of its profile for at most one minute, so a lock takes effect for bearer
+    tokens within that time.
+  * With `torg.security.session-state.enabled` (opt-in), `torg-security` reads the state of the profile of a web
+    session again, at most once per `torg.security.session-state.max-age` (default one minute). A profile locked or
+    closed during a session then loses its roles and its ownership for the following requests. A failed read keeps the
+    last known state, and without one the request counts as inactive (fail closed). The check changes the
+    authentication of the request only, never the session, so it works without a shared session store. The
+    application adds the filter of the check to its web chain.
+  * The DCIS enables the check. It treats an inactive profile as a caller without profile, and the rule of all other
+    requests of its API and web chains refuses every write of an inactive profile, except the restore of the own
+    profile and the sign-out.
+  * The Torg Codex enables the check too, in its reader chain and in the browser chain of the admin surfaces. The
+    reader ownership `ROLE_<codex-id>` of an inactive profile counts for nothing, also if the session still carries it.
 . **Fail closed.** If the profile `sso` is active but its configuration is incomplete, the application does not start.
   Without the profile `sso`, there is no OIDC sign-in, and the admin surfaces stay closed. If `torg-security` is
   enabled but no current key of the field encryption is configured (`torg.encryption.current-key`), the application
@@ -215,8 +320,15 @@ on 2026-12-25:
   HMAC-SHA-256 digest with sub-keys derived from the keys of `torg.encryption`, roles that are a subset of the roles
   of the owner, maximum lifetimes, and a rate limit.
 . **Prefix per application.** Each application configures the prefix of its keys, for example `codex_` and `dcis_`.
+. **Digest context per application.** Each application configures the context of the sub-keys of the digest with
+  `torg.security.api-keys.digest-context` (default `torg-api-key-digest-v1`). The DCIS sets
+  `dcis-api-key-digest-v1`, so that the copied digests of its keys stay valid. A digest without a key id is always
+  refused.
+. **Privileged roles.** Each application names the roles that make a key privileged, with the shorter maximum
+  lifetime. The DCIS names `judge`, `admin`, and `orga`.
 . **Scope in the Torg Codex.** A profile API key of the Torg Codex is valid only for `/api/admin`.
   `Authorization: ApiKey` stays the DriveThruRPG key of readers at the reader API.
+. **Scope in the DCIS.** A profile API key of the DCIS is valid for the REST API `/api/**`, as in {adr-061}.
 . **Management only in the web UI.** Keys are created, changed, and revoked only on the profile pages; the REST API has
   no endpoints for keys.
 
@@ -224,7 +336,14 @@ on 2026-12-25:
 
 . **Shared pages.** `torg-security` provides the JTE pages of the profiles: the list for admins and the lean list,
   the own profile, the details, the edit form, the API keys, and the Discord link. The application renders them in
-  its own layout; the Torg Codex uses the reader layout at `/user-profile`.
+  its own layout; the Torg Codex uses the reader layout at `/user-profile`. The DCIS uses its layout at
+  `/user-profile`; the old tab links of its profile pages (`?tab=`) redirect to the shared pages.
+. **View switch of the list (opt-in).** With `torg.security.web.view-switch.enabled`, the title bar of the profile
+  list offers a switch between a table and tiles; the filter and the pager keep the chosen view. The DCIS sets it,
+  like its other lists. The default `false` keeps the list of the Torg Codex as it is.
+. **Sections of the pages.** The switch `torg.security.web.discord-link.enabled` shows the Discord link, and the
+  switch `torg.security.profile.drivethru-key.enabled` shows the DriveThruRPG key of the profile. The Torg Codex shows
+  both. The DCIS shows the Discord link and hides the DriveThruRPG key, which it does not use.
 . **REST contract.** `torg-security` provides the REST contract `/api/user-profile` with an OpenAPI specification and
   header versioning ({adr-006}, {adr-008}). In the Torg Codex, it follows the access rules of the admin API.
 . **Removal of the editor endpoints (exception of constitution III).** The pages `/admin/editors` and the REST API
@@ -232,17 +351,27 @@ on 2026-12-25:
   section III requires for incompatible API changes. The project owner approved this exception on 2026-12-25. Reason:
   only the editorial team used these endpoints, the profiles replace the editorial identities, and keeping them would
   keep a second identity model alive.
+. **Switch of the DCIS profile API (exception of constitution III).** The DCIS replaces its own contract of
+  `/api/user-profile` at once with the shared contract of `torg-security`, without a parallel old version and
+  without the deprecation period of six months. The project owner approved this exception on 2026-12-26. Reason: a
+  parallel old version would need a second controller at the same path and keep the DCIS model of the profile alive
+  next to the shared one. The operatives, the briefings, the reports, the blacklist, and the commander factions of a
+  profile are not part of the shared contract; they stay endpoints of the DCIS below `/api/user-profile/<id>`
+  ({adr-056}, {adr-061}).
 
 === Discord Link
 
 . **Discord ID as core field.** The Discord ID stays a core field of the profile and is the persistent mapping of the
   Discord bot of the Torg Codex.
 . **One-time code.** The profile page shows a one-time code. The code lives ten minutes and is stored only as a keyed
-  digest in `torg_user_profile_link_code`. The user sends `/link <code>` to the bot; the bot stores the Discord ID in
-  the profile and deletes the code.
+  digest in `torg_user_profile_link_code`. The user sends the command of the bot with the code to the bot (`/codex link
+  <code>` in the Torg Codex, `/link <code>` in the DCIS); the bot stores the Discord ID in the profile and deletes the
+  code.
 . **Use by the bot.** `torg-security` implements the link flow, and the Torg Codex provides the bot command. After the
-  link, the bot uses the profile and its DriveThruRPG key instead of the registration in memory ({adr-038}). The DCIS
-  reuses the flow when it switches.
+  link, the bot uses the profile and its DriveThruRPG key instead of the registration in memory ({adr-038}).
+. **Discord link of the DCIS.** The DCIS reuses the link flow. It has a Discord application of its own, separate from
+  the one of the Torg Codex, with an interactions endpoint that takes `/link <code>` ({adr-038}). The bot of the same
+  application sends the Discord messages of the notifications ({adr-055}).
 
 == Consequences
 
@@ -254,8 +383,25 @@ on 2026-12-25:
   key again. The database then holds the key, encrypted with a key that is kept apart from the database.
 * The Torg Codex needs the keys of the field encryption (chart option `encryption`) and an SSO client whose service
   account may manage groups.
-* The DCIS gets the empty tables now and keeps its own profiles and keys. The switch of the DCIS needs a migration of
-  `dcis_user_profile` and `dcis_api_key` into the shared tables and a change of {adr-056} and {adr-061}.
+* The DCIS uses the shared profiles, API keys, field encryption, pages, and REST contract. It needs a release of
+  `core-root` with the options of this ADR before its own release.
+* The old tables of the DCIS stay until their contract release. Until then, both models exist in the DCIS schema, and
+  only the shared one is used.
+* The copy of the DCIS data is not safe for a rolling update: an instance of the old version would write the old tables
+  after the copy, and its new profiles would violate the moved foreign keys. The rollout of the switch therefore has
+  a planned short downtime: no instance of the old version runs while the database updater copies the data (Kubernetes
+  strategy `Recreate`, or zero replicas). This downtime is operational and no exception of {adr-018}, because the
+  contract follows in a later release.
+* Owners of DCIS API keys of the first version create new keys. Every other DCIS API key keeps working.
+* Clients of the DCIS profile API break at once: the shape of the profile, the role names in lower case, and the
+  operations change. The release of the DCIS is marked as incompatible and names the change for API clients.
+* The configuration of the DCIS changes incompatibly: `torg.encryption` replaces `dcis.encryption` ({adr-009}), the
+  options of `torg.security` replace `dcis.api-keys` and `dcis.keycloak-admin`, and the admin client variables
+  `SSO_ADMIN_*` are gone.
+* Every deployment of the DCIS needs a Discord application of its own for the link and the notifications.
+* The DCIS does not run the purge of closed profiles yet. A purge would delete the profile row while DCIS data objects
+  still reference it. A later change adds a hook that runs before the purge and pseudonymizes the data of the profile
+  ({adr-041}, {adr-056}).
 * `torg_editorial_identity` stays until its contract release. Until then, both tables exist in the Codex schema.
 * The move of the audit foreign key is not safe for a rolling update. An instance of the old version that still runs
   after the changeset `2026-12-25-003-migrate` creates new editorial identities without a profile; their audit rows
@@ -270,6 +416,24 @@ on 2026-12-25:
 The tables of the DCIS could be renamed into the shared tables by changing their changesets. Applied changesets are
 immutable since the first productive release (constitution section IV, {adr-047}). A later migration of the DCIS
 copies the data into the shared tables instead.
+
+=== A Parallel Old Version of the DCIS Profile API
+
+The DCIS could keep its contract of `/api/user-profile` deprecated for six months next to the shared one, as
+constitution section III requires. Both would need the same path, so the shared contract would need a configurable
+media type, and the DCIS would keep a second model of the profile alive for the whole period. The project owner chose
+the switch at once.
+
+=== A Role Policy of the DCIS Next to torg-security
+
+The DCIS could keep its policy `UserProfileRolePolicy` and call a command of `torg-security` that skips its access
+check. Two policies would drift apart, and every application could misuse the command that skips the check. Generic
+options that are off by default keep one policy.
+
+=== New API Keys for All DCIS Users
+
+The DCIS could skip the copy of the keys, and the owners would create new ones. Every script and bot of the users would
+break. A digest context per application keeps the HMAC keys valid with a small option.
 
 === UMA 2.0 Resources per Publication
 
@@ -296,6 +460,29 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The Torg Codex enables the check of the profile state of web sessions too. The reader ownership of a locked or
+  closed profile counts for nothing, also if the session still carries it.
+| 2026-12-26
+| A locked or closed profile keeps the profile in its session only for the own profile and its restore; applications
+  give it no ownership of their data, and the DCIS lets it write nothing. An opt-in check reads the state of the
+  profile of a web session again, so a lock during a session takes effect within one minute.
+| 2026-12-26
+| The profile list MAY offer a switch between a table and tiles (opt-in); the DCIS uses it.
+| 2026-12-26
+| An application MAY decide the visibility of its profile tabs by the viewer and by the roles of the shown profile.
+  The tabs of a commander show in the DCIS only on profiles with the role `commander`, the briefings and the reports
+  also to `orga`.
+| 2026-12-26
+| The DCIS switches to `torg-security` now: migration of its profiles, API keys, and profile history into the shared
+  tables (expand and migrate now, contract later; API keys of the first version are not copied); a planned short
+  downtime for the rollout; generic role policy options (self-service, resignable roles, roles not on the own profile,
+  manager roles, key viewer roles, restoring, and the base role at the first login); public profiles of {adr-056};
+  events of role changes and closing; the digest context of API keys per application; switches for the Discord link
+  and the DriveThruRPG key; visibility levels of the history as in {adr-053}; the Discord link of the DCIS with a
+  Discord application of its own; and the switch of the DCIS profile API to the shared contract at once, an exception
+  of constitution section III that the project owner approved. The service account gets `manage-groups` only for
+  scoped role groups.
 | 2026-12-26
 | The DriveThruRPG key of the profile is handled exactly like a sign-in with the key: asynchronous library load,
   progress toasts, a toast after a failure, **Reload Library**, and the fingerprint in the session. The one sign-out

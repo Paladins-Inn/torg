@@ -1,0 +1,59 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the switch of the DCIS to the shared user profiles of torg-security (ADR-056, ADR-064): the 15
+# references of the DCIS data objects to dcis_user_profile point to torg_user_profile now, because the application
+# creates new profiles only there. Runs after 2026-12-26-001-migrate.
+#
+# Why this is safe: the old foreign keys guaranteed that every reference is the id of a DCIS profile, and
+# 2026-12-26-001-migrate copied every DCIS profile into torg_user_profile with the same id. PostgreSQL checks the
+# existing rows when it adds a foreign key; a row without profile stops the update instead of being lost. ON DELETE
+# stays as before: none for the data objects, CASCADE for the blacklists and the commander factions. Dropping a
+# foreign key removes no data. The roles and API keys of the DCIS keep their foreign keys to the old tables, which the
+# later contract step drops.
+#
+# Precondition: like 2026-12-26-001-migrate, the tables of torg-security must exist; onFail CONTINUE skips the
+# changeset without recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-004-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-3.0.1
+      comment: Points the references of the DCIS data objects to the shared user profiles (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - dropForeignKeyConstraint: {baseTableName: dcis_operative, constraintName: dcis_operative_owner_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_briefing, constraintName: dcis_briefing_commander_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_report, constraintName: dcis_report_commander_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: history_entry, constraintName: history_entry_creator_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration, constraintName: dcis_arbitration_judge_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration, constraintName: dcis_arbitration_started_by_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration, constraintName: dcis_arbitration_subject_first_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration, constraintName: dcis_arbitration_subject_second_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration_party, constraintName: dcis_arbitration_party_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration_block, constraintName: dcis_arbitration_block_first_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration_block, constraintName: dcis_arbitration_block_second_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_arbitration_block, constraintName: dcis_arbitration_block_added_by_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_user_profile_blacklist, constraintName: dcis_user_profile_blacklist_profile_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_user_profile_blacklist, constraintName: dcis_user_profile_blacklist_blocked_fk}
+        - dropForeignKeyConstraint: {baseTableName: dcis_user_profile_commander_faction, constraintName: dcis_user_profile_commander_faction_profile_fk}
+        - addForeignKeyConstraint: {baseTableName: dcis_operative, baseColumnNames: owner_profile_id, constraintName: dcis_operative_owner_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing, baseColumnNames: commander_profile_id, constraintName: dcis_briefing_commander_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_report, baseColumnNames: commander_profile_id, constraintName: dcis_report_commander_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: history_entry, baseColumnNames: creator_profile_id, constraintName: history_entry_creator_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: judge_profile_id, constraintName: dcis_arbitration_judge_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: started_by_profile_id, constraintName: dcis_arbitration_started_by_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: subject_first_profile_id, constraintName: dcis_arbitration_subject_first_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration, baseColumnNames: subject_second_profile_id, constraintName: dcis_arbitration_subject_second_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_party, baseColumnNames: profile_id, constraintName: dcis_arbitration_party_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: first_profile_id, constraintName: dcis_arbitration_block_first_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: second_profile_id, constraintName: dcis_arbitration_block_second_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_arbitration_block, baseColumnNames: added_by_profile_id, constraintName: dcis_arbitration_block_added_by_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id}
+        - addForeignKeyConstraint: {baseTableName: dcis_user_profile_blacklist, baseColumnNames: user_profile_id, constraintName: dcis_user_profile_blacklist_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_user_profile_blacklist, baseColumnNames: blocked_id, constraintName: dcis_user_profile_blacklist_blocked_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_user_profile_commander_faction, baseColumnNames: user_profile_id, constraintName: dcis_user_profile_commander_faction_tprofile_fk, referencedTableName: torg_user_profile, referencedColumnNames: id, onDelete: CASCADE}

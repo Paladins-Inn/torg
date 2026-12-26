@@ -115,67 +115,91 @@ the slug of the faction on the same path.
   becomes negative. A changed XP account answers `409` to a `PUT` with an outdated `version`, and a balance outside the
   range answers `422` with `violation.range`.
 
+[[user-profiles]]
 === User Profiles
 
-A user profile is the account of a user ({adr-056}). The login of the web UI or the first request of the user to the
-API creates it. Every API request with a bearer token creates or synchronises the profile of its user; a token whose
-user name belongs to another identity answers `401` with the error `user_name_taken`. The API takes the roles only
-from the token and writes no role to Keycloak. Profiles are outside the tenant, so no call takes `faction`. The pair
-of issuer (`iss`) and subject (`sub`) of the token decides who owns a profile, never the user name. The ID of the
-profile decides who owns operatives and who commands briefings and reports.
+A user profile is the account of a user ({adr-056}, {adr-064}).
+The DCIS serves the shared REST contract of `torg-security` at `/api/user-profile`, and adds its own sub-resources
+below `/api/user-profile/+{id}+`.
+The login of the web UI or the first request of the user to the API creates the profile; there is no request that
+creates one.
+The shared contract replaced the former DCIS contract of the profiles at once, without a parallel old version
+({adr-064}): the shape of the profile, the role names, and the operations changed, so clients of the former API must
+change.
+
+* The media type stays `application/vnd.1.3.6.1.4.1.33132.1.v1+json`; there is no `v2`.
+* The role names are lower case: `handler`, `commander`, `orga`, `judge`, and `admin`, as the role groups of Keycloak
+  name them.
+* The pair of issuer (`iss`) and subject (`sub`) of the token decides who owns a profile, never the user name. The ID
+  of the profile decides who owns operatives and who commands briefings and reports.
+* The API takes the roles only from the token and writes no role to Keycloak, except through the operations below that
+  change roles.
+* Because the DCIS shows public profiles, the reads of the list, of a profile, and of its history also work without a
+  caller. They cover the active, publicly visible profiles.
+* The full contract is the OpenAPI document of `torg-security` (contract `user-profile-api.openapi.yaml`); Swagger UI
+  shows it.
 
 [cols="2,1,3"]
 |===
 | Method and path | Access | Purpose
 
-| `GET /api/user-profile?role&includeDeleted&page&size` | anonymous
-| Page of the profiles that the caller may see, ordered by name (`id`, `name`, `roles`, `publiclyVisible`, `deleted`,
-  `deletedAt`); at most 100 per page. Anonymous callers see the active, publicly visible profiles, signed-in users their
-  own active profile as well, and `JUDGE` and `ADMIN` every active profile. `includeDeleted=true` is for `JUDGE` and
-  `ADMIN` only; all other callers get `403`, `ORGA` included ({adr-056}).
-| `GET /api/user-profile/me` | login | The own profile; `404` if the DCIS could not store the profile of the user
+| `GET /api/user-profile?text&role&includeLocked&includeClosed&page&size` | anonymous
+| Page of the profiles that the caller may see, ordered by name; at most 100 per page. Locked and closed profiles only
+  for `admin` (`includeLocked`, `includeClosed`). Managers (`judge`) see every active profile.
+| `GET /api/user-profile/me` | login | The own profile, also if it is locked or closed; `404` without a profile
 | `GET /api/user-profile/+{id}+` | anonymous
-| Detail with `userName`, `created`, and `modified`. `email` and `discordId` only for the owner and `ADMIN`,
-  `issuer` and `subject` only for `ADMIN`, and `blacklist` (`id` and `name`) only for the owner, `JUDGE`, and `ADMIN`.
-  A blocked profile that the caller may not see has no `name`.
-  A profile that is not public or deactivated answers `404` for all other callers, exactly like a missing profile; so
-  do all requests below `/api/user-profile/+{id}+` for such a profile. A visible profile that the caller may not change
-  answers `403`.
-| `PUT /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
-| Replace `name`, `publiclyVisible`, and `blacklist`, with `historyEntry`. The optional `commanderFactions`
-  (faction slugs) replaces the factions for which a commander runs missions and notes to operatives; only the owner and
-  `Admin` may send it, and only for a profile with the role `COMMANDER`
-| `DELETE /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
-| Deactivate (soft delete); `204`, also for a profile that does not exist or that the caller may not see
-| `POST /api/user-profile/+{id}+/restore` | owner, `Judge`, `Admin` | Activate again
-| `PUT /api/user-profile/+{id}+/roles` | `Admin`, `Orga` (`JUDGE` only), owner (`HANDLER`, `COMMANDER`)
-| Set the `roles`, with `historyEntry`; a role that the caller may not set answers `403`
-| `PUT /api/user-profile/+{id}+/own-roles` | owner | Set the own `HANDLER` and `COMMANDER`
-| `POST /api/user-profile/+{id}+/resign` | owner | Resign the own `JUDGE` or `ORGA` (`role`)
-| `POST /api/user-profile/+{id}+/roles/reload` | `Judge`, `Admin` | Read the roles from Keycloak
+| The profile with the fields that the caller may see. The owner and `admin` see the contact data (`email`,
+  `discordId`), and only `admin` sees `issuer`, `subject`, and the lifecycle. A DriveThruRPG key does not exist in the
+  DCIS. A profile that the caller may not see answers `404`, like a missing one.
+| `PUT /api/user-profile/+{id}+` | owner, `admin` | Change `name`, `publiclyVisible`, and `timeZone`, with `version`
+| `PUT /api/user-profile/+{id}+/roles` | `admin`, `orga` (`judge` only), owner (`handler`, `commander`)
+| Replace the roles. Every granted and revoked role needs the permission of the role policy (`403` otherwise); the
+  roles change at Keycloak first.
+| `POST /api/user-profile/+{id}+/resign` | owner | Resign the own role `judge` or `orga` (`role`)
+| `POST /api/user-profile/+{id}+/roles/reload` | `judge`, `admin` | Read the roles from Keycloak
+| `POST /api/user-profile/+{id}+/lock`, `/unlock` | `admin` | Lock or unlock a profile; a locked user signs in without roles
+| `POST /api/user-profile/+{id}+/close` | owner, `admin` | Close the account; it is kept for three years unless it is on hold
+| `POST /api/user-profile/+{id}+/restore` | owner, `judge`, `admin` | Open a closed account again before it is purged
+| `PUT /api/user-profile/+{id}+/retention-hold` | `admin` | Set or release the retention hold
+| `GET /api/user-profile/+{id}+/history?visibility&page&size` | anonymous
+| History of a profile that the caller may see; the visibility levels of {adr-053} apply
+| `POST /api/user-profile/+{id}+/history` | login | Add a history entry (`visibility`, `data`); the role decides which visibilities
+|===
+
+The DCIS adds these sub-resources, which are not part of the shared contract:
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
 | `GET /api/user-profile/+{id}+/operatives?faction&page&size` | anonymous
 | The operatives that the profile owns in the faction (default faction if absent), ordered by name; retired ones are
   not listed
 | `GET /api/user-profile/+{id}+/briefings?faction&includeDeleted&page&size` | login
-| The briefings for which the profile is the commander, in the faction, latest first; for the commander, `Judge`,
-  `Orga`, and `Admin`
+| The briefings for which the profile is the commander, in the faction, latest first; for the commander, `judge`,
+  `orga`, and `admin`
 | `GET /api/user-profile/+{id}+/reports?faction&includeDeleted&page&size` | login
-| The reports for which the profile is the commander, in the faction, latest first; for the commander, `Judge`, `Orga`,
-  and `Admin`
-| `GET /api/user-profile/+{id}+/history?type&includeDeleted&page&size` | anonymous
-| History of a profile that the caller may see; the rules of the operative history apply, and the owner of the profile
-  reads its `private` entries
-| `POST /api/user-profile/+{id}+/history` | login | Add a history entry, as for operatives
+| The reports for which the profile is the commander, in the faction, latest first; for the commander, `judge`,
+  `orga`, and `admin`
+| `GET /api/user-profile/+{id}+/blacklist` | owner, `judge`, `admin` | The blacklist of the profile (`id` and `name`)
+| `PUT /api/user-profile/+{id}+/blacklist` | owner, `judge`, `admin`
+| Replace the blacklist, with `version` and `historyEntry`
+| `GET /api/user-profile/+{id}+/commander-factions` | anonymous | The factions for which a commander runs missions and
+  notes to operatives
+| `PUT /api/user-profile/+{id}+/commander-factions` | owner, `admin`
+| Replace the commander factions (faction slugs), with `version`; only for a profile with the role `commander`
 |===
 
-* The user profile has no `version` in the API. A change that another user saves at the same moment answers `409`.
-* A rule violation answers `422` with violation codes, as for operatives: `violation.required` and `violation.length`,
-  `violation.blacklist-self`, `violation.unknown-user` (also for a profile that the caller may not see, unless it is
-  blocked already), `violation.base-role-required` (the roles lack `HANDLER`), and
-  `violation.own-admin-role` (an admin removes `ADMIN` from their own profile). An unknown role answers `400`.
-* A change or a reload of roles answers `503` if Keycloak fails or no admin client is configured. Nothing changes then.
-  A change that keeps the roles does not call Keycloak.
-* `ORGA` has no rights on the profiles of other users.
+* A rule violation answers `422` with violation codes, as for operatives: for example `violation.required`,
+  `violation.length`, `violation.blacklist-self`, `violation.unknown-user`, and `violation.own-admin-role` (an admin
+  removes `admin` from their own profile). An unknown role answers `400`.
+* A change that another user saves at the same moment answers `409`.
+* A change or a reload of roles answers `503` if Keycloak fails, for example because the service account lacks its roles.
+  Nothing changes then. A change that keeps the roles does not call Keycloak.
+* `orga` has no rights on the profiles of other users, except appointing and removing judges.
+* A locked or closed profile changes nothing in the DCIS: every request of it that is no read answers `403`, in all
+  endpoints of the API, except `POST /api/user-profile/+{id}+/restore` of the own profile. A bearer token notices a
+  lock within one minute.
 
 === Missions
 
@@ -364,22 +388,25 @@ xref:dcis/administrators/system-information.adoc[].
   other clients get `401`. Only access tokens pass: the claim `typ` must be `Bearer`, so ID tokens get `401`. The
   Keycloak setup, including the audience mapper, is described in xref:dcis/administrators/keycloak-setup.adoc[].
   Roles come from the Keycloak groups of the token.
-* An API key travels in the header `X-API-Key: <key>`. The user creates it in the tab **API keys** of the own profile
+* An API key travels in the header `X-API-Key: <key>`. Every key of the DCIS starts with the prefix `dcis_`. The user
+  creates it in the tab **API keys** of the own profile
   (xref:dcis/players/user-profiles.adoc#api-keys[API Keys]). The request has the roles of the key that the owner
   still holds in the profile; the DCIS checks the roles of the profile at Keycloak again when the last check is older
-  than `dcis.api-keys.role-check-interval` (default 15 minutes) or the owner logs in to the web UI. An expired,
+  than `torg.security.api-keys.role-check-interval` (default 15 minutes) or the owner logs in to the web UI. An expired,
   revoked, wrong, or malformed key, the key of a deactivated profile, a key whose digest key is no longer configured,
   and a key whose account is disabled or cannot be checked answer `401` with `WWW-Authenticate: ApiKey`, also on a
-  call that needs no login. Without a Keycloak admin client, a key works only within the interval after the last
-  check of its profile. A key request creates no session. The API has no endpoints for keys: they are managed in the
+  call that needs no login. Without the roles of the service account at Keycloak, a key works only within the
+  interval after the last check of its profile. A key request creates no session. The API has no endpoints for keys: they are managed in the
   web UI only.
 * A key with a rate limit answers `429 Too Many Requests` with the header `Retry-After` (seconds) and no body when its
   requests in the current minute exceed the limit. The DCIS counts in the memory of each pod, so with several pods a
   key gets up to the limit at each pod. Only an admin sets the limit of a key in the web UI; `-1` means no limit.
 * The DCIS stores a key as HMAC-SHA-256 digest with a sub-key derived from the keys of the field encryption
-  (`dcis.encryption.current-key`, `dcis.encryption.keys.<key id>`; {adr-009}, {adr-061}). Keep an old key of the field
-  encryption configured while API keys with its key id exist; removing it revokes these keys in effect. Without a
-  current key, users cannot create API keys.
+  (`torg.encryption.current-key`, `torg.encryption.keys.<key id>`; {adr-009}, {adr-061}, {adr-064}). Keep an old key of
+  the field encryption configured while API keys with its key id exist; removing it revokes these keys in effect.
+  Without a current key, the DCIS does not start. The keys that the DCIS issued before the shared contract keep working
+  with the digest context `dcis-api-key-digest-v1`; keys of the first version of {adr-061} are refused, and their
+  owners create new keys.
 * Media type: `application/vnd.1.3.6.1.4.1.33132.1.v1+json`.
 * Errors are `application/problem+json` (RFC 9457) with `400/422`, `403`, `404`, `409`, and `503`. The answers `401`
   and `429` of the API key filter have no body.
@@ -410,12 +437,13 @@ page is open.
 | Key | Meaning
 
 | `dcis.catalog.default-faction` | Faction used when a request names none (default `delphi-council`)
-| `dcis.api-keys.role-check-interval` | How long the stored roles of a profile count for an API key before the DCIS
+| `torg.security.api-keys.role-check-interval` | How long the stored roles of a profile count for an API key before the DCIS
   checks them at Keycloak again (default `PT15M`)
-| `dcis.api-keys.max-lifetime.standard` | The maximum lifetime of an API key with only `HANDLER`, `COMMANDER`, or no
+| `torg.security.api-keys.max-lifetime-standard` | The maximum lifetime of an API key with only `HANDLER`, `COMMANDER`, or no
   role, counted from its creation or change (default `P2Y`)
-| `dcis.api-keys.max-lifetime.privileged` | The maximum lifetime of an API key with `JUDGE`, `ADMIN`, or `ORGA`
+| `torg.security.api-keys.max-lifetime-privileged` | The maximum lifetime of an API key with `JUDGE`, `ADMIN`, or `ORGA`
   (default `P3M`)
+| `torg.security.api-keys.prefix` | The prefix of the API keys (`dcis_`)
 | `dcis.catalog.cosms` | List of cosm slugs (the 19 Codex cosms)
 | `torg.images.max-size` | Maximum image size (default 1MB)
 | `torg.images.upload-path` | Upload path (default `/api/images`; the Torg Codex uses `/admin/images`)

@@ -28,15 +28,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>The expected results come from the rules of the code ({@code OperativeVisibility}, {@code UserProfileVisibility}),
  * ADR-056, and the data-object pages {@code _data-objects-operatives.adoc} and {@code _data-objects-user-profiles.adoc}.
  * The edit control of an operative is the link to {@code /operative/<id>/edit} on its detail page, and the edit control
- * of a profile is the link to {@code /user-profile/<id>/edit} in the row of the profile list. Every absence is checked
- * after a known {@code SYN-UI-} entry of the same page became visible.</p>
+ * of a profile is the link to {@code /user-profile/<id>/edit} on the shared detail page of the profile (ADR-064). Every
+ * absence is checked after a known {@code SYN-UI-} entry of the same page became visible.</p>
  */
 class OperativeVisibilityUiIT extends DcisUiTestSupport {
     private static final String OPERATIVE = "/operative/";
     private static final String PROFILE = "/user-profile/";
     private static final String TILE_GRID = ".dcis-tile-grid";
     private static final String EDIT_LINKS_IN_THE_GRID = TILE_GRID + " a[href$='/edit']";
-    private static final String PROFILE_ROWS = "#dcis-user-profiles tbody tr";
+    /** The rows of the shared profile list of torg-security (ADR-064). */
+    private static final String PROFILE_ROWS = "#torg-up-results tbody tr";
     private static final String PROFILES = "/user-profile";
 
     static Stream<Arguments> editControl() {
@@ -161,13 +162,11 @@ class OperativeVisibilityUiIT extends DcisUiTestSupport {
     @ParameterizedTest(name = "{0}: edit control of the profile of handler A shown = {1}")
     @MethodSource
     void profileEditControl(final Persona persona, final boolean expected) {
-        Page page = open(persona, DESKTOP, PROFILES);
+        Page page = open(persona, DESKTOP, PROFILE + DcisUiData.PROFILE_HANDLER_A);
 
-        // The list is paged and shared with the profiles of the other tests: the page of the profile of handler A, the
-        // known entry, also holds its edit control.
-        walkListPages(page, PROFILES, PROFILE_ROWS,
-                current -> profileLink(current, DcisUiData.PROFILE_HANDLER_A).count() == 0);
-        LayoutRules.assertVisible(profileLink(page, DcisUiData.PROFILE_HANDLER_A));
+        // The known entry first: the shared detail page of the public profile of handler A names it, so an absent
+        // control is not an empty page.
+        LayoutRules.assertVisible(page.locator("#dcis-main h1").getByText(DcisPersonas.HANDLER_A.displayName()));
         Locator edit = page.locator("a[href$='" + PROFILE + DcisUiData.PROFILE_HANDLER_A + "/edit']");
         if (expected) {
             LayoutRules.assertVisible(edit);

@@ -127,7 +127,7 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 "SELECT labels FROM databasechangelog WHERE id <> 'dcis-data-version' ORDER BY orderexecuted",
                 String.class))
                 .isNotEmpty()
-                .allMatch(label -> label.matches("(dcis-data-schema|torg-images)-\\d+\\.\\d+\\.\\d+"));
+                .allMatch(label -> label.matches("(dcis-data-schema|torg-images|torg-security)-\\d+\\.\\d+\\.\\d+"));
         assertThat(jdbc.queryForObject(
                 "SELECT labels FROM databasechangelog WHERE id = '2026-12-17-001-baseline'", String.class))
                 .isEqualTo("dcis-data-schema-2.0.0");

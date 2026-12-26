@@ -5,15 +5,15 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.dcis.TestImages;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
-import de.paladinsinn.torg.dcis.TestImages;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

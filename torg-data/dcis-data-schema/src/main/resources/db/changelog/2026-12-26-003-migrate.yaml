@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the switch of the DCIS to the API keys of torg-security (ADR-061, ADR-064): every API key with a
+# keyed digest becomes a shared API key with the same id, prefix, digest, and key id of the digest, so the key keeps
+# working (the DCIS configures its own digest context). A key of the first version (plain SHA-256, digest_key_id NULL)
+# is not copied: torg-security accepts keyed digests only, and the owners create new keys; the later contract step
+# drops it with the old table. torg_api_key needs an expiry: a key without one expires at its creation plus the maximum
+# lifetime of its roles, three months with JUDGE, ADMIN, or ORGA, otherwise two years (ADR-061). The roles of the keys
+# follow in lower case, like the roles of the profiles. Runs after 2026-12-26-002-migrate; the old tables stay until a
+# later contract step.
+#
+# Precondition: like 2026-12-26-001-migrate, the tables of torg-security must exist; onFail CONTINUE skips the
+# changeset without recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-003-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-3.0.1
+      comment: Copies the API keys with a keyed digest and their roles into the shared API keys (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - sql:
+            comment: The keys with a keyed digest of copied profiles, only once; a missing expiry is computed.
+            sql: >-
+              INSERT INTO torg_api_key (id, version, created, modified, owner_profile_id, prefix, secret_hash,
+              digest_key_id, description, expires, last_used, rate_limit)
+              SELECT k.id, k.version, k.created, COALESCE(k.modified, k.created), k.owner_profile_id, k.prefix,
+              k.secret_hash, k.digest_key_id, k.description,
+              COALESCE(k.expires, k.created + CASE WHEN EXISTS (SELECT 1 FROM dcis_api_key_role r
+              WHERE r.api_key_id = k.id AND r.role IN ('JUDGE', 'ADMIN', 'ORGA'))
+              THEN interval '3 months' ELSE interval '2 years' END),
+              k.last_used, k.rate_limit
+              FROM dcis_api_key k
+              WHERE k.digest_key_id IS NOT NULL
+              AND EXISTS (SELECT 1 FROM torg_user_profile t WHERE t.id = k.owner_profile_id)
+              AND NOT EXISTS (SELECT 1 FROM torg_api_key x WHERE x.id = k.id OR x.secret_hash = k.secret_hash)
+        - sql:
+            comment: The roles of the copied keys in lower case, only once.
+            sql: >-
+              INSERT INTO torg_api_key_role (api_key_id, role)
+              SELECT r.api_key_id, lower(r.role) FROM dcis_api_key_role r
+              WHERE EXISTS (SELECT 1 FROM torg_api_key k WHERE k.id = r.api_key_id)
+              AND NOT EXISTS (SELECT 1 FROM torg_api_key_role x
+              WHERE x.api_key_id = r.api_key_id AND x.role = lower(r.role))

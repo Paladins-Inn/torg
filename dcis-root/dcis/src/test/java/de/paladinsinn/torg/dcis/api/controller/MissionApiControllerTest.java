@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.mapper.MissionApiMapperImpl;
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -88,7 +89,7 @@ class MissionApiControllerTest {
         when(catalog.isKnownFaction(HOME)).thenReturn(true);
         when(catalog.isKnownFaction(OTHER)).thenReturn(true);
         MissionApiController controller = new MissionApiController(query, command, new MissionApiMapperImpl(),
-                new OperativeCallerFactory(), new Factions(catalog, HOME));
+                new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf), new Factions(catalog, HOME));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiExceptionHandler(TestLocalizer.create()))
                 .build();

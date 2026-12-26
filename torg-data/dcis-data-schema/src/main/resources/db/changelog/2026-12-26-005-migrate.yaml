@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the switch of the DCIS to the shared user profiles of torg-security (ADR-053, ADR-064): the history
+# entries of the DCIS profiles (owner type USER_PROFILE in history_entry, manual entries included) become entries of
+# the one profile history torg_user_profile_history. Each entry keeps its id, profile, creator, text, and time, and
+# its visibility: the type PUBLIC, PRIVATE, or SECRET of history_entry becomes the column visibility. The entries get
+# the history type NOTE of torg-security. Deleted entries (deleted set) are not copied, so they stay hidden.
+# history_entry keeps the entries of the other DCIS data objects; its profile entries stay until a later contract
+# step. Runs after 2026-12-26-004-migrate.
+#
+# Precondition: the column visibility of torg_user_profile_history exists. The torg-security changelog, which the
+# schema master includes before this changeset, adds it. Where torg-security is absent, or older than the visibility
+# levels, onFail CONTINUE skips the changeset without recording it, so it runs at the first update that has the column.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-005-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-3.0.1
+      comment: Copies the history entries of the DCIS profiles with their visibility into the profile history (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: >-
+            torg_user_profile_history.visibility is missing (torg-security not on the classpath or without visibility
+            levels); the changeset runs later.
+        - columnExists:
+            tableName: torg_user_profile_history
+            columnName: visibility
+      changes:
+        - sql:
+            comment: The entries of copied profiles that are not deleted, with their visibility, only once.
+            sql: >-
+              INSERT INTO torg_user_profile_history (id, user_profile_id, creator_profile_id, type, visibility, data,
+              created)
+              SELECT h.id, h.owner_id, h.creator_profile_id, 'NOTE', h.type, h.data, h.created
+              FROM history_entry h
+              WHERE h.owner_type = 'USER_PROFILE' AND h.deleted IS NULL
+              AND EXISTS (SELECT 1 FROM torg_user_profile t WHERE t.id = h.owner_id)
+              AND NOT EXISTS (SELECT 1 FROM torg_user_profile_history x WHERE x.id = h.id)

@@ -9,15 +9,12 @@ import de.paladinsinn.torg.dcis.data.CampaignTestData;
 import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
-import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfilePersistenceAdapter;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Set;
 import java.util.UUID;
 
 import static de.paladinsinn.torg.dcis.data.CampaignTestData.ALPHA;
@@ -29,12 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The time zones of user profiles and briefings against PostgreSQL (ADR-044): the columns of the expand changesets
- * default to UTC for existing rows, and a stored zone round-trips. All data is synthetic.
+ * default to UTC for existing rows, and a stored zone of a briefing round-trips. All data is synthetic.
  */
 class TimeZonePersistenceIT extends DcisPersistenceTestSupport {
-    @Autowired
-    private JpaUserProfilePersistenceAdapter profiles;
-
     @Autowired
     private JpaMissionPersistenceAdapter missions;
 
@@ -42,28 +36,11 @@ class TimeZonePersistenceIT extends DcisPersistenceTestSupport {
     private JpaBriefingPersistenceAdapter briefings;
 
     @Test
-    void aProfileInsertedWithoutZoneHasUtcAndAChangedZoneRoundTrips() {
-        // The support class inserts the profiles without the column time_zone, like an older application.
-        UserProfile existing = profiles.findById(COMMANDER).orElseThrow();
-        assertThat(existing.getTimeZone()).isEqualTo("UTC");
-
-        UserProfile changed = profiles.save(existing.withDetails(existing.getName(), false, Set.of(),
-                "Europe/Berlin", CLOCK), CampaignTestData.entry(HistoryOwnerType.USER_PROFILE, COMMANDER, COMMANDER,
-                "Changed"));
-
-        assertThat(changed.getTimeZone()).isEqualTo("Europe/Berlin");
-        assertThat(profiles.findById(COMMANDER).orElseThrow().getTimeZone()).isEqualTo("Europe/Berlin");
-        assertThat(jdbc.queryForObject("SELECT time_zone FROM dcis_user_profile WHERE id = ?", String.class,
-                COMMANDER)).isEqualTo("Europe/Berlin");
-    }
-
-    @Test
-    void aNewProfileStoresTheZoneOfTheBrowser() {
-        UserProfile created = profiles.save(UserProfile.newFor("https://sso.example.invalid/realms/syn",
-                "sub-syn-zone", "syn-zone", "SYN Zone", null, Set.of(), "America/New_York", CLOCK),
-                CampaignTestData.entry(HistoryOwnerType.USER_PROFILE, UUID.randomUUID(), null, "Created"));
-
-        assertThat(profiles.findById(created.getId()).orElseThrow().getTimeZone()).isEqualTo("America/New_York");
+    void aProfileInsertedWithoutZoneHasUtc() {
+        // The support class inserts the shared profiles without the column time_zone, like an older application; the
+        // time zone of a shared profile changes in torg-security (ADR-064).
+        assertThat(jdbc.queryForObject("SELECT time_zone FROM torg_user_profile WHERE id = ?", String.class,
+                COMMANDER)).isEqualTo("UTC");
     }
 
     @Test

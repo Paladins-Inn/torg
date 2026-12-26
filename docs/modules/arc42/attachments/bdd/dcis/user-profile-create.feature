@@ -10,7 +10,7 @@ Feature: Creating a user profile at the login or at the first use of the API
     Then the system creates one active user profile for the issuer and subject
     And the user profile takes the user name, the name, and the email address of the login
     And the user profile is not publicly visible
-    And the history of the user profile starts with the entry "Created user profile"
+    And the history of the user profile starts with the entry "Profile created"
 
   Scenario Outline: Taking the roles of the login
     Given a user logs in to the web UI
@@ -66,6 +66,22 @@ Feature: Creating a user profile at the login or at the first use of the API
     Then the login is refused with the error user_name_taken
     And no user profile is created or changed
 
+  Scenario: Logging in with a locked user profile
+    Given a user logs in to the web UI
+    And an admin locked the user profile of the login
+    When the login starts the session
+    Then the login succeeds without any role, and the session carries the profile marked as inactive
+    And the user profile still takes the roles and the user name of the login, as without the lock
+    And the user reads the own user profile, and the profile stays locked
+
+  Scenario: Logging in with a closed account
+    Given a user logs in to the web UI
+    And the user profile of the login is closed
+    When the login starts the session
+    Then the login succeeds without any role, and the session carries the profile marked as inactive
+    And the user profile takes neither the roles nor the user name of the login
+    And the user reads the own user profile and restores it, if the owner may restore it
+
   Scenario: Creating a user profile without a login
     Given a user is not logged in
     When the user opens the user profile pages
@@ -88,6 +104,14 @@ Feature: Creating a user profile at the login or at the first use of the API
     And the user profile has exactly the roles of the token
     And the request has only the roles of the token
     And the system writes no role to the identity provider
+
+  Scenario: Using the API with the bearer token of a locked or closed user profile
+    Given a user calls the REST API with a bearer token
+    And the user profile of the token is locked or closed
+    When the system checks the bearer token
+    Then the request has no role and owns no data of the DCIS
+    And the user reads the own user profile at most
+    And the system takes a lock or a closing into account within one minute
 
   Scenario: Using the API with a user name that belongs to another identity
     Given a user calls the REST API with a bearer token

@@ -19,14 +19,31 @@ The Account will be *blocked* for everyone but Judges and Admins immediately aft
 
 === DCIS User Profiles
 
-The user profile is the DCIS account of a user ({adr-056}): the pair (issuer, subject) of the login and a UUID.
+The user profile is the DCIS account of a user ({adr-056}): the pair (issuer, subject) of the login and a UUID. The
+DCIS keeps it in the tables of `torg-security` (`torg_user_profile*` and `torg_api_key*`, {adr-064}); the rules of the
+section <<codex-user-profiles>> apply to it as well, with the differences below.
 
 * Issuer and subject are stored unencrypted, as pseudonymous identifiers, like those of the editors below.
-* The email address and the Discord ID are encrypted at rest with the field encryption of {adr-009}: AES-256 in GCM
-  mode, a random IV per value, and a key id in the stored value for key rotation. The keys are deployment secrets
-  ({adr-027}); see xref:ROOT:dcis/administrators/keycloak-setup.adoc#encryption[Field encryption key].
+* The email address and the Discord ID are encrypted at rest with the field encryption of `torg-security`
+  ({adr-009}): AES-256 in GCM mode, a random IV per value, and a key id in the stored value for key rotation. The keys
+  are deployment secrets ({adr-027}); see xref:ROOT:dcis/administrators/configuration.adoc#encryption[Field
+  encryption key].
 * Only the owner of the profile and `ADMIN` see the email address and the Discord ID. No log contains them.
-* A deactivated profile is a closed account: only its owner, `JUDGE`, and `ADMIN` see it.
+* The user links the Discord ID with a one-time code and `/link <code>` to the bot of the Discord application of the
+  DCIS ({adr-038}). The DCIS stores no Discord ID that the user did not link.
+* The DCIS does not store or show a DriveThruRPG API key.
+* An active, publicly visible profile is visible to everyone. A deactivated profile is a closed account: only its
+  owner, `JUDGE`, and `ADMIN` see it.
+* The history of a profile has the types `public`, `private`, and `secret` of {adr-053}.
+* A closed profile gets the deletion deadline three years after its closing. The DCIS does not purge profiles yet: a
+  later change adds a hook that pseudonymizes the data objects of the profile before the purge ({adr-041}, {adr-056}).
+  Until then, closed profiles stay blocked beyond the deadline.
+* The former tables `dcis_user_profile`, `dcis_user_profile_role`, `dcis_api_key`, and `dcis_api_key_role` keep a copy
+  of the data until their contract release. They follow the same rules, and the contract release deletes them.
+* API keys of the first version, stored as a plain SHA-256 hash without a key id, were not copied into `torg-security`.
+  They are deleted with the former tables.
+* The blacklist and the commander factions of a profile stay tables of the DCIS and reference the profile in
+  `torg_user_profile`.
 * Operatives, briefings, reports, and history entries reference the ID of the user profile, never the user name.
   An empty reference means that the data object belongs to the organisation.
 

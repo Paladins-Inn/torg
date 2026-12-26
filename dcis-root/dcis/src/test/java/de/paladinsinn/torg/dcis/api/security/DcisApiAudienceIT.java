@@ -52,7 +52,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WireMockTest
 @ActiveProfiles("sso")
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
-@SpringBootTest(properties = "spring.security.oauth2.resourceserver.jwt.audiences=" + DcisApiAudienceIT.CLIENT_ID)
+@SpringBootTest(properties = {"spring.security.oauth2.resourceserver.jwt.audiences=" + DcisApiAudienceIT.CLIENT_ID,
+    // The profile sso of torg-security needs the client of the login (fail fast, ADR-064).
+    "spring.security.oauth2.client.registration.sso.client-id=" + DcisApiAudienceIT.CLIENT_ID,
+    "spring.security.oauth2.client.registration.sso.client-secret=syn-secret"})
 class DcisApiAudienceIT {
     /** The client id of the DCIS, the audience of its access tokens. */
     static final String CLIENT_ID = "dcis";

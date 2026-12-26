@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the switch of the DCIS to the shared user profiles of torg-security (ADR-056, ADR-064): the roles of
+# the DCIS profiles become the roles of the shared profiles. torg-security names a role by its role group, so HANDLER
+# becomes handler; the authority stays ROLE_HANDLER. Runs after 2026-12-26-001-migrate; the old table stays until a
+# later contract step.
+#
+# Precondition: like 2026-12-26-001-migrate, the tables of torg-security must exist; onFail CONTINUE skips the
+# changeset without recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-3.0.1
+      comment: Copies the roles of the DCIS profiles into the shared user profiles in lower case (ADR-064).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - sql:
+            comment: The roles in lower case, only for copied profiles and only once.
+            sql: >-
+              INSERT INTO torg_user_profile_role (user_profile_id, role)
+              SELECT r.user_profile_id, lower(r.role) FROM dcis_user_profile_role r
+              WHERE EXISTS (SELECT 1 FROM torg_user_profile t WHERE t.id = r.user_profile_id)
+              AND NOT EXISTS (SELECT 1 FROM torg_user_profile_role x
+              WHERE x.user_profile_id = r.user_profile_id AND x.role = lower(r.role))

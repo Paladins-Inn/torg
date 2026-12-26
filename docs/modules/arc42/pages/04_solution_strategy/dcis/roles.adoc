@@ -131,16 +131,19 @@ The following table links the handler use cases to their feature specifications.
 a|
 * Create own user profile
 * View and edit own user profile
-* Deactivate own user profile
-* Restore own user profile
+* Close own user account
+* Restore own user account
+* Link own user profile to Discord
 * Manage own user blacklist
 |
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
 * xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
-* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
-* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Close User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-history.feature[History of a User Profile]
+* xref:attachment$bdd/dcis/user-profile-discord-link.feature[Link User Profile to Discord]
 
 a|
 * Manage own operatives
@@ -310,16 +313,19 @@ The following table links the commander use cases to their feature specification
 a|
 * Create own user profile
 * View and edit own user profile
-* Deactivate own user profile
-* Restore own user profile
+* Close own user account
+* Restore own user account
+* Link own user profile to Discord
 * Manage own user blacklist
 |
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
 * xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
-* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
-* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Close User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-history.feature[History of a User Profile]
+* xref:attachment$bdd/dcis/user-profile-discord-link.feature[Link User Profile to Discord]
 
 a|
 * Browse published missions as a list of tiles and view their details
@@ -659,8 +665,10 @@ a|
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
 * xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
-* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
-* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Close User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-history.feature[History of a User Profile]
+* xref:attachment$bdd/dcis/user-profile-discord-link.feature[Link User Profile to Discord]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
 
 a|
@@ -690,15 +698,20 @@ The following table links the administrator use cases to their feature specifica
 
 a|
 * Manage user profiles for all roles
+* Lock and unlock user profiles
 * Manage own user blacklist
 |
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
 * xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
-* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
-* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Close User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile Account]
+* xref:attachment$bdd/dcis/user-profile-lock.feature[Lock and Unlock User Profile]
+* xref:attachment$bdd/dcis/user-profile-history.feature[History of a User Profile]
+* xref:attachment$bdd/dcis/user-profile-discord-link.feature[Link User Profile to Discord]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
+* xref:attachment$bdd/dcis/user-profile-api.feature[REST API of the User Profiles]
 
 a|
 * Create own operative

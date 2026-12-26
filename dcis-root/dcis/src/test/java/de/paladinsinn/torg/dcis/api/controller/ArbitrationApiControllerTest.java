@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.mapper.ArbitrationApiMapperImpl;
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationCommand;
@@ -87,7 +88,7 @@ class ArbitrationApiControllerTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         mvc = MockMvcBuilders.standaloneSetup(new ArbitrationApiController(query, command,
-                        new ArbitrationApiMapperImpl(), new OperativeCallerFactory()))
+                        new ArbitrationApiMapperImpl(), new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf)))
                 .setControllerAdvice(new ApiExceptionHandler(TestLocalizer.create()))
                 .build();
     }

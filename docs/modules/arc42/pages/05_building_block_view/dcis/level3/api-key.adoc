@@ -24,60 +24,35 @@ The following table lists their building blocks.
 |===
 | Building Block | Module | Responsibility
 
-| `ApiKey`, `ApiKeySecret`
-| `dcis-domain`
-| The stored key (prefix, digest and its key id, description, roles, expiry, rate limit, last use) and the secret in
-plain text: 256 random bits, its prefix, and its SHA-256 hash.
+| `ApiKeyQuery`, `ApiKeyCommand`, `ApiKeyLogin`, `ApiKeyService`
+| `torg-security` (packages `application.port.in` and `application.service`)
+| List, create, change, and revoke the keys of a profile; authenticate a key, check the roles of the profile, give the
+request the roles of the key that the owner still holds, and record the last use ({adr-064}). The rules are the ones
+of {adr-061}.
 
-| `ApiKeyDigest`, `ApiKeyLifetime`
-| `dcis-domain`
-| The strategy of the stored digest with the comparison in constant time, and the maximum lifetimes by roles.
-
-| `ApiKeyQuery`, `ApiKeyCommand`, `ApiKeyVisibility`
-| `dcis-application`
-| Driving ports and rules: list, create, change, and revoke the keys of a profile; only the owner creates and changes
-the details, only an admin changes the rate limit, and the owner, judges, and admins list and revoke.
-
-| `ApiKeyLogin`
-| `dcis-application`
-| Driving port: authenticates a key, checks the roles of the profile, gives the request the roles of the key that the
-owner still holds and the rate limit of the key, and records the last use.
-
-| `ApiKeyPersistencePort`
-| `dcis-application`
-| Driven port: stores the keys with the history entries of the profile.
-
-| `IdentityProviderRolePort.activeRoles`
-| `dcis-application`
-| Driven port: reads the roles of an enabled account at the identity provider for the role check.
-
-| `ApiKeyService`
-| `dcis-application`
-| Use-case service of the three driving ports.
-
-| `JpaApiKeyPersistenceAdapter`
-| `dcis-data`
-| Stores the keys in the tables `dcis_api_key` and `dcis_api_key_role`.
-
-| `ApiKeyAuthenticationFilter`, `ApiKeyAuthenticationToken`, `ApiKeyPrincipal`
-| `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
-| Authenticates the requests of the REST API chain that carry the header `X-API-Key`.
-
-| `HmacApiKeyDigest`, `ApiKeyRateLimiter`
-| `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
-| The active digest, HMAC-SHA-256 with sub-keys derived from the keys of the field encryption ({adr-009}), and the
+| `HmacSecretDigest`, `ApiKeyRateLimiter`
+| `torg-security`
+| The digest of the key, HMAC-SHA-256 with sub-keys derived from the keys of the field encryption ({adr-009}), and the
 rate limit per key and minute in the memory of the pod.
+
+| `ApiKeyAuthenticationFilterFactory`
+| `torg-security` (package `security`)
+| Creates the filter that authenticates the requests of a REST API chain with the header `X-API-Key`; the DCIS adds it to
+its chain `/api/**` in `DcisSecurityConfig`.
+
+| API keys tab
+| `torg-security` (package `web`)
+| The tab, the form of a new key, the page that shows the new key once, the form that changes a key, and the
+revocation, on the shared profile pages.
 
 | `DcisOpenApiSecurity`
 | `dcis` (package `de.paladinsinn.torg.dcis.api.security`)
 | Declares the security schemes `bearerAuth` and `apiKey` in the generated OpenAPI document and derives the requirement
 of each operation from the security rules.
-
-| `ApiKeyPagesController`, `ApiKeyTabAdvice`
-| `dcis` (package `de.paladinsinn.torg.dcis.web`)
-| The API keys tab, the form of a new key, the page that shows the new key once, the form that changes a key, and the
-revocation.
 |===
+
+The DCIS sets the prefix `dcis_` and the digest context `dcis-api-key-digest-v1` through the options of
+`torg.security.api-keys`. Keys of the first version of {adr-061} were not copied and no longer work.
 
 The data object is described in
 xref:04_solution_strategy/dcis/data-objects.adoc#data-objects-api-keys[Data Objects: API Keys].
@@ -139,7 +114,7 @@ include::attachment$bdd/dcis/api-key-create.feature[lines=35..38,indent=0]
 include::attachment$bdd/dcis/api-key-create.feature[lines=41..45,indent=0]
 ----
 
-==== Creating an API key for a deactivated user profile
+==== Creating an API key for a locked or closed user profile
 
 [source,gherkin]
 ----
@@ -238,11 +213,18 @@ include::attachment$bdd/dcis/api-key-edit.feature[lines=28..32,indent=0]
 include::attachment$bdd/dcis/api-key-edit.feature[lines=35..37,indent=0]
 ----
 
-==== Changing an API key without permission
+==== Changing an API key of a locked or closed user profile
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/api-key-edit.feature[lines=40..43,indent=0]
+----
+
+==== Changing an API key without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-edit.feature[lines=46..49,indent=0]
 ----
 
 === Revoking an API key
@@ -344,16 +326,30 @@ include::attachment$bdd/dcis/api-key-use.feature[lines=40..42,indent=0]
 include::attachment$bdd/dcis/api-key-use.feature[lines=45..47,indent=0]
 ----
 
+==== A key of the first version
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=50..53,indent=0]
+----
+
+==== A key of the profile of a locked user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/api-key-use.feature[lines=56..59,indent=0]
+----
+
 ==== A request with a bearer token
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/api-key-use.feature[lines=50..52,indent=0]
+include::attachment$bdd/dcis/api-key-use.feature[lines=62..64,indent=0]
 ----
 
 ==== The web UI and API keys
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/api-key-use.feature[lines=55..57,indent=0]
+include::attachment$bdd/dcis/api-key-use.feature[lines=67..69,indent=0]
 ----

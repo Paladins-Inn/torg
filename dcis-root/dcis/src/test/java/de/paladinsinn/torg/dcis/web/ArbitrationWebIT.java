@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.dcis.SharedTestProfiles;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
@@ -19,7 +21,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
-import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,8 @@ class ArbitrationWebIT {
     @Autowired
     private UserProfilePersistencePort profiles;
     @Autowired
+    private de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort sharedProfiles;
+    @Autowired
     private JdbcTemplate jdbc;
 
     private MockMvc mvc;
@@ -115,8 +118,7 @@ class ArbitrationWebIT {
         }
         for (UUID profile : profileIds) {
             jdbc.update("DELETE FROM history_entry WHERE owner_id = ? OR creator_profile_id = ?", profile, profile);
-            jdbc.update("DELETE FROM dcis_user_profile_role WHERE user_profile_id = ?", profile);
-            jdbc.update("DELETE FROM dcis_user_profile WHERE id = ?", profile);
+            jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", profile);
         }
     }
 
@@ -124,8 +126,7 @@ class ArbitrationWebIT {
         String unique = name + "-" + UUID.randomUUID();
         UserProfile created = UserProfile.newFor(ISSUER, "sub-" + unique, "syn-arb-" + unique, "SYN Arb " + name,
                 null, roles, CLOCK);
-        UserProfile saved = profiles.save(created, HistoryEntry.of(HistoryOwnerType.USER_PROFILE, created.getId(),
-                null, HistoryType.PUBLIC, "Created user profile", CLOCK));
+        UserProfile saved = SharedTestProfiles.store(sharedProfiles, profiles, created);
         profileIds.add(saved.getId());
         return saved;
     }

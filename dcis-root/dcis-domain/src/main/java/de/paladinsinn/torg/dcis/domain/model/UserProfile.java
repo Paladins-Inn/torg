@@ -22,18 +22,22 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 /**
- * The user profile: the account of a user in the DCIS (ADR-056, data protection concept). A user with the role
+ * The user profile as the DCIS reads it (ADR-056, ADR-064, data protection concept). A user with the role
  * {@code HANDLER}, {@code COMMANDER}, {@code JUDGE}, {@code ORGA}, or {@code ADMIN} is a user profile with this role;
  * there are no entities of their own for these roles.
  *
- * <p>The pair of {@code issuer} and {@code subject} of the OpenID Connect login identifies the profile; the DCIS
- * creates the profile at the first login of the user. The {@code userName} is the {@code preferred_username} of the
- * login: the unique name of the user in the DCIS. The roles mirror the roles
- * that the identity provider gives the user. No role is fixed: the owner adds and removes {@code HANDLER} and
- * {@code COMMANDER} (ADR-056).</p>
+ * <p>The shared user profiles of {@code torg-security} own the profile: the login creates it, and the roles, the name,
+ * the visibility, the time zone, the lifecycle, the API keys, and the Discord link change there. This class is the read
+ * model of the anti-corruption layer of the DCIS: the adapter of the DCIS profile port builds it from the shared
+ * profile and adds the data that only the DCIS keeps, the blacklist and the commander factions. The roles of the shared
+ * profile (the names of the role groups in lower case) become {@link UserRole}s.</p>
  *
- * <p>Immutable; state changes return modified copies. Deleting deactivates the profile (soft delete); restoring
- * activates it again.</p>
+ * <p>The pair of {@code issuer} and {@code subject} of the OpenID Connect login identifies the profile. The
+ * {@code userName} is the {@code preferred_username} of the login: the unique name of the user. A closed account of the
+ * shared profile is a deactivated profile ({@link #isDeleted()}); a profile that an admin locked is not active either
+ * ({@link #isActive()}).</p>
+ *
+ * <p>Immutable; state changes return modified copies.</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -45,12 +49,17 @@ import java.util.UUID;
 @ToString(of = {"id", "roles", "deleted"})
 public class UserProfile {
     private final UUID id;
-    /** The version of the stored profile for optimistic locking; {@code null} for a new profile. */
+    /**
+     * The version of the shared profile for optimistic locking; {@code null} for a new profile. The shared profile counts
+     * it as a {@code long}; a profile changes far less often than {@link Integer#MAX_VALUE} times.
+     */
     private final Integer version;
     private final OffsetDateTime created;
     private final OffsetDateTime modified;
-    /** Set when the profile has been deactivated. */
+    /** Set when the profile has been deactivated: the time the shared account was closed. */
     private final OffsetDateTime deleted;
+    /** Set while an admin has locked the shared profile (soft lock, ADR-064); {@code null} for an unlocked profile. */
+    private final OffsetDateTime locked;
 
     /** The OpenID Connect issuer of the user; private, only {@code ADMIN} sees it. */
     private final String issuer;
@@ -62,8 +71,6 @@ public class UserProfile {
     private final String name;
     /** The email address; only the owner and {@code ADMIN} see it. */
     private final String email;
-    /** The Discord ID; only the owner and {@code ADMIN} see it. */
-    private final String discordId;
     /** Whether anonymous users and other users may see the profile. */
     private final boolean publiclyVisible;
     /** The roles; may be empty. */
@@ -76,11 +83,6 @@ public class UserProfile {
      */
     private final Set<String> commanderFactions;
     /**
-     * When the DCIS last checked the roles and the account at the identity provider for a request with an API key
-     * (ADR-061); {@code null} if it never did. An API key works with the stored roles only while this check is recent.
-     */
-    private final OffsetDateTime rolesVerified;
-    /**
      * The IANA id of the time zone in which the web UI shows times to the user, for example {@code Europe/Berlin}
      * (ADR-044); {@value TimeZoneIds#UTC} if not set. A new profile takes the zone of the browser of the first login
      * if it is known; profiles created before the time zones existed have UTC.
@@ -88,7 +90,7 @@ public class UserProfile {
     private final String timeZone;
 
     /**
-     * Creates the profile of a user at their first login.
+     * Builds the profile of a user as the first login creates it in torg-security.
      *
      * @param issuer   the OpenID Connect issuer.
      * @param subject  the OpenID Connect subject.
@@ -111,7 +113,7 @@ public class UserProfile {
     }
 
     /**
-     * Creates the profile of a user at their first login, in the time zone of the browser of the login.
+     * Builds the profile of a user as the first login creates it in torg-security, in the time zone of the browser.
      *
      * @param issuer   the OpenID Connect issuer.
      * @param subject  the OpenID Connect subject.
@@ -246,12 +248,9 @@ public class UserProfile {
      * @return the changed copy of this profile.
      */
     public UserProfile withRoles(final Set<UserRole> newRoles, final Clock clock) {
-        // New roles from a token or a manager are not verified at the identity provider: the next API key request
-        // checks them again (ADR-061), so a role that a stale token brings back cannot live on through an API key.
         return toBuilder()
                 .roles(copyOf(newRoles))
                 .modified(OffsetDateTime.now(clock))
-                .rolesVerified(null)
                 .build();
     }
 
@@ -274,6 +273,21 @@ public class UserProfile {
      */
     public boolean isDeleted() {
         return deleted != null;
+    }
+
+    /**
+     * @return {@code true} if an admin has locked the shared profile.
+     */
+    public boolean isLocked() {
+        return locked != null;
+    }
+
+    /**
+     * @return {@code true} if the profile is neither deactivated nor locked: it signs in with its roles, and it gets
+     *         notifications and arbitrations.
+     */
+    public boolean isActive() {
+        return !isDeleted() && !isLocked();
     }
 
     /**

@@ -35,8 +35,11 @@ public class Operative extends DcisEntity {
     @ToString.Include
     private UUID owner;
 
-    /** The name of the owning user profile, if it is active; read-only and never stored (ADR-056). */
-    @Formula("(SELECT p.name FROM dcis_user_profile p WHERE p.id = owner_profile_id AND p.deleted IS NULL)")
+    /**
+     * The name of the owning user profile, if it is active; read-only and never stored. The profile is
+     * the shared profile of torg-security (ADR-056, ADR-064).
+     */
+    @Formula("(SELECT p.name FROM torg_user_profile p WHERE p.id = owner_profile_id AND p.closed_at IS NULL)")
     @Setter(AccessLevel.NONE)
     private String ownerName;
 

@@ -22,7 +22,7 @@ Feature: Setting, appointing, and resigning the roles of a user profile
     Given a user is logged in
     When the user unchecks the handler role on the own user profile and saves it
     Then the identity provider removes the handler role first and the user profile no longer has it
-    And the operatives of the user stay unchanged and the Handler tab of the profile no longer shows
+    And the operatives of the user stay unchanged
 
   Scenario: Giving oneself a role of trust
     Given a user is logged in
@@ -109,6 +109,32 @@ Feature: Setting, appointing, and resigning the roles of a user profile
     And the user may change a role of a user profile
     When the user changes the role and the identity provider fails
     Then the user receives an error message and the roles remain unchanged
+
+  Scenario: Reloading the roles from the identity provider
+    Given a user is logged in
+    And the user is a judge or admin
+    When the user reloads the roles of another user profile
+    Then the user profile takes exactly the roles that the identity provider holds
+    And the history of the user profile records the reload if the roles differ
+
+  Scenario: A locked or closed user profile changes no role
+    Given a user is logged in
+    And the own user profile is locked or closed
+    When the user attempts to add, remove, or resign a role of the own user profile
+    Then access is denied and the roles of the user profile remain unchanged
+
+  Scenario: Saving the roles of a user profile changed by another user
+    Given a user is logged in
+    And the user may change a role of a user profile
+    And the user profile has changed since the user opened it
+    When the user saves the roles
+    Then the change is rejected with a conflict, and the roles remain unchanged
+
+  Scenario: Removing the own admin role
+    Given a user is logged in
+    And the user is an admin
+    When the admin removes the admin role from the own user profile
+    Then the change is rejected, so that nobody locks the system out
 
   Scenario: A later login does not give the handler role back
     Given a user has removed the handler role from the own user profile

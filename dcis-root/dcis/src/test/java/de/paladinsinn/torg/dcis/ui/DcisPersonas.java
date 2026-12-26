@@ -5,21 +5,28 @@
 
 package de.paladinsinn.torg.dcis.ui;
 
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
+import de.paladinsinn.torg.core.security.domain.RoleGroupMapping;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
-import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The personas of the DCIS UI tests (ADR-058): synthetic users with invented subjects and user names.
  *
  * <p>Each persona that signs in carries the one role group of its role in the claim {@code groups}, at the exact path
- * that {@link KeycloakGroupAuthoritiesMapper} accepts with an empty {@code kp.sso.role-group-parent}, for
- * example {@code /handler}. The DCIS takes the roles of a user profile from this claim at every login (ADR-056), so
+ * that the role groups of torg-security ({@link RoleGroupMapping}) accept with an empty
+ * {@code kp.sso.role-group-parent}, for example {@code /handler}. The DCIS takes the roles of a user profile from this claim at every login (ADR-056), so
  * {@link DcisUiData} stores the same roles with the profile of each persona.</p>
  */
 public final class DcisPersonas {
+    /** The role groups of the DCIS as torg-security maps them, below an empty parent (ADR-056, ADR-064). */
+    private static final RoleGroupMapping GROUPS = new RoleGroupMapping(new RoleCatalogue(
+            Arrays.stream(UserRole.values()).map(UserRole::getGroup).toList(), Map.of()), "");
+
     /** The start of the subject of every persona; no row of {@code dcis-data-test} has such a subject. */
     public static final String SUBJECT_PREFIX = "syn-ui-subject-";
 
@@ -50,12 +57,12 @@ public final class DcisPersonas {
      */
     static List<UserRole> roles(final Persona persona) {
         return persona.groups().stream()
-                .map(group -> KeycloakGroupAuthoritiesMapper.roleOf("", group).orElseThrow())
+                .map(group -> UserRole.of(GROUPS.roleOf(group).orElseThrow()).orElseThrow())
                 .toList();
     }
 
     private static Persona persona(final String id, final String displayName, final UserRole role) {
         return new Persona(SUBJECT_PREFIX + id, "syn-ui-" + id, "SYN-UI-" + displayName,
-                List.of(KeycloakGroupAuthoritiesMapper.rolePath("", role)));
+                List.of(GROUPS.groupPathOf(role.getGroup())));
     }
 }

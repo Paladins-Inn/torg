@@ -6,3 +6,4 @@ changelog/dcis-data-test-version.yaml|dcis-data-test-version|paladins-inn
 load/dcis-test-factions.yaml|2026-12-21-001-test-data|paladins-inn
 load/dcis-test-campaign.yaml|2026-12-21-002-test-data|paladins-inn
 load/dcis-test-user-profiles.yaml|2026-12-21-003-test-data|paladins-inn
+load/dcis-test-torg-user-profiles.yaml|2026-12-26-001-test-data|paladins-inn

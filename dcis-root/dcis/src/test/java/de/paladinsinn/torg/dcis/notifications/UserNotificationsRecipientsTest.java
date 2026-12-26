@@ -18,15 +18,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** The destinations of a user profile (ADR-055). */
 class UserNotificationsRecipientsTest {
-    private static UserProfile profile(final String email, final String discord) {
+    private static UserProfile profile(final String email) {
         return UserProfile.newFor("https://sso.example.org", "syn-subject", "syn-user", "SYN User", email,
-                Set.of(UserRole.HANDLER), Clock.systemUTC()).toBuilder().discordId(discord).build();
+                Set.of(UserRole.HANDLER), Clock.systemUTC());
     }
 
     @Test
     void theDiscordIdComesBeforeTheEmailAddress() {
-        var destinations = UserNotificationsRecipients.destinations(
-                profile(" syn@example.org ", " 123456789012345678 "));
+        var destinations = UserNotificationsRecipients.destinations(profile(" syn@example.org "),
+                " 123456789012345678 ");
 
         assertThat(destinations).hasSize(2);
         assertThat(destinations.get(0)).isEqualTo(new DiscordUserDestination("123456789012345678"));
@@ -35,17 +35,19 @@ class UserNotificationsRecipientsTest {
 
     @Test
     void emptyAndUnusableValuesAreLeftOut() {
-        assertThat(UserNotificationsRecipients.destinations(profile(null, null))).isEmpty();
-        assertThat(UserNotificationsRecipients.destinations(profile(" ", ""))).isEmpty();
-        assertThat(UserNotificationsRecipients.destinations(profile("a\nb@example.org", "no-id"))).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile(null), null)).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile(" "), "")).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile("a\nb@example.org"), "no-id")).isEmpty();
     }
 
     @Test
     void aDeactivatedProfileIsNotActive() {
-        UserProfile active = profile("syn@example.org", null);
+        UserProfile active = profile("syn@example.org");
 
         assertThat(UserNotificationsRecipients.isActive(active)).isTrue();
         assertThat(UserNotificationsRecipients.isActive(active.toBuilder().deleted(active.getCreated()).build()))
                 .isFalse();
+        assertThat(UserNotificationsRecipients.isActive(active.toBuilder().locked(active.getCreated()).build()))
+                .as("a locked profile gets no notification").isFalse();
     }
 }

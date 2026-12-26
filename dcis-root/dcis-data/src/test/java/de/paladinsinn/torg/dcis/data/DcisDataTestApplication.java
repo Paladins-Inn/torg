@@ -5,9 +5,6 @@
 
 package de.paladinsinn.torg.dcis.data;
 
-import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaApiKeyPersistenceAdapter;
-import de.paladinsinn.torg.dcis.data.mapper.ApiKeyEntityMapper;
-import de.paladinsinn.torg.dcis.data.repository.ApiKeyRepository;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaArbitrationPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
@@ -17,7 +14,7 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersisten
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
-import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfilePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfileExtensionAdapter;
 import de.paladinsinn.torg.dcis.data.mapper.ArbitrationEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
@@ -27,7 +24,6 @@ import de.paladinsinn.torg.dcis.data.mapper.MissionEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
-import de.paladinsinn.torg.dcis.data.mapper.UserProfileEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.ArbitrationRepository;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
@@ -37,7 +33,8 @@ import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
-import de.paladinsinn.torg.dcis.data.repository.UserProfileRepository;
+import de.paladinsinn.torg.dcis.data.repository.UserProfileBlacklistRepository;
+import de.paladinsinn.torg.dcis.data.repository.UserProfileCommanderFactionRepository;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -111,21 +108,11 @@ public class DcisDataTestApplication {
         return new JpaArbitrationPersistenceAdapter(repository, mapper, history);
     }
 
-    // --- User profiles (ADR-056) ---------------------------------------------------------------------------------
+    // --- The DCIS data of the shared user profiles (ADR-056, ADR-064) -------------------------------------------------
 
     @Bean
-    JpaUserProfilePersistenceAdapter userProfilePersistenceAdapter(
-            final UserProfileRepository repository, final UserProfileEntityMapper mapper,
-            final JpaHistoryPersistenceAdapter history) {
-        return new JpaUserProfilePersistenceAdapter(repository, mapper, history);
-    }
-
-    // --- API keys of the user profiles (ADR-061) -----------------------------------------------------------------
-
-    @Bean
-    JpaApiKeyPersistenceAdapter apiKeyPersistenceAdapter(
-            final ApiKeyRepository repository, final ApiKeyEntityMapper mapper,
-            final JpaHistoryPersistenceAdapter history) {
-        return new JpaApiKeyPersistenceAdapter(repository, mapper, history);
+    JpaUserProfileExtensionAdapter userProfileExtensionAdapter(
+            final UserProfileBlacklistRepository blacklists, final UserProfileCommanderFactionRepository factions) {
+        return new JpaUserProfileExtensionAdapter(blacklists, factions);
     }
 }

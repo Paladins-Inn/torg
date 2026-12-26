@@ -5,7 +5,7 @@ include::partial$config.adoc[]
 An orga appoints judges, and an admin changes every role of every user. This page describes how.
 xref:dcis/players/user-profiles.adoc#your-roles[Your Roles] describes the roles and how you change or resign your own
 roles, and xref:dcis/judges/user-profiles.adoc[] describes how judges and admins manage user profiles.
-Technical background: {adr-056}.
+Technical background: {adr-056} and {adr-064}.
 
 == Changing Roles
 
@@ -15,8 +15,7 @@ roles at the single sign-on first and stores them in the profile afterwards.
 
 . Open the profile of the user.
 . In the section **Roles**, check the new roles.
-. Optionally, enter the text of the history entry in **History entry**. Empty selects the default text.
-. Click **Change roles**.
+. Click **Save roles**.
 
 An admin cannot remove `ADMIN` from their own profile. If the
 single sign-on is unavailable, the DCIS shows an error, and the roles stay unchanged.

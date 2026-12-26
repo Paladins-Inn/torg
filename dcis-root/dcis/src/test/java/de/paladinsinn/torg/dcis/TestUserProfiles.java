@@ -5,14 +5,15 @@
 
 package de.paladinsinn.torg.dcis;
 
-import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -23,16 +24,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 
 /**
- * Synthetic users with a user profile for the integration tests (ADR-056): ownership follows the id of the user
- * profile, so a signed-in test user needs a stored profile, and its web session carries the
- * {@link UserProfileAuthority} of that profile like a real login.
+ * Synthetic users with a shared user profile of torg-security for the integration tests (ADR-056, ADR-064): ownership
+ * follows the id of the user profile, so a signed-in test user needs a stored profile, and its web session carries the
+ * {@link UserProfileAuthority} of that profile like a real login. The roles are the DCIS role names in upper case, as
+ * the authorities carry them; the login of torg-security takes the names of the role groups in lower case.
  */
 public final class TestUserProfiles {
     /** The invented issuer of the synthetic identities. */
@@ -58,7 +62,9 @@ public final class TestUserProfiles {
     public static TestUser signIn(final UserProfileLogin login, final String userName, final String... roles) {
         String subject = "sub-" + userName;
         // The name of the profile is the user name, so the pages show the user name where they show the profile.
-        UUID id = login.signIn(new LoginIdentity(ISSUER, subject, userName, userName, null, Set.of(roles)))
+        Set<String> groups = Arrays.stream(roles).map(role -> role.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        UUID id = login.signIn(new LoginIdentity(ISSUER, subject, userName, userName, null, groups, null))
                 .profileId();
         return new TestUser(userName, subject, id);
     }
@@ -66,15 +72,15 @@ public final class TestUserProfiles {
     /**
      * Makes the profile of the user publicly visible, as its owner, so that every reader may see it (ADR-056).
      *
-     * @param query   the queries of the user profiles.
-     * @param command the changes of the user profiles.
+     * @param query   the queries of the shared user profiles.
+     * @param command the changes of the shared user profiles.
      * @param user    the user.
      */
     public static void publish(final UserProfileQuery query, final UserProfileCommand command, final TestUser user) {
-        OperativeCaller owner = user.caller();
+        SecurityCaller owner = user.securityCaller();
         UserProfile profile = query.findOwn(owner).orElseThrow();
         command.update(profile.getId(), new UserProfileChanges(profile.getVersion(), profile.getName(), true,
-                profile.getBlacklist() == null ? Set.of() : profile.getBlacklist()), null, owner);
+                profile.getTimeZone(), null), owner);
     }
 
     /**
@@ -133,6 +139,14 @@ public final class TestUserProfiles {
          */
         public OperativeCaller caller(final String... roles) {
             return new OperativeCaller(userName, Set.of(roles), ISSUER, subject, profileId);
+        }
+
+        /**
+         * @param roles the names of the role groups in lower case, for example {@code judge}.
+         * @return the caller of a use case of torg-security.
+         */
+        public SecurityCaller securityCaller(final String... roles) {
+            return new SecurityCaller(profileId, ISSUER, subject, Set.of(roles));
         }
 
         /**

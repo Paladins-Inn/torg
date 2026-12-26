@@ -70,6 +70,7 @@ class FrameUiIT extends DcisUiTestSupport {
         assertThat(user.boundingBox().y).isLessThan(page.locator(LOGOUT_FORM).boundingBox().y);
 
         user.click();
+        // The shared profile page of torg-security opens in the DCIS layout (ADR-064).
         page.waitForURL(url -> url.contains("/user-profile/"));
         assertThat(page.locator("#dcis-main")).containsText(DcisPersonas.COMMANDER.userName());
     }

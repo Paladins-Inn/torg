@@ -129,19 +129,29 @@ each role as a group with the name in lower case: `handler`, `commander`, `orga`
 
 == Role Assignment in the DCIS
 
-Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in the user profile ({adr-056}).
+Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in its user profile of `torg-security`
+({adr-056}, {adr-064}). The role groups are the fixed groups `handler`, `commander`, `orga`, `judge`, and `admin`; the
+profile stores them in lower case and grants the authorities `ROLE_HANDLER` to `ROLE_ADMIN`.
 
 * Keycloak leads. At every login of the web UI, the user profile takes the roles of the token. Only the login that
-  creates the profile adds `HANDLER`. The profile never adds another role that the token does not carry.
-* `UserProfileRolePolicy` decides who changes which role: `ADMIN` every role, `ORGA` the role `JUDGE` of other users,
-  and the owner `HANDLER` and `COMMANDER` of the own profile and the resignation of `JUDGE` and `ORGA`. The DCIS
-  changes the group memberships in Keycloak first, through the Keycloak Admin REST API, and stores the roles in the
-  profile afterwards.
-* `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
+  creates the profile adds `handler` (`torg.security.roles.base-role-at-first-login`). The profile never adds another
+  role that the token does not carry.
+* The role policy of `torg-security` decides who changes which role. The DCIS configures it:
+  ** `admin` grants and revokes every role;
+  ** `orga` grants and revokes `judge` of other users, never on the own profile (`not-on-own`);
+  ** the owner sets `handler` and `commander` of the own profile (`self-service`);
+  ** only the holder resigns `judge` or `orga` (`resignable`);
+  ** `judge` sees and manages every profile but grants nothing (`manager-roles`), and lists and revokes the API keys of
+     other users (`key-viewer-roles`).
+* The DCIS changes the group memberships in Keycloak first, through the Keycloak Admin REST API with the service
+  account of its SSO client, and stores the roles in the profile afterwards.
+* `judge` and `admin` may reload the roles of a profile from Keycloak.
 * A changed role takes effect in the session of the user at the next login.
+* An API key of the DCIS has the prefix `dcis_` and is valid for the REST API `/api/**`. A key with `judge`, `admin`, or
+  `orga` is privileged and lives at most three months ({adr-061}).
 
 The guide xref:ROOT:dcis/administrators/keycloak-setup.adoc[Keycloak setup for the DCIS] describes the groups and
-the admin client.
+the service account.
 
 [[catalog-editorial-credentials, Catalog editorial credentials]]
 == Catalog editorial credentials
@@ -299,7 +309,9 @@ A user with a profile creates API keys on the profile pages; the REST API has no
 
 The session timeouts follow the defaults of Spring Boot for an OIDC sign-in. A sign-in with the DriveThruRPG key lasts
 at most 12 hours. The roles of an OIDC sign-in stay in the session until it ends; the session is not bound to the
-expiry of the tokens. The API rejects expired credentials and uses only the claims of the presented token. Keep
+expiry of the tokens. One exception holds in an application that enables `torg.security.session-state` (the Torg
+Codex and the DCIS do): it reads the state of the profile again at most once a minute, and a profile that was locked or
+closed during the session then loses its roles and its ownership ({adr-064}). The API rejects expired credentials and uses only the claims of the presented token. Keep
 access-token lifetimes short (for example 5 minutes), so that removed roles end promptly at the API. A closed or
 locked profile is denied on both surfaces regardless of its claims.
 

@@ -377,7 +377,8 @@ that is too long for one embed ends with _… and N more in the web reader._
 == DCIS Login with Role Synchronisation
 
 Every login of the DCIS web UI creates the user profile of a new user or synchronises the profile of a known user
-({adr-056}). Keycloak leads the roles: the profile takes the roles of the token, and the session gets the authorities
+({adr-056}, {adr-064}). The shared module `torg-security` provides the mapper, the login use case, and the Keycloak
+adapter. Keycloak leads the roles: the profile takes the roles of the token, and the session gets the authorities
 of the token plus the roles of the profile. Only the login that creates a profile adds `HANDLER` and asks Keycloak for
 the missing group `handler`; the login writes no other role to Keycloak. The session carries the ID of the user profile, which decides the ownership of the data of
 the user. Bearer tokens of the REST API take the path of the section <<runtime-dcis-api-profile>>.
@@ -392,11 +393,11 @@ actor "User" as user
 participant "Browser" as browser
 participant "Spring Security\n(oauth2Login)" as security
 participant "Keycloak" as keycloak
-participant "UserProfileSync\nAuthoritiesMapper" as mapper
+participant "UserProfileLogin\nAuthoritiesMapper\n(torg-security)" as mapper
 participant "KeycloakGroup\nAuthoritiesMapper" as groups
 participant "UserProfileService\n(UserProfileLogin)" as service
 participant "UserProfile\nPersistencePort" as persistence
-participant "KeycloakAdminRoleAdapter\n(IdentityProviderRolePort)" as adapter
+participant "KeycloakAdminRoleAdapter\n(service account of the\nSSO client)" as adapter
 
 user -> browser : clicks Log in
 browser -> security : GET /oauth2/authorization/sso
@@ -438,16 +439,18 @@ owns nothing.
 [[runtime-dcis-api-profile]]
 == DCIS User Profile of a REST API Request
 
-A request to the DCIS REST API resolves the user profile of its bearer token for each request ({adr-056}). The
-resolver `BearerTokenProfileResolver` follows these steps:
+A request to the DCIS REST API resolves the user profile of its credential for each request ({adr-056}, {adr-064}). The
+filter chain of the API has two ways in: the converter `RoleGroupJwtAuthenticationConverter` of `torg-security` for a
+bearer token, and the API key filter of `torg-security` for the header `X-API-Key` ({adr-061}). The converter follows
+these steps:
 
 . It builds the identity of the token: issuer, subject, user name, name, email address, and roles. The roles come only
-  from the token.
-. It looks up the identity in a bounded in-memory cache, which holds 1024 identities by default and removes the least
-  recently used one first. A known identity gives the ID of the profile without access to the database.
-. For an unknown or changed identity, it creates or synchronises the profile with the rules of the login of the web
-  UI, and it remembers the ID of the profile.
+  from the token, and only the role groups at their exact path count.
+. It creates or synchronises the shared profile with the rules of the login of the web UI.
 . It puts the ID of the profile into the authentication of the request.
+
+An API key carries the roles of the key that the owner still holds; the filter checks them at Keycloak again when the
+last check is older than the role check interval.
 
 The REST API writes no role to Keycloak, not even the group `handler`. A user name that belongs to the profile of
 another identity answers `401` with the OAuth2 error `user_name_taken`. If the profile cannot be stored, the request
@@ -456,8 +459,9 @@ runs without a profile and owns nothing.
 [[runtime-dcis-role-change]]
 == Role Change by an Admin
 
-Only an admin changes the roles of a user profile ({adr-056}). The change goes to Keycloak first and to the profile
-afterwards. If storing the profile fails, the service sets the roles in Keycloak back.
+The role policy of the DCIS decides who changes the roles of a user profile: an admin all roles, an orga the role
+`judge` ({adr-056}, {adr-064}). The change goes to Keycloak first and to the profile afterwards, through the service
+account of the one SSO client. If storing the profile fails, the service sets the roles in Keycloak back.
 
 .Sequence of a Role Change by an Admin
 [plantuml, runtime-dcis-role-change]
@@ -467,7 +471,7 @@ skinparam sequenceMessageAlign center
 
 actor "Admin" as admin
 participant "Browser" as browser
-participant "UserProfile\nPagesController" as controller
+participant "UserProfile\nPagesController\n(torg-security)" as controller
 participant "UserProfileService\n(UserProfileCommand)" as service
 participant "KeycloakAdminRoleAdapter\n(IdentityProviderRolePort)" as adapter
 participant "Keycloak\nAdmin REST API" as keycloak
@@ -505,6 +509,54 @@ end
 
 The changed user gets the new roles in the session at the next login. A reload of the roles by a judge or an admin
 (`POST /user-profile/<id>/roles/reload`) reads the roles with `roles(subject)` and changes only the profile.
+
+[[runtime-dcis-discord-link]]
+== Linking a Discord Account in the DCIS
+
+A user links the Discord account to the user profile with a one-time code ({adr-038}, {adr-064}). The DCIS has an
+interactions endpoint for a Discord application of its own; the link flow is the one of `torg-security`.
+
+.Sequence of the Discord Link
+[plantuml, runtime-dcis-discord-link]
+----
+@startuml runtime-dcis-discord-link
+skinparam sequenceMessageAlign center
+
+actor "User" as user
+participant "Profile page\n(torg-security)" as page
+participant "Discord" as discord
+participant "DiscordInteraction\nController" as controller
+participant "Ed25519\nSignatureVerifier" as verifier
+participant "DiscordInteraction\nDispatcher" as dispatcher
+participant "DiscordLink\n(torg-security)" as link
+
+user -> page : creates a link code
+page --> user : code (shown once, valid for ten minutes)
+user -> discord : /link <code>
+discord -> controller : POST /discord/interactions\n(signature, timestamp, body)
+controller -> controller : both headers present,\nbody not above the limit
+controller -> verifier : verify(signature, timestamp, body)
+alt invalid, forged, or older than five minutes
+  controller --> discord : 401
+else valid
+  controller -> dispatcher : dispatch(interaction)
+  dispatcher -> dispatcher : rate limit of the Discord user
+  dispatcher -> link : confirm(code, Discord user id)
+  alt code unknown, used, or expired
+    link --> dispatcher : LinkCodeInvalidException
+  else Discord account of another profile
+    link --> dispatcher : DiscordIdTakenException
+  else linked
+    link --> dispatcher : profile id (Discord id stored encrypted,\ncode deleted)
+  end
+  dispatcher --> controller : private reply in the language of the user
+  controller --> discord : 200, message with the flag ephemeral
+end
+@enduml
+----
+
+The endpoint has a filter chain of its own that needs neither a login nor a CSRF token, because the signature replaces
+them. The adapter keeps no session and no registration.
 
 [[runtime-pandurart-messaging]]
 == Messaging Channels

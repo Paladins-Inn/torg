@@ -7,13 +7,12 @@ package de.paladinsinn.torg.dcis.api;
 
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
-import de.paladinsinn.torg.dcis.api.security.ApiKeyAuthenticationFilter;
-import de.paladinsinn.torg.dcis.application.port.in.ApiKeyCommand;
-import de.paladinsinn.torg.dcis.application.port.in.ApiKeyDetails;
-import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeyCommand;
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeyDetails;
+import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,8 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -72,19 +73,18 @@ class SystemInformationApiAuthorIT extends BearerTokenApiTestSupport {
     void tearDown() {
         command.withdraw(new SystemInformationCaller("cleanup", true));
         for (UUID id : profiles) {
-            jdbc.update("delete from dcis_api_key where owner_profile_id = ?", id);
-            jdbc.update("delete from dcis_user_profile_role where user_profile_id = ?", id);
             jdbc.update("delete from history_entry where owner_id = ? or creator_profile_id = ?", id, id);
-            jdbc.update("delete from dcis_user_profile where id = ?", id);
+            // The roles, the history, and the API keys of the shared profile go with it (ON DELETE CASCADE).
+            jdbc.update("delete from torg_user_profile where id = ?", id);
         }
     }
 
     /** Signs a synthetic admin in to the web UI, which creates the profile, and marks its roles as checked now. */
     private UUID profile(final String user, final String name) {
-        UUID id = login.signIn(new LoginIdentity(ISSUER, "sub-" + user, user, name, null, Set.of("ADMIN")))
+        UUID id = login.signIn(new LoginIdentity(ISSUER, "sub-" + user, user, name, null, Set.of("admin"), null))
                 .profileId();
         profiles.add(id);
-        jdbc.update("update dcis_user_profile set roles_verified = ? where id = ?",
+        jdbc.update("update torg_user_profile set roles_verified = ? where id = ?",
                 OffsetDateTime.now(ZoneOffset.UTC), id);
         return id;
     }
@@ -101,9 +101,9 @@ class SystemInformationApiAuthorIT extends BearerTokenApiTestSupport {
     @Test
     void anApiKeyStoresTheNameOfItsProfile() throws Exception {
         UUID profile = profile("syskeyauthor", "SYN Key Author");
-        String key = keys.create(profile, new ApiKeyDetails("SYN key", Set.of(UserRole.ADMIN),
-                OffsetDateTime.now(ZoneOffset.UTC).plusDays(1)), new OperativeCaller("syskeyauthor", Set.of(),
-                profile)).secret();
+        String key = keys.create(profile, new ApiKeyDetails("SYN key", Set.of("admin"),
+                Instant.now().plus(1, ChronoUnit.DAYS)), new SecurityCaller(profile, ISSUER, "sub-syskeyauthor",
+                Set.of())).secret();
 
         mvc.perform(post(BASE).header(ApiKeyAuthenticationFilter.HEADER, key).contentType(MEDIA_TYPE)
                         .content(BODY))

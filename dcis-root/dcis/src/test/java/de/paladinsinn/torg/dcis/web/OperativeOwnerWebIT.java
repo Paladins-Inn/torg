@@ -5,16 +5,16 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
-import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
+import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.AfterEach;
@@ -262,13 +262,15 @@ class OperativeOwnerWebIT {
         TestUser handler = users.withRoles("handler" + run, "HANDLER");
         String profile = "/user-profile/" + handler.profileId();
 
-        for (String tab : new String[] {"operatives", "handler"}) {
-            mvc.perform(get(profile).queryParam("tab", tab).with(login("judge", "JUDGE")))
-                    .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("id=\"dcis-tab-operatives\"")))
-                    .andExpect(content().string(containsString("id=\"dcis-pane-operatives\"")))
-                    .andExpect(content().string(containsString("hx-trigger=\"load\"")))
-                    .andExpect(content().string(containsString(">Operatives</button>")));
-        }
+        // The former name leads to the Operatives tab of the shared profile page of torg-security (ADR-064).
+        mvc.perform(get(profile).queryParam("tab", "handler").with(login("judge", "JUDGE")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(profile + "?tab=operatives"));
+        mvc.perform(get(profile).queryParam("tab", "operatives").with(login("judge", "JUDGE")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"torg-up-tab-operatives\"")))
+                .andExpect(content().string(containsString("id=\"torg-up-pane-operatives\"")))
+                .andExpect(content().string(containsString("hx-trigger=\"load\"")))
+                .andExpect(content().string(containsString(">Operatives</button>")));
     }
 }

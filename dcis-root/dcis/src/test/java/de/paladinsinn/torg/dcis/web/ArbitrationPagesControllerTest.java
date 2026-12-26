@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationCommand;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
@@ -26,7 +28,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
 import de.paladinsinn.torg.dcis.web.model.ArbitrationFormInput;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -72,7 +73,7 @@ class ArbitrationPagesControllerTest {
     private final UserProfileQuery profiles = mock(UserProfileQuery.class);
     private final ArbitrationViewMapper mapper = mock(ArbitrationViewMapper.class);
     private final ArbitrationPagesController controller = new ArbitrationPagesController(query, command, profiles,
-            new OperativeCallerFactory(), mock(FactionSelection.class), mock(DcisViewMapper.class), mapper);
+            new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf), mock(FactionSelection.class), mock(DcisViewMapper.class), mapper);
 
     private static TestingAuthenticationToken as(final String... roles) {
         List<org.springframework.security.core.GrantedAuthority> authorities = new java.util.ArrayList<>();
@@ -274,7 +275,7 @@ class ArbitrationPagesControllerTest {
         assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
-        verify(command).assignJudge(ID, JUDGE, 4, new OperativeCallerFactory().from(as("ADMIN")));
+        verify(command).assignJudge(ID, JUDGE, 4, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf).from(as("ADMIN")));
         doThrow(new ArbitrationJudgeConflictException(ID)).when(command).assignJudge(any(), any(), any(), any());
         assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))

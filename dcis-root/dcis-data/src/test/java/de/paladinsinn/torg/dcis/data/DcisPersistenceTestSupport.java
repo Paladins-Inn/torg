@@ -46,7 +46,7 @@ public abstract class DcisPersistenceTestSupport {
         jdbc.update("DELETE FROM dcis_faction");
         jdbc.update("DELETE FROM dcis_operative");
         jdbc.update("DELETE FROM history_entry");
-        jdbc.update("DELETE FROM dcis_user_profile");
+        jdbc.update("DELETE FROM torg_user_profile");
         profile(CampaignTestData.ORGA, "SYN Orga");
         profile(CampaignTestData.COMMANDER, "SYN Commander");
         profile(CampaignTestData.COMMANDER_2, "SYN Commander Two");
@@ -56,25 +56,27 @@ public abstract class DcisPersistenceTestSupport {
     }
 
     /**
-     * Inserts an active user profile; operatives, briefings, reports, and history entries refer to it by foreign key.
+     * Inserts an active shared user profile (ADR-064); operatives, briefings, reports, and history entries refer to it
+     * by foreign key.
      *
      * @param id   the id of the profile.
      * @param name the name that the profile shows.
      */
     protected final void profile(final UUID id, final String name) {
-        jdbc.update("INSERT INTO dcis_user_profile (id, version, created, issuer, subject, user_name, name,"
-                        + " publicly_visible) VALUES (?, 0, now(), 'https://sso.example.invalid/realms/syn', ?, ?, ?,"
-                        + " false)",
+        jdbc.update("INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name, name,"
+                        + " publicly_visible) VALUES (?, 0, now(), now(), 'https://sso.example.invalid/realms/syn', ?, ?,"
+                        + " ?, false)",
                 id, "sub-" + id, "user-" + id, name);
     }
 
     /**
-     * Deactivates a user profile: the name no longer shows.
+     * Deactivates a user profile: the shared account is closed, and the name no longer shows.
      *
      * @param id the id of the profile.
      */
     protected final void deactivate(final UUID id) {
-        jdbc.update("UPDATE dcis_user_profile SET deleted = now() WHERE id = ?", id);
+        jdbc.update("UPDATE torg_user_profile SET closed_at = now(), purge_after = now() + interval '3 years'"
+                + " WHERE id = ?", id);
     }
 
     /** PostgreSQL with the schema {@code dcis}; one container for every context of the test JVM. */

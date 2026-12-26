@@ -14,6 +14,7 @@ import de.paladinsinn.torg.core.notifications.api.DiscordUserDestination;
 import de.paladinsinn.torg.core.notifications.api.EmailDestination;
 import de.paladinsinn.torg.core.notifications.api.NotificationRequest;
 import de.paladinsinn.torg.core.notifications.api.NotificationRequested;
+import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
@@ -40,8 +41,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -72,6 +75,10 @@ class ArbitrationNotificationListenerTest {
     private UserProfilePersistencePort profiles;
     @Mock
     private ApplicationEventPublisher publisher;
+    /** The Discord link of torg-security (ADR-064): the linked Discord ids of the profiles of the test. */
+    @Mock
+    private DiscordLink discord;
+    private final Map<UUID, String> discordIds = new HashMap<>();
 
     private DcisNotificationProperties properties;
     private ArbitrationNotificationListener listener;
@@ -82,7 +89,9 @@ class ArbitrationNotificationListenerTest {
     void setUp() {
         properties = new DcisNotificationProperties();
         properties.setBaseUrl("https://dcis.example.org/");
-        listener = new ArbitrationNotificationListener(arbitrations, profiles, publisher, properties, Locale.GERMAN);
+        listener = new ArbitrationNotificationListener(arbitrations, profiles, discord, publisher, properties,
+                Locale.GERMAN);
+        when(discord.discordIdOf(any())).thenAnswer(call -> Optional.ofNullable(discordIds.get(call.getArgument(0))));
         logger = (Logger) LoggerFactory.getLogger(ArbitrationNotificationListener.class);
         logger.setLevel(Level.DEBUG);
         logs = new ListAppender<>();
@@ -96,10 +105,13 @@ class ArbitrationNotificationListenerTest {
         logger.setLevel(null);
     }
 
-    private static UserProfile profile(final String email, final String discord, final boolean deleted) {
+    private UserProfile profile(final String email, final String discordId, final boolean deleted) {
         UserProfile base = UserProfile.newFor("https://sso.example.org", "syn-" + UUID.randomUUID(), "syn-user",
                 "SYN User", email, Set.of(UserRole.HANDLER), CLOCK);
-        return base.toBuilder().discordId(discord).deleted(deleted ? base.getCreated() : null).build();
+        if (discordId != null) {
+            discordIds.put(base.getId(), discordId);
+        }
+        return base.toBuilder().deleted(deleted ? base.getCreated() : null).build();
     }
 
     private Arbitration arbitration(final ArbitrationParty... parties) {

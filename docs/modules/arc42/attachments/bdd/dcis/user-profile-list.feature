@@ -12,25 +12,46 @@ Feature: Listing user profiles
 
   Scenario: Listing user profiles when logged in
     Given a user is logged in
-    And the user is not a judge or admin
+    And the user is neither a judge nor an admin
     When the user requests the user profile list
-    Then the list contains active public user profiles and the user's own active user profile
-    And the action to edit appears only for the user's own user profile
+    Then the list contains the active public user profiles and the own user profile
+    And the action to edit appears only for the own user profile
     And no user blacklists are shown
 
-  Scenario: Listing user profiles as a judge or admin
+  Scenario: Listing user profiles as a judge
     Given a user is logged in
-    And the user is a judge or admin
+    And the user is a judge
+    When the user requests the user profile list
+    Then the list contains all active user profiles, without their email addresses, Discord IDs, issuers, and subjects
+    And each entry offers the action to edit the user profile
+    And the detail page of each user profile offers the action to close the account or to restore it
+
+  Scenario: Listing user profiles as an admin
+    Given a user is logged in
+    And the user is an admin
     When the user requests the user profile list
     Then the list contains all active user profiles
     And each entry offers the action to edit the user profile
-    And the detail page of each user profile offers the action to deactivate or restore it
+    And the detail page of each user profile of another user offers the actions to lock or unlock it, to close or restore the account, and to set the retention hold
 
-  Scenario: Listing inactive user profiles
+  Scenario: Listing locked and closed user profiles
     Given a user is logged in
     And the user is a judge or admin
-    When the user requests the user profile list including inactive entries
-    Then the list includes active and inactive user profiles
+    When the user requests the user profile list with the filters "Include locked profiles" and "Include closed accounts"
+    Then the list includes active, locked, and closed user profiles
+    And each entry shows its status Active, Locked, or Closed
+
+  Scenario: Requesting locked or closed user profiles without permission
+    Given a user is logged in
+    And the user is neither a judge nor an admin
+    When the user requests the user profile list with the filter "Include locked profiles" or "Include closed accounts"
+    Then access is denied and the list shows nothing of the filtered profiles
+
+  Scenario: Listing user profiles as an orga
+    Given a user is logged in
+    And the user is an orga
+    When the user requests the user profile list
+    Then the list contains the active public user profiles and the own user profile only, because an orga has no rights on the profiles of other users
 
   # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
   # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
@@ -64,15 +85,21 @@ Feature: Listing user profiles
 
   Scenario: Viewing user profile tiles when logged in
     Given a user is logged in
-    And the user is not a judge or admin
+    And the user is neither a judge nor an admin
     When the user requests the user profile tile page
-    Then the page shows tiles for active public user profiles and the user's own active user profile
-    And the action to edit appears only for the user's own user profile
+    Then the page shows tiles for the active public user profiles and the own user profile
+    And the action to edit appears only for the own user profile
     And no user blacklists are shown
 
   Scenario: Viewing user profile tiles as a judge or admin
     Given a user is logged in
     And the user is a judge or admin
-    When the user requests the user profile tile page including inactive entries
-    Then the page shows tiles instead of a list for all active and inactive user profiles
-    And each tile offers the action to edit the user profile, and inactive user profiles carry the marker "Deactivated"
+    When the user requests the user profile tile page including locked and closed entries
+    Then the page shows tiles instead of a list for all active, locked, and closed user profiles
+    And each tile offers the action to edit the user profile, and locked and closed user profiles carry the status "Locked" or "Closed"
+
+  Scenario: Switching between the table and the tiles
+    Given a user requests the user profile list
+    When the user chooses the other view in the title bar of the list
+    Then the page shows the list as tiles or as a table
+    And the filter and the pager keep the chosen view

@@ -102,6 +102,10 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   user for pseudonymized operatives ({tr010}).
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
+* A closed user profile gets a deletion deadline three years after its closing ({adr-056}, {adr-064}). Deleting the
+  profile would leave its operatives with a reference to a missing profile. The DCIS therefore does not purge closed
+  profiles yet. A later change adds a hook that runs before the purge and pseudonymizes the operatives of the profile
+  as decided here.
 
 == Changelog
 
@@ -111,6 +115,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The purge of closed user profiles waits for a hook that pseudonymizes the operatives of the profile first
+  ({adr-056}, {adr-064}).
 | 2026-12-24
 | `JUDGE` and `ADMIN` give an active operative without an owner the user profile of a handler as new owner. `JUDGE`
 sees the owner. A frozen operative takes manual history entries of `ADMIN`, `JUDGE`, and `ORGA`.

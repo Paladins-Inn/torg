@@ -7,12 +7,9 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
@@ -52,8 +49,6 @@ class UserProfileServiceBlacklistNoticeTest {
     @Mock
     private UserProfilePersistencePort persistence;
     @Mock
-    private IdentityProviderRolePort identityProvider;
-    @Mock
     private HistoryPersistencePort historyPersistence;
     @Mock
     private CatalogReferencePort catalog;
@@ -67,8 +62,8 @@ class UserProfileServiceBlacklistNoticeTest {
     @BeforeEach
     void setUp() {
         notice = new Recording();
-        service = new UserProfileService(persistence, identityProvider, new UserProfilePolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog, DcisEventPort.NONE, notice);
+        service = new UserProfileService(persistence, new UserProfilePolicy(),
+                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog, notice);
         owner = UserProfile.newFor(ISSUER, "sub-syn-owner", "syn-owner", "SYN Owner", null,
                 EnumSet.of(UserRole.HANDLER), CLOCK).toBuilder().version(1).build();
         blocked = UserProfile.newFor(ISSUER, "sub-syn-blocked", "syn-blocked", "SYN Blocked", null,
@@ -82,21 +77,21 @@ class UserProfileServiceBlacklistNoticeTest {
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
     }
 
-    private UserProfileChanges blocking(final Set<UUID> blacklist) {
-        return new UserProfileChanges(1, "SYN Owner", false, blacklist, null);
+    private void block(final Set<UUID> blacklist) {
+        service.updateBlacklist(owner.getId(), blacklist, 1, null, caller);
     }
 
     @Test
     void theServiceNeedsTheNotice() {
         UserProfilePolicy policy = new UserProfilePolicy();
         HistoryService history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        assertThatNullPointerException().isThrownBy(() -> new UserProfileService(persistence, identityProvider,
-                policy, history, CLOCK, catalog, DcisEventPort.NONE, null));
+        assertThatNullPointerException().isThrownBy(() -> new UserProfileService(persistence, policy, history, CLOCK,
+                catalog, null));
     }
 
     @Test
     void aNewBlacklistEntryIsReportedToTheArbitrationsOnce() {
-        service.update(owner.getId(), blocking(Set.of(blocked.getId())), null, caller);
+        block(Set.of(blocked.getId()));
 
         assertThat(notice.noted).containsExactly(owner.getId() + ">" + Set.of(blocked.getId()));
     }
@@ -106,8 +101,8 @@ class UserProfileServiceBlacklistNoticeTest {
         owner = owner.toBuilder().blacklist(Set.of(blocked.getId())).build();
         when(persistence.findById(owner.getId())).thenReturn(Optional.of(owner));
 
-        service.update(owner.getId(), blocking(Set.of(blocked.getId())), null, caller);
-        service.update(owner.getId(), blocking(Set.of()), null, caller);
+        block(Set.of(blocked.getId()));
+        block(Set.of());
 
         assertThat(notice.noted).isEmpty();
     }
@@ -129,10 +124,10 @@ class UserProfileServiceBlacklistNoticeTest {
 
     @Test
     void theServiceWithoutArbitrationsNotesNothing() {
-        service = new UserProfileService(persistence, identityProvider, new UserProfilePolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog, DcisEventPort.NONE);
+        service = new UserProfileService(persistence, new UserProfilePolicy(),
+                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog);
 
-        service.update(owner.getId(), blocking(Set.of(blocked.getId())), null, caller);
+        block(Set.of(blocked.getId()));
 
         assertThat(service.arbitrationsKeepingJudge(owner.getId(), Set.of(blocked.getId()), caller)).isEmpty();
     }

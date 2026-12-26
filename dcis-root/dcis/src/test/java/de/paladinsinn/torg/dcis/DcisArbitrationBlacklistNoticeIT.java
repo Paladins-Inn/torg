@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
@@ -55,6 +54,8 @@ class DcisArbitrationBlacklistNoticeIT {
     @Autowired
     private UserProfilePersistencePort profiles;
     @Autowired
+    private de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort sharedProfiles;
+    @Autowired
     private UserProfileCommand profileCommand;
     @Autowired
     private UserProfileQuery profileQuery;
@@ -74,7 +75,7 @@ class DcisArbitrationBlacklistNoticeIT {
         }
         for (UUID profile : profileIds) {
             jdbc.update("DELETE FROM history_entry WHERE owner_id = ? OR creator_profile_id = ?", profile, profile);
-            jdbc.update("DELETE FROM dcis_user_profile WHERE id = ?", profile);
+            jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", profile);
         }
     }
 
@@ -86,8 +87,7 @@ class DcisArbitrationBlacklistNoticeIT {
         OperativeCaller caller = new OperativeCaller("u-" + claimant.getId(), Set.of("HANDLER"),
                 claimant.getIssuer(), claimant.getSubject(), claimant.getId());
 
-        profileCommand.update(claimant.getId(), new UserProfileChanges(claimant.getVersion(), claimant.getName(),
-                false, Set.of(judge.getId()), null), null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null, caller);
 
         assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isEqualTo(judge.getId());
         assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_type = 'ARBITRATION' AND owner_id = ?"
@@ -110,8 +110,7 @@ class DcisArbitrationBlacklistNoticeIT {
                 other.getIssuer(), other.getSubject(), other.getId());
         OperativeCaller admin = new OperativeCaller("u-admin", Set.of("ADMIN"), "iss", "sub-admin", null);
 
-        profileCommand.update(claimant.getId(), new UserProfileChanges(claimant.getVersion(), claimant.getName(),
-                false, Set.of(judge.getId()), null), null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null, caller);
 
         HistoryOwner owner = new HistoryOwner(HistoryOwnerType.ARBITRATION, id, null);
         assertThat(blacklistEntries(owner, caller)).hasSize(1);
@@ -138,10 +137,9 @@ class DcisArbitrationBlacklistNoticeIT {
         OperativeCaller claimantCaller = new OperativeCaller("u-" + claimant.getId(), Set.of("HANDLER"),
                 claimant.getIssuer(), claimant.getSubject(), claimant.getId());
 
-        profileCommand.update(stranger.getId(), new UserProfileChanges(stranger.getVersion(), stranger.getName(),
-                false, Set.of(judge.getId()), null), null, caller);
-        profileCommand.update(claimant.getId(), new UserProfileChanges(claimant.getVersion(), claimant.getName(),
-                false, Set.of(judge.getId()), null), null, claimantCaller);
+        profileCommand.updateBlacklist(stranger.getId(), Set.of(judge.getId()), stranger.getVersion(), null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null,
+                claimantCaller);
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_type = 'ARBITRATION'"
                 + " AND owner_id = ? AND data LIKE 'Party %'", Integer.class, id)).isZero();
@@ -163,8 +161,7 @@ class DcisArbitrationBlacklistNoticeIT {
         String unique = name + "-" + UUID.randomUUID();
         UserProfile created = UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub-" + unique,
                 "u-" + unique, "SYN " + name, null, roles, CLOCK).toBuilder().publiclyVisible(visible).build();
-        UserProfile profile = profiles.save(created, HistoryEntry.of(HistoryOwnerType.USER_PROFILE, created.getId(),
-                null, HistoryType.PUBLIC, "Created user profile", CLOCK));
+        UserProfile profile = SharedTestProfiles.store(sharedProfiles, profiles, created);
         profileIds.add(profile.getId());
         return profile;
     }

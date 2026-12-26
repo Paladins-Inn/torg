@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
@@ -52,7 +53,7 @@ class ArbitrationHistoryPagesControllerTest {
     private final HistoryCommand command = mock(HistoryCommand.class);
     private final DcisViewMapper views = mock(DcisViewMapper.class);
     private final ArbitrationHistoryPagesController controller = new ArbitrationHistoryPagesController(arbitrations,
-            query, command, new OperativeCallerFactory(), views, TestLocalizer.create());
+            query, command, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf), views, TestLocalizer.create());
     private final TestingAuthenticationToken judge = new TestingAuthenticationToken("syn-judge", "n/a", "ROLE_JUDGE");
 
     private void found() {

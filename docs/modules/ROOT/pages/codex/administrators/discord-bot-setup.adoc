@@ -134,7 +134,7 @@ its own.
 | Rate limit per Discord user and minute.
 |===
 
-Further properties below `torg.codex.discord` (for example `session-ttl`, `worker-threads`, `worker-queue-capacity`, `max-timestamp-age`, `register-commands`, `api-base-url`) have sensible defaults and normally need no change.
+Further properties below `torg.codex.discord` (for example `session-ttl`, `worker-threads`, `worker-queue-capacity`, `max-timestamp-age`, `max-body-bytes` (64 KiB; a larger body answers `413` before the signature check), `register-commands`, `api-base-url`) have sensible defaults and normally need no change.
 
 == Set the Interactions Endpoint URL
 
@@ -165,7 +165,7 @@ The Discord ID in the profile is the persistent mapping of the bot:
 
 . The user opens the own profile page and requests a link code.
   The code lives ten minutes and is stored only as a keyed digest.
-. The user sends `/link <code>` to the bot.
+. The user sends `/codex link <code>` to the bot.
 . The bot stores the Discord ID in the profile, encrypted, and deletes the code.
 . From then on, the bot uses the profile and the DriveThruRPG API key stored in it.
   The link survives restarts, deployments, and several replicas, because it lives in the database.
@@ -273,7 +273,7 @@ See xref:arc42:08_concepts/observability.adoc[Observability].
   The gauge `torg.codex.discord.sessions` shows the current number of registrations.
   A linked user needs a DriveThruRPG API key in the profile.
 
-| `/link` reports an invalid code
+| `/codex link` reports an invalid code
 | The code expired after ten minutes or was used already.
   The user requests a new code on the profile page.
 

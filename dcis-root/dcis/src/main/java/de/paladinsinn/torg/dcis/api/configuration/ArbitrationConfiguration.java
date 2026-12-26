@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.dcis.api.events.ArbitrationEventListener;
 import de.paladinsinn.torg.dcis.api.events.SpringDcisEventAdapter;
+import de.paladinsinn.torg.dcis.api.events.UserProfileEventListener;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationAssignmentCommand;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import org.springframework.beans.factory.ObjectProvider;
@@ -27,6 +28,16 @@ public class ArbitrationConfiguration {
     @Bean
     public DcisEventPort dcisEventPort(final ApplicationEventPublisher publisher) {
         return new SpringDcisEventAdapter(publisher);
+    }
+
+    /**
+     * @param events the publisher of the domain events of the DCIS.
+     * @return the listener that turns a lost role {@code judge} of a shared user profile into {@code JudgeRoleLost}
+     *         (ADR-060, ADR-064).
+     */
+    @Bean
+    public UserProfileEventListener userProfileEventListener(final DcisEventPort events) {
+        return new UserProfileEventListener(events);
     }
 
     /**

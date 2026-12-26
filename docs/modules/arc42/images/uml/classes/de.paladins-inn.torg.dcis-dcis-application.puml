@@ -75,144 +75,6 @@ enum ActivityType {
 }
 
 
-class ApiKeyChange {
-	{field} -rateLimit : Integer
-	{method} +details () : ApiKeyDetails
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +isEmpty () : boolean
-	{method}  {static} +ofDetails ( details : ApiKeyDetails ) : ApiKeyChange
-	{method}  {static} +ofRateLimit ( rateLimit : int ) : ApiKeyChange
-	{method} +rateLimit () : Integer
-	{method} +toString () : String
-}
-
-
-interface ApiKeyCommand {
-	{field} {static} +EXPIRY_TOO_LATE : String
-	{field} {static} +RATE_LIMIT_RANGE : String
-	{method}  {abstract} +create ( profileId : UUID , details : ApiKeyDetails , caller : OperativeCaller ) : IssuedApiKey
-	{method}  {abstract} +revoke ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : void
-	{method}  {abstract} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : OperativeCaller ) : ApiKey
-}
-
-
-class ApiKeyDetails {
-	{field} -description : String
-	{field} -expires : OffsetDateTime
-	{field} -roles : Set
-	{method} +description () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +expires () : OffsetDateTime
-	{method} +hashCode () : int
-	{method} +roles () : Set
-	{method} +toString () : String
-}
-
-
-interface ApiKeyLogin {
-	{method}  {abstract} +authenticate ( presented : String ) : Optional
-}
-
-
-class ApiKeyNotFoundException {
-	{field} {static} -serialVersionUID : long
-}
-
-
-interface ApiKeyPersistencePort {
-	{method}  {abstract} +create ( key : ApiKey , entry : HistoryEntry ) : ApiKey
-	{method}  {abstract} +delete ( key : ApiKey , entry : HistoryEntry ) : void
-	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +findByOwner ( profileId : UUID ) : List
-	{method}  {abstract} +findByPrefix ( prefix : String ) : List
-	{method}  {abstract} +recordUse ( id : UUID , lastUsed : OffsetDateTime ) : void
-	{method}  {abstract} +update ( key : ApiKey , entry : HistoryEntry ) : Optional
-}
-
-
-interface ApiKeyQuery {
-	{method}  {abstract} +get ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : ApiKey
-	{method}  {abstract} +lifetime () : ApiKeyLifetime
-	{method}  {abstract} +list ( profileId : UUID , caller : OperativeCaller ) : List
-}
-
-
-class ApiKeyService {
-	{field} {static} ~CHANGED : String
-	{field} {static} ~CREATED : String
-	{field} {static} +DEFAULT_ROLE_CHECK_INTERVAL : Duration
-	{field} {static} +EXPIRY_PAST : String
-	{field} {static} +EXPIRY_TOO_LATE : String
-	{field} {static} ~FIELD_DESCRIPTION : String
-	{field} {static} ~FIELD_EXPIRES : String
-	{field} {static} ~FIELD_RATE_LIMIT : String
-	{field} {static} ~FIELD_ROLES : String
-	{field} {static} +RATE_LIMIT_RANGE : String
-	{field} {static} ~REVOKED : String
-	{field} {static} ~ROLES_CHECKED : String
-	{field} -clock : Clock
-	{field} -digest : ApiKeyDigest
-	{field} -lifetime : ApiKeyLifetime
-	{field} {static} -log : Logger
-	{field} -random : SecureRandom
-	{field} -roleCheckInterval : Duration
-	{method} -activeProfile ( profileId : UUID , caller : OperativeCaller , action : String ) : UserProfile
-	{method} +authenticate ( presented : String ) : Optional
-	{method} -checkedRoles ( profile : UserProfile , now : OffsetDateTime ) : Optional
-	{method} +create ( profileId : UUID , details : ApiKeyDetails , caller : OperativeCaller ) : IssuedApiKey
-	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
-	{method} -entry ( profileId : UUID , text : String , caller : OperativeCaller ) : HistoryEntry
-	{method} +get ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : ApiKey
-	{method} -keyOf ( profileId : UUID , keyId : UUID ) : ApiKey
-	{method} +lifetime () : ApiKeyLifetime
-	{method} +list ( profileId : UUID , caller : OperativeCaller ) : List
-	{method}  {static} -names ( roles : Set ) : String
-	{method}  {static} -rateLimitText ( key : ApiKey ) : String
-	{method}  {static} -requireAdmin ( profileId : UUID , caller : OperativeCaller ) : void
-	{method}  {static} -requireEditor ( profileId : UUID , caller : OperativeCaller ) : void
-	{method}  {static} -requireManager ( profileId : UUID , caller : OperativeCaller ) : void
-	{method}  {static} -requireOwner ( profileId : UUID , caller : OperativeCaller ) : void
-	{method} +revoke ( profileId : UUID , keyId : UUID , caller : OperativeCaller ) : void
-	{method} +update ( profileId : UUID , keyId : UUID , change : ApiKeyChange , caller : OperativeCaller ) : ApiKey
-	{method} -violations ( details : ApiKeyDetails , profile : UserProfile , now : OffsetDateTime ) : List
-}
-
-
-class ApiKeySignIn {
-	{field} -issuer : String
-	{field} -keyId : UUID
-	{field} -prefix : String
-	{field} -profileId : UUID
-	{field} -rateLimit : int
-	{field} -roles : Set
-	{field} -subject : String
-	{field} -userName : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +isRateLimited () : boolean
-	{method} +issuer () : String
-	{method} +keyId () : UUID
-	{method} +prefix () : String
-	{method} +profileId () : UUID
-	{method} +rateLimit () : int
-	{method} +roles () : Set
-	{method} +subject () : String
-	{method} +toString () : String
-	{method} +userName () : String
-}
-
-
-class ApiKeyVisibility {
-	{field} {static} +MANAGER_ROLES : Set
-	{field} {static} +RATE_LIMIT_ROLE : String
-	{method}  {static} +createsKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
-	{method}  {static} +editsKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
-	{method}  {static} +limitsKeys ( caller : OperativeCaller ) : boolean
-	{method}  {static} +managesKeys ( profileId : UUID , caller : OperativeCaller ) : boolean
-}
-
-
 interface ArbitrationAssignmentCommand {
 	{method}  {abstract} +assignAutomatically ( arbitration : UUID , excludedJudge : UUID ) : Optional
 	{method}  {abstract} +releaseJudge ( judge : UUID ) : int
@@ -353,15 +215,6 @@ class ArbitrationVisibility {
 	{method}  {static} +canRead ( arbitration : Arbitration , caller : OperativeCaller ) : boolean
 	{method}  {static} +isAdmin ( caller : OperativeCaller ) : boolean
 	{method}  {static} +readsAll ( caller : OperativeCaller ) : boolean
-}
-
-
-class BearerTokenProfileResolver {
-	{field} {static} +DEFAULT_CAPACITY : int
-	{field} {static} -INITIAL_TABLE_SIZE : int
-	{field} {static} -LOAD_FACTOR : float
-	{field} {static} -log : Logger
-	{method} +resolve ( identity : LoginIdentity ) : Optional
 }
 
 
@@ -1062,26 +915,8 @@ interface HistoryTextPort {
 }
 
 
-interface IdentityProviderRolePort {
-	{method}  {abstract} +activeRoles ( subject : String ) : Optional
-	{method}  {abstract} +grant ( subject : String , role : UserRole ) : void
-	{method}  {abstract} +replaceRoles ( subject : String , roles : Set ) : Set
-	{method}  {abstract} +roles ( subject : String ) : Set
-}
-
-
-class IdentityProviderUnavailableException {
-	{field} {static} -serialVersionUID : long
-}
-
-
 interface ImageReferencePort {
 	{method}  {abstract} +isReferenced ( url : String ) : boolean
-}
-
-
-class InvalidApiKeyException {
-	{field} {static} -serialVersionUID : long
 }
 
 
@@ -1161,53 +996,6 @@ class Involvement {
 	{method} +judgeMissing () : boolean
 	{method} +respondents () : Set
 	{method} +toString () : String
-}
-
-
-class IssuedApiKey {
-	{field} -key : ApiKey
-	{field} -secret : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +key () : ApiKey
-	{method} +secret () : String
-	{method} +toString () : String
-}
-
-
-class KeycloakGroupAuthoritiesMapper {
-	{field} {static} +DEFAULT_GROUP_CLAIM : String
-	{field} {static} +ROLE_PREFIX : String
-	{field} -groupClaim : String
-	{field} {static} -log : Logger
-	{field} -roleGroupParent : String
-	{method}  {static} -groups ( claim : Object ) : List
-	{method} +mapAuthorities ( authorities : Collection ) : Collection
-	{method}  {static} -normalizedParent ( parent : String ) : String
-	{method}  {static} +roleOf ( roleGroupParent : String , group : String ) : Optional
-	{method}  {static} +rolePath ( roleGroupParent : String , role : UserRole ) : String
-	{method} -toRole ( group : String ) : Optional
-}
-
-
-class LoginIdentity {
-	{field} -email : String
-	{field} -issuer : String
-	{field} -name : String
-	{field} -roles : Set
-	{field} -subject : String
-	{field} -timeZone : String
-	{field} -userName : String
-	{method} +email () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +issuer () : String
-	{method} +name () : String
-	{method} +roles () : Set
-	{method} +subject () : String
-	{method} +timeZone () : String
-	{method} +toString () : String
-	{method} +userName () : String
 }
 
 
@@ -1437,6 +1225,8 @@ class OperativeCaller {
 
 
 class OperativeCallerFactory {
+	{field} {static} +ROLE_PREFIX : String
+	{field} -profileIds : Function
 	{method} +from ( authentication : Authentication ) : OperativeCaller
 }
 
@@ -1898,17 +1688,6 @@ class ReportVisibility {
 }
 
 
-class SignedIn {
-	{field} -profileId : UUID
-	{field} -roles : Set
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +profileId () : UUID
-	{method} +roles () : Set
-	{method} +toString () : String
-}
-
-
 class StoredImage {
 	{field} -data : byte[]
 	{field} -owner : String
@@ -1933,47 +1712,17 @@ class UnknownFactionException {
 }
 
 
-class UserNameTakenException {
-	{field} {static} -serialVersionUID : long
-}
-
-
-class UserProfileAuthority {
-	{field} {static} +AUTHORITY : String
-	{field} -profileId : UUID
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +profileId () : UUID
-	{method} +toString () : String
-}
-
-
-class UserProfileChanges {
-	{field} -blacklist : Set
-	{field} -name : String
-	{field} -publiclyVisible : boolean
-	{field} -timeZone : String
-	{field} -version : Integer
-	{method} +blacklist () : Set
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +publiclyVisible () : boolean
-	{method} +timeZone () : String
-	{method} +toString () : String
-	{method} +version () : Integer
-}
-
-
 interface UserProfileCommand {
-	{method}  {abstract} +changeOwnRoles ( id : UUID , handlerAndCommander : Set , version : Integer , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
-	{method}  {abstract} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +resign ( id : UUID , role : UserRole , version : Integer , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +updateBlacklist ( id : UUID , blacklist : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
 	{method}  {abstract} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
+}
+
+
+interface UserProfileExtensionPersistencePort {
+	{method}  {abstract} +blacklists ( profiles : Collection ) : Map
+	{method}  {abstract} +commanderFactions ( profiles : Collection ) : Map
+	{method}  {abstract} +replaceBlacklist ( profile : UUID , blocked : Set ) : void
+	{method}  {abstract} +replaceCommanderFactions ( profile : UUID , factions : Set ) : void
 }
 
 
@@ -1989,12 +1738,6 @@ class UserProfileFilter {
 }
 
 
-interface UserProfileLogin {
-	{method}  {abstract} +signIn ( identity : LoginIdentity ) : SignedIn
-	{method}  {abstract} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
-}
-
-
 class UserProfileNotFoundException {
 	{field} {static} -serialVersionUID : long
 }
@@ -2007,7 +1750,6 @@ interface UserProfilePersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
-	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : OffsetDateTime ) : void
 	{method}  {abstract} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
 }
 
@@ -2019,21 +1761,7 @@ interface UserProfileQuery {
 	{method}  {abstract} +findOwn ( caller : OperativeCaller ) : Optional
 	{method}  {abstract} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method}  {static} +historyOwner ( profile : UserProfile ) : HistoryOwner
-	{method}  {static} +historyOwner ( profile : UserProfile , reader : OperativeCaller ) : HistoryOwner
 	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
-}
-
-
-class UserProfileRolePolicy {
-	{field} {static} +ORGA : String
-	{field} {static} +RESIGNABLE : Set
-	{field} {static} +SELF_SERVICE : Set
-	{method}  {static} -appointsJudge ( caller : OperativeCaller , role : UserRole ) : boolean
-	{method}  {static} -isAdmin ( caller : OperativeCaller ) : boolean
-	{method}  {static} +mayGrant ( caller : OperativeCaller , profile : UserProfile , role : UserRole ) : boolean
-	{method}  {static} +mayRemove ( caller : OperativeCaller , profile : UserProfile , role : UserRole ) : boolean
-	{method}  {static} +resignableRoles ( caller : OperativeCaller , profile : UserProfile ) : Set
-	{method}  {static} +settableRoles ( caller : OperativeCaller , profile : UserProfile ) : Set
 }
 
 
@@ -2057,66 +1785,26 @@ class UserProfileSearch {
 class UserProfileService {
 	{field} {static} -BY_NAME : Comparator
 	{field} {static} ~COMMANDER_FACTIONS_CHANGED : String
-	{field} {static} ~ROLES_CHANGED : String
-	{field} {static} ~ROLES_RELOADED : String
-	{field} {static} ~ROLES_SYNCHRONIZED : String
-	{field} {static} ~ROLE_RESIGNED : String
-	{field} {static} ~USER_NAME_CHANGED : String
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : UserProfilePolicy
 	{method} +arbitrationsKeepingJudge ( id : UUID , blocked : Collection , caller : OperativeCaller ) : List
 	{method}  {static} -authorizeManage ( profile : UserProfile , caller : OperativeCaller ) : void
-	{method}  {static} -authorizeRoles ( stored : UserProfile , roles : Set , caller : OperativeCaller ) : void
 	{method} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
 	{method} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
-	{method} +changeOwnRoles ( id : UUID , handlerAndCommander : Set , version : Integer , caller : OperativeCaller ) : UserProfile
-	{method} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
 	{method}  {static} -checkVersion ( stored : UserProfile , version : Integer ) : void
-	{method} -compensate ( id : UUID , subject : String , before : Set ) : void
-	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
-	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
 	{method}  {static} -entries ( profiles : Collection , caller : OperativeCaller ) : List
 	{method} +findOwn ( caller : OperativeCaller ) : Optional
-	{method}  {static} -fits ( value : String , maxLength : int ) : String
 	{method} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method} -grantBaseRole ( subject : String ) : void
 	{method}  {static} -invalid ( id : UUID , violations : Violation[] ) : InvalidUserProfileException
-	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
-	{method}  {static} -names ( roles : Set ) : String
-	{method} -publishJudgeRoleLost ( profile : UUID , revoked : Set ) : void
 	{method}  {static} -reject ( id : UUID , violations : List ) : void
-	{method} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method} -replaceRoles ( stored : UserProfile , roles : Set , historyEntry : String , defaultText : String , caller : OperativeCaller ) : UserProfile
 	{method} -require ( id : UUID ) : UserProfile
-	{method} -requireFreeUserName ( identity : LoginIdentity ) : void
 	{method} -requireManaged ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method} -requireOwn ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method} -requireVisible ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method} +resign ( id : UUID , role : UserRole , version : Integer , caller : OperativeCaller ) : UserProfile
-	{method} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method}  {static} -roleNames ( roles : Set ) : Set
-	{method}  {static} -self ( identity : LoginIdentity , roles : Set , profileId : UUID ) : OperativeCaller
-	{method} +signIn ( identity : LoginIdentity ) : SignedIn
-	{method} -signIn ( identity : LoginIdentity , grantsBaseRole : boolean ) : SignedIn
-	{method} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
 	{method}  {static} -sorted ( profiles : Collection ) : List
-	{method} -synchronize ( stored : UserProfile , userName : String , roles : Set , self : OperativeCaller ) : void
-	{method} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method} +updateBlacklist ( id : UUID , blacklist : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
 	{method} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
-}
-
-
-class UserProfileSyncAuthoritiesMapper {
-	{field} {static} +USER_NAME_TAKEN : String
-	{field} -browserTimeZone : Supplier
-	{field} {static} -log : Logger
-	{field} -userNameAttribute : String
-	{method}  {static} -claim ( token : OidcIdToken , info : OidcUserInfo , name : String ) : String
-	{method} -identity ( authority : OidcUserAuthority , roles : Set ) : LoginIdentity
-	{method} +mapAuthorities ( authorities : Collection ) : Collection
-	{method}  {static} -roleNames ( authorities : Collection ) : Set
 }
 
 
@@ -2124,15 +1812,11 @@ class UserProfileVisibility {
 	{field} {static} +ADMIN : String
 	{field} {static} +MANAGERS : Set
 	{method}  {static} +changesCommanderFactions ( caller : OperativeCaller , profile : UserProfile ) : boolean
-	{method}  {static} +changesRoles ( caller : OperativeCaller ) : boolean
 	{method}  {static} +listsDeleted ( caller : OperativeCaller ) : boolean
 	{method}  {static} +manages ( caller : OperativeCaller , profile : UserProfile ) : boolean
 	{method}  {static} +managesAll ( caller : OperativeCaller ) : boolean
 	{method}  {static} +owns ( caller : OperativeCaller , profile : UserProfile ) : boolean
-	{method}  {static} +reloadsRoles ( caller : OperativeCaller ) : boolean
 	{method}  {static} +sees ( caller : OperativeCaller , profile : UserProfile ) : boolean
-	{method}  {static} +seesContact ( caller : OperativeCaller , profile : UserProfile ) : boolean
-	{method}  {static} +seesIdentity ( caller : OperativeCaller ) : boolean
 }
 
 
@@ -2144,14 +1828,6 @@ ActivityService *--  MissionPersistencePort : missions
 ActivityService *--  ReportQuery : reports
 ActivityService *--  UserProfilePersistencePort : profiles
 ActivityService ..|>  ActivityQuery
-ApiKeyChange *--  ApiKeyDetails : details
-ApiKeyService *--  ApiKeyPersistencePort : persistence
-ApiKeyService *--  DcisEventPort : events
-ApiKeyService *--  IdentityProviderRolePort : identityProvider
-ApiKeyService *--  UserProfilePersistencePort : profiles
-ApiKeyService ..|>  ApiKeyCommand
-ApiKeyService ..|>  ApiKeyLogin
-ApiKeyService ..|>  ApiKeyQuery
 ArbitrationAssignmentService *--  ArbitrationPersistencePort : persistence
 ArbitrationAssignmentService *--  DcisEventPort : events
 ArbitrationAssignmentService *--  HistoryService : history
@@ -2175,8 +1851,6 @@ ArbitrationSubjects *--  BriefingPersistencePort : briefings
 ArbitrationSubjects *--  DebriefPersistencePort : debriefs
 ArbitrationSubjects *--  OperativePersistencePort : operatives
 ArbitrationSubjects *--  ReportPersistencePort : reports
-BearerTokenProfileResolver "1" o-- "0..*"  LoginIdentity : known
-BearerTokenProfileResolver *--  UserProfileLogin : login
 BriefingService *--  BriefingPersistencePort : persistence
 BriefingService *--  CatalogReferencePort : catalog
 BriefingService *--  DebriefPersistencePort : debriefs
@@ -2231,7 +1905,6 @@ HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand
 HistoryService ..|>  HistoryQuery
-InvalidApiKeyException --|>  InvalidDataException
 InvalidArbitrationException --|>  InvalidDataException
 InvalidBriefingException --|>  InvalidDataException
 InvalidDebriefException --|>  InvalidDataException
@@ -2283,15 +1956,10 @@ TitleImages *--  ImageReferencePort : references
 TitleImages *--  OperativePortraitPort : images
 UserProfileService *--  ArbitrationBlacklistNotice : arbitrations
 UserProfileService *--  CatalogReferencePort : catalog
-UserProfileService *--  DcisEventPort : events
 UserProfileService *--  HistoryService : history
-UserProfileService *--  IdentityProviderRolePort : identityProvider
 UserProfileService *--  UserProfilePersistencePort : persistence
 UserProfileService ..|>  UserProfileCommand
-UserProfileService ..|>  UserProfileLogin
 UserProfileService ..|>  UserProfileQuery
-UserProfileSyncAuthoritiesMapper *--  KeycloakGroupAuthoritiesMapper : groups
-UserProfileSyncAuthoritiesMapper *--  UserProfileLogin : login
 
 hide methods
 

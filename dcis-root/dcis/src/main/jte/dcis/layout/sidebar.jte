@@ -34,9 +34,11 @@
             <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.ARBITRATIONS)}"><i class="bi bi-bank me-2" aria-hidden="true"></i>${t.text("nav.arbitrations")}</a>
             @endif
             @if(frame.admin())
-                <%-- The admin menu (ADR-059), for the role ADMIN only. --%>
+                <%-- The admin menu (ADR-059, ADR-064), for the role ADMIN only. --%>
                 <div class="dcis-admin-menu mt-3 pt-2 border-top border-light-subtle" role="group" aria-labelledby="dcis-admin-menu-title">
                     <h2 class="small text-uppercase fw-semibold mb-1 opacity-75" id="dcis-admin-menu-title">${t.text("nav.admin")}</h2>
+                    <%-- The shared profile pages of torg-security (ADR-064) with the locked and the closed profiles. --%>
+                    <a class="nav-link fw-semibold py-2" id="dcis-admin-user-profiles" href="${frame.url(Frame.ADMIN_USER_PROFILES)}"><i class="bi bi-people-fill me-2" aria-hidden="true"></i>${t.text("nav.admin.userProfiles")}</a>
                     <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.SYSTEM_INFORMATION)}"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>${t.text("system-information.menu")}</a>
                 </div>
             @endif

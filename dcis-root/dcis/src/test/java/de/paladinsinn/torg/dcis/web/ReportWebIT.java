@@ -5,14 +5,14 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -437,13 +437,17 @@ class ReportWebIT {
         mvc.perform(get("/user-profile/me").with(login(commander, "COMMANDER")))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(profile));
+        // The Reports tab of the shared profile page in the DCIS layout (ADR-064): its loader loads the reports.
         mvc.perform(get(page).with(login(commander, "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(commander)))
-                .andExpect(content().string(containsString("id=\"dcis-tab-reports\"")))
-                .andExpect(content().string(containsString("hx-get=\"" + reports + "\"")))
+                .andExpect(content().string(containsString("id=\"torg-up-tab-reports\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + profile + "/tabs/reports\"")))
                 // the page links the icon of the brand or an empty one: the browser asks for no /favicon.ico
                 .andExpect(content().string(containsString("rel=\"icon\"")));
+        mvc.perform(get(profile + "/tabs/reports").with(login(commander, "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-get=\"" + reports + "\"")));
         mvc.perform(get(reports).with(login(commander, "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)))
@@ -467,12 +471,13 @@ class ReportWebIT {
                                 "ROLE_COMMANDER"))))
                 .andExpect(Notices.notFound())
                 .andExpect(content().string(not(containsString(name))));
-        // A login without user profile has no profile of its own.
+        // A login without user profile has no profile of its own: the shared page of torg-security leads to the login.
         mvc.perform(get("/user-profile/me").with(oidcLogin().idToken(token -> token.subject("sub-" + other)
                         .claim("preferred_username", other))
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
-                .andExpect(Notices.notFound());
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/oauth2/authorization/sso"));
         // An unknown profile has no reports.
         mvc.perform(get("/user-profile/" + UUID.randomUUID() + "/reports").with(login(orga, "ORGA")))
                 .andExpect(Notices.notFound());

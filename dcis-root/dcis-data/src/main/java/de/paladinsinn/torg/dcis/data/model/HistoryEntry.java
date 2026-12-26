@@ -63,8 +63,11 @@ public class HistoryEntry {
     @Column(name = "creator_profile_id", updatable = false)
     private UUID creator;
 
-    /** The name of the user profile of the creator, if it is active; read-only and never stored (ADR-056). */
-    @Formula("(SELECT p.name FROM dcis_user_profile p WHERE p.id = creator_profile_id AND p.deleted IS NULL)")
+    /**
+     * The name of the user profile of the creator, if it is active; read-only and never stored. The profile is
+     * the shared profile of torg-security (ADR-056, ADR-064).
+     */
+    @Formula("(SELECT p.name FROM torg_user_profile p WHERE p.id = creator_profile_id AND p.closed_at IS NULL)")
     @Setter(AccessLevel.NONE)
     private String creatorName;
 

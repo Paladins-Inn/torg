@@ -1,0 +1,294 @@
+= Setting up the Discord Bot of the DCIS
+include::partial$config.adoc[]
+:description: Operations guide to create the Discord applications of the DCIS for production and development, to configure their secrets, and to activate the command /link.
+
+The DCIS has an inbound adapter for Discord ({adr-038}).
+Discord calls the HTTPS endpoint `/discord/interactions` for every slash command.
+The only command is `/link <code>`: it links the Discord account of a user to the user profile ({adr-064}).
+The same Discord application also owns the bot that sends the direct messages of the notifications ({adr-055}).
+There is no gateway connection, no extra deployable, and no database of its own: the link lives in the user profile.
+
+This guide describes how to create a Discord application, how to provide the secrets, how to activate the adapter, and
+how to operate it.
+Users find their instructions in xref:dcis/players/user-profiles.adoc#discord-link[Linking Your Discord Account].
+
+IMPORTANT: Every deployment of the DCIS needs a Discord application of its own.
+Production and development do not share an application: the interactions endpoint URL, the public key, and the bot token
+belong to one application and one deployment.
+
+IMPORTANT: Without the profile `discord-bot`, the DCIS starts as before and `/discord/interactions` answers `404`.
+The adapter fails closed.
+With the profile, a missing or invalid secret stops the start.
+
+== Overview
+
+[cols="1,2",options="header"]
+|===
+| Item | Value
+
+| Endpoint
+| `POST https://<dcis-host>/discord/interactions` on the host and the ingress of the DCIS
+
+| Authentication of Discord
+| Ed25519 signature (`X-Signature-Ed25519`, `X-Signature-Timestamp`), verified with the public key of the application
+
+| Spring profile
+| `discord-bot`
+
+| Secrets
+| `discord.bot.application-id`, `discord.bot.public-key`, `discord.bot.bot-token`
+
+| Command
+| `/link <code>`, registered at startup, every answer private to the user
+
+| Switch
+| `dcis.discord.enabled`, set by the profile
+|===
+
+The endpoint is a webhook that Discord defines.
+It is no public API of the DCIS, so the OpenAPI contract and the media-type versioning do not apply.
+
+== Create the Discord Application
+
+Create one application for each deployment, for example one for production and one for development.
+
+. Open the https://discord.com/developers/applications[Discord Developer Portal] and select *New Application*.
+  Name it so that users recognise the deployment, for example `DCIS` and `DCIS Development`.
+. On *General Information*, note the *Application ID* and the *Public Key*.
+. On *Bot*, create the bot and copy the *Bot Token*.
+  Discord shows the token once; reset it if you lose it.
+  No privileged gateway intent is needed.
+. On *General Information*, enter the public URLs of the legal pages as *Terms of Service URL* and *Privacy Policy URL*:
+  the pages `/articles/terms-of-service` and `/articles/data-protection` of the deployment.
+. Keep the field *Interactions Endpoint URL* for later.
+  Discord checks the URL with a signed `PING` when you save it, so the DCIS must already run with the profile
+  `discord-bot` (see <<endpoint-url>>).
+
+[#environments, reftext="Production and Development"]
+=== Production and Development
+
+[cols="1,2,2",options="header"]
+|===
+| Item | Production | Development
+
+| Application
+| An application of its own
+| A second application of its own
+
+| Interactions endpoint URL
+| `https://<dcis-host>/discord/interactions`
+| `https://<dcis-dev-host>/discord/interactions`
+
+| Secrets
+| Three secrets of the production application
+| Three secrets of the development application
+
+| Server of the bot
+| The server of the players
+| A test server that only the developers use
+|===
+
+Use the same names in the values of both deployments; only the secrets and the host differ.
+A user who tries `/link` with the development bot links the account to the profile of the development database, never
+to the production profile.
+
+== Provide the Secrets
+
+The adapter reads three properties.
+The profile `discord-bot` maps them to `dcis.discord.application-id`, `public-key`, and `bot-token`.
+
+[cols="1,1,2",options="header"]
+|===
+| Property | Environment variable | Source
+
+| `discord.bot.application-id` | `DISCORD_BOT_APPLICATION_ID` | Application ID (General Information)
+| `discord.bot.public-key` | `DISCORD_BOT_PUBLIC_KEY` | Public Key (General Information), hex-encoded
+| `discord.bot.bot-token` | `DISCORD_BOT_BOT_TOKEN` | Bot Token (Bot)
+|===
+
+The profile also sets `torg.notifications.discord.token` to the bot token, so the notifications and the command use one
+bot ({adr-055}).
+The notifications stay off until you switch them on; see xref:dcis/administrators/notification-delivery.adoc[].
+
+=== Kubernetes
+
+The Helm chart `microservice` 4.0.0 or later provides the secrets ({adr-027}).
+
+. In your secret store, create one secret for each of the three values.
+  The value of the secret is the plain value.
+. Note the identifier of every secret.
+. Enter the identifiers in the values of the deployment:
++
+[source,yaml]
+----
+discord:
+  bot:
+    enabled: true
+    applicationId: "<secret-id>"   # Application ID
+    publicKey: "<secret-id>"       # Public Key
+    token: "<secret-id>"           # Bot Token
+----
+
+The chart then does the following:
+
+* An `ExternalSecret` builds the Secret `<fullname>-discord-bot` with the file `application-discord-bot.yaml`.
+  The file sets `discord.bot.application-id`, `discord.bot.public-key`, and `discord.bot.bot-token`.
+* The Deployment mounts the file in `/etc/spring` and adds the profile `discord-bot` to `SPRING_PROFILES_INCLUDE`.
+* The Secret carries the label of the Configuration Watcher, so a new value restarts the application.
+
+The identifiers are not confidential.
+Never put the secret values into the values file or into a Git repository.
+
+=== Outside Kubernetes
+
+Set the profile and the three properties, for example as environment variables:
+
+[source,bash]
+----
+export SPRING_PROFILES_ACTIVE=discord-bot
+export DISCORD_BOT_APPLICATION_ID='<application-id>'
+export DISCORD_BOT_PUBLIC_KEY='<public-key>'
+export DISCORD_BOT_BOT_TOKEN='<bot-token>'
+----
+
+== Optional Configuration
+
+[cols="2m,1,3",options="header"]
+|===
+| Variable | Default | Meaning
+
+| DCIS_DISCORD_COMMANDS_PER_MINUTE
+| `10`
+| Commands per Discord user and minute.
+  The limit makes guessing of link codes impractical; each pod counts for itself.
+|===
+
+Further properties below `dcis.discord` have defaults and normally need no change:
+`api-base-url`, `max-timestamp-age` (five minutes), `max-body-bytes` (64 KiB), and `register-commands` (`true`).
+
+[#endpoint-url, reftext="Set the Interactions Endpoint URL"]
+== Set the Interactions Endpoint URL
+
+After the deployment with the profile `discord-bot` runs, enter `https://<dcis-host>/discord/interactions` as
+*Interactions Endpoint URL* in the Developer Portal and save.
+Discord sends a signed `PING`, and the DCIS answers with `PONG`.
+
+Saving fails in these cases:
+
+* The DCIS is unreachable from the internet.
+* The DCIS runs without the profile `discord-bot` (`404`).
+* The public key is wrong, or the clock of the pod is off by more than five minutes (`401`).
+
+The endpoint rejects a request with a missing or invalid signature, or with a timestamp older than five minutes, with
+`401`, a body above `dcis.discord.max-body-bytes` with `413`, and an unreadable payload with `400`.
+It checks the headers and the size before it reads the body, so an unsigned request cannot make the DCIS buffer a large
+body.
+The path `/discord/**` has its own stateless security filter chain without login, CSRF protection, and API key: the
+signature replaces them.
+No other path is open by this chain.
+
+== Invite the Bot
+
+. In the Developer Portal, open *OAuth2* > *URL Generator*.
+. Select the scopes `applications.commands` and `bot`.
+. Select the bot permission *Send Messages*.
+. Open the generated URL and add the bot to the server.
+
+A user receives direct messages of the notifications only if the user shares a server with the bot.
+The command also works in a direct message with the bot.
+
+The DCIS registers the slash command `/link` with Discord when the application is ready, and replaces every other
+global command of the application.
+Global commands can take a while to appear for the users.
+If the registration fails, the DCIS keeps running with the previous command and logs the event
+`discord-commands-registration-failed`.
+Set `dcis.discord.register-commands` to `false` if you register the command by hand with the same definition.
+
+== Operation
+
+* The link needs the keys of the field encryption: the DCIS stores the Discord ID only encrypted, and a keyed digest
+  makes it unique (see xref:dcis/administrators/configuration.adoc#encryption[Field Encryption]).
+* The adapter keeps no session and no registration, so a restart, a deployment, or several replicas do not affect a
+  link.
+* A user answers within three seconds: the command is quick, so the adapter answers directly and needs no follow-up
+  message.
+
+=== Rotating the Bot Token
+
+If the bot token leaked or must be rotated:
+
+. Reset the token in the Developer Portal (*Bot* > *Reset Token*).
+. Update the value of the secret of the bot token in your secret store.
+. Wait for the refresh of the Secret `<fullname>-discord-bot`.
+  The Configuration Watcher then restarts the application, which reads the new token.
+  Without the watcher, restart the pods by hand.
+. Check that the log event `discord-commands-registered` appears.
+
+The DCIS never logs the token.
+The public key is not secret and changes only if you create a new application.
+
+== Metrics and Log Events
+
+[cols="2m,3",options="header"]
+|===
+| Meter | Description
+
+| dcis.discord.link
+| Counter of the answers of `/link`, tag `outcome`: `linked`, `invalid`, `taken`, `unavailable`, `rate-limited`,
+  `missing-code`, and `unknown`.
+|===
+
+Prometheus shows the meter as `dcis_discord_link_total`.
+The DCIS never uses Discord user IDs or codes as tags.
+
+[source,promql]
+----
+# Answers of /link by outcome
+sum by (outcome) (rate(dcis_discord_link_total[5m]))
+
+# Technical failures of the link
+sum(increase(dcis_discord_link_total{outcome="unavailable"}[15m]))
+----
+
+The log events (ECS `event.action`) are `discord-link`, `discord-interaction-rejected`, `discord-commands-registered`,
+and `discord-commands-registration-failed`.
+A wrong or used code is a domain outcome and logs at `INFO`; only a failure of the profiles logs at `WARN`.
+No log line and no metric contains a code or a Discord ID.
+See xref:arc42:08_concepts/observability.adoc[Observability].
+
+== Troubleshooting
+
+[cols="2,3",options="header",frame="topbot",grid="rows"]
+|===
+| Symptom | Check
+
+| Saving the interactions endpoint URL fails
+| The DCIS must run with the profile `discord-bot`, be reachable through HTTPS from the internet, and use the public
+  key of this application.
+  `404` means the profile is missing; `401` means a wrong public key or a clock that is off by more than five minutes.
+
+| The DCIS does not start with the profile `discord-bot`
+| One of the three secrets is missing or the public key is not a hex-encoded Ed25519 key of 32 bytes.
+  Check the `ExternalSecret` `<fullname>-discord-bot` and the file `/etc/spring/application-discord-bot.yaml`.
+
+| `/link` does not appear
+| Check the log for `discord-commands-registered` or `discord-commands-registration-failed` (wrong token or
+  application ID).
+  Global commands can take a while; restart the Discord client.
+
+| The user gets _Interaction failed_
+| Check that the ingress forwards the headers `X-Signature-Ed25519` and `X-Signature-Timestamp` unchanged and that the
+  request body is not modified.
+
+| The user sees that the code is unknown or expired
+| The code lives ten minutes and works once.
+  The user creates a new code on the profile page.
+  Check that the user talks to the bot of the right deployment.
+
+| The user sees that the account is linked to another profile
+| One Discord account links to one profile.
+  The owner of the other profile removes the link on that profile page.
+
+| The user sees too many commands
+| The user reached the limit per minute; the user waits a minute.
+|===

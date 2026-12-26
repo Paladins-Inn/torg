@@ -10,10 +10,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.UUID;
 
 /**
- * A profile on the blacklist of another profile (ADR-056).
+ * A profile on the blacklist of a user profile (ADR-056).
  *
  * @param id   the id of the blocked profile.
- * @param name the name of the blocked profile; absent if the caller may not see the blocked profile.
+ * @param name the name of the blocked profile; absent if the caller may not see it.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BlacklistedProfileDto(UUID id, String name) {

@@ -5,11 +5,12 @@
 
 package de.paladinsinn.torg.dcis.support;
 
-import de.paladinsinn.torg.dcis.api.security.ApiKeyAuthenticationToken;
-import de.paladinsinn.torg.dcis.application.port.in.ApiKeySignIn;
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeySignIn;
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
+import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationToken;
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -17,6 +18,8 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -36,7 +39,8 @@ class ProfileSystemInformationAuthorResolverTest {
 
     private final UserProfileQuery profiles = mock(UserProfileQuery.class);
     private final ProfileSystemInformationAuthorResolver resolver =
-            new ProfileSystemInformationAuthorResolver(new OperativeCallerFactory(), profiles);
+            new ProfileSystemInformationAuthorResolver(
+                    new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf), profiles);
 
     private static JwtAuthenticationToken bearer() {
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").issuer(ISSUER).subject(SUBJECT)
@@ -60,10 +64,12 @@ class ProfileSystemInformationAuthorResolverTest {
     @Test
     void anApiKeyIsNamedByTheSameProfile() {
         profile("SYN Admin");
-        var signIn = new ApiKeySignIn(UUID.randomUUID(), "syn-1234", UUID.randomUUID(), "syn-admin", ISSUER,
-                SUBJECT, Set.of(UserRole.ADMIN), 60);
+        var signIn = new ApiKeySignIn(UUID.randomUUID(), "dcis_0a1b2c3d", UUID.randomUUID(), "syn-admin", ISSUER,
+                SUBJECT, Set.of("admin"), 60);
+        RoleCatalogue catalogue = new RoleCatalogue(List.of("handler", "commander", "orga", "judge", "admin"),
+                Map.of());
 
-        assertThat(resolver.authorName(new ApiKeyAuthenticationToken(signIn))).isEqualTo("SYN Admin");
+        assertThat(resolver.authorName(new ApiKeyAuthenticationToken(signIn, catalogue))).isEqualTo("SYN Admin");
     }
 
     @Test

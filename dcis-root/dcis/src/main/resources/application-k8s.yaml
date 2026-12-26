@@ -1,16 +1,7 @@
-# Kubernetes: credentials come from mounted Secrets (ADR-027). The database tree provides jdbc-uri, username and
-# password. The microservice Helm chart provides the configuration of the Keycloak login (profile sso).
-spring:
-  config:
-    import:
-      - "configtree:${dcis.k8s.database-path:/etc/dcis/database/}"
-      # Keys of the field encryption (ADR-009): files dcis.encryption.current-key and dcis.encryption.keys.<key id>.
-      - "configtree:${dcis.k8s.encryption-path:/etc/dcis/encryption/}"
-  datasource:
-    url: ${jdbc-uri}
-    username: ${username}
-    password: ${password}
-
+# Kubernetes (ADR-027): the microservice Helm chart 4.0.0 provides the configuration in /etc/spring as profile files:
+# the database connection (profile jdbc, postgres.injectEnvironment), the Keycloak login (profile sso), the keys of the
+# field encryption (profile encryption, torg.encryption), the Discord bot (profile discord-bot), the session store
+# (profile redis), and RabbitMQ (profile messaging). The DCIS imports no config trees of its own.
 server:
   shutdown: graceful
 

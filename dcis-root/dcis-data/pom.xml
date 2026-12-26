@@ -94,6 +94,20 @@
   </dependencies>
 
   <build>
+    <testResources>
+      <testResource>
+        <directory>${project.basedir}/src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <!-- The schema changelog of the shared user profiles (ADR-064). The schema master of dcis-data-schema includes it,
+             so the tests get the table torg_user_profile that the DCIS data reference; dcis-data does not depend on
+             torg-security, like the stage script of the schema image reads it from the sources. -->
+        <directory>${project.basedir}/../../core-root/torg-security/src/main/resources</directory>
+        <includes>
+          <include>db/changelog/torg-security/**</include>
+        </includes>
+      </testResource>
+    </testResources>
     <plugins>
       <!-- Resolves artifact paths as Maven properties (e.g. org.mockito:mockito-core:jar) -->
       <plugin>

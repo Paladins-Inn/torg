@@ -10,8 +10,9 @@ spring:
     hikari:
       schema: dcis
 
-# Field encryption (ADR-009) with a fixed, synthetic test key; production keys come from a mounted secret.
-dcis:
+# Field encryption of torg-security (ADR-009, ADR-064) with a fixed, synthetic test key; production keys come from the
+# chart option "encryption".
+torg:
   encryption:
     current-key: test
     keys:

@@ -1061,7 +1061,8 @@ class DiscordInteractionController {
 	{field} {static} ~TIMESTAMP_HEADER : String
 	{field} -jsonMapper : JsonMapper
 	{field} {static} -log : Logger
-	{method} +interactions ( signature : String , timestamp : String , body : byte[] ) : ResponseEntity
+	{method} +interactions ( signature : String , timestamp : String , request : HttpServletRequest ) : ResponseEntity
+	{method}  {static} -rejected ( status : HttpStatus , reason : String ) : ResponseEntity
 }
 
 
@@ -1134,6 +1135,7 @@ class DiscordProfileLinks {
 
 class DiscordProperties {
 	{field} {static} -DEFAULT_COMMANDS_PER_MINUTE : int
+	{field} {static} -DEFAULT_MAX_BODY_BYTES : int
 	{field} {static} -DEFAULT_MAX_TIMESTAMP_AGE_MINUTES : int
 	{field} {static} -DEFAULT_SESSION_TTL_HOURS : int
 	{field} {static} -DEFAULT_WORKER_QUEUE_CAPACITY : int
@@ -1144,6 +1146,7 @@ class DiscordProperties {
 	{field} +commandsPerMinute : int
 	{field} +enabled : boolean
 	{field} +helpUrl : String
+	{field} +maxBodyBytes : int
 	{field} +maxTimestampAge : Duration
 	{field} +publicBaseUrl : String
 	{field} +publicChannelCards : boolean
@@ -3713,7 +3716,9 @@ class TorgCodexSecurityConfig {
 	{field} {static} -UI_CORS_METHODS : List
 	{field} {static} -log : Logger
 	{field} -meterRegistry : ObjectProvider
+	{field} -sessionState : ProfileSessionState
 	{method}  {static} ~addLibrarySyncMerge ( http : HttpSecurity , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider , contextRepository : GenerationAwareSecurityContextRepository ) : void
+	{method}  {static} ~addSessionState ( http : HttpSecurity , sessionState : ProfileSessionState ) : void
 	{method} +apiKeySessionAuthentication ( authenticationManager : AuthenticationManager , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , driveThruRPGService : ObjectProvider , synchronizer : ObjectProvider , observationRegistry : ObjectProvider ) : ApiKeySessionAuthentication
 	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
@@ -4007,6 +4012,7 @@ DiscordInteraction *--  Data : data
 DiscordInteraction *--  Member : member
 DiscordInteraction *--  User : user
 DiscordInteractionController *--  DiscordInteractionDispatcher : dispatcher
+DiscordInteractionController *--  DiscordProperties : properties
 DiscordInteractionController *--  Ed25519SignatureVerifier : verifier
 DiscordInteractionDispatcher *--  DiscordCatalogService : catalog
 DiscordInteractionDispatcher *--  DiscordHelpResponder : help

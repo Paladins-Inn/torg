@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.notifications;
 
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,7 +29,8 @@ import org.springframework.context.annotation.Configuration;
 public class DcisNotificationConfiguration {
     /**
      * @param arbitrations the persistence of the arbitrations.
-     * @param profiles     the persistence of the user profiles.
+     * @param profiles     the directory of the user profiles.
+     * @param discord      the Discord link of the shared user profiles (ADR-064).
      * @param publisher    the publisher of the Spring events.
      * @param properties   the configuration of the notifications.
      * @param i18n         the languages of the application; the default language is the language of the messages.
@@ -38,9 +40,9 @@ public class DcisNotificationConfiguration {
     @ConditionalOnProperty(prefix = "dcis.notifications", name = "enabled", havingValue = "true")
     public ArbitrationNotificationListener arbitrationNotificationListener(
             final ArbitrationPersistencePort arbitrations, final UserProfilePersistencePort profiles,
-            final ApplicationEventPublisher publisher, final DcisNotificationProperties properties,
-            final TorgI18nProperties i18n) {
-        return new ArbitrationNotificationListener(arbitrations, profiles, publisher, properties,
+            final DiscordLink discord, final ApplicationEventPublisher publisher,
+            final DcisNotificationProperties properties, final TorgI18nProperties i18n) {
+        return new ArbitrationNotificationListener(arbitrations, profiles, discord, publisher, properties,
                 i18n.getDefaultLocale());
     }
 }

@@ -100,4 +100,4 @@ Empty if the key was never used.
   bearer token answer `401`, also for a request that needs no login.
 * Revoking deletes the key. Creating, changing, and revoking write a `private` entry into the history of the user
   profile that names the prefix of the key ({adr-053}); a change also names the roles, the expiry, and the rate limit.
-* The database tables are `dcis_api_key` and `dcis_api_key_role`.
+* The database tables are the shared tables `torg_api_key` and `torg_api_key_role` of `torg-security` ({adr-064}).

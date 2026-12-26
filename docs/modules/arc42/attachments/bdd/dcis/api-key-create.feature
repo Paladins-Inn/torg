@@ -16,7 +16,7 @@ Feature: Creating an API key
   Scenario: The form of a new API key
     Given a user is logged in
     When the user opens the form of a new API key
-    Then the form offers the own roles and preselects those that are not JUDGE, ADMIN, or ORGA
+    Then the form offers the own roles and preselects those that are not judge, admin, or orga
     And the form proposes the last day of the maximum lifetime of a key without a privileged role as expiry
     And the hint below the description says that the owner, judges, and admins recognise the key by it
 
@@ -27,7 +27,7 @@ Feature: Creating an API key
 
   Scenario: Creating an API key beyond the maximum lifetime
     Given a user is logged in
-    When the user creates an API key with an expiry beyond the maximum lifetime of its roles: two years for a key with only HANDLER, COMMANDER, or no role, three months for a key with JUDGE, ADMIN, or ORGA
+    When the user creates an API key with an expiry beyond the maximum lifetime of its roles: two years for a key with only handler, commander, or no role, three months for a key with judge, admin, or orga
     Then the form shows the maximum lifetime at the expiry field, keeps the input, and answers 422
     And no API key is created
 
@@ -44,9 +44,9 @@ Feature: Creating an API key
     Then access is denied, or the request answers like one for a missing profile if the user may not see it
     And no API key is created
 
-  Scenario: Creating an API key for a deactivated user profile
+  Scenario: Creating an API key for a locked or closed user profile
     Given a user is logged in
-    And the own user profile is deactivated
+    And the own user profile is locked or closed
     When the user attempts to create an API key
     Then access is denied and no API key is created
 

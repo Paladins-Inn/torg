@@ -12,3 +12,11 @@ logging:
       console: ""
   level:
     de.paladinsinn: debug
+
+# Field encryption of torg-security (ADR-009, ADR-064) for local development only: a synthetic key that protects no real
+# data. The cluster takes its keys from the chart option "encryption" (profile "encryption").
+torg:
+  encryption:
+    current-key: ${TORG_ENCRYPTION_CURRENT_KEY:dev}
+    keys:
+      dev: ${TORG_ENCRYPTION_KEY_DEV:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=}

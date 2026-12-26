@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Synthetic test data of DCIS (ADR-047): the invented user profiles of dcis-test-user-profiles.yaml become shared user
+# profiles of torg-security with the same ids and their roles in lower case (ADR-064), like the migrate changesets of
+# the schema do with real profiles. The schema master runs before the test data, so its copy finds no profiles and the
+# references of the data objects point to torg_user_profile already; this copy runs before the operatives, briefings,
+# and reports that the profiles own. The changeset 2026-12-21-003-test-data stays unchanged. The data contains no real
+# names, no real account names, and no text of protected publications. It is applied only to databases of tests.
+#
+# Precondition: the tables of torg-security exist, as in the migrate changesets of the schema. onFail CONTINUE skips
+# the changeset without recording it where torg-security is not on the classpath; the references then still point to
+# dcis_user_profile.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-001-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-3.0.1
+      comment: Copies the three invented user profiles and their roles into the shared user profiles (synthetic test data).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile is missing (torg-security not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - sql:
+            comment: The invented profiles with the same ids, only once.
+            sql: >-
+              INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name, name, email,
+              discord_id, time_zone, publicly_visible, roles_verified, closed_at, purge_after, retention_hold)
+              SELECT p.id, p.version, p.created, COALESCE(p.modified, p.created), p.issuer, p.subject, p.user_name,
+              p.name, p.email, p.discord_id, p.time_zone, p.publicly_visible, p.roles_verified, p.deleted,
+              p.deleted + interval '3 years', false
+              FROM dcis_user_profile p
+              WHERE NOT EXISTS (SELECT 1 FROM torg_user_profile t WHERE t.id = p.id
+              OR (t.issuer = p.issuer AND t.subject = p.subject) OR t.user_name = p.user_name)
+        - sql:
+            comment: Their roles in lower case, only once.
+            sql: >-
+              INSERT INTO torg_user_profile_role (user_profile_id, role)
+              SELECT r.user_profile_id, lower(r.role) FROM dcis_user_profile_role r
+              WHERE EXISTS (SELECT 1 FROM torg_user_profile t WHERE t.id = r.user_profile_id)
+              AND NOT EXISTS (SELECT 1 FROM torg_user_profile_role x
+              WHERE x.user_profile_id = r.user_profile_id AND x.role = lower(r.role))

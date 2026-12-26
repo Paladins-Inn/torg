@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.notifications.api.NotificationRequest;
 import de.paladinsinn.torg.core.notifications.api.NotificationRequested;
 import de.paladinsinn.torg.core.notifications.api.Recipient;
 import de.paladinsinn.torg.core.notifications.api.TemplateModel;
+import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
@@ -60,6 +61,9 @@ public class ArbitrationNotificationListener {
     private final ArbitrationPersistencePort arbitrations;
     @NonNull
     private final UserProfilePersistencePort profiles;
+    /** The Discord link of the shared user profiles (ADR-064): the verified Discord id of a profile. */
+    @NonNull
+    private final DiscordLink discord;
     @NonNull
     private final ApplicationEventPublisher publisher;
     @NonNull
@@ -142,7 +146,8 @@ public class ArbitrationNotificationListener {
         if (!UserNotificationsRecipients.isActive(profile)) {
             return;
         }
-        List<Destination> destinations = UserNotificationsRecipients.destinations(profile);
+        List<Destination> destinations = UserNotificationsRecipients.destinations(profile,
+                discord.discordIdOf(profile.getId()).orElse(null));
         if (destinations.isEmpty()) {
             log.info("No notification for a profile without a usable address. template={} arbitration={}", template,
                     arbitrationId);

@@ -32,7 +32,7 @@ Feature: Using the REST API with an API key
     And the limit counts per pod of the DCIS
 
   Scenario: A request with a refused API key
-    Given a client has an expired, revoked, wrong, or malformed key, the key of a deactivated user profile, or a key whose digest key is no longer configured
+    Given a client has an expired, revoked, wrong, or malformed key, the key of a locked or closed user profile, or a key whose digest key is no longer configured
     When the client sends a request with the key, also a request that needs no login
     Then the REST API answers 401 with the header WWW-Authenticate ApiKey
 
@@ -42,9 +42,21 @@ Feature: Using the REST API with an API key
     Then the REST API answers 401
 
   Scenario: A key without a stored expiry
-    Given a user owns an API key of the first version without an expiry
+    Given a user owns an API key that the switch to torg-security copied without an expiry
     When a client sends a request with the key after its creation plus the maximum lifetime of its roles
     Then the REST API answers 401
+
+  Scenario: A key of the first version
+    Given a user owned an API key of the first version of the DCIS, stored as a plain SHA-256 digest
+    When a client sends a request with the key after the switch to torg-security
+    Then the REST API answers 401, because the switch did not copy the key
+    And the user creates a new key on the page of the own user profile
+
+  Scenario: A key of the profile of a locked user
+    Given a user owns a valid API key
+    And an admin locks the user profile of the user
+    When a client sends a request with the key
+    Then the REST API answers 401, and the key works again after the unlock
 
   Scenario: A request with a bearer token
     Given a client has a bearer token of the identity provider

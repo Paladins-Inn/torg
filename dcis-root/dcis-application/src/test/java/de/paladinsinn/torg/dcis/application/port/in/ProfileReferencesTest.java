@@ -5,11 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,15 +28,4 @@ class ProfileReferencesTest {
         assertThatNullPointerException().isThrownBy(() -> new ProfileName(null, "SYN Name"));
     }
 
-    @Test
-    void aSignedInUserHasAProfileAndCopiedRoles() {
-        Set<UserRole> roles = new HashSet<>(Set.of(UserRole.HANDLER));
-        SignedIn signedIn = new SignedIn(ID, roles);
-        roles.add(UserRole.ADMIN);
-
-        assertThat(signedIn.profileId()).isEqualTo(ID);
-        assertThat(signedIn.roles()).containsExactly(UserRole.HANDLER);
-        assertThat(new SignedIn(ID, null).roles()).isEmpty();
-        assertThatNullPointerException().isThrownBy(() -> new SignedIn(null, Set.of()));
-    }
 }

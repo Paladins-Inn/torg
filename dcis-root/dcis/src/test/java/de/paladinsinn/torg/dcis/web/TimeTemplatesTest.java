@@ -10,13 +10,11 @@ import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
-import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
@@ -139,25 +137,6 @@ class TimeTemplatesTest {
                 .contains("data-template=\"The mission ends on {0} at 00:00.\"")
                 .contains("src=\"/ctx/js/period-picker.js\" defer")
                 .doesNotContain("aria-live=\"polite\" data-period-end").doesNotContain("datetime-local");
-    }
-
-    @Test
-    void theProfileFormHasTheZoneSelectAndTheDetailTheZone() {
-        UserProfile profile = UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub", "syn-user",
-                "SYN User", null, Set.of(UserRole.HANDLER), "Asia/Tokyo", Clock.systemUTC()).toBuilder().version(1)
-                .build();
-        UserProfileViewMapper profiles = new UserProfileViewMapper(t, history, time);
-        OperativeCaller owner = new OperativeCaller("syn-user", Set.of("HANDLER"),
-                "https://sso.example.invalid/realms/syn", "sub", profile.getId());
-
-        String form = render("dcis/pages/userProfileForm.jte", Map.of("view", profiles.form(frame, profile,
-                List.of(), null, List.of())));
-        String detail = render("dcis/pages/userProfileDetail.jte", Map.of("view", profiles.detail(frame, profile,
-                List.of(), owner, null, null, null, null, List.of())));
-
-        assertThat(form).contains("id=\"up-time-zone\" name=\"timeZone\"")
-                .contains("<option value=\"Asia/Tokyo\" selected");
-        assertThat(detail).contains(t.text("userProfiles.timeZone")).contains("Asia/Tokyo – ");
     }
 
     @Test

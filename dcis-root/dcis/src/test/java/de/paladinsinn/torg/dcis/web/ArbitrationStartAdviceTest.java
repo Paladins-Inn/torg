@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.api.security.SharedProfileAuthorities;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -31,7 +32,7 @@ class ArbitrationStartAdviceTest {
     private static final UUID ID = UUID.fromString("a4d00000-0000-4000-8000-000000000021");
 
     private final ArbitrationQuery query = mock(ArbitrationQuery.class);
-    private final ArbitrationStartAdvice advice = new ArbitrationStartAdvice(query, new OperativeCallerFactory());
+    private final ArbitrationStartAdvice advice = new ArbitrationStartAdvice(query, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf));
     private final TestingAuthenticationToken handler = new TestingAuthenticationToken("syn-handler", "n/a",
             "ROLE_HANDLER");
 

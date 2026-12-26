@@ -12,11 +12,11 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
  *
  * @param role           only profiles with this role; {@code null} for all roles.
  * @param everyone       {@code true}: every profile, regardless of its visibility; {@code false}: the publicly
- *                       visible profiles and the own profile of the caller.
+ *                       visible active profiles and the own profile of the caller.
  * @param ownIssuer      the OpenID Connect issuer of the caller, whose profile is found even if it is not public;
  *                       {@code null} for none.
  * @param ownSubject     the OpenID Connect subject of the caller; {@code null} for none.
- * @param includeDeleted whether deactivated profiles are found too; only together with {@code everyone}.
+ * @param includeDeleted whether deactivated and locked profiles are found too; only together with {@code everyone}.
  */
 public record UserProfileSearch(UserRole role, boolean everyone, String ownIssuer, String ownSubject,
                                 boolean includeDeleted) {

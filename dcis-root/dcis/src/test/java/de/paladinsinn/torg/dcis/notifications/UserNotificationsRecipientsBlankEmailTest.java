@@ -23,6 +23,6 @@ class UserNotificationsRecipientsBlankEmailTest {
         UserProfile profile = UserProfile.newFor("https://sso.example.org", "syn-subject", "syn-user", "SYN User",
                 "syn@example.org", Set.of(UserRole.HANDLER), Clock.systemUTC()).toBuilder().email("  ").build();
 
-        assertThat(UserNotificationsRecipients.destinations(profile)).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile, null)).isEmpty();
     }
 }

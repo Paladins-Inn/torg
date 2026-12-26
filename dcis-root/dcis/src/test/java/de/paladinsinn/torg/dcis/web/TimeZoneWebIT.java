@@ -5,15 +5,15 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
-import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
-import de.paladinsinn.torg.dcis.security.UserProfileSyncAuthoritiesMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +67,7 @@ class TimeZoneWebIT {
     @Autowired
     private UserProfileQuery query;
     @Autowired
-    private UserProfileSyncAuthoritiesMapper syncMapper;
+    private UserProfileLoginAuthoritiesMapper syncMapper;
 
     private MockMvc mvc;
     private String run;
@@ -89,7 +89,7 @@ class TimeZoneWebIT {
 
     private UserProfile profile(final String userName) {
         login.signIn(new LoginIdentity(ISSUER, "sub-" + userName, userName, "SYN " + userName, null,
-                Set.of("HANDLER")));
+                Set.of("handler"), null));
         return query.findOwn(caller(userName)).orElseThrow();
     }
 
@@ -152,7 +152,7 @@ class TimeZoneWebIT {
                         .param("version", String.valueOf(profile.getVersion())).param("name", profile.getName())
                         .param("timeZone", "Mars/Base"))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("must be a time zone from the list")));
+                .andExpect(content().string(containsString("is no known time zone.")));
         assertThat(query.findOwn(caller(profile.getUserName())).orElseThrow().getTimeZone()).isEqualTo("UTC");
     }
 }

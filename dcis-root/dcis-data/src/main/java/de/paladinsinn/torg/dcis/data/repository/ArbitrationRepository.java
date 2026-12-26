@@ -50,8 +50,10 @@ public interface ArbitrationRepository extends JpaRepository<Arbitration, UUID>,
 
     /**
      * @param ids the ids of user profiles.
-     * @return the id and the name of each active (not deactivated) profile; each row holds the id and the name.
+     * @return the id and the name of each active (not deactivated) profile; each row holds the id and the name. The
+     *         profiles are the shared profiles of torg-security (ADR-064); a closed account is a deactivated profile.
      */
-    @Query("SELECT p.id, p.name FROM UserProfile p WHERE p.id IN :ids AND p.deleted IS NULL")
+    @Query(value = "SELECT p.id, p.name FROM torg_user_profile p WHERE p.id IN (:ids) AND p.closed_at IS NULL",
+            nativeQuery = true)
     List<Object[]> activeProfileNames(@Param("ids") Collection<UUID> ids);
 }

@@ -82,6 +82,11 @@ public record Frame(
     public static final String USER_PROFILES = "/user-profile";
     /** The path of the arbitration pages; arbitrations are global and need a login (ADR-060). */
     public static final String ARBITRATIONS = "/arbitrations";
+    /**
+     * The list of the user profiles in the admin menu: the shared list of torg-security with the locked and the closed
+     * profiles (ADR-064); only the role {@code ADMIN} lists them.
+     */
+    public static final String ADMIN_USER_PROFILES = USER_PROFILES + "?includeLocked=true&includeClosed=true";
     /** The path of the own user profile; it needs a login (ADR-056). */
     public static final String OWN_USER_PROFILE = USER_PROFILES + "/me";
     /** The request parameter that switches the language (ADR-044). */

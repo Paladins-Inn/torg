@@ -15,7 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Order guard (ADR-047): the test master includes the changesets of the schema master completely and in the same
  * order, and applies the synthetic data after them and the version changeset last. The factions come before the
- * operatives, which name their faction.
+ * operatives, which name their faction; the user profiles and their copy into the shared user profiles of
+ * {@code torg-security} (ADR-064) come before the operatives they own.
  */
 class TestMasterOrderGuardTest {
     private static final String SCHEMA_MASTER = "db/changelog/dcis-schema.changelog-master.yaml";
@@ -38,6 +39,7 @@ class TestMasterOrderGuardTest {
         assertThat(test.subList(schema.size(), test.size()))
                 .containsExactly("db/load/dcis-test-factions.yaml|2026-12-21-001-test-data",
                         "db/load/dcis-test-user-profiles.yaml|2026-12-21-003-test-data",
+                        "db/load/dcis-test-torg-user-profiles.yaml|2026-12-26-001-test-data",
                         "db/load/dcis-test-operatives.yaml|2026-12-16-001-test-data",
                         "db/load/dcis-test-campaign.yaml|2026-12-21-002-test-data",
                         "db/changelog/dcis-data-test-version.yaml|dcis-data-test-version");

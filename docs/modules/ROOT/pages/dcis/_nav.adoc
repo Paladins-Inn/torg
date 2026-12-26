@@ -21,6 +21,8 @@
 *** xref:dcis/judges/user-profiles.adoc[]
 ** Administrators
 *** xref:dcis/administrators/keycloak-setup.adoc[]
+*** xref:dcis/administrators/configuration.adoc[]
+*** xref:dcis/administrators/discord-bot-setup.adoc[]
 *** xref:dcis/administrators/ingress-referrer-policy.adoc[]
 *** xref:dcis/administrators/articles.adoc[]
 *** xref:dcis/administrators/notification-delivery.adoc[]

@@ -16,7 +16,7 @@ import java.util.Set;
 /**
  * The roles of a user profile, exactly the user roles of {@code roles.adoc} (ADR-056). The identity provider (Keycloak)
  * holds them as groups of the same name in lower case, for example {@code commander}; the DCIS turns a group into the
- * role of the same name in upper case ({@code KeycloakGroupAuthoritiesMapper}). {@code Operative} and {@code User} of
+ * role of the same name in upper case (the role catalogue of torg-security, ADR-064). {@code Operative} and {@code User} of
  * {@code roles.adoc} are no roles of a profile: an operative is a data object, and every signed-in user is a user.
  *
  * @author klenkes74
@@ -24,8 +24,9 @@ import java.util.Set;
  */
 public enum UserRole {
     /**
-     * The handler of operatives. A profile gets it at its creation by the first login of the web UI; the owner adds and
-     * removes it afterwards like {@link #COMMANDER} (ADR-056).
+     * The handler of operatives. A profile gets it at its creation by the first login of the web UI (the base role of
+     * torg-security, {@code torg.security.roles.base-role}); the owner adds and removes it afterwards like
+     * {@link #COMMANDER} (ADR-056, ADR-064).
      */
     HANDLER,
     /** The commander of missions, the game master. */
@@ -36,9 +37,6 @@ public enum UserRole {
     JUDGE,
     /** The administrator of the system. */
     ADMIN;
-
-    /** The role that a profile gets at its creation by the first login of the web UI; it is no fixed role. */
-    public static final UserRole BASE = HANDLER;
 
     /**
      * @return the name of the group at the identity provider, for example {@code commander}.
@@ -57,16 +55,6 @@ public enum UserRole {
         }
         String normalized = name.strip().toUpperCase(Locale.ROOT);
         return Arrays.stream(values()).filter(role -> role.name().equals(normalized)).findFirst();
-    }
-
-    /**
-     * @param names the names of roles, for example the roles of a token; unknown names are ignored.
-     * @return the roles of a user profile among the names, with the {@link #BASE} role of a new profile.
-     */
-    public static Set<UserRole> withBase(final Collection<String> names) {
-        Set<UserRole> result = allOf(names);
-        result.add(BASE);
-        return result;
     }
 
     /**

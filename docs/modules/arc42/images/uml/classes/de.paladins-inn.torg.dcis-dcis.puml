@@ -75,6 +75,16 @@ class ActivityView {
 }
 
 
+class AllowedMentions {
+	{field} -parse : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +none () : AllowedMentions
+	{method} +parse () : List
+	{method} +toString () : String
+}
+
+
 class ApiContext {
 	{field} -caller : OperativeCaller
 	{field} -contextPath : String
@@ -99,7 +109,6 @@ class ApiExceptionHandler {
 	{method} +decisionPointNotFound ( exception : DecisionPointNotFoundException ) : ResponseEntity
 	{method} +factionInUse ( exception : FactionInUseException ) : ResponseEntity
 	{method} +forbidden ( exception : OperativeAccessDeniedException ) : ResponseEntity
-	{method} +identityProviderUnavailable ( exception : IdentityProviderUnavailableException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
 	{method} +invalidArbitration ( exception : InvalidArbitrationException ) : ResponseEntity
 	{method} +invalidDecisionPoint ( exception : InvalidDecisionPointException ) : ResponseEntity
@@ -115,196 +124,6 @@ class ApiExceptionHandler {
 	{method} +slugTaken ( exception : FactionSlugTakenException ) : ResponseEntity
 	{method} +userProfileNotFound ( exception : UserProfileNotFoundException ) : ResponseEntity
 	{method} -withViolations ( problem : ProblemDetail , codes : List ) : ProblemDetail
-}
-
-
-class ApiKeyAuthenticationFilter {
-	{field} {static} ~CHALLENGE : String
-	{field} {static} +HEADER : String
-	{field} -contexts : SecurityContextHolderStrategy
-	{field} {static} -log : Logger
-	{field} -login : ApiKeyLogin
-	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
-	{method} -refuse ( response : HttpServletResponse ) : void
-}
-
-
-class ApiKeyAuthenticationToken {
-	{field} {static} -serialVersionUID : long
-	{method}  {static} -authorities ( signIn : ApiKeySignIn ) : Collection
-	{method} +equals ( other : Object ) : boolean
-	{method} +getCredentials () : Object
-	{method} +hashCode () : int
-}
-
-
-class ApiKeyConfiguration {
-	{method} +apiKeyDigest ( encryption : FieldEncryptionProperties ) : ApiKeyDigest
-	{method} +apiKeyPersistenceAdapter ( repository : ApiKeyRepository , mapper : ApiKeyEntityMapper , history : HistoryPersistencePort ) : JpaApiKeyPersistenceAdapter
-	{method} +apiKeyRateLimiter ( dcisClock : Clock ) : ApiKeyRateLimiter
-	{method} +apiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , dcisClock : Clock , roleCheckInterval : Duration , dcisEvents : DcisEventPort , standard : Period , privileged : Period , apiKeyDigest : ApiKeyDigest ) : ApiKeyService
-}
-
-
-class ApiKeyCreatedView {
-	{field} -backUrl : String
-	{field} -description : String
-	{field} -expires : String
-	{field} -header : String
-	{field} -prefix : String
-	{field} -roles : String
-	{field} -secret : String
-	{method} +backUrl () : String
-	{method} +description () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +expires () : String
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +header () : String
-	{method} +prefix () : String
-	{method} +roles () : String
-	{method} +secret () : String
-	{method} +toString () : String
-}
-
-
-class ApiKeyFormView {
-	{field} -action : String
-	{field} -cancelUrl : String
-	{field} -description : String
-	{field} -descriptionInvalid : boolean
-	{field} -editsDetails : boolean
-	{field} -errors : List
-	{field} -expires : String
-	{field} -expiresHint : String
-	{field} -expiresInvalid : boolean
-	{field} -keyRoles : String
-	{field} -limitsRate : boolean
-	{field} -maxDate : String
-	{field} -maxRateLimit : int
-	{field} -minDate : String
-	{field} -prefix : String
-	{field} -rateLimit : String
-	{field} -rateLimitInvalid : boolean
-	{field} -rolesInvalid : boolean
-	{method} +action () : String
-	{method} +cancelUrl () : String
-	{method} +description () : String
-	{method} +descriptionInvalid () : boolean
-	{method} +editsDetails () : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +expires () : String
-	{method} +expiresHint () : String
-	{method} +expiresInvalid () : boolean
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +isNew () : boolean
-	{method} +keyRoles () : String
-	{method} +limitsRate () : boolean
-	{method} +maxDate () : String
-	{method} +maxRateLimit () : int
-	{method} +minDate () : String
-	{method} +prefix () : String
-	{method} +rateLimit () : String
-	{method} +rateLimitInvalid () : boolean
-	{method} +roles () : List
-	{method} +rolesInvalid () : boolean
-	{method} +toString () : String
-}
-
-
-class ApiKeyPagesController {
-	{field} {static} -FIELD_DESCRIPTION : String
-	{field} {static} -FIELD_EXPIRES : String
-	{field} {static} -FIELD_RATE_LIMIT : String
-	{field} {static} -FIELD_ROLES : String
-	{field} {static} -FRAGMENT : String
-	{field} {static} ~KEY : String
-	{field} {static} ~KEYS : String
-	{field} {static} +TAB : String
-	{field} {static} -VIEW_CREATED : String
-	{field} {static} -VIEW_ERROR : String
-	{field} {static} -VIEW_FORM : String
-	{field} -callers : OperativeCallerFactory
-	{field} -clock : Clock
-	{field} -command : ApiKeyCommand
-	{field} -profiles : UserProfileQuery
-	{field} -query : ApiKeyQuery
-	{field} -time : UserTime
-	{method}  {static} -apiKeyHeader () : String
-	{method}  {static} -base ( frame : Frame , id : UUID ) : String
-	{method} +create ( id : UUID , description : String , roles : List , expires : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +edit ( id : UUID , keyId : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -expiry ( input : Input , errors : Errors , t : MessageLocalizer ) : OffsetDateTime
-	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +form ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -formView ( frame : Frame , id : UUID , key : ApiKey , profile : UserProfile , input : Input , edits : boolean , limits : boolean , errors : Errors ) : ApiKeyFormView
-	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
-	{method} -latestDay ( roles : Set ) : LocalDate
-	{method} +list ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +notFound ( exception : RuntimeException , request : HttpServletRequest , response : HttpServletResponse ) : String
-	{method}  {static} -rateLimit ( value : String , errors : Errors , t : MessageLocalizer ) : Integer
-	{method} -rejected ( response : HttpServletResponse , model : Model , view : ApiKeyFormView ) : String
-	{method} +revoke ( id : UUID , keyId : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method}  {static} -roleName ( t : MessageLocalizer , role : UserRole ) : String
-	{method}  {static} -roleNames ( t : MessageLocalizer , roles : Set ) : String
-	{method} -row ( t : MessageLocalizer , base : String , key : ApiKey , changes : boolean ) : Row
-	{method}  {static} -tabUrl ( frame : Frame , id : UUID ) : String
-	{method} +update ( id : UUID , keyId : UUID , description : String , roles : List , expires : String , rateLimit : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-}
-
-
-class ApiKeyPrincipal {
-	{field} -issuer : String
-	{field} -keyId : UUID
-	{field} -name : String
-	{field} -prefix : String
-	{field} -profileId : UUID
-	{field} -subject : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +getClaims () : Map
-	{method} +hashCode () : int
-	{method} +issuer () : String
-	{method} +keyId () : UUID
-	{method} +name () : String
-	{method} +prefix () : String
-	{method} +profileId () : UUID
-	{method} +subject () : String
-	{method} +toString () : String
-}
-
-
-class ApiKeyRateLimiter {
-	{field} {static} -MILLIS_PER_SECOND : long
-	{field} {static} ~SWEEP_THRESHOLD : int
-	{field} {static} ~WINDOW : Duration
-	{field} -clock : Clock
-	{field} -windows : ConcurrentMap
-	{method} +acquire ( keyId : UUID , limit : int ) : OptionalLong
-	{method} ~tracked () : int
-}
-
-
-class ApiKeyTabAdvice {
-	{field} {static} ~ACTIVE : String
-	{field} {static} ~URL : String
-	{field} -callers : OperativeCallerFactory
-	{method} +apiKeysActive ( tab : String ) : boolean
-	{method} +apiKeysUrl ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-}
-
-
-class ApiKeysView {
-	{field} -newUrl : String
-	{field} -t : MessageLocalizer
-	{method} +csrf () : CsrfViewModel
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +newUrl () : String
-	{method} +rows () : List
-	{method} +t () : MessageLocalizer
-	{method} +toString () : String
 }
 
 
@@ -436,6 +255,7 @@ class ArbitrationConcludeDto {
 class ArbitrationConfiguration {
 	{method} +arbitrationEventListener ( assignment : ObjectProvider ) : ArbitrationEventListener
 	{method} +dcisEventPort ( publisher : ApplicationEventPublisher ) : DcisEventPort
+	{method} +userProfileEventListener ( events : DcisEventPort ) : UserProfileEventListener
 }
 
 
@@ -677,6 +497,7 @@ class ArbitrationNotificationListener {
 	{field} {static} -NO_ROLE : String
 	{field} -arbitrations : ArbitrationPersistencePort
 	{field} -defaultLocale : Locale
+	{field} -discord : DiscordLink
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{field} -publisher : ApplicationEventPublisher
@@ -1597,6 +1418,16 @@ class CsrfViewModel {
 }
 
 
+class Data {
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
 class DataObjectHistoryPagesController {
 	{field} {static} -BRIEFING : String
 	{field} {static} -DEBRIEF : String
@@ -1646,7 +1477,7 @@ class DcisApplication {
 
 
 class DcisNotificationConfiguration {
-	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties , i18n : TorgI18nProperties ) : ArbitrationNotificationListener
+	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , discord : DiscordLink , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties , i18n : TorgI18nProperties ) : ArbitrationNotificationListener
 }
 
 
@@ -1671,8 +1502,21 @@ class DcisOpenApiSecurity {
 }
 
 
+class DcisProfileExtension {
+	{field} {static} -FRAGMENTS : List
+	{field} {static} +TAB_BLACKLIST : String
+	{field} {static} +TAB_BRIEFINGS : String
+	{field} {static} +TAB_COMMANDER_FACTIONS : String
+	{field} {static} +TAB_OPERATIVES : String
+	{field} {static} +TAB_REPORTS : String
+	{method} +fragments () : List
+	{method} +fragments ( viewer : FragmentViewer ) : List
+	{method} +violationsOf ( profile : UserProfile , definition : ProfileAttributeDefinition , value : String ) : List
+}
+
+
 class DcisSecurityConfig {
-	{field} {static} ~ACCESS_TOKEN_TYPE : String
+	{field} {static} ~AUDIENCES : String
 	{field} {static} ~FACTION_API : String[]
 	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
@@ -1681,15 +1525,14 @@ class DcisSecurityConfig {
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
 	{field} {static} ~PUBLIC_RESOURCES : String[]
+	{field} {static} ~SSO_PROFILE : String
 	{field} {static} ~SYSTEM_INFORMATION_API : String
-	{field} {static} ~TOKEN_TYPE_CLAIM : String
 	{field} {static} -log : Logger
-	{method} +dcisAccessTokenValidator () : OAuth2TokenValidator
-	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : KeycloakGroupJwtAuthenticationConverter , apiKeys : ObjectProvider , apiKeyRateLimits : ObjectProvider ) : SecurityFilterChain
-	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : UserProfileSyncAuthoritiesMapper ) : SecurityFilterChain
-	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String , roleGroupParent : String ) : KeycloakGroupAuthoritiesMapper
-	{method} +keycloakGroupJwtAuthenticationConverter ( mapper : KeycloakGroupAuthoritiesMapper , profiles : ObjectProvider ) : KeycloakGroupJwtAuthenticationConverter
+	{field} -sessionState : ProfileSessionState
+	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : RoleGroupJwtAuthenticationConverter , apiKeys : ApiKeyAuthenticationFilterFactory , environment : Environment ) : SecurityFilterChain
+	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : UserProfileLoginAuthoritiesMapper , environment : Environment ) : SecurityFilterChain
 	{method} +operativeCallerFactory () : OperativeCallerFactory
+	{method}  {static} ~requireAudience ( environment : Environment ) : void
 	{method}  {static} ~savedPages () : RequestCache
 }
 
@@ -2480,6 +2323,127 @@ class DetailView {
 }
 
 
+class DiscordCommandRegistrar {
+	{field} {static} -CHAT_INPUT : int
+	{field} {static} -STRING : int
+	{field} -applicationId : String
+	{field} -botToken : String
+	{field} {static} -log : Logger
+	{field} -restClient : RestClient
+	{method} ~commands () : List
+	{method} -localized ( key : String ) : Map
+	{method} +registerOnStartup () : void
+}
+
+
+class DiscordConfiguration {
+	{method} ~discordCommandRegistrar ( properties : DiscordProperties , builder : Builder , replies : DiscordReplies ) : DiscordCommandRegistrar
+	{method} ~discordInteractionDispatcher ( link : DiscordLink , rateLimiter : DiscordRateLimiter , replies : DiscordReplies , meters : MeterRegistry ) : DiscordInteractionDispatcher
+	{method} ~discordRateLimiter ( properties : DiscordProperties ) : DiscordRateLimiter
+	{method} ~discordReplies () : DiscordReplies
+	{method} ~discordSignatureVerifier ( properties : DiscordProperties ) : Ed25519SignatureVerifier
+}
+
+
+class DiscordInteraction {
+	{field} {static} +APPLICATION_COMMAND : int
+	{field} {static} +PING : int
+	{field} -locale : String
+	{field} -type : int
+	{method} +data () : Data
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +invoker () : Optional
+	{method} +locale () : String
+	{method} +member () : Member
+	{method} +optionValue ( name : String ) : Optional
+	{method} +toString () : String
+	{method} +type () : int
+	{method} +user () : User
+}
+
+
+class DiscordInteractionController {
+	{field} {static} +PATH : String
+	{field} {static} ~SIGNATURE_HEADER : String
+	{field} {static} ~TIMESTAMP_HEADER : String
+	{field} -jsonMapper : JsonMapper
+	{field} {static} -log : Logger
+	{method} +interactions ( signature : String , timestamp : String , request : HttpServletRequest ) : ResponseEntity
+	{method}  {static} -rejected ( status : HttpStatus , reason : String ) : ResponseEntity
+}
+
+
+class DiscordInteractionDispatcher {
+	{field} {static} +COMMAND : String
+	{field} {static} ~METRIC : String
+	{field} {static} +OPTION_CODE : String
+	{field} -link : DiscordLink
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{method} -answer ( outcome : Outcome , interaction : DiscordInteraction ) : InteractionResponse
+	{method} +dispatch ( interaction : DiscordInteraction ) : InteractionResponse
+	{method} -link ( interaction : DiscordInteraction ) : Outcome
+}
+
+
+class DiscordMessages {
+	{field} {static} +EPHEMERAL : int
+}
+
+
+class DiscordProperties {
+	{field} {static} -DEFAULT_COMMANDS_PER_MINUTE : int
+	{field} {static} -DEFAULT_MAX_BODY_BYTES : int
+	{field} {static} -DEFAULT_MAX_TIMESTAMP_AGE_MINUTES : int
+	{field} +apiBaseUrl : String
+	{field} +applicationId : String
+	{field} +botToken : String
+	{field} +commandsPerMinute : int
+	{field} +enabled : boolean
+	{field} +maxBodyBytes : int
+	{field} +maxTimestampAge : Duration
+	{field} +publicKey : String
+	{field} +registerCommands : boolean
+}
+
+
+class DiscordRateLimiter {
+	{field} {static} -PRUNE_AT : int
+	{field} {static} -WINDOW : Duration
+	{field} -clock : Clock
+	{field} -commandsPerWindow : int
+	{field} -windows : ConcurrentMap
+	{method} +tryAcquire ( discordUserId : String ) : boolean
+}
+
+
+class DiscordReplies {
+	{field} {static} ~BUNDLE : String
+	{field} {static} ~LANGUAGES : List
+	{field} -messages : MessageSource
+	{method}  {static} +fromBundle () : DiscordReplies
+	{method} +message ( key : String , locale : String ) : String
+}
+
+
+class DiscordSecurityConfig {
+	{method} ~discordSecurityFilterChain ( http : HttpSecurity ) : SecurityFilterChain
+}
+
+
+class Ed25519SignatureVerifier {
+	{field} {static} -RAW_KEY_LENGTH : int
+	{field} {static} -X509_ED25519_PREFIX : byte[]
+	{field} -clock : Clock
+	{field} -maxTimestampAge : Duration
+	{field} -publicKey : PublicKey
+	{method}  {static} -decodePublicKey ( publicKeyHex : String , keyFactory : KeyFactories ) : PublicKey
+	{method} -isFresh ( timestamp : String ) : boolean
+	{method} +verify ( signatureHex : String , timestamp : String , body : byte[] ) : boolean
+}
+
+
 class EnglishHistoryTextAdapter {
 	{field} {static} -PLACEHOLDER : Pattern
 	{field} {static} +TEXTS : String
@@ -3215,6 +3179,7 @@ class FormView {
 
 
 class Frame {
+	{field} {static} +ADMIN_USER_PROFILES : String
 	{field} {static} +ARBITRATIONS : String
 	{field} {static} +BRIEFINGS : String
 	{field} {static} +DEBRIEFS : String
@@ -3401,20 +3366,6 @@ class HistoryView {
 }
 
 
-class HmacApiKeyDigest {
-	{field} {static} ~ALGORITHM : String
-	{field} {static} ~CONTEXT : String
-	{field} -currentKey : String
-	{field} {static} -log : Logger
-	{field} -subKeys : Map
-	{method}  {static} -derive ( id : String , encoded : String ) : SecretKeySpec
-	{method} +digest ( secret : ApiKeySecret ) : Digest
-	{method}  {static} -hmac ( subKey : SecretKeySpec , text : String ) : String
-	{method}  {static} ~mac ( algorithm : String , key : byte[] , data : byte[] ) : byte[]
-	{method} +matches ( secret : ApiKeySecret , keyId : String , stored : String ) : boolean
-}
-
-
 class HomeBriefingsView {
 	{field} -calendarUrl : String
 	{field} -id : String
@@ -3529,6 +3480,30 @@ class ImageFields {
 }
 
 
+class InactiveProfileWrites {
+	{field} {static} ~OWNER_WRITES : Pattern
+	{field} {static} ~READS : Set
+	{field} -authenticated : AuthorizationManager
+	{field} {static} -log : Logger
+	{method} +authorize ( authentication : Supplier , context : RequestAuthorizationContext ) : AuthorizationResult
+	{method}  {static} -ownerPath ( request : HttpServletRequest ) : boolean
+}
+
+
+class InteractionResponse {
+	{field} {static} +MESSAGE : int
+	{field} {static} +PONG : int
+	{field} -type : int
+	{method} +data () : Message
+	{method}  {static} +ephemeral ( content : String ) : InteractionResponse
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +pong () : InteractionResponse
+	{method} +toString () : String
+	{method} +type () : int
+}
+
+
 class InvalidFilterException {
 	{field} -parameter : String
 	{field} {static} -serialVersionUID : long
@@ -3546,59 +3521,6 @@ class JudgeAssigned {
 	{method} +link () : NotificationLink
 	{method} +name () : String
 	{method} +toString () : String
-}
-
-
-class KeycloakAdminProperties {
-	{field} {static} -DEFAULT_TIMEOUT_SECONDS : long
-	{field} +clientId : String
-	{field} +clientSecret : String
-	{field} +issuer : String
-	{field} +timeout : Duration
-	{method}  {static} -hasText ( value : String ) : boolean
-	{method} +isConfigured () : boolean
-}
-
-
-class KeycloakAdminRoleAdapter {
-	{field} {static} -GROUPS : ParameterizedTypeReference
-	{field} {static} -OBJECT : ParameterizedTypeReference
-	{field} {static} ~TOKEN_MARGIN_SECONDS : long
-	{field} -accessToken : String
-	{field} -accessTokenExpiry : Instant
-	{field} -adminBase : String
-	{field} -client : RestClient
-	{field} -clientId : String
-	{field} -clientSecret : String
-	{field} -clock : Clock
-	{field} {static} -log : Logger
-	{field} -roleGroupParent : String
-	{field} -tokenUri : String
-	{method} +activeRoles ( subject : String ) : Optional
-	{method} -admin ( segments : String[] ) : URI
-	{method} -apply ( subject : String , change : Change ) : void
-	{method}  {static} -call ( request : Supplier , action : String ) : Object
-	{method} +grant ( subject : String , role : UserRole ) : void
-	{method} -groupId ( role : UserRole ) : String
-	{method} -groups ( subject : String ) : Map
-	{method} -join ( subject : String , groupId : String ) : Void
-	{method} -leave ( subject : String , groupId : String ) : Void
-	{method} +replaceRoles ( subject : String , roles : Set ) : Set
-	{method} -revert ( subject : String , applied : Deque ) : void
-	{method}  {static} -roleSet ( groups : Map ) : Set
-	{method} +roles ( subject : String ) : Set
-	{method} -token () : String <<synchronized>> 
-}
-
-
-class KeycloakGroupJwtAuthenticationConverter {
-	{field} {static} ~EMAIL_CLAIM : String
-	{field} {static} ~NAME_CLAIM : String
-	{field} {static} +PRINCIPAL_CLAIM : String
-	{field} -mapper : KeycloakGroupAuthoritiesMapper
-	{field} -profiles : BearerTokenProfileResolver
-	{method} +convert ( jwt : Jwt ) : AbstractAuthenticationToken
-	{method} -identity ( jwt : Jwt , userName : String , authorities : List ) : Optional
 }
 
 
@@ -3732,6 +3654,14 @@ class Look {
 
 
 class Member {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +user () : User
+}
+
+
+class Member {
 	{field} -description : String
 	{field} -name : String
 	{field} -operativeId : String
@@ -3741,6 +3671,18 @@ class Member {
 	{method} +name () : String
 	{method} +operativeId () : String
 	{method} +successes () : List
+	{method} +toString () : String
+}
+
+
+class Message {
+	{field} -content : String
+	{field} -flags : Integer
+	{method} +allowedMentions () : AllowedMentions
+	{method} +content () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +flags () : Integer
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -4693,6 +4635,17 @@ class OperativeWriteDto {
 
 
 class Option {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Option {
 	{field} -label : String
 	{field} -selected : boolean
 	{field} -value : String
@@ -4849,17 +4802,6 @@ class OutcomeRowView {
 }
 
 
-class OwnRolesView {
-	{field} -action : String
-	{method} +action () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +resignation () : List
-	{method} +roles () : List
-	{method} +toString () : String
-}
-
-
 class PageRequests {
 	{field} {static} -HX_REQUEST : String
 	{field} {static} -OTHER : List
@@ -4995,6 +4937,78 @@ class PortraitUrls {
 	{field} {static} -IMAGES : String
 	{method}  {static} +relativize ( url : String , contextPath : String ) : String
 	{method}  {static} +resolve ( url : String , contextPath : String ) : String
+}
+
+
+class ProfileBlacklistFormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -errors : List
+	{field} -historyEntry : String
+	{field} -id : String
+	{field} -name : String
+	{field} -version : Integer
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +candidates () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +id () : String
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class ProfileBlacklistView {
+	{field} -blocked : List
+	{field} -editUrl : String
+	{field} -t : MessageLocalizer
+	{method} +blocked () : List
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +t () : MessageLocalizer
+	{method} +toString () : String
+}
+
+
+class ProfileCommanderFactionsFormView {
+	{field} -cancelUrl : String
+	{field} -errors : List
+	{field} -id : String
+	{field} -name : String
+	{method} +cancelUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +factions () : CommanderFactionsView
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class ProfileCommanderFactionsView {
+	{field} -commander : boolean
+	{field} -editUrl : String
+	{field} -t : MessageLocalizer
+	{method} +commander () : boolean
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : CommanderFactionsView
+	{method} +hashCode () : int
+	{method} +t () : MessageLocalizer
+	{method} +toString () : String
+}
+
+
+class ProfileLayout {
+	{method}  {static} +frame () : Frame
 }
 
 
@@ -5411,67 +5425,6 @@ class ReportsPagesExceptionHandler {
 }
 
 
-class Resignation {
-	{field} -action : String
-	{field} -label : String
-	{field} -modalId : String
-	{field} -role : String
-	{method} +action () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +modalId () : String
-	{method} +role () : String
-	{method} +toString () : String
-}
-
-
-class RoleOption {
-	{field} -checked : boolean
-	{field} -label : String
-	{field} -privileged : boolean
-	{field} -value : String
-	{method} +checked () : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +privileged () : boolean
-	{method} +toString () : String
-	{method} +value () : String
-}
-
-
-class Row {
-	{field} -created : String
-	{field} -description : String
-	{field} -editUrl : String
-	{field} -expired : boolean
-	{field} -expires : String
-	{field} -id : String
-	{field} -lastUsed : String
-	{field} -modalId : String
-	{field} -prefix : String
-	{field} -rateLimit : String
-	{field} -revokeUrl : String
-	{field} -roles : String
-	{method} +created () : String
-	{method} +description () : String
-	{method} +editUrl () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +expired () : boolean
-	{method} +expires () : String
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +lastUsed () : String
-	{method} +modalId () : String
-	{method} +prefix () : String
-	{method} +rateLimit () : String
-	{method} +revokeUrl () : String
-	{method} +roles () : String
-	{method} +toString () : String
-}
-
-
 class Row {
 	{field} -briefing : String
 	{field} -date : String
@@ -5524,6 +5477,38 @@ class SafeRemoteImageFetcher {
 enum Severity {
 	{field} +INFO
 	{field} +WARNING
+}
+
+
+class SharedProfileAuthorities {
+	{method}  {static} +profileIdOf ( authorities : Collection ) : Optional
+}
+
+
+class SharedUserProfileDirectory {
+	{field} {static} -BY_NAME : Comparator
+	{field} -clock : Clock
+	{field} -extensions : UserProfileExtensionPersistencePort
+	{field} -history : ProfileHistoryPersistencePort
+	{field} {static} -log : Logger
+	{field} -profiles : UserProfilePersistencePort
+	{method}  {static} -eventOf ( entry : HistoryEntry ) : ProfileHistoryEvent
+	{method} -filterOf ( search : UserProfileSearch ) : UserProfileFilter
+	{method} +find ( search : UserProfileSearch , request : PageRequest ) : Page
+	{method} +findAll ( search : UserProfileSearch ) : List
+	{method} +findAllById ( ids : Collection ) : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
+	{method} +findByUserName ( userName : String ) : Optional
+	{method} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+	{method} -toDcis ( shared : List ) : List
+	{method} -toDcis ( shared : UserProfile ) : UserProfile
+}
+
+
+class SharedUserProfiles {
+	{method}  {static} +toDcis ( shared : UserProfile , blacklist : Set , commanderFactions : Set ) : UserProfile
+	{method}  {static} -utc ( instant : Instant ) : OffsetDateTime
 }
 
 
@@ -5840,15 +5825,6 @@ class TimelineTickView {
 }
 
 
-class UnconfiguredRoleAdapter {
-	{field} {static} ~NOT_CONFIGURED : String
-	{method} +activeRoles ( subject : String ) : Optional
-	{method} +grant ( subject : String , role : UserRole ) : void
-	{method} +replaceRoles ( subject : String , roles : Set ) : Set
-	{method} +roles ( subject : String ) : Set
-}
-
-
 enum Unit {
 	{field} +DAY
 	{field} +MONTH
@@ -5857,7 +5833,17 @@ enum Unit {
 }
 
 
+class User {
+	{field} -id : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +toString () : String
+}
+
+
 class UserProfileActivitiesApiController {
+	{field} {static} +BASE : String
 	{field} -activities : ActivityQuery
 	{field} -callers : OperativeCallerFactory
 	{field} -operatives : OperativeQuery
@@ -5888,443 +5874,135 @@ class UserProfileActivityApiMapperImpl {
 }
 
 
-class UserProfileApiController {
-	{field} {static} +BASE : String
-	{field} -callers : OperativeCallerFactory
-	{field} -command : UserProfileCommand
-	{field} -query : UserProfileQuery
-	{method} +changeOwnRoles ( id : UUID , body : UserProfileOwnRolesWriteDto , authentication : Authentication ) : UserProfileDetailDto
-	{method} +changeRoles ( id : UUID , body : UserProfileRolesWriteDto , authentication : Authentication ) : UserProfileDetailDto
-	{method} +delete ( id : UUID , authentication : Authentication ) : ResponseEntity
-	{method} -detail ( profile : UserProfile , caller : OperativeCaller ) : UserProfileDetailDto
-	{method} +get ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
-	{method} +list ( role : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : UserProfilePageDto
-	{method} +me ( authentication : Authentication ) : UserProfileDetailDto
-	{method} +reloadRoles ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
-	{method} +resign ( id : UUID , body : UserProfileResignationDto , authentication : Authentication ) : UserProfileDetailDto
-	{method} +restore ( id : UUID , authentication : Authentication ) : UserProfileDetailDto
-	{method} +update ( id : UUID , body : UserProfileWriteDto , authentication : Authentication ) : UserProfileDetailDto
+class UserProfileBlacklistDto {
+	{field} -version : Integer
+	{method} +blacklist () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +version () : Integer
 }
 
 
-interface UserProfileApiMapper {
-	{method}  {abstract} +toBlacklist ( entries : List ) : List
-	{method}  {abstract} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
-	{method}  {abstract} +toChanges ( dto : UserProfileWriteDto ) : UserProfileChanges
-	{method}  {abstract} +toDetail ( profile : UserProfile , blacklist : List , caller : OperativeCaller ) : UserProfileDetailDto
-	{method}  {abstract} +toPage ( page : Page ) : UserProfilePageDto
-	{method} +toRole ( name : String ) : UserRole
-	{method} +toRoleFilter ( name : String ) : UserRole
-	{method} +toRoleNames ( roles : Set ) : List
-	{method} +toRoles ( names : List ) : Set
-	{method}  {abstract} +toSummaries ( profiles : List ) : List
-	{method}  {abstract} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
+class UserProfileBlacklistWriteDto {
+	{field} -blacklist : List
+	{field} -historyEntry : String
+	{field} -version : Integer
+	{method} +blacklist () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +toString () : String
+	{method} +version () : Integer
 }
 
 
-class UserProfileApiMapperImpl {
-	{method} +toBlacklist ( entries : List ) : List
-	{method} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
-	{method} +toChanges ( dto : UserProfileWriteDto ) : UserProfileChanges
-	{method} +toDetail ( profile : UserProfile , blacklist : List , caller : OperativeCaller ) : UserProfileDetailDto
-	{method} +toPage ( page : Page ) : UserProfilePageDto
-	{method} +toSummaries ( profiles : List ) : List
-	{method} +toSummary ( profile : UserProfile ) : UserProfileSummaryDto
+class UserProfileCommanderFactionsDto {
+	{field} -factions : List
+	{field} -version : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class UserProfileCommanderFactionsWriteDto {
+	{field} -factions : List
+	{field} -version : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +version () : Integer
 }
 
 
 class UserProfileConfiguration {
+	{method} +loginTimeZoneSource ( browserTimeZone : BrowserTimeZone ) : LoginTimeZoneSource
+	{method} +userProfileDirectory ( profiles : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , extensions : UserProfileExtensionPersistencePort , dcisClock : Clock ) : SharedUserProfileDirectory
+	{method} +userProfileExtensionAdapter ( blacklists : UserProfileBlacklistRepository , factions : UserProfileCommanderFactionRepository ) : JpaUserProfileExtensionAdapter
+	{method} +userProfileService ( persistence : UserProfilePersistencePort , history : HistoryService , dcisClock : Clock , catalog : CatalogReferencePort , arbitrations : ObjectProvider ) : UserProfileService
+}
+
+
+class UserProfileEventListener {
+	{field} {static} ~JUDGE : String
+	{field} -events : DcisEventPort
 	{field} {static} -log : Logger
-	{method} +bearerTokenProfileResolver ( profiles : UserProfileService ) : BearerTokenProfileResolver
-	{method} +identityProviderRolePort ( properties : KeycloakAdminProperties , roleGroupParent : String , dcisClock : Clock ) : IdentityProviderRolePort
-	{method} +userProfilePersistenceAdapter ( repository : UserProfileRepository , mapper : UserProfileEntityMapper , history : HistoryPersistencePort ) : JpaUserProfilePersistenceAdapter
-	{method} +userProfileService ( persistence : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , history : HistoryService , dcisClock : Clock , catalog : CatalogReferencePort , events : DcisEventPort , arbitrations : ObjectProvider ) : UserProfileService
-	{method} +userProfileSyncAuthoritiesMapper ( groups : KeycloakGroupAuthoritiesMapper , profiles : UserProfileService , userNameAttribute : String , browserTimeZone : BrowserTimeZone ) : UserProfileSyncAuthoritiesMapper
+	{method} +onClosed ( event : UserProfileClosed ) : void
+	{method} +onRolesChanged ( event : UserProfileRolesChanged ) : void
 }
 
 
-class UserProfileDetailDto {
-	{field} -commanderFactions : List
-	{field} -created : OffsetDateTime
-	{field} -deleted : boolean
-	{field} -deletedAt : OffsetDateTime
-	{field} -discordId : String
-	{field} -email : String
-	{field} -id : UUID
-	{field} -issuer : String
-	{field} -modified : OffsetDateTime
-	{field} -name : String
-	{field} -publiclyVisible : boolean
-	{field} -roles : List
-	{field} -subject : String
-	{field} -timeZone : String
-	{field} -userName : String
-	{method} +blacklist () : List
-	{method} +commanderFactions () : List
-	{method} +created () : OffsetDateTime
-	{method} +deleted () : boolean
-	{method} +deletedAt () : OffsetDateTime
-	{method} +discordId () : String
-	{method} +email () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +issuer () : String
-	{method} +modified () : OffsetDateTime
-	{method} +name () : String
-	{method} +publiclyVisible () : boolean
-	{method} +roles () : List
-	{method} +subject () : String
-	{method} +timeZone () : String
-	{method} +toString () : String
-	{method} +userName () : String
+interface UserProfileExtensionApiMapper {
+	{method} +sorted ( slugs : Collection ) : List
+	{method}  {abstract} +toBlacklist ( profile : UserProfile , entries : List ) : UserProfileBlacklistDto
+	{method}  {abstract} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
+	{method}  {abstract} +toCommanderFactions ( profile : UserProfile ) : UserProfileCommanderFactionsDto
 }
 
 
-class UserProfileDetailView {
-	{field} {static} +TAB_BRIEFINGS : String
-	{field} {static} +TAB_COMMANDER : String
-	{field} {static} +TAB_DETAILS : String
-	{field} {static} +TAB_HANDLER : String
-	{field} {static} +TAB_OPERATIVES : String
-	{field} {static} +TAB_REPORTS : String
-	{field} -activeTab : String
-	{field} -blacklist : List
-	{field} -briefingsUrl : String
-	{field} -canManage : boolean
-	{field} -canReloadRoles : boolean
-	{field} -created : String
-	{field} -deleteUrl : String
-	{field} -deleted : String
-	{field} -discordId : String
-	{field} -editUrl : String
-	{field} -email : String
-	{field} -errors : List
-	{field} -historyUrl : String
-	{field} -id : String
-	{field} -issuer : String
-	{field} -modified : String
-	{field} -name : String
-	{field} -operativesUrl : String
-	{field} -publiclyVisible : boolean
-	{field} -reloadUrl : String
-	{field} -reportsUrl : String
-	{field} -restoreUrl : String
-	{field} -roleHistory : String
-	{field} -roles : List
-	{field} -rolesUrl : String
-	{field} -showContact : boolean
-	{field} -subject : String
-	{field} -timeZone : String
-	{field} -userName : String
-	{field} -version : Integer
-	{method} +active ( tab : String ) : boolean
-	{method} +activeTab () : String
-	{method} +blacklist () : List
-	{method} +briefingsUrl () : String
-	{method} +canManage () : boolean
-	{method} +canReloadRoles () : boolean
-	{method} +commanderFactions () : CommanderFactionsView
-	{method} +created () : String
-	{method} +deleteUrl () : String
-	{method} +deleted () : String
-	{method} +discordId () : String
-	{method} +editUrl () : String
-	{method} +email () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +frame () : Frame
-	{method} +hasCommanderTabs () : boolean
-	{method} +hasHandlerTab () : boolean
-	{method} +hasOperativesTab () : boolean
-	{method} +hashCode () : int
-	{method} +historyUrl () : String
-	{method} +id () : String
-	{method} +issuer () : String
-	{method} +modified () : String
-	{method} +name () : String
-	{method} +operativesUrl () : String
-	{method} +ownRoles () : OwnRolesView
-	{method} +publiclyVisible () : boolean
-	{method} +reloadUrl () : String
-	{method} +reportsUrl () : String
-	{method} +restoreUrl () : String
-	{method} +roleChoices () : List
-	{method} +roleHistory () : String
-	{method} +roles () : List
-	{method} +rolesUrl () : String
-	{method} +showContact () : boolean
-	{method} +subject () : String
-	{method} +timeZone () : String
-	{method} +toString () : String
-	{method} +userName () : String
-	{method} +version () : Integer
+class UserProfileExtensionApiMapperImpl {
+	{method} #blacklistEntryListToBlacklistedProfileDtoList ( list : List ) : List
+	{method} +toBlacklist ( profile : UserProfile , entries : List ) : UserProfileBlacklistDto
+	{method} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
+	{method} +toCommanderFactions ( profile : UserProfile ) : UserProfileCommanderFactionsDto
 }
 
 
-class UserProfileFormInput {
-	{field} -blacklist : List
-	{field} -historyEntry : String
-	{field} -name : String
-	{field} -publiclyVisible : Boolean
-	{field} -timeZone : String
-	{field} -version : Integer
-	{method} +blacklist () : List
-	{method} +blocked () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +name () : String
-	{method} +publiclyVisible () : Boolean
-	{method} +timeZone () : String
-	{method} +toString () : String
-	{method} +version () : Integer
-	{method} +visible () : boolean
-}
-
-
-class UserProfileFormView {
-	{field} -action : String
-	{field} -cancelUrl : String
-	{field} -errors : List
-	{field} -historyEntry : String
-	{field} -historyUrl : String
-	{field} -id : String
-	{field} -name : String
-	{field} -publiclyVisible : boolean
-	{field} -version : Integer
-	{method} +action () : String
-	{method} +blacklist () : List
-	{method} +cancelUrl () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +errors () : List
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +historyUrl () : String
-	{method} +id () : String
-	{method} +name () : String
-	{method} +publiclyVisible () : boolean
-	{method} +toString () : String
-	{method} +version () : Integer
-	{method} +zones () : List
-}
-
-
-class UserProfileHistoryApiController {
-	{field} -callers : OperativeCallerFactory
-	{field} -command : HistoryCommand
-	{field} -profiles : UserProfileQuery
-	{field} -query : HistoryQuery
-	{method} +add ( id : UUID , body : HistoryEntryWriteDto , authentication : Authentication ) : HistoryEntryDto
-	{method} +history ( id : UUID , type : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : HistoryPageDto
-}
-
-
-class UserProfileHistoryPagesController {
-	{field} {static} -PATH : String
-	{field} {static} -VIEW : String
-	{field} -callers : OperativeCallerFactory
-	{field} -command : HistoryCommand
-	{field} -profiles : UserProfileQuery
-	{field} -query : HistoryQuery
-	{field} -t : MessageLocalizer
-	{method} +add ( id : UUID , type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +history ( id : UUID , type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -render ( request : HttpServletRequest , model : Model , profile : UserProfile , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : void
-}
-
-
-class UserProfileListView {
-	{field} -includeDeleted : boolean
-	{field} -listUrl : String
-	{field} -mayIncludeDeleted : boolean
-	{field} -tiles : boolean
-	{field} -tilesUrl : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +includeDeleted () : boolean
-	{method} +listUrl () : String
-	{method} +mayIncludeDeleted () : boolean
-	{method} +paging () : Paging
-	{method} +roles () : List
-	{method} +rows () : List
-	{method} +tiles () : boolean
-	{method} +tilesUrl () : String
-	{method} +toString () : String
-}
-
-
-class UserProfileOwnRolesWriteDto {
-	{field} -roles : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +roles () : List
-	{method} +toString () : String
-}
-
-
-class UserProfilePageDto {
-	{field} -page : int
-	{field} -size : int
-	{field} -totalElements : long
-	{field} -totalPages : int
-	{method} +content () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +page () : int
-	{method} +size () : int
-	{method} +toString () : String
-	{method} +totalElements () : long
-	{method} +totalPages () : int
-}
-
-
-class UserProfilePagesController {
-	{field} {static} ~BY_ID : String
-	{field} {static} -FACTION_CHOICES : int
-	{field} {static} ~LIST : String
-	{field} {static} -VIEW_DETAIL : String
-	{field} {static} -VIEW_FORM : String
-	{field} {static} -VIEW_LIST : String
-	{field} {static} -VIEW_RESULTS : String
+class UserProfileExtensionsApiController {
+	{field} {static} -BLACKLIST : String
+	{field} {static} -COMMANDER_FACTIONS : String
 	{field} -callers : OperativeCallerFactory
 	{field} -command : UserProfileCommand
-	{field} -factionQuery : FactionQuery
 	{field} -query : UserProfileQuery
-	{method} +changeCommanderFactions ( id : UUID , factions : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +changeOwnRoles ( id : UUID , roles : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +changeRoles ( id : UUID , roles : List , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +delete ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -detailView ( profile : UserProfile , caller : OperativeCaller , request : HttpServletRequest , roleInput : Set , roleHistory : String , tab : String , errors : List ) : Object
-	{method} +edit ( id : UUID , input : UserProfileFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
-	{method} +list ( role : String , includeDeleted : boolean , view : String , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -managed ( id : UUID , caller : OperativeCaller ) : UserProfile
-	{method} +me ( authentication : Authentication , request : HttpServletRequest ) : String
-	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
-	{method} +reloadRoles ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +resign ( id : UUID , role : String , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +restore ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} -visible ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} +blacklist ( id : UUID , authentication : Authentication ) : UserProfileBlacklistDto
+	{method} +commanderFactions ( id : UUID , authentication : Authentication ) : UserProfileCommanderFactionsDto
+	{method} +updateBlacklist ( id : UUID , body : UserProfileBlacklistWriteDto , authentication : Authentication ) : UserProfileBlacklistDto
+	{method} +updateCommanderFactions ( id : UUID , body : UserProfileCommanderFactionsWriteDto , authentication : Authentication ) : UserProfileCommanderFactionsDto
 }
 
 
 class UserProfilePagesExceptionHandler {
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
-	{field} {static} -log : Logger
 	{method} +conflict ( exception : ConcurrentChangeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +notFound ( exception : UserProfileNotFoundException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +unavailable ( exception : IdentityProviderUnavailableException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
-class UserProfileResignationDto {
-	{field} -role : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +role () : String
-	{method} +toString () : String
-}
-
-
-class UserProfileRolesWriteDto {
-	{field} -historyEntry : String
-	{field} -roles : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +roles () : List
-	{method} +toString () : String
-}
-
-
-class UserProfileRow {
-	{field} -canManage : boolean
-	{field} -deleted : boolean
-	{field} -editUrl : String
-	{field} -name : String
-	{field} -publiclyVisible : boolean
-	{field} -roles : List
-	{field} -url : String
-	{method} +canManage () : boolean
-	{method} +deleted () : boolean
-	{method} +editUrl () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +publiclyVisible () : boolean
-	{method} +roles () : List
-	{method} +toString () : String
-	{method} +url () : String
-}
-
-
-class UserProfileSummaryDto {
-	{field} -deleted : boolean
-	{field} -deletedAt : OffsetDateTime
-	{field} -id : UUID
-	{field} -name : String
-	{field} -publiclyVisible : boolean
-	{field} -roles : List
-	{method} +deleted () : boolean
-	{method} +deletedAt () : OffsetDateTime
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +name () : String
-	{method} +publiclyVisible () : boolean
-	{method} +roles () : List
-	{method} +toString () : String
-}
-
-
-class UserProfileViewMapper {
-	{field} {static} +LIST : String
-	{field} {static} +PAGE_SIZE : int
-	{field} -history : HistoryQuery
+class UserProfileTabsPagesController {
+	{field} {static} -BLACKLIST : String
+	{field} {static} ~BY_ID : String
+	{field} {static} -COMMANDER_FACTIONS : String
+	{field} {static} -EDIT : String
+	{field} {static} -FACTION_CHOICES : int
+	{field} {static} -MODEL : String
+	{field} {static} -TAB : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : UserProfileCommand
+	{field} -factionQuery : FactionQuery
+	{field} -query : UserProfileQuery
 	{field} -t : MessageLocalizer
-	{field} -time : UserTime
-	{method}  {static} -activeTab ( tab : String , commanderTabs : boolean , handlerTab : boolean ) : String
-	{method}  {static} +commanderTabs ( profile : UserProfile , caller : OperativeCaller ) : boolean
-	{method} +detail ( frame : Frame , profile : UserProfile , blacklisted : List , caller : OperativeCaller , roleInput : Set , roleHistory : String , tab : String , commanderFactions : CommanderFactionsView , errors : List ) : UserProfileDetailView
-	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
-	{method} +errors ( invalid : InvalidDataException ) : List
-	{method} +form ( frame : Frame , profile : UserProfile , candidates : List , input : UserProfileFormInput , errors : List ) : UserProfileFormView
+	{method} +blacklist ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +blacklistForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -blacklistForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , blocked : Collection , historyEntry : String , errors : List ) : ProfileBlacklistFormView
+	{method} +commanderFactions ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +commanderFactionsForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -commanderFactionsForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , chosen : Set , errors : List ) : ProfileCommanderFactionsFormView
+	{method} -factions () : List
+	{method} +formerCommanderTab ( id : UUID ) : String
+	{method} +formerOperativesTab ( id : UUID ) : String
+	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
 	{method} -label ( entry : BlacklistEntry ) : String
-	{method} +list ( frame : Frame , filter : UserProfileFilter , tiles : boolean , page : Page , caller : OperativeCaller ) : UserProfileListView
-	{method} -ownRoles ( base : String , profile : UserProfile , caller : OperativeCaller ) : OwnRolesView
-	{method}  {static} -pageUrl ( frame : Frame , filter : UserProfileFilter , tiles : boolean , page : int ) : String
-	{method} +role ( role : UserRole ) : String
-	{method}  {static} +roleFilter ( slug : String ) : UserRole
-	{method} -roles ( profile : UserProfile ) : List
-	{method}  {static} -url ( frame : Frame , id : UUID ) : String
-	{method} -zoneLabel ( zone : String ) : String
-}
-
-
-class UserProfileWriteDto {
-	{field} -blacklist : List
-	{field} -commanderFactions : List
-	{field} -historyEntry : String
-	{field} -name : String
-	{field} -publiclyVisible : Boolean
-	{field} -timeZone : String
-	{method} +blacklist () : List
-	{method} +commanderFactions () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +historyEntry () : String
-	{method} +name () : String
-	{method} +publiclyVisible () : Boolean
-	{method} +timeZone () : String
-	{method} +toString () : String
+	{method}  {static} -path ( id : UUID , sub : String ) : String
+	{method}  {static} -tab ( id : UUID , tab : String ) : String
+	{method} +updateBlacklist ( id : UUID , blacklist : List , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +updateCommanderFactions ( id : UUID , factions : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
@@ -6379,16 +6057,6 @@ ActivityPagesController *--  BriefingViewMapper : mapper
 ActivityPagesController *--  CalendarMonths : months
 ActivityPagesController *--  DcisViewMapper : views
 ActivityPagesController *--  FactionSelection : selection
-ApiKeyAuthenticationFilter *--  ApiKeyRateLimiter : limiter
-ApiKeyAuthenticationToken *--  ApiKeyPrincipal : principal
-ApiKeyCreatedView *--  Frame : frame
-ApiKeyFormView "1" o-- "0..*"  RoleOption : roles
-ApiKeyFormView *--  Frame : frame
-ApiKeyPagesController *--  DcisViewMapper : views
-ApiKeyPagesController *--  FactionSelection : selection
-ApiKeyPagesController *--  UserProfileViewMapper : profileViews
-ApiKeysView "1" o-- "0..*"  Row : rows
-ApiKeysView *--  CsrfViewModel : csrf
 ArbitrationApiController *--  ArbitrationApiMapper : mapper
 ArbitrationApiMapperImpl ..|>  ArbitrationApiMapper
 ArbitrationDetailDto "1" o-- "0..*"  ArbitrationBlockDto : blocklist
@@ -6456,6 +6124,7 @@ CalendarView "1" o-- "0..*"  Week : weeks
 CalendarView *--  Frame : frame
 CatalogReferenceApiController *--  Factions : factions
 CommanderFactionsView "1" o-- "0..*"  FactionChoice : choices
+Data "1" o-- "0..*"  Option : options
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
 DcisViewMapper *--  Factions : factions
@@ -6525,6 +6194,15 @@ DetailParts *--  OutcomeListView : operatives
 DetailParts *--  OutcomeListView : rows
 DetailView *--  CosmBadge : cosm
 DetailView *--  Frame : frame
+DiscordCommandRegistrar *--  DiscordReplies : replies
+DiscordInteraction *--  Data : data
+DiscordInteraction *--  Member : member
+DiscordInteraction *--  User : user
+DiscordInteractionController *--  DiscordInteractionDispatcher : dispatcher
+DiscordInteractionController *--  DiscordProperties : properties
+DiscordInteractionController *--  Ed25519SignatureVerifier : verifier
+DiscordInteractionDispatcher *--  DiscordRateLimiter : rateLimiter
+DiscordInteractionDispatcher *--  DiscordReplies : replies
 ErrorView *--  Frame : frame
 EvaluationView "1" o-- "0..*"  ChartRow : debriefRows
 EvaluationView "1" o-- "0..*"  ChartRow : reportRows
@@ -6596,6 +6274,7 @@ HomeView *--  Frame : frame
 HomeView *--  HomeBriefingsView : briefings
 HomeViewMapper *--  BriefingViewMapper : briefings
 HostResolver *--  HostResolver : SYSTEM
+InteractionResponse *--  Message : data
 Layout "1" o-- "0..*"  Placement : placements
 Layout "1" o-- "0..*"  Tick : ticks
 Layout *--  Unit : unit
@@ -6607,6 +6286,8 @@ ListView "1" o-- "0..*"  Tile : tiles
 ListView *--  Frame : frame
 ListView *--  Paging : paging
 Member "1" o-- "0..*"  Option : successes
+Member *--  User : user
+Message *--  AllowedMentions : allowedMentions
 MissionApiController *--  Factions : factions
 MissionApiController *--  MissionApiMapper : mapper
 MissionApiMapperImpl ..|>  MissionApiMapper
@@ -6674,10 +6355,13 @@ OutcomeListView *--  Paging : paging
 OutcomeOperativeDto *--  OutcomeRowDto : row
 OutcomeOperativePageDto "1" o-- "0..*"  OutcomeOperativeDto : content
 OutcomeRowPageDto "1" o-- "0..*"  OutcomeRowDto : content
-OwnRolesView "1" o-- "0..*"  Option : roles
-OwnRolesView "1" o-- "0..*"  Resignation : resignation
 ParticipantView *--  CosmBadge : cosm
 PersistedCatalogReferenceAdapter *--  CatalogProperties : properties
+ProfileBlacklistFormView "1" o-- "0..*"  Option : candidates
+ProfileBlacklistFormView *--  Frame : frame
+ProfileCommanderFactionsFormView *--  CommanderFactionsView : factions
+ProfileCommanderFactionsFormView *--  Frame : frame
+ProfileCommanderFactionsView *--  CommanderFactionsView : factions
 RejectedFormException *--  Reason : reason
 RelatedTileView *--  MissionTileView : mission
 RelatedTileView *--  NoteTile : note
@@ -6730,30 +6414,14 @@ UserProfileActivitiesApiController *--  Factions : factions
 UserProfileActivitiesApiController *--  OperativeApiMapper : operativeMapper
 UserProfileActivitiesApiController *--  UserProfileActivityApiMapper : mapper
 UserProfileActivityApiMapperImpl ..|>  UserProfileActivityApiMapper
-UserProfileApiController *--  UserProfileApiMapper : mapper
-UserProfileApiMapperImpl ..|>  UserProfileApiMapper
-UserProfileDetailDto "1" o-- "0..*"  BlacklistedProfileDto : blacklist
-UserProfileDetailView "1" o-- "0..*"  Option : roleChoices
-UserProfileDetailView *--  CommanderFactionsView : commanderFactions
-UserProfileDetailView *--  Frame : frame
-UserProfileDetailView *--  OwnRolesView : ownRoles
-UserProfileFormView "1" o-- "0..*"  Option : blacklist
-UserProfileFormView "1" o-- "0..*"  Option : zones
-UserProfileFormView *--  Frame : frame
-UserProfileHistoryApiController *--  HistoryApiMapper : mapper
-UserProfileHistoryPagesController *--  DcisViewMapper : views
-UserProfileListView "1" o-- "0..*"  Option : roles
-UserProfileListView "1" o-- "0..*"  UserProfileRow : rows
-UserProfileListView *--  Frame : frame
-UserProfileListView *--  Paging : paging
-UserProfilePageDto "1" o-- "0..*"  UserProfileSummaryDto : content
-UserProfilePagesController *--  DcisViewMapper : views
-UserProfilePagesController *--  FactionSelection : selection
-UserProfilePagesController *--  FactionViewMapper : factionViews
-UserProfilePagesController *--  UserProfileViewMapper : profiles
+UserProfileBlacklistDto "1" o-- "0..*"  BlacklistedProfileDto : blacklist
+UserProfileExtensionApiMapperImpl ..|>  UserProfileExtensionApiMapper
+UserProfileExtensionsApiController *--  UserProfileExtensionApiMapper : mapper
 UserProfilePagesExceptionHandler *--  DcisViewMapper : views
 UserProfilePagesExceptionHandler *--  FactionSelection : selection
-UserProfilePagesExceptionHandler *--  UserProfileViewMapper : profiles
+UserProfileTabsPagesController *--  DcisViewMapper : views
+UserProfileTabsPagesController *--  FactionSelection : selection
+UserProfileTabsPagesController *--  FactionViewMapper : factionViews
 Week "1" o-- "0..*"  Day : days
 
 hide methods

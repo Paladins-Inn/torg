@@ -26,22 +26,24 @@ final class UserNotificationsRecipients {
 
     /**
      * @param profile the profile.
-     * @return whether the profile is active; a deactivated profile gets no notification.
+     * @return whether the profile is active; a deactivated or locked profile gets no notification.
      */
     static boolean isActive(final UserProfile profile) {
-        return profile.getDeleted() == null;
+        return profile.isActive();
     }
 
     /**
-     * @param profile the profile.
+     * @param profile   the profile.
+     * @param discordId the verified Discord id of the profile from the Discord link of torg-security (ADR-064);
+     *                  {@code null} if the profile has no link.
      * @return the Discord destination, if the profile has a valid Discord id, followed by the email destination, if
      *         it has a valid address; possibly empty.
      */
-    static List<Destination> destinations(final UserProfile profile) {
+    static List<Destination> destinations(final UserProfile profile, final String discordId) {
         List<Destination> destinations = new ArrayList<>(2);
-        if (profile.getDiscordId() != null && !profile.getDiscordId().isBlank()) {
+        if (discordId != null && !discordId.isBlank()) {
             try {
-                destinations.add(new DiscordUserDestination(profile.getDiscordId().strip()));
+                destinations.add(new DiscordUserDestination(discordId.strip()));
             } catch (IllegalArgumentException invalid) {
                 // not a Discord id: the profile has the email as its only destination
             }

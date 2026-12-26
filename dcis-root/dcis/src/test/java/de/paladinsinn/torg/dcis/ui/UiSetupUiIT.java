@@ -57,7 +57,7 @@ class UiSetupUiIT extends DcisUiTestSupport {
 
     @Test
     void removeDeletesTheNotesAndMissionsOfTheUiFactionAndKeepsSharedOnes() {
-        String issuer = jdbc.queryForObject("SELECT issuer FROM dcis_user_profile WHERE id = ?", String.class,
+        String issuer = jdbc.queryForObject("SELECT issuer FROM torg_user_profile WHERE id = ?", String.class,
                 DcisUiData.PROFILE_HANDLER_A);
         UUID ownNote = UUID.randomUUID();
         UUID sharedNote = UUID.randomUUID();

@@ -1,11 +1,11 @@
 = User Profiles for Players
 include::partial$config.adoc[]
-:description: How to view and edit your user profile in the Delphi Council Information System (DCIS), and how to use API keys.
+:description: How to view and edit your user profile in the Delphi Council Information System (DCIS), how to link your Discord account, and how to use API keys.
 
 Your user profile is your account in the Delphi Council Information System (DCIS). This page explains how the DCIS
 creates your profile, what you may change, and what other users see. xref:dcis/judges/user-profiles.adoc[] describes
 how judges and admins manage user profiles, and xref:dcis/orga/user-profiles.adoc[] describes how roles are changed.
-Technical background: {adr-056}.
+Technical background: {adr-056} and {adr-064}.
 
 == Your Profile
 
@@ -27,32 +27,41 @@ The sidebar has two ways to the profiles:
 * The text **Signed in as** with your user name, at the bottom of the sidebar, opens your own profile at
   `https://<dcis-host>/user-profile/me`.
 
-The details page of a profile has up to six tabs: **Details**, **Missions**, **Reports**, **Operatives**, **API keys**,
-and **History**.
+The profile pages are the shared profile pages of the Torg Platform ({adr-064}): the {codex} and the DCIS show the same
+details, roles, API keys, and history, and the DCIS adds its own tabs.
 
-* **Missions** lists the briefings of the commander in the selected faction as tiles, with the form **Factions for
-  missions and notes to operatives** above the list; see
+The details page of a profile has the following tabs:
+
+* **Details** shows the data of the profile and the section **Roles**.
+* **Connections** holds the section **Discord** (see <<discord-link>>). Only you and admins see this tab.
+* **Operatives** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
+* **Missions** lists the briefings of the commander in the selected faction as tiles; see
   xref:dcis/game-masters/briefings.adoc#factions-for-missions-and-notes-to-operatives[Factions for Missions and Notes to Operatives].
 * **Reports** lists the reports of the commander as tiles.
-* **Operatives** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
+* **Blacklist** shows the users that you do not want to share a gaming session with, and lets you change the list.
+* **Commander factions** shows the factions for which a commander runs missions and notes to operatives, and lets the
+  owner change them.
 * **API keys** lists the API keys of the profile; see <<api-keys>>. Only you, judges, and admins see this tab.
 * **History** lists the changes of the profile. The DCIS writes its own entries in English, whatever the language of
   the UI.
 
-**Missions** and **Reports** show only if the profile has the role `COMMANDER` and you are the owner of the profile
-or a manager (`ORGA`, `JUDGE`, or `ADMIN`). **Operatives** shows only if the profile has the role `HANDLER`. Each tab
-loads its list when you click it for the first time. To open a tab directly, add `?tab=briefings`, `?tab=reports`,
-`?tab=operatives`, or `?tab=api-keys` to the address of the profile. The former address `?tab=handler` still opens **Operatives**. The lists have the same pager as all other lists; see
+**Missions**, **Reports**, and **Commander factions** show only if the profile has the role `COMMANDER`.
+**Missions** and **Reports** show to the owner of the profile, judges, admins, and orgas; **Commander factions** shows
+to the owner, judges, and admins. **Operatives** shows to everyone who sees the profile. **Blacklist** shows only to
+you, judges, and admins. Each tab loads its content when you click it for the first time. To open a tab directly, add
+`?tab=connections`, `?tab=operatives`, `?tab=briefings`, `?tab=reports`, `?tab=blacklist`, `?tab=commander-factions`,
+`?tab=api-keys`, or `?tab=history` to the address of the profile. The former addresses `?tab=handler` and
+`?tab=commander` lead to **Operatives** and **Missions**. The lists have the same pager as all other lists; see
 xref:dcis/players/missions-briefings.adoc#lists[Lists, Tiles, and Create Buttons].
 
-A profile that you may not see leads you to the home page with the notice that the page does not exist.
-Its tabs and its change forms do the same, so the DCIS never reveals that the profile exists.
-If you see a profile but may not change it, the DCIS answers with **Access denied**.
+A profile that you may not see answers with the page **Not found**. A tab that you may not see does the same, so the
+DCIS never reveals that the profile exists.
 
 The list of the user profiles has no create button: the DCIS creates a profile at the first login. Everybody may filter
-the list with the select box **Role** (query parameter `role`, for example `/user-profile?role=commander`). The buttons
-**List** and **Tiles** (query parameter `view=tiles`) switch between a table and tiles. The list offers **Edit** for each
-profile that you may edit; **Deactivate** and **Restore** are on the details page of the profile.
+the list with the field **Name or user name** and the select box **Role** (query parameter `role`, for example
+`/user-profile?role=commander`). The buttons **List** and **Tiles** in the title bar switch between a table and tiles
+(query parameter `view=tiles`); the filter and the pager keep the chosen view. The details page of a profile offers
+**Edit** and the other actions.
 
 [[your-roles, Your Roles]]
 == Your Roles
@@ -63,8 +72,8 @@ A new user starts as a handler.
 You decide yourself whether you are a handler and a commander:
 
 . Open your profile.
-. In the section **My roles**, check or clear **Handler** and **Commander**.
-. Click **Save my roles**.
+. In the section **Roles**, check or clear **Handler** and **Commander**.
+. Click **Save roles**.
 
 If you clear **Handler**, your operatives stay, but you lose the rights of a handler, such as adding history entries
 as a handler, and the tab **Operatives** of your profile disappears. A later login does not give the role back; check **Handler** again to get it.
@@ -73,8 +82,7 @@ Nobody gives themselves the role judge, orga, or admin. An admin appoints orgas 
 judges. If you are a judge or an orga, you may resign the role:
 
 . Open your profile.
-. In the section **My roles**, click **Resign as Judge** or **Resign as Orga**.
-. Confirm the resignation in the dialogue.
+. In the section **Roles**, click **Resign Judge** or **Resign Organisation**.
 
 You lose the role at once; only a new appointment gives it back. When a judge resigns, each active arbitration of the
 judge gets another judge who has no conflict with its parties; the judge who has gone longest without a case comes
@@ -92,10 +100,10 @@ Open your profile and click **Edit**, or open `https://<dcis-host>/user-profile/
 
 * the name of the profile,
 * whether the profile is publicly visible,
-* your time zone (**Time zone**, a searchable list),
-* your blacklist: the users that you do not want to share a gaming session with.
+* your time zone (**Time zone**, a searchable list).
 
-If you put the preceding judge of one of your active arbitrations on your blacklist, the judge keeps the case.
+You change your blacklist in the tab **Blacklist**: it holds the users that you do not want to share a gaming session
+with. If you put the preceding judge of one of your active arbitrations on your blacklist, the judge keeps the case.
 The page shows a notification, and the history of the arbitration records the entry as a private entry
 (xref:dcis/players/arbitrations.adoc[]).
 
@@ -107,11 +115,8 @@ API, the profile starts with UTC. Profiles that existed before the time zones ha
 of your profile once. Without a login, the DCIS uses the time zone of your browser, or UTC if your browser does not tell
 it. The REST API always uses UTC.
 
-The edit page has the input **History entry**, which holds the text of the history entry of your change. You may
-replace the default text with your own.
-
-If somebody else saved the profile after you opened it, the DCIS rejects your change with the page **Changed by another
-user**. Open the profile again and make your change again.
+Click **Save** to store your change. If somebody else saved the profile after you opened it, the DCIS rejects your
+change with the page **Changed meanwhile**. Open the profile again and make your change again.
 
 == What Others See
 
@@ -119,16 +124,45 @@ user**. Open the profile again and make your change again.
 * A profile that is not publicly visible is visible only to you, judges, and admins.
 * Your email address and your Discord ID are visible only to you and to admins.
   The DCIS uses them to send you the notifications of arbitrations (xref:dcis/players/arbitrations.adoc[]).
-  The DCIS does not fill the Discord ID yet, and you cannot change your email address in the DCIS yet: both are planned.
+  You link the Discord ID yourself (see <<discord-link>>); you cannot change your email address in the DCIS yet.
 * Your blacklist and your time zone are visible only to you, judges, and admins.
 
-== Deactivating and Restoring Your Profile
+== Closing and Restoring Your Account
 
-Click **Deactivate** on your profile and confirm to deactivate it. A deactivated profile is hidden from the list and is not available
-for new gaming sessions. Your operatives and your roles stay.
+Click **Close my account** on your profile and confirm to close it. A closed account is hidden from the list and is not
+available for new gaming sessions. Your operatives stay.
 
-A deactivated profile is visible only to you, judges, and admins. Click **Restore** on the profile to activate it
-again.
+A closed account is visible only to you, judges, and admins. Click **Restore account** on the profile to activate it
+again. While your account is closed, or locked by an admin, you may read in the DCIS, but you change nothing there: no
+operative, no blacklist, and no other data. Only the restore of your own account works. A lock or a closing during a
+running session takes effect within one minute.
+
+[[discord-link, Linking Your Discord Account]]
+== Linking Your Discord Account
+
+The DCIS sends you the notifications of arbitrations as a Discord direct message if your profile has a linked Discord
+account, and as an email otherwise.
+You link your Discord account with a one-time code, so nobody can link your account to someone else's profile:
+
+. Open your profile and click the tab **Connections**, which holds the section **Discord**.
+. Click **Create link code**.
+  The page shows the code once, with the command to send and the time when the code expires.
+  The code lives ten minutes and works once.
+. In Discord, send the command `/link` with the code to the bot of the DCIS, in a server that you share with the bot or
+  in a direct message with the bot.
+  Type `/link`, select the command, and paste the code into the field **code**.
+. The bot answers privately that your account is linked.
+  The section **Discord** of your profile shows the link.
+
+The bot answers in the language of your Discord client (English, German, French, or Spanish).
+Only you see its answers.
+If the bot says that the code is unknown or expired, create a new code.
+If it says that the Discord account is linked to another profile, remove the link on that profile first: one Discord
+account links to one profile.
+
+To remove the link, click **Remove link** in the section **Discord**.
+The DCIS stores your Discord ID only encrypted, and nobody apart from you and admins sees it.
+The bot of the DCIS is a different bot than the one of the {codex}; each of them links to the profile of its own system.
 
 [[api-keys]]
 == API Keys
@@ -141,13 +175,13 @@ last use, expiry, and rate limit, never their secrets, and may revoke them; nobo
 === Creating an API Key
 
 . Open your profile and click the tab **API keys**.
-. Click **Create API key**.
+. Click **New API key**.
 . Enter a **Description**, for example the name of the tool. You, judges, and admins recognise the key by it.
 . Choose the **Roles** of the key from your own roles. The form preselects handler and commander if you hold them.
   A key without a role has only the rights of every signed-in user.
 . Choose the last day of the key in **Expires**. The key works until the end of that day in the time zone of your
   profile. The form proposes the latest possible day.
-. Click **Create key**.
+. Click **Create API key**.
 . Copy the key from the field **API key**. The DCIS shows it only on this page. It stores only a keyed hash, so nobody
   can show the key again.
 
@@ -158,10 +192,10 @@ the current ones. A later day is refused with an error at the field.
 === Using an API Key
 
 The tool sends the key in the HTTP header `X-API-Key` of every request to the REST API, for example
-`curl -H "X-API-Key: dcis_..." https://<dcis-host>/api/user-profile/me`. The request has the roles of the key that you
+`curl -H "X-API-Key: dcis_..." https://<dcis-host>/api/user-profile/me`. Every key of the DCIS starts with `dcis_`. The request has the roles of the key that you
 still hold, and may do what you may do in the web UI with these roles. The DCIS checks your roles at the single sign-on
 again at least every 15 minutes, and at each login to the web UI. If the single sign-on revokes a role, the key loses
-it. If your account is disabled, or your profile is deactivated, the key stops working.
+it. If your account is disabled, or your profile is locked or closed, the key stops working.
 
 An admin may set a rate limit for a key: the most requests per minute. A request above the limit gets the answer
 `429 Too Many Requests` with the header `Retry-After`, the seconds until the tool may send again. The limit counts on
@@ -169,11 +203,11 @@ each server instance of the DCIS.
 
 === Managing API Keys
 
-The tab lists each key with its **Key prefix** (the first characters of the key), its **Description**, its **Roles**,
+The tab lists each key with its **Prefix** (the first characters of the key), its **Description**, its **Roles**,
 when it was **Created**, when it **Expires**, when it was **Last used**, and its **Rate limit**. The DCIS updates
 **Last used** at most once per minute.
 
-To change a key, click **Change** next to it. You may change its description, its roles, and its expiry, and extend
+To change a key, click the pencil button next to it (**Edit API key**). You may change its description, its roles, and its expiry, and extend
 it: the maximum counts from the day of the change. If you give a key the role judge, admin, or orga, its expiry must
 lie within three months. A role that you no longer hold is no longer offered and is removed when you save. The key
 itself stays the same. An admin changes only the rate limit of the key of another user.
@@ -190,6 +224,7 @@ request.
 * xref:dcis/players/operatives.adoc[] describes the operatives.
 * xref:dcis/judges/user-profiles.adoc[] describes how judges and admins manage user profiles.
 * xref:dcis/orga/user-profiles.adoc[] describes how orgas and admins change the roles of other users.
-* xref:dcis/administrators/keycloak-setup.adoc[] describes the groups and the admin client in Keycloak.
+* xref:dcis/administrators/keycloak-setup.adoc[] describes the groups and the service account in Keycloak.
+* xref:dcis/administrators/discord-bot-setup.adoc[] describes the Discord application of the DCIS for administrators.
 * xref:dcis/administrators/api-documentation.adoc[] describes the REST API and how to sign in to Swagger UI with an
   API key.

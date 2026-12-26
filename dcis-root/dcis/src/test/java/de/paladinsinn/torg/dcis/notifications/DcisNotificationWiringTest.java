@@ -10,13 +10,14 @@ import de.paladinsinn.torg.core.notifications.api.NotificationChannel;
 import de.paladinsinn.torg.core.notifications.api.NotificationCommand;
 import de.paladinsinn.torg.core.notifications.autoconfigure.TorgNotificationsAutoConfiguration;
 import de.paladinsinn.torg.core.notifications.autoconfigure.TorgNotificationsProperties;
+import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,6 +51,11 @@ class DcisNotificationWiringTest {
         @Bean
         UserProfilePersistencePort profiles() {
             return Mockito.mock(UserProfilePersistencePort.class);
+        }
+
+        @Bean
+        DiscordLink discord() {
+            return Mockito.mock(DiscordLink.class);
         }
     }
 

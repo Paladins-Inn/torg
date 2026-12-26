@@ -81,7 +81,7 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
 
     /** The id of the user profile that the first request of the user created (ADR-056). */
     private String profileId(final String user) {
-        return jdbc.queryForObject("select id from dcis_user_profile where issuer = ? and subject = ?", UUID.class,
+        return jdbc.queryForObject("select id from torg_user_profile where issuer = ? and subject = ?", UUID.class,
                 ISSUER_PREFIX + REALM, "sub-" + user).toString();
     }
 

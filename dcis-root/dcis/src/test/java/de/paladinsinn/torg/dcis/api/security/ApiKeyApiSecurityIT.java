@@ -6,14 +6,13 @@
 package de.paladinsinn.torg.dcis.api.security;
 
 import com.jayway.jsonpath.JsonPath;
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeyCommand;
+import de.paladinsinn.torg.core.security.application.port.in.ApiKeyDetails;
+import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilter;
 import de.paladinsinn.torg.dcis.api.BearerTokenApiTestSupport;
-import de.paladinsinn.torg.dcis.application.port.in.ApiKeyCommand;
-import de.paladinsinn.torg.dcis.application.port.in.ApiKeyDetails;
-import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
-import de.paladinsinn.torg.dcis.domain.model.ApiKeySecret;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,9 +26,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -40,10 +44,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * Requests to the REST API with API keys (ADR-061): a valid key works with the permissions of the user of its profile
- * and is refused where the user is refused; expired, revoked, wrong, and malformed keys, keys of deactivated profiles,
- * keys whose roles cannot be checked, and requests with two credentials answer 401; bearer tokens keep working; and a
- * key request creates no HTTP session. The default test configuration has no Keycloak admin client, so a key works only
+ * Requests to the REST API with the API keys of the shared user profiles of torg-security (ADR-061, ADR-064): a valid
+ * key works with the permissions of the user of its profile and is refused where the user is refused; expired, revoked,
+ * wrong, and malformed keys, keys of deactivated profiles, keys whose roles cannot be checked, keys of the first
+ * version (plain hash without key id), and requests with two credentials answer 401; bearer tokens keep working; and a
+ * key request creates no HTTP session. The default test configuration has no Keycloak client, so a key works only
  * while the role check of its profile is recent; the tests set it. All users are synthetic; every profile a test
  * creates is removed afterwards with everything that references it.
  */
@@ -51,6 +56,8 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     private static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     private static final String HEADER = ApiKeyAuthenticationFilter.HEADER;
     private static final String ISSUER = ISSUER_PREFIX + "api-keys";
+    /** The prefix of a key: the marker {@code dcis_} and the identifier of eight hex digits (ADR-061). */
+    private static final int PREFIX_LENGTH = 13;
 
     @Autowired
     private WebApplicationContext context;
@@ -80,33 +87,36 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
                 jdbc.update("delete from history_entry where owner_id = ?", operative);
             }
             jdbc.update("delete from dcis_operative where owner_profile_id = ?", id);
-            jdbc.update("delete from dcis_user_profile_role where user_profile_id = ?", id);
             jdbc.update("delete from history_entry where owner_id = ? or creator_profile_id = ?", id, id);
-            jdbc.update("delete from dcis_user_profile where id = ?", id);
+            // The roles, the history, and the API keys of the shared profile go with it (ON DELETE CASCADE).
+            jdbc.update("delete from torg_user_profile where id = ?", id);
         }
     }
 
     /** Signs a synthetic user in to the web UI (which creates the profile) and marks its roles as checked now. */
     private UUID profile(final String user, final String... roles) {
-        UUID id = login.signIn(new LoginIdentity(ISSUER, "sub-" + user, user, "SYN " + user, null, Set.of(roles)))
-                .profileId();
+        UUID id = login.signIn(new LoginIdentity(ISSUER, "sub-" + user, user, "SYN " + user, null, Set.of(roles),
+                null)).profileId();
         profiles.add(id);
-        jdbc.update("update dcis_user_profile set roles_verified = ? where id = ?",
+        jdbc.update("update torg_user_profile set roles_verified = ? where id = ?",
                 OffsetDateTime.now(ZoneOffset.UTC), id);
         return id;
     }
 
     /** A key with all roles of the profile, valid for 30 days. */
     private String key(final UUID profile, final String user) {
-        Set<UserRole> roles = UserRole.allOf(jdbc.queryForList(
-                "select role from dcis_user_profile_role where user_profile_id = ?", String.class, profile));
+        Set<String> roles = Set.copyOf(jdbc.queryForList(
+                "select role from torg_user_profile_role where user_profile_id = ?", String.class, profile));
         return key(profile, user, roles);
     }
 
-    private String key(final UUID profile, final String user, final Set<UserRole> roles) {
+    private String key(final UUID profile, final String user, final Set<String> roles) {
         return keys.create(profile, new ApiKeyDetails("SYN key of " + user, roles,
-                OffsetDateTime.now(ZoneOffset.UTC).plusDays(30)), new OperativeCaller(user, Set.of(), profile))
-                .secret();
+                Instant.now().plus(30, ChronoUnit.DAYS)), owner(profile, user)).secret();
+    }
+
+    private static SecurityCaller owner(final UUID profile, final String user) {
+        return new SecurityCaller(profile, ISSUER, "sub-" + user, Set.of());
     }
 
     private MockHttpServletResponse call(final MockHttpServletRequestBuilder request, final String key)
@@ -117,7 +127,7 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void aValidKeyWorksWithThePermissionsOfItsProfile() throws Exception {
         String user = "keyhandler" + run;
-        UUID profile = profile(user, "HANDLER");
+        UUID profile = profile(user, "handler");
         String key = key(profile, user);
 
         MockHttpServletResponse own = call(get("/api/user-profile/me"), key);
@@ -131,16 +141,16 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(created.getContentAsString(), "$.owner")).isEqualTo(profile.toString());
 
         // The last use is recorded.
-        assertThat(jdbc.queryForObject("select count(*) from dcis_api_key where owner_profile_id = ?"
+        assertThat(jdbc.queryForObject("select count(*) from torg_api_key where owner_profile_id = ?"
                 + " and last_used is not null", Integer.class, profile)).isEqualTo(1);
     }
 
     @Test
     void aKeyIsRefusedWhereItsUserIsRefused() throws Exception {
         String handler = "keyplain" + run;
-        String handlerKey = key(profile(handler, "HANDLER"), handler);
+        String handlerKey = key(profile(handler, "handler"), handler);
         String orga = "keyorga" + run;
-        String orgaKey = key(profile(orga, "ORGA"), orga);
+        String orgaKey = key(profile(orga, "orga"), orga);
 
         // Factions: only ORGA and ADMIN write.
         assertThat(call(post("/api/faction").contentType(MEDIA_TYPE).content("{}"), handlerKey).getStatus())
@@ -157,14 +167,14 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void expiredRevokedAndForeignStateKeysAreRefused() throws Exception {
         String user = "keystate" + run;
-        UUID profile = profile(user, "HANDLER");
+        UUID profile = profile(user, "handler");
         String expired = key(profile, user);
         String revoked = key(profile, user);
-        jdbc.update("update dcis_api_key set expires = ? where prefix = ?",
-                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1), expired.substring(0, 13));
-        UUID revokedId = jdbc.queryForObject("select id from dcis_api_key where prefix = ?", UUID.class,
-                revoked.substring(0, 13));
-        keys.revoke(profile, revokedId, new OperativeCaller(user, Set.of(), profile));
+        jdbc.update("update torg_api_key set expires = ? where prefix = ?",
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1), expired.substring(0, PREFIX_LENGTH));
+        UUID revokedId = jdbc.queryForObject("select id from torg_api_key where prefix = ?", UUID.class,
+                revoked.substring(0, PREFIX_LENGTH));
+        keys.revoke(profile, revokedId, owner(profile, user));
 
         assertThat(call(get("/api/user-profile/me"), expired).getStatus()).isEqualTo(401);
         assertThat(call(get("/api/user-profile/me"), revoked).getStatus()).isEqualTo(401);
@@ -177,24 +187,25 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void theKeyOfADeactivatedProfileOrWithoutARecentRoleCheckIsRefused() throws Exception {
         String user = "keydeact" + run;
-        UUID profile = profile(user, "HANDLER");
+        UUID profile = profile(user, "handler");
         String key = key(profile, user);
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(200);
 
         // Without an admin client, a stale role check cannot be repeated: the key fails closed.
-        jdbc.update("update dcis_user_profile set roles_verified = ? where id = ?",
+        jdbc.update("update torg_user_profile set roles_verified = ? where id = ?",
                 OffsetDateTime.now(ZoneOffset.UTC).minusHours(1), profile);
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(401);
 
-        jdbc.update("update dcis_user_profile set roles_verified = ?, deleted = ? where id = ?",
-                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC), profile);
+        jdbc.update("update torg_user_profile set roles_verified = ?, closed_at = ?, purge_after = ? where id = ?",
+                OffsetDateTime.now(ZoneOffset.UTC), OffsetDateTime.now(ZoneOffset.UTC),
+                OffsetDateTime.now(ZoneOffset.UTC).plusYears(3), profile);
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(401);
     }
 
     @Test
     void wrongAndMalformedKeysAreRefused() throws Exception {
         String user = "keywrong" + run;
-        String key = key(profile(user, "HANDLER"), user);
+        String key = key(profile(user, "handler"), user);
         String wrong = key.substring(0, 14) + (key.charAt(14) == 'A' ? 'B' : 'A') + key.substring(15);
 
         assertThat(call(get("/api/user-profile/me"), wrong).getStatus()).isEqualTo(401);
@@ -205,7 +216,7 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void bearerTokensKeepWorkingAndTwoCredentialsAreRefused() throws Exception {
         String user = "keybearer" + run;
-        String key = key(profile(user, "HANDLER"), user);
+        String key = key(profile(user, "handler"), user);
 
         MockHttpServletResponse bearer = mvc.perform(get("/api/user-profile/me").accept(MEDIA_TYPE)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_handler_api-keys")).andReturn().getResponse();
@@ -219,7 +230,7 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void aKeyRequestCreatesNoSession() throws Exception {
         String user = "keysession" + run;
-        String key = key(profile(user, "HANDLER"), user);
+        String key = key(profile(user, "handler"), user);
 
         MvcResult result = mvc.perform(get("/api/user-profile/me").header(HEADER, key).accept(MEDIA_TYPE))
                 .andReturn();
@@ -232,9 +243,9 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void aKeyUsesOnlyItsOwnRolesThatTheOwnerStillHolds() throws Exception {
         String orga = "keyroles" + run;
-        UUID profile = profile(orga, "ORGA");
-        String handlerOnly = key(profile, orga, Set.of(UserRole.HANDLER));
-        String withOrga = key(profile, orga, Set.of(UserRole.HANDLER, UserRole.ORGA));
+        UUID profile = profile(orga, "orga");
+        String handlerOnly = key(profile, orga, Set.of("handler"));
+        String withOrga = key(profile, orga, Set.of("handler", "orga"));
         String body = "{\"name\":\"\",\"factions\":[]}";
 
         // The key without ORGA cannot create missions although its owner can.
@@ -244,8 +255,8 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
                 .isEqualTo(422);
 
         // The owner loses ORGA (checked just now): the key keeps the role, but the request no longer uses it.
-        jdbc.update("delete from dcis_user_profile_role where user_profile_id = ? and role = 'ORGA'", profile);
-        jdbc.update("update dcis_user_profile set roles_verified = ? where id = ?",
+        jdbc.update("delete from torg_user_profile_role where user_profile_id = ? and role = 'orga'", profile);
+        jdbc.update("update torg_user_profile set roles_verified = ? where id = ?",
                 OffsetDateTime.now(ZoneOffset.UTC), profile);
         assertThat(call(post("/api/mission").contentType(MEDIA_TYPE).content(body), withOrga).getStatus())
                 .isEqualTo(403);
@@ -254,9 +265,9 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     @Test
     void aKeyAboveItsRateLimitAnswers429() throws Exception {
         String user = "keyrate" + run;
-        UUID profile = profile(user, "HANDLER");
+        UUID profile = profile(user, "handler");
         String key = key(profile, user);
-        jdbc.update("update dcis_api_key set rate_limit = 1 where owner_profile_id = ?", profile);
+        jdbc.update("update torg_api_key set rate_limit = 1 where owner_profile_id = ?", profile);
 
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(200);
         MockHttpServletResponse limited = call(get("/api/user-profile/me"), key);
@@ -265,29 +276,33 @@ class ApiKeyApiSecurityIT extends BearerTokenApiTestSupport {
     }
 
     @Test
-    void theStoredDigestIsKeyedAndAPlainHashOfTheFirstVersionStillWorks() throws Exception {
+    void theStoredDigestIsKeyedAndAPlainHashOfTheFirstVersionIsRefused() throws Exception {
         String user = "keydigest" + run;
-        UUID profile = profile(user, "HANDLER");
+        UUID profile = profile(user, "handler");
         String key = key(profile, user);
-        ApiKeySecret secret = new ApiKeySecret(key);
+        String prefix = key.substring(0, PREFIX_LENGTH);
+        String plainHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(key.getBytes(StandardCharsets.UTF_8)));
 
         // The configured test key of the field encryption computes the digest; the table names its id.
-        assertThat(jdbc.queryForObject("select digest_key_id from dcis_api_key where prefix = ?", String.class,
-                secret.prefix())).isEqualTo("test");
-        assertThat(jdbc.queryForObject("select count(*) from dcis_api_key where secret_hash = ?", Integer.class,
-                secret.hash())).isZero();
-
-        jdbc.update("update dcis_api_key set secret_hash = ?, digest_key_id = null where prefix = ?",
-                secret.hash(), secret.prefix());
+        assertThat(jdbc.queryForObject("select digest_key_id from torg_api_key where prefix = ?", String.class,
+                prefix)).isEqualTo("test");
+        assertThat(jdbc.queryForObject("select count(*) from torg_api_key where secret_hash = ?", Integer.class,
+                plainHash)).isZero();
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(200);
-        jdbc.update("update dcis_api_key set digest_key_id = 'retired' where prefix = ?", secret.prefix());
+
+        // Keys of the first version are not copied and stop working (ADR-064): a digest without key id is refused.
+        jdbc.update("update torg_api_key set secret_hash = ?, digest_key_id = null where prefix = ?",
+                plainHash, prefix);
+        assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(401);
+        jdbc.update("update torg_api_key set digest_key_id = 'retired' where prefix = ?", prefix);
         assertThat(call(get("/api/user-profile/me"), key).getStatus()).isEqualTo(401);
     }
 
     @Test
     void theWebUiDoesNotAcceptKeys() throws Exception {
         String user = "keyweb" + run;
-        String key = key(profile(user, "HANDLER"), user);
+        String key = key(profile(user, "handler"), user);
 
         // The page needs a login; the key of the REST API is no login of the UI.
         MockHttpServletResponse page = mvc.perform(get("/operative/new").header(HEADER, key)).andReturn()
