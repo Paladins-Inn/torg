@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis-data-open</artifactId>
-  <version>3.0.1-SNAPSHOT</version>
+  <version>4.0.0</version>
   <name>dcis-data-open</name>
   <description>Open data of DCIS (not protected intellectual property), its master changelog and the data image dcis-data-open (ADR-047): the seed faction delphi-council.</description>
 

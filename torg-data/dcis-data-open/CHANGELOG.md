@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v3.0.0...dcis-data-open/v4.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis-data-open:** the open data of the DCIS needs dcis-data-schema 4.0.x; it no longer accepts the schema 3.0.x.
+
+### Bugfixes
+
+* **dcis-data-open:** accept the schema 4.0.0 of the DCIS on torg-security ([488c9ad](https://github.com/Paladins-Inn/torg/commit/488c9ade8624e064166f093c60ece34488c08ab9))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v2.1.0...dcis-data-open/v3.0.0) (2026-12-24)
 
 
