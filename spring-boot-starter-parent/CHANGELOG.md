@@ -5,6 +5,17 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [6.0.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.1.0...spring-boot-starter-parent/v6.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **codex,dcis:** deployments need the sso option of the microservice chart 4.0.0, Keycloak groups with full group paths in ID and access tokens, and an audience mapper of the client to itself (access token only). EDITORIAL_* variables, the config trees /etc/torg-codex/* and /etc/dcis/sso, the profile discord (now discord-bot), the API audience client, and UMA permissions are gone; groups outside the closed lists grant no role.
+
+### Features
+
+* **codex,dcis:** editorial access with Keycloak groups and the SSO configuration of the Helm chart ([eeccb58](https://github.com/Paladins-Inn/torg/commit/eeccb58f7e21bc4318419913636398527733e49f))
+
 ## [5.1.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.1...spring-boot-starter-parent/v5.1.0) (2026-12-24)
 
 
