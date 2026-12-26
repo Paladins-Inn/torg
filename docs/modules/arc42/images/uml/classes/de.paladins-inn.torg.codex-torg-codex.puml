@@ -3705,7 +3705,7 @@ class TorgCodexSecurityConfig {
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
 	{method}  {static} -isNonBrowserEndpoint ( request : HttpServletRequest ) : boolean
 	{method} +torgCodexApiSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , uiCorsConfigurationSource : CorsConfigurationSource ) : SecurityFilterChain
-	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider ) : SecurityFilterChain
+	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider , registrations : ObjectProvider ) : SecurityFilterChain
 	{method} +uiCorsConfigurationSource ( corsProperties : WebCorsProperties ) : CorsConfigurationSource
 }
 

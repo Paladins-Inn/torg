@@ -70,6 +70,10 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - The applications accept bearer tokens of the configured issuer whose audience contains the client ID of the
   application. A validator accepts only tokens with the claim `typ` set to `Bearer`, so ID tokens, which carry the
   same audience, are rejected.
+- The logout of a browser session that signed in with OpenID Connect also ends the session at Keycloak
+  (RP-initiated logout with `id_token_hint`). Keycloak MUST list the page after the logout as valid post logout
+  redirect URI of the client. A Keycloak logout does not end the sessions of the applications (no back-channel
+  logout).
 5. **Implementation Notes**
 - No legacy policy-enforcer adapters; enforcement is done with standard Spring Security (custom
   `JwtAuthenticationConverter` or authorities mapper).
@@ -143,6 +147,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The logout of an OpenID Connect session also ends the session at Keycloak (RP-initiated logout).
 | 2026-12-25
 | The roles of the Torg Codex are `admin`, `chief-editor`, and `editors/<codex-id>`; the admin API of the Torg Codex
   accepts profile API keys ({adr-064}). A browser session keeps the roles of its login instead of ending them with

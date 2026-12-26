@@ -24,6 +24,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
@@ -230,8 +232,10 @@ public class TorgCodexSecurityConfig {
             final CorsConfigurationSource uiCorsConfigurationSource,
             final ObjectProvider<DriveThruLibrarySynchronizer> synchronizer,
             final ObjectProvider<LibrarySyncRegistry> syncRegistry,
-            final ObjectProvider<LibrarySyncProperties> syncProperties) {
+            final ObjectProvider<LibrarySyncProperties> syncProperties,
+            final ObjectProvider<ClientRegistrationRepository> registrations) {
 
+        final LogoutSuccessHandler logoutTarget = CodexLogoutSuccess.handler(registrations.getIfAvailable());
         final ApiKeyAuthenticationFilter apiKeyFilter =
                 new ApiKeyAuthenticationFilter(authenticationManager);
         apiKeyFilter.setSessionAuthentication(sessionAuthentication);
@@ -272,7 +276,8 @@ public class TorgCodexSecurityConfig {
             // Non-admin reader login (/login) is handled explicitly by CodexAuthController using
             // DriveThruRPG API keys rather than UsernamePasswordAuthenticationFilter (FR-014, D7).
             // The OIDC sign-in (ADR-007, ADR-064) starts and returns below /admin (CodexAdminSecurityConfig) and stores
-            // its authentication in the same security context; POST /logout ends the whole session.
+            // its authentication in the same security context; POST /logout ends the whole session and, after an
+            // OIDC sign-in, the session at the identity provider (CodexLogoutSuccess).
             .logout(logout -> logout
                 .logoutRequestMatcher(request ->
                     "POST".equalsIgnoreCase(request.getMethod())
@@ -286,7 +291,7 @@ public class TorgCodexSecurityConfig {
                     log.atInfo()
                         .addKeyValue("event.action", "user-logout")
                         .log("Session signed out");
-                    response.sendRedirect("/login?logout");
+                    logoutTarget.onLogoutSuccess(request, response, authentication);
                 })
                 .permitAll())
             .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)

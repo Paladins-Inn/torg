@@ -127,8 +127,8 @@ xref:common/administrators/keycloak-theme.adoc[] describes how to install and se
 ** *Root URL*: `https://dcis.example.org`
 ** *Valid redirect URIs*: `https://dcis.example.org/login/oauth2/code/sso`
    (exactly this path; do not use wildcards).
-** *Valid post logout redirect URIs*: leave empty.
-   Logging out only ends the DCIS session and returns to the start page; it does not redirect to Keycloak.
+** *Valid post logout redirect URIs*: `https://dcis.example.org/`
+   Logging out ends the DCIS session and the session at Keycloak, then returns to the start page.
 ** *Web origins*: `https://dcis.example.org`
 . Select *Save*, open the *Credentials* tab and copy the *Client secret*.
   This is the client secret in the values of the Helm chart.

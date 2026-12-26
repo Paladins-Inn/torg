@@ -118,8 +118,9 @@ xref:common/administrators/keycloak-theme.adoc[] describes how to install and se
 ** *Root URL*: `https://codex.example.org`
 ** *Valid redirect URIs*: `https://codex.example.org/admin/login/oauth2/code/sso`
    (exactly this path; do not use wildcards).
-** *Valid post logout redirect URIs*: leave empty.
-   The logout of {codex} does not redirect to Keycloak.
+** *Valid post logout redirect URIs*: `https://codex.example.org/login?logout`
+   After an OpenID Connect sign-in, the logout of {codex} also ends the session at Keycloak and comes back to this
+   page. A sign-in with a DriveThruRPG API key does not involve Keycloak.
 ** *Web origins*: `https://codex.example.org`
 . Select *Save*, open the *Credentials* tab, and copy the *Client secret*.
 
@@ -448,6 +449,7 @@ Open `http://localhost:8180/admin`, sign in, and follow Steps 1 to 4 with these 
 * Issuer: `http://localhost:8180/realms/torg`
 * Root URL and web origin of the client: `http://localhost:8080`
 * Valid redirect URI: `http://localhost:8080/admin/login/oauth2/code/sso`
+* Valid post logout redirect URI: `http://localhost:8080/login?logout`
 
 Outside Kubernetes, write the file that the Helm chart would write yourself, for example
 `~/torg-local/application-sso.yaml`:
@@ -633,6 +635,9 @@ A publication editor gets only the entries of the publications of its groups; a 
 | Keycloak shows `Invalid parameter: redirect_uri`
 | The valid redirect URI of `torg-codex` does not match exactly, or {codex} builds an `http://` URI behind a proxy.
   Check the proxy headers; outside Kubernetes set `SERVER_FORWARD_HEADERS_STRATEGY=framework`.
+
+| The logout shows the Keycloak error `Invalid redirect uri`
+| The valid post logout redirect URI of `torg-codex` is missing or does not match `+{baseUrl}+/login?logout`.
 
 | Login works, but `/admin` answers `403`
 | The ID token contains no role group path.

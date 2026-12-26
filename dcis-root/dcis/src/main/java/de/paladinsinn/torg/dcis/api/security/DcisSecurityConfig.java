@@ -270,7 +270,9 @@ public class DcisSecurityConfig {
             // answers a bare 401 in the DCIS.
             http.oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper))
                             .failureHandler(new LoginFailureHandler()))
-                    .logout(logout -> logout.logoutSuccessUrl("/"));
+                    // The logout also ends the session at the identity provider (RP-initiated logout).
+                    .logout(logout -> logout.logoutSuccessHandler(
+                            DcisLogoutSuccess.handler(registrations.getObject())));
         } else {
             log.warn("No OIDC client registration configured; DCIS denies all non-public requests.");
         }
