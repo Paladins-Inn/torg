@@ -140,13 +140,3 @@ fieldset.is-invalid {
 .codex-admin-theme .ts-wrapper.is-invalid .ts-control {
   border-color: var(--bs-form-invalid-border-color);
 }
-
-/* Members the editor may read but not edit cannot be removed. */
-.codex-admin-theme .ts-wrapper .item.locked .remove {
-  display: none;
-}
-
-.codex-admin-theme .ts-wrapper .item.locked {
-  opacity: 0.75;
-  font-style: italic;
-}

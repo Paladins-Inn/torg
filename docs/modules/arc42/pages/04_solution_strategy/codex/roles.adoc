@@ -253,8 +253,9 @@ The free tier applies to anonymous and authenticated readers alike ({adr-019}).
 
 Editorial access uses Keycloak OpenID Connect (OIDC).
 The browser editor at `/admin` and the API at `/api/admin` use editorial credentials, not reader API keys.
-Publication editors need the appropriate `publication:read` or `publication:write` permission.
-The permission check covers stored records, proposed changes, and affected relationship endpoints ({adr-025}).
+Publication editors need the Keycloak group `/<parent>/editors/<codex-id>` (default parent `torg-codex`) of every
+publication of a record; the group grants reading and writing alike.
+The check covers stored records, proposed changes, and affected relationship endpoints ({adr-025}).
 Records outside the editorial scope behave like missing records with status `404`.
 
 Reader ownership MUST NOT grant editorial access.

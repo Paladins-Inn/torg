@@ -22,52 +22,19 @@ nameOverride: *name
 fullnameOverride: *name
 version: *version
 
+# The chart sets SPRING_PROFILES_INCLUDE (k8s, jdbc, discord-bot, ...) and SPRING_CONFIG_ADDITIONAL_LOCATION
+# (file:/etc/spring/); the profile k8s groups in sso. SPRING_PROFILES_ACTIVE is not needed.
 env:
-- name: SPRING_PROFILES_ACTIVE
-  value: k8s
 - name: TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS
   value: *uri
 - name: TORG_CODEX_ARTICLES_LOCATION
   value: file:/data/articles/
-envFrom: []
 
 serviceAccount:
   create: true
   automount: false
   configurationWatcher:
     enabled: true
-
-mounts:
-- name: database-config
-  path: /etc/torg-codex/database
-  readOnly: true
-  spec:
-    secret:
-      secretName: torg-codex-ng-app
-      items:
-      - key: jdbc-uri
-        path: jdbc-uri
-      - key: username
-        path: username
-      - key: password
-        path: password
-- name: editorial-config
-  path: /etc/torg-codex/editorial
-  readOnly: true
-  spec:
-    secret:
-      secretName: torg-codex-ng-editorial
-      items:
-      - key: ISSUER
-        path: EDITORIAL_ISSUER
-      - key: BROWSER_CLIENT_ID
-        path: EDITORIAL_BROWSER_CLIENT_ID
-      - key: BROWSER_CLIENT_SECRET
-        path: EDITORIAL_BROWSER_CLIENT_SECRET
-      - key: API_AUDIENCE
-        path: EDITORIAL_API_AUDIENCE
-      - key: PROTECTION_CLIENT_SECRET
-        path: EDITORIAL_PROTECTION_CLIENT_SECRET
 
 resources:
   limits:
@@ -103,28 +70,27 @@ secrets:
   store:
     kind: ClusterSecretStore
     name: bitwarden-secret-store
-externalSecrets:
-- name: "editorial" # Will be prefixed by $fullname
-  refreshInterval: "5m"
-  targetLabels:
-    spring.cloud.kubernetes.secret: "true"
-  targetAnnotations:
-    spring.cloud.kubernetes.secret.apps: *name
-  keys:
-  - secretKey: BROWSER_CLIENT_ID
-    vaultKey: "" # UUID of bitwarden secret
-  - secretKey: PROTECTION_CLIENT_SECRET
-    vaultKey: "" # UUID of bitwarden secret
-  - secretKey: API_AUDIENCE
-    vaultKey: "" # UUID of bitwarden secret
-  - secretKey: BROWSER_CLIENT_SECRET
-    vaultKey: "" # UUID of bitwarden secret
-  - secretKey: ISSUER
-    vaultKey: "" # UUID of bitwarden secret
 
 
+# Login of the editorial Keycloak client (profile sso, /etc/spring/application-sso.yaml in the Secret
+# torg-codex-ng-sso, watched by the Configuration Watcher).
 sso:
-  enabled: false
+  enabled: true
+  issuerUri: https://sso.example.org/realms/torg
+  clientId: "<bitwarden-uuid>"                          # Bitwarden secret with the client ID
+  clientSecret: "<bitwarden-uuid>"                      # Bitwarden secret with the client secret
+  redirectUri: "{baseUrl}/admin/login/oauth2/code/sso"  # the sign-in lives below /admin
+  rolesAttribute: ""                                    # the Torg Codex reads groups, no roles claim
+  groupsAttribute: groups
+  roleGroupParent: torg-codex                           # /torg-codex/chief-editor, /torg-codex/editors/<codex-id>
+
+# Optional Discord bot (profile discord-bot, /etc/spring/application-discord-bot.yaml).
+discord:
+  bot:
+    enabled: false
+    applicationId: "<bitwarden-uuid>"
+    publicKey: "<bitwarden-uuid>"
+    token: "<bitwarden-uuid>"
 
 tls:
   enabled: true
@@ -166,13 +132,12 @@ dataImages:
 
 postgres:
   enabled: true
-  injectEnvironment: false
+  # Profile jdbc: /etc/spring/application-jdbc.yaml with the connection data of the Secret <dbName>-app.
+  injectEnvironment: true
+  # Off: the Torg Codex configures its lazy connections and its read-only pool itself (ADR-049).
+  lazyConnections: ""
   fullnameOverride: *dbName
   cluster:
-    additionalLabels:
-      spring.cloud.kubernetes.secret: "true"
-    annotations:
-      spring.cloud.kubernetes.secret.apps: *name
     instances: 1
     storage:
       size: 2Gi

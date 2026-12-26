@@ -1233,7 +1233,7 @@ class EditorialCatalogApiController {
 
 class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
-	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , registry : ObjectProvider , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
+	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
 	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
 	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
@@ -1584,7 +1584,6 @@ class Input {
 	{field} -id : String
 	{field} -kind : String
 	{field} -label : String
-	{field} -locked : List
 	{field} -multiple : boolean
 	{field} -name : String
 	{field} -problems : List
@@ -1603,7 +1602,6 @@ class Input {
 	{method} +kind () : String
 	{method} +label () : String
 	{method} +links () : List
-	{method} +locked () : List
 	{method} +markers () : List
 	{method} +multiple () : boolean
 	{method} +name () : String
@@ -1626,7 +1624,6 @@ class InputBuilder {
 	{field} -id : String
 	{field} -kind : String
 	{field} -label : String
-	{field} -locked : List
 	{field} -multiple : boolean
 	{field} -name : String
 	{field} -problems : List
@@ -1641,7 +1638,6 @@ class InputBuilder {
 	{method} +kind ( kind : String ) : InputBuilder
 	{method} +label ( label : String ) : InputBuilder
 	{method} +links ( links : List ) : InputBuilder
-	{method} +locked ( locked : List ) : InputBuilder
 	{method} +markers ( markers : List ) : InputBuilder
 	{method} +multiple ( multiple : boolean ) : InputBuilder
 	{method} +name ( name : String ) : InputBuilder

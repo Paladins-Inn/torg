@@ -21,7 +21,7 @@
     </form>
     <div id="editorial-results">
         @if(page.hits().isEmpty())
-            <p class="text-muted">No editable entries found.</p>
+            <p class="text-muted">No entries found within your editorial scope.</p>
         @else
             <ul class="list-group">
                 @for(var hit : page.hits())

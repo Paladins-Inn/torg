@@ -12,7 +12,6 @@ import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
 import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -305,21 +304,10 @@ class ApiKeySessionAuthenticationTest {
         }
 
         // The reader security configuration imports the editorial chains, as in production; without an identity
-        // provider they deny every admin request and never use these persistence ports.
+        // provider they deny every admin request and never use this persistence port.
         @Bean
         EditorialIdentityPort editorialIdentities() {
             return mock(EditorialIdentityPort.class);
-        }
-
-        @Bean
-        EditorialPublicationResources editorialPublicationResources() {
-            return mock(EditorialPublicationResources.class);
-        }
-
-        /** Stands in for Spring Boot's RestClient auto-configuration, which this slim context does not load. */
-        @Bean
-        RestClient.Builder restClientBuilder() {
-            return RestClient.builder();
         }
     }
 

@@ -64,12 +64,13 @@ The pair is still personal data and follows the retention rules above.
 The identity row also holds the editor's display name: unique and changeable, initially the verified `preferred_username`, otherwise `<subject> (<issuer>)`, with ` (<issuer>)` appended when the name is already taken.
 Editors may change their own name and the chief editor any editor's name.
 The display name is personal data of the same account, shown only inside the admin surfaces; it grants no permission, is never logged, measured or written to the audit, and is deleted together with the identity row.
-Role assignments, UMA grants, tokens and IdP sessions are never stored locally; they live only at the identity provider and are outside the local retention rules (see xref:arc42:page$08_concepts/rbac.adoc[Role based access control]).
+Role assignments (Keycloak group memberships), tokens and IdP sessions are never stored locally; they live only at the identity provider and are outside the local retention rules (see xref:arc42:page$08_concepts/rbac.adoc[Role based access control]).
 
 ==== External key and secret configuration
 
 Token signatures are verified with the issuer's published JWKS; no signing key is deployed with the application.
-The OIDC client secrets (`EDITORIAL_BROWSER_CLIENT_SECRET`, `EDITORIAL_PROTECTION_CLIENT_SECRET`), the database credentials and any {adr-009} encryption keys are supplied as deployment secrets (for example Kubernetes Secrets mounted as environment variables) and rotated there.
+The secret of the editorial OIDC client, the database credentials, and any {adr-009} encryption keys are supplied as deployment secrets and rotated there.
+In Kubernetes the client ID and secret come from the file `application-sso.yaml` and the database credentials from the file `application-jdbc.yaml` of the Helm chart, both in `/etc/spring` ({adr-027}).
 They never appear in source control, images, logs or metrics.
 Editorial logs, the `torg.codex.editorial.operations` timer and the `torg.codex.editorial.editors` timer of display-name listings and changes carry only the operation, category (where applicable) and outcome; never record identities, source, drafts, tokens, subjects or display names.
 
@@ -148,7 +149,7 @@ spec:
 |===
 | Step | Decided or requested by | Performed by
 
-| IdP deprovisioning (roles, UMA policies, IdP user)
+| IdP deprovisioning (editorial group memberships, IdP user)
 | Data protection contact of the Torganized Play organisation, on the editor's request or when the editorial assignment ends
 | Keycloak realm administrator
 
@@ -177,8 +178,8 @@ assigned per deployment and are recorded outside this repository.
 ==== Closure, hold and purge procedure
 
 . Deprovision the person at the identity provider first: remove the editorial
-  client roles and UMA policies and disable or delete the IdP user. Removing a
-  role alone does not close the local account, and unexpired credentials may
+  group memberships and disable or delete the IdP user.
+  Removing a group membership alone does not close the local account, and unexpired credentials may
   stay usable until they expire.
 . Close the local account with `editorial-account-close`. The account stays
   blocked until it is purged.

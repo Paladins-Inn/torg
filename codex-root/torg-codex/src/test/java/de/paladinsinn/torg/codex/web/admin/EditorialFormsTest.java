@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Select controls and relationship selections of the editorial form (ADR-034): reference fields become selects
- * that keep the posted values, and a relationship's complete selection becomes the explicit UUID delta, never
- * removing read-only members.
+ * that keep the posted values, and a relationship's complete selection becomes the explicit UUID delta of the listed
+ * members.
  */
 class EditorialFormsTest {
     private static final UUID A = UUID.fromString("00000000-0000-0000-0000-00000000000a");
@@ -44,15 +44,15 @@ class EditorialFormsTest {
                     new Field("amount", "Amount", Kind.INTEGER, false, true, false, List.of(), List.of(), null, false)),
             "items", false);
     private static final Map<String, Object> SAVED = Map.of(
-            "lists", List.of(member(A, "List A", true), member(B, "List B", false)),
-            "group", List.of(member(A, "Group A", true)));
+            "lists", List.of(member(A, "List A"), member(B, "List B")),
+            "group", List.of(member(A, "Group A")));
     private static final EditorialForms.Labels LABELS = (area, value) -> C.toString().equals(value)
             ? Optional.of(area + " C") : Optional.empty();
     private static final EditorialViews.Search SEARCH = new EditorialViews.Search(List.of(), null, "/remote",
             "/fallback");
 
-    private static Map<String, Object> member(UUID id, String name, boolean editable) {
-        return Map.of("id", id.toString(), "name", name, "editable", editable);
+    private static Map<String, Object> member(UUID id, String name) {
+        return Map.of("id", id.toString(), "name", name, "editable", true);
     }
 
     private static MultiValueMap<String, String> form(String... pairs) {
@@ -64,14 +64,14 @@ class EditorialFormsTest {
     }
 
     @Test
-    void aSelectionAddsNewRecordsAndRemovesOnlyEditableMembers() {
+    void aSelectionAddsNewRecordsAndRemovesDeselectedMembers() {
         var change = EditorialForms.change(form("relationships.lists.present", "", "relationships.lists.selected",
                 C.toString()), List.of(LISTS), SAVED);
 
         assertThat(change.relationships()).containsOnlyKeys("lists");
         RelationDelta delta = change.relationships().get("lists");
         assertThat(delta.add()).containsExactly(C);
-        assertThat(delta.remove()).as("the read-only member B stays").containsExactly(A);
+        assertThat(delta.remove()).containsExactly(A, B);
     }
 
     @Test
@@ -174,7 +174,7 @@ class EditorialFormsTest {
     }
 
     @Test
-    void relationshipsShowMembersLockedOrEditableTheDraftSelectionAndSearchResults() {
+    void relationshipsShowMembersTheDraftSelectionAndSearchResults() {
         var search = new EditorialViews.Search(List.of(new EditorialViews.Option(A.toString(), "List A", false),
                 new EditorialViews.Option(UUID.randomUUID().toString(), "Found", false)), 25, "/remote", "/fallback");
         var input = EditorialForms.inputs(List.of(LISTS), SAVED, form("relationships.lists.present", "",
@@ -187,7 +187,6 @@ class EditorialFormsTest {
         assertThat(input.id()).isEqualTo("relation-lists");
         assertThat(input.multiple()).isTrue();
         assertThat(input.remote()).isEqualTo("/remote");
-        assertThat(input.locked()).containsExactly(B.toString());
         assertThat(input.options()).extracting(EditorialViews.Option::label, EditorialViews.Option::checked)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("List A", false),
                         org.assertj.core.groups.Tuple.tuple("List B", true),
@@ -217,8 +216,10 @@ class EditorialFormsTest {
     void membersIgnoreValuesThatAreNoMemberLists() {
         assertThat(EditorialForms.members("plain")).isEmpty();
         assertThat(EditorialForms.members(List.of("plain"))).isEmpty();
-        assertThat(EditorialForms.members(List.of(member(A, "A", true))))
-                .containsExactly(new EditorialForms.Member(A.toString(), "A", true));
+        assertThat(EditorialForms.members(List.of(member(A, "A"),
+                Map.of("id", B.toString(), "name", "B", "editable", false))))
+                .as("the deprecated editable flag is ignored")
+                .containsExactly(new EditorialForms.Member(A.toString(), "A"), new EditorialForms.Member(B.toString(), "B"));
     }
 
     @Test
@@ -238,6 +239,5 @@ class EditorialFormsTest {
         assertThat(new EditorialViews.Source(null, "/r").options()).isEmpty();
         assertThat(new EditorialViews.Relation(true, null, null, "/f").query()).isEmpty();
         assertThat(new EditorialViews.Column("k", "l", false, "/r", null).options()).isEmpty();
-        assertThat(EditorialViews.Input.builder().build().locked()).isEmpty();
     }
 }

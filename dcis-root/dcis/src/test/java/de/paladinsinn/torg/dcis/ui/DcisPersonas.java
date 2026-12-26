@@ -15,7 +15,7 @@ import java.util.List;
  * The personas of the DCIS UI tests (ADR-058): synthetic users with invented subjects and user names.
  *
  * <p>Each persona that signs in carries the one role group of its role in the claim {@code groups}, at the exact path
- * that {@link KeycloakGroupAuthoritiesMapper} accepts with an empty {@code dcis.security.role-group-parent}, for
+ * that {@link KeycloakGroupAuthoritiesMapper} accepts with an empty {@code kp.sso.role-group-parent}, for
  * example {@code /handler}. The DCIS takes the roles of a user profile from this claim at every login (ADR-056), so
  * {@link DcisUiData} stores the same roles with the profile of each persona.</p>
  */

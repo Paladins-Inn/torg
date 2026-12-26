@@ -188,7 +188,7 @@ These are risks to investigate, not claims that a feature is unsupported.
 | Verify serialization metadata, session reuse, expiry, logout, and the chosen upgrade policy.
 
 | Optional features
-| Profiles `k8s`, `editorial`, `redis`, `messaging`, and `discord`, plus conditional Discord beans.
+| Profiles `k8s`, `sso`, `redis`, `messaging`, and `discord-bot`, plus conditional Discord beans.
 | Define supported build-time feature combinations.
   Keep credentials as runtime mounted configuration, not values embedded during AOT processing.
 
@@ -321,6 +321,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The optional profiles are named as the Torg Codex uses them: `sso` instead of `editorial` and `discord-bot` instead
+  of `discord`.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the proposal only.
 | 2026-12-19

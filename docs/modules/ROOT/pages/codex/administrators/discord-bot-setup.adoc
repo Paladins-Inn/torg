@@ -9,7 +9,7 @@ There is no gateway connection, no extra deployable and no extra database.
 This guide describes how to create the Discord application, how to provide the secrets, how to activate the adapter and how to operate it.
 End users find their instructions in xref:codex/players/register-to-discord.adoc[].
 
-IMPORTANT: Without the profile `discord` {codex} starts as before and `/discord/interactions` answers `404`.
+IMPORTANT: Without the profile `discord-bot` {codex} starts as before and `/discord/interactions` answers `404`.
 The adapter fails closed.
 
 == Overview
@@ -25,10 +25,10 @@ The adapter fails closed.
 | Ed25519 signature (`X-Signature-Ed25519`, `X-Signature-Timestamp`) verified with the public key of the application
 
 | Spring profile
-| `discord`
+| `discord-bot`
 
 | Secrets
-| `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`
+| `discord.bot.application-id`, `discord.bot.public-key`, `discord.bot.bot-token`
 |===
 
 == Create the Discord application
@@ -42,67 +42,70 @@ The adapter fails closed.
   binding; the English translations are on the same pages). Fill in the placeholders of these pages (hosting
   provider, log retention) in the article files before you release them.
 . Keep the *Interactions Endpoint URL* field on *General Information* for later.
-  Discord validates the URL with a signed `PING` immediately when you save it, so the application must already run with the profile `discord` (see below).
+  Discord validates the URL with a signed `PING` immediately when you save it, so the application must already run with the profile `discord-bot` (see below).
 
 == Provide the secrets
 
-The secrets are read from the optional config tree `/etc/torg-codex/discord/` ({adr-027}).
-Every file name is the property name and the file content is the value.
+The adapter reads three properties.
+`application.yaml` maps them to `torg.codex.discord.application-id`, `public-key`, and `bot-token`.
 
-[cols="1,2",options="header"]
+[cols="1,1,2",options="header"]
 |===
-| File / variable | Source
+| Property | Environment variable | Source
 
-| `DISCORD_APPLICATION_ID` | Application ID (General Information)
-| `DISCORD_PUBLIC_KEY` | Public Key (General Information), hex-encoded
-| `DISCORD_BOT_TOKEN` | Bot Token (Bot)
+| `discord.bot.application-id` | `DISCORD_BOT_APPLICATION_ID` | Application ID (General Information)
+| `discord.bot.public-key` | `DISCORD_BOT_PUBLIC_KEY` | Public Key (General Information), hex-encoded
+| `discord.bot.bot-token` | `DISCORD_BOT_BOT_TOKEN` | Bot Token (Bot)
 |===
 
-.Kubernetes Secret
+=== Kubernetes
+
+The Helm chart `microservice` 4.0.0 provides the secrets ({adr-027}).
+
+. In Bitwarden Secrets Manager, open the project that the secret store of the chart can read.
+. Create one secret for each of the three values.
+  The value of the secret is the plain value.
+. Note the ID (UUID) of every secret.
+. Enter the IDs in the values file:
++
 [source,yaml]
 ----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: torg-codex-discord
-  namespace: torganized-play
-type: Opaque
-stringData:
-  DISCORD_APPLICATION_ID: "<application id>"
-  DISCORD_PUBLIC_KEY: "<public key>"
-  DISCORD_BOT_TOKEN: "<bot token>"
+discord:
+  bot:
+    enabled: true
+    applicationId: "<bitwarden-uuid>"   # Application ID
+    publicKey: "<bitwarden-uuid>"       # Public Key
+    token: "<bitwarden-uuid>"           # Bot Token
 ----
 
-.Volume mount in the Deployment
-[source,yaml]
-----
-spec:
-  template:
-    spec:
-      containers:
-      - name: torg-codex
-        env:
-        - name: SPRING_PROFILES_ACTIVE
-          value: k8s,discord
-        volumeMounts:
-        - name: discord
-          mountPath: /etc/torg-codex/discord
-          readOnly: true
-      volumes:
-      - name: discord
-        secret:
-          secretName: torg-codex-discord
-----
+The chart then does the following:
 
-The import is optional.
-For local runs you may set the three values as environment variables instead.
-The directory can be moved with the property `torg.codex.k8s.discord-path`.
+* An `ExternalSecret` builds the Secret `<fullname>-discord-bot` with the file `application-discord-bot.yaml`.
+  The file sets `discord.bot.application-id`, `discord.bot.public-key`, and `discord.bot.bot-token`.
+* The Deployment mounts the file in `/etc/spring` and adds the profile `discord-bot` to `SPRING_PROFILES_INCLUDE`.
+* The Secret carries the label of the Configuration Watcher, so a new value restarts the application.
+
+The IDs are not confidential; the values file may be committed.
+Never put the secret values themselves into the values file or the GitOps repository.
+
+=== Outside Kubernetes
+
+Set the profile `discord-bot` and the three properties, for example as environment variables:
+
+[source,bash]
+----
+export SPRING_PROFILES_ACTIVE=discord-bot
+export DISCORD_BOT_APPLICATION_ID='<application id>'
+export DISCORD_BOT_PUBLIC_KEY='<public key>'
+export DISCORD_BOT_BOT_TOKEN='<bot token>'
+----
 
 == Activate the profile
 
-Set `SPRING_PROFILES_ACTIVE=k8s,discord`.
-The profile `k8s` does *not* activate the Discord adapter on its own.
-The profile `discord` sets `torg.codex.discord.enabled=true` and requires the three secrets; the application does not start with the profile if one is missing.
+The profile `discord-bot` sets `torg.codex.discord.enabled=true` and requires the three secrets.
+The application does not start with the profile if one is missing.
+In Kubernetes, `discord.bot.enabled: true` activates the profile; the profile `k8s` does *not* activate the adapter on
+its own.
 
 == Optional configuration
 
@@ -135,7 +138,7 @@ Further properties below `torg.codex.discord` (for example `session-ttl`, `worke
 
 == Set the Interactions Endpoint URL
 
-After the deployment with the profile `discord` is running, enter `https://<host>/discord/interactions` as *Interactions Endpoint URL* in the Developer Portal and save.
+After the deployment with the profile `discord-bot` is running, enter `https://<host>/discord/interactions` as *Interactions Endpoint URL* in the Developer Portal and save.
 Discord sends a signed `PING`; the adapter answers with `PONG`.
 Saving fails if the application is unreachable from the internet, runs without the profile (`404`) or uses a wrong public key (`401`).
 
@@ -169,8 +172,10 @@ If the registration fails, the application keeps running with the previous comma
 If the bot token leaked or must be rotated (TR-007):
 
 . Reset the token in the Developer Portal (*Bot > Reset Token*).
-. Update the value of `DISCORD_BOT_TOKEN` in the Kubernetes Secret.
-. The config tree is re-read when the pod restarts; restart the pod to be sure.
+. Update the value of the bot token secret in Bitwarden Secrets Manager.
+. External Secrets updates the Secret `<fullname>-discord-bot` within its refresh interval.
+  The Configuration Watcher then restarts the application, which reads the new token.
+  Without the watcher, restart the pod by hand.
 . Check that the log event `discord-commands-registered` appears.
 
 The token is never logged.
@@ -230,12 +235,12 @@ See xref:arc42:08_concepts/observability.adoc[Observability].
 | Symptom | Check
 
 | Saving the Interactions Endpoint URL fails
-| The application must be running with the profile `discord`, be reachable via HTTPS from the internet and use the right public key.
+| The application must be running with the profile `discord-bot`, be reachable via HTTPS from the internet and use the right public key.
   `404` means the profile is missing, `401` a wrong public key or a clock that is off by more than five minutes.
 
-| Application does not start with the profile `discord`
+| Application does not start with the profile `discord-bot`
 | One of the three secrets is missing.
-  Check the mount path `/etc/torg-codex/discord/` and the file names.
+  Check the `ExternalSecret` `<fullname>-discord-bot` and the file `/etc/spring/application-discord-bot.yaml`.
 
 | `/codex` does not appear
 | Check the log for `discord-commands-registered` or `discord-commands-registration-failed` (wrong token or application id).

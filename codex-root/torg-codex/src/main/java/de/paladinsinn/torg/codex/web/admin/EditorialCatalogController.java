@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  * "Simulated reader" preview, shown in its own tab and optionally in a separate window. References to other records
  * are searchable selects: small permitted sets are rendered into the page, larger ones load {@code <option>} pages
  * from {@code GET …/options/{field}} using the shared choice rules. Relationships, on collections and on their
- * members (FR-019), show the current members the editor may read as selected options, read-only ones locked, and
+ * members (FR-019), show the current members within the editor's grants as selected options and
  * post the complete selection, which becomes the explicit UUID delta of the shared rules; without JavaScript the
  * search re-renders the page with the draft through a CSRF-protected {@code POST …/relations}. Hidden member IDs are
  * never serialized. Markdown fields offer DRM marker insertion for the publications the editor may write and guided

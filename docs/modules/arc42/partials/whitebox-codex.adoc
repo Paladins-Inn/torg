@@ -52,7 +52,7 @@ services   -d-> restapi
 discord    -d-> discordbot
 
 dtclient   -d->  drivethru : REST (HTTPS)
-security   -d-> sso : OIDC\nUMA
+security   -d-> sso : OIDC
 
 @enduml
 ----

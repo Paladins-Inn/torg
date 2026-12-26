@@ -8,10 +8,7 @@ package de.paladinsinn.security.editorial;
 import de.paladinsinn.security.editorial.EditorialSecurityWebFixtures.ConfiguredIdentityProvider;
 import de.paladinsinn.security.editorial.EditorialSecurityWebFixtures.MissingIdentityProvider;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.Operation;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.UnavailableException;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,7 +39,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
@@ -50,7 +46,6 @@ import org.springframework.web.util.UriUtils;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.*;
@@ -67,14 +62,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Verifies the editorial security configuration (ADR-007, ADR-025, ADR-026): the stateless admin API chain with
- * bearer credentials and UMA challenges, the session-based admin browser chain with its OIDC login, and the
+ * bearer credentials of the registration {@code sso}, the session-based admin browser chain with its OIDC login, and the
  * deny-all behavior without an identity provider. Keycloak is never contacted: permissions, the token endpoint and
  * the ID-token decoder are mocked at their client boundary.
  */
 class EditorialSecurityConfigTest {
 
     private static final String API_MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
-    private static final String START = "/admin/oauth2/authorization/editorial";
+    private static final String START = "/admin/oauth2/authorization/sso";
     private static final String CONTEXT_KEY = "EDITORIAL_SECURITY_CONTEXT";
     private static final String SAVED_REQUEST_KEY = "EDITORIAL_SAVED_REQUEST";
     private static final String CSRF_KEY = "EDITORIAL_CSRF";
@@ -85,12 +80,9 @@ class EditorialSecurityConfigTest {
     private static final String CHIEF = "ROLE_CHIEF_EDITOR";
     private static final String CORE_EDITOR = "ROLE_EDITOR_core-rulebook";
     private static final KeycloakEditorialPermissions.Eligible CHIEF_ELIGIBLE =
-            new KeycloakEditorialPermissions.Eligible(true, Map.of());
+            new KeycloakEditorialPermissions.Eligible(true, Set.of());
     private static final KeycloakEditorialPermissions.Eligible SCOPED_ELIGIBLE =
-            new KeycloakEditorialPermissions.Eligible(false, Map.of("core-rulebook", "res-core"));
-
-    private static final int RECONCILED = 3;
-    private static final long TIMEOUT_SECONDS = 5;
+            new KeycloakEditorialPermissions.Eligible(false, Set.of("core-rulebook"));
 
     private static AnnotationConfigWebApplicationContext configured;
     private static AnnotationConfigWebApplicationContext missing;
@@ -138,9 +130,9 @@ class EditorialSecurityConfigTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void providerBeanSelectsTheEditorialRegistrations() {
+    void providerBeanSelectsTheRegistrationSso() {
         ObjectProvider<ClientRegistrationRepository> clients = mock(ObjectProvider.class);
-        when(clients.getIfAvailable()).thenReturn(new InMemoryClientRegistrationRepository(browser(), protection()));
+        when(clients.getIfAvailable()).thenReturn(new InMemoryClientRegistrationRepository(browser()));
         ObjectProvider<JwtDecoder> decoders = mock(ObjectProvider.class);
         when(decoders.getIfAvailable()).thenReturn(mock(JwtDecoder.class));
         var resources = new OAuth2ResourceServerProperties();
@@ -150,51 +142,18 @@ class EditorialSecurityConfigTest {
         var provider = EditorialSecurityConfig.editorialProvider(clients, decoders, resources);
 
         assertThat(provider.configured()).isTrue();
-        assertThat(provider.findByRegistrationId("editorial").getClientId()).isEqualTo(BROWSER_CLIENT);
+        assertThat(provider.findByRegistrationId("sso").getClientId()).isEqualTo(BROWSER_CLIENT);
     }
 
     @Test
-    void permissionsBeanReadsRolesOfTheConfiguredAudience() {
+    void permissionsBeanReadsRolesOfTheConfiguredGroups() {
         var config = new EditorialSecurityConfig(EditorialSecurityFixtures.provider(mock(JwtDecoder.class)));
 
-        var bean = config.editorialPermissions(mock(EditorialIdentityPort.class),
-                mock(EditorialPublicationResources.class), RestClient.builder());
+        var bean = config.editorialPermissions(mock(EditorialIdentityPort.class), "editorial-groups", "codex");
 
-        assertThat(bean.roles(Map.of("resource_access", Map.of(AUDIENCE, Map.of("roles", List.of(CHIEF))))))
+        assertThat(bean.roles(Map.of("editorial-groups", List.of("/codex/chief-editor"))))
                 .extracting(Object::toString).containsExactly(CHIEF);
-    }
-
-    @Test
-    void withoutIdentityProviderNothingIsRegistered() {
-        var config = new EditorialSecurityConfig(new EditorialProvider(null, null,
-                EditorialSecurityFixtures.jwtProperties(), null));
-
-        assertThat(config.editorialPublicationRegistry(mock(EditorialPublicationResources.class), RestClient.builder()))
-                .isSameAs(EditorialPublicationRegistry.NONE);
-    }
-
-    @Test
-    void withIdentityProviderPublicationsAreRegisteredAtKeycloak() {
-        var config = new EditorialSecurityConfig(EditorialSecurityFixtures.provider(mock(JwtDecoder.class)));
-        var mappings = mock(EditorialPublicationResources.class);
-        UUID publication = UUID.randomUUID();
-        when(mappings.resourceOf(publication)).thenReturn(Optional.of("res-core"));
-
-        var registry = config.editorialPublicationRegistry(mappings, RestClient.builder());
-
-        assertThat(registry).isInstanceOf(KeycloakEditorialPublicationRegistry.class);
-        assertThat(registry.register(publication, "core-rulebook")).isTrue();
-    }
-
-    @Test
-    void reconcilerBeanReconcilesTheGivenRegistry() throws Exception {
-        var config = new EditorialSecurityConfig(EditorialSecurityFixtures.provider(mock(JwtDecoder.class)));
-        var registry = mock(EditorialPublicationRegistry.class);
-        when(registry.reconcile()).thenReturn(RECONCILED);
-
-        var reconciler = config.editorialPublicationReconciler(registry);
-
-        assertThat(reconciler.start().get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isEqualTo(RECONCILED);
+        assertThat(bean.roles(Map.of("groups", List.of("/torg-codex/chief-editor")))).isEmpty();
     }
 
     // ---- admin API chain -----------------------------------------------------------------------------------------
@@ -238,61 +197,25 @@ class EditorialSecurityConfigTest {
     }
 
     @Test
-    void apiChallengesScopedEditorsWithAReadTicket() throws Exception {
-        when(permissions.eligible(any())).thenReturn(SCOPED_ELIGIBLE);
-        when(permissions.ticket(SCOPED_ELIGIBLE, Operation.READ)).thenReturn("read-ticket");
+    void apiAdmitsScopedEditorsWithAPlainAccessTokenForReadingAndWriting() throws Exception {
+        when(permissions.eligible(any())).thenAnswer(invocation -> {
+            var auth = invocation.getArgument(0, org.springframework.security.core.Authentication.class);
+            assertThat(auth.getAuthorities()).extracting(Object::toString).containsExactly(CORE_EDITOR);
+            return SCOPED_ELIGIBLE;
+        });
 
         mvc.perform(get("/api/admin/races").header("Authorization", "Bearer access-token"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate",
-                        "UMA as_uri=\"" + ISSUER + "\", ticket=\"read-ticket\""))
-                .andExpect(jsonPath("$.code").value("permission-ticket"));
+                .andExpect(status().isOk()).andExpect(content().string("ok"))
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
         mvc.perform(head("/api/admin/races").header("Authorization", "Bearer access-token"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", "UMA as_uri=\"" + ISSUER + "\", ticket=\"read-ticket\""));
-    }
-
-    @Test
-    void apiChallengesScopedEditorsWithAWriteTicketForChanges() throws Exception {
-        when(permissions.eligible(any())).thenReturn(SCOPED_ELIGIBLE);
-        when(permissions.ticket(SCOPED_ELIGIBLE, Operation.WRITE)).thenReturn("write-ticket");
-
-        mvc.perform(post("/api/admin/races").header("Authorization", "Bearer access-token"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate", "UMA as_uri=\"" + ISSUER + "\", ticket=\"write-ticket\""));
-        mvc.perform(put("/api/admin/races/1").header("Authorization", "Bearer access-token"))
-                .andExpect(status().isUnauthorized());
-        verify(permissions, never()).ticket(SCOPED_ELIGIBLE, Operation.READ);
-    }
-
-    @Test
-    void apiAdmitsScopedEditorsPresentingARequestingPartyToken() throws Exception {
-        when(accessDecoder.decode("rpt")).thenReturn(accessToken(b -> b.claim("authorization",
-                Map.of("permissions", List.of()))));
-        when(permissions.eligible(any())).thenReturn(SCOPED_ELIGIBLE);
-
-        mvc.perform(get("/api/admin/races").header("Authorization", "Bearer rpt"))
                 .andExpect(status().isOk());
-        verify(permissions, never()).ticket(any(), any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/admin/editors", "/api/admin/editors/me"})
-    void apiDisplayNamesNeedNoPublicationTicket(String path) throws Exception {
-        when(permissions.eligible(any())).thenReturn(SCOPED_ELIGIBLE);
-
-        mvc.perform(get(path).header("Authorization", "Bearer access-token")).andExpect(status().isOk());
-        verify(permissions, never()).ticket(any(), any());
-    }
-
-    @Test
-    void apiPathsMerelyStartingLikeEditorsAreChallenged() throws Exception {
-        when(permissions.eligible(any())).thenReturn(SCOPED_ELIGIBLE);
-        when(permissions.ticket(SCOPED_ELIGIBLE, Operation.READ)).thenReturn("read-ticket");
-
-        mvc.perform(get("/api/admin/editorship").header("Authorization", "Bearer access-token"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("permission-ticket"));
+        mvc.perform(post("/api/admin/races").header("Authorization", "Bearer access-token"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/admin/races/1").header("Authorization", "Bearer access-token"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/admin/editors/me").header("Authorization", "Bearer access-token"))
+                .andExpect(status().isOk());
+        verify(permissions, times(5)).eligible(any());
     }
 
     @Test
@@ -305,8 +228,8 @@ class EditorialSecurityConfigTest {
     }
 
     @Test
-    void apiReportsAnUnavailableAuthorizationService() throws Exception {
-        when(permissions.eligible(any())).thenThrow(new UnavailableException());
+    void apiReportsOtherFailuresOfTheEligibilityCheckAsUnavailable() throws Exception {
+        when(permissions.eligible(any())).thenThrow(new IllegalStateException("identity lookup"));
 
         mvc.perform(get("/api/admin/races").header("Authorization", "Bearer access-token"))
                 .andExpect(status().isServiceUnavailable())
@@ -362,7 +285,7 @@ class EditorialSecurityConfigTest {
         var query = UriComponentsBuilder.fromUriString(location).build().getQueryParams();
         assertThat(location).startsWith(AUTHORIZATION_URI);
         assertThat(query.getFirst("client_id")).isEqualTo(BROWSER_CLIENT);
-        assertThat(decode(query.getFirst("redirect_uri"))).isEqualTo("http://localhost/admin/login/oauth2/code/editorial");
+        assertThat(decode(query.getFirst("redirect_uri"))).isEqualTo("http://localhost/admin/login/oauth2/code/sso");
         assertThat(query.getFirst("nonce")).isNotBlank();
     }
 
@@ -424,7 +347,7 @@ class EditorialSecurityConfigTest {
 
     @Test
     void browserLoginCallbacksWithoutSessionAreRejected() throws Exception {
-        var result = mvc.perform(get("/admin/login/oauth2/code/editorial").param("code", "c").param("state", "s"))
+        var result = mvc.perform(get("/admin/login/oauth2/code/sso").param("code", "c").param("state", "s"))
                 .andExpect(status().isUnauthorized()).andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
@@ -462,12 +385,11 @@ class EditorialSecurityConfigTest {
     }
 
     @Test
-    void browserReportsAnUnavailableAuthorizationServiceWithoutLogout() throws Exception {
+    void browserReportsOtherFailuresOfTheEligibilityCheckAsUnavailableWithoutLogout() throws Exception {
         var session = populatedSession();
-        when(permissions.eligible(any())).thenThrow(new UnavailableException());
+        when(permissions.eligible(any())).thenThrow(new IllegalStateException("identity lookup"));
 
-        mvc.perform(get("/admin").session(session)
-                        .with(authentication(browserLogin(soon(), CORE_EDITOR))))
+        mvc.perform(get("/admin").session(session).with(authentication(browserLogin(soon(), CORE_EDITOR))))
                 .andExpect(status().isServiceUnavailable());
 
         assertThat(session.getAttribute(SAVED_REQUEST_KEY)).isNotNull();
@@ -557,7 +479,7 @@ class EditorialSecurityConfigTest {
         when(tokenResponses.getTokenResponse(any())).thenReturn(OAuth2AccessTokenResponse.withToken("access-token")
                 .tokenType(OAuth2AccessToken.TokenType.BEARER).expiresIn(LIFETIME).scopes(Set.of("openid"))
                 .additionalParameters(Map.of("id_token", "id-token")).build());
-        return get("/admin/login/oauth2/code/editorial").session(session)
+        return get("/admin/login/oauth2/code/sso").session(session)
                 .param("code", "authorization-code").param("state", decode(query.getFirst("state")));
     }
 
@@ -568,7 +490,7 @@ class EditorialSecurityConfigTest {
         session.setAttribute(CSRF_KEY, "csrf");
         session.setAttribute(AUTHORIZATION_REQUEST_KEY, "pending");
         var clients = new HashMap<String, OAuth2AuthorizedClient>();
-        clients.put("editorial", new OAuth2AuthorizedClient(browser(), SUBJECT, new OAuth2AccessToken(
+        clients.put("sso", new OAuth2AuthorizedClient(browser(), SUBJECT, new OAuth2AccessToken(
                 OAuth2AccessToken.TokenType.BEARER, "browser-access", Instant.now(), soon())));
         session.setAttribute(AUTHORIZED_CLIENTS_KEY, clients);
         return session;
@@ -595,5 +517,20 @@ class EditorialSecurityConfigTest {
 
     private static String decode(String value) {
         return UriUtils.decode(value, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void bearerTokenTypeValidatorAcceptsOnlyAccessTokens() {
+        var validator = EditorialSecurityConfig.bearerTokenTypeValidator();
+
+        assertThat(validator.validate(jwtWithType("Bearer")).hasErrors()).isFalse();
+        assertThat(validator.validate(jwtWithType("ID")).hasErrors()).isTrue();
+        assertThat(validator.validate(org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none")
+                .claim("sub", "s").build()).hasErrors()).isTrue();
+    }
+
+    private static org.springframework.security.oauth2.jwt.Jwt jwtWithType(String type) {
+        return org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t").header("alg", "none").claim("typ", type)
+                .build();
     }
 }

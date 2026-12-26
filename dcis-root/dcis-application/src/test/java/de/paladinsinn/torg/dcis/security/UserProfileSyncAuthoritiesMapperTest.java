@@ -93,7 +93,7 @@ class UserProfileSyncAuthoritiesMapperTest {
                 new SimpleGrantedAuthority("SCOPE_openid")));
 
         assertThat(names(result)).containsExactlyInAnyOrder("OIDC_USER", "SCOPE_openid", "ROLE_COMMANDER",
-                "ROLE_PLAYER", "ROLE_HANDLER", UserProfileAuthority.AUTHORITY);
+                "ROLE_HANDLER", UserProfileAuthority.AUTHORITY);
         assertThat(result).filteredOn(UserProfileAuthority.class::isInstance).singleElement()
                 .isEqualTo(new UserProfileAuthority(PROFILE));
         LoginIdentity identity = signedIn();
@@ -102,7 +102,7 @@ class UserProfileSyncAuthoritiesMapperTest {
         assertThat(identity.userName()).isEqualTo("syn-user");
         assertThat(identity.name()).isEqualTo("SYN User");
         assertThat(identity.email()).isEqualTo("syn@example.invalid");
-        assertThat(identity.roles()).containsExactlyInAnyOrder("COMMANDER", "PLAYER");
+        assertThat(identity.roles()).as("a group that is no role group grants no role").containsExactly("COMMANDER");
     }
 
     @Test
@@ -139,7 +139,7 @@ class UserProfileSyncAuthoritiesMapperTest {
     void aFailedSynchronizationKeepsTheLoginWithTheTokenRolesOnly() {
         when(login.signIn(any())).thenThrow(new IllegalStateException("database down"));
         OidcUserAuthority authority = new OidcUserAuthority(token(Map.of("preferred_username", "syn-user",
-                "groups", List.of("orga"))));
+                "groups", List.of("/orga"))));
 
         Collection<? extends GrantedAuthority> result = mapper().mapAuthorities(List.of(authority));
 
@@ -162,7 +162,7 @@ class UserProfileSyncAuthoritiesMapperTest {
 
     @Test
     void aLoginWithoutOpenIdConnectSynchronizesNothing() {
-        OAuth2UserAuthority authority = new OAuth2UserAuthority(Map.of("sub", "syn", "groups", List.of("judge")));
+        OAuth2UserAuthority authority = new OAuth2UserAuthority(Map.of("sub", "syn", "groups", List.of("/judge")));
 
         assertThat(names(mapper().mapAuthorities(List.of(authority))))
                 .containsExactlyInAnyOrder("OAUTH2_USER", "ROLE_JUDGE");

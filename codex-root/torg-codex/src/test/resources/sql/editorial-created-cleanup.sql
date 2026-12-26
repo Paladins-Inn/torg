@@ -1,7 +1,7 @@
 -- Removes the records a suite created through the editor (audited creations by the suite's editors, whose
 -- subjects start with "<suite>-", names starting with "<suite> " and publication Codex IDs starting with
 -- "<suite>-") together with every element-collection row of them and of the suite's fixture keys.
--- Run after editorial-fixture-keys.sql and before the resource and catalog cleanup.
+-- Run after editorial-fixture-keys.sql and before the catalog cleanup.
 CREATE TEMP TABLE editorial_created ON COMMIT DROP AS
 SELECT id FROM editorial_keys
 UNION SELECT a.target_id FROM torg_editorial_audit a JOIN torg_editorial_identity i ON i.id = a.actor_id
@@ -24,7 +24,6 @@ UNION SELECT id FROM torg_tag WHERE name LIKE current_setting('editorial.fixture
 UNION SELECT id FROM torg_threat WHERE name LIKE current_setting('editorial.fixture_suite') || ' %'
 UNION SELECT id FROM torg_vehicle WHERE name LIKE current_setting('editorial.fixture_suite') || ' %';
 
-DELETE FROM torg_editorial_publication_resource WHERE publication_id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_publication_product_ids WHERE publication_id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_cosm_products WHERE cosm_id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_cosm_axioms WHERE cosm_id IN (SELECT id FROM editorial_created);

@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -43,19 +44,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The REST API accepts only bearer tokens issued for the DCIS API: the {@code sso} profile validates the {@code aud}
- * claim against {@code SSO_API_AUDIENCE}. Tokens of the same realm for other clients are rejected, even with valid
+ * The REST API accepts only access tokens issued for the DCIS: the resource server validates the {@code aud} claim
+ * against the client id of the DCIS, as the microservice Helm chart configures it, and the claim {@code typ} must be
+ * {@code Bearer}. Tokens of the same realm for other clients and ID tokens of the DCIS are rejected, even with valid
  * signature and privileged groups. The identity provider is a WireMock server (ADR-012).
  */
 @WireMockTest
 @ActiveProfiles("sso")
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
-@SpringBootTest(properties = {
-        "SSO_CLIENT_ID=dcis",
-        "SSO_CLIENT_SECRET=secret",
-        "SSO_API_AUDIENCE=dcis-api"
-})
+@SpringBootTest(properties = "spring.security.oauth2.resourceserver.jwt.audiences=" + DcisApiAudienceIT.CLIENT_ID)
 class DcisApiAudienceIT {
+    /** The client id of the DCIS, the audience of its access tokens. */
+    static final String CLIENT_ID = "dcis";
+
     private static final String OPERATIVE = "/api/operative/" + UUID.randomUUID();
 
     private static String issuer;
@@ -74,7 +75,8 @@ class DcisApiAudienceIT {
 
     @DynamicPropertySource
     static void properties(final DynamicPropertyRegistry registry) {
-        registry.add("SSO_ISSUER", () -> issuer);
+        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> issuer);
+        registry.add("spring.security.oauth2.client.provider.sso.issuer-uri", () -> issuer);
     }
 
     @BeforeEach
@@ -89,10 +91,10 @@ class DcisApiAudienceIT {
     }
 
     @Test
-    void tokensForTheDcisApiAreAccepted() throws Exception {
-        mvc.perform(delete(OPERATIVE).header("Authorization", "Bearer " + token(List.of("dcis-api"))))
+    void accessTokensForTheDcisAreAccepted() throws Exception {
+        mvc.perform(delete(OPERATIVE).header("Authorization", "Bearer " + token(List.of(CLIENT_ID))))
                 .andExpect(status().isNotFound());
-        mvc.perform(delete(OPERATIVE).header("Authorization", "Bearer " + token(List.of("account", "dcis-api"))))
+        mvc.perform(delete(OPERATIVE).header("Authorization", "Bearer " + token(List.of("account", CLIENT_ID))))
                 .andExpect(status().isNotFound());
     }
 
@@ -104,7 +106,19 @@ class DcisApiAudienceIT {
         }
     }
 
+    @Test
+    void idTokensAndTokensWithoutTypeAreRejected() throws Exception {
+        for (String type : Arrays.asList("ID", null)) {
+            mvc.perform(delete(OPERATIVE).header("Authorization", "Bearer " + token(List.of(CLIENT_ID), type)))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
     private static String token(final List<String> audience) throws Exception {
+        return token(audience, "Bearer");
+    }
+
+    private static String token(final List<String> audience, final String type) throws Exception {
         Instant now = Instant.now();
         // Every token has an identity of its own: a user name belongs to one identity only (ADR-056).
         String subject = UUID.randomUUID().toString();
@@ -116,6 +130,7 @@ class DcisApiAudienceIT {
                 .expirationTime(Date.from(now.plusSeconds(300)))
                 .claim("preferred_username", "audience-" + subject)
                 .claim("groups", List.of("/orga"))
+                .claim("typ", type)
                 .build();
         SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(), claims);
         jwt.sign(new RSASSASigner(key));

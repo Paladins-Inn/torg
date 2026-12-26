@@ -18,29 +18,36 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The {@code discord} profile enables the adapter and reads its secrets from the mounted config tree (ADR-027,
- * ADR-038).
+ * The profile {@code discord-bot} of the microservice Helm chart enables the adapter and maps the chart's
+ * {@code application-discord-bot.yaml} to its settings (ADR-027, ADR-038).
  */
 class DiscordProfileConfigurationTest {
 
+    /** Stands in for {@code /etc/spring}, the projected volume of the chart. */
     @TempDir
-    private Path secrets;
+    private Path springConfig;
 
     @Test
-    void readsDiscordSecretsFromTheConfigTree() throws IOException {
-        Files.writeString(secrets.resolve("DISCORD_APPLICATION_ID"), "app-from-secret");
-        Files.writeString(secrets.resolve("DISCORD_PUBLIC_KEY"), "ab".repeat(32));
-        Files.writeString(secrets.resolve("DISCORD_BOT_TOKEN"), "bot-from-secret");
+    void readsTheBotSettingsFromTheChartFile() throws IOException {
+        Files.writeString(springConfig.resolve("application-discord-bot.yaml"), """
+                discord:
+                  bot:
+                    enabled: true
+                    application-id: "app-from-secret"
+                    public-key: "%s"
+                    bot-token: "bot-from-secret"
+                """.formatted("ab".repeat(32)));
 
-        runner("spring.profiles.active=discord", "torg.codex.k8s.discord-path=" + secrets + "/").run(context -> {
-            var environment = context.getEnvironment();
-            assertThat(environment.getProperty("torg.codex.discord.enabled")).isEqualTo("true");
-            assertThat(environment.getProperty("torg.codex.discord.application-id")).isEqualTo("app-from-secret");
-            assertThat(environment.getProperty("torg.codex.discord.public-key")).isEqualTo("ab".repeat(32));
-            assertThat(environment.getProperty("torg.codex.discord.bot-token")).isEqualTo("bot-from-secret");
-            assertThat(environment.getProperty("torg.codex.discord.public-channel-cards")).isEqualTo("true");
-            assertThat(environment.getProperty("torg.codex.discord.commands-per-minute")).isEqualTo("10");
-        });
+        runner("spring.profiles.active=discord-bot", "spring.config.additional-location=file:" + springConfig + "/")
+                .run(context -> {
+                    var environment = context.getEnvironment();
+                    assertThat(environment.getProperty("torg.codex.discord.enabled")).isEqualTo("true");
+                    assertThat(environment.getProperty("torg.codex.discord.application-id")).isEqualTo("app-from-secret");
+                    assertThat(environment.getProperty("torg.codex.discord.public-key")).isEqualTo("ab".repeat(32));
+                    assertThat(environment.getProperty("torg.codex.discord.bot-token")).isEqualTo("bot-from-secret");
+                    assertThat(environment.getProperty("torg.codex.discord.public-channel-cards")).isEqualTo("true");
+                    assertThat(environment.getProperty("torg.codex.discord.commands-per-minute")).isEqualTo("10");
+                });
     }
 
     @Test

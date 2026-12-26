@@ -7,15 +7,16 @@ package de.paladinsinn.torg.codex.application.port.out;
 
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 
-/** Effective grants for one catalog operation; never persist or reuse them across requests. */
+/**
+ * Effective editorial grants of the current caller; never persist or reuse them across requests. The same grants
+ * cover reading and writing: a record the caller may read editorially is also editable (ADR-025).
+ */
 public interface EditorialPermissionsPort {
-    enum Operation { READ, WRITE }
-
     /**
-     * Effective grants of the current caller for the operation.
+     * Effective grants of the current caller for reading and writing.
      * @throws UnavailableException when a required authorization service cannot be reached
      */
-    EditorialScope.Grants current(Operation operation);
+    EditorialScope.Grants current();
 
     /**
      * Whether the current caller is the chief editor, for operations that need no publication grants such as
@@ -23,7 +24,7 @@ public interface EditorialPermissionsPort {
      * @throws UnavailableException when a required authorization service cannot be reached
      */
     default boolean chief() {
-        return current(Operation.READ).chief();
+        return current().chief();
     }
 
     /**

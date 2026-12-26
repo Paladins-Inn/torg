@@ -5,8 +5,6 @@
 
 package de.paladinsinn.torg.codex.api.admin;
 
-import com.github.tomakehurst.wiremock.client.WireMock;
-import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractRequest;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
@@ -55,14 +53,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * targets, UUID membership deltas with the same checks on direct updates, and multi-record moves that change
  * nothing unless every touched record is current and in scope. T038: per-operation browser/API parity of field
  * and choice exposure, scope before paging, validation without writes, revision and audit outcomes, target-independent
- * UMA challenges, machine-readable non-interactive errors, and no editor source, credentials or subjects in reader
+ * hiding of foreign records, machine-readable non-interactive errors, and no editor source, credentials or subjects in reader
  * responses or operational logs, with low-cardinality operation telemetry. T058 (FR-019): member-side list and
  * perk-group deltas with the descriptors, values, choices, edit-right checks and revisions of the browser.
  */
 @Sql(scripts = {"/sql/editorial-suite-api.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-api.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
+        "/sql/editorial-created-cleanup.sql",
         "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @ExtendWith(OutputCaptureExtension.class)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
@@ -103,14 +101,11 @@ class EditorialApiContractIT extends EditorialTestSupport {
     }
 
     private static String chief() {
-        return accessToken("api-chief", List.of(CHIEF), null);
+        return accessToken("api-chief", List.of(CHIEF));
     }
 
     private static String scoped(String subject, List<String> codexIds) {
-        var roles = codexIds.stream().map(EditorialTestSupport::editorRole).toList();
-        var permissions = codexIds.stream()
-                .map(id -> permission(resourceId(SUITE, id.equals(A) ? 1 : 2), READ, WRITE)).toList();
-        return accessToken(subject, roles, permissions);
+        return accessToken(subject, codexIds.stream().map(EditorialTestSupport::editorRole).toList());
     }
 
     private static String aOnly() {
@@ -119,12 +114,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
 
     private static String aAndB() {
         return scoped("api-a-b", List.of(A, B));
-    }
-
-    /** Edit rights for A and read-only rights for B. */
-    private static String readOnlyB() {
-        return accessToken("api-read-only-b", List.of(editorRole(A), editorRole(B)), List.of(
-                permission(resourceId(SUITE, 1), READ, WRITE), permission(resourceId(SUITE, 2), READ)));
     }
 
     @Test
@@ -404,18 +393,12 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat((List<Map<String, Object>>) values(scoped).get("lists")).containsExactly(
                 Map.of("id", listA.toString(), "name", "api Member list a", "editable", true));
         assertThat(scoped.getContentAsString()).doesNotContain(listB.toString()).doesNotContain("api Member list b");
-        assertThat((List<Map<String, Object>>) values(exchange("GET", path, Map.of(), readOnlyB(), null, null))
-                .get("lists")).containsExactly(Map.of("id", listA.toString(), "name", "api Member list a", "editable", true),
-                Map.of("id", listB.toString(), "name", "api Member list b", "editable", false));
         Map<String, String> choices = Map.of("purpose", "relationship", "field", "lists", "record", member.toString(),
                 "q", "api Member list");
         assertThat(names(exchange("GET", SPELLS + "/choices", choices, aOnly(), null, null)))
                 .containsExactly("api Member list a2");
-        assertThat(names(exchange("GET", SPELLS + "/choices", choices, readOnlyB(), null, null)))
-                .containsExactly("api Member list a2");
 
         var session = browserLogin(mvc, "api-member-lists", List.of(editorRole(A)));
-        grantBrowserPermissions(resourceId(SUITE, 1));
         String html = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
                 "/admin/catalog/spells/" + member).session(session)).andReturn().getResponse().getContentAsString();
         assertThat(html).contains("<option value=\"" + listA + "\" selected>").doesNotContain(listB.toString());
@@ -428,7 +411,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
 
         List<String> paths = List.of(path, lists + "/" + listA, lists + "/" + listA2, lists + "/" + listB);
         List<String> etags = etags(paths);
-        var hidden = exchange("PATCH", path, Map.of(), readOnlyB(), delta("lists", List.of(), List.of(listB)),
+        var hidden = exchange("PATCH", path, Map.of(), aOnly(), delta("lists", List.of(), List.of(listB)),
                 etags.getFirst());
         assertThat(hidden.getStatus()).isEqualTo(422);
         assertThat(hidden.getContentAsString()).contains("\"unavailable\"");
@@ -583,7 +566,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
     @SuppressWarnings("unchecked")
     void fieldsChoicesAndScopeBeforePagingAreExposedAlikeOnBothSurfaces() throws Exception {
         var session = browserLogin(mvc, "api-parity-fields", List.of(editorRole(A)));
-        grantBrowserPermissions(resourceId(SUITE, 1));
         var page = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .get("/admin/catalog/spells/" + spell(4)).session(session)).andReturn().getResponse();
         assertThat(page.getStatus()).isEqualTo(200);
@@ -605,7 +587,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(browserNames(session, "Editorial spell")).containsExactlyElementsOf(names(api))
                 .containsExactly("Editorial spell 4");
         var bothSession = browserLogin(mvc, "api-parity-fields-b", List.of(editorRole(A), editorRole(B)));
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
         assertThat(browserNames(bothSession, "Editorial spell"))
                 .containsExactlyElementsOf(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), aAndB(), null,
                         null)));
@@ -614,7 +595,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
     @Test
     void validationAndPreviewShareOutcomesAndNeverWrite() throws Exception {
         var session = browserLogin(mvc, "api-parity-drafts", List.of(editorRole(A)));
-        grantBrowserPermissions(resourceId(SUITE, 1));
         String path = SPELLS + "/" + spell(4);
         String etag = exchange("GET", path, Map.of(), chief(), null, null).getHeader("ETag");
         int audits = reviewerAudit(spell(4)).size();
@@ -654,7 +634,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
     @Test
     void revisionsAndAuditAdvanceAlikeOnBothSurfaces() throws Exception {
         var session = browserLogin(mvc, "api-parity-saves", List.of(editorRole(A)));
-        grantBrowserPermissions(resourceId(SUITE, 1));
         String path = SPELLS + "/" + spell(4);
         String etag = exchange("GET", path, Map.of(), aOnly(), null, null).getHeader("ETag");
         int audits = reviewerAudit(spell(4)).size();
@@ -683,49 +662,24 @@ class EditorialApiContractIT extends EditorialTestSupport {
     }
 
     @Test
-    void umaChallengesAreTargetIndependentAndRptsKeepHiddenRecordsHidden() throws Exception {
-        String plain = accessToken("api-plain-a", List.of(editorRole(A)), null);
-        String read = "[{\"resource_id\":\"" + resourceId(SUITE, 1) + "\",\"resource_scopes\":[\"publication:read\"]}]";
-        String write = read.replace("publication:read", "publication:write");
+    void foreignRecordsAreIndistinguishableFromMissingOnesWithoutChallenge() throws Exception {
         String missing = SPELLS + "/" + UUID.randomUUID();
-        List<MockHttpServletResponse> challenges = new ArrayList<>();
-        List<String> requested = new ArrayList<>();
-        for (String[] call : List.of(new String[] {"GET", SPELLS + "/" + spell(6), read},
-                new String[] {"GET", missing, read}, new String[] {"GET", SPELLS + "/" + spell(4), read},
-                new String[] {"PATCH", SPELLS + "/" + spell(6), write}, new String[] {"PATCH", missing, write})) {
-            int before = permissionRequests().size();
-            var challenge = exchange(call[0], call[1], Map.of(), plain,
-                    "PATCH".equals(call[0]) ? "{\"values\":{\"castingTime\":\"x\"}}" : null,
-                    "PATCH".equals(call[0]) ? "\"0\"" : null);
-            assertThat(challenge.getStatus()).as("%s %s", call[0], call[1]).isEqualTo(401);
-            assertThat(permissionRequests()).hasSize(before + 1);
-            assertThat(WireMock.equalToJson(call[2]).match(permissionRequests().getLast().getBodyAsString())
-                    .isExactMatch()).as("permission request of %s %s", call[0], call[1]).isTrue();
-            challenges.add(challenge);
-            requested.add(permissionRequests().getLast().getBodyAsString());
-        }
-        for (var challenge : challenges) {
-            assertThat(challenge.getHeader("WWW-Authenticate")).startsWith("UMA ")
-                    .isEqualTo(challenges.getFirst().getHeader("WWW-Authenticate"));
-            assertThat(challenge.getContentAsString()).isEqualTo(challenges.getFirst().getContentAsString())
-                    .doesNotContain(B).doesNotContain(spell(6).toString()).doesNotContain("Draft");
-        }
-        assertThat(requested.subList(0, 3)).containsOnly(requested.getFirst());
-
-        String rpt = scoped("api-plain-a", List.of(A));
-        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), rpt, null, null);
-        var absent = exchange("GET", missing, Map.of(), rpt, null, null);
+        String plain = scoped("api-plain-a", List.of(A));
+        var hidden = exchange("GET", SPELLS + "/" + spell(6), Map.of(), plain, null, null);
+        var absent = exchange("GET", missing, Map.of(), plain, null, null);
         assertThat(hidden.getStatus()).isEqualTo(404);
+        assertThat(absent.getStatus()).isEqualTo(404);
+        assertThat(hidden.getHeader("WWW-Authenticate")).isNull();
         assertThat(hidden.getContentAsString()).isEqualTo(absent.getContentAsString()).doesNotContain("Owned passage");
-        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), rpt, "{\"values\":{\"castingTime\":\"x\"}}",
+        assertThat(exchange("PATCH", SPELLS + "/" + spell(6), Map.of(), plain, "{\"values\":{\"castingTime\":\"x\"}}",
                 "\"0\"").getContentAsString()).isEqualTo(absent.getContentAsString());
-        assertThat(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), rpt, null, null)))
+        assertThat(names(exchange("GET", SPELLS, Map.of("q", "Editorial spell"), plain, null, null)))
                 .containsExactly("Editorial spell 4");
     }
 
     @Test
     void errorsAreMachineReadableNonInteractiveAndNeverStored() throws Exception {
-        String chiefToken = accessToken("api-errors", List.of(CHIEF), null);
+        String chiefToken = accessToken("api-errors", List.of(CHIEF));
         var outcomes = new LinkedHashMap<String, MockHttpServletResponse>();
         outcomes.put("401 none", raw(request(HttpMethod.GET, SPELLS)));
         outcomes.put("401 malformed", raw(request(HttpMethod.GET, SPELLS).header("Authorization", "Bearer not-a-token")));
@@ -733,7 +687,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
         outcomes.put("401 cookie-only", raw(request(HttpMethod.GET, SPELLS)
                 .session(browserLogin(mvc, "api-errors-browser", List.of(CHIEF)))));
         outcomes.put("403 non-editor", raw(request(HttpMethod.GET, SPELLS).header("Authorization", "Bearer "
-                + accessToken("api-errors-reader", List.of("ROLE_" + A), null))));
+                + accessToken("api-errors-reader", List.of("ROLE_" + A)))));
         outcomes.put("406 json", raw(request(HttpMethod.GET, SPELLS).header("Authorization", "Bearer " + chiefToken)
                 .accept("application/json")));
         outcomes.put("415 json", raw(request(HttpMethod.PATCH, SPELLS + "/" + spell(4)).header("Authorization",
@@ -770,7 +724,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
         String secret = "Telemetry secret words";
         String rpt = scoped(subject, List.of(A, B));
         var session = browserLogin(mvc, subject, List.of(editorRole(A), editorRole(B)));
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
         assertThat(exchange("GET", SPELLS + "/" + spell(6), Map.of(), rpt, null, null).getContentAsString())
                 .contains("Owned passage");
         assertThat(exchange("POST", SPELLS + "/drafts", Map.of(), rpt, draft(spell(6), secret + " <IF:" + B + ">open"),
@@ -824,7 +777,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
         Map<String, String> markers = Map.of("purpose", "drm-marker");
         assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aOnly(), null, null))).containsExactly(A);
         assertThat(keys(exchange("GET", SPELLS + "/choices", markers, aAndB(), null, null))).containsExactly(A, B);
-        assertThat(keys(exchange("GET", SPELLS + "/choices", markers, readOnlyB(), null, null))).containsExactly(A);
         assertThat(keys(exchange("GET", SPELLS + "/choices", markers, chief(), null, null))).contains(A, B)
                 .doesNotContain("core-rulebook");
         assertThat(keys(exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
@@ -943,10 +895,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
                 .map(item -> (String) item.get("markupKey")).toList();
     }
 
-    private static List<LoggedRequest> permissionRequests() {
-        return IDP.findAll(WireMock.postRequestedFor(WireMock.urlEqualTo("/realm/authz/protection/permission")));
-    }
-
     private MockHttpServletResponse raw(MockHttpServletRequestBuilder builder) throws Exception {
         return mvc.perform(builder).andReturn().getResponse();
     }
@@ -1053,7 +1001,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
     void browserAndApiAgreeOnUniquenessAssignmentsAndAuthority() throws Exception {
         var session = browserLogin(mvc, "api-browser-chief", List.of(CHIEF));
         var scopedSession = browserLogin(mvc, "api-browser-a-only", List.of(editorRole(A)));
-        grantBrowserPermissions(resourceId(SUITE, 1));
         String publications = "/api/admin/catalog/publications";
 
         var created = exchange("POST", publications, Map.of(), chief(),

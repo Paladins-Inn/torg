@@ -15,7 +15,6 @@ import de.paladinsinn.torg.codex.domain.model.Spell;
 import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -42,10 +41,10 @@ class EditorialSourcesTest {
     private final Spell fireball = spell("Fireball", Set.of("sourcebook-aysle"), null);
     private final Spell lightning = spell("Lightning", Set.of("sourcebook-tharkold"), null);
 
-    private final List<EditorialPermissionsPort.Operation> operations = new ArrayList<>();
+    private int grantQueries;
     private EditorialScope.Grants grants = CHIEF;
-    private final EditorialPermissionsPort permissions = operation -> {
-        operations.add(operation);
+    private final EditorialPermissionsPort permissions = () -> {
+        grantQueries++;
         return grants;
     };
 
@@ -67,7 +66,7 @@ class EditorialSourcesTest {
         grants = EditorialScope.Grants.NONE;
 
         assertThat(sources.publications()).containsExactly(tharkold, aysle, alpha);
-        assertThat(operations).isEmpty();
+        assertThat(grantQueries).isZero();
     }
 
     @Test
@@ -85,7 +84,7 @@ class EditorialSourcesTest {
 
         grants = AYSLE;
         assertThat(publications.search("", 0, 10).items()).extracting(EditorialSummary::id).containsExactly(aysle.id());
-        assertThat(operations).containsOnly(EditorialPermissionsPort.Operation.READ);
+        assertThat(grantQueries).isPositive();
     }
 
     @Test

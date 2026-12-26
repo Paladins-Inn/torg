@@ -43,7 +43,7 @@ class EditorialDisplayNameServiceTest {
     private UUID actor = ALICE;
     private boolean chief;
     private boolean unavailable;
-    private final EditorialPermissionsPort permissions = operation -> {
+    private final EditorialPermissionsPort permissions = () -> {
         if (unavailable) {
             throw new EditorialPermissionsPort.UnavailableException();
         }

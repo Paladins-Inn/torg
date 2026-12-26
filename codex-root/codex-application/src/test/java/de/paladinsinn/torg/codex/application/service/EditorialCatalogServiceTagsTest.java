@@ -12,7 +12,6 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort.Relations;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLookup;
 import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
@@ -58,7 +57,7 @@ class EditorialCatalogServiceTagsTest {
     private static final UUID ACTOR = id("actor");
     private static final UUID CREATED = id("created");
     private final EditorialScope.Grants grants = new EditorialScope.Grants(false, Set.of(AYSLE));
-    private final EditorialPermissionsPort permissions = operation -> grants;
+    private final EditorialPermissionsPort permissions = () -> grants;
     private final Publication aysle = publication(AYSLE, "Aysle");
     private final Spell fireball = spell("Fireball", Set.of(AYSLE), "Burns.");
     private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
@@ -74,7 +73,7 @@ class EditorialCatalogServiceTagsTest {
                 .build();
         EditorialReferenceLookup references = mock(EditorialReferenceLookup.class);
         catalog = new EditorialCatalogService(sources, permissions, () -> Optional.of(ACTOR), writer,
-                references, mock(EditorialPublicationRegistry.class),
+                references,
                 new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class), writer),
                 new EditorialMarkupValidator(references))
                 .withTags(new EditorialTags(() -> List.of(magic), assignments));

@@ -89,7 +89,8 @@ different factions must be separated, but a single user may act in several facti
 . **Roles are global** (HANDLER/COMMANDER/ORGA/JUDGE/ADMIN, {adr-007}, {adr-056}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
   validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
-  contains `SSO_API_AUDIENCE` are accepted, so tokens of the same realm issued for other clients are rejected.
+  contains the client id of the DCIS are accepted, so tokens of the same realm issued for other clients are rejected.
+  The ID tokens of the login carry the client id as well, so only access tokens pass: their claim `typ` is `Bearer`.
   `KeycloakGroupJwtAuthenticationConverter` applies the same group logic as `KeycloakGroupAuthoritiesMapper`.
 . **Anonymous read, SSO write:** list and detail (UI and API), `GET /api/factions`, `GET /api/cosms` and `/images/**`
   are public; every write needs a login.
@@ -147,6 +148,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The audience of the bearer tokens is the client id of the DCIS instead of a separate API audience, and only access
+tokens (claim `typ` `Bearer`) pass, because the ID tokens carry the client id as well.
 | 2026-12-24
 | Decision points of the campaign span one or more factions like missions, and their evaluation reads the data of all
 their factions ({adr-062}).

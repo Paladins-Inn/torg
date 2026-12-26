@@ -339,7 +339,7 @@ the write (see xref:arc42:page$08_concepts/data-protection.adoc[Data Protection]
 
 === Discord interactions ({adr-038})
 
-The Discord adapter (profile `discord`) publishes the following meters; all tags are bounded, Discord user ids, keys,
+The Discord adapter (profile `discord-bot`) publishes the following meters; all tags are bounded, Discord user ids, keys,
 tokens and role sets are never used as tags:
 
 [cols="1,3",options="header"]

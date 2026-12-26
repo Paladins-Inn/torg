@@ -927,7 +927,6 @@ class EditorialCatalogService {
 	{method} +read ( area : String , id : UUID ) : Record
 	{method} -record ( entry : CatalogEntry , members : CatalogEntry , revision : long ) : Record
 	{method} -references ( area : CatalogArea , added : Map , issues : List ) : void
-	{method} -register ( entry : CatalogEntry ) : void
 	{method}  {static} -rejected () : EditorialCatalogException
 	{method}  {static} -relatedConflict () : EditorialCatalogException
 	{method} -relationship ( area : CatalogArea , query : ChoiceQuery ) : Page
@@ -1093,33 +1092,12 @@ class EditorialPage {
 
 interface EditorialPermissionsPort {
 	{method} +chief () : boolean
-	{method}  {abstract} +current ( operation : Operation ) : Grants
+	{method}  {abstract} +current () : Grants
 }
 
 
 interface EditorialPreview {
 	{method}  {abstract} +preview ( area : String , record : UUID , change : Change , owned : Set ) : Rendering
-}
-
-
-class EditorialPublicationReconciler {
-	{field} {static} -log : Logger
-	{method} +onApplicationEvent ( event : ApplicationReadyEvent ) : void
-	{method} ~start () : CompletableFuture
-}
-
-
-interface EditorialPublicationRegistry {
-	{method}  {abstract} +reconcile () : int
-	{method}  {abstract} +register ( publicationId : UUID , codexId : String ) : boolean
-}
-
-
-interface EditorialPublicationResources {
-	{method}  {abstract} +register ( publicationId : UUID , resourceId : String ) : void
-	{method}  {abstract} +registered ( codexIds : Set ) : Map
-	{method}  {abstract} +resourceOf ( publicationId : UUID ) : Optional
-	{method}  {abstract} +unregistered () : Map
 }
 
 
@@ -1145,7 +1123,7 @@ class EditorialRelationships {
 	{field} {static} -ID : String
 	{field} {static} -NAME : String
 	{method} -check ( prop : Prop , id : UUID , grants : Grants , problems : Set , guards : Map ) : Optional
-	{method} ~choices ( prop : Prop , saved : CatalogEntry , query : ChoiceQuery , write : Grants , read : Grants ) : Page
+	{method} ~choices ( prop : Prop , saved : CatalogEntry , query : ChoiceQuery , grants : Grants ) : Page
 	{method}  {static} -guarded ( prop : Prop ) : boolean
 	{method}  {static} -ordered ( prop : Prop ) : boolean
 	{method} ~prepare ( area : CatalogArea , saved : CatalogEntry , deltas : Map , grants : Grants , issues : List ) : Relations
@@ -1154,31 +1132,25 @@ class EditorialRelationships {
 	{method} -stored ( prop : Prop , entry : CatalogEntry ) : List
 	{method}  {static} -target ( prop : Prop ) : CatalogArea
 	{method}  {static} -unavailable ( prop : Prop ) : Issue
-	{method}  {static} -value ( member : CatalogEntry , editable : boolean ) : Map
-	{method} ~values ( entry : CatalogEntry , write : Grants ) : Map
+	{method}  {static} -value ( member : CatalogEntry ) : Map
+	{method} ~values ( entry : CatalogEntry ) : Map
 }
 
 
 class EditorialSecurityConfig {
 	{field} {static} -API_CHAIN_ORDER : int
 	{field} {static} -API_MEDIA_TYPE : String
-	{field} {static} -CONNECT_TIMEOUT : Duration
 	{field} {static} +EDITORIAL_CONTEXT_KEY : String
-	{field} {static} -EDITORS : String
-	{field} {static} -READ_TIMEOUT : Duration
 	{field} {static} -START : String
 	{field} {static} -WWW_AUTHENTICATE : String
 	{field} -provider : EditorialProvider
+	{method}  {static} ~bearerTokenTypeValidator () : OAuth2TokenValidator
 	{method} -browserUser ( req : OidcUserRequest , permissions : KeycloakEditorialPermissions ) : EditorialBrowserUser
 	{method}  {static} -disabled ( http : HttpSecurity , status : int ) : SecurityFilterChain
 	{method} ~editorialApi ( http : HttpSecurity , permissions : KeycloakEditorialPermissions ) : SecurityFilterChain
 	{method} ~editorialBrowser ( http : HttpSecurity , permissions : KeycloakEditorialPermissions , uiCors : CorsConfigurationSource ) : SecurityFilterChain
-	{method} ~editorialPermissions ( identities : EditorialIdentityPort , mappings : EditorialPublicationResources , restClientBuilder : Builder ) : KeycloakEditorialPermissions
+	{method} ~editorialPermissions ( identities : EditorialIdentityPort , groupClaim : String , roleGroupParent : String ) : KeycloakEditorialPermissions
 	{method}  {static} ~editorialProvider ( clients : ObjectProvider , decoders : ObjectProvider , resources : OAuth2ResourceServerProperties ) : EditorialProvider
-	{method} ~editorialPublicationReconciler ( registry : EditorialPublicationRegistry ) : EditorialPublicationReconciler
-	{method} ~editorialPublicationRegistry ( mappings : EditorialPublicationResources , restClientBuilder : Builder ) : EditorialPublicationRegistry
-	{method}  {static} -editorsPath ( req : HttpServletRequest ) : boolean
-	{method}  {static} -keycloakClient ( restClientBuilder : Builder ) : RestClient
 	{method}  {static} -problem ( res : HttpServletResponse , status : int , code : String ) : void
 	{method}  {static} -unavailable ( failure : Throwable ) : boolean
 }
@@ -1414,32 +1386,15 @@ class JsonApiResource {
 class KeycloakEditorialPermissions {
 	{field} {static} -CHIEF : String
 	{field} {static} -EDITOR : String
-	{field} -client : RestClient
+	{field} -groups : EditorialRoleGroups
 	{field} -provider : EditorialProvider
 	{method} +chief () : boolean
 	{method}  {static} -credential ( auth : Authentication ) : Credential
-	{method} +current ( operation : Operation ) : Grants
+	{method} +current () : Grants
 	{method} +currentEditor () : Optional
 	{method}  {static} ~denied () : AccessDeniedException
 	{method} ~eligible ( auth : Authentication ) : Eligible
 	{method} ~roles ( claims : Map ) : Collection
-	{method}  {static} -scope ( op : Operation ) : String
-	{method} ~ticket ( eligible : Eligible , operation : Operation ) : String
-	{method} -tokenUri () : String
-}
-
-
-class KeycloakEditorialPublicationRegistry {
-	{field} {static} -RESOURCE_TYPE : String
-	{field} {static} -SCOPES : List
-	{field} -client : RestClient
-	{field} {static} -log : Logger
-	{field} -provider : EditorialProvider
-	{method} -protectionToken () : String
-	{method} +reconcile () : int
-	{method} +register ( publicationId : UUID , codexId : String ) : boolean
-	{method} -resource ( token : String , name : String ) : String
-	{method}  {static} -valid ( resourceId : String ) : String
 }
 
 
@@ -1764,12 +1719,6 @@ enum NotificationSeverity {
 interface NotificationTarget {
 	{method}  {static} +allAuthenticatedUsers () : NotificationTarget
 	{method}  {static} +session ( channelId : String ) : NotificationTarget
-}
-
-
-enum Operation {
-	{field} +READ
-	{field} +WRITE
 }
 
 
@@ -2425,7 +2374,6 @@ EditorialCatalogService *--  EditorialActorPort : actors
 EditorialCatalogService *--  EditorialCatalogWritePort : writer
 EditorialCatalogService *--  EditorialMarkupValidator : markupValidator
 EditorialCatalogService *--  EditorialPermissionsPort : permissions
-EditorialCatalogService *--  EditorialPublicationRegistry : registry
 EditorialCatalogService *--  EditorialReferenceLookup : references
 EditorialCatalogService *--  EditorialRelationships : relationships
 EditorialCatalogService *--  EditorialSources : sources
@@ -2440,8 +2388,6 @@ EditorialDraftPreview *--  EditorialCatalogService : catalog
 EditorialDraftPreview ..|>  EditorialPreview
 EditorialMarkupValidator *--  EditorialReferenceLookup : lookup
 EditorialPage "1" o-- "0..*"  EditorialSummary : items
-EditorialPublicationReconciler *--  EditorialPublicationRegistry : registry
-EditorialPublicationRegistry *--  EditorialPublicationRegistry : NONE
 EditorialRelationships *--  EditorialCatalogWritePort : revisions
 EditorialRelationships *--  EditorialRelationshipLookup : lookup
 EditorialRelationships *--  EditorialSources : sources
@@ -2461,11 +2407,8 @@ JsonApiCollectionDocument -->  JsonApiMeta : meta
 JsonApiDocument "1" o-- "0..*"  JsonApiResource : included
 JsonApiDocument -->  JsonApiResource : data
 KeycloakEditorialPermissions *--  EditorialIdentityPort : identities
-KeycloakEditorialPermissions *--  EditorialPublicationResources : publications
 KeycloakEditorialPermissions ..|>  EditorialActorPort
 KeycloakEditorialPermissions ..|>  EditorialPermissionsPort
-KeycloakEditorialPublicationRegistry *--  EditorialPublicationResources : resources
-KeycloakEditorialPublicationRegistry ..|>  EditorialPublicationRegistry
 LibraryLoadCoordinator "1" o-- "0..*"  ApiKeyFingerprint : locks
 LibraryLoadCoordinator *--  DriveThruLibraryCacheService : cacheService
 LibrarySyncCancelRequested *--  ApiKeyFingerprint : fingerprint

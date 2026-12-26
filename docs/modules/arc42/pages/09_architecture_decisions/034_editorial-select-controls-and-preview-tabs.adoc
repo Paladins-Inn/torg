@@ -74,10 +74,9 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
   UUIDs), so the REST API and the form parsing keep their contract.
 . **Relationship editing as a selected set.** A relationship select posts the complete selection as
   `relationships.<field>.selected` together with the marker `relationships.<field>.present`. The web adapter turns
-  it into the existing UUID delta: added = selected minus the current readable members; removed = the current
-  *editable* members that are no longer selected. Members the editor may read but not edit are shown locked and
-  are never removed, and hidden members are never serialized ({adr-025}). The explicit
-  `relationships.<field>.add` / `.remove` parameters stay supported.
+  it into the existing UUID delta: added = selected minus the current members; removed = the current members that
+  are no longer selected. Members outside the editorial scope are never serialized and stay unchanged ({adr-025}).
+  The explicit `relationships.<field>.add` / `.remove` parameters stay supported.
 . **Preview as a tab and as a pop-out window.** The edit page has the tabs _Edit_ and _Preview_. Preview requests
   stay the htmx POST of {adr-026} and switch to the Preview tab. _Open in window_ submits the same draft with a
   form POST to `…/preview/window` into a named browser window. The window shows only the server-rendered,
@@ -110,6 +109,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Relationship selects show no locked members any more, because the editorial access has no read-only state
+  ({adr-025}).
 | 2026-12-24
 | A select box with the attribute `data-searchable="false"` stays native, whatever its number of entries; the hour of a
   briefing uses it.

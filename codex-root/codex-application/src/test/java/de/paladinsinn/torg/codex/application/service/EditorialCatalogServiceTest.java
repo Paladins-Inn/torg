@@ -20,7 +20,6 @@ import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.Edit
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialSummary;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLookup;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
@@ -67,7 +66,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -99,14 +97,11 @@ class EditorialCatalogServiceTest {
     private final Shard vanishedShard = shard("Vanished");
     private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
 
-    private EditorialScope.Grants read = CHIEF;
-    private EditorialScope.Grants write = CHIEF;
+    private EditorialScope.Grants grants = CHIEF;
     private Optional<UUID> actor = Optional.of(ACTOR);
-    private final EditorialPermissionsPort permissions =
-            operation -> operation == EditorialPermissionsPort.Operation.READ ? read : write;
+    private final EditorialPermissionsPort permissions = () -> grants;
     private final EditorialCatalogWritePort writer = mock(EditorialCatalogWritePort.class);
     private final EditorialReferenceLookup references = mock(EditorialReferenceLookup.class);
-    private final EditorialPublicationRegistry registry = mock(EditorialPublicationRegistry.class);
     private final EditorialRelationshipLookup relationLookup = mock(EditorialRelationshipLookup.class);
     @SuppressWarnings("unchecked")
     private final RestrictedCatalogQuery<Shard> shards = mock(RestrictedCatalogQuery.class);
@@ -133,16 +128,23 @@ class EditorialCatalogServiceTest {
     }
 
     private EditorialCatalogService catalog(final List<Publication> publications) {
-        EditorialSources sources = EditorialSources.builder(query(publications), permissions)
+        return catalog(publications, permissions);
+    }
+
+    /** The use cases over sources that authorize with {@code sourcePermissions} instead of the caller's grants. */
+    private EditorialCatalogService catalog(final List<Publication> publications,
+                                            final EditorialPermissionsPort sourcePermissions) {
+        EditorialSources sources = EditorialSources.builder(query(publications), sourcePermissions)
                 .restricted(CatalogArea.SPELL, restricted(EntityType.SPELL, List.of(fireball, lightning, dual),
-                        permissions))
-                .restricted(CatalogArea.SPELL_LIST, restricted(EntityType.SPELL_LIST, List.of(lore), permissions))
-                .restricted(CatalogArea.COSM, restricted(EntityType.COSM, List.of(aysleCosm), permissions))
-                .restricted(CatalogArea.ITEM, restricted(EntityType.ITEM, List.of(sword), permissions))
+                        sourcePermissions))
+                .restricted(CatalogArea.SPELL_LIST, restricted(EntityType.SPELL_LIST, List.of(lore),
+                        sourcePermissions))
+                .restricted(CatalogArea.COSM, restricted(EntityType.COSM, List.of(aysleCosm), sourcePermissions))
+                .restricted(CatalogArea.ITEM, restricted(EntityType.ITEM, List.of(sword), sourcePermissions))
                 .restricted(CatalogArea.SHARD, shards)
                 .tags(query(List.of(magic)))
                 .build();
-        return new EditorialCatalogService(sources, permissions, () -> actor, writer, references, registry,
+        return new EditorialCatalogService(sources, permissions, () -> actor, writer, references,
                 new EditorialRelationships(sources, relationLookup, writer), new EditorialMarkupValidator(references));
     }
 
@@ -180,7 +182,7 @@ class EditorialCatalogServiceTest {
                 new Summary("spells", fireball.id(), "Fireball"));
         assertThat(chief.nextOffset()).isEqualTo(2);
 
-        read = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
         assertThat(catalog.search("spells", null, 0, 10).items()).extracting(Summary::id).containsExactly(fireball.id());
     }
 
@@ -202,11 +204,11 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
-    void fieldsOfAStoredRecordFollowTheReadAuthorityOfTheCaller() {
+    void fieldsOfAStoredRecordFollowTheAuthorityOfTheCaller() {
         assertThat(field(catalog.fields("publications", aysle.id()), "primaryProductId").mutable()).isTrue();
         assertThat(field(catalog.fields("publications", aysle.id()), "codexId").mutable()).isFalse();
 
-        read = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
         assertThat(field(catalog.fields("publications", aysle.id()), "primaryProductId").mutable()).isFalse();
         assertThat(failure(() -> catalog.fields("spells", lightning.id())).reason()).isEqualTo(Reason.NOT_FOUND);
     }
@@ -215,13 +217,13 @@ class EditorialCatalogServiceTest {
     void fieldsOfACreationRequireTheAuthorityToCreateInTheCategory() {
         assertThat(field(catalog.fields("tags", null), "name").mutable()).isTrue();
 
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
         assertThat(field(catalog.fields("spells", null), "name").mutable()).isTrue();
         assertThat(failure(() -> catalog.fields("tags", null)))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
                 .hasMessage("Only editors-in-chief can create records in this category.");
 
-        write = EditorialScope.Grants.NONE;
+        grants = EditorialScope.Grants.NONE;
         assertThat(failure(() -> catalog.fields("spells", null)))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
                 .hasMessage("You have no editorial publication scope.");
@@ -245,9 +247,9 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
-    void aCreationIsSavedAsTheActiveEditorAndOnlyPublicationsAreRegistered() {
+    void aCreationIsSavedAsTheActiveEditor() {
         when(writer.create(eq(CatalogArea.SPELL), any(), any(), eq(ACTOR))).thenReturn(CREATED);
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
 
         var created = catalog.create("spells", change("name", "Frost", "publications", List.of(AYSLE), "text", "Cold."));
 
@@ -258,12 +260,11 @@ class EditorialCatalogServiceTest {
                 spell -> assertThat(spell.products()).containsExactly(AYSLE));
         assertThat(created.summary()).isEqualTo(new Summary("spells", CREATED, "Frost"));
         assertThat(created.revision()).isZero();
-        verifyNoInteractions(registry);
 
-        write = CHIEF;
+        grants = CHIEF;
         when(writer.create(eq(CatalogArea.PUBLICATION), any(), any(), eq(ACTOR))).thenReturn(CREATED);
-        catalog.create("publications", change("codexId", "sourcebook-new", "name", "New Book"));
-        verify(registry).register(CREATED, "sourcebook-new");
+        var publication = catalog.create("publications", change("codexId", "sourcebook-new", "name", "New Book"));
+        assertThat(publication.summary()).isEqualTo(new Summary("publications", CREATED, "New Book"));
     }
 
     @Test
@@ -295,20 +296,19 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
-    void anUpdateIsSavedAgainstTheExpectedRevisionAndRegistersPublications() {
+    void anUpdateIsSavedAgainstTheExpectedRevision() {
         when(writer.update(eq(CatalogArea.SPELL), any(), eq(3L), any(), eq(ACTOR))).thenReturn(4L);
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
 
         var updated = catalog.update("spells", fireball.id(), 3, change("text", "Hotter."));
 
         assertThat(updated.revision()).isEqualTo(4);
         assertThat(updated.values()).containsEntry("text", "Hotter.");
-        verifyNoInteractions(registry);
 
-        write = CHIEF;
+        grants = CHIEF;
         when(writer.update(eq(CatalogArea.PUBLICATION), any(), eq(1L), any(), eq(ACTOR))).thenReturn(2L);
-        catalog.update("publications", aysle.id(), 1, change("name", "Aysle Revised"));
-        verify(registry).register(aysle.id(), AYSLE);
+        assertThat(catalog.update("publications", aysle.id(), 1, change("name", "Aysle Revised")).revision())
+                .isEqualTo(2);
     }
 
     @Test
@@ -328,12 +328,11 @@ class EditorialCatalogServiceTest {
         assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)))
                 .returns(Reason.CONFLICT, EditorialCatalogException::reason);
         assertThat(failure(() -> catalog.update("spells", fireball.id(), 1, text)).reason()).isEqualTo(Reason.INVALID);
-        verifyNoInteractions(registry);
     }
 
     @Test
-    void aStoredRecordOutsideTheWriteScopeIsIndistinguishableFromAMissingOne() {
-        write = AYSLE_ONLY;
+    void aStoredRecordOutsideTheScopeIsIndistinguishableFromAMissingOne() {
+        grants = AYSLE_ONLY;
 
         assertThat(failure(() -> catalog.validate("spells", lightning.id(), change("text", "x"))).reason())
                 .isEqualTo(Reason.NOT_FOUND);
@@ -342,9 +341,21 @@ class EditorialCatalogServiceTest {
     }
 
     @Test
+    void theStoredRecordIsAuthorizedWithTheCallersGrantsEvenWhenTheSourceWouldShowIt() {
+        EditorialCatalogService overShownSources = catalog(List.of(tharkold, core, aysle), () -> CHIEF);
+        grants = AYSLE_ONLY;
+
+        assertThat(failure(() -> overShownSources.validate("spells", lightning.id(), change("text", "x"))).reason())
+                .isEqualTo(Reason.NOT_FOUND);
+        assertThat(failure(() -> overShownSources.choices("spells", choice(Purpose.DRM_MARKER, lightning.id(), null,
+                null, 0, 10))).reason()).isEqualTo(Reason.NOT_FOUND);
+        assertThatCode(() -> overShownSources.validate("spells", fireball.id(), change("text", "x")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void onlyEditorsInChiefChangeStorefrontIdentifiers() {
-        read = AYSLE_ONLY;
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
 
         assertThat(failure(() -> catalog.validate("publications", aysle.id(), change("productIds", List.of(1234)))))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
@@ -394,7 +405,7 @@ class EditorialCatalogServiceTest {
 
     @Test
     void foreignConditionsAndAssignmentsOfAScopedEditorAreDenied() {
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
 
         assertThat(failure(() -> catalog.validate("spells", fireball.id(), change("text", "<IF:sourcebook-tharkold>x</IF>"))))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
@@ -424,7 +435,7 @@ class EditorialCatalogServiceTest {
         assertThat(catalog.choices("spells", choice(Purpose.ASSIGNMENT, null, null, "sourcebook", 0, 10)).items())
                 .extracting(Summary::name).containsExactly("Aysle", "Tharkold");
 
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
         assertThat(catalog.choices("spells", choice(Purpose.ASSIGNMENT, null, null, "", 0, 10)).items())
                 .extracting(Summary::name).containsExactly("Aysle");
     }
@@ -436,7 +447,7 @@ class EditorialCatalogServiceTest {
         assertThat(catalog.choices("spells", choice(Purpose.DRM_MARKER, null, null, null, 0, 10)).items())
                 .extracting(Summary::name).containsExactly("Aysle", "Tharkold");
 
-        write = AYSLE_ONLY;
+        grants = AYSLE_ONLY;
         assertThat(catalog.choices("spells", choice(Purpose.DRM_MARKER, fireball.id(), null, null, 0, 10)).items())
                 .extracting(Summary::name).containsExactly("Aysle");
         assertThat(failure(() -> catalog.choices("spells", choice(Purpose.DRM_MARKER, lightning.id(), null, null, 0,
@@ -498,11 +509,11 @@ class EditorialCatalogServiceTest {
         assertThat(simulation.draft()).isInstanceOfSatisfying(Spell.class,
                 spell -> assertThat(spell.text()).startsWith("<IF:sourcebook-tharkold>"));
 
-        write = new EditorialScope.Grants(false, Set.of(AYSLE, THARKOLD));
+        grants = new EditorialScope.Grants(false, Set.of(AYSLE, THARKOLD));
         assertThat(catalog.simulation("spells", dual.id(), change("text", "plain")).publications())
                 .containsExactly(aysle, tharkold);
 
-        write = CHIEF;
+        grants = CHIEF;
         assertThat(catalog.simulation("tags", magic.id(), change("name", "Magic 2")).publications()).isEmpty();
     }
 
@@ -511,15 +522,14 @@ class EditorialCatalogServiceTest {
         Publication partner = new Publication(id("publication:partner"), "partner-line", "Partner Line", 0,
                 "<IF:sourcebook-tharkold>Tharkold partner</IF>", Set.of());
         EditorialCatalogService withPartner = catalog(List.of(tharkold, partner, aysle));
-        read = new EditorialScope.Grants(false, Set.of("partner-line"));
-        write = read;
+        grants = new EditorialScope.Grants(false, Set.of("partner-line"));
 
         var simulation = withPartner.simulation("publications", partner.id(), change("name", "Partner Line 2"));
 
         assertThat(simulation.publications()).isEmpty();
         assertThat(simulation.draft().name()).isEqualTo("Partner Line 2");
 
-        write = CHIEF;
+        grants = CHIEF;
         assertThat(withPartner.simulation("publications", partner.id(), change("name", "Partner Line 2"))
                 .publications()).containsExactly(tharkold);
     }

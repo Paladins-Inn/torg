@@ -36,9 +36,9 @@ import java.util.function.Predicate;
  * browser, and the UI data.
  *
  * <p>The DCIS runs on a random port with the profile {@code sso}, so it uses its real OIDC login
- * ({@code application-sso.yaml}) against the {@link OidcStandIn}. Surefire and Failsafe remove the {@code SSO_*}
- * environment variables, so the base sets them as Spring properties. The Keycloak Admin REST API stays off: no client
- * id. Each UI test class inserts the {@link DcisUiData} before its first test and removes it after its last test,
+ * ({@code application-sso.yaml}) against the {@link OidcStandIn}. The base sets the properties that the microservice
+ * Helm chart provides in production: the client registration and the provider {@code sso}, the resource server, and
+ * {@code kp.sso.role-group-parent}. The Keycloak Admin REST API stays off: no client id. Each UI test class inserts the {@link DcisUiData} before its first test and removes it after its last test,
  * because the PostgreSQL container is shared with the other integration tests of the module, which expect the known
  * data of {@code dcis-data-test}.</p>
  */
@@ -86,12 +86,19 @@ public abstract class DcisUiTestSupport {
 
     @DynamicPropertySource
     static void sso(final DynamicPropertyRegistry registry) {
-        registry.add("SSO_ISSUER", STAND_IN::issuerUri);
-        registry.add("SSO_CLIENT_ID", () -> CLIENT_ID);
-        registry.add("SSO_CLIENT_SECRET", () -> "ui-secret");
-        registry.add("SSO_API_AUDIENCE", () -> "dcis-api");
+        String registration = "spring.security.oauth2.client.registration.sso.";
+        registry.add(registration + "provider", () -> "sso");
+        registry.add(registration + "client-id", () -> CLIENT_ID);
+        registry.add(registration + "client-secret", () -> "ui-secret");
+        registry.add(registration + "client-authentication-method", () -> "client_secret_post");
+        registry.add(registration + "authorization-grant-type", () -> "authorization_code");
+        registry.add(registration + "scope", () -> "openid,profile,email");
+        registry.add("spring.security.oauth2.client.provider.sso.issuer-uri", STAND_IN::issuerUri);
+        registry.add("spring.security.oauth2.client.provider.sso.user-name-attribute", () -> "preferred_username");
+        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", STAND_IN::issuerUri);
+        registry.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> CLIENT_ID);
         // Top-level role groups such as /handler (ADR-056), whatever the environment of the build says.
-        registry.add("dcis.security.role-group-parent", () -> "");
+        registry.add("kp.sso.role-group-parent", () -> "");
         // The Keycloak Admin REST API stays off, also when the environment names a client id.
         registry.add("dcis.keycloak-admin.client-id", () -> "");
     }

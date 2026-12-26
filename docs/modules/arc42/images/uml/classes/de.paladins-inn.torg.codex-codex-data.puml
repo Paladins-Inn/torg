@@ -233,18 +233,6 @@ class EditorialJobPersistence {
 }
 
 
-class EditorialPublicationResource {
-	{field} -publicationId : UUID
-	{field} -resourceId : String
-}
-
-
-interface EditorialPublicationResourceRepository {
-	{method}  {abstract} +registered ( ids : Set ) : List
-	{method}  {abstract} +unregistered () : List
-}
-
-
 annotation EnableTorgData
 
 class EntryTag {
@@ -367,14 +355,6 @@ class JpaEditorialIdentityAdapter {
 	{method} -initialDisplayName ( issuer : String , subject : String , preferredUsername : String ) : String
 	{method} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
 	{method} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
-}
-
-
-class JpaEditorialPublicationResourceAdapter {
-	{method} +register ( publicationId : UUID , resourceId : String ) : void
-	{method} +registered ( codexIds : Set ) : Map
-	{method} +resourceOf ( publicationId : UUID ) : Optional
-	{method} +unregistered () : Map
 }
 
 
@@ -537,12 +517,6 @@ class Key {
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-}
-
-
-interface Mapping {
-	{method}  {abstract} +getCodexId () : String
-	{method}  {abstract} +getResourceId () : String
 }
 
 
@@ -754,12 +728,6 @@ class Publication {
 	{field} +productIds : Set
 	{field} +thirdParty : String
 	{method} +getCoverURL () : String
-}
-
-
-interface Publication {
-	{method}  {abstract} +getCodexId () : String
-	{method}  {abstract} +getId () : UUID
 }
 
 
@@ -1102,7 +1070,6 @@ Deck "1" o-- "0..*"  DeckCardEmbeddable : cards
 DeckEntityMapperImpl ..|>  DeckEntityMapper
 EditorialEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 EditorialEntityMapperImpl ..|>  EditorialEntityMapper
-EditorialPublicationResource -->  Publication :  @OneToOne\npublication
 Item --|>  TorgEntity
 ItemEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 ItemEntityMapperImpl ..|>  ItemEntityMapper
@@ -1120,8 +1087,6 @@ JpaEditorialCatalogWriter *--  JpaEditorialRelationships : relationships
 JpaEditorialCatalogWriter *--  JpaEntryTagAdapter : tags
 JpaEditorialIdentityAdapter *--  EditorialIdentityRepository : identities
 JpaEditorialIdentityAdapter *--  JpaEditorialAuditAdapter : audit
-JpaEditorialPublicationResourceAdapter *--  EditorialPublicationResourceRepository : resources
-JpaEditorialPublicationResourceAdapter *--  PublicationRepository : publications
 JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository

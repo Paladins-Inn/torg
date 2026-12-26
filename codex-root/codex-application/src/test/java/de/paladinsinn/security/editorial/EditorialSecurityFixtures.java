@@ -29,9 +29,8 @@ final class EditorialSecurityFixtures {
     static final String AUTHORIZATION_URI = ISSUER + "/protocol/openid-connect/auth";
     static final String BROWSER_CLIENT = "codex-admin";
     static final String AUDIENCE = "codex-api";
-    static final String PROTECTION_SECRET = "protection-secret";
     static final String SUBJECT = "editor-subject";
-    static final String REDIRECT = "{baseUrl}/admin/login/oauth2/code/editorial";
+    static final String REDIRECT = "{baseUrl}/admin/login/oauth2/code/sso";
     static final long MINUTE = 60;
     static final long LIFETIME = 300;
     static final long LONG_AGO = 600;
@@ -40,7 +39,7 @@ final class EditorialSecurityFixtures {
     }
 
     static ClientRegistration browser(Consumer<ClientRegistration.Builder> customizer) {
-        var builder = ClientRegistration.withRegistrationId("editorial")
+        var builder = ClientRegistration.withRegistrationId("sso")
                 .clientId(BROWSER_CLIENT).clientSecret("browser-secret")
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .redirectUri(REDIRECT).scope("openid", "profile")
@@ -52,19 +51,6 @@ final class EditorialSecurityFixtures {
 
     static ClientRegistration browser() {
         return browser(b -> { });
-    }
-
-    static ClientRegistration protection(Consumer<ClientRegistration.Builder> customizer) {
-        var builder = ClientRegistration.withRegistrationId("editorial-protection")
-                .clientId(AUDIENCE).clientSecret(PROTECTION_SECRET)
-                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-                .tokenUri(TOKEN_URI).issuerUri(ISSUER);
-        customizer.accept(builder);
-        return builder.build();
-    }
-
-    static ClientRegistration protection() {
-        return protection(b -> { });
     }
 
     static OAuth2ResourceServerProperties.Jwt jwtProperties(String issuer, List<String> audiences) {
@@ -79,7 +65,7 @@ final class EditorialSecurityFixtures {
     }
 
     static EditorialProvider provider(JwtDecoder decoder) {
-        return new EditorialProvider(browser(), protection(), jwtProperties(), decoder);
+        return new EditorialProvider(browser(), jwtProperties(), decoder);
     }
 
     /** A valid editorial access credential; the customizer may break single properties. */
@@ -87,7 +73,7 @@ final class EditorialSecurityFixtures {
         var builder = Jwt.withTokenValue("access-token").header("alg", "RS256")
                 .issuer(ISSUER).subject(SUBJECT).audience(List.of(AUDIENCE))
                 .issuedAt(Instant.now().minusSeconds(MINUTE)).expiresAt(Instant.now().plusSeconds(LIFETIME))
-                .claim("typ", "Bearer").claim("preferred_username", "editor");
+                .claim("preferred_username", "editor");
         customizer.accept(builder);
         return builder.build();
     }
@@ -122,6 +108,6 @@ final class EditorialSecurityFixtures {
 
     static OAuth2AuthenticationToken browserLogin(Instant deadline, String... roles) {
         var user = browserUser(deadline, roles);
-        return new OAuth2AuthenticationToken(user, user.getAuthorities(), "editorial");
+        return new OAuth2AuthenticationToken(user, user.getAuthorities(), "sso");
     }
 }

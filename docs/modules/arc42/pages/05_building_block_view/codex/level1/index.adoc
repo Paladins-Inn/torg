@@ -121,7 +121,7 @@ The following table describes these modules and the related building blocks.
   the generic reader web UI (`web.codex..` with JTE, Bootstrap 5, Bootstrap Icons, and htmx as specified in
   {adr-020} and {adr-021}). It also provides the isolated, reserved admin UI (`web.admin..`), the observability
   adapters (`api.observability..`), and the Discord bot as an interactions adapter (`discord..`, only with the
-  profile `discord`, {adr-038}; see xref:05_building_block_view/core/level2/discord-adapter.adoc[]). In addition, it
+  profile `discord-bot`, {adr-038}; see xref:05_building_block_view/core/level2/discord-adapter.adoc[]). In addition, it
   provides `CatalogQueryConfiguration` and `CatalogBrowseConfiguration`. The transaction boundary for read access
   (`@Transactional(readOnly = true)`) lies at this inbound boundary. The core module `torg-observability` provides
   the log field `sessionId`, and `torg-persistence` gives these read-only transactions the read-only connection pool

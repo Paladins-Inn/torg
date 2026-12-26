@@ -149,7 +149,7 @@ class EditorialIdentityLifecycleIT {
             var actor = new AtomicReference<>(alice);
             var chief = new AtomicBoolean();
             var names = new EditorialDisplayNameService(() -> Optional.of(actor.get()),
-                    operation -> new EditorialScope.Grants(chief.get(), Set.of()), identities);
+                    () -> new EditorialScope.Grants(chief.get(), Set.of()), identities);
 
             assertThat(names.rename(alice, " Alice Renamed ").displayName()).isEqualTo("Alice Renamed");
             assertThat(identities.resolveActive(ISSUER, "rename-alice", "rename-alice")).contains(alice);

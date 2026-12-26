@@ -4,10 +4,10 @@ info:
   version: 1.0.0
   description: |
     Separate from the reader API. Version media type: application/vnd.1.3.6.1.4.1.33132.1.v1+json.
-    All operations require an unexpired admin-audience OAuth access token or RPT and applicable editorial permissions.
-    ROLE_CHIEF_EDITOR is catalog-wide; ROLE_EDITOR_<codex-id> is scoped to the matching publication.
-    Where publication scopes apply, a plain access token receives an UMA challenge.
-    Retry with a valid RPT carrying the required publication scopes. Role claims are replaced on renewal.
+    All operations require an unexpired OAuth access token for the admin API audience and applicable editorial roles.
+    The roles come from the Keycloak groups of the token: ROLE_CHIEF_EDITOR is catalog-wide, and
+    ROLE_EDITOR_<codex-id> is scoped to the matching publication for reading and writing. Role claims are replaced on
+    renewal.
     All responses use Cache-Control: private, no-store. There are no interactive redirects.
 security:
   - adminBearer: []
@@ -224,8 +224,7 @@ paths:
       description: |
         Editors whose display name the caller may change (FR-017, FR-018): every active editor for
         ROLE_CHIEF_EDITOR, otherwise only the caller. Sorted by display name. Display names grant no permissions and
-        never expose the identity provider's issuer or subject of an editor. Needs no publication scope, so a plain
-        admin access token is accepted without an UMA challenge.
+        never expose the identity provider's issuer or subject of an editor. Needs no publication scope.
       responses:
         '200':
           description: Editors with their display names.
@@ -251,7 +250,7 @@ paths:
         422 with an issue for the field `displayName` (codes `required`, `length`, `characters`, `taken`); the stored
         name stays unchanged. An unknown or closed editor answers 404 to the chief editor. Later logins never
         overwrite a changed name. A metadata-only audit entry (actor, editor, time, action) records the change.
-        Needs no publication scope, so a plain admin access token is accepted without an UMA challenge.
+        Needs no publication scope.
       requestBody:
         required: true
         content:
@@ -274,7 +273,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: OAuth access token or UMA RPT from configured Keycloak, intended for the admin API. ID tokens and reader credentials are not accepted.
+      description: OAuth access token from the configured Keycloak realm with the admin API audience. Tokens of other issuers or audiences, and reader credentials, are not accepted.
   parameters:
     Area:
       name: area
@@ -342,9 +341,8 @@ components:
               nextOffset: { type: integer, minimum: 0 }
     Authentication:
       description: |
-        Missing or unacceptable access token, or a scoped request requiring an RPT.
-        The UMA challenge uses only caller-eligible publications and the operation;
-        it does not disclose the requested record or its conditions. No interactive sign-in.
+        Missing or unacceptable access token. It does not disclose the requested record or its conditions. No
+        interactive sign-in.
       headers:
         WWW-Authenticate:
           schema: { type: string }
@@ -365,7 +363,7 @@ components:
         application/vnd.1.3.6.1.4.1.33132.1.v1+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
-      description: Record missing or not editable by caller; intentionally indistinguishable.
+      description: Record missing or outside the caller's editorial scope; intentionally indistinguishable.
       content:
         application/vnd.1.3.6.1.4.1.33132.1.v1+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -400,9 +398,9 @@ components:
           type: object
           description: |
             Current typed values, including complete Markdown strings; see fields descriptors.
-            Relationship fields are arrays of RelationMember objects listing the related records the caller may
-            read (list members in their stored order, everything else by name); `editable` tells whether the
-            caller may remove them. Hidden ones are omitted and never removed. Single-valued relationships
+            Relationship fields are arrays of RelationMember objects listing the related records within the
+            caller's editorial scope (list members in their stored order, everything else by name); the caller may
+            remove each of them. Hidden ones are omitted and never removed. Single-valued relationships
             (`repeated: false`, such as the `group` of a perk) hold at most one entry.
           additionalProperties: true
     Field:
@@ -437,7 +435,10 @@ components:
         name: { type: string }
         editable:
           type: boolean
-          description: Whether the caller may remove the relationship; read-only ones are kept unchanged.
+          deprecated: true
+          description: |
+            Always true: every listed member lies within the caller's editorial scope and may be removed.
+            Deprecated; the property will be removed with the next version of the API.
     Change:
       type: object
       additionalProperties: false
@@ -455,7 +456,7 @@ components:
       additionalProperties: false
       description: |
         Members to add and remove by UUID; unnamed members, including hidden ones, stay unchanged.
-        Every named record must exist in the field's target area and be editable by the caller;
+        Every named record must exist in the field's target area and lie within the caller's editorial scope;
         moving a perk into a group also requires its previous group. Added list members are appended.
         On the member side, `lists` adds the record to or removes it from the named lists, and `group`
         moves a perk into at most one added group (issue code `single` otherwise) or out of a removed one.

@@ -97,7 +97,7 @@ services   -d-> restapi
 appApplication -u-> notificationQueue
 
 
-appSecurity   -d-> sso : OIDC\nUMA\nRole Management
+appSecurity   -d-> sso : OIDC\nRole Management
 
 dataRepository    -l-> db        : persists via JPA
 

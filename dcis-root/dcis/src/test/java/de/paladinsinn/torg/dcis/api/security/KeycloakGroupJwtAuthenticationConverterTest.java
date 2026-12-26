@@ -49,7 +49,7 @@ class KeycloakGroupJwtAuthenticationConverterTest {
     }
 
     @Test
-    void groupsBecomeRolesAndThePreferredUsernameTheName() {
+    void roleGroupsBecomeRolesAndThePreferredUsernameTheName() {
         AbstractAuthenticationToken token = converter.convert(jwt()
                 .claim("preferred_username", "tester42")
                 .claim("groups", List.of("/orga", "/dcis/player"))
@@ -57,7 +57,7 @@ class KeycloakGroupJwtAuthenticationConverterTest {
 
         assertThat(token.getName()).isEqualTo("tester42");
         assertThat(token.getAuthorities()).extracting(GrantedAuthority::getAuthority)
-                .containsExactlyInAnyOrder("ROLE_ORGA", "ROLE_PLAYER");
+                .as("a group that is no role group grants no role").containsExactly("ROLE_ORGA");
     }
 
     @Test

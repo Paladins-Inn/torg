@@ -88,7 +88,7 @@ The following tools were considered:
 * A new Playwright version brings a new Chromium. Dependabot updates it like any other dependency.
 * UI tests make the build slower. One shared context per application and one browser per test JVM limit the cost.
 * A role that cannot be issued by the stand-in, such as a grant of Keycloak Authorization Services, cannot be tested
-  this way. The DCIS reads its roles from the group claim and has no such grant.
+  this way. The Torg Codex and the DCIS read their roles from the group claim and have no such grant.
 * The user documentation gets a few screenshots that the build can regenerate. Their file names are stable, so the
   pages that include them do not change.
 * Chromium with device emulation does not prove the behaviour of Safari. A later change of this ADR can add WebKit.
@@ -101,6 +101,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The Torg Codex reads its editorial roles from the group claim as well, so the stand-in issues all of its roles.
 | 2026-12-23
 | Decision accepted.
 | 2026-12-23

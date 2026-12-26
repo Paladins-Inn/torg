@@ -48,7 +48,7 @@ public class KeycloakGroupJwtAuthenticationConverter implements Converter<Jwt, A
     /** The claim holding the email address. */
     static final String EMAIL_CLAIM = "email";
 
-    /** Translates the Keycloak groups of the token into roles; strict or lenient as configured. */
+    /** Translates the Keycloak groups of the token into roles by the closed list of the role groups. */
     @NonNull
     private final KeycloakGroupAuthoritiesMapper mapper;
     /** Resolves the user profile of a token; {@code null} for requests without profile. */

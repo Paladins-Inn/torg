@@ -1,4 +1,4 @@
-:adr-title: Access Management: Keycloak OIDC + UMA
+:adr-title: Access Management: Keycloak OIDC and Groups
 :adr-state: Accepted
 :adr-date: 2025-10-03
 :adr-expires: ./.
@@ -26,7 +26,7 @@ Requirements:
 
 - Centralized identity, SSO, and token-based access (OIDC/OAuth 2.1).
 - Coarse-grained **RBAC** (roles/groups) for default gating.
-- Fine-grained, per-record authorization with **owner-managed sharing** (ABAC-style).
+- Fine-grained, per-record authorization (ABAC-style).
 - Standards-first approach; minimal custom security code; portable across services.
 - Clear audit trail for who owns, shares, and accesses resources.
 Assumptions:
@@ -38,7 +38,7 @@ Assumptions:
 - {us06}
 - Auditable sharing actions ({fs02})
 - Small team ({mt01})
-- Standards-based protocols (OIDC, OAuth 2.1, UMA 2.0) ({mt01})
+- Standards-based protocols (OIDC, OAuth 2.1) ({mt01})
 - Minimize custom authorization logic in services ({mt01})
 - Leverage the Spring Boot ecosystem ({mt01}, {mt02}, {fs03})
 
@@ -47,22 +47,26 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 
 1. **OIDC with Keycloak**
 - Keycloak is the Authorization Server/IdP.
-- Groups and roles are authored and managed in Keycloak; issued in tokens (`realm_access`, `resource_access`).
+- Groups and roles are authored and managed in Keycloak and issued in tokens (claim `groups` with full paths).
 2. **RBAC (coarse-grained) in Spring Security**
-- Spring Boot apps validate JWTs and map Keycloak roles to Spring authorities for endpoint-level access control.
+- Spring Boot apps validate JWTs and map Keycloak role groups to Spring authorities for endpoint-level access control.
 - The REST API of the DCIS also accepts API keys of the user profiles in the header `X-API-Key`; such a request has
   the roles stored in the user profile, checked at Keycloak again after a short interval ({adr-061}).
-3. **ABAC via UMA 2.0 (Keycloak Authorization Services)**
-- Each domain object that needs fine-grained control is registered as a **resource** in Keycloak (Protection API).
-- **Scope-based permissions** are defined per *resource type* (e.g., `event:read`, `event:write`).
-- When a client lacks access, the API returns **401 with UMA challenge** (`WWW-Authenticate: UMA ... ticket="..."`); the client exchanges the ticket for an **RPT** (Requesting Party Token) carrying a `permissions` claim.
-- Services map `permissions` (resource + scopes) to authorities (e.g., `PERM:event#read`) and enforce them in Spring Security.
-- **Owner-managed access** is enabled for resources requiring user-driven sharing.
-4. **Service Account for Protection API**
-- A confidential client’s service account (with `uma_protection`) obtains a PAT to call the Protection API for resource lifecycle operations.
+3. **Fine-grained access through Keycloak groups**
+- Fine-grained access, such as the editorial access of the Torg Codex to single publications, uses Keycloak groups
+  per resource, for example `/torg-codex/editors/<codex-id>` ({adr-025}).
+- The group membership mapper writes the full group paths into the ID token and the access token. Each application
+  maps a closed list of group paths to Spring authorities. It compares the full path exactly: case-sensitive and
+  without trimming. Any other group, client role, or realm role grants nothing ({adr-056}).
+- The Torg Codex and the DCIS use no Keycloak Authorization Services (UMA 2.0): no resource registration, no
+  permission tickets, and no requesting party tokens (RPTs).
+4. **Token validation**
+- The applications accept bearer tokens of the configured issuer whose audience contains the client ID of the
+  application. A validator accepts only tokens with the claim `typ` set to `Bearer`, so ID tokens, which carry the
+  same audience, are rejected.
 5. **Implementation Notes**
-- No legacy policy-enforcer adapters; enforcement is done with standard Spring Security (custom `JwtAuthenticationConverter`, optional `AccessDeniedHandler` to issue UMA tickets).
-- Maintain a mapping between domain IDs and Keycloak resource IDs.
+- No legacy policy-enforcer adapters; enforcement is done with standard Spring Security (custom
+  `JwtAuthenticationConverter` or authorities mapper).
 6. **Deleted entries (all systems)**
 - An entry with a `deleted` timestamp is a deleted entry. Lists, details, counts, and the history of every system hide deleted entries, for every caller.
 - A request MAY ask for deleted entries explicitly with the query parameter `includeDeleted=true` (UI: the checkbox of the filter). Callers with the role `ADMIN`, `JUDGE`, or `ORGA` get all deleted entries. Every other signed-in caller gets only the own deleted entries (see the exceptions below). An anonymous caller who sends `includeDeleted=true` gets 403; the UI does not offer the option to callers without deleted entries of their own.
@@ -70,33 +74,37 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - The exceptions are: retired operatives stay readable for everyone ({adr-041}), and every signed-in user lists the own deleted entries in a narrow list view, for example a commander the own deleted briefings, reports, and debriefs of DCIS ({adr-033}). The query restricts the result to the entries of the caller; managers get all of them. The details of a deleted entry stay with `ADMIN`, `JUDGE`, and `ORGA`.
 
 == Consequences
-- **Lifecycle management:** We must create/update/delete Keycloak resources in sync with domain objects and store their resource IDs.
-- **Client behavior:** Interactive clients must handle UMA challenges and obtain RPTs; non-interactive backends may use server-side exchanges where appropriate.
-- **Two token paths:** APIs must accept both plain Access Tokens (RBAC-only) and RPTs (RBAC+ABAC). Missing fine-grained permission triggers the UMA flow.
-- **Operational work:** Keycloak Authorization Services (policies, permissions, scopes) need governance and promotion across environments.
-- **Latency & calls:** First access without permission causes an extra round-trip (ticket → RPT). PAT and JWKS should be cached.
-- **Testing:** Integration tests need Keycloak (or mocks) to validate resource registration and UMA flows; contract tests must cover permission edge cases.
-- **Observability:** Logs and audit need to capture owner, sharer, ticket issuance, and granted scopes.
+- **Group governance:** Administrators maintain the role groups in Keycloak. A new resource that needs fine-grained
+  access gets a group of its own; the application stores no Keycloak resource IDs.
+- **One token path:** APIs accept plain access tokens. Clients need no ticket exchange.
+- **Token size:** Each group membership adds a path to the tokens. Many fine-grained groups make the tokens larger.
+- **Role changes:** A changed group membership takes effect with the next token. A browser session keeps its roles
+  until the earliest expiry of its tokens.
+- **Testing:** Tests use signed tokens with group claims; they need no Keycloak Authorization Services.
+- **Observability:** Logs and audit capture the subject and the decision, never the token.
 
 == Benefits
-- **Standards-based:** OIDC + UMA 2.0 avoids bespoke ABAC implementations; portable across services.
-- **Separation of concerns:** Roles, groups, policies, and sharing live in Keycloak; services focus on enforcement.
-- **Least privilege:** Fine-grained, resource-level permissions with owner-managed sharing.
-- **Consistency:** Uniform security model for all services; common Spring Security patterns (authorities, voters).
-- **Scalability:** Scope-by-type permissions scale across many resource instances without per-endpoint hardcoding.
+- **Simple clients:** OIDC and OAuth 2.1 without the UMA ticket flow; standard client libraries work unchanged.
+- **Separation of concerns:** Roles and groups live in Keycloak; services focus on enforcement.
+- **Least privilege:** Group paths per resource grant access to single resources.
+- **Consistency:** The Torg Codex and the DCIS map groups to authorities with the same exact-path rule.
+- **Fewer moving parts:** No Protection API, no service account for resource registration, and no reconciliation of
+  resources.
 
 == Challenges
-- **Client support & UX:** UMA/RPT is more complex than plain OAuth; clients must implement the ticket → RPT exchange and handle 401 challenges gracefully.
-- **Policy governance:** Designing maintainable scopes, resource types, and policies requires upfront modeling and documentation.
-- **Mapping & cleanup:** Keeping domain↔resource IDs consistent; ensuring resource deletion on domain removal.
-- **Cross-service alignment:** Shared resource types and scopes must be consistently named across teams.
-- **Operational maturity:** Keycloak upgrades, backup/restore of Authorization Services data, and troubleshooting permission mismatches.
-- **Performance:** Extra network hops for first-time access; careful caching and timeouts required.
+- **No owner-managed sharing:** Users cannot share a resource themselves; administrators change group memberships.
+- **Group modelling:** Group paths must stay stable, because the applications compare them exactly.
+- **Cross-service alignment:** Shared group names and parent groups must be named consistently.
 
 == Options
-. **RBAC-only with roles/scopes (no UMA)**
-*Pros:* Simple, fast, excellent tooling; minimal moving parts.
-*Cons:* Coarse-grained; no owner-managed sharing; complex cases push logic back into services.
+. **ABAC via UMA 2.0 (Keycloak Authorization Services)**
+*Pros:* Standards-based, per-resource permissions with owner-managed sharing.
+*Cons:* Clients must handle UMA challenges and the ticket-to-RPT exchange; the services must register and reconcile
+resources through the Protection API with a service account; extra round trips and more operational work.
+
+. **Client roles (`resource_access`) per resource**
+*Pros:* Simple; no group hierarchy needed.
+*Cons:* Bound to one client; roles of another client could be confused with them; the DCIS already uses groups.
 
 . **In-app ABAC (custom DB tables / rules)**
 *Pros:* Full control; fits domain tightly.
@@ -112,7 +120,7 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 
 . **Commercial IdP (e.g., Okta/Auth0) with fine-grained auth features**
 *Pros:* Managed service, enterprise features, SLAs.
-*Cons:* Cost, vendor lock-in, migration risk; UMA support varies.
+*Cons:* Cost, vendor lock-in, migration risk.
 
 . **API Gateway–only enforcement**
 *Pros:* Central choke point; coarse policies and rate limiting.
@@ -129,6 +137,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| Keycloak groups at exact paths replace UMA 2.0 (Keycloak Authorization Services) for fine-grained access
+  (decisions 3 and 4); UMA becomes a rejected option.
 | 2026-12-24
 | The DCIS accepts API keys of the user profiles besides bearer tokens (decision 2, {adr-061}).
 | 2026-12-24

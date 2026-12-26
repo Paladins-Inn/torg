@@ -14,7 +14,6 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.service.EditorialCatalogService;
 import de.paladinsinn.torg.codex.application.service.EditorialRelationships;
@@ -46,7 +45,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Without editorial credentials (non-web contexts) the editorial wiring fails closed: no editorial permissions, no
- * acting editor, and no publication registry are available, so editorial searches find nothing, creations are
+ * and no acting editor are available, so editorial searches find nothing, creations are
  * denied, and an editor sees only their own display name.
  */
 class EditorialPermissionsFallbackTest {
@@ -77,13 +76,13 @@ class EditorialPermissionsFallbackTest {
     }
 
     @Test
-    void editorialCatalogWithoutPermissionsActorAndRegistryDeniesCreations() {
+    void editorialCatalogWithoutPermissionsAndActorDeniesCreations() {
         EditorialCatalogConfiguration configuration = new EditorialCatalogConfiguration();
         EditorialCatalogWritePort writer = mock(EditorialCatalogWritePort.class);
 
         EditorialCatalogService catalog = configuration.editorialCatalog(mock(EditorialSources.class), noPermissions,
                 noActors, writer, mock(EditorialReferenceLookup.class),
-                noBeans.getBeanProvider(EditorialPublicationRegistry.class), mock(EditorialRelationships.class),
+                mock(EditorialRelationships.class),
                 EditorialTags.NONE);
 
         assertThatThrownBy(() -> catalog.fields(CatalogArea.SPELL.slug(), null))

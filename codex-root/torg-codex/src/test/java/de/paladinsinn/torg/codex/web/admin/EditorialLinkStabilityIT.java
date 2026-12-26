@@ -212,7 +212,7 @@ class EditorialLinkStabilityIT extends EditorialTestSupport {
     }
 
     private static String chief() {
-        return accessToken("links-chief", List.of(CHIEF), null);
+        return accessToken("links-chief", List.of(CHIEF));
     }
 
     private static Map<String, Object> json(MockHttpServletResponse response) throws Exception {

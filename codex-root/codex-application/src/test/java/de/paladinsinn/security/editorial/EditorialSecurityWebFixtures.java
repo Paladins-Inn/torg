@@ -114,7 +114,7 @@ final class EditorialSecurityWebFixtures {
     static class MissingIdentityProvider {
         @Bean
         EditorialSecurityConfig editorialSecurityConfig() {
-            return new EditorialSecurityConfig(new EditorialProvider(null, null,
+            return new EditorialSecurityConfig(new EditorialProvider(null,
                     EditorialSecurityFixtures.jwtProperties(), null));
         }
     }

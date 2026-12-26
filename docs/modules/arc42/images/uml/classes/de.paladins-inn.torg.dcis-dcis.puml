@@ -1672,6 +1672,7 @@ class DcisOpenApiSecurity {
 
 
 class DcisSecurityConfig {
+	{field} {static} ~ACCESS_TOKEN_TYPE : String
 	{field} {static} ~FACTION_API : String[]
 	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
@@ -1681,7 +1682,9 @@ class DcisSecurityConfig {
 	{field} {static} ~PUBLIC_PATHS : String[]
 	{field} {static} ~PUBLIC_RESOURCES : String[]
 	{field} {static} ~SYSTEM_INFORMATION_API : String
+	{field} {static} ~TOKEN_TYPE_CLAIM : String
 	{field} {static} -log : Logger
+	{method} +dcisAccessTokenValidator () : OAuth2TokenValidator
 	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : KeycloakGroupJwtAuthenticationConverter , apiKeys : ObjectProvider , apiKeyRateLimits : ObjectProvider ) : SecurityFilterChain
 	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : UserProfileSyncAuthoritiesMapper ) : SecurityFilterChain
 	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String , roleGroupParent : String ) : KeycloakGroupAuthoritiesMapper

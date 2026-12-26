@@ -12,7 +12,6 @@ import de.paladinsinn.security.LibrarySyncMergeFilter;
 import de.paladinsinn.security.LibrarySyncProperties;
 import de.paladinsinn.security.LibrarySyncRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import org.junit.jupiter.api.Test;
@@ -144,16 +143,6 @@ class TorgCodexSecurityConfigSyncFilterTest {
         @Bean
         EditorialIdentityPort editorialIdentities() {
             return mock(EditorialIdentityPort.class);
-        }
-
-        @Bean
-        EditorialPublicationResources editorialPublicationResources() {
-            return mock(EditorialPublicationResources.class);
-        }
-
-        @Bean
-        RestClient.Builder restClientBuilder() {
-            return RestClient.builder();
         }
     }
 }

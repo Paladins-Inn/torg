@@ -99,7 +99,7 @@ public class EditorialSources {
             sources.put(area, new Source() {
                 @Override
                 public EditorialPage search(String search, int offset, int limit) {
-                    var grants = permissions.current(EditorialPermissionsPort.Operation.READ);
+                    var grants = permissions.current();
                     String filter = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
                     List<EditorialSummary> hits = all.get().stream().map(CatalogEntry.class::cast)
                             .filter(grants::allows)
@@ -113,7 +113,7 @@ public class EditorialSources {
 
                 @Override
                 public Optional<CatalogEntry> detail(UUID id) {
-                    var grants = permissions.current(EditorialPermissionsPort.Operation.READ);
+                    var grants = permissions.current();
                     return all.get().stream().map(CatalogEntry.class::cast).filter(entry -> entry.id().equals(id))
                             .filter(grants::allows).findFirst();
                 }

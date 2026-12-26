@@ -17,11 +17,7 @@ import com.nimbusds.jwt.SignedJWT;
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import de.paladinsinn.torg.codex.data.repository.editorial.EditorialIdentityRepository;
-import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
-import de.paladinsinn.torg.codex.data.model.Publication;
-import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +37,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Instant;
 import java.util.Date;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -56,35 +53,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Production admin security chains with a WireMock identity provider (annotation-based server, file-based OIDC and
- * UMA mappings). T007 covers credentials, sessions and the UMA exchange; T037 runs real catalog operations of the
- * {@code secured} fixture suite (seeded and removed around every test, because the issuer is only known once the
- * WireMock server started) for chief, non-editor, editor without usable publications, A-only and A+B editors on
- * both surfaces, including marker-free A+B records, foreign positive and negated markers, a role without its UMA
- * permission, an unavailable permission service, and expiry and renewal with changed claims.
+ * Production admin security chains with a WireMock identity provider (annotation-based server, file-based OIDC
+ * mappings) and the registration {@code sso}. It covers credentials (issuer, audience, expiry, exact group roles),
+ * sessions, and the grants of the Keycloak groups; it runs real catalog operations of the {@code secured} fixture
+ * suite (seeded and removed around every test, because the issuer is only known once the WireMock server started)
+ * for chief, non-editor, editor of an unknown publication, A-only and A+B editors on both surfaces, including
+ * marker-free A+B records, foreign positive and negated markers, and expiry and renewal with changed claims.
  */
 @WireMockTest
 @Import({TestcontainersConfiguration.class, EditorialSecurityIT.Probe.class, AdminNotificationsFixture.class})
 @Sql(scripts = {"/sql/editorial-suite-security.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_METHOD,
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_METHOD,
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 @Sql(scripts = {"/sql/editorial-suite-security.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
-        "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_METHOD,
+        "/sql/editorial-created-cleanup.sql", "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_METHOD,
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 @SpringBootTest(properties = {
         "spring.liquibase.change-log=classpath:liquibase/catalog-schema-only.yaml",
-        "spring.security.oauth2.client.registration.editorial.provider=keycloak",
-        "spring.security.oauth2.client.registration.editorial.authorization-grant-type=authorization_code",
-        "spring.security.oauth2.client.registration.editorial.client-id=browser",
-        "spring.security.oauth2.client.registration.editorial.client-secret=fixture",
-        "spring.security.oauth2.client.registration.editorial.redirect-uri={baseUrl}/admin/login/oauth2/code/editorial",
-        "spring.security.oauth2.client.registration.editorial.scope[0]=openid",
-        "spring.security.oauth2.client.registration.editorial-protection.provider=keycloak",
-        "spring.security.oauth2.client.registration.editorial-protection.client-id=editor-api",
-        "spring.security.oauth2.client.registration.editorial-protection.client-secret=fixture",
-        "spring.security.oauth2.client.registration.editorial-protection.authorization-grant-type=client_credentials",
-        "spring.security.oauth2.resourceserver.jwt.audiences=editor-api"})
+        "spring.security.oauth2.client.registration.sso.provider=sso",
+        "spring.security.oauth2.client.registration.sso.authorization-grant-type=authorization_code",
+        "spring.security.oauth2.client.registration.sso.client-authentication-method=client_secret_post",
+        "spring.security.oauth2.client.registration.sso.client-id=browser",
+        "spring.security.oauth2.client.registration.sso.client-secret=fixture",
+        "spring.security.oauth2.client.registration.sso.redirect-uri={baseUrl}/admin/login/oauth2/code/sso",
+        "spring.security.oauth2.client.registration.sso.scope[0]=openid",
+        "spring.security.oauth2.client.registration.sso.scope[1]=profile",
+        "spring.security.oauth2.client.registration.sso.scope[2]=email",
+        "spring.security.oauth2.resourceserver.jwt.audiences=browser"})
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialSecurityIT {
     static String issuer;
@@ -92,7 +87,7 @@ class EditorialSecurityIT {
     private final WebApplicationContext context;
     MockMvc mvc;
     static final String API = "/api/admin/security-probe";
-    static final String START = "/admin/oauth2/authorization/editorial";
+    static final String START = "/admin/oauth2/authorization/sso";
     final String subject = java.util.UUID.randomUUID().toString();
 
     @org.springframework.boot.test.context.TestComponent
@@ -100,14 +95,12 @@ class EditorialSecurityIT {
     record Probe(EditorialPermissionsPort permissions) {
         @org.springframework.web.bind.annotation.GetMapping({"/admin/security-grants", "/api/admin/security-grants"})
         String grants() {
-            return String.join(",", permissions.current(EditorialPermissionsPort.Operation.READ).publicationIds());
+            return String.join(",", permissions.current().publicationIds());
         }
     }
 
     private final EditorialIdentityPort identities;
     private final EditorialIdentityRepository accounts;
-    private final PublicationRepository publications;
-    private final EditorialPublicationResources mappings;
     private final AdminNotificationsFixture notificationFixture;
     private final org.springframework.transaction.support.TransactionTemplate transactions;
 
@@ -119,7 +112,7 @@ class EditorialSecurityIT {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry props) {
-        props.add("spring.security.oauth2.client.provider.keycloak.issuer-uri", () -> issuer);
+        props.add("spring.security.oauth2.client.provider.sso.issuer-uri", () -> issuer);
         props.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> issuer);
     }
 
@@ -138,18 +131,25 @@ class EditorialSecurityIT {
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
 
+    /** Spring Boot's decoder validates issuer, audience, expiry (clock skew 60 seconds), and typ=Bearer (no ID token). */
     @Test
-    void verifiesTokenUseAudienceExpiryAndExactRoles() throws Exception {
-        for (String invalid : List.of(token("ID", "editor-api", "ROLE_CHIEF_EDITOR", 300, null),
-                token("Bearer", "reader", "ROLE_CHIEF_EDITOR", 300, null),
-                token("Bearer", "editor-api", "ROLE_CHIEF_EDITOR", -1, null))) {
-            mvc.perform(get(API).header("Authorization", "Bearer " + invalid)).andExpect(status().isUnauthorized());
+    void verifiesIssuerAudienceExpiryAndExactRoles() throws Exception {
+        for (String invalid : List.of(token("browser", "ROLE_CHIEF_EDITOR", 300, "id-token-nonce"),
+                token("reader", "ROLE_CHIEF_EDITOR", 300, null),
+                token("https://foreign.example.test/realm", "browser", List.of("ROLE_CHIEF_EDITOR"), 300, null),
+                token("browser", "ROLE_CHIEF_EDITOR", -EXPIRED_BEYOND_CLOCK_SKEW, null))) {
+            mvc.perform(get(API).header("Authorization", "Bearer " + invalid)).andExpect(status().isUnauthorized())
+                    .andExpect(header().string("WWW-Authenticate", "Bearer error=\"invalid_token\""));
         }
-        for (String role : List.of("ROLE_EDITOR_CHIEF", "ROLE_fixture-a", "chief_editor")) {
-            mvc.perform(get(API).header("Authorization", "Bearer " + token("Bearer", "editor-api", role, 300, null)))
+        for (String role : List.of("ROLE_fixture-a", "chief_editor")) {
+            mvc.perform(get(API).header("Authorization", "Bearer " + token("browser", role, 300, null)))
                     .andExpect(status().isForbidden());
         }
-        mvc.perform(get(API).header("Authorization", "Bearer " + token("Bearer", "editor-api", "ROLE_CHIEF_EDITOR", 300, null)))
+        // The group /torg-codex/editors/CHIEF makes an editor of the publication "CHIEF", never the chief editor.
+        mvc.perform(get("/api/admin/security-grants")
+                        .header("Authorization", "Bearer " + token("browser", "ROLE_EDITOR_CHIEF", 300, null)))
+                .andExpect(status().isOk()).andExpect(content().string("CHIEF"));
+        mvc.perform(get(API).header("Authorization", "Bearer " + token("browser", "ROLE_CHIEF_EDITOR", 300, null)))
                 .andExpect(status().isNotFound()).andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
     }
 
@@ -174,37 +174,16 @@ class EditorialSecurityIT {
     }
 
     @Test
-    @Transactional
-    void scopedOperationUsesResourceAndScopeOnBothSurfaces() throws Exception {
-        var publication = new Publication();
-        publication.setId(java.util.UUID.randomUUID());
-        publication.setCodexId("security-a");
-        publication.setName("Security A");
-        publication.setPrimaryProductId(830007);
-        publications.saveAndFlush(publication);
-        mappings.register(publication.getId(), "registered-a");
+    void anEditorOfOnePublicationIsGrantedExactlyThatPublicationOnBothSurfaces() throws Exception {
         String role = "ROLE_EDITOR_security-a";
-        var plain = token("Bearer","editor-api",role,300,null);
-        mvc.perform(get(API).header("Authorization","Bearer " + plain)).andExpect(status().isUnauthorized())
-                .andExpect(header().string("WWW-Authenticate",org.hamcrest.Matchers.containsString("ticket=\"fixture-ticket\"")));
-        verify(postRequestedFor(urlEqualTo("/realm/authz/protection/permission")).withRequestBody(
-                equalToJson("[{\"resource_id\":\"registered-a\",\"resource_scopes\":[\"publication:read\"]}]")));
-        var session = browserLogin(role,300);
+        var plain = token("browser", role, 300, null);
+        mvc.perform(get("/api/admin/security-grants").header("Authorization", "Bearer " + plain))
+                .andExpect(status().isOk()).andExpect(content().string("security-a"))
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
+        var session = browserLogin(role, 300);
         mvc.perform(get("/admin/security-grants").session(session)).andExpect(content().string("security-a"));
-        verify(1,postRequestedFor(urlEqualTo("/token")).withRequestBody(containing("permission=registered-a%23publication%3Aread")));
-        var rpt = token("Bearer","editor-api",role,300,null, Map.of("permissions", List.of(
-                Map.of("rsid","other-id","scopes",List.of("publication:read")),
-                Map.of("rsid","registered-a","scopes",List.of("publication:write")))));
-        mvc.perform(get("/api/admin/security-grants").header("Authorization","Bearer " + rpt))
-                .andExpect(status().isOk()).andExpect(content().string(""));
-        var readRpt = token("Bearer","editor-api",role,300,null, Map.of("permissions", List.of(
-                Map.of("rsid","registered-a","scopes",List.of("publication:read")))));
-        mvc.perform(get("/api/admin/security-grants").header("Authorization","Bearer " + readRpt))
-                .andExpect(status().isOk()).andExpect(content().string("security-a"));
-        stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .willReturn(aResponse().withStatus(503)));
-        mvc.perform(get("/admin/security-grants").session(session)).andExpect(status().isServiceUnavailable());
-        mvc.perform(get(API).header("Authorization","Bearer " + plain)).andExpect(status().isServiceUnavailable());
+        verify(0, postRequestedFor(urlEqualTo("/token")).withRequestBody(containing("uma-ticket")));
+        verify(0, postRequestedFor(urlPathMatching("/realm/authz/.*")));
     }
 
     @Test
@@ -214,7 +193,7 @@ class EditorialSecurityIT {
         var closedAt = Instant.now();
         transactions.executeWithoutResult(tx -> accounts.close(id, closedAt, closedAt.plus(java.time.Duration.ofDays(1095))));
         mvc.perform(get("/admin/notifications/stream").session(session)).andExpect(status().isForbidden());
-        mvc.perform(get(API).header("Authorization","Bearer " + token("Bearer","editor-api","ROLE_CHIEF_EDITOR",300,null)))
+        mvc.perform(get(API).header("Authorization","Bearer " + token("browser","ROLE_CHIEF_EDITOR",300,null)))
                 .andExpect(status().isForbidden());
     }
 
@@ -231,7 +210,6 @@ class EditorialSecurityIT {
         for (var persona : List.of(CHIEF_EDITOR, A_ONLY, A_AND_B)) {
             String token = apiToken(persona);
             var session = browserLogin(persona.roles(), 300);
-            grantBrowser(persona.publications());
             var expected = persona.visible().stream().sorted().map(slot -> "Editorial spell " + slot).toList();
             assertThat(apiNames(token)).as("%s API search", persona.label()).containsExactlyElementsOf(expected);
             assertThat(browserNames(session)).as("%s browser search", persona.label()).containsExactlyElementsOf(expected);
@@ -262,7 +240,6 @@ class EditorialSecurityIT {
         String secret = "Confidential save words";
         String token = apiToken(A_ONLY);
         var session = browserLogin(A_ONLY.roles(), 300);
-        grantBrowser(A_ONLY.publications());
         for (int slot : List.of(5, 7)) {
             var api = api("PATCH", SPELLS + "/" + spell(slot), token, change("text", secret), "\"0\"");
             var browser = save(session, slot, "0", Map.of("values.text", secret));
@@ -290,7 +267,6 @@ class EditorialSecurityIT {
 
         String both = apiToken(A_AND_B);
         var bothSession = browserLogin(A_AND_B.roles(), 300);
-        grantBrowser(A_AND_B.publications());
         String negated = "Plain draft. <IF:!" + B + ">Alternative.</IF>";
         assertThat(api("PATCH", SPELLS + "/" + spell(5), both, change("text", negated), etag(5)).getStatus())
                 .isEqualTo(200);
@@ -301,7 +277,7 @@ class EditorialSecurityIT {
 
     @Test
     void identitiesWithoutUsableEditorialGrantsAreDeniedOnBothSurfaces() throws Exception {
-        String reader = token("Bearer", "editor-api", List.of("ROLE_" + A), 300, null, null);
+        String reader = token("browser", List.of("ROLE_" + A), 300, null);
         for (String path : List.of(SPELLS, SPELLS + "/" + spell(4))) {
             var denied = api("GET", path, reader, null, null);
             assertThat(denied.getStatus()).as("non-editor %s", path).isEqualTo(403);
@@ -312,57 +288,24 @@ class EditorialSecurityIT {
         mvc.perform(get(EDITOR).session((MockHttpSession) refused.getRequest().getSession(false)))
                 .andExpect(status().is3xxRedirection());
 
+        // An editor group of a publication without records grants access to nothing.
         String unassigned = "ROLE_EDITOR_" + SUITE + "-none";
-        assertThat(api("GET", SPELLS, token("Bearer", "editor-api", List.of(unassigned), 300, null, null), null, null)
-                .getStatus()).isEqualTo(403);
-        mvc.perform(get(EDITOR).session(browserLogin(List.of(unassigned), 300))).andExpect(status().isForbidden());
-
-        String withoutPermission = token("Bearer", "editor-api", A_ONLY.roles(), 300, null,
-                Map.of("permissions", List.of()));
-        assertThat(apiNames(withoutPermission)).isEmpty();
-        assertThat(api("GET", SPELLS + "/" + spell(4), withoutPermission, null, null).getStatus()).isEqualTo(404);
-        String readOnly = token("Bearer", "editor-api", A_ONLY.roles(), 300, null, Map.of("permissions",
-                List.of(Map.of("rsid", resource(1), "scopes", List.of("publication:read")))));
-        assertThat(api("GET", SPELLS + "/" + spell(4), readOnly, null, null).getStatus()).isEqualTo(200);
-        assertThat(api("PATCH", SPELLS + "/" + spell(4), readOnly, change("castingTime", "3 rounds"), etag(4))
+        String unassignedToken = token("browser", List.of(unassigned), 300, null);
+        assertThat(apiNames(unassignedToken)).isEmpty();
+        assertThat(api("GET", SPELLS + "/" + spell(4), unassignedToken, null, null).getStatus()).isEqualTo(404);
+        var unassignedSession = browserLogin(List.of(unassigned), 300);
+        assertThat(browserNames(unassignedSession)).isEmpty();
+        assertThat(mvc.perform(get(EDITOR + "/" + spell(4)).session(unassignedSession)).andReturn().getResponse()
                 .getStatus()).isEqualTo(404);
-        stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .withRequestBody(containing("response_mode=permissions"))
-                .willReturn(aResponse().withStatus(403).withHeader("Content-Type", "application/json")
-                        .withBody("{\"error\":\"access_denied\"}")));
-        var unpermitted = browserLogin(A_ONLY.roles(), 300);
-        assertThat(browserNames(unpermitted)).isEmpty();
-        assertThat(mvc.perform(get(EDITOR + "/" + spell(4)).session(unpermitted)).andReturn().getResponse().getStatus())
-                .isEqualTo(404);
 
-        String plain = token("Bearer", "editor-api", A_ONLY.roles(), 300, null, null);
+        // A record of a foreign publication is indistinguishable from a missing one.
+        String plain = token("browser", A_ONLY.roles(), 300, null);
         var hidden = api("GET", SPELLS + "/" + spell(6), plain, null, null);
         var missing = api("GET", SPELLS + "/" + java.util.UUID.randomUUID(), plain, null, null);
-        assertThat(hidden.getStatus()).isEqualTo(401);
-        assertThat(hidden.getHeader("WWW-Authenticate")).isEqualTo(missing.getHeader("WWW-Authenticate"));
+        assertThat(hidden.getStatus()).isEqualTo(404);
+        assertThat(missing.getStatus()).isEqualTo(404);
+        assertThat(hidden.getHeader("WWW-Authenticate")).isNull();
         assertThat(hidden.getContentAsString()).isEqualTo(missing.getContentAsString()).doesNotContain(B);
-    }
-
-    @Test
-    void anUnavailablePermissionServiceFailsClosedWithoutDisclosure() throws Exception {
-        String secret = "Outage draft words";
-        var session = browserLogin(A_ONLY.roles(), 300);
-        stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .willReturn(aResponse().withStatus(503)));
-        var list = mvc.perform(get(EDITOR).session(session)).andReturn().getResponse();
-        var page = mvc.perform(get(EDITOR + "/" + spell(4)).session(session)).andReturn().getResponse();
-        var saved = save(session, 4, "0", Map.of("values.text", secret));
-        for (var response : List.of(list, page, saved)) {
-            assertThat(response.getStatus()).isEqualTo(503);
-            assertThat(response.getContentAsString()).doesNotContain(secret).doesNotContain("Plain draft");
-        }
-        var plain = api("GET", SPELLS + "/" + spell(4), token("Bearer", "editor-api", A_ONLY.roles(), 300, null, null),
-                null, null);
-        assertThat(plain.getStatus()).isEqualTo(503);
-        assertThat(plain.getHeader("WWW-Authenticate")).isNull();
-        assertThat(plain.getContentAsString()).contains("\"unavailable\"");
-        assertThat(api("GET", SPELLS + "/" + spell(4), apiToken(A_ONLY), null, null).getStatus()).isEqualTo(200);
-        assertThat(text(4)).doesNotContain(secret);
     }
 
     @Test
@@ -370,11 +313,11 @@ class EditorialSecurityIT {
         String secret = "Renewal secret words";
         String roleA = A_ONLY.roles().getFirst();
         String roleB = "ROLE_EDITOR_" + B;
-        var expired = api("GET", SPELLS + "/" + spell(4), token("Bearer", "editor-api", List.of(roleA), -1, null,
-                Map.of("permissions", permissions(List.of(1)))), null, null);
+        var expired = api("GET", SPELLS + "/" + spell(4), token("browser", List.of(roleA),
+                -EXPIRED_BEYOND_CLOCK_SKEW, null), null, null);
         assertThat(expired.getStatus()).isEqualTo(401);
         assertThat(expired.getHeader("Location")).isNull();
-        String renewed = rpt(List.of(roleB), List.of(2));
+        String renewed = token("browser", List.of(roleB), 300, null);
         assertThat(apiNames(renewed)).doesNotContain("Editorial spell 4");
         for (var response : List.of(api("GET", SPELLS + "/" + spell(4), renewed, null, null),
                 api("POST", SPELLS + "/drafts", renewed, draft(spell(4), secret), null),
@@ -382,10 +325,9 @@ class EditorialSecurityIT {
             assertThat(response.getStatus()).isEqualTo(404);
             assertThat(response.getContentAsString()).doesNotContain(secret).doesNotContain("Plain draft");
         }
-        assertThat(api("GET", SPELLS, token("Bearer", "editor-api", List.of("ROLE_" + B), 300, null, null), null, null)
+        assertThat(api("GET", SPELLS, token("browser", List.of("ROLE_" + B), 300, null), null, null)
                 .getStatus()).isEqualTo(403);
 
-        grantBrowser(List.of(1));
         var session = browserLogin(List.of(roleA), 3);
         Instant deadline = Instant.now().plusSeconds(3);
         var opened = mvc.perform(get(EDITOR + "/" + spell(4)).session(session)).andReturn().getResponse();
@@ -399,7 +341,6 @@ class EditorialSecurityIT {
         assertThat(late.getContentAsString()).doesNotContain(secret);
 
         var renewedSession = browserLogin(List.of(roleB), 300);
-        grantBrowser(List.of(2));
         for (var response : List.of(save(renewedSession, 4, revision, Map.of("values.text", secret)),
                 preview(renewedSession, 4, secret))) {
             assertThat(response.getStatus()).isEqualTo(404);
@@ -444,31 +385,34 @@ class EditorialSecurityIT {
         var start = mvc.perform(get(START)).andExpect(status().is3xxRedirection()).andReturn();
         var session = (MockHttpSession) start.getRequest().getSession(false);
         var query = UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl()).build().getQueryParams();
-        var access = token("Bearer", "editor-api", roles, 600, null, null);
-        var id = token("ID", "browser", roles, lifetime, query.getFirst("nonce"), null);
+        var access = token("browser", roles, 600, null);
+        var id = token("browser", roles, lifetime, query.getFirst("nonce"));
         stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token"))
                 .withRequestBody(containing("grant_type=authorization_code"))
                 .willReturn(okJson("{\"access_token\":\"" + access + "\",\"token_type\":\"Bearer\",\"expires_in\":600,\"id_token\":\"" + id + "\"}")));
-        return mvc.perform(get("/admin/login/oauth2/code/editorial").session(session).param("code", "fixture-code")
+        return mvc.perform(get("/admin/login/oauth2/code/sso").session(session).param("code", "fixture-code")
                 .param("state", org.springframework.web.util.UriUtils.decode(query.getFirst("state"), java.nio.charset.StandardCharsets.UTF_8)))
                 .andReturn();
     }
 
-    String token(String use, String audience, String role, long seconds, String nonce) throws Exception {
-        return token(use,audience,role,seconds,nonce,null);
+    String token(String audience, String role, long seconds, String nonce) throws Exception {
+        return token(audience, List.of(role), seconds, nonce);
     }
 
-    String token(String use, String audience, String role, long seconds, String nonce, Map<String,?> authorization) throws Exception {
-        return token(use, audience, List.of(role), seconds, nonce, authorization);
+    String token(String audience, List<String> roles, long seconds, String nonce) throws Exception {
+        return token(issuer, audience, roles, seconds, nonce);
     }
 
-    String token(String use, String audience, List<String> roles, long seconds, String nonce, Map<String,?> authorization) throws Exception {
+    /** A token signed with the realm's key; the roles become Keycloak groups. */
+    String token(String tokenIssuer, String audience, List<String> roles, long seconds, String nonce) throws Exception {
         var now = Instant.now();
-        var claims = new JWTClaimsSet.Builder().issuer(issuer).subject(subject).audience(audience)
-                .issueTime(Date.from(now.minusSeconds(30))).expirationTime(Date.from(now.plusSeconds(seconds)))
-                .claim("typ", use).claim("resource_access", Map.of("editor-api", Map.of("roles", List.copyOf(roles))));
+        var claims = new JWTClaimsSet.Builder().issuer(tokenIssuer).subject(subject).audience(audience)
+                .issueTime(Date.from(now.minusSeconds(EXPIRED_BEYOND_CLOCK_SKEW + 30)))
+                .expirationTime(Date.from(now.plusSeconds(seconds)))
+                .claim("groups", groups(roles))
+                // Keycloak marks ID tokens (with a nonce) typ=ID and access tokens typ=Bearer.
+                .claim("typ", nonce != null ? "ID" : "Bearer");
         if (nonce != null) claims.claim("nonce", nonce);
-        if (authorization != null) claims.claim("authorization",authorization);
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(), claims.build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
@@ -480,6 +424,8 @@ class EditorialSecurityIT {
     static final String SPELLS = "/api/admin/catalog/spells";
     static final String EDITOR = "/admin/catalog/spells";
     static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
+    /** Seconds past expiry that exceed the clock skew of 60 seconds of Spring Boot's decoder. */
+    static final long EXPIRED_BEYOND_CLOCK_SKEW = 120;
     static final java.util.regex.Pattern REVISION = java.util.regex.Pattern.compile("name=\"revision\" value=\"([^\"]+)\"");
     static final java.util.regex.Pattern HIT = java.util.regex.Pattern.compile("data-record=\"[^\"]+\">([^<]+)<");
 
@@ -487,45 +433,22 @@ class EditorialSecurityIT {
      * An editorial identity of the parity matrix.
      * @param label name in assertion messages
      * @param roles editorial role claims
-     * @param publications fixture slots of the publications whose UMA permissions the identity holds
      * @param visible fixture slots of the spells the identity may edit
      */
-    record Persona(String label, List<String> roles, List<Integer> publications, java.util.Set<Integer> visible) { }
+    record Persona(String label, List<String> roles, java.util.Set<Integer> visible) { }
 
-    static final Persona CHIEF_EDITOR = new Persona("chief", List.of("ROLE_CHIEF_EDITOR"), List.of(),
+    static final Persona CHIEF_EDITOR = new Persona("chief", List.of("ROLE_CHIEF_EDITOR"),
             java.util.Set.of(3, 4, 5, 6, 7, 8));
-    static final Persona A_ONLY = new Persona("A-only", List.of("ROLE_EDITOR_" + A), List.of(1), java.util.Set.of(4));
-    static final Persona A_AND_B = new Persona("A+B", List.of("ROLE_EDITOR_" + A, "ROLE_EDITOR_" + B), List.of(1, 2),
+    static final Persona A_ONLY = new Persona("A-only", List.of("ROLE_EDITOR_" + A), java.util.Set.of(4));
+    static final Persona A_AND_B = new Persona("A+B", List.of("ROLE_EDITOR_" + A, "ROLE_EDITOR_" + B),
             java.util.Set.of(4, 5, 6, 7));
 
     static java.util.UUID spell(int slot) {
         return EditorialTestSupport.fixtureId(SUITE, slot);
     }
 
-    static String resource(int slot) {
-        return EditorialTestSupport.resourceId(SUITE, slot);
-    }
-
-    static List<Map<String, Object>> permissions(List<Integer> publications) {
-        return publications.stream().map(slot -> Map.<String, Object>of("rsid", resource(slot),
-                "scopes", List.of("publication:read", "publication:write"))).toList();
-    }
-
     String apiToken(Persona persona) throws Exception {
-        return persona.publications().isEmpty() ? token("Bearer", "editor-api", persona.roles(), 300, null, null)
-                : rpt(persona.roles(), persona.publications());
-    }
-
-    String rpt(List<String> roles, List<Integer> publications) throws Exception {
-        return token("Bearer", "editor-api", roles, 300, null, Map.of("permissions", permissions(publications)));
-    }
-
-    /** Lets the browser's UMA batch exchange grant read and write on the given fixture publications. */
-    void grantBrowser(List<Integer> publications) {
-        String body = publications.stream().map(slot -> "{\"rsid\":\"" + resource(slot)
-                + "\",\"scopes\":[\"publication:read\",\"publication:write\"]}").collect(java.util.stream.Collectors.joining(",", "[", "]"));
-        stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .withRequestBody(containing("response_mode=permissions")).willReturn(okJson(body)));
+        return token("browser", persona.roles(), 300, null);
     }
 
     org.springframework.mock.web.MockHttpServletResponse api(String method, String path, String token, String body,
@@ -612,5 +535,12 @@ class EditorialSecurityIT {
 
     static String change(String field, String value) {
         return "{\"values\":{\"" + field + "\":" + org.springframework.boot.json.JsonWriter.standard().writeToString(value) + "}}";
+    }
+
+    /** The Keycloak group paths of editorial roles (ADR-025); other names become groups that grant nothing. */
+    private static List<String> groups(Collection<String> roles) {
+        return roles.stream().map(role -> "ROLE_CHIEF_EDITOR".equals(role) ? "/torg-codex/chief-editor"
+                : role.startsWith("ROLE_EDITOR_") ? "/torg-codex/editors/" + role.substring("ROLE_EDITOR_".length())
+                : "/torg-codex/" + role).toList();
     }
 }

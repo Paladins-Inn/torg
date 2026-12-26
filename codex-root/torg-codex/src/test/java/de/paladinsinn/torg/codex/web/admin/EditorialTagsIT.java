@@ -38,10 +38,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * see the tag badges and filter the category by tag, and the purchase teaser shows no tags.
  */
 @Sql(scripts = {"/sql/editorial-suite-tags.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql", "/sql/editorial-tags-seed.sql"},
+        "/sql/editorial-catalog-seed.sql", "/sql/editorial-tags-seed.sql"},
         executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-tags.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-tags-cleanup.sql", "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
+        "/sql/editorial-tags-cleanup.sql", "/sql/editorial-created-cleanup.sql",
         "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialTagsIT extends EditorialTestSupport {
@@ -60,7 +60,6 @@ class EditorialTagsIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
     }
 
     @Test

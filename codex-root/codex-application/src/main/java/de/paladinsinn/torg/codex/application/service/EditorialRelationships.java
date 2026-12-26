@@ -48,11 +48,12 @@ import static de.paladinsinn.torg.codex.application.service.EditorialFields.UNLO
  * Shared eligibility and member-delta validation of collection relationships (US3, FR-019): the perks of a perk
  * group, the members of spell, miracle and power lists and the unlocking perks of lists, and from the member side
  * the named lists of a spell, miracle or power and the single group of a perk. Deltas name related records by UUID.
- * Every added or removed record must exist in the relationship's typed target area and be editable by the caller;
- * a perk that moves to another group also requires its previous group to be editable, whichever side moves it.
- * Missing, wrong-category and out-of-scope records are reported identically, so no hidden record is disclosed.
- * Values list the related records the caller may read and whether the caller may edit them; hidden ones are never
- * listed and stay untouched, because only the named records change. Every related record a save changes (moved
+ * Every added or removed record must exist in the relationship's typed target area and lie within the caller's
+ * editorial grants; a perk that moves to another group also requires its previous group to lie within them, whichever
+ * side moves it. Missing, wrong-category and out-of-scope records are reported identically, so no hidden record is
+ * disclosed. One set of grants covers reading and writing, so values list the related records within the caller's
+ * grants, all of them editable; hidden ones are never listed and stay untouched, because only the named records
+ * change. Every related record a save changes (moved
  * perks, their previous and new groups and the lists a member joins or leaves) is guarded by its revision, which the
  * save compares and advances in its transaction.
  */
@@ -60,6 +61,10 @@ import static de.paladinsinn.torg.codex.application.service.EditorialFields.UNLO
 public class EditorialRelationships {
     private static final String ID = "id";
     private static final String NAME = "name";
+    /**
+     * Required member property of the admin API contract v1; every listed member is editable, so it is always
+     * {@code true}. It is deprecated and goes away with the next API version.
+     */
     private static final String EDITABLE = "editable";
     private static final Comparator<CatalogEntry> BY_NAME = Comparator.comparing(CatalogEntry::name,
             String.CASE_INSENSITIVE_ORDER).thenComparing(CatalogEntry::id);
@@ -68,14 +73,14 @@ public class EditorialRelationships {
     private final EditorialCatalogWritePort revisions;
 
     /**
-     * Relationship values of a record: the related records the caller may read as {@code {id, name, editable}}
-     * objects, list members in their stored order and everything else by name.
+     * Relationship values of a record: the related records within the caller's grants as
+     * {@code {id, name, editable}} objects with {@code editable} always {@code true}, list members in their stored
+     * order and everything else by name.
      *
      * @param entry the record, already authorized
-     * @param write effective editorial write grants, deciding whether a related record may be removed
      * @return values keyed by relationship field
      */
-    Map<String, Object> values(CatalogEntry entry, EditorialScope.Grants write) {
+    Map<String, Object> values(CatalogEntry entry) {
         Map<String, Object> values = new LinkedHashMap<>();
         for (Prop prop : EditorialFields.relationships(entry.catalogArea())) {
             List<CatalogEntry> members = new ArrayList<>();
@@ -85,7 +90,7 @@ public class EditorialRelationships {
             if (!ordered(prop)) {
                 members.sort(BY_NAME);
             }
-            values.put(prop.key(), members.stream().map(member -> value(member, write.allows(member))).toList());
+            values.put(prop.key(), members.stream().map(EditorialRelationships::value).toList());
         }
         return values;
     }
@@ -96,7 +101,7 @@ public class EditorialRelationships {
      * @param area category of the collection
      * @param saved stored collection, or {@code null} on creation
      * @param deltas submitted deltas keyed by field; unknown keys were reported by the field merge
-     * @param grants effective editorial write grants
+     * @param grants effective editorial grants
      * @param issues collected diagnostics
      * @return the authorized changes for the write port
      */
@@ -127,7 +132,7 @@ public class EditorialRelationships {
                     } else if (PERKS.equals(prop.key())) {
                         previous(prop, (Perk) member, grants, problems, guards);
                     } else if (GROUP.equals(prop.key())) {
-                        // The perk leaves its current group, which must be editable and is guarded as well.
+                        // The perk leaves its current group, which must lie within the grants and is guarded as well.
                         current.stream().filter(group -> !delta.remove().contains(group))
                                 .forEach(group -> check(prop, group, grants, problems, guards));
                     }
@@ -144,45 +149,41 @@ public class EditorialRelationships {
     }
 
     /**
-     * Eligible targets of a relationship field, filtered and checked before paging: editable records of the target
-     * area that are not yet related and, for perk groups, whose previous group is editable as well. A perk is only
-     * offered other groups while its current group is editable. Searching stops once the requested page and the
-     * presence of a next page are known.
+     * Eligible targets of a relationship field, filtered and checked before paging: records of the target area within
+     * the caller's grants that are not yet related and, for perk groups, whose previous group lies within the grants
+     * as well. A perk is only offered other groups while its current group lies within the grants. Searching stops
+     * once the requested page and the presence of a next page are known.
      *
      * @param prop relationship field
      * @param saved stored collection, already authorized, or {@code null} for a creation
      * @param query lookup
-     * @param write effective editorial write grants
-     * @param read effective editorial read grants, which already filtered the searched records
+     * @param grants effective editorial grants, which already filtered the searched records
      * @return the page of choices
      */
-    Page choices(Prop prop, CatalogEntry saved, ChoiceQuery query, EditorialScope.Grants write,
-                 EditorialScope.Grants read) {
+    Page choices(Prop prop, CatalogEntry saved, ChoiceQuery query, EditorialScope.Grants grants) {
         CatalogArea target = target(prop);
         Set<UUID> current = Set.copyOf(stored(prop, saved));
         if (GROUP.equals(prop.key()) && current.stream().anyMatch(group -> source(CatalogArea.PERK_GROUP).detail(group)
-                .filter(write::allows).isEmpty())) {
+                .filter(grants::allows).isEmpty())) {
             return new Page(List.of(), null);
         }
-        boolean narrower = !write.chief() && (read.chief() || !write.publicationIds().containsAll(read.publicationIds()));
         String own = saved == null ? null : saved.slug();
-        Map<String, Boolean> editableGroups = new HashMap<>();
+        Map<String, Boolean> groupsInScope = new HashMap<>();
         List<EditorialSummary> candidates = new ArrayList<>();
         int wanted = query.offset() + query.limit();
         Integer offset = 0;
         while (offset != null && candidates.size() <= wanted) {
             var page = source(target).search(query.query(), offset, EditorialCatalog.MAX_PAGE_SIZE);
             List<EditorialSummary> hits = new ArrayList<>(page.items());
-            hits.removeIf(hit -> current.contains(hit.id())
-                    || narrower && source(target).detail(hit.id()).filter(write::allows).isEmpty());
+            hits.removeIf(hit -> current.contains(hit.id()));
             if (PERKS.equals(prop.key()) && !hits.isEmpty()) {
                 Map<UUID, String> groups = lookup.perkGroups(hits.stream().map(EditorialSummary::id)
                         .collect(Collectors.toSet()));
                 hits.removeIf(hit -> {
                     String slug = CatalogSlugs.normalize(groups.get(hit.id()));
-                    return !slug.isEmpty() && !slug.equals(own) && !editableGroups.computeIfAbsent(slug,
+                    return !slug.isEmpty() && !slug.equals(own) && !groupsInScope.computeIfAbsent(slug,
                             value -> lookup.groups(value).stream().allMatch(group -> source(CatalogArea.PERK_GROUP)
-                                    .detail(group).filter(write::allows).isPresent()));
+                                    .detail(group).filter(grants::allows).isPresent()));
                 });
             }
             candidates.addAll(hits);
@@ -267,11 +268,11 @@ public class EditorialRelationships {
                 "A selected record does not exist or cannot be changed within your editorial scope.");
     }
 
-    private static Map<String, Object> value(CatalogEntry member, boolean editable) {
+    private static Map<String, Object> value(CatalogEntry member) {
         Map<String, Object> value = new LinkedHashMap<>();
         value.put(ID, member.id().toString());
         value.put(NAME, member.name());
-        value.put(EDITABLE, editable);
+        value.put(EDITABLE, true);
         return value;
     }
 

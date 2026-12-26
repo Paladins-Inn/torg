@@ -54,9 +54,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Collection relationships (FR-019): values list only readable related records with their editability, member deltas
- * are validated against existence, scope and current membership and guard every record a save changes, and choices
- * offer only editable records that are not yet related.
+ * Collection relationships (FR-019): values list only the related records within the grants, each marked editable for
+ * the deprecated API field, member deltas are validated against existence, scope and current membership and guard
+ * every record a save changes, and choices offer only records within the grants that are not yet related.
  */
 class EditorialRelationshipsTest {
 
@@ -82,7 +82,7 @@ class EditorialRelationshipsTest {
     private final UUID unknown = id("unknown");
 
     private EditorialScope.Grants read = CHIEF;
-    private final EditorialPermissionsPort permissions = operation -> read;
+    private final EditorialPermissionsPort permissions = () -> read;
     private final EditorialRelationshipLookup lookup = mock(EditorialRelationshipLookup.class);
     private final EditorialCatalogWritePort revisions = mock(EditorialCatalogWritePort.class);
     private final List<UUID> existing = new ArrayList<>();
@@ -114,8 +114,8 @@ class EditorialRelationshipsTest {
         return EditorialFields.relationship(area, key).orElseThrow();
     }
 
-    private static Map<String, Object> value(final UUID id, final String name, final boolean editable) {
-        return Map.of("id", id.toString(), "name", name, "editable", editable);
+    private static Map<String, Object> value(final UUID id, final String name) {
+        return Map.of("id", id.toString(), "name", name, "editable", true);
     }
 
     private static ChoiceQuery choice(final int offset, final int limit) {
@@ -130,15 +130,16 @@ class EditorialRelationshipsTest {
         when(lookup.unlockingPerks(Set.of("zeal", "ardor"))).thenReturn(Map.of("zeal", freePerk.id(),
                 "ardor", aysleMember.id()));
 
-        Map<String, Object> values = relationships.values(list, AYSLE_ONLY);
+        Map<String, Object> values = relationships.values(list);
 
         assertThat(values).containsOnlyKeys("unlockingPerks", "spells");
-        assertThat(values.get("spells")).isEqualTo(List.of(value(beta.id(), "Beta", true),
-                value(alpha.id(), "Alpha", true)));
-        assertThat(values.get("unlockingPerks")).isEqualTo(List.of(value(aysleMember.id(), "Ardor", true),
-                value(freePerk.id(), "Zeal", true)));
-        assertThat(relationships.values(list, EditorialScope.Grants.NONE).get("spells"))
-                .isEqualTo(List.of(value(beta.id(), "Beta", false), value(alpha.id(), "Alpha", false)));
+        assertThat(values.get("spells")).isEqualTo(List.of(value(beta.id(), "Beta"),
+                value(alpha.id(), "Alpha")));
+        assertThat(values.get("unlockingPerks")).isEqualTo(List.of(value(aysleMember.id(), "Ardor"),
+                value(freePerk.id(), "Zeal")));
+        read = EditorialScope.Grants.NONE;
+        assertThat(relationships.values(list).get("spells")).as("members outside the grants are omitted")
+                .isEqualTo(List.of());
     }
 
     @Test
@@ -146,7 +147,7 @@ class EditorialRelationshipsTest {
         SpellList empty = new SpellList(id("list:empty"), "Empty", null, Set.of(AYSLE), null, null, null, null, null,
                 null, null);
 
-        Map<String, Object> values = relationships.values(empty, CHIEF);
+        Map<String, Object> values = relationships.values(empty);
 
         assertThat(values.get("spells")).isEqualTo(List.of());
         assertThat(values.get("unlockingPerks")).isEqualTo(List.of());
@@ -159,12 +160,12 @@ class EditorialRelationshipsTest {
         when(lookup.lists(CatalogArea.SPELL_LIST, alpha.id())).thenReturn(Set.of(aysleList.id()));
         read = AYSLE_ONLY;
 
-        assertThat(relationships.values(aysleGroup, AYSLE_ONLY).get("perks")).isEqualTo(List.of(
-                value(aysleMember.id(), "Ardor", true), value(freePerk.id(), "Zeal", true)));
-        assertThat(relationships.values(aysleMember, AYSLE_ONLY).get("group")).isEqualTo(List.of(
-                value(aysleGroup.id(), "Aysle Group", true)));
-        assertThat(relationships.values(alpha, AYSLE_ONLY).get("lists")).isEqualTo(List.of(
-                value(aysleList.id(), "Aysle Lore", true)));
+        assertThat(relationships.values(aysleGroup).get("perks")).isEqualTo(List.of(
+                value(aysleMember.id(), "Ardor"), value(freePerk.id(), "Zeal")));
+        assertThat(relationships.values(aysleMember).get("group")).isEqualTo(List.of(
+                value(aysleGroup.id(), "Aysle Group")));
+        assertThat(relationships.values(alpha).get("lists")).isEqualTo(List.of(
+                value(aysleList.id(), "Aysle Lore")));
     }
 
     @Test
@@ -286,8 +287,7 @@ class EditorialRelationshipsTest {
     void aPerkInAGroupOutsideTheScopeIsOfferedNoOtherGroup() {
         read = AYSLE_ONLY;
 
-        var page = relationships.choices(prop(CatalogArea.PERK, "group"), tharkoldMember, choice(0, 10),
-                AYSLE_ONLY, AYSLE_ONLY);
+        var page = relationships.choices(prop(CatalogArea.PERK, "group"), tharkoldMember, choice(0, 10), AYSLE_ONLY);
 
         assertThat(page.items()).isEmpty();
         assertThat(page.nextOffset()).isNull();
@@ -295,28 +295,24 @@ class EditorialRelationshipsTest {
 
     @Test
     void groupChoicesOfAnEditablePerkExcludeItsCurrentGroup() {
-        var page = relationships.choices(prop(CatalogArea.PERK, "group"), aysleMember, choice(0, 10), CHIEF, CHIEF);
+        var page = relationships.choices(prop(CatalogArea.PERK, "group"), aysleMember, choice(0, 10), CHIEF);
 
         assertThat(page.items()).containsExactly(new Summary("groups", tharkoldGroup.id(), "Tharkold Group"));
     }
 
     @Test
-    void readableButNotEditableRecordsAreNotOfferedWhenWriteGrantsAreNarrower() {
-        var narrowerThanChief = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), null, choice(0, 10),
-                AYSLE_ONLY, CHIEF);
-        assertThat(narrowerThanChief.items()).extracting(Summary::name).containsExactly("Alpha", "Beta", "Gamma");
+    void choicesOfferOnlyUnrelatedRecordsWithinTheGrants() {
+        read = AYSLE_ONLY;
+        var scoped = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), null, choice(0, 10), AYSLE_ONLY);
+        assertThat(scoped.items()).extracting(Summary::name).containsExactly("Alpha", "Beta", "Gamma");
 
         EditorialScope.Grants both = new EditorialScope.Grants(false, Set.of(AYSLE, THARKOLD));
         read = both;
-        var narrowerThanScope = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), null, choice(0, 10),
-                AYSLE_ONLY, both);
-        assertThat(narrowerThanScope.items()).extracting(Summary::name).containsExactly("Alpha", "Beta", "Gamma");
 
-        var sameScope = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), aysleList, choice(0, 10),
-                both, both);
+        var sameScope = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), aysleList, choice(0, 10), both);
         assertThat(sameScope.items()).extracting(Summary::name).containsExactly("Gamma");
 
-        var chief = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), null, choice(1, 2), CHIEF, CHIEF);
+        var chief = relationships.choices(prop(CatalogArea.SPELL_LIST, "spells"), null, choice(1, 2), CHIEF);
         assertThat(chief.items()).extracting(Summary::name).containsExactly("Beta", "Gamma");
         assertThat(chief.nextOffset()).isEqualTo(3);
     }
@@ -327,8 +323,7 @@ class EditorialRelationshipsTest {
         when(lookup.perkGroups(any())).thenReturn(Map.of(aysleMember.id(), "Aysle Group",
                 tharkoldMember.id(), "tharkold-group", tharkoldMember2.id(), "tharkold-group"));
 
-        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), aysleGroup, choice(0, 10),
-                AYSLE_ONLY, AYSLE_ONLY);
+        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), aysleGroup, choice(0, 10), AYSLE_ONLY);
 
         assertThat(page.items()).extracting(Summary::name).containsExactly("Ardor", "Zeal");
         verify(lookup, times(1)).groups("tharkold-group");
@@ -340,7 +335,7 @@ class EditorialRelationshipsTest {
         when(lookup.perkGroups(any())).thenReturn(Map.of(aysleMember.id(), "Aysle Group",
                 tharkoldMember.id(), "tharkold-group", tharkoldMember2.id(), "tharkold-group"));
 
-        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), null, choice(0, 10), CHIEF, CHIEF);
+        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), null, choice(0, 10), CHIEF);
 
         assertThat(page.items()).extracting(Summary::name)
                 .containsExactly("Ardor", "Cyber Edge", "Cyber Reflex", "Hidden", "Zeal");
@@ -351,8 +346,7 @@ class EditorialRelationshipsTest {
         when(lookup.groupMembers("aysle-group")).thenReturn(Set.of(freePerk.id(), aysleMember.id(),
                 tharkoldMember.id(), tharkoldMember2.id(), hiddenPerk.id()));
 
-        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), aysleGroup, choice(0, 10), CHIEF,
-                CHIEF);
+        var page = relationships.choices(prop(CatalogArea.PERK_GROUP, "perks"), aysleGroup, choice(0, 10), CHIEF);
 
         assertThat(page.items()).isEmpty();
         verify(lookup, never()).perkGroups(any());
@@ -371,14 +365,12 @@ class EditorialRelationshipsTest {
                 permissions).restricted(CatalogArea.SPELL, paged).build(), lookup, revisions);
         Prop spells = prop(CatalogArea.SPELL_LIST, "spells");
 
-        var first = overPages.choices(spells, null, new ChoiceQuery(Purpose.RELATIONSHIP, null, "spells", "a", 0, 1),
-                CHIEF, CHIEF);
+        var first = overPages.choices(spells, null, new ChoiceQuery(Purpose.RELATIONSHIP, null, "spells", "a", 0, 1), CHIEF);
         assertThat(first.items()).extracting(Summary::name).containsExactly("Alpha");
         assertThat(first.nextOffset()).isEqualTo(1);
         verify(paged, never()).editorialSearch(eq("a"), eq(200), anyInt());
 
-        var all = overPages.choices(spells, null, new ChoiceQuery(Purpose.RELATIONSHIP, null, "spells", "a", 0, 5),
-                CHIEF, CHIEF);
+        var all = overPages.choices(spells, null, new ChoiceQuery(Purpose.RELATIONSHIP, null, "spells", "a", 0, 5), CHIEF);
         assertThat(all.items()).extracting(Summary::name).containsExactly("Alpha", "Beta", "Gamma");
         assertThat(all.nextOffset()).isNull();
     }

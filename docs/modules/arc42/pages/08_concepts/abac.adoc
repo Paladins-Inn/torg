@@ -52,6 +52,15 @@ contract and the single ownership mechanism are described in xref:08_concepts/to
 
 
 
+== Editorial Publication Policy of the Torg Codex
+
+The editorial access of the Torg Codex is also attribute-based ({adr-025}). The subject attribute is the set of
+Codex IDs of the caller's `ROLE_EDITOR_<codex-id>` roles, which come from the exact Keycloak group paths
+`/<parent>/editors/<codex-id>` (see xref:08_concepts/rbac.adoc#catalog-editorial-credentials[Catalog editorial
+credentials]). The resource attribute is the set of assigned and condition-referenced publications of a record. An
+editor reads and writes a record only if the subject attribute covers all of them; `ROLE_CHIEF_EDITOR` covers every
+record. Keycloak only holds the group memberships; it evaluates no resource policies (no UMA).
+
 == Example Policy
 
 NOTE: This policy is an example and does not resemble the used policy notation in the code of the DCIS system.

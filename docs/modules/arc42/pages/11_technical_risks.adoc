@@ -38,7 +38,7 @@ h| Three second deadline
 .3+m| [[TR007, TR-007 Leak of the bot token]] TR-007
 h| Leak of the bot token
 | The token allows to act completely as the bot.
-| *Mitigation:* The secret is provided only by config tree ({adr-027}), never logged, and can be rotated; see the rotation guide in xref:ROOT:codex/administrators/discord-bot-setup.adoc[].
+| *Mitigation:* The secret is provided only by the file `application-discord-bot.yaml` of the Helm chart in `/etc/spring` ({adr-027}), never logged, and can be rotated; see the rotation guide in xref:ROOT:codex/administrators/discord-bot-setup.adoc[].
 
 .3+m| [[TR008, TR-008 Loss of content in conversion]] TR-008
 h| Loss of content in conversion

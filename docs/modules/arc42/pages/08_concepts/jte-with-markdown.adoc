@@ -247,7 +247,8 @@ The admin catalog editor (`/admin`) edits the stored Markdown source; it never e
 * *Form controls* ({adr-034}): References to other records are searchable Tom Select selects served from the local
   WebJar. Small permitted sets (assignable publications, cosms) are rendered into the page; larger ones load
   server-rendered `<option>` pages from `GET /admin/catalog/+{area}+/options/+{field}+`. Relationships post their complete
-  selection, which the web adapter turns into the explicit membership delta; read-only members are locked. The tag
+  selection, which the web adapter turns into the explicit membership delta; members outside the editorial scope are
+  not shown and stay unchanged. The tag
   field ({adr-035}) suggests existing tags by path while typing and accepts new names. Booleans are switches.
   Without JavaScript the native selects and the relationship search fallback keep working.
 * *Simulated reader*: The only preview is rendered on the server and shown in its own _Preview_ tab or, through

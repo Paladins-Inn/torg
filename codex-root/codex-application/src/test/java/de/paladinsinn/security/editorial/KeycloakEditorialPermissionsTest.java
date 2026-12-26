@@ -6,18 +6,10 @@
 package de.paladinsinn.security.editorial;
 
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.Operation;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.UnavailableException;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -26,13 +18,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,14 +29,12 @@ import java.util.UUID;
 
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.AUDIENCE;
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.ISSUER;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.longAgo;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.soon;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.PROTECTION_SECRET;
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.SUBJECT;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.TOKEN_URI;
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.accessToken;
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.browserLogin;
+import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.longAgo;
 import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.roles;
+import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.soon;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -57,43 +43,26 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
- * Verifies role extraction, eligibility, effective grants and UMA permission tickets of
- * {@link KeycloakEditorialPermissions}. The Keycloak token and Protection API endpoints are simulated with
- * {@link MockRestServiceServer}; no network access is made.
+ * Verifies role extraction, eligibility, and effective grants of {@link KeycloakEditorialPermissions}: the roles of
+ * the Keycloak groups grant reading and writing alike (ADR-025).
  */
 class KeycloakEditorialPermissionsTest {
 
-    private static final String PERMISSION_URI = ISSUER + "/authz/protection/permission";
     private static final String CHIEF = "ROLE_CHIEF_EDITOR";
     private static final String CORE_EDITOR = "ROLE_EDITOR_core-rulebook";
     private static final String ORRORSH_EDITOR = "ROLE_EDITOR_sourcebook-orrorsh";
 
     private final EditorialIdentityPort identities = mock(EditorialIdentityPort.class);
-    private final EditorialPublicationResources publications = mock(EditorialPublicationResources.class);
     private final UUID editor = UUID.randomUUID();
-    private MockRestServiceServer server;
     private KeycloakEditorialPermissions permissions;
 
     @BeforeEach
     void setUp() {
-        var builder = RestClient.builder();
-        server = MockRestServiceServer.bindTo(builder).build();
         permissions = new KeycloakEditorialPermissions(EditorialSecurityFixtures.provider(mock(JwtDecoder.class)),
-                identities, publications, builder.build());
+                identities, new EditorialRoleGroups(null, "torg-codex"));
         when(identities.resolveActive(ISSUER, SUBJECT, "editor")).thenReturn(Optional.of(editor));
-        when(publications.registered(any())).thenReturn(Map.of());
-        when(publications.registered(Set.of("core-rulebook", "sourcebook-orrorsh")))
-                .thenReturn(Map.of("core-rulebook", "res-core", "sourcebook-orrorsh", "res-orrorsh"));
-        when(publications.registered(Set.of("core-rulebook"))).thenReturn(Map.of("core-rulebook", "res-core"));
     }
 
     @AfterEach
@@ -104,23 +73,22 @@ class KeycloakEditorialPermissionsTest {
     // ---- roles ---------------------------------------------------------------------------------------------------
 
     @Test
-    void rolesAreTakenOnlyFromTheEditorialClient() {
-        Map<String, Object> claims = Map.of("resource_access", Map.of(
-                AUDIENCE, Map.of("roles", Arrays.asList(CHIEF, CORE_EDITOR, CORE_EDITOR, "ROLE_EDITOR_", "ROLE_ADMIN",
-                        Boolean.TRUE)),
-                "other-client", Map.of("roles", List.of("ROLE_EDITOR_foreign"))));
+    void rolesAreTakenOnlyFromTheRoleGroups() {
+        Map<String, Object> claims = Map.of("groups", Arrays.asList("/torg-codex/chief-editor",
+                "/torg-codex/editors/core-rulebook", "/torg-codex/editors/core-rulebook", "/torg-codex/admin",
+                "/dcis/admin", Boolean.TRUE),
+                "resource_access", Map.of(AUDIENCE, Map.of("roles", List.of("ROLE_EDITOR_foreign"))));
 
         assertThat(permissions.roles(claims)).extracting(GrantedAuthority::getAuthority)
                 .containsExactly(CHIEF, CORE_EDITOR);
     }
 
     @Test
-    void malformedRoleClaimsGrantNothing() {
+    void malformedGroupClaimsGrantNothing() {
         assertThat(permissions.roles(Map.of())).isEmpty();
-        assertThat(permissions.roles(Map.of("resource_access", "nope"))).isEmpty();
-        assertThat(permissions.roles(Map.of("resource_access", Map.of("other-client", Map.of())))).isEmpty();
-        assertThat(permissions.roles(Map.of("resource_access", Map.of(AUDIENCE, "nope")))).isEmpty();
-        assertThat(permissions.roles(Map.of("resource_access", Map.of(AUDIENCE, Map.of("roles", "x"))))).isEmpty();
+        assertThat(permissions.roles(Map.of("groups", "/torg-codex/chief-editor"))).isEmpty();
+        assertThat(permissions.roles(Map.of("resource_access", Map.of(AUDIENCE, Map.of("roles", List.of(CHIEF))))))
+                .isEmpty();
     }
 
     // ---- current editor ------------------------------------------------------------------------------------------
@@ -158,20 +126,21 @@ class KeycloakEditorialPermissionsTest {
     // ---- eligibility ---------------------------------------------------------------------------------------------
 
     @Test
-    void chiefsAreEligibleWithoutPublicationLookup() {
+    void chiefsAreEligibleWithoutCodexIds() {
         var eligible = permissions.eligible(bearer(accessToken(), CHIEF, CORE_EDITOR));
 
         assertThat(eligible.chief()).isTrue();
-        assertThat(eligible.resources()).isEmpty();
-        verify(publications, never()).registered(any());
+        assertThat(eligible.codexIds()).isEmpty();
     }
 
     @Test
-    void scopedEditorsAreEligibleForTheirRegisteredPublications() {
-        var eligible = permissions.eligible(bearer(accessToken(), CORE_EDITOR, ORRORSH_EDITOR));
+    void scopedEditorsAreEligibleForThePublicationsOfTheirRoles() {
+        var eligible = permissions.eligible(bearer(accessToken(), CORE_EDITOR, ORRORSH_EDITOR, "ROLE_ADMIN"));
 
         assertThat(eligible.chief()).isFalse();
-        assertThat(eligible.resources()).containsOnlyKeys("core-rulebook", "sourcebook-orrorsh");
+        assertThat(eligible.codexIds()).containsExactlyInAnyOrder("core-rulebook", "sourcebook-orrorsh");
+        assertThatThrownBy(() -> eligible.codexIds().add("sourcebook-tharkold"))
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
@@ -187,12 +156,18 @@ class KeycloakEditorialPermissionsTest {
 
         assertThatThrownBy(() -> permissions.eligible(bearer(accessToken(), CHIEF)))
                 .isInstanceOf(AccessDeniedException.class).hasMessage("Editorial access denied");
+        assertThatThrownBy(() -> permissions.eligible(bearer(accessToken(), CORE_EDITOR)))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void scopedEditorsWithoutRegisteredPublicationsAreDenied() {
-        assertThatThrownBy(() -> permissions.eligible(bearer(accessToken(), "ROLE_EDITOR_unregistered")))
+    void expiredCredentialsAreDenied() {
+        assertThatThrownBy(() -> permissions.eligible(browserLogin(Instant.now().minusSeconds(1), CHIEF)))
                 .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> permissions.eligible(bearer(accessToken(b -> b
+                .issuedAt(longAgo()).expiresAt(Instant.now().minusSeconds(1))), CORE_EDITOR)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> permissions.eligible(null)).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -207,161 +182,43 @@ class KeycloakEditorialPermissionsTest {
     // ---- effective grants ----------------------------------------------------------------------------------------
 
     @Test
-    void currentRequiresAnOperation() {
-        assertThatThrownBy(() -> permissions.current(null)).isInstanceOf(NullPointerException.class);
+    void chiefsAreGrantedEverything() {
+        SecurityContextHolder.getContext().setAuthentication(bearer(accessToken(), CHIEF, CORE_EDITOR));
+
+        assertThat(permissions.current()).isEqualTo(new EditorialScope.Grants(true, Set.of()));
     }
 
     @Test
-    void chiefsAreGrantedEverythingWithoutUmaExchange() {
-        SecurityContextHolder.getContext().setAuthentication(bearer(accessToken(), CHIEF));
+    void anEditorOfOnePublicationIsGrantedThatPublicationOnly() {
+        SecurityContextHolder.getContext().setAuthentication(bearer(accessToken(), CORE_EDITOR));
 
-        assertThat(permissions.current(Operation.WRITE)).isEqualTo(new EditorialScope.Grants(true, Set.of()));
-        server.verify();
+        var grants = permissions.current();
+
+        assertThat(grants).isEqualTo(new EditorialScope.Grants(false, Set.of("core-rulebook")));
+        assertThat(grants.publicationIds()).doesNotContain("sourcebook-orrorsh");
     }
 
     @Test
-    void bearerGrantsComeFromTheRequestingPartyTokenForTheRequestedScopeOnly() {
-        var permissionsClaim = Map.of("permissions", Arrays.asList(
-                "not-a-map",
-                Map.of("rsid", Boolean.TRUE, "scopes", List.of("publication:read")),
-                Map.of("rsid", "res-orrorsh", "scopes", "publication:read"),
-                Map.of("rsid", "res-orrorsh", "scopes", List.of("publication:write")),
-                Map.of("rsid", "res-core", "scopes", List.of("publication:read", "publication:write"))));
-        SecurityContextHolder.getContext().setAuthentication(bearer(
-                accessToken(b -> b.claim("authorization", permissionsClaim)), CORE_EDITOR, ORRORSH_EDITOR));
+    void browserGrantsComeFromTheRolesOfTheSession() {
+        SecurityContextHolder.getContext().setAuthentication(browserLogin(soon(), CORE_EDITOR, ORRORSH_EDITOR));
 
-        assertThat(permissions.current(Operation.READ)).isEqualTo(new EditorialScope.Grants(false,
-                Set.of("core-rulebook")));
-        assertThat(permissions.current(Operation.WRITE)).isEqualTo(new EditorialScope.Grants(false,
+        assertThat(permissions.current()).isEqualTo(new EditorialScope.Grants(false,
                 Set.of("core-rulebook", "sourcebook-orrorsh")));
     }
 
     @Test
-    void bearerTokensWithoutUsablePermissionsAreDenied() {
-        SecurityContextHolder.getContext().setAuthentication(bearer(accessToken(), CORE_EDITOR));
-        assertThatThrownBy(() -> permissions.current(Operation.READ)).isInstanceOf(AccessDeniedException.class);
+    void callersWithoutEditorialStandingGetNoGrants() {
+        SecurityContextHolder.getContext().setAuthentication(bearer(accessToken(), "ROLE_ADMIN"));
+        assertThatThrownBy(() -> permissions.current()).isInstanceOf(AccessDeniedException.class);
 
-        SecurityContextHolder.getContext().setAuthentication(bearer(
-                accessToken(b -> b.claim("authorization", "opaque")), CORE_EDITOR));
-        assertThatThrownBy(() -> permissions.current(Operation.READ)).isInstanceOf(AccessDeniedException.class);
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("u", "p", CHIEF));
+        assertThatThrownBy(() -> permissions.current()).isInstanceOf(AccessDeniedException.class);
 
-        SecurityContextHolder.getContext().setAuthentication(bearer(
-                accessToken(b -> b.claim("authorization", Map.of("permissions", "all"))), CORE_EDITOR));
-        assertThatThrownBy(() -> permissions.current(Operation.READ)).isInstanceOf(AccessDeniedException.class);
-    }
-
-    @Test
-    void browserGrantsAreExchangedWithTheEditorsOwnAccessCredential() {
-        SecurityContextHolder.getContext().setAuthentication(
-                browserLogin(soon(), CORE_EDITOR));
-        server.expect(requestTo(TOKEN_URI)).andExpect(method(HttpMethod.POST))
-                .andExpect(header("Authorization", "Bearer browser-access"))
-                .andExpect(content().formData(form(Map.of(
-                        "grant_type", List.of("urn:ietf:params:oauth:grant-type:uma-ticket"),
-                        "audience", List.of(AUDIENCE),
-                        "response_mode", List.of("permissions"),
-                        "permission", List.of("res-core#publication:write")))))
-                .andRespond(withSuccess("[{\"rsid\":\"res-core\",\"scopes\":[\"publication:write\"]}]",
-                        MediaType.APPLICATION_JSON));
-
-        assertThat(permissions.current(Operation.WRITE)).isEqualTo(new EditorialScope.Grants(false,
-                Set.of("core-rulebook")));
-        server.verify();
-    }
-
-    @Test
-    void refusedUmaExchangesGrantNothing() {
-        SecurityContextHolder.getContext().setAuthentication(
-                browserLogin(soon(), CORE_EDITOR));
-        server.expect(requestTo(TOKEN_URI)).andRespond(withStatus(HttpStatus.FORBIDDEN));
-
-        assertThat(permissions.current(Operation.READ)).isEqualTo(new EditorialScope.Grants(false, Set.of()));
-    }
-
-    @Test
-    void failedUmaExchangesReportAnUnavailableService() {
-        SecurityContextHolder.getContext().setAuthentication(
-                browserLogin(soon(), CORE_EDITOR));
-        server.expect(requestTo(TOKEN_URI)).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
-
-        assertThatThrownBy(() -> permissions.current(Operation.READ)).isInstanceOf(UnavailableException.class);
-    }
-
-    @Test
-    void emptyUmaResponsesAreDenied() {
-        SecurityContextHolder.getContext().setAuthentication(
-                browserLogin(soon(), CORE_EDITOR));
-        server.expect(requestTo(TOKEN_URI)).andRespond(withSuccess());
-
-        assertThatThrownBy(() -> permissions.current(Operation.READ)).isInstanceOf(AccessDeniedException.class);
-    }
-
-    // ---- permission tickets --------------------------------------------------------------------------------------
-
-    @Test
-    void ticketsCoverOnlyTheEligibleResourcesAndTheOperation() {
-        var basic = Base64.getEncoder().encodeToString((AUDIENCE + ":" + PROTECTION_SECRET)
-                .getBytes(StandardCharsets.UTF_8));
-        server.expect(requestTo(TOKEN_URI)).andExpect(method(HttpMethod.POST))
-                .andExpect(header("Authorization", "Basic " + basic))
-                .andExpect(content().formData(form(Map.of("grant_type", List.of("client_credentials")))))
-                .andRespond(withSuccess("{\"access_token\":\"pat\"}", MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PERMISSION_URI)).andExpect(method(HttpMethod.POST))
-                .andExpect(header("Authorization", "Bearer pat"))
-                .andExpect(jsonPath("$[0].resource_id").value("res-core"))
-                .andExpect(jsonPath("$[0].resource_scopes[0]").value("publication:read"))
-                .andRespond(withSuccess("{\"ticket\":\"abc.DEF-1_~\"}", MediaType.APPLICATION_JSON));
-
-        var ticket = permissions.ticket(new KeycloakEditorialPermissions.Eligible(false, Map.of("core-rulebook",
-                "res-core")), Operation.READ);
-
-        assertThat(ticket).isEqualTo("abc.DEF-1_~");
-        server.verify();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "{}", "{\"access_token\":7}", "{\"access_token\":\" \"}"})
-    void unusableProtectionTokensMakeTicketsUnavailable(String body) {
-        server.expect(requestTo(TOKEN_URI)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
-
-        assertThatThrownBy(() -> permissions.ticket(new KeycloakEditorialPermissions.Eligible(false,
-                Map.of("core-rulebook", "res-core")), Operation.WRITE)).isInstanceOf(UnavailableException.class);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "{}", "{\"ticket\":1}", "{\"ticket\":\"bad ticket\\\"\"}"})
-    void unusableTicketsAreUnavailable(String body) {
-        server.expect(requestTo(TOKEN_URI))
-                .andRespond(withSuccess("{\"access_token\":\"pat\"}", MediaType.APPLICATION_JSON));
-        server.expect(requestTo(PERMISSION_URI)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
-
-        assertThatThrownBy(() -> permissions.ticket(new KeycloakEditorialPermissions.Eligible(false,
-                Map.of("core-rulebook", "res-core")), Operation.WRITE)).isInstanceOf(UnavailableException.class);
-    }
-
-    @Test
-    void protectionApiFailuresMakeTicketsUnavailable() {
-        server.expect(requestTo(TOKEN_URI)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
-
-        assertThatThrownBy(() -> permissions.ticket(new KeycloakEditorialPermissions.Eligible(false,
-                Map.of("core-rulebook", "res-core")), Operation.READ)).isInstanceOf(UnavailableException.class);
-    }
-
-    @Test
-    void missingBrowserRegistrationMakesTicketsUnavailable() {
-        var unconfigured = new KeycloakEditorialPermissions(new EditorialProvider(null,
-                EditorialSecurityFixtures.protection(), EditorialSecurityFixtures.jwtProperties(), mock(JwtDecoder.class)),
-                identities, publications, RestClient.builder().build());
-
-        assertThatThrownBy(() -> unconfigured.ticket(new KeycloakEditorialPermissions.Eligible(false,
-                Map.of("core-rulebook", "res-core")), Operation.READ)).isInstanceOf(UnavailableException.class);
+        SecurityContextHolder.clearContext();
+        assertThatThrownBy(() -> permissions.current()).isInstanceOf(AccessDeniedException.class);
     }
 
     private static Authentication bearer(Jwt jwt, String... roles) {
         return new JwtAuthenticationToken(jwt, roles(roles));
-    }
-
-    private static org.springframework.util.MultiValueMap<String, String> form(Map<String, List<String>> values) {
-        return new org.springframework.util.LinkedMultiValueMap<>(values);
     }
 }

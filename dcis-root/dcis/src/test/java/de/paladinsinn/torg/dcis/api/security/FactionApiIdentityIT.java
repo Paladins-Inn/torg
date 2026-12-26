@@ -53,10 +53,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("sso")
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
 @SpringBootTest(properties = {
-        "SSO_CLIENT_ID=dcis",
-        "SSO_CLIENT_SECRET=secret",
-        "SSO_API_AUDIENCE=dcis-api",
-        "SSO_ISSUER=" + FactionApiIdentityIT.ISSUER
+        "spring.security.oauth2.resourceserver.jwt.audiences=dcis",
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=" + FactionApiIdentityIT.ISSUER,
+        "spring.security.oauth2.client.provider.sso.issuer-uri=" + FactionApiIdentityIT.ISSUER
 })
 class FactionApiIdentityIT {
     /** The issuer of the token fixtures. */

@@ -53,9 +53,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * subjects.
  */
 @Sql(scripts = {"/sql/editorial-suite-display-names.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-display-names.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-resource-cleanup.sql", "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
+        "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @ExtendWith(OutputCaptureExtension.class)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialDisplayNameIT extends EditorialTestSupport {
@@ -85,17 +85,16 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1));
     }
 
     @Test
     void initialNamesFollowPreferredUsernameWithTheIssuerOnAClashAndTheSubjectWithoutTheClaim() throws Exception {
         var first = browserLogin(mvc, "names-initial-browser", "names-initial", List.of(editorRole(A)));
         assertThat(page(first)).contains("value=\"names-initial\"");
-        String clash = accessToken("names-initial-api", "names-initial", List.of(editorRole(A)), null);
+        String clash = accessToken("names-initial-api", "names-initial", List.of(editorRole(A)));
         assertThat(editors(clash)).containsExactly(Map.of("id", id("names-initial-api"),
                 "displayName", "names-initial (" + issuer() + ")", "self", true));
-        String anonymous = accessToken("names-initial-anonymous", null, List.of(editorRole(A)), null);
+        String anonymous = accessToken("names-initial-anonymous", null, List.of(editorRole(A)));
         assertThat(editors(anonymous)).extracting(editor -> editor.get("displayName"))
                 .containsExactly("names-initial-anonymous (" + issuer() + ")");
         // The page never shows the raw subject or issuer when a display name exists.
@@ -119,8 +118,8 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
         assertThat(page(again)).contains("value=\"names Own Browser Renamed\"");
         assertThat(identities.displayName(self)).contains("names Own Browser Renamed");
 
-        // A plain access token suffices: display names need no publication scope and no UMA challenge.
-        String token = accessToken("names-own-api", "names-own-api", List.of(editorRole(A)), null);
+        // Display names need no publication scope.
+        String token = accessToken("names-own-api", "names-own-api", List.of(editorRole(A)));
         assertThat(editors(token)).extracting(editor -> editor.get("displayName")).containsExactly("names-own-api");
         UUID apiSelf = UUID.fromString(id("names-own-api"));
         var renamed = exchange("PUT", API + "/" + apiSelf + "/display-name", token, change("names Own Api Renamed"));
@@ -130,7 +129,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
         assertThat(renamed.session()).as("stateless bearer API").isNull();
         assertThat(renamed.response().getHeader("Set-Cookie")).isNull();
         assertThat(renamed.response().getHeader("Cache-Control")).contains("no-store");
-        assertThat(editors(accessToken("names-own-api", "names-own-api", List.of(editorRole(A)), null)))
+        assertThat(editors(accessToken("names-own-api", "names-own-api", List.of(editorRole(A)))))
                 .extracting(editor -> editor.get("displayName")).containsExactly("names Own Api Renamed");
         assertThat(audits(self)).containsExactly(self + " rename");
         assertThat(audits(apiSelf)).containsExactly(apiSelf + " rename");
@@ -143,12 +142,11 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
 
     @Test
     void onlyTheChiefRenamesOtherEditorsOnBothSurfaces() throws Exception {
-        String bobToken = accessToken("names-bob", "names-bob", List.of(editorRole(A)), null);
+        String bobToken = accessToken("names-bob", "names-bob", List.of(editorRole(A)));
         assertThat(editors(bobToken)).extracting(entry -> entry.get("displayName")).containsExactly("names-bob");
         UUID bob = UUID.fromString(id("names-bob"));
         var editor = browserLogin(mvc, "names-carol", "names-carol", List.of(editorRole(A)));
-        String carolToken = accessToken("names-carol", "names-carol", List.of(editorRole(A)),
-                List.of(permission(resourceId(SUITE, 1), READ, WRITE)));
+        String carolToken = accessToken("names-carol", "names-carol", List.of(editorRole(A)));
 
         assertThat(page(editor)).doesNotContain("names-bob");
         assertThat(editors(carolToken)).extracting(entry -> entry.get("displayName")).containsExactly("names-carol");
@@ -170,7 +168,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
         var saved = post(chief, bob, "names Bob By Chief");
         assertThat(saved.getStatus()).as(saved.getContentAsString()).isEqualTo(303);
         assertThat(page(chief)).contains("value=\"names Bob By Chief\"");
-        String chiefToken = accessToken("names-chief-api", "names-chief-api", List.of(CHIEF), null);
+        String chiefToken = accessToken("names-chief-api", "names-chief-api", List.of(CHIEF));
         var renamed = exchange("PUT", API + "/" + bob + "/display-name", chiefToken, change("names Bob By Api"))
                 .response();
         assertThat(renamed.getStatus()).as(renamed.getContentAsString()).isEqualTo(200);
@@ -194,7 +192,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
 
     @Test
     void duplicateAndBlankNamesAreRejectedWithAFieldDiagnosticOnBothSurfaces() throws Exception {
-        String other = accessToken("names-taken", "names-taken", List.of(editorRole(A)), null);
+        String other = accessToken("names-taken", "names-taken", List.of(editorRole(A)));
         assertThat(editors(other)).hasSize(1);
         var browser = browserLogin(mvc, "names-dup-browser", "names-dup-browser", List.of(editorRole(A)));
         assertThat(page(browser)).contains("value=\"names-dup-browser\"");
@@ -208,7 +206,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
         assertThat(blank.getContentAsString()).contains(REQUIRED);
         assertThat(identities.displayName(self)).contains("names-dup-browser");
 
-        String token = accessToken("names-dup-api", "names-dup-api", List.of(editorRole(A)), null);
+        String token = accessToken("names-dup-api", "names-dup-api", List.of(editorRole(A)));
         assertThat(editors(token)).extracting(entry -> entry.get("displayName")).containsExactly("names-dup-api");
         UUID apiSelf = UUID.fromString(id("names-dup-api"));
         for (var proposal : Map.of("names-taken", "taken", " ", "required", "x".repeat(101), "length").entrySet()) {
@@ -222,7 +220,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
         }
         assertThat(identities.displayName(apiSelf)).contains("names-dup-api");
 
-        String chief = accessToken("names-dup-chief", "names-dup-chief", List.of(CHIEF), null);
+        String chief = accessToken("names-dup-chief", "names-dup-chief", List.of(CHIEF));
         assertThat(exchange("PUT", API + "/" + apiSelf + "/display-name", chief, change("names-taken")).response()
                 .getStatus()).isEqualTo(422);
         assertThat(identities.displayName(apiSelf)).contains("names-dup-api");

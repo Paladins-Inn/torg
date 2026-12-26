@@ -15,7 +15,6 @@ import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -23,9 +22,10 @@ import java.util.Set;
 /**
  * Maps the Keycloak group claim of the OIDC login to Spring Security roles (RBAC, ADR-007).
  *
- * <p>A group {@code player} or {@code /delphi-council/player} becomes the authority {@code ROLE_PLAYER}.
- * This replaces the former {@code kp.security.keycloak.group-authority-mapper.role-attribute: groups} setting
- * of the legacy DCIS operatives service.</p>
+ * <p>The mapping uses a closed list (ADR-056): only the role groups of the roles of a user profile
+ * ({@link UserRole}) at their exact path {@link #rolePath(String, UserRole)} grant a role, for example
+ * {@code /delphi-council/admin} grants {@code ROLE_ADMIN}. Every other group grants nothing, so a group that is no
+ * role group never becomes an authority by accident.</p>
  *
  * @author klenkes74
  * @since 1.0.0
@@ -38,34 +38,19 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
     public static final String ROLE_PREFIX = "ROLE_";
 
     private final String groupClaim;
-    /**
-     * The parent group of the role groups of {@link UserRole} in strict mode (empty for top-level groups);
-     * {@code null} in the lenient mode, which maps the last segment of every group path.
-     */
+    /** The parent group of the role groups of {@link UserRole}; empty for top-level groups. */
     private final String roleGroupParent;
 
-    /** Uses the {@value #DEFAULT_GROUP_CLAIM} claim. */
-    // Explicit constructor: it delegates with the default group claim.
+    /** Uses the {@value #DEFAULT_GROUP_CLAIM} claim and top-level role groups, for example {@code /admin}. */
+    // Explicit constructor: it delegates with the default group claim and no role group parent.
     public KeycloakGroupAuthoritiesMapper() {
-        this(DEFAULT_GROUP_CLAIM);
+        this(DEFAULT_GROUP_CLAIM, null);
     }
 
     /**
-     * Lenient mode: the last segment of every group path becomes a role.
-     *
-     * @param groupClaim the claim containing the groups.
-     */
-    // Explicit constructor: it sets the lenient mode (no role group parent) next to the null check.
-    public KeycloakGroupAuthoritiesMapper(final String groupClaim) {
-        this.groupClaim = Objects.requireNonNull(groupClaim, "groupClaim");
-        this.roleGroupParent = null;
-    }
-
-    /**
-     * Strict mode (ADR-056): a group named like a role of a user profile ({@link UserRole}, for example {@code admin})
-     * counts only at its exact path {@link #rolePath(String, UserRole)}; the same name at another path, for example
-     * {@code /some-team/admin}, or without path ({@code admin}) is ignored. Other groups keep the rule of the last
-     * segment.
+     * Closed list (ADR-056): a group grants a role only at the exact path {@link #rolePath(String, UserRole)} of a role
+     * of a user profile ({@link UserRole}, for example {@code admin}); the same name at another path, for example
+     * {@code /some-team/admin}, without path ({@code admin}), and every other group grant nothing.
      *
      * @param groupClaim      the claim containing the groups.
      * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
@@ -90,17 +75,18 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
     /**
      * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
      * @param group           the full path of a group, for example {@code /admin}.
-     * @return the role whose group is exactly this group; empty for other groups, for role names at other paths, and
+     * @return the role whose group is exactly this group, compared exactly: case-sensitive and without trimming (the
+     *         same rule as the editorial groups of the Torg Codex); empty for other groups, for role names at other
+     *         paths, for other spellings, and
      *         for a group name without path: Keycloak sends a name without path also for a nested group when the
      *         group mapper has "Full group path" off, so a bare name never grants a role (ADR-056).
      */
     public static Optional<UserRole> roleOf(final String roleGroupParent, final String group) {
-        String path = group.trim();
-        if (!path.startsWith("/")) {
+        if (!group.startsWith("/")) {
             return Optional.empty();
         }
-        return UserRole.of(path.substring(path.lastIndexOf('/') + 1))
-                .filter(role -> rolePath(roleGroupParent, role).equalsIgnoreCase(path));
+        return UserRole.of(group.substring(group.lastIndexOf('/') + 1))
+                .filter(role -> rolePath(roleGroupParent, role).equals(group));
     }
 
     /** Strips blanks and the slashes at both ends, without a regular expression and without nullable helpers. */
@@ -127,8 +113,8 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
             if (authority instanceof OAuth2UserAuthority userAuthority) {
                 groups(userAuthority.getAttributes().get(groupClaim)).stream()
                         .map(this::toRole)
-                        .filter(role -> !role.isEmpty())
-                        .map(role -> new SimpleGrantedAuthority(ROLE_PREFIX + role))
+                        .flatMap(Optional::stream)
+                        .map(role -> new SimpleGrantedAuthority(ROLE_PREFIX + role.name()))
                         .forEach(result::add);
             }
         }
@@ -146,13 +132,11 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
         return List.of();
     }
 
-    private String toRole(final String group) {
-        String name = group.substring(group.lastIndexOf('/') + 1).trim().toUpperCase(Locale.ROOT);
-        if (roleGroupParent != null && UserRole.of(name).isPresent()
-                && roleOf(roleGroupParent, group).isEmpty()) {
-            log.debug("Role group ignored: not at the exact path of the role. role={}", name);
-            return "";
+    private Optional<UserRole> toRole(final String group) {
+        Optional<UserRole> role = roleOf(roleGroupParent, group);
+        if (role.isEmpty()) {
+            log.debug("Group ignored: it is no role group at the exact path of its role.");
         }
-        return name;
+        return role;
     }
 }

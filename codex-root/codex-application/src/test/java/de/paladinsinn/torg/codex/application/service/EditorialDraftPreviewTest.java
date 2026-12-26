@@ -14,7 +14,6 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialPreview.Section;
 import de.paladinsinn.torg.codex.application.port.in.EditorialPreview.Visibility;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLookup;
 import de.paladinsinn.torg.codex.domain.access.AccessDecision;
@@ -57,7 +56,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -87,9 +85,8 @@ class EditorialDraftPreviewTest {
     private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
 
     private EditorialScope.Grants grants = CHIEF;
-    private final EditorialPermissionsPort permissions = operation -> grants;
+    private final EditorialPermissionsPort permissions = () -> grants;
     private final EditorialCatalogWritePort writer = mock(EditorialCatalogWritePort.class);
-    private final EditorialPublicationRegistry registry = mock(EditorialPublicationRegistry.class);
     private final EditorialReferenceLookup references = mock(EditorialReferenceLookup.class);
     private final TorgMarkupService markup = new TorgMarkupService(new ConditionalBlockProcessor(),
             new EntityReferenceProcessor(), new RawHtmlProcessor(), new EntityBlockProcessor((area, slug) ->
@@ -106,7 +103,7 @@ class EditorialDraftPreviewTest {
                 .tags(query(List.of(magic)))
                 .build();
         EditorialCatalogService catalog = new EditorialCatalogService(sources, permissions, Optional::empty, writer,
-                references, registry, new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class),
+                references, new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class),
                 writer), new EditorialMarkupValidator(references));
         when(references.knownPublications(any())).thenAnswer(invocation -> {
             Set<String> known = new HashSet<>(invocation.<Set<String>>getArgument(0));
@@ -231,6 +228,5 @@ class EditorialDraftPreviewTest {
         assertThat(freeSpell.text()).isEqualTo(GATED_TEXT);
         verify(writer, never()).create(any(), any(), any(), any());
         verify(writer, never()).update(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any(), any());
-        verifyNoInteractions(registry);
     }
 }

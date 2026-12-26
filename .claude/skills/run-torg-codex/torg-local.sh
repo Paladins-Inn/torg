@@ -24,8 +24,7 @@ STUB_PORT="${STUB_PORT:-8089}"
 APP_PORT="${APP_PORT:-8080}"
 DB_PREP="${DB_PREP:-updater}"        # updater | none
 ISSUER="http://localhost:${OIDC_PORT}/torg"
-AUDIENCE="torg-codex-api"
-BROWSER_CLIENT="torg-codex-admin"
+CLIENT="torg-codex"  # sign-in client; also the API audience in local runs
 DB_UPDATE_IMAGE="${DB_UPDATE_IMAGE:-localhost/torg-codex-db-update:local}"
 
 mkdir -p "${STATE}"
@@ -75,14 +74,21 @@ app() {
   free_port "${APP_PORT}" || { log "port ${APP_PORT} is in use"; exit 1; }
   # The application never migrates its database (ADR-047, as in the cluster).
   mkdir -p "${STATE}/run"; cd "${STATE}/run"
-  SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-editorial}" \
+  SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-sso}" \
   SERVER_PORT="${APP_PORT}" \
   SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:${PG_PORT}/torgcodex" \
   SPRING_DATASOURCE_USERNAME=torgcodex SPRING_DATASOURCE_PASSWORD=torgcodex \
   DRIVETHRU_BASE_URL="http://localhost:${STUB_PORT}/api/vBeta" \
-  EDITORIAL_ISSUER="${ISSUER}" EDITORIAL_API_AUDIENCE="${AUDIENCE}" \
-  EDITORIAL_BROWSER_CLIENT_ID="${BROWSER_CLIENT}" EDITORIAL_BROWSER_CLIENT_SECRET=local-browser-secret \
-  EDITORIAL_PROTECTION_CLIENT_SECRET=local-protection-secret \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_PROVIDER=sso \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_CLIENTID="${CLIENT}" \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_CLIENTSECRET=local-client-secret \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_CLIENTAUTHENTICATIONMETHOD=client_secret_post \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_AUTHORIZATIONGRANTTYPE=authorization_code \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_REDIRECTURI='{baseUrl}/admin/login/oauth2/code/sso' \
+  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SSO_SCOPE=openid,profile,email \
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_SSO_ISSUERURI="${ISSUER}" \
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI="${ISSUER}" \
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES="${CLIENT}" \
     nohup java -jar "${ROOT}/codex-root/torg-codex/target/app.jar" > "${STATE}/app.log" 2>&1 &
   echo $! > "${STATE}/app.pid"
   for _ in $(seq 1 90); do
@@ -105,9 +111,19 @@ login() {
         "${base}/login" ;;
     admin)   # OIDC login at the stand-in: it signs whatever claims are posted (never use outside local runs)
       local roles claims auth cb
-      roles=$(printf '"%s",' ${2//,/ }); roles="[${roles%,}]"
-      claims="{\"typ\":\"Bearer\",\"aud\":[\"${BROWSER_CLIENT}\",\"${AUDIENCE}\"],\"name\":\"Local admin\",\"resource_access\":{\"${AUDIENCE}\":{\"roles\":${roles}}}}"
-      auth=$(curl -s -c "${jar}" -b "${jar}" -D- -o /dev/null "${base}/admin/oauth2/authorization/editorial" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
+      # roles as Keycloak group paths (ADR-025): ROLE_CHIEF_EDITOR -> /torg-codex/chief-editor,
+      # ROLE_EDITOR_<codex-id> -> /torg-codex/editors/<codex-id>
+      roles=""
+      for r in ${2//,/ }; do
+        case "${r}" in
+          ROLE_CHIEF_EDITOR) roles="${roles}\"/torg-codex/chief-editor\"," ;;
+          ROLE_EDITOR_*) roles="${roles}\"/torg-codex/editors/${r#ROLE_EDITOR_}\"," ;;
+          *) roles="${roles}\"/torg-codex/${r}\"," ;;
+        esac
+      done
+      roles="[${roles%,}]"
+      claims="{\"typ\":\"Bearer\",\"aud\":[\"${CLIENT}\"],\"name\":\"Local admin\",\"groups\":${roles}}"
+      auth=$(curl -s -c "${jar}" -b "${jar}" -D- -o /dev/null "${base}/admin/oauth2/authorization/sso" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
       cb=$(curl -s -D- -o /dev/null --data-urlencode "username=local-admin" --data-urlencode "claims=${claims}" "${auth}" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
       curl -s -o /dev/null -c "${jar}" -b "${jar}" "${cb}" ;;
     *) log "usage: login reader <key> | admin <role,...>"; exit 2 ;;

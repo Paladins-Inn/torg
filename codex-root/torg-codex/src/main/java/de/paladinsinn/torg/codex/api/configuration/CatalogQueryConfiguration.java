@@ -340,7 +340,7 @@ public class CatalogQueryConfiguration {
 
     private EditorialPermissionsPort editorialPermissions() {
         // Non-web jobs have no credential context.
-        return editorialProvider.getIfAvailable(() -> operation -> EditorialScope.Grants.NONE);
+        return editorialProvider.getIfAvailable(() -> () -> EditorialScope.Grants.NONE);
     }
 
     private RestrictedCatalogQueryService.AccessPorts accessPorts() {

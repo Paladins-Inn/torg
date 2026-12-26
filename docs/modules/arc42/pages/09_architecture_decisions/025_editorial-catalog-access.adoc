@@ -32,17 +32,40 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   protected application boundary. They produce editorial DTOs only after current
   editorial authorization and never act as reader queries. No web adapter reads a
   catalog repository, and no broad architecture-test exemption is granted.
-* Apply ADR-007 to `/admin` (OpenID Connect and isolated browser context) and
-  `/api/admin` (stateless access tokens). Document the Keycloak publication
-  resources and scopes. `ROLE_EDITOR_<codex-id>` names a single publication
-  and backs its Keycloak resource policy. A scoped editor needs all record
-  assignments and all positive and negated conditional publication
-  permissions. All publication assignments are required even when source has
-  no markers. `ROLE_CHIEF_EDITOR` grants catalog-wide editorial access.
+* Apply {adr-007} to `/admin` (OpenID Connect and isolated browser context) and
+  `/api/admin` (stateless access tokens). `ROLE_EDITOR_<codex-id>` names a single
+  publication. A scoped editor reads and writes exactly the records whose
+  assigned publications and positive and negated conditional publications are
+  all covered by its editor roles. All publication assignments are required even
+  when the source has no markers. `ROLE_CHIEF_EDITOR` grants catalog-wide
+  editorial access. There is no read-only editorial state: an editor either
+  reads and writes a record or gets no editorial access to it. The admin API
+  `v1` keeps the field `RelationMember.editable` as deprecated; its value is
+  always `true` ({adr-008}).
+* The Torg Codex uses no Keycloak Authorization Services (UMA). It registers no
+  resources, requests no permission tickets, and accepts no requesting party
+  tokens (RPTs). The roles of the token decide alone.
+* One confidential Keycloak client serves both surfaces. It signs in the
+  admin browser, and it is the required audience of the admin API access
+  tokens. ID tokens of the client carry the same audience. They stay invalid
+  as bearer credentials, because the admin API accepts only tokens with the
+  claim `typ` set to `Bearer`.
+* The editorial roles come from Keycloak groups, following the exact-path rule
+  of {adr-056}. The group claim (default `groups`) MUST carry full group paths,
+  in the ID token for the browser and in the access token for the API. Below a
+  configurable parent group (default `torg-codex`), `/<parent>/chief-editor`
+  grants `ROLE_CHIEF_EDITOR` and `/<parent>/editors/<codex-id>` grants
+  `ROLE_EDITOR_<codex-id>`. The list of role groups is closed. Matching compares
+  the full path exactly: case-sensitive and without trimming. The Codex ID is
+  exactly one path segment. Group names without path, the same names at other
+  paths, deeper groups, other groups, client roles (`resource_access`), and
+  realm roles grant nothing.
 * Scope applies to stored and proposed records and the affected endpoints of
-  relationship writes. Do not expose partial or read-only editorial records when
-  a check fails. The application service enforces shared rules and writes with
-  revision checking and transactional audit.
+  relationship writes. Do not expose partial editorial records when a check
+  fails. The application service enforces shared rules and writes with
+  revision checking and transactional audit. If the eligibility check fails
+  with an unexpected error, the admin API answers `503` with the code
+  `unavailable`.
 * Only the admin browser UI renders reader previews of authorized drafts. It
   uses the existing reader policy and sanitized render pipeline as described in
   ADR-026 and Constitution Principle V. The REST API validates without rendering.
@@ -53,14 +76,16 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
 
 The chief editor role is `ROLE_CHIEF_EDITOR`, outside the `ROLE_EDITOR_<codex-id>` namespace. The
 name `ROLE_EDITOR_CHIEF` is not an alias for chief access. Verified OIDC role claims may remain
-effective until their credential expires; renewal must replace them. Publication
-UMA checks still apply to scoped editors, including on marker-free records.
+effective until their credential expires; renewal must replace them. The publication
+checks of the editor roles still apply to scoped editors, including on marker-free records.
 
 == Consequences
 
 Architecture tests must distinguish the new explicitly authorized path from
 reader calls and reject editor DTO use on reader routes. The
-Keycloak resource configuration and role mapping are documented and verified.
+Keycloak client, the group mapper, and the role groups are documented and verified.
+The table `torg_editorial_publication_resource` of the former publication resources
+receives no writes; a later `contract` changeset drops it ({adr-011}).
 A raw repository read from admin controllers, synthetic product grants
 for administrators, and partial redaction in the editor are rejected.
 
@@ -72,6 +97,14 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The Torg Codex drops the Keycloak Authorization Services (UMA): the editor groups alone decide read and write
+  access, and the read-only editorial state is gone.
+| 2026-12-25
+| One confidential Keycloak client replaces the separate browser client and API audience client.
+| 2026-12-25
+| Keycloak groups at exact paths below a parent group replace the editorial client roles
+  (`resource_access.<client>.roles`) as the source of the editorial roles.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

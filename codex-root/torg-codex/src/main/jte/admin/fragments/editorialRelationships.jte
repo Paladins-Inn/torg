@@ -26,10 +26,10 @@
     </div>
     @template.admin.fragments.fieldProblem(input = input)
     <div class="form-text" id="${input.id()}-help">
-        Only records you may edit can be added or removed. Members you may read but not edit are locked; members
-        outside your editorial scope are not shown. Both stay unchanged, and removing a member does not delete it.
+        Only records within your editorial scope can be added or removed. Members outside your editorial scope are
+        not shown and stay unchanged. Removing a member does not delete it.
         @if(relation.single())
-            Choosing another group moves the entry; its current group must be editable as well. Leaving the choice
+            Choosing another group moves the entry; its current group must be within your editorial scope as well. Leaving the choice
             empty keeps the current group.
         @endif
     </div>

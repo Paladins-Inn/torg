@@ -22,84 +22,115 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies mounted Secret configuration, profile isolation and re-reading after a container restart.
+ * Verifies the Kubernetes configuration of the microservice Helm chart (ADR-027): the Spring configuration files in
+ * {@code /etc/spring} (profiles {@code k8s}, {@code jdbc}, and {@code sso}), profile isolation, and re-reading after a
+ * container restart.
  */
 class K8sConfigurationTest {
 
+    private static final String REGISTRATION = "spring.security.oauth2.client.registration.";
+
+    /** Stands in for {@code /etc/spring}, the projected volume of the chart. */
     @TempDir
-    private Path secrets;
-    private Path database;
-    private Path editorial;
+    private Path springConfig;
 
     @BeforeEach
-    void mountSecrets() throws IOException {
-        database = Files.createDirectory(secrets.resolve("database"));
-        editorial = Files.createDirectory(secrets.resolve("editorial"));
-        Files.writeString(database.resolve("jdbc-uri"), "jdbc:postgresql://database:5432/app");
-        Files.writeString(database.resolve("username"), "app");
-        Files.writeString(database.resolve("password"), "database-test-password");
-        Files.writeString(editorial.resolve("EDITORIAL_ISSUER"), "https://identity.example/realms/torg");
-        Files.writeString(editorial.resolve("EDITORIAL_BROWSER_CLIENT_ID"), "editorial-browser");
-        Files.writeString(editorial.resolve("EDITORIAL_BROWSER_CLIENT_SECRET"), "browser-test-secret");
-        Files.writeString(editorial.resolve("EDITORIAL_API_AUDIENCE"), "editorial-api");
-        Files.writeString(editorial.resolve("EDITORIAL_PROTECTION_CLIENT_SECRET"), "protection-test-secret");
+    void mountChartFiles() throws IOException {
+        Files.writeString(springConfig.resolve("application-k8s.yaml"), """
+                server:
+                  shutdown: graceful
+                  request:
+                    header:
+                      forwarded:
+                        strategy: framework
+                management:
+                  server:
+                    port: 9091
+                  endpoint:
+                    shutdown:
+                      access: none
+                  endpoints:
+                    web:
+                      exposure:
+                        include: health, info, metrics, prometheus, shutdown
+                """);
+        writeJdbc("database-test-password");
+        writeSso("sso-test-secret");
     }
 
     @Test
-    void readsDatabaseAndEditorialConfigurationFromMountedSecrets() {
+    void readsTheChartFiles() {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             var environment = context.getEnvironment();
-            assertThat(environment.getActiveProfiles()).contains("k8s", "editorial");
+            assertThat(environment.getActiveProfiles()).contains("k8s", "jdbc", "sso");
             assertThat(environment.getProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://database:5432/app");
             assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("app");
             assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("database-test-password");
-            String registration = "spring.security.oauth2.client.registration.";
-            assertThat(environment.getProperty(registration + "editorial.client-id")).isEqualTo("editorial-browser");
-            assertThat(environment.getProperty(registration + "editorial.client-secret")).isEqualTo("browser-test-secret");
-            assertThat(environment.getProperty(registration + "editorial-protection.client-id")).isEqualTo("editorial-api");
-            assertThat(environment.getProperty(registration + "editorial-protection.client-secret"))
-                    .isEqualTo("protection-test-secret");
-            assertThat(environment.getProperty("spring.security.oauth2.client.provider.keycloak.issuer-uri"))
+            assertThat(environment.getProperty("spring.datasource.hikari.schema")).isEqualTo("codex");
+            assertThat(environment.getProperty(REGISTRATION + "sso.client-id")).isEqualTo("torg-codex");
+            assertThat(environment.getProperty(REGISTRATION + "sso.client-secret")).isEqualTo("sso-test-secret");
+            assertThat(environment.getProperty(REGISTRATION + "sso.redirect-uri"))
+                    .isEqualTo("{baseUrl}/admin/login/oauth2/code/sso");
+            assertThat(environment.getProperty(REGISTRATION + "sso.client-authentication-method"))
+                    .isEqualTo("client_secret_post");
+            assertThat(environment.getProperty(REGISTRATION + "editorial-protection.client-id")).isNull();
+            assertThat(environment.getProperty("spring.security.oauth2.client.provider.sso.issuer-uri"))
                     .isEqualTo("https://identity.example/realms/torg");
-            assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.audiences"))
-                    .isEqualTo("editorial-api");
+            assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                    .isEqualTo("https://identity.example/realms/torg");
+            assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.audiences[0]"))
+                    .isEqualTo("torg-codex");
+            assertThat(environment.getProperty("kp.sso.groups-claim")).isEqualTo("groups");
+            assertThat(environment.getProperty("kp.sso.role-group-parent")).isEqualTo("torg-codex");
             assertThat(environment.getProperty("server.request.header.forwarded.strategy")).isEqualTo("framework");
+            assertThat(environment.getProperty("management.server.port")).isEqualTo("9091");
             assertThat(environment.getProperty("management.endpoint.shutdown.access")).isEqualTo("none");
             assertThat(context).doesNotHaveBean(ShutdownEndpoint.class);
         });
     }
 
     @Test
+    void keepsTheManagementPortWithoutTheChartsSetting() throws IOException {
+        Files.writeString(springConfig.resolve("application-k8s.yaml"), "server:\n  shutdown: graceful\n");
+
+        runner().run(context -> assertThat(context.getEnvironment().getProperty("management.server.port"))
+                .isEqualTo("8081"));
+    }
+
+    @Test
     void readsRotatedCredentialsWhenTheApplicationStartsAgain() throws IOException {
         runner().run(context -> assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
                 .isEqualTo("database-test-password"));
-        Files.writeString(database.resolve("password"), "rotated-database-test-password");
-        Files.writeString(editorial.resolve("EDITORIAL_BROWSER_CLIENT_SECRET"), "rotated-browser-test-secret");
+        writeJdbc("rotated-database-test-password");
+        writeSso("rotated-sso-test-secret");
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
                     .isEqualTo("rotated-database-test-password");
-            assertThat(context.getEnvironment().getProperty(
-                    "spring.security.oauth2.client.registration.editorial.client-secret"))
-                    .isEqualTo("rotated-browser-test-secret");
+            assertThat(context.getEnvironment().getProperty(REGISTRATION + "sso.client-secret"))
+                    .isEqualTo("rotated-sso-test-secret");
         });
     }
 
     @Test
-    void refusesToStartWithoutTheMandatorySecretMount() {
-        runner().withPropertyValues("torg.codex.k8s.editorial-path=" + secrets.resolve("missing") + "/")
-                .run(context -> assertThat(context).hasFailed());
-    }
+    void enablesShutdownOnlyWithTheWatchersDeploymentSetting() throws IOException {
+        Files.writeString(springConfig.resolve("application-k8s.yaml"), """
+                management:
+                  endpoint:
+                    shutdown:
+                      access: unrestricted
+                  endpoints:
+                    web:
+                      exposure:
+                        include: health, info, metrics, prometheus, shutdown
+                """);
 
-    @Test
-    void enablesShutdownOnlyWithTheWatchersDeploymentSetting() {
-        runner().withPropertyValues("management.endpoint.shutdown.access=unrestricted")
-                .run(context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(ShutdownEndpoint.class);
-                    assertThat(context.getEnvironment().getProperty("management.endpoint.shutdown.access"))
-                            .isEqualTo("unrestricted");
-                });
+        runner().run(context -> {
+            assertThat(context).hasNotFailed().hasSingleBean(ShutdownEndpoint.class);
+            assertThat(context.getEnvironment().getProperty("management.endpoint.shutdown.access"))
+                    .isEqualTo("unrestricted");
+        });
     }
 
     @Test
@@ -108,18 +139,59 @@ class K8sConfigurationTest {
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .run(context -> {
                     assertThat(context).hasNotFailed();
-                    assertThat(context.getEnvironment().getActiveProfiles()).doesNotContain("k8s", "editorial");
+                    assertThat(context.getEnvironment().getActiveProfiles()).doesNotContain("k8s", "sso");
+                    assertThat(context.getEnvironment().getProperty("management.server.port")).isNull();
                     assertThat(context.getEnvironment().getProperty("management.endpoint.shutdown.access")).isNull();
-                    assertThat(context.getEnvironment().getProperty(
-                            "spring.security.oauth2.client.registration.editorial.client-id")).isNull();
+                    assertThat(context.getEnvironment().getProperty(REGISTRATION + "sso.client-id")).isNull();
                 });
+    }
+
+    private void writeJdbc(final String password) throws IOException {
+        Files.writeString(springConfig.resolve("application-jdbc.yaml"), """
+                spring:
+                  datasource:
+                    url: jdbc:postgresql://database:5432/app
+                    username: app
+                    password: %s
+                """.formatted(password));
+    }
+
+    /** The application-sso.yaml of the microservice Helm chart 4.0.0-alpha.8 (sso.enabled), the only SSO source. */
+    private void writeSso(final String secret) throws IOException {
+        Files.writeString(springConfig.resolve("application-sso.yaml"), """
+                spring:
+                  security:
+                    oauth2:
+                      client:
+                        registration:
+                          sso:
+                            provider: sso
+                            client-id: torg-codex
+                            client-secret: %s
+                            client-authentication-method: client_secret_post
+                            authorization-grant-type: authorization_code
+                            redirect-uri: "{baseUrl}/admin/login/oauth2/code/sso"
+                            scope: [openid, profile, email, roles]
+                        provider:
+                          sso:
+                            issuer-uri: https://identity.example/realms/torg
+                            user-name-attribute: preferred_username
+                      resourceserver:
+                        jwt:
+                          issuer-uri: https://identity.example/realms/torg
+                          audiences: [torg-codex]
+                kp:
+                  sso:
+                    groups-claim: groups
+                    role-group-parent: torg-codex
+                """.formatted(secret));
     }
 
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner()
-                .withPropertyValues("spring.profiles.active=k8s",
-                        "torg.codex.k8s.database-path=" + database + "/",
-                        "torg.codex.k8s.editorial-path=" + editorial + "/")
+                // as the chart: SPRING_PROFILES_INCLUDE and SPRING_CONFIG_ADDITIONAL_LOCATION
+                .withPropertyValues("spring.profiles.include=k8s,jdbc,sso",
+                        "spring.config.additional-location=file:" + springConfig + "/")
                 .withConfiguration(AutoConfigurations.of(ShutdownEndpointAutoConfiguration.class))
                 .withInitializer(context ->
                         context.getEnvironment().setConversionService(new ApplicationConversionService()))

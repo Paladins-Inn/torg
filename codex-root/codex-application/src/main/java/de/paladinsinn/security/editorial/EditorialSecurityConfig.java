@@ -6,10 +6,7 @@
 package de.paladinsinn.security.editorial;
 
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.Operation;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.UnavailableException;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,12 +14,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -36,17 +33,18 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,13 +59,10 @@ import static jakarta.servlet.http.HttpServletResponse.*;
 public class EditorialSecurityConfig {
     /** Session attribute holding the editorial (OIDC) security context; read by the session gauges. */
     public static final String EDITORIAL_CONTEXT_KEY = "EDITORIAL_SECURITY_CONTEXT";
-    private static final String START = "/admin/oauth2/authorization/editorial";
+    private static final String START = "/admin/oauth2/authorization/" + EditorialProvider.REGISTRATION;
     private static final String WWW_AUTHENTICATE = "WWW-Authenticate";
-    private static final String EDITORS = "/api/admin/editors";
     private static final String API_MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     private static final int API_CHAIN_ORDER = -2;
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
     private final EditorialProvider provider;
 
     @Bean
@@ -76,33 +71,22 @@ public class EditorialSecurityConfig {
         return EditorialProvider.configuredProvider(clients, decoders, resources);
     }
 
+    /**
+     * Accepts only access tokens as bearer credentials: Keycloak marks them {@code typ=Bearer} and ID tokens
+     * {@code typ=ID}. The ID token carries the client id as audience, which is also the audience of the admin API.
+     * Spring Boot adds this validator to the validators of its {@code JwtDecoder}.
+     */
     @Bean
-    KeycloakEditorialPermissions editorialPermissions(EditorialIdentityPort identities, EditorialPublicationResources mappings,
-                                                      RestClient.Builder restClientBuilder) {
-        return new KeycloakEditorialPermissions(provider, identities, mappings, keycloakClient(restClientBuilder));
-    }
-
-    /** Registers committed publications at the Protection API; without IdP configuration nothing is registered. */
-    @Bean
-    EditorialPublicationRegistry editorialPublicationRegistry(EditorialPublicationResources mappings,
-                                                              RestClient.Builder restClientBuilder) {
-        if (!provider.configured()) {
-            return EditorialPublicationRegistry.NONE;
-        }
-        return new KeycloakEditorialPublicationRegistry(provider, mappings, keycloakClient(restClientBuilder));
-    }
-
-    /** Keycloak client with short timeouts, built from a clone so the injected builder is never changed. */
-    private static RestClient keycloakClient(RestClient.Builder restClientBuilder) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(CONNECT_TIMEOUT);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return restClientBuilder.clone().requestFactory(factory).build();
+    static OAuth2TokenValidator<Jwt> bearerTokenTypeValidator() {
+        return new JwtClaimValidator<String>("typ", "Bearer"::equals);
     }
 
     @Bean
-    EditorialPublicationReconciler editorialPublicationReconciler(EditorialPublicationRegistry registry) {
-        return new EditorialPublicationReconciler(registry);
+    KeycloakEditorialPermissions editorialPermissions(EditorialIdentityPort identities,
+                                                      @Value("${kp.sso.groups-claim:groups}") String groupClaim,
+                                                      @Value("${kp.sso.role-group-parent:torg-codex}")
+                                                      String roleGroupParent) {
+        return new KeycloakEditorialPermissions(provider, identities, new EditorialRoleGroups(groupClaim, roleGroupParent));
     }
 
     @Bean
@@ -125,7 +109,7 @@ public class EditorialSecurityConfig {
         }
         http.oauth2ResourceServer(o -> o.jwt(j -> j.decoder(provider::decode).jwtAuthenticationConverter(jwt ->
                         new JwtAuthenticationToken(jwt, permissions.roles(jwt.getClaims()))))
-                        // Rejected bearer credentials (malformed, expired, wrong audience or token use).
+                        // Rejected bearer credentials (malformed, expired, wrong issuer or audience).
                         .authenticationEntryPoint((req, res, ex) -> {
                             res.setHeader(WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"");
                             problem(res, SC_UNAUTHORIZED, "invalid-token");
@@ -135,21 +119,14 @@ public class EditorialSecurityConfig {
                     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                             throws ServletException, IOException {
                         var auth = SecurityContextHolder.getContext().getAuthentication();
-                        if (auth instanceof JwtAuthenticationToken jwt) {
+                        if (auth instanceof JwtAuthenticationToken) {
                             try {
-                                var eligible = permissions.eligible(auth);
-                                if (!eligible.chief() && !jwt.getToken().hasClaim("authorization")
-                                        && !editorsPath(req)) {
-                                    var op = "GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod()) ? Operation.READ : Operation.WRITE;
-                                    var ticket = permissions.ticket(eligible, op);
-                                    res.setHeader(WWW_AUTHENTICATE, "UMA as_uri=\"" + provider.issuer() + "\", ticket=\"" + ticket + "\"");
-                                    problem(res, SC_UNAUTHORIZED, "permission-ticket");
-                                    return;
-                                }
+                                permissions.eligible(auth);
                             } catch (AccessDeniedException denied) {
                                 problem(res, SC_FORBIDDEN, "denied");
                                 return;
                             } catch (RuntimeException unavailable) {
+                                // The identity lookup failed (for example the database): fail closed as unavailable.
                                 problem(res, SC_SERVICE_UNAVAILABLE, "unavailable");
                                 return;
                             }
@@ -188,7 +165,7 @@ public class EditorialSecurityConfig {
             context.saveContext(SecurityContextHolder.createEmptyContext(), req, res);
             cache.removeRequest(req, res);
             csrf.saveToken(null, req, res);
-            clients.removeAuthorizedClient("editorial", auth, req, res);
+            clients.removeAuthorizedClient(EditorialProvider.REGISTRATION, auth, req, res);
             if (req.getSession(false) != null) {
                 req.getSession(false).removeAttribute(
                         HttpSessionOAuth2AuthorizationRequestRepository.class.getName() + ".AUTHORIZATION_REQUEST");
@@ -274,12 +251,6 @@ public class EditorialSecurityConfig {
         }
     }
 
-    /** Display names need no publication scope, so plain admin access tokens skip the UMA challenge there. */
-    private static boolean editorsPath(HttpServletRequest req) {
-        String path = req.getRequestURI().substring(req.getContextPath().length());
-        return EDITORS.equals(path) || path.startsWith(EDITORS + "/");
-    }
-
     /** Whether a failure escaping the admin surfaces was caused by an unavailable authorization service. */
     private static boolean unavailable(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
@@ -292,9 +263,8 @@ public class EditorialSecurityConfig {
 
     /**
      * Writes a machine-readable outcome of the admin API without protected details or redirects. Codes distinguish
-     * missing ({@code unauthorized}) and rejected ({@code invalid-token}) credentials, the target-independent UMA
-     * challenge ({@code permission-ticket}), operation denial ({@code denied}) and an unavailable authorization
-     * service ({@code unavailable}).
+     * missing ({@code unauthorized}) and rejected ({@code invalid-token}) credentials, operation denial
+     * ({@code denied}) and an unavailable authorization service ({@code unavailable}).
      */
     private static void problem(HttpServletResponse res, int status, String code) throws IOException {
         res.setStatus(status);

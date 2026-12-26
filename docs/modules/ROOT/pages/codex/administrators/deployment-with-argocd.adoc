@@ -6,7 +6,8 @@ This guide installs {codex} on a Kubernetes cluster with https://argo-cd.readthe
 Argo CD renders the generic Helm chart `microservice` from Kaiserpfalz EDV-Service and takes the values file from a
 separate GitOps repository.
 The chart creates the deployment, the service, the ingress, the PostgreSQL cluster, the external secrets for the
-editorial (Keycloak) configuration, and the database update job.
+Keycloak client and the database connection, the Spring configuration files in `/etc/spring`, and the database update
+job.
 The job reads the schema and the data of {codex} from data images, which the chart mounts as read-only image volumes
 (xref:arc42:09_architecture_decisions/047_data-management.adoc[ADR-047]).
 
@@ -18,7 +19,7 @@ Both files can be downloaded and adapted:
 
 Replace the names, host names, namespaces and repositories with your own.
 
-IMPORTANT: Publish chart version `4.0.0-alpha.5` before syncing, and make the application image and matching versions
+IMPORTANT: Publish chart version `4.0.0-alpha.8` before syncing, and make the application image and matching versions
 of the schema image and the data image available.
 The data images and the database update job require the chart features described in <<chart-known-issues>>.
 
@@ -42,9 +43,17 @@ The data images and the database update job require the chart features described
 | PostgreSQL database of {codex}.
   The operator creates the secret `torg-codex-ng-app` with the connection data.
 
-| `ExternalSecret` `torg-codex-ng-editorial`
-| Loads the five editorial settings from Bitwarden Secrets Manager into the Kubernetes secret
-  `torg-codex-ng-editorial`.
+| `ExternalSecret` `torg-codex-ng-sso`
+| Builds the secret `torg-codex-ng-sso` with `application-sso.yaml`, the login of the editorial Keycloak client.
+  It reads the client ID and the client secret from Bitwarden Secrets Manager (option `sso` of the chart).
+
+| `ExternalSecret` `torg-codex-ng-jdbc`
+| Builds the secret `torg-codex-ng-jdbc` with `application-jdbc.yaml` from the database secret `torg-codex-ng-app`.
+  External Secrets reads `torg-codex-ng-app` through the store `torg-codex-ng-secret-reader` of the chart.
+
+| `ConfigMap` `torg-codex-ng-k8s`
+| Holds `application-k8s.yaml` with the settings every microservice needs in Kubernetes: graceful shutdown,
+  forwarded headers, the management port, shutdown access, and endpoint exposure.
 
 | `torg-codex-ng-configuration-watcher`
 | Separate Spring Cloud Kubernetes controller with namespace-scoped RBAC.
@@ -66,13 +75,14 @@ The resulting data flow at startup:
 
 . Argo CD renders the chart with the values file and applies the manifests in the namespace `pi-rollenspiel-cons`.
 . CloudNativePG bootstraps the database `app` and writes `torg-codex-ng-app`.
-. External Secrets Operator reads the editorial secrets from Bitwarden and writes `torg-codex-ng-editorial`.
-. The pod mounts both Secrets as read-only directories and starts with the `k8s` profile.
-  Spring Boot imports their files as config trees; `k8s` also activates `editorial`.
+. External Secrets Operator reads the Keycloak client ID and secret from Bitwarden and writes `torg-codex-ng-sso`.
+  It also builds `torg-codex-ng-jdbc` from `torg-codex-ng-app`.
+. The pod mounts the Spring configuration files of the chart in `/etc/spring`.
+  The chart includes the profiles `k8s`, `jdbc`, and `sso`; the profile group `k8s` of {codex} contains `sso` as well.
   Before that, the job `torg-codex-ng-db-update` has applied the schema and the data changelogs; the application
   itself never migrates the database. It reads the articles of the data image below `/data/articles/`.
 . The watcher detects Secret updates, waits for projected volumes to update, and calls the internal shutdown
-  endpoint. Kubernetes restarts the application container and it reads the new files.
+  endpoint. Kubernetes restarts the application container, and it reads the new files.
 
 == Prerequisites
 
@@ -88,11 +98,10 @@ The resulting data flow at startup:
 ** A CNI that enforces Kubernetes NetworkPolicies.
    The chart's policy keeps the management port open for public health checks (<<configuration-watcher>>).
 * A container image of {codex} in a registry the cluster can pull from (see <<step-image>>).
-* A configured Keycloak realm with the editorial clients, as described in xref:codex/administrators/keycloak-setup.adoc[].
-  You need the values for the five `EDITORIAL_*` variables from
-  xref:codex/administrators/keycloak-setup.adoc#environment[Step 7: Environment variables].
+* A configured Keycloak realm with the editorial client, as described in xref:codex/administrators/keycloak-setup.adoc[].
+  You need the issuer URL, the client ID, and the client secret from
+  xref:codex/administrators/keycloak-setup.adoc#environment[Step 6: Helm values and environment].
 * The `argocd` CLI and `kubectl` for the verification steps.
-* CloudNativePG metadata inheritance configured as described in <<watcher-metadata>>.
 
 [[step-image]]
 == Step 1: Provide the container image
@@ -130,58 +139,42 @@ kubectl -n pi-rollenspiel-cons create secret docker-registry quay-io \
   --docker-password='<robot-token>'
 ----
 
-== Step 2: Store the editorial secrets in Bitwarden
+== Step 2: Store the Keycloak client in Bitwarden
 
-Under the `k8s` profile, {codex} reads its editorial (Keycloak) configuration from five mounted files.
-The chart builds them from one `ExternalSecret`: every key becomes an entry of the Kubernetes secret
-`torg-codex-ng-editorial`. Secret volume projections name the files with the existing `EDITORIAL_` property names;
-they are not container environment variables.
-
-[cols="2,2,1"]
-|===
-| Key in the `ExternalSecret` | Mounted file in `/etc/torg-codex/editorial/` | Secret
-
-| `ISSUER` | `EDITORIAL_ISSUER` | no
-| `BROWSER_CLIENT_ID` | `EDITORIAL_BROWSER_CLIENT_ID` | no
-| `BROWSER_CLIENT_SECRET` | `EDITORIAL_BROWSER_CLIENT_SECRET` | *yes*
-| `API_AUDIENCE` | `EDITORIAL_API_AUDIENCE` | no
-| `PROTECTION_CLIENT_SECRET` | `EDITORIAL_PROTECTION_CLIENT_SECRET` | *yes*
-|===
-
-The meaning of each value is explained in xref:codex/administrators/keycloak-setup.adoc#environment[the Keycloak guide].
+{codex} reads the configuration of its editorial Keycloak client from the file `application-sso.yaml` of the profile
+`sso` (xref:arc42:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[ADR-027]).
+The option `sso` of the chart writes the file into the Kubernetes secret `torg-codex-ng-sso` through an
+`ExternalSecret` and mounts it in `/etc/spring`.
+The client ID and the client secret come from Bitwarden; all other values come from the values file.
 
 === 2.1 Create the secrets
 
 . In Bitwarden Secrets Manager, open the project that the `SecretStore` can read.
-. Create one secret per row of the table above.
-  The value of the secret is the plain value, for example `https://sso.example.org/realms/torg` for the issuer.
-. Note the ID (UUID) of every secret.
+. Create one secret with the client ID, for example `torg-codex`, and one secret with the client secret.
+  The value of each secret is the plain value.
+. Note the ID (UUID) of both secrets.
 
 === 2.2 Reference the secrets in the values file
 
-Enter the IDs as `vaultKey` of the matching keys:
+Enter the IDs as `sso.clientId` and `sso.clientSecret`:
 
 [source,yaml]
 ----
-externalSecrets:
-- name: "editorial"          # resulting secret: torg-codex-ng-editorial
-  refreshInterval: "5m"
-  keys:
-  - secretKey: BROWSER_CLIENT_ID
-    vaultKey: "<uuid>"
-  - secretKey: PROTECTION_CLIENT_SECRET
-    vaultKey: "<uuid>"
-  - secretKey: API_AUDIENCE
-    vaultKey: "<uuid>"
-  - secretKey: BROWSER_CLIENT_SECRET
-    vaultKey: "<uuid>"
-  - secretKey: ISSUER
-    vaultKey: "<uuid>"
+sso:
+  enabled: true
+  issuerUri: https://sso.example.org/realms/torg
+  clientId: "<bitwarden-uuid>"                          # Bitwarden secret with the client ID
+  clientSecret: "<bitwarden-uuid>"                      # Bitwarden secret with the client secret
+  redirectUri: "{baseUrl}/admin/login/oauth2/code/sso"  # the sign-in lives below /admin
+  rolesAttribute: ""                                    # the Torg Codex reads groups, no roles claim
+  groupsAttribute: groups
+  roleGroupParent: torg-codex                           # /torg-codex/chief-editor, /torg-codex/editors/<codex-id>
 ----
 
-IMPORTANT: An empty `vaultKey` does not fail validation.
-The chart then uses the release name `torg-codex-ng` as the remote key for every entry, so all five files get
-the same (wrong) value or the `ExternalSecret` reports `SecretSyncedError`.
+The meaning of each value is explained in xref:codex/administrators/keycloak-setup.adoc#environment[the
+Keycloak guide].
+The chart sets the watcher label and annotation on `torg-codex-ng-sso`, so the Configuration Watcher restarts the
+application after a change (<<configuration-watcher>>).
 
 The IDs are not confidential; the values file may be committed.
 Never put the secret values themselves into the values file or the GitOps repository.
@@ -230,13 +223,9 @@ The blocks in detail:
 | `image`, `imagePullSecrets`
 | Container image, see <<step-image>>.
 
-| `env`, `envFrom`
-| Non-secret settings only: `SPRING_PROFILES_ACTIVE=k8s` and the CORS origin.
-  `envFrom` is empty; database and editorial credentials are not injected as environment variables.
-
-| `mounts`
-| Read-only Secret directories `/etc/torg-codex/database` and `/etc/torg-codex/editorial`.
-  Mount the whole directory, not a `subPath`, so Kubernetes can project Secret updates.
+| `env`
+| `env` holds non-secret settings only: the CORS origin and the location of the articles.
+  `SPRING_PROFILES_ACTIVE` is not needed; the chart sets `SPRING_PROFILES_INCLUDE`.
 
 | `serviceAccount`
 | `automount: false` keeps API credentials out of the application.
@@ -247,7 +236,8 @@ The blocks in detail:
 
 | `service`, `metrics`
 | `service` exposes the HTTP port 8080.
-  `metrics.enabled` moves Spring Boot Actuator to its own port 8081 (`MANAGEMENT_SERVER_PORT`) and points the
+  `metrics.enabled` moves Spring Boot Actuator to its own port 8081 (`management.server.port` in
+  `application-k8s.yaml`) and points the
   startup, readiness and liveness probes at it.
   The ingress routes `/actuator/health` to the management port, `exposeMetrics: true` also `/actuator/prometheus`
   and `/actuator/metrics`.
@@ -256,13 +246,14 @@ The blocks in detail:
 | `ingress`, `tls`
 | Ingress for `codex.torganized-play.org`; certificate from the `ClusterIssuer` `letsencrypt-prod`.
 
-| `secrets`, `externalSecrets`
-| Secret store and editorial secrets, see Step 2.
+| `secrets`
+| Secret store of the `ExternalSecret` objects of the chart, see Step 2.3.
 
 | `sso`
-| Generic SSO support of the chart (`SSO_*` variables).
-  {codex} does not use it; its OIDC configuration comes from mounted editorial Secret files.
-  Keep it disabled.
+| Login of the editorial Keycloak client: profile `sso` with `/etc/spring/application-sso.yaml`, see Step 2.
+
+| `discord`
+| Optional Discord bot (`discord.bot`), see xref:codex/administrators/discord-bot-setup.adoc[].
 
 | `dbUpdate`, `dataImages`
 | Database update job and data images, see <<step-data-images>>.
@@ -272,8 +263,9 @@ The blocks in detail:
 
 | `postgres`
 | CloudNativePG cluster with one instance, database and owner `app`.
-  `injectEnvironment: false` disables database credential environment injection without disabling PostgreSQL.
-  The application reads `jdbc-uri`, `username` and `password` from the mounted `torg-codex-ng-app` Secret.
+  `injectEnvironment: true` activates the profile `jdbc` with `/etc/spring/application-jdbc.yaml`, see Step 3.1.
+  `lazyConnections` stays empty, because {codex} configures its lazy connections and its read-only pool itself
+  (xref:arc42:09_architecture_decisions/049_lazy-connections-and-read-write-routing.adoc[ADR-049]).
 |===
 
 The chart always sets `LOGGING_LEVEL_ROOT=WARN`.
@@ -282,38 +274,63 @@ xref:arc42:09_architecture_decisions/022_logging-policy.adoc[logging policy], fo
 `LOGGING_LEVEL_DE_PALADINSINN=INFO`.
 
 [[step-environment]]
-=== 3.1 The k8s profile and mounted configuration
+=== 3.1 Spring configuration files in /etc/spring
 
-The example values activate `k8s` and set the non-secret CORS origin:
+The chart mounts every Spring configuration file in the directory `/etc/spring`.
+It sets `SPRING_CONFIG_ADDITIONAL_LOCATION=file:/etc/spring/` and lists the profiles in `SPRING_PROFILES_INCLUDE`.
+The files override the `application.yaml` in the application jar.
 
-[source,yaml]
-----
-env:
-- name: SPRING_PROFILES_ACTIVE
-  value: k8s
-- name: TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS
-  value: *uri
-----
+[cols="2,1,3"]
+|===
+| File in `/etc/spring` | Profile | Content and source
 
-`application-k8s.yaml` imports two mandatory config trees:
+| `application-k8s.yaml`
+| `k8s`
+| Always. Graceful shutdown, forwarded headers, the management port, shutdown access, and endpoint exposure, from
+  the ConfigMap `torg-codex-ng-k8s`.
 
-* `/etc/torg-codex/database/`: `jdbc-uri`, `username`, `password`.
-* `/etc/torg-codex/editorial/`: the five `EDITORIAL_*` files from Step 2.
+| `application-jdbc.yaml`
+| `jdbc`
+| `spring.datasource.url`, `username`, and `password` from the secret `torg-codex-ng-jdbc`
+  (`postgres.injectEnvironment`).
 
-Missing mounts prevent startup. The `k8s` profile groups in `editorial` and configures forwarded headers for ingress
-TLS termination. Other profiles retain the existing environment-based editorial configuration.
-Path overrides `torg.codex.k8s.database-path` and `torg.codex.k8s.editorial-path` must end in `/`.
+| `application-redis.yaml`
+| `redis`
+| The Redis session store, see <<several-replicas>>.
 
-Config trees are read at startup, not watched by Spring Boot. The separate watcher in <<configuration-watcher>>
-provides change detection. A new container recreates the database pool and OAuth clients; `/refresh` is not used.
+| `application-messaging.yaml`
+| `messaging`
+| The RabbitMQ connection, see <<several-replicas>>.
+
+| `application-discord-bot.yaml`
+| `discord-bot`
+| The Discord bot (`discord.bot.enabled`), see xref:codex/administrators/discord-bot-setup.adoc[].
+
+| `application-sso.yaml`
+| `sso`
+| The login of the editorial Keycloak client from the secret `torg-codex-ng-sso` (`sso.enabled`), see Step 2.
+|===
+
+The profile `k8s` of {codex} groups in `sso` and imports no config trees.
+The jar of {codex} contains no SSO configuration.
+{codex} keeps its own settings of the database schema, the lazy connections, and the read-only pool; the file
+`application-jdbc.yaml` only adds the connection data.
+
+Spring Boot reads the files at startup; it does not watch them.
+The separate watcher in <<configuration-watcher>> provides change detection.
+A new container recreates the database pool and OAuth clients; `/refresh` is not used.
 
 [[chart-known-issues]]
 === 3.2 Required chart version
 
-Chart `4.0.0-alpha.5` adds `dataImages` (image volumes for the application pod and the database update job),
-`initContainers`, and `dbUpdate.command`/`dbUpdate.args`. Since `3.0.0-alpha.6` it has `postgres.injectEnvironment`,
-target Secret metadata, and the `serviceAccount.configurationWatcher` switch; since `4.0.0` the optional Redis session
-store, RabbitMQ messaging, and the network policies of PostgreSQL. Publish this chart from the shared chart checkout
+Chart `4.0.0-alpha.8` mounts all Spring configuration files in `/etc/spring`, always includes the profile `k8s`, and
+turns `postgres.injectEnvironment` into the profile `jdbc`. It has the Discord bot option (`discord.bot`),
+`dataImages` (image volumes for the application pod and the database update job), `initContainers`, and
+`dbUpdate.command`/`dbUpdate.args`. Since `4.0.0-alpha.8` its option `sso` writes `application-sso.yaml` with the
+login, including `sso.redirectUri`, `sso.groupsAttribute`, and `sso.roleGroupParent`. Since `3.0.0-alpha.6` it has
+target Secret metadata and the `serviceAccount.configurationWatcher` switch; since `4.0.0` the optional Redis session
+store, RabbitMQ messaging, and the network policies of PostgreSQL.
+Publish this chart from the shared chart checkout
 before using the Application. Older versions do not implement these settings.
 With `tls.enabled: true`, the ingress includes the cert-manager annotations and references the generated
 `torg-codex-ng-tls` secret; no `ingress.annotations` entry is needed.
@@ -323,45 +340,25 @@ Check the result locally before you commit:
 [source,bash]
 ----
 helm template torg-codex-ng oci://quay.io/kaiserpfalzedv/helm/microservice \
-  --version 4.0.0-alpha.5 \
+  --version 4.0.0-alpha.8 \
   --namespace pi-rollenspiel-cons \
   -f torg-codex-ng.yml
 ----
 
 [[watcher-metadata]]
-=== 3.3 Persistent watcher metadata on Secrets
+=== 3.3 Watcher metadata on Secrets
 
 The watcher processes Secrets with label `spring.cloud.kubernetes.secret: "true"`.
 Their `spring.cloud.kubernetes.secret.apps` annotation must name the application's Service, `torg-codex-ng`.
-The values file supplies these through `externalSecrets[].targetLabels` and `targetAnnotations` for editorial
-credentials. External Secrets Operator maintains the metadata on the generated Secret.
 
-For CloudNativePG, the values file sets the same metadata on the Cluster through
-`postgres.cluster.additionalLabels` and `postgres.cluster.annotations`. Configure the operator's
-`INHERITED_LABELS` and `INHERITED_ANNOTATIONS` lists to include these names:
+* The chart sets both on the secrets it builds: `torg-codex-ng-jdbc`, `torg-codex-ng-redis`,
+  `torg-codex-ng-messaging`, `torg-codex-ng-discord-bot`, and `torg-codex-ng-sso`.
 
-[source,yaml]
-----
-data:
-  INHERITED_LABELS: "spring.cloud.kubernetes.secret"
-  INHERITED_ANNOTATIONS: "spring.cloud.kubernetes.secret.apps"
-----
-
-Merge these entries with existing operator configuration; do not overwrite existing inheritance rules.
-See https://cloudnative-pg.io/docs/1.27/operator_conf/[CloudNativePG operator configuration].
-Reload the operator after changing its configuration. For existing Secrets, verify and, if necessary, add the
-metadata without changing Secret data:
-
-[source,bash]
-----
-kubectl -n pi-rollenspiel-cons label secret torg-codex-ng-app \
-  spring.cloud.kubernetes.secret=true --overwrite
-kubectl -n pi-rollenspiel-cons annotate secret torg-codex-ng-app \
-  spring.cloud.kubernetes.secret.apps=torg-codex-ng --overwrite
-----
-
-Inheritance must be configured persistently for recreated Secrets. It also marks other Secrets created for this
-database cluster; their updates can trigger an application restart.
+External Secrets Operator maintains the metadata on the generated secrets.
+The application no longer reads the CloudNativePG secret `torg-codex-ng-app` directly, so that secret needs no watcher
+metadata and the operator needs no metadata inheritance.
+A new database password reaches the application through `torg-codex-ng-jdbc` after the refresh interval of its
+`ExternalSecret` (`secrets.defaultRefreshInterval`).
 
 [[configuration-watcher]]
 === 3.4 Enable the chart's configuration watcher
@@ -385,9 +382,9 @@ The default is a digest-pinned upstream Spring Cloud Kubernetes Configuration Wa
 This standalone controller uses HTTP and does not require a matching Spring Cloud dependency in {codex}.
 Override `serviceAccount.configurationWatcher.image` and `nodeSelector` when using your own controller build.
 
-The watcher uses the HTTP `shutdown` strategy and the chart's management port (8081 by default). The chart enables
-`MANAGEMENT_ENDPOINT_SHUTDOWN_ACCESS=unrestricted` only when the watcher is enabled; the `k8s` profile otherwise
-keeps shutdown disabled. The application security chain denies management operations on the public application port.
+The watcher uses the HTTP `shutdown` strategy and the chart's management port (8081 by default). The chart's
+`application-k8s.yaml` sets `management.endpoint.shutdown.access: unrestricted` only when the watcher is enabled;
+otherwise it keeps shutdown disabled. The application security chain denies management operations on the public application port.
 
 The generated NetworkPolicy keeps the application port 8080 and the management port 8081 open to all sources: the
 management port serves the public health checks. The ingress routes `/actuator/health` to it, with
@@ -411,12 +408,14 @@ From release 1.4.0, {codex} can run with several replicas (for example with a Ho
 chart features (microservice chart 4.0.0 or newer) make that work; enable both before raising `replicaCount` or
 enabling `autoscaling`:
 
-* `redis.enabled: true` runs a single-node Redis as session store and activates the profile `redis`, so a reader
+* `redis.enabled: true` runs a single-node Redis as session store and activates the profile `redis` with
+  `/etc/spring/application-redis.yaml`, so a reader
   stays signed in on every replica and across restarts. Set `redis.storage.storageClassName: hcloud-volumes` (the
   default SMB storage class is not suitable for Redis). The chart generates the password; nothing has to be stored
   in Bitwarden.
 * `messaging.enabled: true` creates the application's RabbitMQ user, permission, exchange, stream queue and binding
-  on the cluster broker and activates the profile `messaging`. The replicas exchange the library sync state and the
+  on the cluster broker and activates the profile `messaging` with `/etc/spring/application-messaging.yaml`. External
+  Secrets builds that file from the credentials secret of the RabbitMQ operator. The replicas exchange the library sync state and the
   notifications over it
   (xref:arc42:09_architecture_decisions/023_async-library-sync-and-notifications.adoc[ADR-023],
   xref:arc42:09_architecture_decisions/024_event-driven-user-notifications.adoc[ADR-024]).
@@ -593,7 +592,7 @@ include::attachment$application.yml[]
 | Argo CD project and target namespace of all manifests.
 
 | `sources[0]`
-| The Helm chart `microservice` in version `4.0.0-alpha.5` from the OCI repository.
+| The Helm chart `microservice` in version `4.0.0-alpha.8` from the OCI repository.
   `helm.valueFiles` references the values file through the second source (`$config`).
   `path` is ignored for Helm repositories.
 
@@ -644,8 +643,8 @@ kubectl -n pi-rollenspiel-cons get cluster,externalsecret,secret,deployment,pod,
 ----
 +
 * `cluster/torg-codex-ng` reports `Cluster in healthy state`.
-* `externalsecret/torg-codex-ng-editorial` reports `SecretSynced`.
-* The secrets `torg-codex-ng-app` and `torg-codex-ng-editorial` exist.
+* `externalsecret/torg-codex-ng-sso` and `externalsecret/torg-codex-ng-jdbc` report `SecretSynced`.
+* The secrets `torg-codex-ng-app`, `torg-codex-ng-jdbc`, and `torg-codex-ng-sso` exist.
 * `certificate/torg-codex-ng-tls` is `Ready`.
 * The watcher Deployment `torg-codex-ng-configuration-watcher` is ready and the management NetworkPolicy exists.
 
@@ -684,7 +683,7 @@ kubectl auth can-i watch secrets -n pi-rollenspiel-cons \
 kubectl -n pi-rollenspiel-cons logs deployment/torg-codex-ng-configuration-watcher
 ----
 +
-After rotating an editorial value in Bitwarden, allow the ExternalSecret refresh interval plus the watcher delay.
+After rotating a Keycloak value in Bitwarden, allow the ExternalSecret refresh interval plus the watcher delay.
 Verify that the application container's restart count increases and that the admin login still works.
 
 == Step 6: Operations
@@ -697,15 +696,15 @@ Verify that the application container's restart count increases and that the adm
   Breaking schema changes follow the expand/migrate/contract phases of
   xref:arc42:09_architecture_decisions/011_zero-downtime-database-migrations.adoc[ADR-011].
 * *Updating the chart*: change `targetRevision` of the first source in the Application.
-  Run `helm template` with the new version first, including the watcher and Secret mounts.
-* *Rotating editorial secrets*: change the value in Bitwarden.
+  Run `helm template` with the new version first, including the watcher and the files in `/etc/spring`.
+* *Rotating the Keycloak client secret*: change the value in Bitwarden.
   The `ExternalSecret` picks it up within `refreshInterval` (5 min).
   The watcher waits for volume projection and restarts the application container automatically.
   Without an enabled watcher, manually run
   `kubectl -n pi-rollenspiel-cons rollout restart deployment/torg-codex-ng`.
 * *Rotating database credentials*: update the database through CloudNativePG's supported credential-rotation
-  procedure. A labelled database Secret update triggers the same watcher restart; do not change only the Secret
-  password without updating PostgreSQL.
+  procedure. External Secrets copies the new password into `torg-codex-ng-jdbc`, and that labelled secret triggers the
+  same watcher restart; do not change only the Secret password without updating PostgreSQL.
 * *Scaling*: enable the Redis session store and the RabbitMQ cluster events first (<<several-replicas>>), then
   increase `replicaCount` or enable `autoscaling`. Each pod keeps the notification streams (SSE) of its own browsers;
   the notifications themselves reach every pod as cluster events.
@@ -732,17 +731,16 @@ Verify that the application container's restart count increases and that the adm
 | Wrong image repository or tag, or the pull secret `quay-io` is missing in the namespace (Step 1).
 
 | Pod in `CreateContainerConfigError`
-| A referenced secret is missing: `torg-codex-ng-editorial` (check the `ExternalSecret`) or `torg-codex-ng-app`
-  (database cluster not yet ready).
+| A referenced secret is missing: `torg-codex-ng-sso` (check its `ExternalSecret`),
+  or `torg-codex-ng-jdbc` (database cluster not yet ready, or the secret reader cannot read `torg-codex-ng-app`).
 
 | `ExternalSecret` shows `SecretSyncedError`
-| Wrong store kind or name (Step 2.3), empty or wrong `vaultKey` (Step 2.2), or the machine account of the store cannot
-  read the Bitwarden project.
+| Wrong store kind or name (Step 2.3), empty or wrong Bitwarden UUID (Step 2.2), or the machine account of the store
+  cannot read the Bitwarden project.
 
 | Pod restarts, startup probe fails
 | Check the log.
-  Typical causes: database not reachable, schema not up to date (check the job `torg-codex-ng-db-update`), or the
-  `editorial` profile with incomplete `EDITORIAL_*` mounted properties.
+  Typical causes: database not reachable, or schema not up to date (check the job `torg-codex-ng-db-update`).
 
 | Pod or job stays in `ContainerCreating` with `ErrImagePull` for a data image
 | Wrong repository, tag, or digest in `dataImages`, a missing pull secret for a private data image, or a cluster
@@ -761,15 +759,16 @@ Verify that the application container's restart count increases and that the adm
 | The database does not exist yet. Set `dbUpdate.hook: Sync` or sync once without `dbUpdate` (<<step-data-images>>).
 
 | Admin surfaces deny every request
-| `SPRING_PROFILES_ACTIVE` is not `k8s` (which groups in `editorial`), or mounted editorial files are incomplete.
+| The login configuration is missing or incomplete: check `sso.enabled`, `sso.issuerUri`, `sso.redirectUri`, and the
+  `ExternalSecret` `torg-codex-ng-sso`.
   Further causes in the xref:codex/administrators/keycloak-setup.adoc#troubleshooting[Keycloak troubleshooting].
 
 | Keycloak shows `Invalid parameter: redirect_uri`
-| The `k8s` profile is inactive or the configured forwarded-header handling has been overridden (Step 3.1).
+| The profile `k8s` is inactive, or `application-k8s.yaml` of the chart is missing in `/etc/spring` (Step 3.1).
 
 | Secret rotation does not restart the application
 | Enable the chart's watcher, verify Secret labels/annotations and namespace RBAC, and check watcher logs.
-  Missing CloudNativePG metadata inheritance leaves its generated Secrets unwatched (<<watcher-metadata>>).
+  A Secret without the watcher label stays unwatched (<<watcher-metadata>>).
 
 | Watcher cannot call shutdown
 | Check management port, endpoint access and the generated NetworkPolicy.
@@ -785,7 +784,7 @@ Verify that the application container's restart count increases and that the adm
   Add the fields to `ignoreDifferences` of the Application.
 |===
 
-NOTE: The example values were checked with `helm template` against the local chart version `4.0.0-alpha.5`.
+NOTE: The example values were written for the chart version `4.0.0-alpha.8`; check them with `helm template` first.
 The guide was not verified against a live cluster; please report deviations.
 
 == References

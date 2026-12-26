@@ -27,9 +27,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -44,9 +41,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * outside the editorial scope (not assigned, or only readable) with {@code 403}, nothing being stored in either case.
  */
 @Sql(scripts = {"/sql/editorial-suite-list-creation.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-list-creation.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
+        "/sql/editorial-created-cleanup.sql",
         "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialListCreationIT extends EditorialTestSupport {
@@ -76,7 +73,6 @@ class EditorialListCreationIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
     }
 
     @Test
@@ -137,26 +133,13 @@ class EditorialListCreationIT extends EditorialTestSupport {
                     .getStatus()).as(kind.area()).isEqualTo(403);
             assertThat(count(kind, unassigned) + count(kind, foreign)).as(kind.area()).isZero();
         }
-
-        IDP.stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .withRequestBody(containing("response_mode=permissions"))
-                .willReturn(okJson("[{\"rsid\":\"" + resourceId(SUITE, 1) + "\",\"scopes\":[\"" + READ + "\",\""
-                        + WRITE + "\"]},{\"rsid\":\"" + resourceId(SUITE, 2) + "\",\"scopes\":[\"" + READ + "\"]}]")));
-        var readOnlyB = browserLogin(mvc, "creation-browser-read-only-b", List.of(editorRole(A), editorRole(B)));
-        for (Kind kind : KINDS) {
-            String readable = SUITE + " Readable browser " + kind.label();
-            assertThat(post(readOnlyB, BASE + kind.area(), "values.name", readable, "values.publications", B)
-                    .getStatus()).as(kind.area()).isEqualTo(403);
-            assertThat(count(kind, readable)).as(kind.area()).isZero();
-        }
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void scopedEditorsCreateEveryCollectionTypeThroughTheApiWithinTheirPublications() throws Exception {
         String subject = "creation-api-a";
-        String token = accessToken(subject, List.of(editorRole(A)),
-                List.of(permission(resourceId(SUITE, 1), READ, WRITE)));
+        String token = accessToken(subject, List.of(editorRole(A)));
         for (Kind kind : KINDS) {
             String name = SUITE + " Api " + kind.label();
             var created = exchange("POST", API + kind.area(), Map.of(), token,
@@ -200,10 +183,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
 
     @Test
     void apiCreationWithoutAssignmentOrWithForeignPublicationsStoresNothing() throws Exception {
-        String token = accessToken("creation-api-rejected", List.of(editorRole(A)),
-                List.of(permission(resourceId(SUITE, 1), READ, WRITE)));
-        String readOnlyB = accessToken("creation-api-read-only-b", List.of(editorRole(A), editorRole(B)),
-                List.of(permission(resourceId(SUITE, 1), READ, WRITE), permission(resourceId(SUITE, 2), READ)));
+        String token = accessToken("creation-api-rejected", List.of(editorRole(A)));
         for (Kind kind : KINDS) {
             String path = API + kind.area();
             String unassigned = SUITE + " Unassigned api " + kind.label();
@@ -221,9 +201,6 @@ class EditorialListCreationIT extends EditorialTestSupport {
                         "{\"values\":{\"name\":\"" + foreign + "\",\"publications\":" + publications + "}}", null);
                 assertThat(denied.getStatus()).as(denied.getContentAsString()).isEqualTo(403);
             }
-            var readable = exchange("POST", path, Map.of(), readOnlyB,
-                    "{\"values\":{\"name\":\"" + foreign + "\",\"publications\":[\"" + B + "\"]}}", null);
-            assertThat(readable.getStatus()).as(readable.getContentAsString()).isEqualTo(403);
             assertThat(count(kind, unassigned) + count(kind, foreign)).as(kind.area()).isZero();
         }
     }

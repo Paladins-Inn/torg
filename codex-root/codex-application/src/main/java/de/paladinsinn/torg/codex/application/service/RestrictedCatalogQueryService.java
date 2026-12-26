@@ -57,7 +57,7 @@ public class RestrictedCatalogQueryService<T extends ProductBoundEntry> implemen
     private final CatalogUsageObserver usageObserver;
     private final EditorialPermissionsPort editorialPermissions;
 
-    private static final EditorialPermissionsPort NO_EDITORIAL_ACCESS = op -> EditorialScope.Grants.NONE;
+    private static final EditorialPermissionsPort NO_EDITORIAL_ACCESS = () -> EditorialScope.Grants.NONE;
     private static final int MAX_EDITORIAL_PAGE_SIZE = 100;
 
     /**
@@ -136,7 +136,7 @@ public class RestrictedCatalogQueryService<T extends ProductBoundEntry> implemen
 
     @Override
     public EditorialPage editorialSearch(String search, int offset, int limit) {
-        var grants = editorialPermissions.current(EditorialPermissionsPort.Operation.READ);
+        var grants = editorialPermissions.current();
         if (offset < 0 || limit < 1 || limit > MAX_EDITORIAL_PAGE_SIZE) {
             throw new IllegalArgumentException("Invalid editorial page");
         }
@@ -157,7 +157,7 @@ public class RestrictedCatalogQueryService<T extends ProductBoundEntry> implemen
 
     @Override
     public Optional<EditorialDetail<T>> editorialDetail(UUID id) {
-        var grants = editorialPermissions.current(EditorialPermissionsPort.Operation.READ);
+        var grants = editorialPermissions.current();
         if (!grants.chief() && grants.publicationIds().isEmpty()) {
             return Optional.empty();
         }

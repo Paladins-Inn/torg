@@ -8,7 +8,6 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
@@ -47,11 +46,11 @@ class RestrictedCatalogQueryServiceTest {
         var owned = spell("C granted", Set.of("a"));
         var visible = spell("B granted", Set.of("a"));
         var hidden = spell("A hidden", Set.of("a", "b"));
-        var ops = new ArrayList<EditorialPermissionsPort.Operation>();
+        var grantQueries = new java.util.concurrent.atomic.AtomicInteger();
         var restricted = new RestrictedCatalogQueryService<>(EntityType.SPELL,
                 new FakeSpellPersistence(List.of(owned, hidden, visible)), caller, observer, new CatalogAccessPolicy(),
-                CatalogUsageObserver.NO_OP, op -> {
-                    ops.add(op);
+                CatalogUsageObserver.NO_OP, () -> {
+                    grantQueries.incrementAndGet();
                     return new EditorialScope.Grants(false, Set.of("a"));
                 });
         var page = restricted.editorialSearch("", 0, 1);
@@ -60,7 +59,7 @@ class RestrictedCatalogQueryServiceTest {
         assertThat(restricted.editorialSearch("granted", 1, 25).items()).extracting("id").containsExactly(owned.id());
         assertThat(restricted.editorialDetail(visible.id()).orElseThrow().source()).isEqualTo(visible);
         assertThat(restricted.editorialDetail(hidden.id())).isEqualTo(restricted.editorialDetail(UUID.randomUUID()));
-        assertThat(ops).containsExactlyElementsOf(java.util.Collections.nCopies(5, EditorialPermissionsPort.Operation.READ));
+        assertThat(grantQueries).hasValue(5);
         assertThat(caller.calls).isZero();
         assertThat(restricted.findById(visible.id())).isInstanceOf(EntryAccess.Teaser.class);
     }
@@ -231,7 +230,7 @@ class RestrictedCatalogQueryServiceTest {
 
     @Test
     void theAccessPortsOverloadUsesTheReaderOwnershipOfThePorts() {
-        var ports = new RestrictedCatalogQueryService.AccessPorts(caller, op -> EditorialScope.Grants.NONE);
+        var ports = new RestrictedCatalogQueryService.AccessPorts(caller, () -> EditorialScope.Grants.NONE);
         CatalogAccessPolicy policy = new CatalogAccessPolicy();
         RestrictedCatalogQueryService<SpellList> lists = RestrictedCatalogQueryService.withReferences(
                 EntityType.SPELL_LIST, new FakeListPersistence(List.of(spellList("Empty", Set.of("core-rulebook")))),
@@ -244,7 +243,7 @@ class RestrictedCatalogQueryServiceTest {
     @Test
     void theAccessPortsNeedTheReaderAndTheEditorialPermissions() {
         assertThatNullPointerException().isThrownBy(
-                () -> new RestrictedCatalogQueryService.AccessPorts(null, op -> EditorialScope.Grants.NONE));
+                () -> new RestrictedCatalogQueryService.AccessPorts(null, () -> EditorialScope.Grants.NONE));
         assertThatNullPointerException().isThrownBy(
                 () -> new RestrictedCatalogQueryService.AccessPorts(caller, null));
     }

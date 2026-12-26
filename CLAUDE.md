@@ -63,7 +63,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 - **Runtime Validation:** Application runs with `spring.jpa.hibernate.ddl-auto=validate`; schema changes are applied solely by `db-updater` prior to rollout. Application jars MUST NOT contain `liquibase-core` or `spring.liquibase` properties (ADR-047).
 
 ### V. Multi-Tier Security, DRM Censorship & Data Protection
-- **Authentication & Authorization:** Identity uses Keycloak OIDC (JWT) alongside external API-key authentication (`codex-application`). Coarse access uses Spring Security RBAC (`Player`, `GM`, `Third Party Systems`, `Orga`, `Judge`, `Admin`); fine-grained resource access uses ABAC / UMA 2.0 scopes (ADR-007, ADR-009).
+- **Authentication & Authorization:** Identity uses Keycloak OIDC (JWT) alongside external API-key authentication (`codex-application`). Coarse access uses Spring Security RBAC (`Player`, `GM`, `Third Party Systems`, `Orga`, `Judge`, `Admin`); fine-grained resource access uses Keycloak groups per resource, for example `/torg-codex/editors/<codex-id>` (ADR-007, ADR-025). Applications map only a closed list of full group paths to authorities and compare each path exactly (case-sensitive, without trimming); client roles and other groups grant nothing (ADR-056). Bearer tokens MUST carry the client ID as audience and the claim `typ` `Bearer`. The Torg Codex and the DCIS use no Keycloak Authorization Services (UMA).
 - **Single Censoring Mechanism (CRITICAL):**
   - Content rendering MUST censor gated blocks based exclusively on `ROLE_<codex-id>` `GrantedAuthority` entries in the active Spring Security `SecurityContext`, regardless of authentication method (OIDC, API key, or anonymous).
   - Resolving product ownership via principal-type-specific lookups (e.g., checking a custom API-key user object directly) or maintaining parallel ownership services is strictly prohibited.
@@ -241,4 +241,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.45.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-24
+**Version**: 3.46.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-25

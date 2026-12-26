@@ -86,7 +86,7 @@ class CommanderActivitiesUiIT extends DcisUiTestSupport {
 
     private static final String CREATED = "2026-01-01T00:00:00Z";
 
-    @Value("${SSO_ISSUER}")
+    @Value("${spring.security.oauth2.client.provider.sso.issuer-uri}")
     private String issuer;
 
     /** The three kinds of activities: the list, the entry of handler A, the entry of handler B, and the controls. */

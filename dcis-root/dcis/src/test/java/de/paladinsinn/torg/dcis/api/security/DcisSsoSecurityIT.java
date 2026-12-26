@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Starts the DCIS with an OIDC client registration: anonymous users are sent to the Keycloak login, logged-in
  * users pass the security chain.
  */
-@SpringBootTest(properties = "dcis.security.group-claim=dcis-groups")
+@SpringBootTest(properties = "kp.sso.groups-claim=dcis-groups")
 @Import({TestcontainersConfiguration.class, DcisSsoSecurityIT.SsoRegistration.class})
 class DcisSsoSecurityIT {
     @Autowired

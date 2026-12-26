@@ -1,10 +1,9 @@
 # Kubernetes: credentials come from mounted Secrets (ADR-027). The database tree provides jdbc-uri, username and
-# password; the sso tree provides SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET and SSO_API_AUDIENCE.
+# password. The microservice Helm chart provides the configuration of the Keycloak login (profile sso).
 spring:
   config:
     import:
       - "configtree:${dcis.k8s.database-path:/etc/dcis/database/}"
-      - "configtree:${dcis.k8s.sso-path:/etc/dcis/sso/}"
       # Keys of the field encryption (ADR-009): files dcis.encryption.current-key and dcis.encryption.keys.<key id>.
       - "configtree:${dcis.k8s.encryption-path:/etc/dcis/encryption/}"
   datasource:

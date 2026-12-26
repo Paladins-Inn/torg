@@ -28,6 +28,9 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -117,18 +120,37 @@ public class DcisSecurityConfig {
     /** The form to create a faction: below {@code /factions/*}, but not public. */
     static final String FACTION_FORM = "/factions/new";
 
+    /** The claim of a Keycloak token that names its type. */
+    static final String TOKEN_TYPE_CLAIM = "typ";
+    /** The type of a Keycloak access token; an ID token has the type {@code ID}. */
+    static final String ACCESS_TOKEN_TYPE = "Bearer";
+
     /**
-     * @param groupClaim      the claim containing the Keycloak groups.
-     * @param roleGroupParent the parent group of the role groups; empty for top-level groups (ADR-056).
+     * @param groupClaim      the claim containing the Keycloak groups ({@code kp.sso.groups-claim}, set by the
+     *                        microservice Helm chart).
+     * @param roleGroupParent the parent group of the role groups ({@code kp.sso.role-group-parent}, set by the
+     *                        microservice Helm chart); empty for top-level groups (ADR-056).
      * @return the mapper translating Keycloak groups into roles.
      */
     @Bean
     public KeycloakGroupAuthoritiesMapper keycloakGroupAuthoritiesMapper(
-            @Value("${dcis.security.group-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
+            @Value("${kp.sso.groups-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
             final String groupClaim,
-            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent) {
-        // Strict (ADR-056): a role group counts only at its exact path, never nested below another group.
+            @Value("${kp.sso.role-group-parent:}") final String roleGroupParent) {
+        // Closed list (ADR-056): only the role groups at their exact path grant roles; every other group grants none.
         return new KeycloakGroupAuthoritiesMapper(groupClaim, roleGroupParent);
+    }
+
+    /**
+     * Spring Boot adds this validator to the JWT decoder of the REST API. The audience of the bearer tokens is the
+     * client id of the DCIS, which the ID tokens of the login carry as well; only an access token, whose claim
+     * {@value #TOKEN_TYPE_CLAIM} is {@value #ACCESS_TOKEN_TYPE}, passes (ADR-007).
+     *
+     * @return the validator that accepts only access tokens.
+     */
+    @Bean
+    public OAuth2TokenValidator<Jwt> dcisAccessTokenValidator() {
+        return new JwtClaimValidator<String>(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE::equals);
     }
 
     /**

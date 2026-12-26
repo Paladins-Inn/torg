@@ -1,4 +1,5 @@
-# Local development: PostgreSQL on localhost; add the profile "sso" (and SSO_* variables) for the Keycloak login.
+# Local development: PostgreSQL on localhost. Without the profile "sso" the DCIS runs without the Keycloak login; with
+# it, the spring.security.oauth2.* properties of the client registration and the provider "sso" are needed as well.
 spring:
   datasource:
     url: ${DCIS_DATASOURCE_URL:jdbc:postgresql://localhost:5432/dcis}

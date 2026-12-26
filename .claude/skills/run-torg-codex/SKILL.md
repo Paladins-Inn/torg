@@ -47,18 +47,18 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
   reader, copy the three files of `local-core-only` and change the name and the ids. Product ids come from
   `codex-data-open/src/main/resources/db/load/open/torg_publication_product_ids.csv` (open data): `216248` core-rulebook,
   `284210` sourcebook-aysle, `287803` deck-core. Mappings are read at container start.
-- **Editors/admins** (profile `editorial`, ADR-025): Keycloak OIDC. The stand-in is `ghcr.io/navikt/mock-oauth2-server`
-  with issuer `http://localhost:8180/torg`; the application is configured with `EDITORIAL_ISSUER`,
-  `EDITORIAL_BROWSER_CLIENT_ID=torg-codex-admin`, `EDITORIAL_API_AUDIENCE=torg-codex-api` and two dummy client secrets.
-  The mock server signs the claims entered at login. The application trusts only
-  `resource_access.torg-codex-api.roles`, an access token with `typ=Bearer`, and audience `torg-codex-api`; the ID
-  token needs audience `torg-codex-admin`, so the claims carry both:
-  `{"typ":"Bearer","aud":["torg-codex-admin","torg-codex-api"],"resource_access":{"torg-codex-api":{"roles":["ROLE_CHIEF_EDITOR"]}}}`.
-- **Limits of the admin stand-in:** `ROLE_CHIEF_EDITOR` works fully. `ROLE_EDITOR_<codex-id>` signs in but every
-  catalog page answers 403, because the per-publication grants need Keycloak Authorization Services (UMA); the startup
-  warning "Editorial publication resource registration failed" is the same limit and is harmless. A login without any
-  role is rejected with 401, as in production. Use a real Keycloak (see `editorial-keycloak-setup.adoc`) to test
-  editors.
+- **Editors/admins** (profile `sso`, ADR-025): Keycloak OIDC. The stand-in is `ghcr.io/navikt/mock-oauth2-server`
+  with issuer `http://localhost:8180/torg`; the script sets the properties of the
+  registration `sso` and the resource server (client `torg-codex`, also the audience, dummy secret) as environment
+  variables, standing in for the `application-sso.yaml` of the Helm chart.
+  The mock server signs the claims entered at login. The application trusts only the Keycloak groups in the claim
+  `groups` (`/torg-codex/chief-editor` for `ROLE_CHIEF_EDITOR`, `/torg-codex/editors/<codex-id>` for
+  `ROLE_EDITOR_<codex-id>`), and an access token with `typ=Bearer` and audience `torg-codex`; the script turns the roles
+  of `login admin` into these groups:
+  `{"typ":"Bearer","aud":["torg-codex"],"groups":["/torg-codex/chief-editor"]}`.
+- **Admin stand-in:** `ROLE_CHIEF_EDITOR` and `ROLE_EDITOR_<codex-id>` both work: an editor sees and edits exactly the
+  records of its publications, because the groups grant them without Keycloak Authorization Services. A login without
+  any editorial group is rejected with 401, as in production.
 
 ## Database preparation (separate step)
 
@@ -83,13 +83,13 @@ Never use the local image `quay.io/klenkes74/torg-codex-db-update` (full, protec
 ## Not started
 
 - Redis session store and RabbitMQ cluster events are off by default (profiles `redis` and `messaging` are not
-  active). Discord is off (profile `discord` not active). Telemetry export is off.
+  active). Discord is off (profile `discord-bot` not active). Telemetry export is off.
 - Do not use profile `dev` with the jar: it switches JTE to development mode, which needs the template sources.
 
 ## Quick checks
 
 ```
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/actuator/health        # 200
-curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' localhost:8080/admin   # 302 -> /admin/oauth2/authorization/editorial
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' localhost:8080/admin   # 302 -> /admin/oauth2/authorization/sso
 curl -s localhost:8080/ | wc -c; curl -s -b "$(torg-local.sh login reader local-owner)" localhost:8080/ | wc -c  # sizes differ
 ```

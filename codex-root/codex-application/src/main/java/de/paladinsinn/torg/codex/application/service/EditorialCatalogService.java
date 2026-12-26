@@ -10,7 +10,6 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
@@ -44,11 +43,11 @@ import java.util.function.Function;
  * Framework-independent editorial use cases of all 16 categories, shared by the admin browser and API (ADR-025).
  *
  * <p>Source is read only through {@link EditorialSources}, so the stored record is authorized before any proposed
- * change is evaluated. Creations and updates require write grants for both the stored and the proposed state,
- * after the field, reference and markup rules accepted the draft. Only editors-in-chief create publications
- * and tags or change storefront identifiers; publication Codex IDs are immutable. Saves go through the
- * transactional {@link EditorialCatalogWritePort}; committed publications are then registered as protected
- * resources, which grants nobody access by itself. Collection memberships change through UUID deltas, on the
+ * change is evaluated. One set of grants covers reading and writing: creations and updates require it for both the
+ * stored and the proposed state, after the field, reference and markup rules accepted the draft. Only
+ * editors-in-chief create publications and tags or change storefront identifiers; publication Codex IDs are
+ * immutable. Saves go through the transactional {@link EditorialCatalogWritePort}. Collection memberships change
+ * through UUID deltas, on the
  * collection or on the member (FR-019), that {@link EditorialRelationships} validates for the edited record and
  * every affected record; they are saved in the same transaction as the edited record.
  *
@@ -69,7 +68,6 @@ public class EditorialCatalogService implements EditorialCatalog {
     private final EditorialActorPort actors;
     private final EditorialCatalogWritePort writer;
     private final EditorialReferenceLookup references;
-    private final EditorialPublicationRegistry registry;
     private final EditorialRelationships relationships;
     private final EditorialMarkupValidator markupValidator;
     /** The tags of catalog entries (ADR-035); {@code withTags} returns these use cases with other tags. */
@@ -83,9 +81,9 @@ public class EditorialCatalogService implements EditorialCatalog {
      */
     public EditorialCatalogService(EditorialSources sources, EditorialPermissionsPort permissions,
                                    EditorialActorPort actors, EditorialCatalogWritePort writer,
-                                   EditorialReferenceLookup references, EditorialPublicationRegistry registry,
+                                   EditorialReferenceLookup references,
                                    EditorialRelationships relationships, EditorialMarkupValidator markupValidator) {
-        this(sources, permissions, actors, writer, references, registry, relationships, markupValidator,
+        this(sources, permissions, actors, writer, references, relationships, markupValidator,
                 EditorialTags.NONE);
     }
 
@@ -95,7 +93,7 @@ public class EditorialCatalogService implements EditorialCatalog {
      * @param saved the stored record, or {@code null} for a creation
      * @param proposed the proposed record
      * @param relations the authorized relationship changes
-     * @param grants the caller's write grants the draft was authorized with
+     * @param grants the caller's grants the draft was authorized with
      */
     record Draft(CatalogArea area, CatalogEntry saved, CatalogEntry proposed,
                  EditorialCatalogWritePort.Relations relations, EditorialScope.Grants grants) {
@@ -127,10 +125,9 @@ public class EditorialCatalogService implements EditorialCatalog {
         CatalogArea category = area(area);
         if (record != null) {
             source(category, record);
-            return tags.fields(category, EditorialFields.fields(category, false,
-                    permissions.current(EditorialPermissionsPort.Operation.READ).chief()));
+            return tags.fields(category, EditorialFields.fields(category, false, permissions.current().chief()));
         }
-        var grants = permissions.current(EditorialPermissionsPort.Operation.WRITE);
+        var grants = permissions.current();
         requireCreation(category, grants);
         return tags.fields(category, EditorialFields.fields(category, true, grants.chief()));
     }
@@ -161,7 +158,6 @@ public class EditorialCatalogService implements EditorialCatalog {
             throw rejected();
         }
         CatalogEntry created = EditorialFields.withId(draft.proposed(), id);
-        register(created);
         return record(created, stored(draft.area(), created), 0L);
     }
 
@@ -184,7 +180,6 @@ public class EditorialCatalogService implements EditorialCatalog {
         } catch (EditorialCatalogWritePort.RejectedWriteException rejected) {
             throw rejected();
         }
-        register(draft.proposed());
         return record(draft.proposed(), stored(draft.area(), draft.proposed()), revision);
     }
 
@@ -202,7 +197,7 @@ public class EditorialCatalogService implements EditorialCatalog {
                 if (EditorialFields.reference(category, EditorialFields.PUBLICATIONS).isEmpty()) {
                     throw invalid("purpose", "unsupported", "This category has no publication assignments.");
                 }
-                yield publications(query, permissions.current(EditorialPermissionsPort.Operation.WRITE), false);
+                yield publications(query, permissions.current(), false);
             }
             case DRM_MARKER -> markers(category, query);
             case RELATIONSHIP -> relationship(category, query);
@@ -237,7 +232,7 @@ public class EditorialCatalogService implements EditorialCatalog {
     Draft prepare(String area, UUID id, Change change) {
         CatalogArea category = area(area);
         CatalogEntry saved = id == null ? null : source(category, id);
-        var grants = permissions.current(EditorialPermissionsPort.Operation.WRITE);
+        var grants = permissions.current();
         if (saved == null) {
             requireCreation(category, grants);
         } else if (!grants.allows(saved)) {
@@ -316,7 +311,7 @@ public class EditorialCatalogService implements EditorialCatalog {
         if (EditorialFields.fields(area, true, true).stream().noneMatch(field -> field.kind() == Kind.MARKDOWN)) {
             throw invalid("purpose", "unsupported", "This category has no Markdown fields.");
         }
-        var grants = permissions.current(EditorialPermissionsPort.Operation.WRITE);
+        var grants = permissions.current();
         if (query.record() != null && !grants.allows(source(area, query.record()))) {
             throw EditorialCatalogException.notFound();
         }
@@ -369,13 +364,11 @@ public class EditorialCatalogService implements EditorialCatalog {
         }
         if (EditorialFields.relationship(area, query.field()).isPresent()) {
             CatalogEntry saved = query.record() == null ? null : source(area, query.record());
-            return relationships.choices(prop.get(), saved, query,
-                    permissions.current(EditorialPermissionsPort.Operation.WRITE),
-                    permissions.current(EditorialPermissionsPort.Operation.READ));
+            return relationships.choices(prop.get(), saved, query, permissions.current());
         }
         CatalogArea target = area(prop.get().targetArea());
         if (target == CatalogArea.PUBLICATION) {
-            return publications(query, permissions.current(EditorialPermissionsPort.Operation.WRITE), false);
+            return publications(query, permissions.current(), false);
         }
         var page = source(target).search(query.query(), query.offset(), query.limit());
         List<Summary> items = new ArrayList<>();
@@ -399,12 +392,6 @@ public class EditorialCatalogService implements EditorialCatalog {
         return new Page(items, next);
     }
 
-    private void register(CatalogEntry entry) {
-        if (entry instanceof Publication publication) {
-            registry.register(publication.id(), publication.codexId());
-        }
-    }
-
     private UUID actor() {
         return actors.currentEditor().orElseThrow(() -> EditorialCatalogException.denied("No active editorial identity."));
     }
@@ -417,14 +404,11 @@ public class EditorialCatalogService implements EditorialCatalog {
         return source(area).detail(id).orElseThrow(EditorialCatalogException::notFound);
     }
 
-    /**
-     * The record's values, with the relationship values of {@code members}, typically the stored state; related
-     * records are marked editable according to the caller's write grants.
-     */
+    /** The record's values, with the relationship values of {@code members}, typically the stored state. */
     private Record record(CatalogEntry entry, CatalogEntry members, long revision) {
         Map<String, Object> values = new java.util.LinkedHashMap<>(EditorialFields.values(entry));
         if (!EditorialFields.relationships(entry.catalogArea()).isEmpty()) {
-            values.putAll(relationships.values(members, permissions.current(EditorialPermissionsPort.Operation.WRITE)));
+            values.putAll(relationships.values(members));
         }
         if (tags.taggable(entry.catalogArea())) {
             values.put(EditorialTags.FIELD, tags.values(entry.catalogArea(), entry.id()));

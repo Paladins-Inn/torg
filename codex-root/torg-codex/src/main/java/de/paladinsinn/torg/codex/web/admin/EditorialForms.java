@@ -30,9 +30,9 @@ import java.util.UUID;
  * reject them exactly as on the API. Browser line breaks are normalized to the stored form. References to other
  * records are selects (ADR-034) that post the same slugs, Codex IDs or UUIDs as before. A relationship posts its
  * complete selection ({@code relationships.<field>.selected} with the marker {@code .present}); it becomes the
- * explicit UUID delta of the shared rules: selected records that are no current readable member are added, and
- * editable members that are no longer selected are removed. Read-only members are never removed and hidden members
- * are never serialized, so both stay unchanged. The explicit deltas ({@code .add} and {@code .remove}) are still
+ * explicit UUID delta of the shared rules: selected records that are no current member are added, and current
+ * members that are no longer selected are removed. Hidden members are never serialized, so they stay unchanged. The
+ * explicit deltas ({@code .add} and {@code .remove}) are still
  * accepted. The search controls ({@code .q} and {@code .offset}) and the preview's ownership switches
  * ({@value #OWNED}) are never part of a change.
  */
@@ -107,11 +107,11 @@ final class EditorialForms {
             if (form.containsKey(name + PRESENT)) {
                 Set<String> selected = new LinkedHashSet<>(filled(form.get(name + SELECTED)));
                 List<Member> members = members(saved.get(field.key()));
-                Set<String> readable = new LinkedHashSet<>();
-                members.forEach(member -> readable.add(member.id()));
-                selected.stream().filter(id -> !readable.contains(id)).forEach(add::add);
+                Set<String> listed = new LinkedHashSet<>();
+                members.forEach(member -> listed.add(member.id()));
+                selected.stream().filter(id -> !listed.contains(id)).forEach(add::add);
                 if (field.repeated()) {
-                    members.stream().filter(member -> member.editable() && !selected.contains(member.id()))
+                    members.stream().filter(member -> !selected.contains(member.id()))
                             .forEach(member -> remove.add(member.id()));
                 }
             }
@@ -187,9 +187,8 @@ final class EditorialForms {
      * A current relationship member as listed in the stored values.
      * @param id member UUID
      * @param label member name
-     * @param editable whether the editor may remove it
      */
-    record Member(String id, String label, boolean editable) {
+    record Member(String id, String label) {
     }
 
     /**
@@ -315,7 +314,7 @@ final class EditorialForms {
     }
 
     /**
-     * A relationship select: the current readable members, selected unless the draft deselects them, the draft's
+     * A relationship select: the current members, selected unless the draft deselects them, the draft's
      * further selections the editor may still read and the results of a search submitted without JavaScript.
      */
     private static EditorialViews.Input relationship(Field field, Object value, MultiValueMap<String, String> draft,
@@ -349,19 +348,17 @@ final class EditorialForms {
         String query = draft == null ? null : draft.getFirst(name + QUERY);
         return EditorialViews.Input.builder().kind("relationship").name(name).id("relation-" + field.key())
                 .label(field.label()).multiple(field.repeated()).options(options).remote(search.remote())
-                .locked(members.stream().filter(member -> !member.editable()).map(Member::id).toList())
                 .relation(new EditorialViews.Relation(!field.repeated(), query, search.nextOffset(),
                         search.fallbackPath())).build();
     }
 
-    /** The current readable members listed in a relationship's stored value. */
+    /** The current members listed in a relationship's stored value; the deprecated {@code editable} is ignored. */
     static List<Member> members(Object value) {
         List<Member> members = new ArrayList<>();
         if (value instanceof List<?> list) {
             for (Object item : list) {
                 if (item instanceof Map<?, ?> member) {
-                    members.add(new Member(String.valueOf(member.get("id")), String.valueOf(member.get("name")),
-                            Boolean.TRUE.equals(member.get("editable"))));
+                    members.add(new Member(String.valueOf(member.get("id")), String.valueOf(member.get("name"))));
                 }
             }
         }

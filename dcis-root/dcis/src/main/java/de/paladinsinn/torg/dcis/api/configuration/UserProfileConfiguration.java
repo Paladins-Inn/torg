@@ -68,7 +68,7 @@ public class UserProfileConfiguration {
     @Bean
     public IdentityProviderRolePort identityProviderRolePort(
             final KeycloakAdminProperties properties,
-            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent,
+            @Value("${kp.sso.role-group-parent:}") final String roleGroupParent,
             final Clock dcisClock) {
         if (!properties.isConfigured()) {
             log.warn("No Keycloak admin client configured; roles of user profiles can not be changed.");

@@ -65,15 +65,19 @@ how a change reaches the other one.
   * Keycloak holds each role as a group with the name of the role in lower case: `handler`, `commander`, `orga`,
     `judge`, and `admin`.
   * A group with one of these five names counts only at an exact path: `/<role>`, or `/<parent>/<role>` if the
-    property `dcis.security.role-group-parent` names a parent group. The property is empty by default. A nested group
+    property `kp.sso.role-group-parent` names a parent group. The property is empty by default. A nested group
     with one of the five names, such as `/some-team/admin`, grants no role. A group name without path, such as
     `admin`, grants no role either, because Keycloak sends a nested group without its path when the group mapper has
-    **Full group path** off. The group mapper MUST have **Full group path** on. Other groups keep
-    the rule of `KeycloakGroupAuthoritiesMapper`: the last segment of the group path in upper case, after the prefix
-    `ROLE_`.
+    **Full group path** off. The group mapper MUST have **Full group path** on. The path is compared exactly:
+    case-sensitive and without trimming, so `/Admin` or ` /admin` grants no role.
+  * The five role groups at their exact path are a closed list. Every other group grants no role, for example
+    `/other` or `/<parent>/unknown`. The reason is that a group that is no role group MUST NOT become an authority by
+    accident. The Torg Codex applies the same closed list to its editorial groups.
   * The login mapper of the web UI (`KeycloakGroupAuthoritiesMapper`), the converter of the bearer tokens of the
     REST API (`KeycloakGroupJwtAuthenticationConverter`), and the Keycloak adapter (see below) use the same rule and
     the same property.
+  * The web UI and the REST API read the groups from the claim that the property `kp.sso.groups-claim` names. The
+    default is `groups`, and the microservice Helm chart sets the property.
   * No role is fixed. `HANDLER` is the role of a new profile (`UserRole.BASE`): the first login of the web UI gives it
     to the profile and asks Keycloak for the group `handler` (decision 5). Afterwards the owner and an admin add and
     remove `HANDLER` like `COMMANDER` (decision 6). A profile without `HANDLER` keeps its operatives; it only loses
@@ -107,8 +111,9 @@ how a change reaches the other one.
   * A difference writes a history entry: `Synchronised roles with the identity provider: granted <roles>; revoked
     <roles>`, or `Took the user name of the identity provider` if only the user name changed. A login without a
     difference writes no entry.
-  * The session gets the authorities of the token unchanged, including groups that are no roles of a profile, plus
-    the roles of the profile. A profile never adds a role that the token does not carry, with one exception.
+  * The session gets the authorities of the token unchanged, plus the roles of the profile. Groups that are no role
+    groups give no authority (decision 3). A profile never adds a role that the token does not carry, with one
+    exception.
   * The exception is the first login of the web UI, which creates the profile. The new profile gets the roles of the
     token plus `HANDLER`, and so does the session. If the token lacks the group `handler`, the DCIS asks Keycloak to
     add this group to the user, so that later tokens carry it as well. This request is best effort: if it fails, the
@@ -176,8 +181,10 @@ how a change reaches the other one.
     unavailable. Logins work unchanged.
   * The service account gets only the client roles `view-users`, `manage-users`, and `query-groups` of the client
     `realm-management`. It MUST NOT get `manage-realm` or `realm-admin`.
-. **Configuration.** The configuration follows {adr-027}: on Kubernetes the values come from the mounted config tree
-  `/etc/dcis/sso/`, like the other `SSO_*` values.
+. **Configuration.** The configuration follows {adr-027}. The microservice Helm chart provides the configuration of
+  the login in its file `application-sso.yaml` of the profile `sso`: the client registration and the provider `sso`,
+  the resource server, `kp.sso.groups-claim`, and `kp.sso.role-group-parent`. The values of the admin client come
+  from the environment of the DCIS.
 +
 .Configuration of the Keycloak Admin Client
 [cols="<.<4m,<.<4m,<.<8a", options="header", frame="topbot", grid="rows"]
@@ -192,14 +199,16 @@ how a change reaches the other one.
 | dcis.keycloak-admin.client-secret
 | Client secret of the admin client. Required for changes and reloads of roles.
 
-| SSO_ISSUER
+| ./.
 | dcis.keycloak-admin.issuer
-| Issuer of the realm; the default is `+${SSO_ISSUER}+`.
+| Issuer of the realm; the default is the issuer of the provider `sso`
+  (`spring.security.oauth2.client.provider.sso.issuer-uri`).
 
-| SSO_ADMIN_GROUP_PARENT
-| dcis.security.role-group-parent
+| ./.
+| kp.sso.role-group-parent
 | Optional parent group of the role groups, for example `delphi-council` for `/delphi-council/handler`. The default is
-  empty: the role groups are top-level groups. The web UI, the REST API, and the adapter share the value.
+  empty: the role groups are top-level groups. The microservice Helm chart sets it. The web UI, the REST API, and
+  the adapter share the value.
 
 | SSO_ADMIN_TIMEOUT
 | dcis.keycloak-admin.timeout
@@ -323,6 +332,12 @@ how a change reaches the other one.
 The DCIS could store the roles and ignore the groups of the tokens. Then two places would assign roles, and the
 groups in Keycloak would no longer say what a user may do in the DCIS. This contradicts {adr-007}.
 
+=== Roles From Every Group
+
+The DCIS could turn the last segment of every other group path into a role, for example `/delphi-council/player`
+into `ROLE_PLAYER`. No rule of the DCIS checks such a role. A group created for another purpose would still become an
+authority, and a later rule could grant it rights by accident. The closed list of decision 3 rules this out.
+
 === Keycloak Admin Client Library
 
 The library `keycloak-admin-client` covers the whole Admin REST API. The DCIS needs four endpoints. The library adds
@@ -355,6 +370,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The role groups are a closed list: only the five role groups at their exact path grant a role, compared
+case-sensitive and without trimming, and every other group grants none. Before, the last segment of every other group became a role. The DCIS reads the name of the group claim
+from `kp.sso.groups-claim` (default `groups`) and the parent of the role groups from `kp.sso.role-group-parent`
+(default empty), which the microservice Helm chart sets, instead of `dcis.security.group-claim` and
+`dcis.security.role-group-parent`. The chart provides the configuration of the login, so the config tree
+`/etc/dcis/sso/` is gone.
 | 2026-12-24
 | The REST DTOs of the user profile have no `version` field, and the contract has the version 2.0.0. Nobody used the
 field yet, so the old version does not stay available for six months (decision of the user for this case).

@@ -17,8 +17,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The strict mode of the group mapping (ADR-056): a group named like a role of a user profile counts only at its exact
- * path, so a group {@code admin} below another group grants nothing.
+ * The closed list of the group mapping (ADR-056): a group named like a role of a user profile counts only at its exact
+ * path, so a group {@code admin} below another group grants nothing, and every other group grants nothing either.
  */
 class KeycloakRoleGroupsTest {
     private static List<String> roles(final KeycloakGroupAuthoritiesMapper mapper, final Object groups) {
@@ -33,10 +33,10 @@ class KeycloakRoleGroupsTest {
         KeycloakGroupAuthoritiesMapper strict = new KeycloakGroupAuthoritiesMapper("groups", null);
 
         assertThat(roles(strict, List.of("/admin", "/orga", "/team/judge", "/x/y/commander", "/team/player")))
-                .containsExactly("ROLE_ADMIN", "ROLE_ORGA", "ROLE_PLAYER");
+                .containsExactly("ROLE_ADMIN", "ROLE_ORGA");
         assertThat(roles(strict, List.of("orga", "admin", " judge ", "player")))
-                .as("a name without path never grants a role, other groups keep their rule")
-                .containsExactly("ROLE_PLAYER");
+                .as("a name without path never grants a role, and no other group grants one")
+                .isEmpty();
     }
 
     @Test
@@ -49,9 +49,13 @@ class KeycloakRoleGroupsTest {
     }
 
     @Test
-    void theLenientModeKeepsTheRuleOfTheLastSegment() {
-        assertThat(roles(new KeycloakGroupAuthoritiesMapper("groups"), List.of("/team/admin")))
-                .containsExactly("ROLE_ADMIN");
+    void groupsOutsideTheClosedListGrantNothing() {
+        List<String> others = List.of("/some-team/admin", "/other", "admin", "/dcis/unknown", "/dcis/player", "/x",
+                "/dcis/admin/extra", "/dcis");
+
+        assertThat(roles(new KeycloakGroupAuthoritiesMapper(), others)).isEmpty();
+        assertThat(roles(new KeycloakGroupAuthoritiesMapper("groups", "dcis"), others)).isEmpty();
+        assertThat(roles(new KeycloakGroupAuthoritiesMapper("groups", "dcis"), "/dcis/unknown")).isEmpty();
     }
 
     @Test
@@ -59,7 +63,10 @@ class KeycloakRoleGroupsTest {
         assertThat(KeycloakGroupAuthoritiesMapper.rolePath(null, UserRole.ADMIN)).isEqualTo("/admin");
         assertThat(KeycloakGroupAuthoritiesMapper.rolePath(" ", UserRole.HANDLER)).isEqualTo("/handler");
         assertThat(KeycloakGroupAuthoritiesMapper.rolePath("/dcis/", UserRole.JUDGE)).isEqualTo("/dcis/judge");
-        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", " /commander ")).contains(UserRole.COMMANDER);
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/commander")).contains(UserRole.COMMANDER);
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", " /commander ")).isEmpty();
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/Commander")).isEmpty();
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("dcis", "/DCIS/commander")).isEmpty();
         assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "commander")).isEmpty();
         assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/team/commander")).isEmpty();
         assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/player")).isEmpty();

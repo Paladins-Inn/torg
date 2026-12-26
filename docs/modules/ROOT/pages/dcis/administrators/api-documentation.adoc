@@ -358,9 +358,10 @@ xref:dcis/administrators/system-information.adoc[].
 * A request authenticates with a bearer token or with an API key, never with both; a request with both answers `401`
   ({adr-061}).
 * Write calls need a bearer JWT issued by Keycloak: `Authorization: Bearer <token>`, or an API key. The service validates the token
-  against the issuer configured in `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`SSO_ISSUER`); without an
-  issuer the API answers `401`. The token's `aud` claim must contain `SSO_API_AUDIENCE`
-  (`spring.security.oauth2.resourceserver.jwt.audiences`); tokens of the realm for other clients get `401`. The
+  against the issuer configured in `spring.security.oauth2.resourceserver.jwt.issuer-uri`; without an issuer the API
+  answers `401`. The token's `aud` claim must contain the client ID of the DCIS
+  (`spring.security.oauth2.resourceserver.jwt.audiences`, set by the microservice Helm chart); tokens of the realm for
+  other clients get `401`. Only access tokens pass: the claim `typ` must be `Bearer`, so ID tokens get `401`. The
   Keycloak setup, including the audience mapper, is described in xref:dcis/administrators/keycloak-setup.adoc[].
   Roles come from the Keycloak groups of the token.
 * An API key travels in the header `X-API-Key: <key>`. The user creates it in the tab **API keys** of the own profile

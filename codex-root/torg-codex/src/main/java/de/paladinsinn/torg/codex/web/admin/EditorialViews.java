@@ -135,16 +135,14 @@ public final class EditorialViews {
      * @param multiple whether a select control accepts several values
      * @param remote option search endpoint of a select control (ADR-034), or {@code null} when all options are
      *               rendered into the page
-     * @param locked selected values the editor may not remove, such as relationship members that are read only
      * @param creatable whether new values may be typed in, such as new tags (ADR-035)
      */
     @lombok.Builder(toBuilder = true)
     public record Input(String kind, String name, String id, String label, String value, List<String> choices,
                         List<Row> rows, List<Column> columns, List<String> values, List<Option> options,
                         Relation relation, List<Option> markers, List<Option> links, List<String> problems,
-                        boolean multiple, String remote, List<String> locked, boolean creatable) {
+                        boolean multiple, String remote, boolean creatable) {
         public Input {
-            locked = locked == null ? List.of() : List.copyOf(locked);
             value = value == null ? "" : value;
             choices = choices == null ? List.of() : List.copyOf(choices);
             rows = rows == null ? List.of() : List.copyOf(rows);
@@ -240,7 +238,7 @@ public final class EditorialViews {
     }
 
     /**
-     * A relationship control: a select of the current readable members and the draft's selection.
+     * A relationship control: a select of the current members and the draft's selection.
      * @param single whether at most one record can be chosen, such as the group of a perk
      * @param query current search text of the search without JavaScript
      * @param nextOffset offset of the next search page without JavaScript, or {@code null}

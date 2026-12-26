@@ -53,9 +53,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * views for owners and non-owners.
  */
 @Sql(scripts = {"/sql/editorial-suite-catalog.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-catalog.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
+        "/sql/editorial-created-cleanup.sql",
         "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialCatalogIT extends EditorialTestSupport {
@@ -83,7 +83,6 @@ class EditorialCatalogIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
     }
 
     private static UUID spell(int slot) {
@@ -124,7 +123,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
         assertThat(mvc.perform(get("/admin/audit").session(session)).andReturn().getResponse().getStatus()).isEqualTo(404);
         assertThat(mvc.perform(get("/api/admin/audit").header("Authorization", "Bearer "
-                + accessToken("catalog-chief", List.of(CHIEF), null))).andReturn().getResponse().getStatus()).isEqualTo(404);
+                + accessToken("catalog-chief", List.of(CHIEF)))).andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 
     @Test
@@ -214,8 +213,9 @@ class EditorialCatalogIT extends EditorialTestSupport {
     void submitIsDeniedWhenEffectiveGrantsNoLongerCoverTheRecord() throws Exception {
         var both = scoped("catalog-a-b-lost", A, B);
         String revision = revision(open(both, 5));
-        grantBrowserPermissions(resourceId(SUITE, 1));
-        var lost = save(both, 5, revision, Map.of("values.text", "Draft after losing B"));
+        // The editor leaves the group of B; the next sign-in carries only the group of A.
+        var renewed = scoped("catalog-a-b-lost", A);
+        var lost = save(renewed, 5, revision, Map.of("values.text", "Draft after losing B"));
         assertThat(lost.getStatus()).isEqualTo(404);
         assertThat(lost.getContentAsString()).doesNotContain("Draft after losing B").doesNotContain("Plain draft.");
         assertThat(text(5)).isEqualTo("Plain draft.");
@@ -449,51 +449,22 @@ class EditorialCatalogIT extends EditorialTestSupport {
     }
 
     @Test
-    void publicationRegistrationIsRetrySafeAndGrantsNothingByItself() throws Exception {
+    void aNewPublicationIsEditableByTheEditorsOfItsGroupAtOnceAndGrantsNothingElse() throws Exception {
         var session = chief("catalog-chief-registry");
-        UUID registered = createdId("publications", create(session, "publications",
-                form("values.codexId", "catalog-reg-ok", "values.name", "catalog Registered")));
-        assertThat(resourceOf(registered)).isEqualTo("res-publication:catalog-reg-ok");
-        UUID existing = createdId("publications", create(session, "publications",
-                form("values.codexId", "catalog-reg-existing", "values.name", "catalog Existing resource")));
-        assertThat(resourceOf(existing)).isEqualTo("res-existing-catalog-reg");
+        var created = create(session, "publications", form("values.codexId", "catalog-new",
+                "values.name", "catalog New publication"));
+        assertThat(created.getStatus()).isEqualTo(303);
+        UUID spell = createdId("spells", create(session, "spells", form("values.name", "catalog New spell",
+                "values.publications", "catalog-new", "values.text", "New.")));
 
-        var failing = create(session, "publications", form("values.codexId", "catalog-reg-failing",
-                "values.name", "catalog Failing registration"));
-        assertThat(failing.getStatus()).isEqualTo(303);
-        UUID unmapped = createdId("publications", failing);
-        assertThat(resourceOf(unmapped)).isNull();
-        UUID spell = createdId("spells", create(session, "spells", form("values.name", "catalog Failing spell",
-                "values.publications", "catalog-reg-failing", "values.text", "Unmapped.")));
-        var editor = browserLogin(mvc, "catalog-failing-editor", List.of(editorRole("catalog-reg-failing")));
-        grantBrowserPermissions("res-publication:catalog-reg-failing");
+        var editor = browserLogin(mvc, "catalog-new-editor", List.of(editorRole("catalog-new")));
         assertThat(mvc.perform(get("/admin/catalog/spells/" + spell).session(editor)).andReturn().getResponse()
-                .getStatus()).isNotEqualTo(200);
-
-        IDP.stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(
-                        com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo("/realm/authz/protection/resource_set"))
-                .atPriority(1).withRequestBody(com.github.tomakehurst.wiremock.client.WireMock.containing(
-                        "\"publication:catalog-reg-failing\""))
-                .willReturn(com.github.tomakehurst.wiremock.client.WireMock.okJson(
-                        "{\"_id\":\"res-publication:catalog-reg-failing\"}").withStatus(201)));
-        for (int attempt = 0; attempt < 2; attempt++) {
-            var page = mvc.perform(get("/admin/catalog/publications/" + unmapped).session(session)).andReturn()
-                    .getResponse();
-            assertThat(savePath(session, "/admin/catalog/publications/" + unmapped, revision(page),
-                    form("values.thirdParty", "Retry " + attempt)).getStatus()).isEqualTo(303);
-            assertThat(resourceOf(unmapped)).isEqualTo("res-publication:catalog-reg-failing");
-        }
-        assertThat(IDP.findAll(com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor(
-                        com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo("/realm/authz/protection/resource_set"))
-                .withRequestBody(com.github.tomakehurst.wiremock.client.WireMock.containing(
-                        "\"publication:catalog-reg-failing\"")))).hasSize(2);
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2), "res-publication:catalog-reg-failing");
-        var renewed = browserLogin(mvc, "catalog-failing-editor-renewed", List.of(editorRole("catalog-reg-failing")));
-        assertThat(mvc.perform(get("/admin/catalog/spells/" + spell).session(renewed)).andReturn().getResponse()
                 .getStatus()).isEqualTo(200);
-
+        assertThat(IDP.findAll(com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor(
+                com.github.tomakehurst.wiremock.client.WireMock.urlMatching("/realm/authz/.*")))).isEmpty();
         assertThat(IDP.findAll(com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor(
                 com.github.tomakehurst.wiremock.client.WireMock.urlMatching("/admin/.*")))).isEmpty();
+
         var aOnly = scoped("catalog-a-only-registry", A);
         assertThat(mvc.perform(get("/admin/catalog/spells/" + spell).session(aOnly)).andReturn().getResponse()
                 .getStatus()).isEqualTo(404);
@@ -685,7 +656,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
     private Map<String, Object> apiValues(String area, UUID id) throws Exception {
         var response = mvc.perform(get("/api/admin/catalog/" + area + "/" + id).accept(MEDIA_TYPE)
-                .header("Authorization", "Bearer " + accessToken("catalog-chief-api", List.of(CHIEF), null)))
+                .header("Authorization", "Bearer " + accessToken("catalog-chief-api", List.of(CHIEF))))
                 .andReturn().getResponse();
         assertThat(response.getStatus()).as("api read %s/%s", area, id).isEqualTo(200);
         @SuppressWarnings("unchecked")
@@ -708,12 +679,6 @@ class EditorialCatalogIT extends EditorialTestSupport {
             return (T) Integer.valueOf(number.intValue());
         }
         return value;
-    }
-
-    private String resourceOf(UUID publication) {
-        return transactions.execute(tx -> entities.createQuery(
-                "SELECT r.resourceId FROM EditorialPublicationResource r WHERE r.publication.id = :id", String.class)
-                .setParameter("id", publication).getResultStream().findFirst().orElse(null));
     }
 
     private long publicationCount(String codexId) {

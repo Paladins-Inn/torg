@@ -48,29 +48,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Shared context, identity-provider stub and test-only credentials for the editorial integration suites.
  *
- * <p>The stub serves the file-based OIDC/UMA mappings under {@code src/test/resources/mappings} and is started once
+ * <p>The stub serves the file-based OIDC mappings under {@code src/test/resources/mappings} and is started once
  * per JVM, so suites extending this class share one application context. Subjects must be unique per suite.
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {
         "spring.liquibase.change-log=classpath:liquibase/catalog-schema-only.yaml",
-        "spring.security.oauth2.client.registration.editorial.provider=keycloak",
-        "spring.security.oauth2.client.registration.editorial.authorization-grant-type=authorization_code",
-        "spring.security.oauth2.client.registration.editorial.client-id=browser",
-        "spring.security.oauth2.client.registration.editorial.client-secret=fixture",
-        "spring.security.oauth2.client.registration.editorial.redirect-uri={baseUrl}/admin/login/oauth2/code/editorial",
-        "spring.security.oauth2.client.registration.editorial.scope[0]=openid",
-        "spring.security.oauth2.client.registration.editorial-protection.provider=keycloak",
-        "spring.security.oauth2.client.registration.editorial-protection.client-id=editor-api",
-        "spring.security.oauth2.client.registration.editorial-protection.client-secret=fixture",
-        "spring.security.oauth2.client.registration.editorial-protection.authorization-grant-type=client_credentials",
-        "spring.security.oauth2.resourceserver.jwt.audiences=editor-api"})
+        "spring.security.oauth2.client.registration.sso.provider=sso",
+        "spring.security.oauth2.client.registration.sso.authorization-grant-type=authorization_code",
+        "spring.security.oauth2.client.registration.sso.client-authentication-method=client_secret_post",
+        "spring.security.oauth2.client.registration.sso.client-id=browser",
+        "spring.security.oauth2.client.registration.sso.client-secret=fixture",
+        "spring.security.oauth2.client.registration.sso.redirect-uri={baseUrl}/admin/login/oauth2/code/sso",
+        "spring.security.oauth2.client.registration.sso.scope[0]=openid",
+        "spring.security.oauth2.client.registration.sso.scope[1]=profile",
+        "spring.security.oauth2.client.registration.sso.scope[2]=email",
+        "spring.security.oauth2.resourceserver.jwt.audiences=" + EditorialTestSupport.API_AUDIENCE})
 public abstract class EditorialTestSupport {
     public static final String CHIEF = "ROLE_CHIEF_EDITOR";
-    public static final String READ = "publication:read";
-    public static final String WRITE = "publication:write";
+    /** The audience of the admin API, separate from the client id {@code browser} of the sign-in. */
+    public static final String API_AUDIENCE = "browser";
     public static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
-    private static final String START = "/admin/oauth2/authorization/editorial";
+    private static final String START = "/admin/oauth2/authorization/sso";
     private static final int ID_TOKEN_SECONDS = 600;
     private static final String PREFERRED_USERNAME = "preferred_username";
     protected static final WireMockServer IDP = startIdentityProvider();
@@ -78,7 +77,7 @@ public abstract class EditorialTestSupport {
 
     @DynamicPropertySource
     static void identityProvider(DynamicPropertyRegistry props) {
-        props.add("spring.security.oauth2.client.provider.keycloak.issuer-uri", EditorialTestSupport::issuer);
+        props.add("spring.security.oauth2.client.provider.sso.issuer-uri", EditorialTestSupport::issuer);
         props.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", EditorialTestSupport::issuer);
     }
 
@@ -100,44 +99,18 @@ public abstract class EditorialTestSupport {
         return md5Uuid("editorial:" + suite + ":" + key);
     }
 
-    /** Keycloak resource registered for a seeded publication by {@code editorial-resource-seed.sql}. */
-    public static String resourceId(String suite, int slot) {
-        return md5Uuid("uma:" + fixtureId(suite, slot)).toString();
+    /** A validated admin access token for the API audience; the roles become Keycloak groups. */
+    public static String accessToken(String subject, Collection<String> roles) {
+        return accessToken(subject, null, roles);
     }
 
-    /** A validated admin access token, or an RPT when {@code permissions} is not {@code null}. */
-    public static String accessToken(String subject, Collection<String> roles, List<Map<String, Object>> permissions) {
-        return accessToken(subject, null, roles, permissions);
-    }
-
-    /** Like {@link #accessToken(String, Collection, List)} with a {@code preferred_username} claim unless {@code null}. */
-    public static String accessToken(String subject, String preferredUsername, Collection<String> roles,
-                                     List<Map<String, Object>> permissions) {
+    /** Like {@link #accessToken(String, Collection)} with a {@code preferred_username} claim unless {@code null}. */
+    public static String accessToken(String subject, String preferredUsername, Collection<String> roles) {
         Map<String, Object> claims = new HashMap<>();
-        if (permissions != null) {
-            claims.put("authorization", Map.of("permissions", permissions));
-        }
         if (preferredUsername != null) {
             claims.put(PREFERRED_USERNAME, preferredUsername);
         }
-        return sign(subject, "Bearer", "editor-api", roles, ID_TOKEN_SECONDS, null, claims);
-    }
-
-    /** Permission entry of an RPT for a registered resource. */
-    public static Map<String, Object> permission(String resourceId, String... scopes) {
-        return Map.of("rsid", resourceId, "scopes", List.of(scopes));
-    }
-
-    /** Lets the browser's UMA batch exchange return these resources with read and write scopes. */
-    public static void grantBrowserPermissions(String... resourceIds) {
-        var body = new StringBuilder("[");
-        for (int i = 0; i < resourceIds.length; i++) {
-            body.append(i == 0 ? "" : ",").append("{\"rsid\":\"").append(resourceIds[i])
-                    .append("\",\"scopes\":[\"").append(READ).append("\",\"").append(WRITE).append("\"]}");
-        }
-        IDP.stubFor(post(urlEqualTo("/token")).atPriority(1)
-                .withRequestBody(containing("response_mode=permissions"))
-                .willReturn(okJson(body.append(']').toString())));
+        return sign(subject, API_AUDIENCE, roles, ID_TOKEN_SECONDS, null, claims);
     }
 
     /** Performs the production OIDC authorization-code callback and returns the admin session. */
@@ -152,24 +125,26 @@ public abstract class EditorialTestSupport {
         var session = (MockHttpSession) start.getRequest().getSession(false);
         var query = UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl()).build().getQueryParams();
         String code = UUID.randomUUID().toString();
-        String access = accessToken(subject, preferredUsername, roles, null);
-        String id = sign(subject, "ID", "browser", roles, ID_TOKEN_SECONDS, query.getFirst("nonce"),
+        String access = accessToken(subject, preferredUsername, roles);
+        String id = sign(subject, "browser", roles, ID_TOKEN_SECONDS, query.getFirst("nonce"),
                 preferredUsername == null ? Map.of() : Map.of(PREFERRED_USERNAME, preferredUsername));
         IDP.stubFor(post(urlEqualTo("/token")).withRequestBody(containing("code=" + code))
                 .willReturn(okJson("{\"access_token\":\"" + access + "\",\"token_type\":\"Bearer\",\"expires_in\":600,"
                         + "\"id_token\":\"" + id + "\"}")));
-        mvc.perform(MockMvcRequestBuilders.get("/admin/login/oauth2/code/editorial").session(session).param("code", code)
+        mvc.perform(MockMvcRequestBuilders.get("/admin/login/oauth2/code/sso").session(session).param("code", code)
                         .param("state", UriUtils.decode(query.getFirst("state"), StandardCharsets.UTF_8)))
                 .andExpect(status().is3xxRedirection());
         return session;
     }
 
-    private static String sign(String subject, String use, String audience, Collection<String> roles, long seconds,
+    private static String sign(String subject, String audience, Collection<String> roles, long seconds,
                                String nonce, Map<String, ?> extraClaims) {
         var now = Instant.now();
         var claims = new JWTClaimsSet.Builder().issuer(issuer()).subject(subject).audience(audience)
                 .issueTime(Date.from(now.minusSeconds(30))).expirationTime(Date.from(now.plusSeconds(seconds)))
-                .claim("typ", use).claim("resource_access", Map.of("editor-api", Map.of("roles", List.copyOf(roles))));
+                .claim("groups", groups(roles))
+                // Keycloak marks ID tokens (with a nonce) typ=ID and access tokens typ=Bearer.
+                .claim("typ", nonce != null ? "ID" : "Bearer");
         if (nonce != null) {
             claims.claim("nonce", nonce);
         }
@@ -207,5 +182,12 @@ public abstract class EditorialTestSupport {
         } catch (JOSEException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    /** The Keycloak group paths of editorial roles (ADR-025); other names become groups that grant nothing. */
+    private static List<String> groups(Collection<String> roles) {
+        return roles.stream().map(role -> "ROLE_CHIEF_EDITOR".equals(role) ? "/torg-codex/chief-editor"
+                : role.startsWith("ROLE_EDITOR_") ? "/torg-codex/editors/" + role.substring("ROLE_EDITOR_".length())
+                : "/torg-codex/" + role).toList();
     }
 }

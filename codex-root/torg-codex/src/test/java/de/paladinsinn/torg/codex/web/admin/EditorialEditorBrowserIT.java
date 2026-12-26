@@ -53,10 +53,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * previews for out-of-scope drafts and for irrelevant, unauthorized or free-tier ownership selections.
  */
 @Sql(scripts = {"/sql/editorial-suite-browser.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-browser.sql", "/sql/editorial-fixture-keys.sql",
         "/sql/editorial-tags-cleanup.sql", "/sql/editorial-created-cleanup.sql",
-        "/sql/editorial-resource-cleanup.sql", "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
+        "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialEditorBrowserIT extends EditorialTestSupport {
     private static final String SUITE = "browser";
@@ -89,7 +89,6 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
         server.createContext("/", this::proxy);
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
     }
 
     @AfterEach

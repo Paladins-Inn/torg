@@ -32,9 +32,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -51,14 +48,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * members that are neither shown nor removed, and real reader views that keep their member order and DRM.
  * T058 (FR-019, ADR-034): the server-side option search beyond the first 100 eligible targets with its no-JS
  * fallback, member-side list selection of spells, miracles and powers and perk-group selection of perks, offered
- * and changeable only for editable lists and groups while readable ones stay read-only and hidden ones invisible,
- * all of them preserved, and revision conflicts on a changed list.
+ * and changeable only for lists and groups within the editor's scope while hidden ones stay invisible and
+ * preserved, and revision conflicts on a changed list.
  */
 @Sql(scripts = {"/sql/editorial-suite-collections.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql", "/sql/editorial-collections-seed.sql"},
+        "/sql/editorial-catalog-seed.sql", "/sql/editorial-collections-seed.sql"},
         executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-collections.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-created-cleanup.sql", "/sql/editorial-resource-cleanup.sql",
+        "/sql/editorial-created-cleanup.sql",
         "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class EditorialCollectionIT extends EditorialTestSupport {
@@ -83,7 +80,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1), resourceId(SUITE, 2));
     }
 
     private static UUID slot(int slot) {
@@ -111,7 +107,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var editor = aOnly("collections-a-members");
         var group = open(editor, "groups", slot(9));
         assertThat(group.getContentAsString()).contains("Editorial perk").contains(member(slot(10)))
-                .doesNotContainPattern(locked(slot(10))).doesNotContain(extra("perk-b").toString())
+                .doesNotContain(extra("perk-b").toString())
                 .doesNotContain("collections Perk B").doesNotContain(extra("perk-in-b").toString());
         assertThat(search(editor, "groups", slot(9), "perks", "Perk A2", 0).getContentAsString())
                 .contains(offered(extra("perk-a2"))).doesNotContain(extra("perk-b").toString());
@@ -350,8 +346,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(save(editor, "spells", spell, revision(page), "relationships.lists.add", zeta.toString())
                 .getStatus()).isEqualTo(303);
         assertThat(members("torg_spell_list_entries", "spell_id", zeta)).containsExactly(spell);
-        assertThat(open(editor, "spells", spell).getContentAsString()).contains(member(zeta))
-                .doesNotContainPattern(locked(zeta));
+        assertThat(open(editor, "spells", spell).getContentAsString()).contains(member(zeta));
     }
 
     @Test
@@ -370,7 +365,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
                     revision(table, listA2), revision(table, listA3), revision(table, listB));
 
             var page = open(editor, type + "s", member);
-            assertThat(page.getContentAsString()).as(type).contains(member(listA)).doesNotContainPattern(locked(listA))
+            assertThat(page.getContentAsString()).as(type).contains(member(listA))
                     .doesNotContain(listB.toString()).doesNotContain("collections Member " + type + " list b");
             assertThat(search(editor, type + "s", member, "lists", "Member " + type + " list", 0).getContentAsString())
                     .as(type).contains(offered(listA2)).contains(offered(listA3))
@@ -403,28 +398,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
     }
 
     @Test
-    void readableButNotEditableListsAreShownReadOnlyAndPreserved() throws Exception {
-        UUID spell = extra("r-spell");
-        UUID listB = extra("m-spell-list-b");
-        long listRevision = revision("torg_spell_list", listB);
-        var editor = readOnlyB("collections-b-read-only-lists");
-        var page = open(editor, "spells", spell);
-        assertThat(page.getContentAsString()).contains(member(listB))
-                .contains("collections Member spell list b").containsPattern(locked(listB));
-        assertThat(search(editor, "spells", spell, "lists", "Member spell list", 0).getContentAsString())
-                .contains(offered(extra("m-spell-list-a"))).doesNotContain(offered(listB));
-
-        var removal = save(editor, "spells", spell, revision(page), "relationships.lists.remove", listB.toString());
-        assertThat(removal.getStatus()).isEqualTo(422);
-        assertThat(issues(removal)).containsExactly("lists: " + UNAVAILABLE);
-        var added = save(editor, "spells", spell, revision(page), "relationships.lists.add",
-                extra("m-spell-list-zeta").toString());
-        assertThat(added.getStatus()).isEqualTo(303);
-        assertThat(members("torg_spell_list_entries", "spell_id", listB)).contains(spell);
-        assertThat(revision("torg_spell_list", listB)).isEqualTo(listRevision);
-    }
-
-    @Test
     void perksChooseExactlyOneEditableGroup() throws Exception {
         UUID perk = extra("m-perk");
         UUID groupA = extra("m-group-a");
@@ -434,7 +407,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
                 revision("torg_perk_group", groupA2));
         var editor = aOnly("collections-a-perk-group");
         var page = open(editor, "perks", perk);
-        assertThat(page.getContentAsString()).contains(member(groupA)).doesNotContainPattern(locked(groupA))
+        assertThat(page.getContentAsString()).contains(member(groupA))
                 .containsPattern("name=\"relationships\\.group\\.selected\"\\s+aria-describedby")
                 .doesNotContain("collections Member group b").doesNotContain("name=\"values.group\"");
         assertThat(search(editor, "perks", perk, "group", "Member group", 0).getContentAsString())
@@ -466,12 +439,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var moved = save(editor, "perks", inB, revision(hidden), "relationships.group.add", groupA2.toString());
         assertThat(issues(moved)).containsExactly("group: " + UNAVAILABLE);
         assertThat(moved.getContentAsString()).doesNotContain("collections Member group b");
-        var readOnly = readOnlyB("collections-b-read-only-group");
-        var shown = open(readOnly, "perks", inB);
-        assertThat(shown.getContentAsString()).contains(member(groupB))
-                .contains("collections Member group b").containsPattern(locked(groupB));
-        assertThat(issues(save(readOnly, "perks", inB, revision(shown), "relationships.group.remove", groupB.toString())))
-                .containsExactly("group: " + UNAVAILABLE);
         assertThat(perkGroup(inB)).isEqualTo(SUITE + "-member-group-b");
     }
 
@@ -530,15 +497,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
         return fixtureId(SUITE, "bulk-" + number);
     }
 
-    /** An A editor who may also read, but not edit, the B publication. */
-    private MockHttpSession readOnlyB(String subject) throws Exception {
-        IDP.stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlEqualTo("/token")).atPriority(1)
-                .withRequestBody(containing("response_mode=permissions"))
-                .willReturn(okJson("[{\"rsid\":\"" + resourceId(SUITE, 1) + "\",\"scopes\":[\"" + READ + "\",\""
-                        + WRITE + "\"]},{\"rsid\":\"" + resourceId(SUITE, 2) + "\",\"scopes\":[\"" + READ + "\"]}]")));
-        return aAndB(subject);
-    }
-
     /** One page of the option search of a record's reference field (ADR-034). */
     private MockHttpServletResponse search(MockHttpSession session, String area, UUID record, String field,
                                            String query, int offset) throws Exception {
@@ -555,11 +513,6 @@ class EditorialCollectionIT extends EditorialTestSupport {
     /** A record offered by the option search. */
     private static String offered(UUID id) {
         return "<option value=\"" + id + "\">";
-    }
-
-    /** A member the editor may read but not edit, which the select keeps locked. */
-    private static String locked(UUID id) {
-        return "data-locked=\"[^\"]*" + id;
     }
 
     private MockHttpServletResponse open(MockHttpSession session, String area, UUID id) throws Exception {

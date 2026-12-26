@@ -1186,7 +1186,7 @@ class KeycloakGroupAuthoritiesMapper {
 	{method}  {static} -normalizedParent ( parent : String ) : String
 	{method}  {static} +roleOf ( roleGroupParent : String , group : String ) : Optional
 	{method}  {static} +rolePath ( roleGroupParent : String , role : UserRole ) : String
-	{method} -toRole ( group : String ) : String
+	{method} -toRole ( group : String ) : Optional
 }
 
 

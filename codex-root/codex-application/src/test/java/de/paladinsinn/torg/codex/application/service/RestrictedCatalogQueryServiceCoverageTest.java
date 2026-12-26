@@ -49,7 +49,7 @@ class RestrictedCatalogQueryServiceCoverageTest {
 
     private RestrictedCatalogQueryService<Spell> service(final EditorialScope.Grants grants) {
         return new RestrictedCatalogQueryService<>(EntityType.SPELL, persistence, OwnedProducts::anonymous, observer,
-                new CatalogAccessPolicy(), usage, op -> grants);
+                new CatalogAccessPolicy(), usage, () -> grants);
     }
 
     @Test

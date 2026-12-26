@@ -58,9 +58,11 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   gateway connection, no privileged intent and no Discord library dependency.
 . **This endpoint is a webhook defined by Discord**, not a public API of the Torg Codex. {adr-006} and {adr-008}
   (OpenAPI contract, media-type versioning) do not apply to it.
-. **Activation.** The adapter is active only with `torg.codex.discord.enabled=true`, set by the profile `discord`.
-  Its secrets (`DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`) come from the optional
-  config tree `/etc/torg-codex/discord/` ({adr-027}). Without the profile the application starts as before and
+. **Activation.** The adapter is active only with `torg.codex.discord.enabled=true`, set by the profile
+  `discord-bot`. Its secrets are the properties `discord.bot.application-id`, `discord.bot.public-key`, and
+  `discord.bot.bot-token`, which `application.yaml` maps to `torg.codex.discord.*`. In Kubernetes the Helm chart
+  `microservice` activates the profile and supplies the properties in its file
+  `/etc/spring/application-discord-bot.yaml` ({adr-027}). Without the profile the application starts as before and
   `/discord/interactions` answers `404`.
 . **Commands.** `/codex help`, `/codex register` (opens a modal with one key field), `/codex logout`,
   `/codex list` and `/codex show` (with autocomplete). Every slow command is answered with a deferred response and
@@ -112,6 +114,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-25
+| The profile `discord-bot` of the Helm chart `microservice` replaces the profile `discord`. The chart file
+  `application-discord-bot.yaml` in `/etc/spring` replaces the config tree `/etc/torg-codex/discord/`.
 | 2026-12-23
 | A registration ends with the time to live of 12 hours, a restart, or `/codex logout`; the expiry of the DriveThruRPG
   token does not end it.

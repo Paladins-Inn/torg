@@ -5,7 +5,7 @@ The Discord bot is another inbound (driving) adapter in `torg-codex`, in the pac
 `de.paladinsinn.torg.codex.discord` ({adr-038}). It sits next to the reader web UI (`web.codex..`) and the REST API
 (`api.controller..`). It uses only ports of the core and never accesses the persistence. Discord calls the HTTPS
 endpoint `POST /discord/interactions`. There is no gateway connection and no Discord library. The adapter is active
-only with the Spring profile `discord` (`torg.codex.discord.enabled=true`). Otherwise, the endpoint responds with
+only with the Spring profile `discord-bot` (`torg.codex.discord.enabled=true`). Otherwise, the endpoint responds with
 `404`.
 
 == Overview Diagram

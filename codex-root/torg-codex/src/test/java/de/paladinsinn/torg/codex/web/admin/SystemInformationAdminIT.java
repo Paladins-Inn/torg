@@ -42,9 +42,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * below {@code /api/admin} serves bearer tokens of the chief editor only.
  */
 @Sql(scripts = {"/sql/editorial-suite-system-information.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-catalog-seed.sql", "/sql/editorial-resource-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
+        "/sql/editorial-catalog-seed.sql"}, executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = {"/sql/editorial-suite-system-information.sql", "/sql/editorial-fixture-keys.sql",
-        "/sql/editorial-resource-cleanup.sql", "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
+        "/sql/editorial-catalog-cleanup.sql"}, executionPhase = AFTER_TEST_CLASS)
 @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class SystemInformationAdminIT extends EditorialTestSupport {
     private static final String SUITE = "sysinfo";
@@ -63,7 +63,6 @@ class SystemInformationAdminIT extends EditorialTestSupport {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        grantBrowserPermissions(resourceId(SUITE, 1));
         jdbc.update("DELETE FROM torg_system_information");
         bar.changed();
     }
@@ -247,9 +246,8 @@ class SystemInformationAdminIT extends EditorialTestSupport {
 
     @Test
     void theRestApiServesBearerTokensOfTheChiefEditorOnly() throws Exception {
-        String chief = accessToken("sysinfo-api-chief", "sysinfo-api-chief", List.of(CHIEF), null);
-        String editor = accessToken("sysinfo-api-editor", "sysinfo-api-editor", List.of(editorRole(SUITE + "-a")),
-                List.of(permission(resourceId(SUITE, 1), READ, WRITE)));
+        String chief = accessToken("sysinfo-api-chief", "sysinfo-api-chief", List.of(CHIEF));
+        String editor = accessToken("sysinfo-api-editor", "sysinfo-api-editor", List.of(editorRole(SUITE + "-a")));
         String body = "{\"texts\":{\"en\":\"API **message**\"},\"start\":\"" + today(-1) + "T00:00:00Z\"}";
 
         assertThat(api(HttpMethod.GET, API + "/current", null, null).getStatus()).isEqualTo(401);

@@ -12,7 +12,6 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
 import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLookup;
 import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
@@ -108,10 +107,9 @@ public class EditorialCatalogConfiguration {
     EditorialCatalogService editorialCatalog(EditorialSources sources, ObjectProvider<EditorialPermissionsPort> permissions,
                                              ObjectProvider<EditorialActorPort> actors, EditorialCatalogWritePort writer,
                                              EditorialReferenceLookup references,
-                                             ObjectProvider<EditorialPublicationRegistry> registry,
                                              EditorialRelationships relationships, EditorialTags editorialTags) {
         return new EditorialCatalogService(sources, grants(permissions), actors.getIfAvailable(() -> Optional::empty),
-                writer, references, registry.getIfAvailable(() -> EditorialPublicationRegistry.NONE), relationships,
+                writer, references, relationships,
                 editorialMarkupValidator(references))
                 .withTags(editorialTags);
     }
@@ -161,6 +159,6 @@ public class EditorialCatalogConfiguration {
     }
 
     private static EditorialPermissionsPort grants(ObjectProvider<EditorialPermissionsPort> permissions) {
-        return permissions.getIfAvailable(() -> operation -> EditorialScope.Grants.NONE);
+        return permissions.getIfAvailable(() -> () -> EditorialScope.Grants.NONE);
     }
 }

@@ -59,10 +59,14 @@ Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
         }
 
         Boundary(secretsB, "Secrets (External Secrets Operator)") {
-            System(esEditorial, "torg-codex-ng-editorial", "ExternalSecret")
-            System(esDiscord, "torg-codex-ng-discord", "ExternalSecret")
-            KubernetesSecret(sEditorial, "torg-codex-ng-editorial", "Opaque")
-            KubernetesSecret(sDiscord, "torg-codex-ng-discord", "Opaque")
+            System(esSso, "torg-codex-ng-sso", "ExternalSecret")
+            System(esDiscord, "torg-codex-ng-discord-bot", "ExternalSecret")
+            System(esJdbc, "torg-codex-ng-jdbc, -messaging", "ExternalSecret")
+            System(reader, "torg-codex-ng-secret-reader", "SecretStore, Kubernetes provider")
+            KubernetesSecret(sSso, "torg-codex-ng-sso", "application-sso.yaml")
+            KubernetesSecret(sDiscord, "torg-codex-ng-discord-bot", "application-discord-bot.yaml")
+            KubernetesSecret(sJdbc, "torg-codex-ng-jdbc, -messaging", "application-jdbc.yaml, application-messaging.yaml")
+            KubernetesCm(cmK8s, "torg-codex-ng-k8s", "application-k8s.yaml")
         }
 
         Boundary(postgres, "PostgreSQL (CloudNativePG)") {
@@ -81,7 +85,7 @@ Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
             System(pw, "torg-codex-ng-redis, -redis-exporter", "Password generators")
             System(esRedis, "torg-codex-ng-redis", "ExternalSecret")
             KubernetesSecret(sRedis, "torg-codex-ng-redis", "Opaque")
-            KubernetesCm(cmRedis, "torg-codex-ng-redis, -redis-config", "")
+            KubernetesCm(cmRedis, "torg-codex-ng-redis-config", "redis-additional.conf")
             KubernetesSts(redisSts, "torg-codex-ng-redis", "")
             KubernetesPod(redisPod, "torg-codex-ng-redis-0", "")
             KubernetesPvc(redisPvc, "torg-codex-ng-redis-torg-codex-ng-redis-0", "hcloud-volumes")
@@ -94,7 +98,6 @@ Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
             System(mqUser, "torg-codex-ng", "RabbitMQ User, Permission")
             System(mqTopo, "torg-codex.events, torg-codex.cluster-events", "Exchange, Queue, Binding")
             KubernetesSecret(mqCred, "torg-codex-ng-user-credentials", "")
-            KubernetesCm(cmMessaging, "torg-codex-ng-messaging", "")
         }
 
         Boundary(monitoring, "Monitoring (Prometheus Operator)") {
@@ -115,7 +118,7 @@ Rel(app, deploy, "creates", "Helm")
 Rel(app, hpa, "creates", "Helm")
 Rel(app, job, "creates", "Helm hook")
 Rel(app, watcher, "creates", "Helm")
-Rel(app, esEditorial, "creates", "Helm")
+Rel(app, esSso, "creates", "Helm")
 Rel(app, db, "creates", "Helm")
 Rel(app, redis, "creates", "Helm")
 Rel(app, mqUser, "creates", "Helm")
@@ -136,8 +139,10 @@ Rel(watcherRs, watcherPod, "creates", "Kubernetes")
 Rel(watcherRb, watcherRole, "binds", "")
 Rel(watcherRb, watcherSa, "binds", "")
 
-Rel(esEditorial, sEditorial, "creates", "External Secrets")
+Rel(esSso, sSso, "creates", "External Secrets")
 Rel(esDiscord, sDiscord, "creates", "External Secrets")
+Rel(esJdbc, reader, "reads -app, -user-credentials through", "External Secrets")
+Rel(esJdbc, sJdbc, "creates", "External Secrets")
 Rel(pw, esRedis, "generates passwords for", "External Secrets")
 Rel(esRedis, sRedis, "creates", "External Secrets")
 
@@ -169,19 +174,23 @@ objects in the namespace `torganized-play`. Kubernetes and the operators derive 
 * CloudNativePG: the PostgreSQL pods with their PVCs, the services `-rw`, `-ro`, and `-r`, the secret `-app` with the
   connection data, and the TLS secrets.
 * redis-operator: the `StatefulSet` with its PVC and the services of Redis.
-* External Secrets Operator: the secrets of the `ExternalSecret` objects, with generated passwords for Redis.
+* External Secrets Operator: the secrets of the `ExternalSecret` objects, with generated passwords for Redis. The
+  secrets `-jdbc` and `-messaging` are built from the operator secrets `-app` and `-user-credentials`, which External
+  Secrets reads through the store `-secret-reader`.
 * Messaging Topology Operator: the user, the permission, the exchange, the queue, and the binding in the RabbitMQ
   cluster of the namespace `messaging`, and the secret with the user's credentials.
 * The CSI driver of the storage class `hcloud-volumes`: a `PersistentVolume` for each PVC.
 
 The pods mount the data image (`/data`), the job also the schema image (`/schema`), as image volumes
-({adr-047}). The dev instance `torg-codex-ng-dev` has the same objects with the suffix `-dev`.
+({adr-047}). The pods also mount the Spring configuration files of the chart in `/etc/spring`: `application-k8s.yaml`
+from the ConfigMap `-k8s`, and `application-jdbc.yaml`, `application-redis.yaml`, `application-messaging.yaml`, and
+`application-discord-bot.yaml`, and `application-sso.yaml` from their secrets ({adr-027}). The dev instance
+`torg-codex-ng-dev` has the same objects with the suffix `-dev`.
 
-The application connects to the service `-rw` with the connection data of the secret `-app`. {adr-049} describes how
-read-only transactions can use the service `-ro` later. The secret `-app` holds no connection data for `-ro`, so the
-read-only URL would be set in the GitOps values, for example `jdbc:postgresql://torg-codex-ng-dev-ro:5432/app`; the
-user name and the password still come from the secret. The deployments do not use a read-only database for now, so
-all transactions use the service `-rw`.
+The application connects to the service `-rw` with the connection data of `application-jdbc.yaml`, which External
+Secrets builds from the secret `-app`. {adr-049} describes how read-only transactions can use the service `-ro` later.
+The chart option `postgres.lazyConnections` stays off, because the Torg Codex configures its read-only pool itself
+({adr-049}). The deployments do not use a read-only database for now, so all transactions use the service `-rw`.
 
 
 
@@ -352,10 +361,12 @@ ingress rule.
   The request is signed with Ed25519; the path has its own stateless security filter chain. The pod calls the
   Discord REST API (`https://discord.com/api/v10`) outbound with the bot token to register the slash commands and
   to send follow-up messages.
-* *Activation:* only with the Spring profile `discord` (`SPRING_PROFILES_ACTIVE=k8s,discord`). Without it the
-  endpoint answers `404`.
-* *Secrets:* `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY` and `DISCORD_BOT_TOKEN` come from a Kubernetes Secret
-  that is mounted as optional config tree at `/etc/torg-codex/discord/` ({adr-027}).
+* *Activation:* only with the Spring profile `discord-bot`. The Helm chart `microservice` adds it with
+  `discord.bot.enabled: true`. Without it the endpoint answers `404`.
+* *Secrets:* the application ID, the public key, and the bot token come from Bitwarden Secrets Manager. An
+  `ExternalSecret` of the chart builds the Secret `<fullname>-discord-bot` with the file `application-discord-bot.yaml`,
+  which the pod mounts in `/etc/spring` ({adr-027}). The file sets `discord.bot.application-id`,
+  `discord.bot.public-key`, and `discord.bot.bot-token`.
 * *Single replica:* registrations are kept in memory (TTL 12 hours), so the application has to run as exactly one
   replica; a restart requires users to register again (TR-004). Horizontal scaling would need a shared session
   store for the web reader and the bot.

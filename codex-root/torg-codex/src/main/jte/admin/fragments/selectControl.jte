@@ -6,7 +6,7 @@
 
 <select class="form-select${input.invalid() ? " is-invalid" : ""}" id="${input.id()}" name="${name}"
         multiple="${input.multiple()}" aria-describedby="${describedBy}" data-tom-select
-        data-options-url="${input.remote()}" data-locked="${input.locked().isEmpty() ? null : String.join(" ", input.locked())}"
+        data-options-url="${input.remote()}"
         data-creatable="${input.creatable() ? "true" : null}">
     @if(!input.multiple())
         <option value="">—</option>

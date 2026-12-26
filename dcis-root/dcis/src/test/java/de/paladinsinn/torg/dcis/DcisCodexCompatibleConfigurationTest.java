@@ -71,12 +71,9 @@ class DcisCodexCompatibleConfigurationTest {
         Files.writeString(database.resolve("jdbc-uri"), "jdbc:postgresql://localhost/dcis");
         Files.writeString(database.resolve("username"), "dcis");
         Files.writeString(database.resolve("password"), "secret");
-        for (String name : List.of("sso", "encryption")) {
-            Files.createDirectory(tree.resolve(name));
-        }
+        Files.createDirectory(tree.resolve("encryption"));
         runner("k8s").withPropertyValues(
                         "dcis.k8s.database-path=" + database + "/",
-                        "dcis.k8s.sso-path=" + tree.resolve("sso") + "/",
                         "dcis.k8s.encryption-path=" + tree.resolve("encryption") + "/")
                 .run(context -> {
                     var environment = context.getEnvironment();

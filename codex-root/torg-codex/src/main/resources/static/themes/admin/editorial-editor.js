@@ -321,8 +321,7 @@
 /*
  * Searchable selects (ADR-034). Tom Select enhances every select marked data-tom-select: small permitted sets are
  * already rendered as options, larger ones load server-rendered <option> pages from data-options-url while typing.
- * Multiple selects show removable chips; locked values (relationship members the editor may read but not edit)
- * cannot be removed. Tag selects (data-creatable) accept new names, posted as "new:<name>" (ADR-035). Without this
+ * Multiple selects show removable chips. Tag selects (data-creatable) accept new names, posted as "new:<name>" (ADR-035). Without this
  * script, or without Tom Select, the native selects and the search fallback keep working.
  */
 (function () {
@@ -353,7 +352,6 @@
             return;
         }
         var url = select.getAttribute('data-options-url');
-        var locked = (select.getAttribute('data-locked') || '').split(/\s+/).filter(Boolean);
         var creatable = select.getAttribute('data-creatable') === 'true';
         var settings = {
             plugins: select.multiple ? ['remove_button'] : [],
@@ -370,21 +368,15 @@
             },
             render: {
                 item: function (data, escape) {
-                    var classes = locked.indexOf(data.value) >= 0 ? ' class="locked" title="Read only"' : '';
                     var created = String(data.value).indexOf(NEW_PREFIX) === 0
                         ? ' <span class="badge text-bg-info">new</span>' : '';
-                    return '<div' + classes + '>' + escape(data.text) + created + '</div>';
+                    return '<div>' + escape(data.text) + created + '</div>';
                 },
                 option_create: function (data, escape) {
                     return '<div class="create">Create tag <strong>' + escape(data.input) + '</strong></div>';
                 },
                 no_results: function () {
                     return '<div class="no-results">No matching record</div>';
-                }
-            },
-            onItemRemove: function (value) {
-                if (locked.indexOf(value) >= 0) {
-                    this.addItem(value, true);
                 }
             }
         };
