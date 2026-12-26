@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v2.0.0...codex-data-open/v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **codex-data-open:** codex-data-open accepts only codex-data-schema [3.0.0,3.1.0).
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+
+### Features
+
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+
+
+### Bugfixes
+
+* **codex-data-open:** accept the schema 3.0.0 of torg-security ([b047836](https://github.com/Paladins-Inn/torg/commit/b0478363623e8e4f7f5e7a3e6a4129a05ba6970f))
+
 ## [2.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v1.5.2...codex-data-open/v2.0.0) (2026-12-24)
 
 
