@@ -6,6 +6,22 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v3.0.0...dcis/v4.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis:** the DCIS needs the Helm chart 4.0.0 with the profiles sso (client of the login, whose service account needs view-users, manage-users, and query-groups), encryption (torg.encryption with key id "local"), jdbc (postgres.injectEnvironment), and discord-bot. The properties dcis.encryption.*, dcis.api-keys.*, and dcis.keycloak-admin.*, the variables SSO_ADMIN_* and DCIS_ENCRYPTION_CURRENTKEY, and the config trees /etc/dcis/database, /etc/dcis/encryption, and /etc/dcis/sso are no longer read. Clients of /api/user-profile get the shared contract of torg-security at once (lower-case roles, new shape and operations; no deprecated old version). API keys of the first version (plain hash without key id) are refused; owners create new keys.
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+* **codex,dcis:** deployments need the sso option of the microservice chart 4.0.0, Keycloak groups with full group paths in ID and access tokens, and an audience mapper of the client to itself (access token only). EDITORIAL_* variables, the config trees /etc/torg-codex/* and /etc/dcis/sso, the profile discord (now discord-bot), the API audience client, and UMA permissions are gone; groups outside the closed lists grant no role.
+
+### Features
+
+* **codex,dcis:** editorial access with Keycloak groups and the SSO configuration of the Helm chart ([eeccb58](https://github.com/Paladins-Inn/torg/commit/eeccb58f7e21bc4318419913636398527733e49f))
+* **codex,dcis:** end the Keycloak session on logout ([91d253f](https://github.com/Paladins-Inn/torg/commit/91d253f468929ebf34f20ad795d0e05a9edc8e4d))
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+* **dcis:** profiles, roles, and API keys of the DCIS from torg-security ([39f053a](https://github.com/Paladins-Inn/torg/commit/39f053ab8969ddf58606ab9d769fdd65d0f36e51))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v2.1.0...dcis/v3.0.0) (2026-12-24)
 
 
