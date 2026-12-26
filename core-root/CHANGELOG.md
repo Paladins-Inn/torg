@@ -3,6 +3,13 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.1.1](https://github.com/Paladins-Inn/torg/compare/core/v3.1.0...core/v3.1.1) (2026-12-26)
+
+
+### Bugfixes
+
+* **dcis:** call decision points World History in the UI and show the History tab last ([731c98a](https://github.com/Paladins-Inn/torg/commit/731c98a947e582c1147ab29214f65e441c53e26d))
+
 ## [3.1.0](https://github.com/Paladins-Inn/torg/compare/core/v3.0.0...core/v3.1.0) (2026-12-26)
 
 
