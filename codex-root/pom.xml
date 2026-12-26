@@ -10,7 +10,7 @@
   <parent>
     <groupId>de.paladins-inn.torg</groupId>
     <artifactId>torg-parent</artifactId>
-    <version>2.0.2-SNAPSHOT</version>
+    <version>2.0.1</version>
     <relativePath>../torg-parent/pom.xml</relativePath>
   </parent>
 
@@ -35,10 +35,10 @@
     <torg.deploy.skip.codex>false</torg.deploy.skip.codex>
     <maven.deploy.skip>${torg.deploy.skip.codex}</maven.deploy.skip>
     <!-- Version of core-root that this component uses; release-please updates it with each release of core-root. -->
-    <core.version>3.1.2-SNAPSHOT</core.version>
+    <core.version>3.1.1</core.version>
     <!-- Version of codex-data-schema that the tests of codex-data use (ADR-047); release-please updates it with each
          release of codex-data-schema. -->
-    <codex-data-schema.version>3.0.2-SNAPSHOT</codex-data-schema.version>
+    <codex-data-schema.version>3.0.1</codex-data-schema.version>
   </properties>
 
   <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->
