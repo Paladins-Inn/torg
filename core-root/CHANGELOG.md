@@ -3,6 +3,13 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.1.0](https://github.com/Paladins-Inn/torg/compare/core/v3.0.0...core/v3.1.0) (2026-12-26)
+
+
+### Features
+
+* **core:** extend torg-security with the opt-in rules of the DCIS ([b7da252](https://github.com/Paladins-Inn/torg/commit/b7da252649c8cfb0db047ff3f3825efa6252eff2))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/core/v2.0.0...core/v3.0.0) (2026-12-26)
 
 

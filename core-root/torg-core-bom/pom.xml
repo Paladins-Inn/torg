@@ -10,7 +10,7 @@
        nothing else. It has the version of its component and is released with it. -->
   <groupId>de.paladins-inn.torg.core</groupId>
   <artifactId>torg-core-bom</artifactId>
-  <version>3.0.1-SNAPSHOT</version>
+  <version>3.1.0</version>
   <packaging>pom</packaging>
   <name>torg-core-bom</name>
   <description>Versions of the shared Torg core modules (torg-*).</description>
