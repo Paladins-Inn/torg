@@ -157,18 +157,19 @@ class BriefingModelPortTest {
         UUID other = UUID.randomUUID();
 
         OperativeBriefing briefing = new OperativeBriefing(id, other, "SYN Mission", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, DATE);
+                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, "SYN rating", other, DATE);
         assertThat(List.of(briefing.briefing(), briefing.mission(), briefing.missionName(), briefing.faction(),
                 briefing.date(), briefing.location(), briefing.status(), briefing.crossFaction(), briefing.success(),
-                briefing.deleted())).containsExactly(id, other, "SYN Mission", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, DATE);
+                briefing.successText(), briefing.debrief(), briefing.deleted())).containsExactly(id, other,
+                "SYN Mission", "syn-alpha", DATE, "SYN location", ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD,
+                "SYN rating", other, DATE);
 
         OperativeReport report = new OperativeReport(id, "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING,
-                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, DATE);
+                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, "SYN rating", false, DATE);
         assertThat(List.of(report.report(), report.name(), report.faction(), report.date(), report.reportSuccess(),
-                report.status(), report.crossFaction(), report.success(), report.deleted())).containsExactly(id,
-                "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING, ParticipationStatus.TENTATIVE, false,
-                OutcomeLevel.FAILED, DATE);
+                report.status(), report.crossFaction(), report.success(), report.successText(), report.ratingVisible(),
+                report.deleted())).containsExactly(id, "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING,
+                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, "SYN rating", false, DATE);
 
         ParticipantTile tile = new ParticipantTile(id, "SYN Operative", "syn-alpha", "core-earth", "SYN occupation",
                 "https://example.org/syn.png", ClearanceLevel.values()[0], ParticipationStatus.DECLINED, true, true);

@@ -7,7 +7,7 @@ Feature: Viewing a debrief
     Given a user is logged in
     And the user is the commander of the briefing, handles an operative with a confirmed registration for it, or is an orga, judge, or admin
     When the user opens the debrief detail page
-    Then the page shows the debrief data, the debriefs of the operatives, and the related briefing
+    Then the page shows the debrief data, the debriefs of the operatives that the user may see, and the related briefing
     And the page offers actions to edit the debrief only to the commander of the briefing or an orga, judge, or admin
 
   Scenario: Viewing a non-public debrief without permission
@@ -35,3 +35,11 @@ Feature: Viewing a debrief
     Given a user is not logged in
     When the user opens the debrief detail page
     Then the user is led to the home page with the notification that a login is needed
+
+  Scenario: Viewing only the personal ratings of the own operatives
+    Given a user is logged in as a handler
+    And the user is neither the commander of the briefing, an orga, a judge, nor an admin
+    And the debrief rates a confirmed operative of the user and a confirmed operative of another handler
+    When the user opens the debrief detail page
+    Then the page shows the success level and the text of the operative of the user
+    And the page shows no rating of the operative of the other handler

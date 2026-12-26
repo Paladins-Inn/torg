@@ -161,7 +161,9 @@ class DebriefServiceTest {
 
         assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, COMMANDER)).contains(debrief);
         assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, JUDGE)).contains(debrief);
-        assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_A)).contains(debrief);
+        assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_A)).get()
+                .extracting(found -> found.getTeam().stream().map(OperativeDebrief::getOperative).toList())
+                .isEqualTo(List.of(opA.getId()));
         assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_C)).isEmpty();
         assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_B)).isEmpty();
         assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, OTHER_COMMANDER)).isEmpty();
@@ -225,6 +227,49 @@ class DebriefServiceTest {
         assertThat(service.findByBriefing(briefing.getId(), ALPHA, PLAYER_A)).contains(debrief);
         assertThat(service.findByBriefing(briefing.getId(), ALPHA, PLAYER_B)).isEmpty();
         assertThat(service.findByBriefing(UUID.randomUUID(), ALPHA, ADMIN)).isEmpty();
+    }
+
+    @Test
+    void aHandlerReadsOnlyTheEntriesOfTheOwnOperatives() {
+        Briefing both = stored(briefing(confirmed(opA), confirmed(opB)));
+        Debrief debrief = stored(debrief(both, entry(opA), entry(opB)));
+
+        assertThat(operativesOf(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_A)))
+                .containsExactly(opA.getId());
+        assertThat(operativesOf(service.findByBriefing(both.getId(), ALPHA, PLAYER_B))).containsExactly(opB.getId());
+    }
+
+    @Test
+    void aHandlerDoesNotReadTheRatingOfAnOwnOperativeWhoseRegistrationWasDeclined() {
+        Operative second = known(operative(PLAYER_A_ID, ALPHA));
+        Briefing briefing = stored(briefing(confirmed(opA), OperativeParticipant.builder().operative(second.getId())
+                .status(ParticipationStatus.DECLINED).build()));
+        Debrief debrief = stored(debrief(briefing, entry(opA), entry(second)));
+
+        assertThat(operativesOf(service.findByIdForRequest(debrief.getId(), ALPHA, false, PLAYER_A)))
+                .containsExactly(opA.getId());
+        assertThat(operativesOf(service.findByBriefing(briefing.getId(), ALPHA, COMMANDER)))
+                .as("the commander edits the debrief and keeps every entry").containsExactly(opA.getId(), second.getId());
+    }
+
+    @Test
+    void theCommanderAndTheManagersReadAllEntries() {
+        Briefing both = stored(briefing(confirmed(opA), confirmed(opB)));
+        Debrief debrief = stored(debrief(both, entry(opA), entry(opB)));
+
+        assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, COMMANDER)).contains(debrief);
+        assertThat(service.findByBriefing(both.getId(), ALPHA, ORGA)).contains(debrief);
+    }
+
+    @Test
+    void aCommanderWhoAlsoHandlesAnOperativeReadsEveryEntryOnce() {
+        Operative ofCommander = known(operative(COMMANDER_ID, ALPHA));
+        Briefing both = stored(briefing(confirmed(opA), confirmed(ofCommander)));
+        Debrief debrief = stored(debrief(both, entry(opA), entry(ofCommander)));
+
+        assertThat(operativesOf(service.findByBriefing(both.getId(), ALPHA, COMMANDER)))
+                .containsExactly(opA.getId(), ofCommander.getId());
+        assertThat(service.findByIdForRequest(debrief.getId(), ALPHA, false, COMMANDER)).contains(debrief);
     }
 
     @Test
@@ -462,6 +507,14 @@ class DebriefServiceTest {
     private Debrief stored(final Debrief value) {
         debriefStore.put(value.getId(), value);
         return value;
+    }
+
+    private static OperativeParticipant confirmed(final Operative operative) {
+        return OperativeParticipant.builder().operative(operative.getId()).status(ParticipationStatus.CONFIRMED).build();
+    }
+
+    private static List<UUID> operativesOf(final Optional<Debrief> debrief) {
+        return debrief.orElseThrow().getTeam().stream().map(OperativeDebrief::getOperative).toList();
     }
 
     private static OperativeDebrief entry(final Operative operative) {

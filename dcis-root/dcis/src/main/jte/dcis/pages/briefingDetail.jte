@@ -100,6 +100,12 @@
                 @for(var member : view.team())
                     <div class="dcis-team-member">
                         @template.dcis.fragments.participantTile(tile = member.tile(), t = t)
+                        @if(member.success() != null)
+                            <div class="small mt-1 dcis-team-rating"><i class="bi bi-trophy me-1" aria-hidden="true"></i>${t.text("activity.success", member.success())}</div>
+                        @endif
+                        @if(member.successText() != null)
+                            <div class="small dcis-text dcis-team-rating-text">${member.successText()}</div>
+                        @endif
                         <div class="dcis-team-actions d-flex flex-column gap-1 mt-2">
                             @if(member.canConfirm())
                                 <form method="post" action="${view.url()}/confirm">

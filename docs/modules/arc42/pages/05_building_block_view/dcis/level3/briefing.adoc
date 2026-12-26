@@ -892,3 +892,10 @@ include::attachment$bdd/dcis/briefing-view.feature[lines=46..48,indent=0]
 ----
 include::attachment$bdd/dcis/briefing-view.feature[lines=51..56,indent=0]
 ----
+
+==== Viewing the personal ratings of the team on the briefing page
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-view.feature[lines=59..65,indent=0]
+----

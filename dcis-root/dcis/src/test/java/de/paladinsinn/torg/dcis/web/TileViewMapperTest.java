@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
@@ -142,6 +143,27 @@ class TileViewMapperTest {
         assertThat(view.successLabel()).isNull();
         assertThat(view.crossFaction()).isFalse();
         assertThat(view.deleted()).isTrue();
+    }
+
+    @Test
+    void theActivityTileCarriesTheRatingAndTheStartFormOfAnArbitrationIfAllowed() {
+        UUID debrief = UUID.fromString("a3f10000-0000-4000-8000-000000000003");
+        Activity rated = new Activity(ActivityType.BRIEFING, ID, "Invented Mission", "delphi-council", DATE, null,
+                ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", ArbitrationSubject.debrief(debrief), null);
+        Activity report = new Activity(ActivityType.REPORT, ID, "Invented Report", "delphi-council", DATE, null,
+                ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(ID), null);
+        Activity open = new Activity(ActivityType.BRIEFING, ID, "Invented Mission", "delphi-council", DATE, null,
+                ParticipationStatus.CONFIRMED, false, null, null, null, null);
+
+        ActivityView allowed = mapper.activity(frame, rated, true);
+        assertThat(allowed.successLabel()).isEqualTo(t.label("success", "failed"));
+        assertThat(allowed.successText()).isEqualTo("SYN rating");
+        assertThat(allowed.arbitrationUrl()).isEqualTo("/ctx/arbitrations/new?type=DEBRIEF&id=" + debrief);
+        assertThat(mapper.activity(frame, report, true).arbitrationUrl())
+                .isEqualTo("/ctx/arbitrations/new?type=REPORT&id=" + ID);
+        assertThat(mapper.activity(frame, rated, false).arbitrationUrl()).isNull();
+        assertThat(mapper.activity(frame, rated).arbitrationUrl()).isNull();
+        assertThat(mapper.activity(frame, open, true).arbitrationUrl()).isNull();
     }
 
     @Test

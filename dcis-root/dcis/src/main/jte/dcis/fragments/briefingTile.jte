@@ -35,5 +35,8 @@
         @if(activity != null && activity.crossFaction())
             <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${t.text("activity.cross-faction", activity.factionLabel())}</div>
         @endif
+        @if(activity != null)
+            @template.dcis.fragments.activityRating(tile = activity, t = t, withSuccess = true)
+        @endif
     </div>
 </div>

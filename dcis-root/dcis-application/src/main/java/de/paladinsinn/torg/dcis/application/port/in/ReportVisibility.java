@@ -44,6 +44,18 @@ public final class ReportVisibility {
     }
 
     /**
+     * @param report        the report.
+     * @param ownsOperative {@code true} if the caller owns the rated operative.
+     * @param caller        the caller.
+     * @return {@code true} if the caller may see the personal rating of the operative: the commander, the managers,
+     *         and the handler of the operative.
+     */
+    public static boolean canReadRating(final Report report, final boolean ownsOperative,
+                                        final OperativeCaller caller) {
+        return canEdit(report, caller) || (!caller.isAnonymous() && ownsOperative);
+    }
+
+    /**
      * @param report          the report.
      * @param handlesOperator {@code true} if the caller owns an operative with a confirmed registration for the report.
      * @param caller          the caller.

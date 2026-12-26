@@ -73,3 +73,13 @@ Feature: Viewing the detail data of an operative
     Then The tab offers no form to add an entry
     When The user attempts to add an entry anyway
     Then The REST API answers 409 and the history stays unchanged
+
+  Scenario: Viewing the personal ratings in the personnel file
+    Given A user is logged in as the handler of the operative
+    And the operative has a confirmed registration for a debriefed briefing and for a debriefed report
+    When The user opens the tab "Personnel file" of the operative
+    Then Each tile shows the success level and the text of the rating of the operative
+    And The briefing tile offers the button "Request arbitration about the debrief"
+    And The report tile offers the button "Request arbitration about the report"
+    And The button opens the start form of an arbitration about the whole debrief or report
+    And Another handler sees the tiles without the rating and without the button

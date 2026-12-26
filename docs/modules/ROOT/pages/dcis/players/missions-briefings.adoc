@@ -151,11 +151,19 @@ ADMIN see these entries.
 * The briefing page links to the debrief. *List Debriefs* (`/debriefs`) lists the debriefs you may read: those of the
   briefings that you command and those of the briefings in which one of your operatives was confirmed. ORGA, JUDGE, and
   ADMIN read all debriefs.
+* The success and the description of a single operative are its personal rating. You see the personal ratings of your
+  own operatives only. The commander, ORGA, JUDGE, and ADMIN see all of them. The briefing page shows them below the
+  tiles of the team, the debrief page in its list of operatives.
 
 == Personnel File of an Operative
 
 The operative page has the tab *Personnel file*. It lists the briefings and the reports of the operative as tiles
 without an image, newest first. A badge names the type, *Briefing* or *Report*.
+
+If you may see the personal rating of the operative, each tile shows its success and its description. If you are
+involved, the tile also offers *Request arbitration about the debrief* or *Request arbitration about the report*. The
+arbitration always challenges the whole debrief or report: describe in the claim of the arbitration which rating you
+challenge and why. See xref:dcis/players/arbitrations.adoc[Arbitrations].
 
 [#title-images]
 == Title Images

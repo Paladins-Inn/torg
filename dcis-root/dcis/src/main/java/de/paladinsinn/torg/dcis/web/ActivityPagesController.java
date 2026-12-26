@@ -5,10 +5,13 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +24,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.YearMonth;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The briefings and reports of an operative (the Briefings tab of the operative page) and of a commander (the Missions
@@ -49,6 +55,7 @@ public class ActivityPagesController {
     private final DcisViewMapper views;
     private final BriefingViewMapper mapper;
     private final CalendarMonths months;
+    private final ArbitrationQuery arbitrations;
 
     /**
      * @param id             the operative id.
@@ -73,8 +80,14 @@ public class ActivityPagesController {
         var found = activities.activitiesOfOperative(id, faction, includeDeleted,
                 PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
         Frame frame = views.frame(request, caller, selection.current(request));
+        // The button Request arbitration only where the use case allows it (ADR-060); never for anonymous readers.
+        Set<ArbitrationSubject> startable = caller.isAnonymous() ? Set.of() : found.content().stream()
+                .map(Activity::subject)
+                .filter(Objects::nonNull)
+                .filter(subject -> arbitrations.mayStart(subject, caller))
+                .collect(Collectors.toSet());
         model.addAttribute("view", mapper.activities(frame, frame.operativeUrl(id) + "/briefings", found,
-                includeDeleted, DeletedEntries.mayInclude(caller)));
+                includeDeleted, DeletedEntries.mayInclude(caller), startable));
         return FRAGMENT;
     }
 

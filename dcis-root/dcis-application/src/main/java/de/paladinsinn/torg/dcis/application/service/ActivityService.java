@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -78,13 +79,15 @@ public class ActivityService implements ActivityQuery {
                         new PageRequest(page, CHUNK), caller)).stream()
                 .map(entry -> new Activity(ActivityType.BRIEFING, entry.briefing(), entry.missionName(),
                         entry.faction(), entry.date(), entry.location(), entry.status(), entry.crossFaction(),
-                        entry.success() != null ? entry.success().name() : null, entry.deleted()))
+                        entry.success() != null ? entry.success().name() : null, entry.successText(),
+                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted()))
                 .toList());
         all.addAll(readAll(page -> reports.reportsOfOperative(operative, requestedFaction, includeDeleted,
                         new PageRequest(page, CHUNK), caller)).stream()
                 .map(entry -> new Activity(ActivityType.REPORT, entry.report(), entry.name(), entry.faction(),
                         entry.date(), null, entry.status(), entry.crossFaction(),
-                        entry.success() != null ? entry.success().name() : null, entry.deleted()))
+                        entry.success() != null ? entry.success().name() : null, entry.successText(),
+                        entry.ratingVisible() ? ArbitrationSubject.report(entry.report()) : null, entry.deleted()))
                 .toList());
         log.debug("Loaded activities of an operative. operative={}, total={}", operative, all.size());
         return page(all, request);
@@ -124,7 +127,8 @@ public class ActivityService implements ActivityQuery {
                 .filter(entry -> entry.date() != null && !entry.date().isBefore(from) && entry.date().isBefore(to))
                 .map(entry -> new Activity(ActivityType.BRIEFING, entry.briefing(), entry.missionName(),
                         entry.faction(), entry.date(), entry.location(), entry.status(), entry.crossFaction(),
-                        entry.success() != null ? entry.success().name() : null, entry.deleted()))
+                        entry.success() != null ? entry.success().name() : null, entry.successText(),
+                        entry.debrief() != null ? ArbitrationSubject.debrief(entry.debrief()) : null, entry.deleted()))
                 .sorted(EARLIEST_FIRST)
                 .toList();
         log.debug("Loaded briefings of an operative in a range. operative={}, from={}, to={}, total={}", operative,

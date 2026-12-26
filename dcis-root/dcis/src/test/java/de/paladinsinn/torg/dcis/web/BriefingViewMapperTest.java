@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
@@ -506,6 +507,30 @@ class BriefingViewMapperTest {
         assertThat(byJudge.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
                         BriefingDetailView.TeamMember::needsAcknowledgement)
                 .containsExactly(tuple(true, false), tuple(true, true));
+    }
+
+    @Test
+    void theTeamShowsThePersonalRatingsThatTheDebriefCarries() {
+        Briefing briefing = briefing().participant(OperativeParticipant.builder().operative(ALPHA)
+                        .status(ParticipationStatus.CONFIRMED).build())
+                .participant(OperativeParticipant.builder().operative(BRAVO).status(ParticipationStatus.CONFIRMED)
+                        .build()).build();
+        List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.CONFIRMED, false),
+                tile(BRAVO, "Bravo", ParticipationStatus.CONFIRMED, false));
+        // The service returns only the entries that the reader may see: here the one of Alpha.
+        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.SUCCESS)
+                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(OutcomeLevel.FAILED)
+                        .description("SYN rating").build())
+                .build();
+
+        BriefingDetailView view = detail(frame, briefing, "M", team, List.of(), List.of(), Optional.of(debrief),
+                PLAYER, List.of());
+
+        assertThat(view.team()).extracting(BriefingDetailView.TeamMember::success,
+                        BriefingDetailView.TeamMember::successText)
+                .containsExactly(tuple(t.label("success", "failed"), "SYN rating"), tuple(null, null));
+        assertThat(detail(frame, briefing, "M", team, List.of(), List.of(), Optional.empty(), PLAYER, List.of())
+                .team()).extracting(BriefingDetailView.TeamMember::successText).containsOnlyNulls();
     }
 
     @Test
@@ -1044,6 +1069,25 @@ class BriefingViewMapperTest {
     }
 
     // ---- activities ----
+
+    @Test
+    void thePersonnelFileOffersTheArbitrationOnlyForTheStartableSubjects() {
+        ArbitrationSubject startable = ArbitrationSubject.debrief(DEBRIEF_ID);
+        Activity allowed = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council", START,
+                null, ParticipationStatus.CONFIRMED, false, "FAILED", "SYN rating", startable, null);
+        Activity other = new Activity(ActivityType.REPORT, DEBRIEF_ID, "Invented Report", "delphi-council", START,
+                null, ParticipationStatus.CONFIRMED, false, null, null, ArbitrationSubject.report(DEBRIEF_ID), null);
+        Activity without = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council",
+                START, null, ParticipationStatus.CONFIRMED, false, null, null, null, null);
+
+        ActivityListView view = mapper.activities(frame, "/ctx/operative/x/briefings",
+                page(List.of(allowed, other, without), 0, 3), false, false, Set.of(startable));
+
+        assertThat(view.tiles()).extracting(ActivityView::arbitrationUrl).containsExactly(
+                "/ctx/arbitrations/new?type=DEBRIEF&id=" + DEBRIEF_ID, null, null);
+        assertThat(view.tiles().getFirst().successText()).isEqualTo("SYN rating");
+        assertThat(view.calendarUrl()).isNotNull();
+    }
 
     @Test
     void theActivitiesListBriefingsAndReportsWithPaging() {

@@ -33,6 +33,8 @@ import java.util.Set;
  *     the mismatch.</li>
  *     <li>The debrief is seen by the managers, the commander, and the handlers of operatives with a confirmed
  *     registration.</li>
+ *     <li>A personal rating in a debrief (success level and text of one operative) is seen by the managers, the
+ *     commander, and the handler of the operative.</li>
  * </ul>
  *
  * @author klenkes74
@@ -64,6 +66,18 @@ public final class BriefingVisibility {
      */
     public static boolean canEdit(final Briefing briefing, final OperativeCaller caller) {
         return MissionVisibility.canManage(caller) || briefing.isCommandedBy(caller.profileId());
+    }
+
+    /**
+     * @param briefing      the briefing.
+     * @param ownsOperative {@code true} if the caller owns the rated operative.
+     * @param caller        the caller.
+     * @return {@code true} if the caller may see the personal rating of the operative: the commander, the managers,
+     *         and the handler of the operative.
+     */
+    public static boolean canReadRating(final Briefing briefing, final boolean ownsOperative,
+                                        final OperativeCaller caller) {
+        return canEdit(briefing, caller) || (!caller.isAnonymous() && ownsOperative);
     }
 
     /**

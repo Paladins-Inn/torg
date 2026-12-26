@@ -45,8 +45,9 @@ xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] defines the shar
 Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
 They can start every available arbitration type.
 The button **Request arbitration** starts an arbitration from its subject: on the page of a debrief, of a report, of
-the preceding judge of an arbitration, and of an entry of an arbitration-blocklist. It shows only for the users who may
-start the arbitration ({adr-060}).
+the preceding judge of an arbitration, and of an entry of an arbitration-blocklist, and on the tiles of the personnel
+file of an operative, where it challenges the whole debrief of the briefing or the whole report. It shows only for the
+users who may start the arbitration ({adr-060}).
 The sidebar entry **Arbitrations** lists the arbitrations that a signed-in user may see.
 Only orga users and admins create, change, delete, restore, and rate decision points ({adr-062}).
 Judges read everything about decision points, unrated and deleted ones included, and change none.

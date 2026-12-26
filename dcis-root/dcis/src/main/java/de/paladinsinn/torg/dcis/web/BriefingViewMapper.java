@@ -19,6 +19,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
@@ -434,6 +435,8 @@ public class BriefingViewMapper {
                     // consent data.
                     OperativeParticipant registration = briefing.participant(tile.operative())
                             .orElseGet(() -> OperativeParticipant.tentative(tile.operative()));
+                    // The debrief holds only the personal ratings that the reader may see (canReadRating).
+                    Optional<OperativeDebrief> rating = debrief.flatMap(found -> found.of(tile.operative()));
                     return new BriefingDetailView.TeamMember(tiles.participant(frame, tile),
                             tile.operative().toString(),
                             active && tile.status() != ParticipationStatus.CONFIRMED
@@ -442,7 +445,9 @@ public class BriefingViewMapper {
                             active && !declined && BriefingVisibility.canDecline(briefing, registration, own, caller),
                             // Only the commander, JUDGE, or ADMIN remove a declined registration; an orga does not.
                             active && (editor || own)
-                                    && !(declined && !BriefingVisibility.canLiftDecline(briefing, caller)));
+                                    && !(declined && !BriefingVisibility.canLiftDecline(briefing, caller)),
+                            rating.map(entry -> successLabel(entry.getSuccess())).orElse(null),
+                            rating.map(OperativeDebrief::getDescription).orElse(null));
                 }).toList();
         Set<UUID> registered = team.stream().map(ParticipantTile::operative).collect(Collectors.toSet());
         List<Option> options = !active ? List.<Option>of() : mine.stream()
@@ -785,7 +790,25 @@ public class BriefingViewMapper {
      */
     public ActivityListView activities(final Frame frame, final String url, final Page<Activity> page,
                                        final boolean deleted, final boolean mayIncludeDeleted) {
-        return activities(frame, url, OPERATIVE_ACTIVITIES, page, deleted, mayIncludeDeleted, true);
+        return activities(frame, url, OPERATIVE_ACTIVITIES, page, deleted, mayIncludeDeleted, true, Set.of());
+    }
+
+    /**
+     * The personnel file of an operative: the tiles carry the personal rating and, for the subjects in
+     * {@code startable}, the button of an arbitration.
+     *
+     * @param frame             the layout data.
+     * @param url               the URL of the list including the context path, target of the paging.
+     * @param page              the found activities (zero based page).
+     * @param deleted           whether deleted activities are listed.
+     * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+     * @param startable         the subjects about which the reader may start an arbitration.
+     * @return the list of tiles of briefings and reports.
+     */
+    public ActivityListView activities(final Frame frame, final String url, final Page<Activity> page,
+                                       final boolean deleted, final boolean mayIncludeDeleted,
+                                       final Set<ArbitrationSubject> startable) {
+        return activities(frame, url, OPERATIVE_ACTIVITIES, page, deleted, mayIncludeDeleted, true, startable);
     }
 
     /**
@@ -800,7 +823,7 @@ public class BriefingViewMapper {
     public ActivityListView activities(final Frame frame, final String url, final String id,
                                        final Page<Activity> page, final boolean deleted,
                                        final boolean mayIncludeDeleted) {
-        return activities(frame, url, id, page, deleted, mayIncludeDeleted, false);
+        return activities(frame, url, id, page, deleted, mayIncludeDeleted, false, Set.of());
     }
 
     /**
@@ -816,7 +839,16 @@ public class BriefingViewMapper {
     public ActivityListView activities(final Frame frame, final String url, final String id,
                                        final Page<Activity> page, final boolean deleted,
                                        final boolean mayIncludeDeleted, final boolean calendar) {
-        return new ActivityListView(url, id, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
+        return activities(frame, url, id, page, deleted, mayIncludeDeleted, calendar, Set.of());
+    }
+
+    private ActivityListView activities(final Frame frame, final String url, final String id,
+                                        final Page<Activity> page, final boolean deleted,
+                                        final boolean mayIncludeDeleted, final boolean calendar,
+                                        final Set<ArbitrationSubject> startable) {
+        return new ActivityListView(url, id, t, page.content().stream()
+                        .map(entry -> tiles.activity(frame, entry,
+                                entry.subject() != null && startable.contains(entry.subject()))).toList(),
                 deleted, mayIncludeDeleted, frame.manager(), frame.csrf(),
                 paging(page, number -> pageUrl(url, deleted, Map.of(), number)), calendar ? url + CALENDAR_VIEW : null);
     }

@@ -18,7 +18,9 @@ class Activity {
 	{field} -location : String
 	{field} -name : String
 	{field} -status : ParticipationStatus
+	{field} -subject : ArbitrationSubject
 	{field} -success : String
+	{field} -successText : String
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
@@ -29,7 +31,9 @@ class Activity {
 	{method} +location () : String
 	{method} +name () : String
 	{method} +status () : ParticipationStatus
+	{method} +subject () : ArbitrationSubject
 	{method} +success () : String
+	{method} +successText () : String
 	{method} +toString () : String
 	{method} +type () : ActivityType
 }
@@ -376,6 +380,7 @@ class BriefingVisibility {
 	{method}  {static} +canLiftDecline ( briefing : Briefing , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( briefing : Briefing , mission : Mission , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canReadDebrief ( briefing : Briefing , handlesOperator : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canReadRating ( briefing : Briefing , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( briefing : Briefing , operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeCommander ( briefing : Briefing , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +confirmsAlways ( caller : OperativeCaller ) : boolean
@@ -475,18 +480,20 @@ class DebriefService {
 	{field} -policy : DebriefPolicy
 	{method}  {static} -authorizeEdit ( briefing : Briefing , debrief : UUID , caller : OperativeCaller ) : void
 	{method} -briefingOf ( briefing : UUID , requestedFaction : String ) : Optional
+	{method}  {static} -confirmed ( briefing : Briefing , operative : UUID ) : boolean
 	{method} +create ( requestedFaction : String , briefing : UUID , debrief : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
 	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method} +findByBriefing ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
 	{method} -handlesOperator ( briefing : Briefing , caller : OperativeCaller ) : boolean
 	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : DebriefNotFoundException
+	{method} -readable ( debrief : Debrief , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Debrief
 	{method} +search ( faction : String , filter : DebriefFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +update ( requestedFaction : String , id : UUID , changes : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
 	{method} -validate ( debrief : Debrief , briefing : Briefing , historyEntry : String ) : void
-	{method} -visible ( debrief : Debrief , requestedFaction : String , caller : OperativeCaller ) : boolean
+	{method} -withReadableRatings ( debrief : Debrief , briefing : Briefing , caller : OperativeCaller ) : Debrief
 }
 
 
@@ -1175,6 +1182,7 @@ class OperativeBriefing {
 	{field} -briefing : UUID
 	{field} -crossFaction : boolean
 	{field} -date : OffsetDateTime
+	{field} -debrief : UUID
 	{field} -deleted : OffsetDateTime
 	{field} -faction : String
 	{field} -location : String
@@ -1182,9 +1190,11 @@ class OperativeBriefing {
 	{field} -missionName : String
 	{field} -status : ParticipationStatus
 	{field} -success : OutcomeLevel
+	{field} -successText : String
 	{method} +briefing () : UUID
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
+	{method} +debrief () : UUID
 	{method} +deleted () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
@@ -1194,6 +1204,7 @@ class OperativeBriefing {
 	{method} +missionName () : String
 	{method} +status () : ParticipationStatus
 	{method} +success () : OutcomeLevel
+	{method} +successText () : String
 	{method} +toString () : String
 }
 
@@ -1331,10 +1342,12 @@ class OperativeReport {
 	{field} -deleted : OffsetDateTime
 	{field} -faction : String
 	{field} -name : String
+	{field} -ratingVisible : boolean
 	{field} -report : UUID
 	{field} -reportSuccess : OutcomeLevel
 	{field} -status : ParticipationStatus
 	{field} -success : OutcomeLevel
+	{field} -successText : String
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
@@ -1342,10 +1355,12 @@ class OperativeReport {
 	{method} +faction () : String
 	{method} +hashCode () : int
 	{method} +name () : String
+	{method} +ratingVisible () : boolean
 	{method} +report () : UUID
 	{method} +reportSuccess () : OutcomeLevel
 	{method} +status () : ParticipationStatus
 	{method} +success () : OutcomeLevel
+	{method} +successText () : String
 	{method} +toString () : String
 }
 
@@ -1684,6 +1699,7 @@ class ReportVisibility {
 	{method}  {static} +canEdit ( report : Report , caller : OperativeCaller ) : boolean
 	{method}  {static} +canLiftDecline ( report : Report , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( report : Report , handlesOperator : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canReadRating ( report : Report , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( report : Report , operative : Operative , caller : OperativeCaller ) : boolean
 }
 

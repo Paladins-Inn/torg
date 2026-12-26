@@ -407,11 +407,56 @@ class BriefingServiceTest {
         assertThat(successSeenBy(opA, OTHER_COMMANDER)).isNull();
         assertThat(successSeenBy(opA, PLAYER_C)).isNull();
         assertThat(successSeenBy(opA, COMMANDER)).isEqualTo(OutcomeLevel.GOOD);
-        assertThat(successSeenBy(opA, PLAYER_D))
-                .isEqualTo(OutcomeLevel.GOOD);
+        // PLAYER_D reads the debrief through the own operative opD, but not the personal rating of opA.
+        assertThat(successSeenBy(opA, PLAYER_D)).isNull();
         assertThat(successSeenBy(opA, PLAYER_A)).isEqualTo(OutcomeLevel.GOOD);
         assertThat(successSeenBy(opA, ORGA)).isEqualTo(OutcomeLevel.GOOD);
         verify(persistence).findByParticipant(opA.getId(), false, PLAYER_B_ID, PAGE);
+    }
+
+    @Test
+    void thePersonalRatingCarriesTheTextAndTheDebriefOnlyForTheCommanderTheManagersAndTheHandler() {
+        Operative opD = known(operative(PLAYER_D_ID, ALPHA));
+        Briefing briefing = briefing(published, participant(opA, ParticipationStatus.CONFIRMED),
+                participant(opD, ParticipationStatus.CONFIRMED));
+        Debrief debrief = debrief(briefing, OperativeDebrief.builder().operative(opA.getId())
+                .success(OutcomeLevel.FAILED).description("SYN rating").build());
+        when(persistence.findByParticipant(eq(opA.getId()), anyBoolean(), any(), any()))
+                .thenReturn(new Page<>(List.of(briefing), 0, 20, 1));
+        when(debriefs.findByBriefings(any())).thenReturn(List.of(debrief));
+
+        for (OperativeCaller reader : List.of(PLAYER_A, COMMANDER, ORGA)) {
+            OperativeBriefing seen = service.briefingsOfOperative(opA.getId(), ALPHA, false, PAGE, reader).content()
+                    .getFirst();
+            assertThat(List.of(seen.success(), seen.successText(), seen.debrief()))
+                    .containsExactly(OutcomeLevel.FAILED, "SYN rating", debrief.getId());
+        }
+        OperativeBriefing other = service.briefingsOfOperative(opA.getId(), ALPHA, false, PAGE, PLAYER_D).content()
+                .getFirst();
+        assertThat(other.success()).isNull();
+        assertThat(other.successText()).isNull();
+        assertThat(other.debrief()).as("no arbitration from the tile of an operative of another handler").isNull();
+    }
+
+    @Test
+    void theOwnerWithoutAConfirmedRegistrationGetsNeitherTheRatingNorTheDebrief() {
+        Briefing declined = briefing(published, participant(opA, ParticipationStatus.DECLINED));
+        Briefing tentative = briefing(published, participant(opA, ParticipationStatus.TENTATIVE));
+        when(persistence.findByParticipant(eq(opA.getId()), anyBoolean(), any(), any()))
+                .thenReturn(new Page<>(List.of(declined, tentative), 0, 20, 2));
+        // opA was debriefed in both briefings before the registration changed.
+        when(debriefs.findByBriefings(any())).thenReturn(List.of(
+                debrief(declined, OperativeDebrief.builder().operative(opA.getId()).success(OutcomeLevel.GOOD)
+                        .description("SYN rating").build()),
+                debrief(tentative, OperativeDebrief.builder().operative(opA.getId()).success(OutcomeLevel.GOOD)
+                        .description("SYN rating").build())));
+
+        assertThat(service.briefingsOfOperative(opA.getId(), ALPHA, false, PAGE, PLAYER_A).content())
+                .extracting(OperativeBriefing::success, OperativeBriefing::successText, OperativeBriefing::debrief)
+                .containsExactly(tuple(null, null, null), tuple(null, null, null));
+        assertThat(service.briefingsOfOperative(opA.getId(), ALPHA, false, PAGE, ORGA).content())
+                .as("only a confirmed registration carries a personal rating, as on the report")
+                .extracting(OperativeBriefing::successText).containsOnlyNulls();
     }
 
     @Test

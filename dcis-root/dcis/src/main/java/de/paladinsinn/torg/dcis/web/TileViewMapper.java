@@ -74,9 +74,20 @@ public class TileViewMapper {
     /**
      * @param frame    the layout data.
      * @param activity a briefing or a report.
-     * @return the tile of the activity.
+     * @return the tile of the activity, without the button of an arbitration.
      */
     public ActivityView activity(final Frame frame, final Activity activity) {
+        return activity(frame, activity, false);
+    }
+
+    /**
+     * @param frame               the layout data.
+     * @param activity            a briefing or a report.
+     * @param mayStartArbitration whether the reader may start an arbitration about the subject of the activity
+     *                            ({@code ArbitrationQuery#mayStart}).
+     * @return the tile of the activity, with the text of the personal rating and the start form of an arbitration.
+     */
+    public ActivityView activity(final Frame frame, final Activity activity, final boolean mayStartArbitration) {
         boolean briefing = activity.type() == ActivityType.BRIEFING;
         String slug = briefing ? "briefing" : "report";
         String path = briefing ? Frame.BRIEFINGS : Frame.REPORTS;
@@ -93,7 +104,12 @@ public class TileViewMapper {
                 t.label("faction", activity.faction()),
                 activity.crossFaction(),
                 activity.deleted() != null,
-                null);
+                null,
+                activity.successText(),
+                mayStartArbitration && activity.subject() != null
+                        ? frame.ctx() + ArbitrationPagesController.NEW + "?type=" + activity.subject().type().name()
+                        + "&id=" + activity.subject().id()
+                        : null);
     }
 
     /**

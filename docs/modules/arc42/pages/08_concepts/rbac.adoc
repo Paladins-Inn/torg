@@ -82,6 +82,7 @@ A handler owns operatives and registers them for briefings and reports.
 A handler confirms or declines the registration of an own operative that the commander or a third party registered: every registration needs the consent of the handler and of the commander (mutual approval).
 Access is granted to all public data.
 A handler sees briefings, debriefs, and reports in which an operative of the handler is registered, including the commander.
+Of the personal ratings in a debrief or report (the success level and the text about one operative), a handler sees only the ones of the own operatives with a confirmed registration; the commander and the managers see all of them.
 A handler sees a note to operatives from its `PublishDate` if an active operative belongs to one of the factions of the note.
 Nobody registers for a note to operatives: operatives respond through reports that refer to it.
 The personnel file of an operative is the view on the operative page that lists its briefings and reports in one list, sorted by date.

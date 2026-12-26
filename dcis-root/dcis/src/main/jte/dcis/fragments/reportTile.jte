@@ -28,5 +28,6 @@
         @if(tile.crossFaction())
             <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${t.text("activity.cross-faction", tile.factionLabel())}</div>
         @endif
+        @template.dcis.fragments.activityRating(tile = tile, t = t)
     </div>
 </div>

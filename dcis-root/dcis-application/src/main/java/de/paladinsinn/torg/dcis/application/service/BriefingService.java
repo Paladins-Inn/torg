@@ -139,6 +139,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             return new Page<>(List.of(), request.page(), request.size(), 0);
         }
 
+        boolean ownsOperative = caller.owns(owner.getOwner());
         UUID viewer = MissionVisibility.canManage(caller) || caller.owns(owner.getOwner()) ? null : caller.viewer();
         Page<Briefing> page = persistence.findByParticipant(operative, deleted, viewer, request);
         List<UUID> briefingIds = page.content().stream().map(Briefing::getId).toList();
@@ -150,13 +151,23 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                 .collect(Collectors.toMap(Debrief::getBriefing, Function.identity()));
         log.debug("Loaded briefings of an operative. operative={}, viewer={}, total={}",
                 operative, viewer, page.totalElements());
-        // The success of the debrief is shown only to callers who may read the debrief (BriefingVisibility).
-        Map<UUID, Operative> operators = viewer == null ? Map.of() : operativesOf(page.content());
+        // The debrief, its id, and the personal rating are shown only to callers who may read the debrief
+        // (BriefingVisibility): the owner of the operative too needs a confirmed registration, like every handler.
+        boolean manager = MissionVisibility.canManage(caller);
+        Map<UUID, Operative> operators = manager ? Map.of() : operativesOf(page.content());
 
         return page.map(briefing -> {
             Optional<Debrief> debrief = Optional.ofNullable(debriefsByBriefing.get(briefing.getId()))
-                    .filter(found -> viewer == null || BriefingVisibility.canReadDebrief(briefing,
+                    .filter(found -> manager || BriefingVisibility.canReadDebrief(briefing,
                             handlesOperator(briefing, operators, caller), caller));
+            // The personal rating of a confirmed operative only for the commander, the managers, and the handler
+            // (canReadRating); the debrief id, which offers the arbitration, only together with the rating.
+            boolean confirmed = briefing.participant(operative)
+                    .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                    .isPresent();
+            Optional<Debrief> rated = debrief
+                    .filter(found -> confirmed && BriefingVisibility.canReadRating(briefing, ownsOperative, caller));
+            Optional<OperativeDebrief> rating = rated.flatMap(found -> found.of(operative));
             Mission mission = missionsById.get(briefing.getMission());
             return new OperativeBriefing(
                     briefing.getId(),
@@ -167,9 +178,9 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                     briefing.getLocation(),
                     briefing.participant(operative).map(OperativeParticipant::getStatus).orElse(null),
                     !owner.getFaction().equals(briefing.getFaction()),
-                    debrief.flatMap(found -> found.of(operative))
-                            .map(OperativeDebrief::getSuccess)
-                            .orElse(null),
+                    rating.map(OperativeDebrief::getSuccess).orElse(null),
+                    rating.map(OperativeDebrief::getDescription).orElse(null),
+                    rated.map(Debrief::getId).orElse(null),
                     briefing.getDeleted());
         });
     }

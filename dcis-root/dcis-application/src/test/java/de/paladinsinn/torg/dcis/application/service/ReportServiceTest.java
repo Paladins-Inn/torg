@@ -84,6 +84,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -300,6 +301,41 @@ class ReportServiceTest {
                         tuple(foreign.getId(), "SYN Report", BETA, OutcomeLevel.SUCCESS, null, true, null));
         assertThat(result.content().getFirst().date()).isEqualTo(LATER);
         assertThat(result.content().getFirst().deleted()).isNull();
+    }
+
+    @Test
+    void thePersonalRatingOfAReportIsShownOnlyToTheCommanderTheManagersAndTheHandler() {
+        Report report = report(member(opA, ParticipationStatus.CONFIRMED).withDebrief("SYN rating",
+                OutcomeLevel.FAILED), member(opB, ParticipationStatus.CONFIRMED));
+        when(persistence.findByParticipant(eq(opA.getId()), anyBoolean(), any(), any()))
+                .thenReturn(new Page<>(List.of(report), 0, 20, 1));
+
+        for (OperativeCaller reader : List.of(PLAYER_A, COMMANDER, ORGA)) {
+            OperativeReport seen = service.reportsOfOperative(opA.getId(), ALPHA, false, PAGE, reader).content()
+                    .getFirst();
+            assertThat(seen.success()).isEqualTo(OutcomeLevel.FAILED);
+            assertThat(seen.successText()).isEqualTo("SYN rating");
+        }
+        OperativeReport other = service.reportsOfOperative(opA.getId(), ALPHA, false, PAGE, PLAYER_B).content()
+                .getFirst();
+        assertThat(other.success()).isNull();
+        assertThat(other.successText()).isNull();
+        assertThat(other.reportSuccess()).isEqualTo(report.getSuccess());
+    }
+
+    @Test
+    void thePersonalRatingOfAnUnconfirmedOperativeIsNotShown() {
+        Report report = report(member(opA, ParticipationStatus.DECLINED).withDebrief("SYN rating",
+                OutcomeLevel.GOOD));
+        when(persistence.findByParticipant(eq(opA.getId()), anyBoolean(), any(), any()))
+                .thenReturn(new Page<>(List.of(report), 0, 20, 1));
+
+        for (OperativeCaller reader : List.of(PLAYER_A, COMMANDER)) {
+            OperativeReport seen = service.reportsOfOperative(opA.getId(), ALPHA, false, PAGE, reader).content()
+                    .getFirst();
+            assertThat(seen.success()).isNull();
+            assertThat(seen.successText()).isNull();
+        }
     }
 
     @Test

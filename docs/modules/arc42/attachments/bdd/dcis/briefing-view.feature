@@ -54,3 +54,12 @@ Feature: Viewing a briefing
     Then the date shows 13:00 with the abbreviation of the time zone of the reader
     And the page also shows the date in the time zone of the commander with the id Europe/Berlin
     And a reader in the time zone of the commander sees no second date
+
+  Scenario: Viewing the personal ratings of the team on the briefing page
+    Given the briefing has a debrief that rates its confirmed operatives
+    And a user is logged in as a handler of one of these operatives
+    And the user is neither the commander of the briefing, an orga, a judge, nor an admin
+    When the user opens the briefing
+    Then the team shows the success level and the text below the tile of the own operative
+    And the team shows no rating below the tiles of the operatives of other handlers
+    And the commander, an orga, a judge, and an admin see the ratings of all operatives

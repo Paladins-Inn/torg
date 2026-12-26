@@ -59,6 +59,28 @@ class BriefingModelVisibilityTest {
     private static final Operative OPERATIVE = Operative.builder().id(UUID.randomUUID()).owner(PLAYER_PROFILE)
             .build();
 
+    // ---- personal ratings ----
+
+    @Test
+    void personalRatingsOfABriefingAreReadByTheCommanderTheManagersAndTheHandler() {
+        assertThat(List.of(COMMANDER, ORGA, JUDGE, ADMIN))
+                .allMatch(caller -> BriefingVisibility.canReadRating(BRIEFING, false, caller));
+        assertThat(BriefingVisibility.canReadRating(BRIEFING, true, PLAYER)).isTrue();
+        assertThat(BriefingVisibility.canReadRating(BRIEFING, false, PLAYER)).isFalse();
+        assertThat(BriefingVisibility.canReadRating(BRIEFING, false, OTHER_COMMANDER)).isFalse();
+        assertThat(BriefingVisibility.canReadRating(BRIEFING, true, ANONYMOUS)).isFalse();
+    }
+
+    @Test
+    void personalRatingsOfAReportAreReadByTheCommanderTheManagersAndTheHandler() {
+        assertThat(List.of(COMMANDER, ORGA, JUDGE, ADMIN))
+                .allMatch(caller -> ReportVisibility.canReadRating(REPORT, false, caller));
+        assertThat(ReportVisibility.canReadRating(REPORT, true, PLAYER)).isTrue();
+        assertThat(ReportVisibility.canReadRating(REPORT, false, PLAYER)).isFalse();
+        assertThat(ReportVisibility.canReadRating(REPORT, false, OTHER_COMMANDER)).isFalse();
+        assertThat(ReportVisibility.canReadRating(REPORT, true, ANONYMOUS)).isFalse();
+    }
+
     // ---- missions ----
 
     @Test

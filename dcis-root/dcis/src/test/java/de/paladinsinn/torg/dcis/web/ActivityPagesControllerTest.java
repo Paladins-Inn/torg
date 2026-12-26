@@ -9,9 +9,12 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
 import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
@@ -40,6 +43,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -57,9 +63,10 @@ class ActivityPagesControllerTest {
     private final DcisViewMapper views = mock(DcisViewMapper.class);
     private final BriefingViewMapper mapper = mock(BriefingViewMapper.class);
     private final FormDates dates = mock(FormDates.class);
+    private final ArbitrationQuery arbitrations = mock(ArbitrationQuery.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
     private final ActivityPagesController controller = new ActivityPagesController(activities, callers, selection,
-            views, mapper, new CalendarMonths(dates, clock));
+            views, mapper, new CalendarMonths(dates, clock), arbitrations);
     private final Authentication auth = mock(Authentication.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final ConcurrentModel model = new ConcurrentModel();
@@ -81,12 +88,50 @@ class ActivityPagesControllerTest {
     void theBriefingsTabOfAnOperativeShowsTheFragment() {
         when(activities.activitiesOfOperative(ID, "f", true, new PageRequest(2, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenReturn(found);
-        when(mapper.activities(frame, "/ctx/operative/" + ID + "/briefings", found, true, false)).thenReturn(list);
+        when(mapper.activities(frame, "/ctx/operative/" + ID + "/briefings", found, true, false, Set.of()))
+                .thenReturn(list);
 
         String view = controller.ofOperative(ID, "f", true, 3, auth, request, model);
 
         assertThat(view).isEqualTo("dcis/fragments/activityResults");
         assertThat(model.getAttribute("view")).isSameAs(list);
+    }
+
+    @Test
+    void thePersonnelFileOffersTheArbitrationOnlyForTheSubjectsThatTheUseCaseAllows() {
+        ArbitrationSubject allowed = ArbitrationSubject.debrief(UUID.randomUUID());
+        ArbitrationSubject denied = ArbitrationSubject.report(UUID.randomUUID());
+        Page<Activity> rated = new Page<>(List.of(activity(allowed), activity(denied), activity(null)), 0,
+                BriefingViewMapper.PAGE_SIZE, 3);
+        when(activities.activitiesOfOperative(eq(ID), any(), eq(false), any(), any())).thenReturn(rated);
+        when(arbitrations.mayStart(allowed, caller)).thenReturn(true);
+        when(mapper.activities(frame, "/ctx/operative/" + ID + "/briefings", rated, false, false, Set.of(allowed)))
+                .thenReturn(list);
+
+        controller.ofOperative(ID, null, false, 1, auth, request, model);
+
+        assertThat(model.getAttribute("view")).isSameAs(list);
+        verify(arbitrations).mayStart(denied, caller);
+        verify(arbitrations, times(2)).mayStart(any(), any());
+    }
+
+    @Test
+    void anAnonymousReaderOfThePersonnelFileIsNeverAskedAboutArbitrations() {
+        OperativeCaller anonymous = OperativeCaller.anonymous();
+        when(callers.from(auth)).thenReturn(anonymous);
+        Page<Activity> rated = new Page<>(List.of(activity(ArbitrationSubject.report(UUID.randomUUID()))), 0,
+                BriefingViewMapper.PAGE_SIZE, 1);
+        when(activities.activitiesOfOperative(eq(ID), any(), eq(false), any(), any())).thenReturn(rated);
+
+        controller.ofOperative(ID, null, false, 1, auth, request, model);
+
+        verify(mapper).activities(frame, "/ctx/operative/" + ID + "/briefings", rated, false, false, Set.of());
+        verifyNoInteractions(arbitrations);
+    }
+
+    private static Activity activity(final ArbitrationSubject subject) {
+        return new Activity(ActivityType.BRIEFING, UUID.randomUUID(), "SYN Mission", "f", null, null, null, false,
+                null, null, subject, null);
     }
 
     @Test

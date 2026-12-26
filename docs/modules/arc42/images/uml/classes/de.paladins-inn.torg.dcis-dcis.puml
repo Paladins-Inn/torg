@@ -33,6 +33,7 @@ class ActivityPagesController {
 	{field} {static} -FRAGMENT : String
 	{field} {static} -OPERATIVE : String
 	{field} -activities : ActivityQuery
+	{field} -arbitrations : ArbitrationQuery
 	{field} -callers : OperativeCallerFactory
 	{method} +ofCommanderBriefings ( id : UUID , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +ofCommanderCalendar ( id : UUID , month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -43,6 +44,7 @@ class ActivityPagesController {
 
 
 class ActivityView {
+	{field} -arbitrationUrl : String
 	{field} -crossFaction : boolean
 	{field} -date : String
 	{field} -deleted : boolean
@@ -53,9 +55,11 @@ class ActivityView {
 	{field} -statusCss : String
 	{field} -statusLabel : String
 	{field} -successLabel : String
+	{field} -successText : String
 	{field} -type : String
 	{field} -typeLabel : String
 	{field} -url : String
+	{method} +arbitrationUrl () : String
 	{method} +crossFaction () : boolean
 	{method} +date () : String
 	{method} +deleted () : boolean
@@ -68,6 +72,7 @@ class ActivityView {
 	{method} +statusCss () : String
 	{method} +statusLabel () : String
 	{method} +successLabel () : String
+	{method} +successText () : String
 	{method} +toString () : String
 	{method} +type () : String
 	{method} +typeLabel () : String
@@ -1166,8 +1171,10 @@ class BriefingViewMapper {
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
+	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , startable : Set ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , calendar : boolean ) : ActivityListView
+	{method} -activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , calendar : boolean , startable : Set ) : ActivityListView
 	{method} +activityCalendar ( frame : Frame , month : YearMonth , today : LocalDate , activities : List , url : String ) : CalendarView
 	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , owned : Set , addable : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
 	{method} +briefingForm ( frame : Frame , briefing : Briefing , input : BriefingFormInput , missions : List , missionName : String , errors : List ) : BriefingFormView
@@ -5644,6 +5651,8 @@ class TeamMember {
 	{field} -canUnregister : boolean
 	{field} -needsAcknowledgement : boolean
 	{field} -operativeId : String
+	{field} -success : String
+	{field} -successText : String
 	{method} +canConfirm () : boolean
 	{method} +canDecline () : boolean
 	{method} +canUnregister () : boolean
@@ -5651,6 +5660,8 @@ class TeamMember {
 	{method} +hashCode () : int
 	{method} +needsAcknowledgement () : boolean
 	{method} +operativeId () : String
+	{method} +success () : String
+	{method} +successText () : String
 	{method} +tile () : ParticipantView
 	{method} +toString () : String
 }
@@ -5735,6 +5746,7 @@ class TileViewMapper {
 	{field} -t : MessageLocalizer
 	{field} -time : UserTime
 	{method} +activity ( frame : Frame , activity : Activity ) : ActivityView
+	{method} +activity ( frame : Frame , activity : Activity , mayStartArbitration : boolean ) : ActivityView
 	{method} +briefing ( frame : Frame , briefing : Briefing , missionName : String ) : BriefingTileView
 	{method} -clearance ( level : ClearanceLevel ) : String
 	{method} +participant ( frame : Frame , tile : ParticipantTile ) : ParticipantView

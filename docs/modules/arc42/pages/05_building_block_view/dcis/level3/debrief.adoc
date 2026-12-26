@@ -19,7 +19,7 @@ The following blocks implement the debrief ({adr-043}, {adr-053}).
 | Driving ports `DebriefQuery` and `DebriefCommand`, and the driven port `DebriefPersistencePort`. The visibility follows `BriefingVisibility`.
 
 | Service
-| `DebriefService` inherits the faction from the briefing, allows at most one debrief for each briefing, and accepts only operatives with a `CONFIRMED` registration.
+| `DebriefService` inherits the faction from the briefing, allows at most one debrief for each briefing, and accepts only operatives with a `CONFIRMED` registration. It returns to a reader only the personal ratings that `BriefingVisibility.canReadRating` allows: the commander and the managers see every entry, a handler the entries of the own operatives.
 
 | Adapter
 | `JpaDebriefPersistenceAdapter` with the MapStruct mapper `DebriefEntityMapper`.
@@ -332,4 +332,11 @@ include::attachment$bdd/dcis/debrief-view.feature[lines=27..32,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/debrief-view.feature[lines=35..37,indent=0]
+----
+
+==== Viewing only the personal ratings of the own operatives
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=40..45,indent=0]
 ----

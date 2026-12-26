@@ -24,12 +24,16 @@ import java.util.UUID;
  * @param status       the status of the registration of the operative.
  * @param crossFaction {@code true} if the operative belongs to another faction than the briefing.
  * @param success      the success level of the operative in its debrief; {@code null} without a debrief of the
- *                     operative.
+ *                     operative or if the caller may not see it ({@link BriefingVisibility#canReadRating}).
+ * @param successText  the text of the debrief about the operative; {@code null} like {@code success}.
+ * @param debrief      the id of the active debrief of the briefing if the caller may see the personal rating of the
+ *                     operative; it offers the arbitration. {@code null} otherwise.
  * @param deleted      the deletion time of the briefing; {@code null} for an active briefing.
  * @author klenkes74
  * @since 2.0.1
  */
 public record OperativeBriefing(UUID briefing, UUID mission, String missionName, String faction, OffsetDateTime date,
                                 String location, ParticipationStatus status, boolean crossFaction,
-                                OutcomeLevel success, OffsetDateTime deleted) {
+                                OutcomeLevel success, String successText, UUID debrief,
+                                OffsetDateTime deleted) {
 }

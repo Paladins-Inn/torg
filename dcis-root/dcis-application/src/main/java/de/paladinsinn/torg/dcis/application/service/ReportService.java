@@ -138,16 +138,24 @@ public class ReportService implements ReportQuery, ReportCommand {
             return new Page<>(List.of(), request.page(), request.size(), 0);
         }
 
+        boolean ownsOperative = caller.owns(owner.getOwner());
         UUID viewer = MissionVisibility.canManage(caller) || caller.owns(owner.getOwner()) ? null : caller.viewer();
         Page<Report> page = persistence.findByParticipant(operative, deleted, viewer, request);
         log.debug("Loaded reports of an operative. operative={}, viewer={}, total={}",
                 operative, viewer, page.totalElements());
         return page.map(report -> {
             Optional<OperativeReportDebrief> member = report.member(operative);
+            // The personal rating of a confirmed operative only for the commander, the managers, and the handler
+            // (canReadRating), as on the page of the report.
+            Optional<OperativeReportDebrief> rating = member
+                    .filter(found -> found.getStatus() == ParticipationStatus.CONFIRMED)
+                    .filter(found -> ReportVisibility.canReadRating(report, ownsOperative, caller));
             return new OperativeReport(report.getId(), report.getName(), report.getFaction(), report.getDate(),
                     report.getSuccess(), member.map(OperativeReportDebrief::getStatus).orElse(null),
                     !owner.getFaction().equals(report.getFaction()),
-                    member.map(OperativeReportDebrief::getSuccess).orElse(null), report.getDeleted());
+                    rating.map(OperativeReportDebrief::getSuccess).orElse(null),
+                    rating.map(OperativeReportDebrief::getDescription).orElse(null), rating.isPresent(),
+                    report.getDeleted());
         });
     }
 

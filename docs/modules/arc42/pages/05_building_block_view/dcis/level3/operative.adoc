@@ -476,6 +476,13 @@ include::attachment$bdd/dcis/operative-view.feature[lines=63..67,indent=0]
 include::attachment$bdd/dcis/operative-view.feature[lines=70..75,indent=0]
 ----
 
+==== Viewing the personal ratings in the personnel file
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=78..85,indent=0]
+----
+
 === Assigning a new owner to an operative without owner
 
 [quote]

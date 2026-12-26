@@ -22,12 +22,17 @@ import java.util.UUID;
  * @param reportSuccess the success level of the reported mission.
  * @param status        the status of the registration of the operative.
  * @param crossFaction  {@code true} if the operative belongs to another faction than the report.
- * @param success       the success level of the operative; {@code null} until the commander writes its debrief.
+ * @param success       the success level of the operative; {@code null} until the commander writes its debrief, or
+ *                      if the caller may not see it ({@link ReportVisibility#canReadRating}).
+ * @param successText   the text of the debrief about the operative; {@code null} like {@code success}.
+ * @param ratingVisible {@code true} if the caller may see the personal rating of the operative: a confirmed
+ *                      registration, and the commander, a manager, or the handler; it offers the arbitration.
  * @param deleted       the deletion time of the report; {@code null} for an active report.
  * @author klenkes74
  * @since 2.0.1
  */
 public record OperativeReport(UUID report, String name, String faction, OffsetDateTime date,
                               OutcomeLevel reportSuccess, ParticipationStatus status, boolean crossFaction,
-                              OutcomeLevel success, OffsetDateTime deleted) {
+                              OutcomeLevel success, String successText, boolean ratingVisible,
+                              OffsetDateTime deleted) {
 }

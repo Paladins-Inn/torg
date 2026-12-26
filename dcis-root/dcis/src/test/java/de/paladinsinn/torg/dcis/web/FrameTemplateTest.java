@@ -200,6 +200,30 @@ class FrameTemplateTest {
     }
 
     @Test
+    void theTilesOfThePersonnelFileShowTheRatingAndTheArbitrationButtonOnlyWhenSet() {
+        ActivityView briefing = new ActivityView("briefing", "Briefing", "/ctx/briefings/b1", "SYN Mission",
+                "2026-03-01", null, null, null, "Failed", "Invented Order", false, false, null, "SYN rating <b>x</b>",
+                "/ctx/arbitrations/new?type=DEBRIEF&id=d1");
+        ActivityView report = new ActivityView("report", "Report", "/ctx/reports/r1", "SYN Report", "2026-03-01",
+                null, null, null, "Good success", "Invented Order", false, false, null, "SYN report rating",
+                "/ctx/arbitrations/new?type=REPORT&id=r1");
+        ActivityView plain = new ActivityView("briefing", "Briefing", "/ctx/briefings/b2", "SYN Plain",
+                "2026-03-01", null, null, null, null, "Invented Order", false, false, null);
+
+        String rated = render("dcis/fragments/activityTile.jte", Map.of("tile", briefing, "t", t));
+        assertThat(rated).contains(t.text("activity.success", "Failed"), "SYN rating &lt;b&gt;x&lt;/b&gt;",
+                "href=\"/ctx/arbitrations/new?type=DEBRIEF&amp;id=d1\"", "data-dcis-arbitration-start=\"debrief\"",
+                t.text("arbitration.action.start.debrief")).doesNotContain("<b>x</b>");
+        String ofReport = render("dcis/fragments/activityTile.jte", Map.of("tile", report, "t", t));
+        assertThat(ofReport).contains("SYN report rating", "data-dcis-arbitration-start=\"report\"",
+                t.text("arbitration.action.start.report"));
+        assertThat(ofReport.split(java.util.regex.Pattern.quote(t.text("activity.success", "Good success")), -1))
+                .as("the report tile shows its success once").hasSize(2);
+        assertThat(render("dcis/fragments/activityTile.jte", Map.of("tile", plain, "t", t)))
+                .doesNotContain("dcis-activity-rating", "data-dcis-arbitration-start", "dcis-activity-success");
+    }
+
+    @Test
     void theActivitiesLockTheDeletedEntriesForAReaderWhoIsNoManager() {
         ActivityView deleted = new ActivityView("briefing", "Briefing", "/ctx/briefings/b2", "SYN Deleted",
                 "2026-03-01", null, null, null, null, "Invented Order", false, true, null);

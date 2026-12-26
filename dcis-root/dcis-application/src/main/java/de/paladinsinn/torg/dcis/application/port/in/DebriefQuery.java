@@ -43,6 +43,8 @@ public interface DebriefQuery {
 
     /**
      * Pages the debriefs of the briefings of a faction that the caller may see, the newest first.
+     * The debriefs of the list are not filtered by {@link BriefingVisibility#canReadRating}: a list MUST NOT show their
+     * personal ratings (team entries); the detail of a debrief comes from {@link #findByIdForRequest}.
      *
      * @param faction the faction (tenant) slug.
      * @param filter  the search criteria.

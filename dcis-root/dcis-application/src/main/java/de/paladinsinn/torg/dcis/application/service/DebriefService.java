@@ -45,7 +45,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Use cases for reading and changing debriefs ({@link BriefingVisibility}). A debrief inherits the faction (tenant,
@@ -81,7 +83,7 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
         boolean deleted = DeletedEntries.require(includeDeleted, caller, id);
         Optional<Debrief> result = persistence.findById(id)
                 .filter(debrief -> deleted || !debrief.isDeleted())
-                .filter(debrief -> visible(debrief, requestedFaction, caller));
+                .flatMap(debrief -> readable(debrief, requestedFaction, caller));
         log.debug("Resolved debrief of the request. debrief={}, requestedFaction={}, found={}",
                 id, requestedFaction, result.isPresent());
         return result;
@@ -92,7 +94,7 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
             final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
         Optional<Debrief> result = persistence.findByBriefing(briefing)
                 .filter(debrief -> !debrief.isDeleted())
-                .filter(debrief -> visible(debrief, requestedFaction, caller));
+                .flatMap(debrief -> readable(debrief, requestedFaction, caller));
         log.debug("Resolved debrief of a briefing. briefing={}, requestedFaction={}, found={}",
                 briefing, requestedFaction, result.isPresent());
         return result;
@@ -230,10 +232,41 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
                 .filter(found -> requestedFaction == null || requestedFaction.equals(found.getFaction()));
     }
 
-    private boolean visible(final Debrief debrief, final String requestedFaction, final OperativeCaller caller) {
+    /**
+     * The debrief if the caller may read it, with only the personal ratings that the caller may see
+     * ({@link BriefingVisibility#canReadRating}): the commander and the managers see every entry, a handler the entries
+     * of the own operatives.
+     */
+    private Optional<Debrief> readable(final Debrief debrief, final String requestedFaction,
+                                       final OperativeCaller caller) {
         return briefingOf(debrief.getBriefing(), requestedFaction)
                 .filter(briefing -> BriefingVisibility.canReadDebrief(briefing, handlesOperator(briefing, caller),
                         caller))
+                .map(briefing -> withReadableRatings(debrief, briefing, caller));
+    }
+
+    private Debrief withReadableRatings(final Debrief debrief, final Briefing briefing, final OperativeCaller caller) {
+        if (BriefingVisibility.canEdit(briefing, caller)) {
+            return debrief;
+        }
+        Set<UUID> owned = operatives.findByIds(debrief.getTeam().stream().map(OperativeDebrief::getOperative).toList())
+                .stream()
+                .filter(operative -> caller.owns(operative.getOwner()))
+                .map(Operative::getId)
+                .collect(Collectors.toSet());
+        List<OperativeDebrief> readable = debrief.getTeam().stream()
+                .filter(entry -> confirmed(briefing, entry.getOperative()))
+                .filter(entry -> BriefingVisibility.canReadRating(briefing, owned.contains(entry.getOperative()), caller))
+                .toList();
+        log.debug("Filtered the personal ratings of a debrief. debrief={}, shown={}, total={}", debrief.getId(),
+                readable.size(), debrief.getTeam().size());
+        return debrief.toBuilder().clearTeam().team(readable).build();
+    }
+
+    /** {@code true} if the operative has a confirmed registration for the briefing. */
+    private static boolean confirmed(final Briefing briefing, final UUID operative) {
+        return briefing.participant(operative)
+                .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
                 .isPresent();
     }
 

@@ -77,9 +77,13 @@ public record BriefingDetailView(
      *                        acknowledge that.
      * @param canDecline      whether the reader may decline the registration.
      * @param canUnregister   whether the reader may remove the registration.
+     * @param success         the localised success level of the personal rating; {@code null} if there is none or the
+     *                        reader may not see it.
+     * @param successText     the text of the personal rating; {@code null} like {@code success}.
      */
     public record TeamMember(ParticipantView tile, String operativeId, boolean canConfirm,
-                             boolean needsAcknowledgement, boolean canDecline, boolean canUnregister) {
+                             boolean needsAcknowledgement, boolean canDecline, boolean canUnregister,
+                             String success, String successText) {
     }
 
     /**

@@ -5,14 +5,21 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.Brand;
@@ -137,6 +144,27 @@ class TimeTemplatesTest {
                 .contains("data-template=\"The mission ends on {0} at 00:00.\"")
                 .contains("src=\"/ctx/js/period-picker.js\" defer")
                 .doesNotContain("aria-live=\"polite\" data-period-end").doesNotContain("datetime-local");
+    }
+
+    @Test
+    void theBriefingDetailShowsThePersonalRatingBelowTheTileOfTheTeamMember() {
+        UUID operative = UUID.fromString("a3f10000-0000-4000-8000-0000000000a2");
+        Briefing briefing = Briefing.builder().id(ID).version(1).mission(ID).faction("delphi-council")
+                .date(OffsetDateTime.parse("2027-01-10T18:00:00Z")).location("Table")
+                .participant(OperativeParticipant.builder().operative(operative)
+                        .status(ParticipationStatus.CONFIRMED).build()).build();
+        ParticipantTile tile = new ParticipantTile(operative, "SYN Operative", "delphi-council", "core-earth", "Tester",
+                null, ClearanceLevel.ALPHA, ParticipationStatus.CONFIRMED, false, false);
+        Debrief debrief = Debrief.builder().id(ID).briefing(ID).success(OutcomeLevel.SUCCESS)
+                .operativeDebrief(OperativeDebrief.builder().operative(operative).success(OutcomeLevel.GOOD)
+                        .description("SYN rating <i>x</i>").build()).build();
+
+        String html = render("dcis/pages/briefingDetail.jte", view(mapper.briefingDetail(frame, briefing, "Mission",
+                List.of(tile), List.of(), Set.of(), List.of(), Optional.of(debrief), new OperativeCaller("syn-user",
+                        Set.of("HANDLER")), List.of())));
+
+        assertThat(html).contains("dcis-team-rating", t.text("activity.success", t.label("success", "good")),
+                "SYN rating &lt;i&gt;x&lt;/i&gt;").doesNotContain("<i>x</i>");
     }
 
     @Test
