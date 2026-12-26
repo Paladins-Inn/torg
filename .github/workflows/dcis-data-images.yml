@@ -63,7 +63,14 @@ on:
         description: "Release run: push only images with a release version"
         type: boolean
         default: false
+  # A manual start with release pushes the release images of the versions in the POMs, for example when the release
+  # run could not push them. It is only useful while the POMs hold release versions (during a release train).
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
 
 # A newer run of the same pull request replaces the older one, for example after release-please updated its release
 # pull request. Every other run (a push to main, the release run of release-please.yml, a manual start) gets a group
@@ -273,10 +280,11 @@ jobs:
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
         # schema: baseline, torg-images, 2026-12-21-001 to -007, 2026-12-21-010 to -013, 2026-12-22-001 and -002,
-        # 2026-12-23-001 and -002, eleven changesets of 2026-12-24, torg-system-information (2), torg-security (2),
-        # version tag of dcis-data-schema (33); open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, version tag
-        # of dcis-data-open (3) (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "36"
+        # 2026-12-23-001 and -002, eleven changesets of 2026-12-24, torg-system-information (2), torg-security (3),
+        # 2026-12-26-001 to -005 (the move to the shared user profiles), version tag of dcis-data-schema (39); open
+        # data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, version tag of dcis-data-open (3) (ADR-047, ADR-059,
+        # ADR-064)
+        test "${FIRST}" = "42"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_system_information') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"

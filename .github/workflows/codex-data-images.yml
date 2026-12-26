@@ -63,7 +63,14 @@ on:
         description: "Release run: push only images with a release version"
         type: boolean
         default: false
+  # A manual start with release pushes the release images of the versions in the POMs, for example when the release
+  # run could not push them. It is only useful while the POMs hold release versions (during a release train).
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
 
 # A newer run of the same pull request replaces the older one, for example after release-please updated its release
 # pull request. Every other run (a push to main, the release run of release-please.yml, a manual start) gets a group
@@ -271,10 +278,10 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # baseline, torg-system-information (2), torg-images, torg-security (2), the move of the editorial identities
+        # baseline, torg-system-information (2), torg-images, torg-security (3), the move of the editorial identities
         # into the user profiles (3), version tag of codex-data-schema, open loads, version tag of codex-data-open
         # (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "12"
+        test "${FIRST}" = "13"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_system_information') IS NOT NULL")" = "t"
