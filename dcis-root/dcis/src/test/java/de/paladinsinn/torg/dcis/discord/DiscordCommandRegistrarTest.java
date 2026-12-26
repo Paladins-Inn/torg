@@ -14,6 +14,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
@@ -50,13 +51,26 @@ class DiscordCommandRegistrarTest {
         assertThat(command).containsEntry("name", "link").containsEntry("type", 1);
         assertThat((String) command.get("description")).contains("Links your Discord account");
         assertThat((Map<String, String>) command.get("description_localizations"))
-                .containsOnlyKeys("de", "fr", "es").containsEntry("de",
+                .containsOnlyKeys("de", "fr", "es-ES", "es-419").containsEntry("de",
                         "Verknüpft dein Discord-Konto mit deinem DCIS-Profil");
         List<Map<String, Object>> options = (List<Map<String, Object>>) command.get("options");
         assertThat(options).hasSize(1);
         assertThat(options.getFirst()).containsEntry("name", "code").containsEntry("required", true);
         assertThat((Map<String, String>) options.getFirst().get("description_localizations"))
-                .containsOnlyKeys("de", "fr", "es");
+                .containsOnlyKeys("de", "fr", "es-ES", "es-419");
+    }
+
+    @Test
+    void everyLocalizationKeyIsALocaleOfDiscord() {
+        List<String> discordLocales = List.of("id", "da", "de", "en-GB", "en-US", "es-ES", "es-419", "fr", "hr", "it",
+                "lt", "hu", "nl", "no", "pl", "pt-BR", "ro", "fi", "sv-SE", "vi", "tr", "cs", "el", "bg", "ru", "uk",
+                "hi", "th", "zh-CN", "ja", "zh-TW", "ko");
+
+        for (Locale language : DiscordReplies.LANGUAGES) {
+            assertThat(DiscordCommandRegistrar.discordLocales(language)).isNotEmpty().isSubsetOf(discordLocales);
+        }
+        assertThat(DiscordCommandRegistrar.discordLocales(Locale.forLanguageTag("es")))
+                .containsExactly("es-ES", "es-419");
     }
 
     @Test

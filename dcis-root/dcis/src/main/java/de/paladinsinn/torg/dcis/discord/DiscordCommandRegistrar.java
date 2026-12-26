@@ -81,8 +81,26 @@ public class DiscordCommandRegistrar {
     private Map<String, String> localized(final String key) {
         Map<String, String> texts = new LinkedHashMap<>();
         for (Locale language : DiscordReplies.LANGUAGES) {
-            texts.put(language.getLanguage(), replies.message(key, language.toLanguageTag()));
+            String text = replies.message(key, language.toLanguageTag());
+            for (String discordLocale : discordLocales(language)) {
+                texts.put(discordLocale, text);
+            }
         }
         return texts;
+    }
+
+    /**
+     * Discord accepts only the locales of its own list in {@code description_localizations} and refuses the whole
+     * definition with 400 for any other key: German and French are {@code de} and {@code fr}, Spanish exists only as
+     * {@code es-ES} (Spain) and {@code es-419} (Latin America).
+     *
+     * @param language a language of the replies.
+     * @return the Discord locales that get the text of this language.
+     */
+    static List<String> discordLocales(final Locale language) {
+        if ("es".equals(language.getLanguage())) {
+            return List.of("es-ES", "es-419");
+        }
+        return List.of(language.getLanguage());
     }
 }

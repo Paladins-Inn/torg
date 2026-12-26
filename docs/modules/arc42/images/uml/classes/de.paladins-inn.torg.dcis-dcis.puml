@@ -2331,6 +2331,7 @@ class DiscordCommandRegistrar {
 	{field} {static} -log : Logger
 	{field} -restClient : RestClient
 	{method} ~commands () : List
+	{method}  {static} ~discordLocales ( language : Locale ) : List
 	{method} -localized ( key : String ) : Map
 	{method} +registerOnStartup () : void
 }
