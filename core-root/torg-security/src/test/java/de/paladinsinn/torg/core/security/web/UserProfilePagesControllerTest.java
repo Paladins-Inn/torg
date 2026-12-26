@@ -218,7 +218,7 @@ class UserProfilePagesControllerTest {
         assertThat(page.title()).isEqualTo("Name owner");
         DetailView view = page.detail();
         assertThat(view.tabs()).extracting(Tab::id)
-                .containsExactly("details", "connections", "api-keys", "history", "factions");
+                .containsExactly("details", "connections", "api-keys", "factions", "history");
         assertThat(view.active("api-keys")).isTrue();
         assertThat(view.active("details")).isFalse();
         assertThat(view.tabs()).filteredOn(tab -> tab.id().equals("factions")).singleElement()

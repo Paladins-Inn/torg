@@ -101,7 +101,7 @@ class DecisionPointWebIT {
 
         MvcResult list = mvc.perform(get(LIST).queryParam("q", run)).andExpect(status().isOk()).andReturn();
         assertThat(list.getResponse().getContentAsString()).contains("Rated " + run).doesNotContain("Unrated " + run)
-                .contains("href=\"/history/" + rated + "\"").doesNotContain("New decision point");
+                .contains("href=\"/history/" + rated + "\"").doesNotContain("New world history");
         assertThat(list.getRequest().getSession(false)).isNull();
 
         String detail = page(LIST + "/" + rated, null);

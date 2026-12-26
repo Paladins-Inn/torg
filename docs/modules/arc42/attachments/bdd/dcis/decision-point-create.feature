@@ -12,7 +12,7 @@ Feature: Creating a campaign decision point
       | alpha   |
       | bravo   |
     Then the decision point is saved as open and unrated with exactly those factions
-    And the history of the decision point has the entry "Created decision point"
+    And the history of the decision point has the entry "Created world history"
     And no long text, no image, and no XP are required yet
     And the decision point is not visible to anonymous users, handlers, and commanders
 

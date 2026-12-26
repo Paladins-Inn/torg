@@ -5,6 +5,8 @@ The campaign is the set of decision points ({adr-062}).
 It is no data object of its own.
 A decision point is a campaign object: the organisers decide at a fixed time how the world changes, and they reward one
 or more factions with experience points (XP).
+The web UI calls a decision point **World History** and its long text **Story**; names in code, the REST API, and the
+addresses stay as they are.
 
 This page specifies the decision points and the faction XP account in all layers: domain, application, persistence,
 REST API, and web UI.
@@ -95,9 +97,9 @@ Only `ORGA` and `ADMIN` rate a decision point.
 * Deleting or restoring a rated point books nothing.
 
 The history of a decision point has the owner type `DECISION_POINT` ({adr-053}).
-The texts are `Created decision point`, `Modified decision point`, `Deleted decision point`,
-`Restored decision point`, `Rated decision point`, and `Changed the rating of decision point`.
-A booking writes `Booked <xp> XP for decision point <id>, balance <balance>` in the history of the faction.
+The texts are `Created world history`, `Modified world history`, `Deleted world history`,
+`Restored world history`, `Rated world history`, and `Changed the rating of world history`.
+A booking writes `Booked <xp> XP for world history <id>, balance <balance>` in the history of the faction.
 
 === Faction XP Account
 

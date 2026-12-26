@@ -9,7 +9,7 @@ Feature: Undeleting a campaign decision point
     When the user undeletes the decision point
     Then it is active and visible again according to its state
     And its rating and awards are unchanged
-    And its history has the entry "Restored decision point"
+    And its history has the entry "Restored world history"
 
     Examples:
       | role  |

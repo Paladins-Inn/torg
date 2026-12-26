@@ -285,12 +285,13 @@ public class UserProfileViews {
             candidates.add(new Tab(TAB_API_KEYS, t.text("user-profile.tab.api-keys"), base + "/" + TAB_API_KEYS,
                     false));
         }
-        if (shown.history()) {
-            candidates.add(new Tab(TAB_HISTORY, t.text("user-profile.tab.history"), base + "/" + TAB_HISTORY, false));
-        }
         fragments(shown.viewer())
                 .forEach(fragment -> candidates.add(new Tab(fragment.tab(), label(fragment.labelKey(), t),
                         base + "/" + EXTENSION_TABS + "/" + fragment.tab(), false)));
+        // The history is always the last tab, behind the tabs of the profile extensions.
+        if (shown.history()) {
+            candidates.add(new Tab(TAB_HISTORY, t.text("user-profile.tab.history"), base + "/" + TAB_HISTORY, false));
+        }
         boolean known = candidates.stream().anyMatch(tab -> tab.id().equals(activeTab));
         List<Tab> result = new ArrayList<>();
         result.add(new Tab(TAB_DETAILS, t.text("user-profile.tab.details"), null, !known));

@@ -19,8 +19,8 @@ Feature: Rating a campaign decision point
       | alpha   | 3  | 13      |
       | bravo   | 5  | 5       |
     And the decision point has the state rated
-    And the history of faction alpha has the public entry "Booked 3 XP for decision point <id>, balance 13"
-    And the history of the decision point has the entry "Rated decision point"
+    And the history of faction alpha has the public entry "Booked 3 XP for world history <id>, balance 13"
+    And the history of the decision point has the entry "Rated world history"
     And the missions, the debriefs, and the reports remain unchanged
 
     Examples:
@@ -63,8 +63,8 @@ Feature: Rating a campaign decision point
     When the user rates the decision point again with 8 XP for faction alpha
     Then the XP balance of faction alpha is 18
     And the awards store 8 XP and the balance 18 for faction alpha
-    And the history of faction alpha has the public entry "Booked 3 XP for decision point <id>, balance 18"
-    And the history of the decision point has the entry "Changed the rating of decision point"
+    And the history of faction alpha has the public entry "Booked 3 XP for world history <id>, balance 18"
+    And the history of the decision point has the entry "Changed the rating of world history"
 
   Scenario: Rating again with a lower value
     Given a user is logged in as an orga or admin

@@ -12,7 +12,7 @@ Feature: Editing a campaign decision point
       | bravo   |
     Then the changes and exactly those factions are saved together
     And the decision point remains unrated
-    And its history has the entry "Modified decision point"
+    And its history has the entry "Modified world history"
     And other decision points remain unchanged
 
     Examples:

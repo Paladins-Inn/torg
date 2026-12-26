@@ -280,8 +280,8 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((Boolean) JsonPath.read(restored, "$.deleted")).isFalse();
         call(bearer(post(BASE + "/30000000-0000-4000-8000-0000000000fc/restore"), "admin"), 404);
         assertThat(jdbc.queryForList("select data from history_entry where owner_id = ? order by created",
-                String.class, UUID.fromString(id))).contains("Created decision point", "SYN changed", "SYN rated",
-                "Deleted decision point", "Restored decision point");
+                String.class, UUID.fromString(id))).contains("Created world history", "SYN changed", "SYN rated",
+                "Deleted world history", "Restored world history");
     }
 
     @Test

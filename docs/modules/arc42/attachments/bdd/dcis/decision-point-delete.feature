@@ -9,7 +9,7 @@ Feature: Deleting a campaign decision point
     When the user deletes the decision point
     Then it is marked as deleted and excluded from all lists and the campaign timeline of users who may not read deleted entries
     And its data, factions, rating, and awards are retained for restoration
-    And its history has the entry "Deleted decision point"
+    And its history has the entry "Deleted world history"
 
     Examples:
       | role  |

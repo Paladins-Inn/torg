@@ -34,6 +34,7 @@ The details page of a profile has the following tabs:
 
 * **Details** shows the data of the profile and the section **Roles**.
 * **Connections** holds the section **Discord** (see <<discord-link>>). Only you and admins see this tab.
+* **API keys** lists the API keys of the profile; see <<api-keys>>. Only you, judges, and admins see this tab.
 * **Operatives** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
 * **Missions** lists the briefings of the commander in the selected faction as tiles; see
   xref:dcis/game-masters/briefings.adoc#factions-for-missions-and-notes-to-operatives[Factions for Missions and Notes to Operatives].
@@ -41,9 +42,8 @@ The details page of a profile has the following tabs:
 * **Blacklist** shows the users that you do not want to share a gaming session with, and lets you change the list.
 * **Commander factions** shows the factions for which a commander runs missions and notes to operatives, and lets the
   owner change them.
-* **API keys** lists the API keys of the profile; see <<api-keys>>. Only you, judges, and admins see this tab.
-* **History** lists the changes of the profile. The DCIS writes its own entries in English, whatever the language of
-  the UI.
+* **History** lists the changes of the profile. It is always the last tab. The DCIS writes its own entries in English,
+  whatever the language of the UI.
 
 **Missions**, **Reports**, and **Commander factions** show only if the profile has the role `COMMANDER`.
 **Missions** and **Reports** show to the owner of the profile, judges, admins, and orgas; **Commander factions** shows

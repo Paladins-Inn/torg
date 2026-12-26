@@ -242,7 +242,8 @@ read unpublished missions, and only `ORGA` and `ADMIN` create and delete mission
 
 === Decision Points
 
-A decision point is an event of the campaign at which the organisers rate the factions with XP ({adr-062}). It spans
+A decision point is an event of the campaign at which the organisers rate the factions with XP ({adr-062}). The web UI
+calls it **World History**. It spans
 one or more factions, so the requests take no tenant; `faction` only filters the list. The rules are the same as in the
 web UI: a rated decision point that is not deleted is public with its missions and evaluation numbers, an unrated one
 answers `404` to every caller apart from `ORGA`, `JUDGE`, and `ADMIN`, and only `ORGA` and `ADMIN` change and rate

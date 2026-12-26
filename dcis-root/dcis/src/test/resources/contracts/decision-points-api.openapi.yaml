@@ -153,7 +153,7 @@ paths:
       operationId: restoreDecisionPoint
       tags: [decision-points]
       summary: >-
-        Restores a deleted decision point and writes the history entry Restored decision point; restoring books no XP.
+        Restores a deleted decision point and writes the history entry Restored world history; restoring books no XP.
         An active decision point stays unchanged. Needs ORGA or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -492,8 +492,8 @@ components:
           type: string
           maxLength: 5000
           description: >-
-            Text of the history entry (ADR-053). Absent or blank selects the default text, Created decision point or
-            Modified decision point.
+            Text of the history entry (ADR-053). Absent or blank selects the default text, Created world history or
+            Modified world history.
     DecisionPointRating:
       type: object
       additionalProperties: false
@@ -510,8 +510,8 @@ components:
           type: string
           maxLength: 5000
           description: >-
-            Text of the history entry of the decision point. Absent or blank selects Rated decision point or Changed the
-            rating of decision point.
+            Text of the history entry of the decision point. Absent or blank selects Rated world history or Changed the
+            rating of world history.
     LevelCount:
       type: object
       additionalProperties: false

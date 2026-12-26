@@ -45,14 +45,14 @@ final class DecisionPointFixtures {
 
     /** The English texts as {@code history-texts.properties} has them. */
     private static final Map<String, String> BUNDLE = Map.of(
-            "history.owner.decision-point", "decision point",
+            "history.owner.decision-point", "world history",
             "history.default.created", "Created {0}",
             "history.default.modified", "Modified {0}",
             "history.default.deleted", "Deleted {0}",
             "history.default.restored", "Restored {0}",
-            "history.decision-point.rated", "Rated decision point",
-            "history.decision-point.rerated", "Changed the rating of decision point",
-            "history.faction.xp-booked", "Booked {0} XP for decision point {1}, balance {2}",
+            "history.decision-point.rated", "Rated world history",
+            "history.decision-point.rerated", "Changed the rating of world history",
+            "history.faction.xp-booked", "Booked {0} XP for world history {1}, balance {2}",
             "history.faction.xp-changed", "Changed XP from {0} to {1}");
 
     static final HistoryTextPort TEXTS = (key, arguments) -> MessageFormat.format(BUNDLE.get(key), arguments);

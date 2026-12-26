@@ -160,5 +160,5 @@ An article image without its own alternative text uses this text.
 * A delete is a soft delete: it sets `Deleted`. It answers 409 while active operatives belong to the faction.
 * The history of the faction follows {adr-053}.
 * The XP balance changes by the rating of a decision point or by a direct change of `Judge`, `Orga`, or `Admin`; an
-  update of the faction does not change it. The texts of the history entries are `Booked <xp> XP for decision point
+  update of the faction does not change it. The texts of the history entries are `Booked <xp> XP for world history
   <id>, balance <balance>` and `Changed XP from <old> to <new>`.

@@ -149,7 +149,7 @@ class UserProfilePagesRulesTest {
         assertThat(view.discord()).isNull();
         assertThat(view.driveThru()).isNull();
         assertThat(view.tabs()).extracting(Tab::id)
-                .containsExactly("details", "api-keys", "history", "operatives", "factions");
+                .containsExactly("details", "api-keys", "operatives", "factions", "history");
         assertThat(view.editUrl()).isEqualTo(BASE + "/" + OWNER_ID + "/edit");
         assertThat(view.admin().closeAction()).isEqualTo(BASE + "/" + OWNER_ID + "/close");
         assertThat(view.admin().lockAction()).isNull();
@@ -207,7 +207,7 @@ class UserProfilePagesRulesTest {
 
         DetailView view = detail(mvc.perform(get(BASE + "/" + OWNER_ID)).andReturn());
 
-        assertThat(view.tabs()).extracting(Tab::id).containsExactly("details", "history", "operatives");
+        assertThat(view.tabs()).extracting(Tab::id).containsExactly("details", "operatives", "history");
         assertThat(view.editUrl()).isNull();
         assertThat(view.roleForm()).isNull();
         assertThat(view.admin()).isNull();

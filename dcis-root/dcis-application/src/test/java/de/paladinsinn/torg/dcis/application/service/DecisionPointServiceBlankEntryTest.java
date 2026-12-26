@@ -38,6 +38,6 @@ class DecisionPointServiceBlankEntryTest {
 
         service.rate(due.getId(), Map.of(ALPHA, 1, BETA, 1), null, "   ", ORGA);
 
-        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Rated decision point");
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Rated world history");
     }
 }

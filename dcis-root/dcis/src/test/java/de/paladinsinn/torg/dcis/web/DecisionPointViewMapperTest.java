@@ -84,9 +84,9 @@ class DecisionPointViewMapperTest {
         when(catalog.factions()).thenReturn(List.of(ALPHA, BETA));
         when(catalog.factionNames()).thenReturn(Map.of(BETA, "Other Faction"));
         when(history.defaultText(HistoryOwnerType.DECISION_POINT, HistoryAction.CREATED))
-                .thenReturn("Created decision point");
+                .thenReturn("Created world history");
         when(history.defaultText(HistoryOwnerType.DECISION_POINT, HistoryAction.MODIFIED))
-                .thenReturn("Modified decision point");
+                .thenReturn("Modified world history");
         mapper = new DecisionPointViewMapper(t, new Factions(catalog, ALPHA), new FormDates(new TorgI18nProperties()),
                 new ArticleRenderer(), history);
         frame = new Frame(t, "/ctx", ALPHA, new Brand("DCIS", null), List.of(), List.of(), true, true, "orga", null,
@@ -258,7 +258,7 @@ class DecisionPointViewMapperTest {
                 .name("SYN N").start(NOW).build();
         LinkListView notes = mapper.notes(frame, id, new Page<>(List.of(note), 0, 10, 1));
         assertThat(notes.rows().getFirst().url()).isEqualTo("/ctx/notes-to-operatives/00000000-0000-4000-8000-00000000c001");
-        assertThat(notes.empty()).isEqualTo("No notes to operatives belong to this decision point.");
+        assertThat(notes.empty()).isEqualTo("No notes to operatives belong to this world history.");
     }
 
     @Test
@@ -311,7 +311,7 @@ class DecisionPointViewMapperTest {
         assertThat(edit.imageSrc()).isEqualTo("/ctx/images/00000000-0000-4000-8000-00000000e001");
         assertThat(edit.factionsLocked()).isTrue();
         assertThat(edit.factions()).extracting(Option::selected).containsExactly(true, true);
-        assertThat(edit.historyEntry()).isEqualTo("Modified decision point");
+        assertThat(edit.historyEntry()).isEqualTo("Modified world history");
         assertThat(edit.target()).isEqualTo(NOW.minusDays(1).toLocalDate().toString());
 
         DecisionPointFormView create = mapper.form(frame, stored.toBuilder().image(null).build(), true, null,
@@ -319,7 +319,7 @@ class DecisionPointViewMapperTest {
         assertThat(create.action()).isEqualTo("/ctx/history/new");
         assertThat(create.image()).isNull();
         assertThat(create.factionsLocked()).isFalse();
-        assertThat(create.historyEntry()).isEqualTo("Created decision point");
+        assertThat(create.historyEntry()).isEqualTo("Created world history");
 
         DecisionPointFormInput input = new DecisionPointFormInput(4, "Typed", "Short", "Long", "typed-image", null,
                 null, "2027-01-01", "2027-02-01", null, "SYN entry");

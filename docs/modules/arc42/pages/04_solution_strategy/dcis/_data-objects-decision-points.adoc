@@ -79,7 +79,7 @@ A new rating replaces the entries.
 | History |
 | Set<HistoryEntry>
 | History of the decision point ({adr-053}), with the owner type `DECISION_POINT`.
-The system adds the first entry, with the text `Created decision point`, when it creates the decision point.
+The system adds the first entry, with the text `Created world history`, when it creates the decision point.
 The field is not mandatory, because the system writes the entry after the decision point itself.
 
 |===

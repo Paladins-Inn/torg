@@ -116,7 +116,8 @@ public final class DecisionPointTestData {
             jdbc.update("delete from dcis_decision_point where id = ?", id);
         }
         jdbc.update("delete from history_entry where owner_type = 'FACTION' and created >= ?"
-                + " and (data like 'Booked % XP for decision point %' or data like 'Changed XP from %'"
+                + " and (data like 'Booked % XP for world history %' or data like 'Booked % XP for decision point %'"
+                + " or data like 'Changed XP from %'"
                 + " or data like 'SYN XP%')", Timestamp.from(started));
         jdbc.update("delete from dcis_faction_xp where created >= ?", Timestamp.from(started));
         balances.forEach((faction, balance) ->

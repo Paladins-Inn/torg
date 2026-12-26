@@ -114,7 +114,7 @@ class DecisionPointTimelineWebIT {
 
         assertThat(result.getRequest().getSession(false)).isNull();
         assertThat(html).contains("<ol class=\"dcis-timeline-entries\">", "Early " + run, "Late " + run)
-                .doesNotContain("Unrated " + run, "Removed " + run, "/rate\"", "New decision point");
+                .doesNotContain("Unrated " + run, "Removed " + run, "/rate\"", "New world history");
         assertThat(html.indexOf("data-id=\"" + early + "\"")).isLessThan(html.indexOf("data-id=\"" + late + "\""));
         String first = entry(html, early);
         assertThat(first).contains("href=\"/history/" + early + "\"", "aria-label=\"Early " + run + ", 1 Feb 2026\"",

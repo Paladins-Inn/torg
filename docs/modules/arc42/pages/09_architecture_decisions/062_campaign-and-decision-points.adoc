@@ -121,8 +121,8 @@ public before its rating.
     numbers.
 . **History.** A decision point has a history with the owner type `DECISION_POINT` ({adr-053}), which replaces the
   unused owner type `CAMPAIGN`. Create, change, delete, and restore write the default texts. A rating writes `Rated
-  decision point`, a new rating `Changed the rating of decision point`. A booking of XP writes `Booked <xp> XP for
-  decision point <id>, balance <balance>` in the history of the faction, a direct change `Changed XP from <old> to
+  world history`, a new rating `Changed the rating of world history`. A booking of XP writes `Booked <xp> XP for
+  world history <id>, balance <balance>` in the history of the faction, a direct change `Changed XP from <old> to
   <new>`.
 . **Delete and restore** follow the other campaign objects: a soft delete that keeps the rating, and a restore by
   `ORGA` and `ADMIN`. Deleting a point that does not exist or is deleted already does nothing.
@@ -155,6 +155,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| The default texts of the history entries name the decision point "world history", as the UI does.
 | 2026-12-26
 | Debriefs record failures too: debriefs, reports, and the evaluation share the one success level `OutcomeLevel`
 (`failed`, `success`, `good`, `outstanding`).

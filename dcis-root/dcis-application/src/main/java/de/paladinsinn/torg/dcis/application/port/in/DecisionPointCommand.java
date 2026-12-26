@@ -23,7 +23,7 @@ public interface DecisionPointCommand {
      * Creates a decision point from a draft; id, version, and timestamps are new, the rating is empty.
      *
      * @param point        the draft of the decision point.
-     * @param historyEntry the text of the history entry; {@code null} or blank for {@code Created decision point}.
+     * @param historyEntry the text of the history entry; {@code null} or blank for {@code Created world history}.
      * @param caller       the caller.
      * @return the created decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
@@ -38,7 +38,7 @@ public interface DecisionPointCommand {
      * @param id           the id of the decision point.
      * @param changes      the changed decision point; its version is the version the user opened ({@code null} skips
      *                     the check).
-     * @param historyEntry the text of the history entry; {@code null} or blank for {@code Modified decision point}.
+     * @param historyEntry the text of the history entry; {@code null} or blank for {@code Modified world history}.
      * @param caller       the caller.
      * @return the changed decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
@@ -79,7 +79,7 @@ public interface DecisionPointCommand {
      * @param xp              the XP per faction slug, for every faction of the decision point.
      * @param expectedVersion the version of the decision point the user opened; {@code null} skips the check.
      * @param historyEntry    the text of the history entry of the decision point; {@code null} or blank for
-     *                        {@code Rated decision point} or {@code Changed the rating of decision point}.
+     *                        {@code Rated world history} or {@code Changed the rating of world history}.
      * @param caller          the caller.
      * @return the rated decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.

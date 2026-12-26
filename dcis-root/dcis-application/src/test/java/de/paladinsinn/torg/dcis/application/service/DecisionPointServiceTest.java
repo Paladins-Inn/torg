@@ -103,7 +103,7 @@ class DecisionPointServiceTest {
         assertThat(created.isRated()).isFalse();
         assertThat(created.getFactions()).containsExactlyInAnyOrder(ALPHA, BETA);
         assertThat(points.entries).extracting(HistoryEntry::getData)
-                .containsExactly("Created decision point", "SYN entry");
+                .containsExactly("Created world history", "SYN entry");
         HistoryEntry entry = points.entries.getFirst();
         assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.DECISION_POINT);
         assertThat(entry.getOwnerId()).isEqualTo(created.getId());
@@ -149,7 +149,7 @@ class DecisionPointServiceTest {
         // a change may move the target time into the past
         assertThat(result.getTarget()).isEqualTo(NOW.minusDays(1));
         assertThat(result.getVersion()).isEqualTo(1);
-        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Modified decision point");
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Modified world history");
         // without a version the check is skipped
         assertThat(service.update(stored.getId(), draft(), "SYN", ORGA).getVersion()).isEqualTo(2);
     }
@@ -213,7 +213,7 @@ class DecisionPointServiceTest {
         assertThat(deleted.isDeleted()).isTrue();
         assertThat(deleted.getAwards()).hasSize(1);
         assertThat(accounts.stored).isEmpty();
-        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Deleted decision point");
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Deleted world history");
     }
 
     @Test
@@ -226,7 +226,7 @@ class DecisionPointServiceTest {
 
         assertThat(restored.isDeleted()).isFalse();
         assertThat(unchanged).isSameAs(active);
-        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Restored decision point");
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Restored world history");
         assertThatThrownBy(() -> service.restore(UUID.randomUUID(), ORGA))
                 .isInstanceOf(DecisionPointNotFoundException.class);
     }
@@ -332,15 +332,15 @@ class DecisionPointServiceTest {
         assertThat(accounts.stored.get(ALPHA_ID).getBalance()).isEqualTo(3);
         assertThat(accounts.stored.get(BETA_ID).getBalance()).isEqualTo(15);
         assertThat(accounts.entries).extracting(HistoryEntry::getData).containsExactly(
-                "Booked 3 XP for decision point " + due.getId() + ", balance 3",
-                "Booked 5 XP for decision point " + due.getId() + ", balance 15");
+                "Booked 3 XP for world history " + due.getId() + ", balance 3",
+                "Booked 5 XP for world history " + due.getId() + ", balance 15");
         assertThat(accounts.entries).allSatisfy(entry -> {
             assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.FACTION);
             assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
             assertThat(entry.getCreator()).isEqualTo(ORGA_ID);
         });
         assertThat(accounts.entries).extracting(HistoryEntry::getOwnerId).containsExactly(ALPHA_ID, BETA_ID);
-        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Rated decision point");
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("Rated world history");
     }
 
     @Test
@@ -354,13 +354,13 @@ class DecisionPointServiceTest {
 
         assertThat(result.getAwards()).containsExactly(new FactionAward(ALPHA, 1, 18), new FactionAward(BETA, 5, 5));
         assertThat(accounts.entries).extracting(HistoryEntry::getData).endsWith(
-                "Booked -2 XP for decision point " + due.getId() + ", balance 18",
-                "Booked 0 XP for decision point " + due.getId() + ", balance 5");
+                "Booked -2 XP for world history " + due.getId() + ", balance 18",
+                "Booked 0 XP for world history " + due.getId() + ", balance 5");
         assertThat(points.entries).extracting(HistoryEntry::getData)
-                .containsExactly("Rated decision point", "SYN correction");
+                .containsExactly("Rated world history", "SYN correction");
         // without a text of the user, a new rating writes its default
         service.rate(due.getId(), xp(1, 6), null, null, ORGA);
-        assertThat(points.entries.getLast().getData()).isEqualTo("Changed the rating of decision point");
+        assertThat(points.entries.getLast().getData()).isEqualTo("Changed the rating of world history");
     }
 
     @Test

@@ -17,8 +17,8 @@ Everybody can open the operative list and the detail page of an operative; no lo
 * The detail page shows portrait, name, cosm, occupation, XP and clearance, status, the dates *Hired*, *Last modified*
   and *Retired*, and the description.
 * The notes of an operative and its player are not shown to the public.
-* The tab **History** lists the changes of the operative. Signed-in users also see the tab **Personnel file**: the
-  briefings and reports of the operative in one list, sorted by date.
+* Signed-in users see the tab **Personnel file**: the briefings and reports of the operative in one list, sorted by
+  date. The tab **History** lists the changes of the operative. It is always the last tab.
 
 == Faction and Language
 
