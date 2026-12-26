@@ -22,7 +22,7 @@
   <packaging>pom</packaging>
 
   <name>spring-boot-starter-parent</name>
-  <description>A common parent for web applications for torg</description>
+  <description>Shared parent of the Spring Boot applications torg-codex and dcis (ADR-039)</description>
 
   <url>https://docs.paladins-inn.de</url>
 
