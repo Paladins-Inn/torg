@@ -125,6 +125,8 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.codex-data == 'true'
     permissions:
+      # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
+      packages: read
       contents: read
       actions: read
       pull-requests: read
@@ -138,6 +140,8 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.dcis-data == 'true'
     permissions:
+      # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
+      packages: read
       contents: read
       actions: read
       pull-requests: read
@@ -153,6 +157,8 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.keycloak-theme == 'true'
     permissions:
+      # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
+      packages: read
       contents: read
     uses: ./.github/workflows/keycloak-theme-image.yml
     with:
