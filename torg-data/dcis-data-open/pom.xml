@@ -30,7 +30,7 @@
     <dcis-data-schema.version>3.0.1-SNAPSHOT</dcis-data-schema.version>
     <!-- Schema versions (versions of dcis-data-schema) this data applies to, as a Maven version range. The data image
          declares it in /data/torg-data.yaml and in the label de.paladins-inn.torg.schema-versions (ADR-047). -->
-    <torg.data.schema-versions>[3.0.0,3.1.0)</torg.data.schema-versions>
+    <torg.data.schema-versions>[4.0.0,4.1.0)</torg.data.schema-versions>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
