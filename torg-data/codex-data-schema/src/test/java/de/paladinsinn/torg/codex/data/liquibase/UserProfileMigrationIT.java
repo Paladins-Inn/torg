@@ -140,7 +140,7 @@ class UserProfileMigrationIT {
         assertThat(columns(jdbc, "torg_user_profile_history")).containsExactly(
                 "id uuid NO", "user_profile_id uuid NO", "creator_profile_id uuid YES",
                 "type character varying(32) NO", "data character varying(5000) YES",
-                "created timestamp with time zone NO");
+                "created timestamp with time zone NO", "visibility character varying(16) NO");
         assertThat(columns(jdbc, "torg_user_profile_link_code")).containsExactly(
                 "code_digest character varying(64) NO", "user_profile_id uuid NO",
                 "purpose character varying(32) NO", "expires timestamp with time zone NO");
