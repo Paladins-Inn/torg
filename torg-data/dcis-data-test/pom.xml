@@ -18,7 +18,7 @@
   <artifactId>dcis-data-test</artifactId>
   <!-- Follows the version of dcis-root: release-please sets it with each release of dcis-root
        (ADR-047, ADR-048). -->
-  <version>4.0.1-SNAPSHOT</version>
+  <version>4.0.1</version>
   <name>dcis-data-test</name>
   <description>Synthetic test data of DCIS, the test master changelog, and the synthetic article of the home page (ADR-047, ADR-054). Test scope only; it contains no code.</description>
 

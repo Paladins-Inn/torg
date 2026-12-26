@@ -6,6 +6,13 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.0.1](https://github.com/Paladins-Inn/torg/compare/dcis/v4.0.0...dcis/v4.0.1) (2026-12-26)
+
+
+### Bugfixes
+
+* **dcis:** register /link with the Spanish locales that Discord knows ([c76962d](https://github.com/Paladins-Inn/torg/commit/c76962d96c9e0ea4019e592a8292056815542f7f))
+
 ## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v3.0.0...dcis/v4.0.0) (2026-12-26)
 
 
