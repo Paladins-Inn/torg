@@ -18,6 +18,7 @@ import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
+import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
@@ -27,6 +28,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -119,6 +121,20 @@ public class CodexAdminSecurityConfig {
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnProperty(prefix = "torg.security", name = "enabled", havingValue = "true")
     static class Sso {
+        /** The check of the profile state of web sessions of torg-security (ADR-064); {@code null} if switched off. */
+        private ProfileSessionState sessionState;
+
+        /**
+         * Setter injection keeps the signature of the chain methods stable.
+         *
+         * @param sessionStates the check of the profile state of web sessions, if
+         *                      {@code torg.security.session-state} is enabled: a profile locked or closed during a
+         *                      session loses its roles and its ownership.
+         */
+        @Autowired
+        void setSessionState(final ObjectProvider<ProfileSessionState> sessionStates) {
+            this.sessionState = sessionStates.getIfAvailable();
+        }
 
         @Bean
         @Order(API_CHAIN_ORDER)
@@ -190,6 +206,8 @@ public class CodexAdminSecurityConfig {
             // The ownership of the library counts here too (ADR-064), so the running sync merges in this chain as well.
             TorgCodexSecurityConfig.addLibrarySyncMerge(http, synchronizer, syncRegistry, syncProperties,
                     contextRepository);
+            // The state of the profile of the session is read again on each request, before the authorization.
+            TorgCodexSecurityConfig.addSessionState(http, sessionState);
             http.securityMatcher("/admin", "/admin/**")
                     .cors(c -> c.configurationSource(uiCors))
                     .securityContext(c -> c.securityContextRepository(contextRepository))

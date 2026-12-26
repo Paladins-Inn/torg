@@ -9,12 +9,15 @@ import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.security.*;
 import de.paladinsinn.torg.codex.api.observability.UserRequestLoggingFilter;
 import de.paladinsinn.torg.codex.web.notification.NotificationSessionListener;
+import de.paladinsinn.torg.core.security.security.ProfileSessionState;
+import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,6 +30,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
@@ -99,6 +103,20 @@ public class TorgCodexSecurityConfig {
     private final ObjectProvider<NotificationSessionListener> notificationSessionListener;
     private final ObjectProvider<MeterRegistry> meterRegistry;
     private final ObjectProvider<UserRequestLoggingFilter> userRequestLoggingFilter;
+
+    /** The check of the profile state of web sessions of torg-security (ADR-064); {@code null} if switched off. */
+    private ProfileSessionState sessionState;
+
+    /**
+     * Setter injection keeps the constructor of the configuration stable.
+     *
+     * @param sessionStates the check of the profile state of web sessions, if {@code torg.security.session-state} is
+     *                      enabled: a profile locked or closed during a session loses its roles and its ownership.
+     */
+    @Autowired
+    void setSessionState(final ObjectProvider<ProfileSessionState> sessionStates) {
+        this.sessionState = sessionStates.getIfAvailable();
+    }
 
     /**
      * Shared {@link HttpSessionCsrfTokenRepository} used by both the security filter chain and
@@ -294,8 +312,24 @@ public class TorgCodexSecurityConfig {
                 .requestMatchers(SWAGGER_PATHS).permitAll()
                 .anyRequest().permitAll());
 
+        addSessionState(http, sessionState);
+
         log.info("Torg Codex web security filter chain configured (order=1, UI CSRF/CORS enabled).");
         return http.build();
+    }
+
+    /**
+     * Adds the check of the profile state of web sessions before the authorization, if it is switched on. A profile
+     * locked or closed during a session then loses its roles and its ownership on the next request (ADR-064). The
+     * reader chain and the browser chain of the admin surfaces use it.
+     *
+     * @param http         the security builder
+     * @param sessionState the check of the profile state; {@code null} if switched off
+     */
+    static void addSessionState(final HttpSecurity http, final ProfileSessionState sessionState) {
+        if (sessionState != null) {
+            http.addFilterBefore(new ProfileSessionStateFilter(sessionState), AuthorizationFilter.class);
+        }
     }
 
     /**

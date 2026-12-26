@@ -334,6 +334,9 @@ torg:
     role-policy:
       # Chief editors see the lean profile list, so that they can find the editors to grant publications (ADR-064).
       profile-list-roles: [chief-editor]
+    # A profile locked or closed during a web session loses its roles and its ownership within one minute (ADR-064).
+    session-state:
+      enabled: true
     web:
       enabled: true
     api:

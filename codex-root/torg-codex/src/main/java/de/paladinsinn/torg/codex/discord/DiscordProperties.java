@@ -43,6 +43,8 @@ public class DiscordProperties {
     /** Default capacity of the worker queue. */
     private static final int DEFAULT_WORKER_QUEUE_CAPACITY = 100;
 
+    private static final int DEFAULT_MAX_BODY_BYTES = 64 * 1024;
+
     /** Versioned base URL of the Discord REST API. */
     private String apiBaseUrl = "https://discord.com/api/v10";
 
@@ -66,6 +68,9 @@ public class DiscordProperties {
 
     /** Registers the slash commands with Discord when the application is ready. */
     private boolean registerCommands = true;
+
+    /** Maximum size of a request body; larger requests answer 413 before they are read or verified (CWE-770). */
+    private int maxBodyBytes = DEFAULT_MAX_BODY_BYTES;
 
     /** Number of worker threads processing deferred interactions. */
     private int workerThreads = DEFAULT_WORKER_THREADS;

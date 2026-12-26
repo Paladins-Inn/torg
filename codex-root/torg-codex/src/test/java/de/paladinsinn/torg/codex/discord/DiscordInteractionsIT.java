@@ -122,6 +122,16 @@ class DiscordInteractionsIT extends DiscordEnabledTestSupport {
     }
 
     @Test
+    void refusesABodyAboveTheLimitBeforeItIsVerified() throws Exception {
+        String now = Long.toString(Instant.now().getEpochSecond());
+        mockMvc.perform(post(DiscordInteractionController.PATH).contentType(MediaType.APPLICATION_JSON)
+                        .header(DiscordInteractionController.SIGNATURE_HEADER, "00")
+                        .header(DiscordInteractionController.TIMESTAMP_HEADER, now)
+                        .content(new byte[64 * 1024 + 1]))
+                .andExpect(status().is(413));
+    }
+
+    @Test
     void answersDiscordsValidationPing() throws Exception {
         signed("{\"id\":\"1\",\"type\":1,\"token\":\"t\"}")
                 .andExpect(status().isOk())

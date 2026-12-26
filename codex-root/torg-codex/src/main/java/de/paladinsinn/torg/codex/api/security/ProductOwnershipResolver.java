@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.api.security;
 
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,6 +48,12 @@ public class ProductOwnershipResolver implements CallerProductsPort {
     public Set<String> resolve() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
+            return Set.of();
+        }
+
+        // A locked or closed user profile owns nothing, even if its session still carries the ownership (ADR-064).
+        if (authentication.getAuthorities().stream().anyMatch(
+                authority -> authority instanceof UserProfileAuthority profile && !profile.active())) {
             return Set.of();
         }
 
