@@ -6,6 +6,26 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex/v2.0.1...codex/v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+* **codex,dcis:** deployments need the sso option of the microservice chart 4.0.0, Keycloak groups with full group paths in ID and access tokens, and an audience mapper of the client to itself (access token only). EDITORIAL_* variables, the config trees /etc/torg-codex/* and /etc/dcis/sso, the profile discord (now discord-bot), the API audience client, and UMA permissions are gone; groups outside the closed lists grant no role.
+
+### Features
+
+* **codex,dcis:** editorial access with Keycloak groups and the SSO configuration of the Helm chart ([eeccb58](https://github.com/Paladins-Inn/torg/commit/eeccb58f7e21bc4318419913636398527733e49f))
+* **codex,dcis:** end the Keycloak session on logout ([91d253f](https://github.com/Paladins-Inn/torg/commit/91d253f468929ebf34f20ad795d0e05a9edc8e4d))
+* **codex:** handle the DriveThruRPG key of the profile like the key sign-in ([288bf1e](https://github.com/Paladins-Inn/torg/commit/288bf1e3727dc7c82143dea82ff04257d7fe71da))
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+
+
+### Bugfixes
+
+* **codex:** read the audience of the admin API as a YAML list ([b117386](https://github.com/Paladins-Inn/torg/commit/b1173868b06b7e077d35e7c63e02c200d9a6178b))
+
 ## [2.0.1](https://github.com/Paladins-Inn/torg/compare/codex/v2.0.0...codex/v2.0.1) (2026-12-24)
 
 
