@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.0...codex-data-schema/v3.0.1) (2026-12-26)
+
+
+### Bugfixes
+
+* **codex-data-schema:** ship the history visibility of torg-security ([bdd3d6b](https://github.com/Paladins-Inn/torg/commit/bdd3d6ba16cbb2e7a237b8cf5eafe26bcc0967d1))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v2.0.0...codex-data-schema/v3.0.0) (2026-12-26)
 
 

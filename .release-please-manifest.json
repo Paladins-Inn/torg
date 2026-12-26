@@ -5,7 +5,7 @@
   "core-root/torg-keycloak-theme": "1.0.0",
   "codex-root": "3.0.0",
   "dcis-root": "3.0.0",
-  "torg-data/codex-data-schema": "3.0.0",
+  "torg-data/codex-data-schema": "3.0.1",
   "torg-data/codex-data-open": "3.0.0",
   "torg-data/dcis-data-schema": "3.0.0",
   "torg-data/dcis-data-open": "3.0.0"
