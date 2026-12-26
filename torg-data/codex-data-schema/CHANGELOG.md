@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v2.0.0...codex-data-schema/v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core,codex:** /admin/editors and /api/admin/editors are removed; editorial identities are user profiles and the editorial audit references torg_user_profile; the system information is maintained by admins (ROLE_ADMIN); the editorial context has no session of its own; deployments need the chart option encryption with a key.
+
+### Features
+
+* **core,codex:** shared user profiles, role synchronisation, and API keys in torg-security for the Torg Codex ([98aac27](https://github.com/Paladins-Inn/torg/commit/98aac27845198193485d74d4b9b183ee957d0be6))
+
 ## [2.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v1.6.0...codex-data-schema/v2.0.0) (2026-12-24)
 
 
