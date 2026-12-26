@@ -25,7 +25,7 @@
     <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.(?!(domain|application|markup|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root. -->
-    <core.version>3.1.0</core.version>
+    <core.version>3.1.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema (and of codex-data-test, which follows it) that the tests use; release-please
          updates it with each release of codex-data-schema (ADR-047, ADR-048). -->
     <codex-data-schema.version>3.0.2-SNAPSHOT</codex-data-schema.version>
