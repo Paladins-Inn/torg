@@ -12,9 +12,10 @@
   <artifactId>torg-parent</artifactId>
   <version>2.0.1-SNAPSHOT</version>
   <name>torg-parent</name>
-  <description>Build parent of the components core-root, codex-root, and dcis-root and of the private repository
-    torg-data-closed (ADR-048): versions of third-party libraries, test setup, coverage gate, and Checkstyle. It knows
-    no versions of the components; their BOMs torg-core-bom, codex-bom, and dcis-bom do.</description>
+  <description>Build parent of the components core-root, codex-root, and dcis-root, of the data modules
+    below torg-data, and of the private repository torg-data-closed (ADR-048): versions of third-party libraries,
+    test setup, coverage gate, and Checkstyle. It knows no versions of the components; their BOMs torg-core-bom,
+    codex-bom, and dcis-bom do.</description>
 
 
   <url>https://docs.paladins-inn.de</url>
