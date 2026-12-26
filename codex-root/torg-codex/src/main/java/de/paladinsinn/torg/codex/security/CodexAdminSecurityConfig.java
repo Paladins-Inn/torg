@@ -25,6 +25,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -252,9 +254,13 @@ public class CodexAdminSecurityConfig {
         return handler;
     }
 
-    /** Fail fast: a bearer token must name the client as audience (constitution V). */
+    /**
+     * Fail fast: a bearer token must name the client as audience (constitution V). The binder reads the list in every
+     * form: a YAML list ({@code audiences[0]}, as the Helm chart writes it) and a comma-separated value.
+     */
     static void requireAudience(final Environment environment) {
-        List<?> audiences = environment.getProperty(AUDIENCES, List.class, List.of());
+        List<String> audiences = Binder.get(environment).bind(AUDIENCES, Bindable.listOf(String.class))
+                .orElse(List.of());
         if (audiences.stream().allMatch(a -> java.util.Objects.toString(a, "").isBlank())) {
             throw new IllegalStateException("torg.security.enabled needs " + AUDIENCES + " (the client id).");
         }

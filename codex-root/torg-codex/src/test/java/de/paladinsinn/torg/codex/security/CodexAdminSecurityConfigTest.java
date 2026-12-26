@@ -69,6 +69,15 @@ class CodexAdminSecurityConfigTest {
     }
 
     @Test
+    void theAdminApiReadsTheAudienceAsYamlList() {
+        CodexAdminSecurityConfig.requireAudience(
+                new MockEnvironment().withProperty(CodexAdminSecurityConfig.AUDIENCES + "[0]", "torg-codex"));
+        assertThatThrownBy(() -> CodexAdminSecurityConfig.requireAudience(
+                new MockEnvironment().withProperty(CodexAdminSecurityConfig.AUDIENCES + "[0]", "")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void theAdminBrowserNeedsTheClientRegistration() {
         var clients = org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
