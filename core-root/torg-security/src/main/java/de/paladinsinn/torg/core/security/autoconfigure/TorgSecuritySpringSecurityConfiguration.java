@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyLogin;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyRateLimiter;
 import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
@@ -17,6 +18,7 @@ import de.paladinsinn.torg.core.security.security.AccessTokenValidators;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
 import de.paladinsinn.torg.core.security.security.BearerTokenProfileResolver;
 import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
+import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.RoleGroupAuthorities;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
@@ -24,6 +26,7 @@ import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMap
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +38,7 @@ import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -51,6 +55,8 @@ public class TorgSecuritySpringSecurityConfiguration {
     static final String USER_NAME_ATTRIBUTE = "spring.security.oauth2.client.provider."
             + TorgSecurityStartupCheck.REGISTRATION + ".user-name-attribute";
     static final String DEFAULT_REALM = "torg";
+    /** The prefix of the check of the profile state of web sessions. */
+    static final String SESSION_STATE = "torg.security.session-state";
 
     @Bean
     TorgSecurityStartupCheck torgSecurityStartupCheck(final Environment environment,
@@ -127,5 +133,23 @@ public class TorgSecuritySpringSecurityConfiguration {
     @ConditionalOnMissingBean
     SecurityCallerFactory torgSecurityCallerFactory(final RoleCatalogue catalogue) {
         return new SecurityCallerFactory(catalogue);
+    }
+
+    /**
+     * The check of the profile state of web sessions (opt-in with {@code torg.security.session-state.enabled}): a
+     * profile locked or closed during a session loses its roles and its ownership within
+     * {@code torg.security.session-state.max-age} (default one minute). The application adds the
+     * {@link de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter} to its web chain.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnProperty(prefix = SESSION_STATE, name = "enabled", havingValue = "true")
+    ProfileSessionState torgProfileSessionState(final UserProfileQuery query, final SecurityCallerFactory callers,
+                                                final RoleCatalogue catalogue, final Environment environment,
+                                                final ObjectProvider<Clock> clock) {
+        String maxAge = environment.getProperty(SESSION_STATE + ".max-age");
+        return new ProfileSessionState(query, callers, catalogue,
+                maxAge == null ? ProfileSessionState.DEFAULT_MAX_AGE : Duration.parse(maxAge),
+                clock.getIfAvailable(Clock::systemUTC));
     }
 }

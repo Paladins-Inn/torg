@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyRateLimiter;
 import de.paladinsinn.torg.core.security.application.service.FieldEncryption;
 import de.paladinsinn.torg.core.security.application.service.HmacSecretDigest;
@@ -13,6 +14,7 @@ import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.AttributeAccess;
 import de.paladinsinn.torg.core.security.domain.AttributeType;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileExtensions;
 import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
@@ -26,13 +28,19 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Wires the shared security function (ADR-064) when {@code torg.security.enabled} is {@code true}. The application
@@ -75,7 +83,42 @@ public class TorgSecurityAutoConfiguration {
     RolePolicy torgRolePolicy(final RoleCatalogue catalogue, final TorgSecurityProperties properties) {
         TorgSecurityProperties.RolePolicy policy = properties.getRolePolicy();
         return new RolePolicy(catalogue, policy.getGrants(), policy.getProtectedOwn(),
-                properties.getRoles().getAdmin(), policy.getProfileListRoles());
+                properties.getRoles().getAdmin(), policy.getProfileListRoles(), rules(properties));
+    }
+
+    /** The extensions of the role policy; all empty by default, which keeps the plain policy of the Torg Codex. */
+    static RolePolicy.Rules rules(final TorgSecurityProperties properties) {
+        TorgSecurityProperties.RolePolicy policy = properties.getRolePolicy();
+        TorgSecurityProperties.History history = properties.getProfile().getHistory();
+        Map<String, Set<HistoryVisibility>> manual = new LinkedHashMap<>();
+        history.getManualEntries().forEach((role, levels) -> manual.put(role, visibilities(role, levels)));
+        return RolePolicy.Rules.builder()
+                .selfService(Set.copyOf(policy.getSelfService()))
+                .resignable(Set.copyOf(policy.getResignable()))
+                .notOnOwn(Set.copyOf(policy.getNotOnOwn()))
+                .managerRoles(Set.copyOf(policy.getManagerRoles()))
+                .keyViewerRoles(Set.copyOf(policy.getKeyViewerRoles()))
+                .restoreRoles(Set.copyOf(policy.getRestoreRoles()))
+                .ownerRestores(policy.isOwnerRestores())
+                .baseRole(properties.getRoles().getBaseRole())
+                .publicProfiles(properties.getVisibility().isPublicProfiles())
+                .historyReadAllRoles(Set.copyOf(history.getReadAllRoles()))
+                .manualHistory(manual)
+                .build();
+    }
+
+    private static Set<HistoryVisibility> visibilities(final String role, final Collection<String> levels) {
+        return (levels == null ? Set.<String>of() : levels).stream()
+                .map(level -> HistoryVisibility.ofSlug(level).orElseThrow(() -> new IllegalArgumentException(
+                        "Unknown history visibility of the manual entries of the role " + role + ": " + level)))
+                .collect(Collectors.toSet());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    UserProfileEventPublisher torgUserProfileEventPublisher(final ApplicationEventPublisher publisher) {
+        // Synchronous Spring application events: the listeners run in the transaction of the use case (ADR-064).
+        return publisher::publishEvent;
     }
 
     @Bean
@@ -125,8 +168,12 @@ public class TorgSecurityAutoConfiguration {
 
     @Bean(API_KEY_DIGEST)
     @ConditionalOnMissingBean(name = API_KEY_DIGEST)
-    SecretDigest torgApiKeyDigest(final TorgEncryptionProperties encryption) {
-        return digest(encryption, HmacSecretDigest.API_KEY_CONTEXT);
+    SecretDigest torgApiKeyDigest(final TorgEncryptionProperties encryption, final TorgSecurityProperties properties) {
+        String context = properties.getApiKeys().getDigestContext();
+        if (context == null || context.isBlank()) {
+            throw new IllegalStateException("torg.security.api-keys.digest-context must not be blank.");
+        }
+        return digest(encryption, context);
     }
 
     @Bean(DISCORD_ID_DIGEST)

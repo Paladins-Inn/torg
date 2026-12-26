@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.persistence;
 
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
@@ -61,4 +62,9 @@ public class TorgUserProfileHistoryEntity {
 
     @Column(name = "created", nullable = false, updatable = false)
     private Instant created;
+
+    /** Who reads the event (ADR-053); stored by name. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "visibility", length = ColumnLengths.VISIBILITY, nullable = false, updatable = false)
+    private HistoryVisibility visibility;
 }

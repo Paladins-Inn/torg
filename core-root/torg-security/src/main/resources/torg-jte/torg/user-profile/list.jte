@@ -2,17 +2,35 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The list of the user profiles (ADR-064): the full list of an admin with the filter of locked and closed profiles,
      or the lean list (name, user name, roles) of the roles of the profile list of the role policy. The filter works
-     without JavaScript; HTMX replaces only the results. There is no create button: the login creates the profiles.
+     without JavaScript; HTMX replaces only the results. With torg.security.web.view-switch.enabled, the title bar
+     offers the switch between table and tiles. There is no create button: the login creates the profiles.
 
      view   the list.
      t      the texts. --%>
 @param de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView view
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
 
-<h1 class="h4 mb-4"><i class="bi bi-people me-2" aria-hidden="true"></i>${t.text("user-profile.list.title")}</h1>
+@if(view.viewSwitch())
+    <div class="torg-up-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="h4 mb-0"><i class="bi bi-people me-2" aria-hidden="true"></i>${t.text("user-profile.list.title")}</h1>
+        <div class="torg-up-page-actions ms-auto d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="${t.text("user-profile.view.label")}">
+                <a class="btn btn-outline-secondary${view.tiles() ? "" : " active"}" href="${view.listUrl()}"
+                   aria-current="${view.tiles() ? "false" : "page"}"><i class="bi bi-list me-1" aria-hidden="true"></i>${t.text("user-profile.view.list")}</a>
+                <a class="btn btn-outline-secondary${view.tiles() ? " active" : ""}" href="${view.tilesUrl()}"
+                   aria-current="${view.tiles() ? "page" : "false"}"><i class="bi bi-grid me-1" aria-hidden="true"></i>${t.text("user-profile.view.tiles")}</a>
+            </div>
+        </div>
+    </div>
+@else
+    <h1 class="h4 mb-4"><i class="bi bi-people me-2" aria-hidden="true"></i>${t.text("user-profile.list.title")}</h1>
+@endif
 
 <form method="get" action="${view.action()}" class="row g-2 align-items-end mb-4" role="search"
       hx-get="${view.action()}" hx-target="#torg-up-results" hx-swap="outerHTML" hx-push-url="true">
+    @if(view.tiles())
+        <input type="hidden" name="view" value="tiles">
+    @endif
     <div class="col-sm-4">
         <label class="form-label" for="torg-up-text">${t.text("user-profile.filter.text")}</label>
         <input class="form-control" id="torg-up-text" name="text" type="search" value="${view.text()}">

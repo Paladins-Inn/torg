@@ -12,7 +12,8 @@ import java.util.UUID;
 
 /**
  * An event in the history of a user profile (ADR-064). The data names roles, key prefixes, and other technical facts
- * only, never a credential or contact data.
+ * only, never a credential or contact data; a manual entry ({@link ProfileHistoryType#NOTE}) carries the text of its
+ * author. The visibility decides who reads the event (ADR-053).
  *
  * @param id               the id of the event.
  * @param profileId        the profile the event belongs to.
@@ -20,14 +21,15 @@ import java.util.UUID;
  * @param type             the type.
  * @param data             the details, at most {@value #MAX_DATA_LENGTH} characters; may be {@code null}.
  * @param created          the time of the event.
+ * @param visibility       who reads the event; {@code null} for the visibility of the type.
  */
 public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId, ProfileHistoryType type,
-                                  String data, Instant created) {
+                                  String data, Instant created, HistoryVisibility visibility) {
     /** The longest data (column {@code data}). */
     public static final int MAX_DATA_LENGTH = 5000;
 
     /**
-     * Validates the event and cuts the data to the maximum length.
+     * Validates the event, cuts the data to the maximum length, and takes the visibility of the type if none is given.
      */
     public ProfileHistoryEvent {
         Objects.requireNonNull(id, "id");
@@ -37,6 +39,24 @@ public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId
         if (data != null && data.length() > MAX_DATA_LENGTH) {
             data = data.substring(0, MAX_DATA_LENGTH);
         }
+        if (visibility == null) {
+            visibility = type.defaultVisibility();
+        }
+    }
+
+    /**
+     * An event with the visibility of its type.
+     *
+     * @param id               the id of the event.
+     * @param profileId        the profile the event belongs to.
+     * @param creatorProfileId the profile of the user who caused the event; {@code null} for the system.
+     * @param type             the type.
+     * @param data             the details; may be {@code null}.
+     * @param created          the time of the event.
+     */
+    public ProfileHistoryEvent(final UUID id, final UUID profileId, final UUID creatorProfileId,
+                               final ProfileHistoryType type, final String data, final Instant created) {
+        this(id, profileId, creatorProfileId, type, data, created, null);
     }
 
     /**
@@ -46,10 +66,17 @@ public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId
      * @param type      the type.
      * @param data      the details; may be {@code null}.
      * @param clock     the clock.
-     * @return the event at the current time.
+     * @return the event at the current time, with the visibility of its type.
      */
     public static ProfileHistoryEvent of(final UUID id, final UUID profileId, final UUID creator,
                                          final ProfileHistoryType type, final String data, final Clock clock) {
-        return new ProfileHistoryEvent(id, profileId, creator, type, data, clock.instant());
+        return new ProfileHistoryEvent(id, profileId, creator, type, data, clock.instant(), null);
+    }
+
+    /**
+     * @return a copy without the creator, for a reader who may not see it (ADR-053).
+     */
+    public ProfileHistoryEvent withoutCreator() {
+        return new ProfileHistoryEvent(id, profileId, null, type, data, created, visibility);
     }
 }

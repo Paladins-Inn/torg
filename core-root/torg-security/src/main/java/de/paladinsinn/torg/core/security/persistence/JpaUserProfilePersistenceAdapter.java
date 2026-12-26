@@ -116,6 +116,11 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
             if (!filter.includeClosed()) {
                 predicates.add(builder.isNull(root.get("closedAt")));
             }
+            if (filter.publicOnly()) {
+                Predicate visible = builder.isTrue(root.get("publiclyVisible"));
+                predicates.add(filter.ownProfileId() == null ? visible
+                        : builder.or(visible, builder.equal(root.get("id"), filter.ownProfileId())));
+            }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
     }

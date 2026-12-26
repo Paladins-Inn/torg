@@ -56,7 +56,7 @@ class TorgSecurityAutoConfigurationTest {
 
         assertThatThrownBy(() -> configuration.torgFieldEncryption(missing))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("torg.encryption.current-key");
-        assertThatThrownBy(() -> configuration.torgApiKeyDigest(blank))
+        assertThatThrownBy(() -> configuration.torgApiKeyDigest(blank, new TorgSecurityProperties()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("torg.encryption.current-key");
     }
 }

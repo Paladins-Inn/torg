@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The user profiles of one page (ADR-064): part of the list page and the answer to HTMX requests.
+<%-- The user profiles of one page as a table or as tiles (ADR-064): part of the list page and the answer to HTMX
+     requests.
 
      view   the list.
      t      the texts. --%>
@@ -10,6 +11,28 @@
 <div id="torg-up-results" aria-live="polite">
     @if(view.rows().isEmpty())
         <p class="text-body-secondary">${t.text("user-profile.list.empty")}</p>
+    @elseif(view.tiles())
+        <ul class="list-unstyled row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 torg-up-tiles"
+            aria-label="${t.text("user-profile.list.title")}">
+            @for(var row : view.rows())
+                <li class="col">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h2 class="h6 card-title"><a href="${row.url()}">${row.name()}</a></h2>
+                            <p class="card-text mb-2"><code>${row.userName()}</code></p>
+                            <p class="card-text mb-0">
+                                @for(var role : row.roles())
+                                    <span class="badge text-bg-secondary me-1">${role}</span>
+                                @endfor
+                            </p>
+                        </div>
+                        @if(!view.lean())
+                            <div class="card-footer small text-body-secondary">${row.status()}</div>
+                        @endif
+                    </div>
+                </li>
+            @endfor
+        </ul>
     @else
         <div class="table-responsive">
             <table class="table align-middle">

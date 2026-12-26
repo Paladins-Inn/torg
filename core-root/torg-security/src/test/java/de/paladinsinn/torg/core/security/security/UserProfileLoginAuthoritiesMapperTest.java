@@ -135,6 +135,20 @@ class UserProfileLoginAuthoritiesMapperTest {
     }
 
     @Test
+    void theProfileAuthorityCarriesWhetherTheProfileIsActive() {
+        OidcUserAuthority authority = new OidcUserAuthority(token(Map.of("groups", List.of("/syn-codex/admin"))));
+        when(login.signIn(any())).thenReturn(new SignedIn(PROFILE, Set.of(Fixtures.ADMIN), false));
+
+        assertThat(mapper().mapAuthorities(List.of(authority))).filteredOn(UserProfileAuthority.class::isInstance)
+                .singleElement().isEqualTo(new UserProfileAuthority(PROFILE, false));
+
+        when(login.signIn(any())).thenReturn(new SignedIn(PROFILE, Set.of(Fixtures.ADMIN), true));
+        assertThat(mapper().mapAuthorities(List.of(authority))).filteredOn(UserProfileAuthority.class::isInstance)
+                .singleElement().isEqualTo(new UserProfileAuthority(PROFILE, true));
+        assertThat(new UserProfileAuthority(PROFILE).active()).as("the authority of an active profile").isTrue();
+    }
+
+    @Test
     void missingClaimsComeFromTheUserInfo() {
         when(login.signIn(any())).thenReturn(new SignedIn(PROFILE, Set.of(), true));
         OidcUserInfo info = new OidcUserInfo(Map.of("sub", "sub-syn", "preferred_username", "syn-info",

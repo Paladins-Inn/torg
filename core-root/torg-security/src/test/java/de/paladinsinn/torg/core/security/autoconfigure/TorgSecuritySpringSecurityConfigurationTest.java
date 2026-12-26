@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyLogin;
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.core.security.application.port.in.SignedIn;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyRateLimiter;
 import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
@@ -19,6 +20,7 @@ import de.paladinsinn.torg.core.security.keycloak.KeycloakAdminRoleAdapter;
 import de.paladinsinn.torg.core.security.keycloak.UnconfiguredRoleAdapter;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
 import de.paladinsinn.torg.core.security.security.BearerTokenProfileResolver;
+import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.core.security.security.RoleGroupAuthorities;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
@@ -101,6 +103,20 @@ class TorgSecuritySpringSecurityConfigurationTest {
             assertThat(validator.validate(Jwt.withTokenValue("t").header("alg", "none").claim("typ", "ID").build())
                     .hasErrors()).isTrue();
         });
+    }
+
+    @Test
+    void theCheckOfTheSessionStateIsOptIn() {
+        UserProfileQuery query = mock(UserProfileQuery.class);
+        runner().withBean(UserProfileQuery.class, () -> query)
+                .run(context -> assertThat(context).doesNotHaveBean(ProfileSessionState.class));
+        runner().withBean(UserProfileQuery.class, () -> query)
+                .withPropertyValues("torg.security.session-state.enabled=true")
+                .run(context -> assertThat(context).hasSingleBean(ProfileSessionState.class));
+        runner().withBean(UserProfileQuery.class, () -> query)
+                .withPropertyValues("torg.security.session-state.enabled=true",
+                        "torg.security.session-state.max-age=PT30S")
+                .run(context -> assertThat(context).hasSingleBean(ProfileSessionState.class));
     }
 
     @Test

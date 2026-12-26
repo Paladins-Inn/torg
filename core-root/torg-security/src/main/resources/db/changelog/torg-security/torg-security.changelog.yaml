@@ -12,3 +12,7 @@ databaseChangeLog:
       # The API keys of the user profiles with their roles.
       file: 2026-12-25-501-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      # The visibility of the history entries (ADR-053).
+      file: 2026-12-26-500-expand.yaml
+      relativeToChangelogFile: true

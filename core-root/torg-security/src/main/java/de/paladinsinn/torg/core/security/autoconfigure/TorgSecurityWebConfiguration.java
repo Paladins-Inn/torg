@@ -43,10 +43,13 @@ import java.time.Clock;
 @EnableConfigurationProperties(TorgSecurityWebProperties.class)
 public class TorgSecurityWebConfiguration {
     @Bean
-    UserProfileWebSettings torgUserProfileWebSettings(final TorgSecurityWebProperties properties) {
+    UserProfileWebSettings torgUserProfileWebSettings(final TorgSecurityWebProperties properties,
+                                                      final ObjectProvider<TorgSecurityProperties> securityProperties) {
+        TorgSecurityProperties security = securityProperties.getIfAvailable(TorgSecurityProperties::new);
         return new UserProfileWebSettings(properties.getBasePath(), properties.getLayoutView(),
                 properties.getLoginPath(), properties.getApiKeyHeader(), properties.getDiscordLinkCommand(),
-                properties.getPageSize());
+                properties.getPageSize(), properties.getDiscordLink().isEnabled(),
+                security.getProfile().getDrivethruKey().isEnabled(), properties.getViewSwitch().isEnabled());
     }
 
     @Bean

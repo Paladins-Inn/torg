@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.web;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The view models of the shared JTE fragments of the profile pages (ADR-064). They carry only the values that the
@@ -94,10 +95,41 @@ public final class UserProfileViewModels {
      * @param rows            the profiles of the page.
      * @param paging          the pager.
      * @param lean            whether this is the lean list.
+     * @param tiles           whether the profiles show as tiles instead of a table.
+     * @param listUrl         the URL of the list as table with the same filter; {@code null} without view switch.
+     * @param tilesUrl        the URL of the list as tiles with the same filter; {@code null} without view switch.
      */
+    @SuppressWarnings("java:S107") // the list combines the filter, the rows, and the view switch
     public record ListView(String action, String text, List<Option> roles, boolean mayFilterState,
                            boolean includeLocked, boolean includeClosed, List<Row> rows, Paging paging,
-                           boolean lean) {
+                           boolean lean, boolean tiles, String listUrl, String tilesUrl) {
+        /**
+         * A list as table without view switch.
+         *
+         * @param action         the URL of the filter form and of the HTMX requests.
+         * @param text           the search text.
+         * @param roles          the options of the role filter; the first is "all roles".
+         * @param mayFilterState whether the viewer may list locked and closed profiles (admin only).
+         * @param includeLocked  whether locked profiles are listed.
+         * @param includeClosed  whether closed profiles are listed.
+         * @param rows           the profiles of the page.
+         * @param paging         the pager.
+         * @param lean           whether this is the lean list.
+         */
+        @SuppressWarnings("java:S107") // the list combines the filter and the rows
+        public ListView(final String action, final String text, final List<Option> roles,
+                        final boolean mayFilterState, final boolean includeLocked, final boolean includeClosed,
+                        final List<Row> rows, final Paging paging, final boolean lean) {
+            this(action, text, roles, mayFilterState, includeLocked, includeClosed, rows, paging, lean, false, null,
+                    null);
+        }
+
+        /**
+         * @return whether the page offers the switch between table and tiles.
+         */
+        public boolean viewSwitch() {
+            return listUrl != null && tilesUrl != null;
+        }
     }
 
     /**
@@ -122,19 +154,50 @@ public final class UserProfileViewModels {
     }
 
     /**
-     * The role form of the detail page; it offers only the roles that the viewer grants and revokes.
+     * The role form of the detail page; it offers only the roles that the viewer grants and revokes, and the roles that
+     * the owner resigns.
      *
      * @param action       the URL of the form.
      * @param fixed        the fixed roles that the viewer changes.
      * @param families     the scoped families that the viewer changes.
-     * @param reloadAction the URL that reads the roles from the identity provider; {@code null} for non-admins.
+     * @param reloadAction the URL that reads the roles from the identity provider; {@code null} for viewers who may not.
+     * @param resign       the held roles that the owner resigns; empty for others.
+     * @param resignAction the URL of the resignation, with the parameter {@code role}; {@code null} if none applies.
      */
-    public record RoleForm(String action, List<RoleChoice> fixed, List<FamilyChoice> families, String reloadAction) {
+    public record RoleForm(String action, List<RoleChoice> fixed, List<FamilyChoice> families, String reloadAction,
+                           List<RoleChoice> resign, String resignAction) {
+        /**
+         * Copies the resignable roles.
+         */
+        public RoleForm {
+            resign = resign == null ? List.of() : List.copyOf(resign);
+        }
+
+        /**
+         * A form without resignation.
+         *
+         * @param action       the URL of the form.
+         * @param fixed        the fixed roles that the viewer changes.
+         * @param families     the scoped families that the viewer changes.
+         * @param reloadAction the URL that reads the roles from the identity provider; {@code null} if none.
+         */
+        public RoleForm(final String action, final List<RoleChoice> fixed, final List<FamilyChoice> families,
+                        final String reloadAction) {
+            this(action, fixed, families, reloadAction, List.of(), null);
+        }
+
         /**
          * @return {@code true} if the form offers at least one role.
          */
         public boolean changesRoles() {
             return !fixed.isEmpty() || !families.isEmpty();
+        }
+
+        /**
+         * @return {@code true} if the owner resigns at least one role.
+         */
+        public boolean resigns() {
+            return resignAction != null && !resign.isEmpty();
         }
     }
 
@@ -165,7 +228,7 @@ public final class UserProfileViewModels {
     }
 
     /**
-     * The lifecycle actions of an admin; each is {@code null} if it does not apply.
+     * The lifecycle actions of an admin, a manager, or a restore role; each is {@code null} if it does not apply.
      *
      * @param lockAction    locks the active profile.
      * @param unlockAction  unlocks the locked profile.
@@ -257,12 +320,36 @@ public final class UserProfileViewModels {
     /**
      * An event of the history of a profile.
      *
-     * @param created when it happened, formatted in the zone of the user.
-     * @param type    the label of the type.
-     * @param data    the details; never secrets.
-     * @param byOther whether another user caused it, for example an admin.
+     * @param created    when it happened, formatted in the zone of the user.
+     * @param type       the label of the type.
+     * @param data       the details; never secrets.
+     * @param byOther    whether another user caused it, for example an admin; {@code false} if the viewer may not see
+     *                   the creator.
+     * @param visibility the label of the visibility (ADR-053); {@code null} to show none.
      */
-    public record HistoryRow(String created, String type, String data, boolean byOther) {
+    public record HistoryRow(String created, String type, String data, boolean byOther, String visibility) {
+        /**
+         * A row without the label of the visibility.
+         *
+         * @param created when it happened.
+         * @param type    the label of the type.
+         * @param data    the details.
+         * @param byOther whether another user caused it.
+         */
+        public HistoryRow(final String created, final String type, final String data, final boolean byOther) {
+            this(created, type, data, byOther, null);
+        }
+    }
+
+    /**
+     * The form of a manual entry of the history (ADR-053).
+     *
+     * @param action       the URL of the form.
+     * @param visibilities the visibilities that the viewer writes.
+     * @param maxLength    the longest text.
+     * @param csrf         the CSRF token; {@code null} if none.
+     */
+    public record HistoryForm(String action, List<Option> visibilities, int maxLength, Csrf csrf) {
     }
 
     /**
@@ -270,8 +357,26 @@ public final class UserProfileViewModels {
      *
      * @param rows   the events of the page, the newest first.
      * @param paging the pager; its links load the page into the tab.
+     * @param form   the form of a manual entry; {@code null} if the viewer adds none.
+     * @param errors the error messages of the last manual entry.
      */
-    public record HistoryView(List<HistoryRow> rows, Paging paging) {
+    public record HistoryView(List<HistoryRow> rows, Paging paging, HistoryForm form, List<String> errors) {
+        /**
+         * Copies the errors.
+         */
+        public HistoryView {
+            errors = errors == null ? List.of() : List.copyOf(errors);
+        }
+
+        /**
+         * A history without form.
+         *
+         * @param rows   the events of the page, the newest first.
+         * @param paging the pager.
+         */
+        public HistoryView(final List<HistoryRow> rows, final Paging paging) {
+            this(rows, paging, null, List.of());
+        }
     }
 
     /**
@@ -387,14 +492,42 @@ public final class UserProfileViewModels {
      * What the template of a tab of a profile extension receives (parameter {@code context}).
      *
      * @param profileId  the id of the profile.
-     * @param owner      whether the viewer owns the profile.
-     * @param admin      whether the viewer is an admin.
-     * @param active     whether the profile is active.
-     * @param profileUrl the URL of the detail page.
-     * @param csrf       the CSRF token; {@code null} if none.
-     * @param texts      the texts of the profile pages.
+     * @param owner           whether the viewer owns the profile.
+     * @param admin           whether the viewer is an admin.
+     * @param active          whether the profile is active.
+     * @param profileUrl      the URL of the detail page.
+     * @param csrf            the CSRF token; {@code null} if none.
+     * @param texts           the texts of the profile pages.
+     * @param manages         whether the viewer manages the profile: the owner, an admin, or a manager.
+     * @param viewerProfileId the id of the profile of the viewer; {@code null} without profile.
+     * @param viewerRoles     the roles of the viewer.
      */
+    @SuppressWarnings("java:S107") // the context of the template of an application
     public record FragmentContext(String profileId, boolean owner, boolean admin, boolean active, String profileUrl,
-                                  Csrf csrf, UserProfileTexts texts) {
+                                  Csrf csrf, UserProfileTexts texts, boolean manages, String viewerProfileId,
+                                  Set<String> viewerRoles) {
+        /**
+         * Copies the roles of the viewer.
+         */
+        public FragmentContext {
+            viewerRoles = viewerRoles == null ? Set.of() : Set.copyOf(viewerRoles);
+        }
+
+        /**
+         * A context of a viewer who manages the profile exactly if it owns it or is an admin.
+         *
+         * @param profileId  the id of the profile.
+         * @param owner      whether the viewer owns the profile.
+         * @param admin      whether the viewer is an admin.
+         * @param active     whether the profile is active.
+         * @param profileUrl the URL of the detail page.
+         * @param csrf       the CSRF token; {@code null} if none.
+         * @param texts      the texts of the profile pages.
+         */
+        @SuppressWarnings("java:S107") // the context of the template of an application
+        public FragmentContext(final String profileId, final boolean owner, final boolean admin, final boolean active,
+                               final String profileUrl, final Csrf csrf, final UserProfileTexts texts) {
+            this(profileId, owner, admin, active, profileUrl, csrf, texts, owner || admin, null, Set.of());
+        }
     }
 }

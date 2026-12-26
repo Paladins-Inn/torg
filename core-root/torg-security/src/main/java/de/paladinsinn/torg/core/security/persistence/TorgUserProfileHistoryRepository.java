@@ -7,8 +7,12 @@ package de.paladinsinn.torg.core.security.persistence;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -21,4 +25,41 @@ public interface TorgUserProfileHistoryRepository extends JpaRepository<TorgUser
      * @return a page of the events of the profile.
      */
     Page<TorgUserProfileHistoryEntity> findByProfileId(UUID profileId, Pageable pageable);
+
+    /**
+     * @param profileId the id of the profile.
+     * @param visible   the visibilities to read; not empty.
+     * @param pageable  the page and its order.
+     * @return a page of the events of the profile with one of the visibilities.
+     */
+    Page<TorgUserProfileHistoryEntity> findByProfileIdAndVisibilityIn(UUID profileId,
+                                                                      Collection<HistoryVisibility> visible,
+                                                                      Pageable pageable);
+
+    /**
+     * @param profileId  the id of the profile.
+     * @param visibility the visibility.
+     * @param creator    the creator.
+     * @param pageable   the page and its order.
+     * @return a page of the events of the profile with the visibility, created by the creator.
+     */
+    Page<TorgUserProfileHistoryEntity> findByProfileIdAndVisibilityAndCreatorProfileId(UUID profileId,
+                                                                                       HistoryVisibility visibility,
+                                                                                       UUID creator,
+                                                                                       Pageable pageable);
+
+    /**
+     * @param profileId the id of the profile.
+     * @param visible   the visibilities to read; not empty.
+     * @param creator   the profile whose {@code private} events are read as well.
+     * @param pageable  the page and its order.
+     * @return a page of the events of the profile with one of the visibilities or {@code private} and created by the
+     *         creator (ADR-053).
+     */
+    @Query("select h from TorgUserProfileHistoryEntity h where h.profileId = :profileId and (h.visibility in :visible"
+            + " or (h.visibility = de.paladinsinn.torg.core.security.domain.HistoryVisibility.PRIVATE"
+            + " and h.creatorProfileId = :creator))")
+    Page<TorgUserProfileHistoryEntity> findVisibleOrCreatedBy(@Param("profileId") UUID profileId,
+                                                              @Param("visible") Collection<HistoryVisibility> visible,
+                                                              @Param("creator") UUID creator, Pageable pageable);
 }

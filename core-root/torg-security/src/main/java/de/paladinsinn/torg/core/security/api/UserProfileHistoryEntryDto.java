@@ -15,9 +15,25 @@ import java.util.UUID;
  * @param id      the id.
  * @param type    the type in lower case with hyphens, for example {@code roles-changed}.
  * @param data    the details; never secrets.
- * @param creator the id of the profile that caused the event; absent for the system.
- * @param created when it happened, UTC.
+ * @param creator    the id of the profile that caused the event; absent for the system or for a reader who may not
+ *                   see it.
+ * @param created    when it happened, UTC.
+ * @param visibility who reads it: {@code public}, {@code private}, or {@code secret} (ADR-053).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record UserProfileHistoryEntryDto(UUID id, String type, String data, UUID creator, String created) {
+public record UserProfileHistoryEntryDto(UUID id, String type, String data, UUID creator, String created,
+                                         String visibility) {
+    /**
+     * An entry without visibility.
+     *
+     * @param id      the id.
+     * @param type    the type in lower case with hyphens.
+     * @param data    the details.
+     * @param creator the id of the profile that caused the event; absent for the system.
+     * @param created when it happened, UTC.
+     */
+    public UserProfileHistoryEntryDto(final UUID id, final String type, final String data, final UUID creator,
+                                      final String created) {
+        this(id, type, data, creator, created, null);
+    }
 }

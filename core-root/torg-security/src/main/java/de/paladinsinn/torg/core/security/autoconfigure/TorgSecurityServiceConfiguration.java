@@ -19,6 +19,7 @@ import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRo
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.application.service.AccountLifecycleService;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyService;
@@ -68,7 +69,8 @@ public class TorgSecurityServiceConfiguration {
             DiscordLink.class, false,
             AccountLifecycle.class, false);
     /** The read-only methods of the read-write ports. */
-    static final Map<Class<?>, Set<String>> READ_ONLY_METHODS = Map.of(DiscordLink.class, Set.of("findProfile"));
+    static final Map<Class<?>, Set<String>> READ_ONLY_METHODS = Map.of(DiscordLink.class,
+            Set.of("findProfile", "discordIdOf"));
 
     @Bean
     @ConditionalOnMissingBean({UserProfileQuery.class, UserProfileCommand.class, UserProfileLogin.class})
@@ -77,9 +79,10 @@ public class TorgSecurityServiceConfiguration {
             final UserProfilePersistencePort persistence, final ProfileHistoryPersistencePort history,
             final IdentityProviderRolePort identityProvider, final UserProfilePolicy policy,
             final ProfileAccess access, final ObjectProvider<ProfileExtension> extensions,
-            final ObjectProvider<Clock> clock, final BeanFactory beanFactory) {
+            final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
+            final BeanFactory beanFactory) {
         return transactional(new UserProfileService(persistence, history, identityProvider, policy, access,
-                extensions.orderedStream().toList(), clock(clock), ids()), beanFactory);
+                extensions.orderedStream().toList(), clock(clock), ids(), events(events)), beanFactory);
     }
 
     @Bean
@@ -90,12 +93,13 @@ public class TorgSecurityServiceConfiguration {
             final IdentityProviderRolePort identityProvider, final ProfileAccess access, final ApiKeyFormat format,
             @Qualifier(TorgSecurityAutoConfiguration.API_KEY_DIGEST) final SecretDigest digest,
             final ApiKeyLifetime lifetime, final TorgSecurityProperties properties,
-            final ObjectProvider<Clock> clock, final BeanFactory beanFactory) {
+            final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
+            final BeanFactory beanFactory) {
         return transactional(ApiKeyService.builder()
                 .persistence(persistence).profiles(profiles).identityProvider(identityProvider).access(access)
                 .format(format).digest(digest).lifetime(lifetime)
                 .roleCheckInterval(properties.getApiKeys().getRoleCheckInterval())
-                .random(new SecureRandom()).clock(clock(clock)).ids(ids())
+                .random(new SecureRandom()).clock(clock(clock)).ids(ids()).events(events(events))
                 .build(), beanFactory);
     }
 
@@ -122,13 +126,19 @@ public class TorgSecurityServiceConfiguration {
     AccountLifecycleService torgAccountLifecycleService(
             final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
             final ProfileAccess access, final TorgSecurityProperties properties,
-            final ObjectProvider<Clock> clock, final BeanFactory beanFactory) {
+            final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
+            final BeanFactory beanFactory) {
         return transactional(new AccountLifecycleService(profiles, codes, access,
-                properties.getProfile().getRetention(), clock(clock), ids()), beanFactory);
+                properties.getProfile().getRetention(), clock(clock), ids(), events(events)), beanFactory);
     }
 
     private static Clock clock(final ObjectProvider<Clock> clock) {
         return clock.getIfAvailable(Clock::systemUTC);
+    }
+
+    /** The publisher of the auto-configuration, or none if an application wires the use cases without it. */
+    private static UserProfileEventPublisher events(final ObjectProvider<UserProfileEventPublisher> events) {
+        return events.getIfAvailable(() -> UserProfileEventPublisher.NONE);
     }
 
     private static Supplier<UUID> ids() {

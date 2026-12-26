@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The detail page of a user profile (ADR-064): the details with the role form and the lifecycle of the admin, the
+<%-- The detail page of a user profile (ADR-064): the details with the role form (with the resignation of the owner) and
+     the lifecycle actions of the admin, the managers, and the restore roles, the
      connections (Discord link and DriveThruRPG key), and the tabs that HTMX loads on demand (API keys, history, and
      the tabs of the profile extensions of the application). The view carries only what the viewer may see.
 
@@ -156,6 +157,22 @@
                                     <div class="form-text mb-2">${t.text("user-profile.roles.hint")}</div>
                                     <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>${t.text("user-profile.roles.submit")}</button>
                                 </form>
+                            @endif
+                            @if(view.roleForm().resigns())
+                                <div class="mb-3">
+                                    <p class="form-text mb-2">${t.text("user-profile.roles.resign.hint")}</p>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @for(var choice : view.roleForm().resign())
+                                            <form method="post" action="${view.roleForm().resignAction()}">
+                                                @if(csrf != null)
+                                                    <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                                                @endif
+                                                <input type="hidden" name="role" value="${choice.value()}">
+                                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>${t.text("user-profile.roles.resign", choice.label())}</button>
+                                            </form>
+                                        @endfor
+                                    </div>
+                                </div>
                             @endif
                             @if(view.roleForm().reloadAction() != null)
                                 <form method="post" action="${view.roleForm().reloadAction()}">

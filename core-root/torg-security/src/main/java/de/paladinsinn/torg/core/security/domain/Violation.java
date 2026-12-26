@@ -30,6 +30,8 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String ROLE_NOT_HELD = "violation.role-not-held";
     /** The caller removes a protected role from the own profile (args the role). */
     public static final String OWN_ROLE_PROTECTED = "violation.own-role-protected";
+    /** The caller resigns a role that is not resignable (args the role). */
+    public static final String RESIGN_ROLE = "violation.resign-role";
     /** The attribute is not configured (args the attribute). */
     public static final String UNKNOWN_ATTRIBUTE = "violation.unknown-attribute";
     /** The value is not one of the allowed values (args the allowed values). */

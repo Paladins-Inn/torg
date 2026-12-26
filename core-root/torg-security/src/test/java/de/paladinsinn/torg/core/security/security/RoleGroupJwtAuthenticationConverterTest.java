@@ -133,7 +133,7 @@ class RoleGroupJwtAuthenticationConverterTest {
         AbstractAuthenticationToken token = withProfiles.convert(jwt().issuer(ISSUER)
                 .claim("groups", List.of("/admin")).build());
 
-        assertThat(token.getAuthorities()).containsExactly(new UserProfileAuthority(PROFILE));
+        assertThat(token.getAuthorities()).containsExactly(new UserProfileAuthority(PROFILE, false));
     }
 
     @Test

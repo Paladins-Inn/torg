@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.api;
 
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
@@ -13,9 +14,11 @@ import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
-import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +28,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Arrays;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,16 +41,16 @@ import java.util.UUID;
 /**
  * The user profiles as REST resource (ADR-006, ADR-008, ADR-064) below {@code torg.security.api.base-path} (default
  * {@value #DEFAULT_BASE_PATH}): the list (admin, and the lean list of the roles of the profile list of the role
- * policy), the own profile, one profile, the change of the own data, the roles of the role policy, the lock of the
- * admin, the closing of an account, the retention hold of the admin, and the history. Every request needs a
- * signed-in caller (401 otherwise); the use cases decide every permission. The login creates the profiles, so no
- * request creates one; there is no request for the API keys. Thin controller: HTTP mapping only. The application
- * secures the path as well.
+ * policy), the own profile, one profile, the change of the own data, the roles of the role policy with the
+ * self-service and the resignation of the owner, the lock of the admin, the closing and the restore of an account, the
+ * retention hold of the admin, and the history with its manual entries. Every request needs a signed-in caller (401
+ * otherwise), except the reads of the list, a profile, and its history when the application shows public profiles
+ * (ADR-056); the use cases decide every permission. The login creates the profiles, so no request creates one; there is
+ * no request for the API keys. Thin controller: HTTP mapping only. The application secures the path as well.
  */
 @RestController
 @RequestMapping(value = "${torg.security.api.base-path:" + UserProfileApiController.DEFAULT_BASE_PATH + "}",
         produces = {UserProfileApiController.MEDIA_TYPE, MediaType.APPLICATION_JSON_VALUE})
-@RequiredArgsConstructor
 public class UserProfileApiController {
     /** The default base path. */
     public static final String DEFAULT_BASE_PATH = "/api/user-profile";
@@ -60,6 +66,47 @@ public class UserProfileApiController {
     private final ProfileAccess access;
     private final UserProfileApiMapper mapper;
     private final SecurityCallerFactory callers;
+    /** Whether the application offers the DriveThruRPG API key of the owner. */
+    private final boolean driveThruKey;
+
+    /**
+     * A controller of an application that offers the DriveThruRPG API key.
+     *
+     * @param query     the queries of the profiles.
+     * @param command   the changes of the profiles.
+     * @param lifecycle the account lifecycle.
+     * @param access    who sees what.
+     * @param mapper    the mapper of the DTOs.
+     * @param callers   builds the caller from the authentication.
+     */
+    public UserProfileApiController(final UserProfileQuery query, final UserProfileCommand command,
+                                    final AccountLifecycle lifecycle, final ProfileAccess access,
+                                    final UserProfileApiMapper mapper, final SecurityCallerFactory callers) {
+        this(query, command, lifecycle, access, mapper, callers, true);
+    }
+
+    /**
+     * @param query        the queries of the profiles.
+     * @param command      the changes of the profiles.
+     * @param lifecycle    the account lifecycle.
+     * @param access       who sees what.
+     * @param mapper       the mapper of the DTOs.
+     * @param callers      builds the caller from the authentication.
+     * @param driveThruKey whether the application offers the DriveThruRPG API key of the owner.
+     */
+    @SuppressWarnings("java:S107") // the controller uses the ports, the mapper, and one switch
+    public UserProfileApiController(final UserProfileQuery query, final UserProfileCommand command,
+                                    final AccountLifecycle lifecycle, final ProfileAccess access,
+                                    final UserProfileApiMapper mapper, final SecurityCallerFactory callers,
+                                    final boolean driveThruKey) {
+        this.query = query;
+        this.command = command;
+        this.lifecycle = lifecycle;
+        this.access = access;
+        this.mapper = mapper;
+        this.callers = callers;
+        this.driveThruKey = driveThruKey;
+    }
 
     /**
      * @param text           only profiles whose name or user name contains the text.
@@ -81,7 +128,7 @@ public class UserProfileApiController {
             @RequestParam(defaultValue = "0") final int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) final int size,
             final Authentication authentication) {
-        SecurityCaller caller = signedIn(authentication);
+        SecurityCaller caller = reader(authentication);
         return mapper.toPage(query.list(new UserProfileFilter(role == null || role.isBlank() ? null : role, text,
                 includeLocked, includeClosed), new PageRequest(page, size), caller));
     }
@@ -103,7 +150,7 @@ public class UserProfileApiController {
      */
     @GetMapping(BY_ID)
     public UserProfileDetailDto get(@PathVariable final UUID id, final Authentication authentication) {
-        SecurityCaller caller = signedIn(authentication);
+        SecurityCaller caller = reader(authentication);
         return detail(query.get(id, caller), caller);
     }
 
@@ -139,8 +186,23 @@ public class UserProfileApiController {
     }
 
     /**
+     * The owner resigns a role of the own profile (ADR-056).
+     *
+     * @param id             the id of the own profile.
+     * @param body           the role.
+     * @param authentication the owner.
+     * @return the profile without the role.
+     */
+    @PostMapping(value = BY_ID + "/resign", consumes = {MEDIA_TYPE, MediaType.APPLICATION_JSON_VALUE})
+    public UserProfileDetailDto resign(@PathVariable final UUID id, @RequestBody final UserProfileResignWriteDto body,
+                                       final Authentication authentication) {
+        SecurityCaller caller = signedIn(authentication);
+        return detail(command.resignRole(id, body.role(), caller), caller);
+    }
+
+    /**
      * @param id             the id of the profile.
-     * @param authentication an admin.
+     * @param authentication an admin or a manager.
      * @return the profile with the roles of the identity provider.
      */
     @PostMapping(BY_ID + "/roles/reload")
@@ -186,6 +248,19 @@ public class UserProfileApiController {
     }
 
     /**
+     * Opens a closed account again.
+     *
+     * @param id             the id of the profile.
+     * @param authentication an admin, a restore role, or the owner if the application lets owners restore.
+     * @return the restored profile.
+     */
+    @PostMapping(BY_ID + "/restore")
+    public UserProfileDetailDto restore(@PathVariable final UUID id, final Authentication authentication) {
+        SecurityCaller caller = signedIn(authentication);
+        return detail(command.restore(id, caller), caller);
+    }
+
+    /**
      * @param id             the id of the profile.
      * @param body           whether the account is kept beyond its purge time.
      * @param authentication an admin.
@@ -201,17 +276,56 @@ public class UserProfileApiController {
 
     /**
      * @param id             the id of the profile.
+     * @param visibility     only entries of this visibility ({@code public}, {@code private}, {@code secret});
+     *                       all if absent.
      * @param page           the zero based page.
      * @param size           the page size, at most 100.
-     * @param authentication the owner or an admin.
-     * @return a page of the history, the newest event first.
+     * @param authentication a caller who reads the history.
+     * @return a page of the history that the caller reads, the newest event first.
      */
     @GetMapping(BY_ID + "/history")
     public UserProfileHistoryPageDto history(@PathVariable final UUID id,
+                                             @RequestParam(required = false) final String visibility,
                                              @RequestParam(defaultValue = "0") final int page,
                                              @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) final int size,
                                              final Authentication authentication) {
-        return mapper.toHistoryPage(query.history(id, new PageRequest(page, size), signedIn(authentication)));
+        SecurityCaller caller = reader(authentication);
+        PageRequest request = new PageRequest(page, size);
+        return mapper.toHistoryPage(visibility == null ? query.history(id, request, caller)
+                : query.history(id, visibilityOf(visibility), request, caller));
+    }
+
+    /**
+     * Adds a manual entry to the history (ADR-053); the role policy decides who writes which visibility.
+     *
+     * @param id             the id of the profile.
+     * @param body           the visibility and the text.
+     * @param authentication a caller with a profile who reads the history.
+     * @return the stored entry.
+     */
+    @PostMapping(value = BY_ID + "/history", consumes = {MEDIA_TYPE, MediaType.APPLICATION_JSON_VALUE})
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserProfileHistoryEntryDto addHistoryEntry(@PathVariable final UUID id,
+                                                      @RequestBody final UserProfileHistoryWriteDto body,
+                                                      final Authentication authentication) {
+        SecurityCaller caller = signedIn(authentication);
+        HistoryVisibility visibility = body.visibility() == null ? null : visibilityOf(body.visibility());
+        return mapper.toHistoryEntry(command.addHistoryEntry(id, visibility, body.data(), caller));
+    }
+
+    private static HistoryVisibility visibilityOf(final String slug) {
+        return HistoryVisibility.ofSlug(slug).orElseThrow(() -> new InvalidProfileException(List.of(Violation.of(
+                "visibility", Violation.NOT_ALLOWED,
+                Arrays.stream(HistoryVisibility.values()).map(HistoryVisibility::slug).toList()))));
+    }
+
+    /** A reader: anonymous callers only if the application shows public profiles (ADR-056). */
+    private SecurityCaller reader(final Authentication authentication) {
+        SecurityCaller caller = callers.from(authentication);
+        if (caller.isAnonymous() && !access.publicProfiles()) {
+            throw new UnauthenticatedException();
+        }
+        return caller;
     }
 
     private SecurityCaller signedIn(final Authentication authentication) {
@@ -223,10 +337,8 @@ public class UserProfileApiController {
     }
 
     private UserProfileDetailDto detail(final UserProfile profile, final SecurityCaller caller) {
-        boolean owner = access.owns(caller, profile);
-        boolean admin = access.isAdmin(caller);
-        return mapper.toDetail(profile, owner || admin, admin,
-                query.visibleAttributes(profile, caller));
+        return mapper.toDetail(profile, access.manages(caller, profile), access.seesContactData(caller, profile),
+                access.isAdmin(caller), driveThruKey, query.visibleAttributes(profile, caller));
     }
 
     /** The request has no signed-in caller. */

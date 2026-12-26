@@ -5,18 +5,24 @@
 openapi: 3.0.3
 info:
   title: Torg User Profiles API
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     The user profiles of a Torg system (ADR-064). A user profile is the account of a user who signs in with OpenID
     Connect; the login creates it, so there is no request that creates one. The application mounts the resource below
     its configured base path (default /api/user-profile) and secures it, for example with the rules of its admin API.
     Every request needs a signed-in caller: a bearer token of the realm or an API key of a user profile in the header
-    X-API-Key; a request without one gets 401. The pair of issuer and subject decides who owns a profile, never the user
-    name. The owner and the admin see the data of a profile, the admin also its identity and lifecycle. The roles of the
-    profile list of the role policy (for example chief-editor of the Torg Codex) see the lean view of the other
-    profiles: id, user name, name, roles, and status. Every granted and every revoked role needs the permission of the
-    role policy; nobody removes a protected role, for example admin, from the own profile. The roles change at the
-    identity provider first. The DriveThruRPG API key of a profile is never sent, only whether one is stored. There is
+    X-API-Key; a request without one gets 401. Only if the application shows public profiles (ADR-056, for example the
+    DCIS), the reads of the list, of a profile, and of its history work without a caller too, and cover the active,
+    publicly visible profiles. The pair of issuer and subject decides who owns a profile, never the user name. The owner,
+    the admin, and the manager roles of the role policy (for example judge of the DCIS) see the data of a profile; only
+    the owner and the admin see its contact data (email address, Discord id, DriveThruRPG key), and only the admin its
+    identity and lifecycle. The roles of the profile list of the role policy (for example chief-editor of the Torg Codex)
+    and, with public profiles, every caller see the lean view of the other profiles: id, user name, name, roles, and
+    status. Every granted and every revoked role needs the permission of the role policy, which may let the owner set
+    the self-service roles of the own profile and resign the resignable ones; nobody removes a protected role, for
+    example admin, from the own profile. The roles change at the identity provider first. The history follows the
+    visibility of its entries (ADR-053): public entries for every reader of the history, private entries for the roles
+    that read every entry, the owner, and their creator, and secret entries for the roles that read every entry only. The DriveThruRPG API key of a profile is never sent, only whether one is stored. There is
     no request for the API keys: they are managed on the profile pages. Bodies use the versioned media type
     application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and errors are RFC 9457 problem details
     (application/problem+json). The messages of the violations follow the Accept-Language header; the codes are
@@ -152,11 +158,40 @@ paths:
         '409': {$ref: '#/components/responses/ConcurrentChange'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
+  /api/user-profile/{id}/resign:
+    post:
+      operationId: resignUserProfileRole
+      tags: [user-profiles]
+      summary: >-
+        The owner resigns a role of the own profile that the role policy lists as resignable (403 for other callers);
+        the role changes at the identity provider first, and nothing changes if it fails (503). Codes:
+        violation.resign-role, violation.role-not-held, and violation.required.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileResignWrite'}
+      responses:
+        '200':
+          description: The profile without the role.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
   /api/user-profile/{id}/roles/reload:
     post:
       operationId: reloadUserProfileRoles
       tags: [user-profiles]
-      summary: Reads the roles of the user from the identity provider and stores them in the profile (admin only).
+      summary: >-
+        Reads the roles of the user from the identity provider and stores them in the profile (admin and the manager
+        roles of the role policy only).
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -226,6 +261,25 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/restore:
+    post:
+      operationId: restoreUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Opens a closed account again before it is purged: the admin, the restore roles of the role policy, and the owner
+        if the role policy lets owners restore (403 for other callers). An open account stays as it is.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The restored profile.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /api/user-profile/{id}/retention-hold:
     put:
       operationId: setUserProfileRetentionHold
@@ -253,10 +307,13 @@ paths:
       operationId: getUserProfileHistory
       tags: [user-profiles]
       summary: >-
-        Reads the history of a profile, the newest event first (owner and admin only). The events name no secrets.
+        Reads the entries of the history of a profile that the caller may read, the newest first: whoever manages the
+        profile, and with public profiles whoever sees it. The events name no secrets. The creator of an entry is sent
+        only to the roles that read every entry, the owner, and the creator.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
+        - {name: visibility, in: query, required: false, description: 'Only entries of this visibility; all if absent. An unknown value answers 422.', schema: {$ref: '#/components/schemas/HistoryVisibility'}}
         - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
         - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
       responses:
@@ -267,6 +324,33 @@ paths:
               schema: {$ref: '#/components/schemas/UserProfileHistoryPage'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    post:
+      operationId: addUserProfileHistoryEntry
+      tags: [user-profiles]
+      summary: >-
+        Adds a manual entry to the history of a profile that the caller reads (ADR-053). The creator is the profile of
+        the caller. The role policy decides who adds entries of which visibility; a caller without profile or a
+        visibility that the caller may not write answers 403. Codes: violation.required, violation.length, and
+        violation.not-allowed.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileHistoryWrite'}
+      responses:
+        '201':
+          description: The stored entry.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileHistoryEntry'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
 components:
   securitySchemes:
     bearerAuth:
@@ -319,8 +403,8 @@ components:
     Unprocessable:
       description: >-
         The data violates the rules of the profile. Codes: violation.required, violation.length, violation.time-zone,
-        violation.unknown-role, violation.own-role-protected, violation.unknown-attribute, violation.not-allowed, and
-        violation.unknown-reference.
+        violation.unknown-role, violation.own-role-protected, violation.unknown-attribute, violation.not-allowed,
+        violation.unknown-reference, violation.resign-role, and violation.role-not-held.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -333,6 +417,10 @@ components:
     Status:
       type: string
       enum: [active, locked, closed]
+    HistoryVisibility:
+      type: string
+      description: 'Who reads a history entry (ADR-053): public, private, or secret.'
+      enum: [public, private, secret]
     UserProfileSummary:
       type: object
       additionalProperties: false
@@ -370,18 +458,18 @@ components:
           type: array
           items: {type: string}
         status: {$ref: '#/components/schemas/Status'}
-        version: {type: integer, format: int64, description: The version for optimistic locking. Owner and admin.}
-        publiclyVisible: {type: boolean, description: Owner and admin.}
-        timeZone: {type: string, maxLength: 64, example: Europe/Berlin, description: 'The IANA time zone of the web UI. Owner and admin.'}
+        version: {type: integer, format: int64, description: 'The version for optimistic locking. Owner, admin, and managers.'}
+        publiclyVisible: {type: boolean, description: 'Owner, admin, and managers.'}
+        timeZone: {type: string, maxLength: 64, example: Europe/Berlin, description: 'The IANA time zone of the web UI. Owner, admin, and managers.'}
         email: {type: string, description: The email address. Owner and admin.}
         discordId: {type: string, description: The linked Discord id. Owner and admin.}
-        driveThruRpgKeyStored: {type: boolean, description: Whether a DriveThruRPG API key is stored; the key is never sent. Owner and admin.}
+        driveThruRpgKeyStored: {type: boolean, description: 'Whether a DriveThruRPG API key is stored; the key is never sent. Owner and admin; absent if the application offers no DriveThruRPG key.'}
         attributes:
           type: object
-          description: The attributes of the profile extensions that the caller may see. Owner and admin.
+          description: 'The attributes of the profile extensions that the caller may see. Owner, admin, and managers.'
           additionalProperties: {type: string}
-        created: {type: string, format: date-time, description: Owner and admin.}
-        modified: {type: string, format: date-time, description: Owner and admin.}
+        created: {type: string, format: date-time, description: 'Owner, admin, and managers.'}
+        modified: {type: string, format: date-time, description: 'Owner, admin, and managers.'}
         issuer: {type: string, description: The OpenID Connect issuer. Admin.}
         subject: {type: string, description: The OpenID Connect subject. Admin.}
         locked: {type: string, format: date-time, description: When the profile was locked; absent if active. Admin.}
@@ -434,8 +522,22 @@ components:
           type: string
           description: The type of the event in lower case with hyphens, for example roles-changed or api-key-created.
         data: {type: string, description: The details of the event; never a secret.}
-        creator: {type: string, format: uuid, description: The profile that caused the event; absent for the system.}
+        creator: {type: string, format: uuid, description: 'The profile that caused the event; absent for the system and for a caller who may not see it.'}
         created: {type: string, format: date-time}
+        visibility: {$ref: '#/components/schemas/HistoryVisibility'}
+    UserProfileResignWrite:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: {type: string, description: A resignable role that the own profile holds.}
+    UserProfileHistoryWrite:
+      type: object
+      additionalProperties: false
+      required: [visibility, data]
+      properties:
+        visibility: {$ref: '#/components/schemas/HistoryVisibility'}
+        data: {type: string, minLength: 1, maxLength: 5000, description: The text of the entry; stored stripped.}
     UserProfileHistoryPage:
       type: object
       additionalProperties: false

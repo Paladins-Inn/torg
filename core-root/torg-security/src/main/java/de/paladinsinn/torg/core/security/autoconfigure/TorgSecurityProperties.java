@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.autoconfigure;
 
+import de.paladinsinn.torg.core.security.application.service.HmacSecretDigest;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -39,6 +40,8 @@ public class TorgSecurityProperties {
     public static final int DEFAULT_LINK_CODE_MINUTES = 10;
     /** The default longest value of an attribute. */
     public static final int DEFAULT_ATTRIBUTE_LENGTH = 255;
+    /** The default context of the digest of the API keys. */
+    public static final String DEFAULT_API_KEY_DIGEST_CONTEXT = HmacSecretDigest.API_KEY_CONTEXT;
 
     /**
      * Switches the function on. An application that enables it MUST include the changelog
@@ -55,8 +58,11 @@ public class TorgSecurityProperties {
     /** The API keys of the user profiles (ADR-061). */
     private ApiKeys apiKeys = new ApiKeys();
 
-    /** The user profiles: lifecycle, link codes, and extensions. */
+    /** The user profiles: lifecycle, link codes, history, DriveThruRPG key, and extensions. */
     private Profile profile = new Profile();
+
+    /** Who sees the profiles of others besides the roles of the role policy (ADR-056). */
+    private Visibility visibility = new Visibility();
 
     /** The role catalogue of the application. */
     @Getter
@@ -73,6 +79,13 @@ public class TorgSecurityProperties {
 
         /** The role that sees, locks, and restores the profiles of others and limits API keys. */
         private String admin = "admin";
+
+        /**
+         * The fixed role of a new profile at its first web login, for example {@code handler} of the DCIS (ADR-056):
+         * the profile gets it, and the identity provider is asked for its group (best effort). Empty by default: a new
+         * profile gets only the roles of the token.
+         */
+        private String baseRole;
     }
 
     /** The role policy of the application. */
@@ -93,6 +106,41 @@ public class TorgSecurityProperties {
 
         /** The roles that nobody removes from the own profile. */
         private List<String> protectedOwn = new ArrayList<>(List.of("admin"));
+
+        /** The roles that the owner grants and revokes on the own profile, for example the DCIS {@code handler}. */
+        private List<String> selfService = new ArrayList<>();
+
+        /** The roles that the owner resigns from the own profile, for example the DCIS {@code judge} and {@code orga}. */
+        private List<String> resignable = new ArrayList<>();
+
+        /** The granting roles whose grants never apply to the own profile, for example the DCIS {@code orga}. */
+        private List<String> notOnOwn = new ArrayList<>();
+
+        /**
+         * The roles that see and manage every profile, closed ones included, and reload its roles, but grant nothing
+         * by this, for example the DCIS {@code judge}. They see neither the contact data nor the identity.
+         */
+        private List<String> managerRoles = new ArrayList<>();
+
+        /** The roles that list and revoke the API keys of every profile, for example the DCIS {@code judge}. */
+        private List<String> keyViewerRoles = new ArrayList<>();
+
+        /** The roles that open closed accounts again besides the admin, for example the DCIS {@code judge}. */
+        private List<String> restoreRoles = new ArrayList<>();
+
+        /** Whether the owner opens the own closed account again. */
+        private boolean ownerRestores;
+    }
+
+    /** Who sees the profiles of others besides the roles of the role policy. */
+    @Getter
+    @Setter
+    public static class Visibility {
+        /**
+         * Whether active, publicly visible profiles are visible to everyone, anonymous users included, with their
+         * public history (ADR-056); a hidden profile answers like a missing one.
+         */
+        private boolean publicProfiles;
     }
 
     /** The API keys of the user profiles. */
@@ -113,6 +161,13 @@ public class TorgSecurityProperties {
 
         /** The roles that make a key privileged. */
         private List<String> privilegedRoles = new ArrayList<>(List.of("admin"));
+
+        /**
+         * The context of the sub-key of the keyed digest of the secrets (HMAC-SHA-256). An application that copies the
+         * keys of an older implementation keeps its context, for example the DCIS {@code dcis-api-key-digest-v1}
+         * (ADR-061); changing it invalidates every stored key.
+         */
+        private String digestContext = DEFAULT_API_KEY_DIGEST_CONTEXT;
     }
 
     /** The user profiles. */
@@ -127,6 +182,34 @@ public class TorgSecurityProperties {
 
         /** The typed extra fields of the profiles, stored as attributes. */
         private List<Extension> extensions = new ArrayList<>();
+
+        /** The history of the profiles (ADR-053). */
+        private History history = new History();
+
+        /** The DriveThruRPG API key of the owner. */
+        private DriveThruKey drivethruKey = new DriveThruKey();
+    }
+
+    /** The history of the profiles: who reads every entry and who adds manual entries (ADR-053). */
+    @Getter
+    @Setter
+    public static class History {
+        /** The roles that read every entry besides the admin, for example the DCIS {@code judge} and {@code orga}. */
+        private List<String> readAllRoles = new ArrayList<>();
+
+        /**
+         * The visibilities ({@code public}, {@code private}, {@code secret}) of the manual entries by the role that
+         * adds them, for example {@code handler: [public, private]}. Empty by default: nobody adds manual entries.
+         */
+        private Map<String, List<String>> manualEntries = new LinkedHashMap<>();
+    }
+
+    /** The DriveThruRPG API key of the owner (ADR-064). */
+    @Getter
+    @Setter
+    public static class DriveThruKey {
+        /** Whether the profile pages and the REST API offer the key; on by default (Torg Codex). */
+        private boolean enabled = true;
     }
 
     /** A typed extra field of the profiles. */

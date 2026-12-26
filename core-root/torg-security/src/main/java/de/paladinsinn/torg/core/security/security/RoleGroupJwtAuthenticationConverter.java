@@ -61,7 +61,7 @@ public class RoleGroupJwtAuthenticationConverter implements Converter<Jwt, Abstr
         // A lambda, not a method reference: without resolver, the reference would fail on the null receiver.
         Optional<SignedIn> profile = identity(jwt, name, roles).flatMap(identity -> profiles.resolve(identity));
         if (profile.isPresent()) {
-            authorities.add(new UserProfileAuthority(profile.get().profileId()));
+            authorities.add(new UserProfileAuthority(profile.get().profileId(), profile.get().active()));
         }
         if (profile.map(SignedIn::active).orElse(true)) {
             authorities.addAll(groups.authoritiesOf(roles));

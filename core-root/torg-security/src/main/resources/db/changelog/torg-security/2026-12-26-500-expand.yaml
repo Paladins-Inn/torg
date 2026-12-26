@@ -1,0 +1,33 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The visibility of the entries in the history of the shared user profiles of torg-security (ADR-053, ADR-064):
+# PUBLIC, PRIVATE, or SECRET, as in the history of the data objects of the DCIS. Expand only (ADR-011): the new column
+# has a default, so the existing entries and the entries of an older version of the application get PRIVATE, which an
+# owner and an admin read as before. Applied changesets are immutable: never edit this file, add a new changeset instead
+# (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-500-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-3.0.1
+      # Stable logical path: the changelog is shipped inside the torg-security jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-security/2026-12-26-500-expand.yaml
+      comment: Adds the visibility of the history entries of the user profiles (ADR-053, ADR-064).
+      changes:
+        - addColumn:
+            tableName: torg_user_profile_history
+            columns:
+              - column:
+                  name: visibility
+                  type: varchar(16)
+                  defaultValue: PRIVATE
+                  remarks: "Who reads the entry (ADR-053): PUBLIC, PRIVATE, or SECRET."
+                  constraints:
+                    nullable: false
+        - sql:
+            comment: The three visibilities of ADR-053.
+            sql: >-
+              ALTER TABLE torg_user_profile_history ADD CONSTRAINT torg_user_profile_history_visibility_ck
+              CHECK (visibility IN ('PUBLIC', 'PRIVATE', 'SECRET'))

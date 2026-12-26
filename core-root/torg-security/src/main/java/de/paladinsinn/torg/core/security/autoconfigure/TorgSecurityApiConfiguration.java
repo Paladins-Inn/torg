@@ -14,6 +14,7 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import org.mapstruct.factory.Mappers;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -37,8 +38,10 @@ public class TorgSecurityApiConfiguration {
     @Bean
     UserProfileApiController torgUserProfileApiController(
             final UserProfileQuery query, final UserProfileCommand command, final AccountLifecycle lifecycle,
-            final ProfileAccess access, final UserProfileApiMapper mapper, final SecurityCallerFactory callers) {
-        return new UserProfileApiController(query, command, lifecycle, access, mapper, callers);
+            final ProfileAccess access, final UserProfileApiMapper mapper, final SecurityCallerFactory callers,
+            final ObjectProvider<TorgSecurityProperties> properties) {
+        return new UserProfileApiController(query, command, lifecycle, access, mapper, callers,
+                properties.getIfAvailable(TorgSecurityProperties::new).getProfile().getDrivethruKey().isEnabled());
     }
 
     @Bean

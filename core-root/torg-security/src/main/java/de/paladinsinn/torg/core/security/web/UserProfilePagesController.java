@@ -18,6 +18,7 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
@@ -52,7 +53,9 @@ import java.util.UUID;
  * The shared profile pages (ADR-064) below {@code torg.security.web.base-path} (default {@value
  * UserProfileWebSettings#DEFAULT_BASE_PATH}): "me", the list of the profiles (admin, and the lean list of the roles of
  * the profile list of the role policy), the detail page with its tabs, the edit form of the own data, the DriveThruRPG
- * key and the Discord link of the owner, the role form of the role policy, and the lifecycle of the admin. Full pages
+ * key and the Discord link of the owner (each with a switch of the application), the role form of the role policy with
+ * the resignation of the owner, the lifecycle of the admin, the managers, and the restore roles, and the history with
+ * its manual entries (ADR-053). Full pages
  * render the layout view of the application ({@link UserProfilePage}); the tabs are fragments that HTMX loads. Thin
  * controller: the use cases decide every permission; this controller only hides the forms that the viewer may not send.
  * A profile that the viewer may not see answers like a missing one.
@@ -234,6 +237,7 @@ public class UserProfilePagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
+        requireDriveThruKey(id);
         SecurityCaller caller = callers.from(authentication);
         try {
             command.setDriveThruRpgApiKey(id, key, caller);
@@ -253,6 +257,7 @@ public class UserProfilePagesController {
     @PostMapping(BY_ID + "/drivethrurpg-key/delete")
     public String removeDriveThruRpgKey(
             @PathVariable final UUID id, final Authentication authentication, final HttpServletRequest request) {
+        requireDriveThruKey(id);
         command.removeDriveThruRpgApiKey(id, callers.from(authentication));
         return redirect(request, path(id) + "?tab=" + UserProfileViews.TAB_CONNECTIONS);
     }
@@ -274,6 +279,7 @@ public class UserProfilePagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
+        requireDiscordLink(id);
         SecurityCaller caller = callers.from(authentication);
         IssuedLinkCode code = discord.issueCode(id, caller);
         // The page carries the code: no cache may keep it.
@@ -291,6 +297,7 @@ public class UserProfilePagesController {
     @PostMapping(BY_ID + "/discord/delete")
     public String unlinkDiscord(
             @PathVariable final UUID id, final Authentication authentication, final HttpServletRequest request) {
+        requireDiscordLink(id);
         discord.unlink(id, callers.from(authentication));
         return redirect(request, path(id) + "?tab=" + UserProfileViews.TAB_CONNECTIONS);
     }
@@ -323,8 +330,10 @@ public class UserProfilePagesController {
         SecurityCaller caller = callers.from(authentication);
         UserProfile profile = query.get(id, caller);
         RolePolicy policy = access.policy();
+        boolean own = access.owns(caller, profile);
         Set<String> requested = new LinkedHashSet<>();
-        profile.getRoles().stream().filter(role -> !policy.mayChange(caller.roles(), role)).forEach(requested::add);
+        profile.getRoles().stream().filter(role -> !policy.mayGrant(caller.roles(), role, own))
+                .forEach(requested::add);
         Optional.ofNullable(roles).orElse(List.of()).forEach(requested::add);
         policy.changeableFamilies(caller.roles()).forEach(family -> {
             String scope = parameters.get("scope-" + family);
@@ -341,8 +350,36 @@ public class UserProfilePagesController {
     }
 
     /**
+     * The owner resigns a role of the own profile (ADR-056).
+     *
+     * @param id             the id of the own profile.
+     * @param role           the resignable role.
+     * @param authentication the owner.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the profile, or the detail page with the errors.
+     */
+    @PostMapping(BY_ID + "/roles/resign")
+    public String resignRole(
+            @PathVariable final UUID id,
+            @RequestParam(defaultValue = "") final String role,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        SecurityCaller caller = callers.from(authentication);
+        try {
+            command.resignRole(id, role, caller);
+            return redirect(request, path(id));
+        } catch (InvalidProfileException invalid) {
+            return rejected(response, model, request, id, caller, null, invalid.getViolations());
+        }
+    }
+
+    /**
      * @param id             the id of the profile.
-     * @param authentication an admin.
+     * @param authentication an admin or a manager.
      * @param request        the request.
      * @return a redirect to the profile.
      */
@@ -438,9 +475,48 @@ public class UserProfilePagesController {
             final HttpServletRequest request,
             final Model model) {
         SecurityCaller caller = callers.from(authentication);
+        return historyFragment(model, request, id, Math.max(page, 1) - 1, caller, List.of());
+    }
+
+    /**
+     * Adds a manual entry to the history (ADR-053) and answers with the first page of the history tab.
+     *
+     * @param id             the id of the profile.
+     * @param visibility     the visibility: {@code public}, {@code private}, or {@code secret}.
+     * @param data           the text.
+     * @param authentication a viewer with a profile who reads the history.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return the fragment of the history tab, with the errors if the entry was not added.
+     */
+    @PostMapping(BY_ID + "/" + UserProfileViews.TAB_HISTORY)
+    @SuppressWarnings("java:S107") // a form handler takes its request parameters and the servlet objects
+    public String addHistoryEntry(
+            @PathVariable final UUID id,
+            @RequestParam(defaultValue = "") final String visibility,
+            @RequestParam(defaultValue = "") final String data,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        SecurityCaller caller = callers.from(authentication);
+        try {
+            command.addHistoryEntry(id, HistoryVisibility.ofSlug(visibility).orElse(null), data, caller);
+            return historyFragment(model, request, id, 0, caller, List.of());
+        } catch (InvalidProfileException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            return historyFragment(model, request, id, 0, caller, views.messages(invalid.getViolations(), texts()));
+        }
+    }
+
+    @SuppressWarnings("java:S107") // the fragment combines the page, the viewer, and the errors of the form
+    private String historyFragment(final Model model, final HttpServletRequest request, final UUID id,
+                                   final int page, final SecurityCaller caller, final List<String> errors) {
         UserProfileTexts t = texts();
         model.addAttribute("view", views.history(request, id,
-                query.history(id, new PageRequest(Math.max(page, 1) - 1, settings.pageSize()), caller), t));
+                query.history(id, new PageRequest(page, settings.pageSize()), caller),
+                query.manualHistoryVisibilities(id, caller), errors, t));
         model.addAttribute("t", t);
         return VIEW_HISTORY;
     }
@@ -463,8 +539,9 @@ public class UserProfilePagesController {
             final HttpServletRequest request,
             final Model model) {
         SecurityCaller caller = callers.from(authentication);
-        UserProfile profile = managed(id, caller);
-        ProfileExtension.ProfilePageFragment fragment = views.fragments().stream()
+        UserProfile profile = query.get(id, caller);
+        // The profile extensions decide which tabs the viewer sees; a hidden tab answers like a missing profile.
+        ProfileExtension.ProfilePageFragment fragment = views.fragments(views.fragmentViewer(profile, caller)).stream()
                 .filter(candidate -> candidate.tab().equals(tab)).findFirst()
                 .orElseThrow(() -> new ProfileNotFoundException(id));
         model.addAttribute("context", views.fragmentContext(request, profile, caller, texts()));
@@ -489,7 +566,21 @@ public class UserProfilePagesController {
                         query.visibleAttributes(profile, caller)), t);
     }
 
-    /** The form is shown to the owner and the admin only; the use case checks it again when the form is sent. */
+    /** A switched off Discord link answers like a missing page. */
+    private void requireDiscordLink(final UUID id) {
+        if (!settings.discordLink()) {
+            throw new ProfileNotFoundException(id);
+        }
+    }
+
+    /** A switched off DriveThruRPG key answers like a missing page. */
+    private void requireDriveThruKey(final UUID id) {
+        if (!settings.driveThruKey()) {
+            throw new ProfileNotFoundException(id);
+        }
+    }
+
+    /** The form is shown to the owner, the admin, and the managers only; the use case checks it again. */
     private UserProfile managed(final UUID id, final SecurityCaller caller) {
         UserProfile profile = query.get(id, caller);
         if (!access.manages(caller, profile)) {

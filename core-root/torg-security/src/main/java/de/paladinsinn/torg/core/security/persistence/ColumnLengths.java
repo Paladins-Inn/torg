@@ -30,6 +30,8 @@ final class ColumnLengths {
     static final int ATTRIBUTE_VALUE = 2048;
     /** The type of a history event, the purpose of a link code, the prefix of an API key, and a key id. */
     static final int SHORT = 32;
+    /** The visibility of a history event (ADR-053). */
+    static final int VISIBILITY = 16;
     /** The data of a history event. */
     static final int HISTORY_DATA = 5000;
     /** The description of an API key. */

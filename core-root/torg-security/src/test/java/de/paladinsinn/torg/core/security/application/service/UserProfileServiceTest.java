@@ -144,7 +144,7 @@ class UserProfileServiceTest {
     void theHistoryIsForTheOwnerAndTheAdmin() {
         own();
         Page<ProfileHistoryEvent> page = new Page<>(List.of(), 0, 10, 0);
-        when(history.findByProfile(eq(OWN_ID), any())).thenReturn(page);
+        when(history.findByProfile(eq(OWN_ID), any(), any(), any())).thenReturn(page);
         assertThat(service.history(OWN_ID, new PageRequest(0, 10), OWNER)).isSameAs(page);
         assertThatThrownBy(() -> leanService.history(OWN_ID, new PageRequest(0, 10), CHIEF))
                 .isInstanceOf(ProfileNotFoundException.class);

@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.application.port.in;
 
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -12,6 +13,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -28,7 +30,7 @@ public interface UserProfileQuery {
 
     /**
      * @param id     the id of the profile.
-     * @param caller the owner or an admin.
+     * @param caller a caller who sees the profile ({@link ProfileAccess#sees}).
      * @return the profile.
      * @throws ProfileNotFoundException if the profile does not exist or the caller may not see it.
      */
@@ -37,24 +39,51 @@ public interface UserProfileQuery {
     /**
      * @param filter  the filter.
      * @param request the requested page.
-     * @param caller  an admin.
+     * @param caller  an admin or a manager (every filter), a role of the profile list (active profiles), or, with
+     *                public profiles, anybody (active, publicly visible profiles and the own profile).
      * @return a page of the matching profiles, ordered by name.
-     * @throws ProfileAccessDeniedException if the caller is no admin.
+     * @throws ProfileAccessDeniedException if the caller may not list profiles, or asks for locked or closed profiles
+     *                                      that only an admin or a manager lists in the list of public profiles.
      */
     Page<UserProfile> list(UserProfileFilter filter, PageRequest request, SecurityCaller caller);
 
     /**
      * @param id      the id of the profile.
      * @param request the requested page.
-     * @param caller  the owner or an admin.
-     * @return a page of the history of the profile, the newest event first.
-     * @throws ProfileNotFoundException if the profile does not exist or the caller may not see it.
+     * @param caller  a caller who reads the history ({@link ProfileAccess#readsHistory}).
+     * @return a page of the entries of the history that the caller reads, the newest first.
+     * @throws ProfileNotFoundException if the profile does not exist or the caller may not read its history.
      */
-    Page<ProfileHistoryEvent> history(UUID id, PageRequest request, SecurityCaller caller);
+    default Page<ProfileHistoryEvent> history(final UUID id, final PageRequest request, final SecurityCaller caller) {
+        return history(id, null, request, caller);
+    }
+
+    /**
+     * Reads the history with the visibility rules of ADR-053: the caller reads the entries of the visibilities of
+     * {@link ProfileAccess#visibleHistory} and the {@code private} entries it created; the creator of an entry is
+     * removed for a caller who may not see it ({@link ProfileAccess#seesCreator}).
+     *
+     * @param id         the id of the profile.
+     * @param visibility only entries of this visibility; {@code null} for all.
+     * @param request    the requested page.
+     * @param caller     a caller who reads the history ({@link ProfileAccess#readsHistory}).
+     * @return a page of the entries of the history that the caller reads, the newest first.
+     * @throws ProfileNotFoundException if the profile does not exist or the caller may not read its history.
+     */
+    Page<ProfileHistoryEvent> history(UUID id, HistoryVisibility visibility, PageRequest request,
+                                      SecurityCaller caller);
 
     /**
      * @param id     the id of the profile.
-     * @param caller the owner or an admin.
+     * @param caller the caller.
+     * @return the visibilities of the manual entries that the caller adds to the history of the profile, for the
+     *         controls of a form; empty if the caller adds none or may not read the history.
+     */
+    Set<HistoryVisibility> manualHistoryVisibilities(UUID id, SecurityCaller caller);
+
+    /**
+     * @param id     the id of the profile.
+     * @param caller the owner, an admin, or a manager.
      * @return the definitions of the profile extensions that the caller edits on the profile, in the configured
      *         order.
      * @throws ProfileNotFoundException if the profile does not exist or the caller may not see it in full.

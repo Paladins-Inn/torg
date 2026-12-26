@@ -11,10 +11,12 @@ import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDenied
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +31,8 @@ import java.util.function.Supplier;
 /**
  * The account lifecycle of the user profiles (data protection concept, ADR-064): closing, retention hold, and purging
  * after the retention. The operational entry point calls the methods without caller, whose history events have no
- * creator; the web calls the methods with caller, which check the caller.
+ * creator; the web calls the methods with caller, which check the caller. Closing an account publishes
+ * {@link UserProfileClosed} in the transaction of the closing.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -47,6 +50,25 @@ public class AccountLifecycleService implements AccountLifecycle {
     private final Clock clock;
     @NonNull
     private final Supplier<UUID> ids;
+    /** Publishes the closing of an account. */
+    @NonNull
+    private final UserProfileEventPublisher events;
+
+    /**
+     * A use case that publishes no events.
+     *
+     * @param profiles  the profiles.
+     * @param codes     the link codes.
+     * @param access    who sees and changes what.
+     * @param retention how long a closed account is kept.
+     * @param clock     the clock.
+     * @param ids       the ids of the history events.
+     */
+    public AccountLifecycleService(final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
+                                   final ProfileAccess access, final Period retention, final Clock clock,
+                                   final Supplier<UUID> ids) {
+        this(profiles, codes, access, retention, clock, ids, UserProfileEventPublisher.NONE);
+    }
 
     @Override
     public boolean close(final UUID id) {
@@ -59,6 +81,7 @@ public class AccountLifecycleService implements AccountLifecycle {
             UserProfile closed = stored.get().close(retention, clock);
             profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, null, ProfileHistoryType.CLOSED,
                     "purge after: " + closed.getPurgeAfter(), clock));
+            events.publish(new UserProfileClosed(id, closed.getRoles(), null, clock.instant()));
             log.info("Account closed. profile={}, purgeAfter={}", id, closed.getPurgeAfter());
         }
         return true;
@@ -94,6 +117,7 @@ public class AccountLifecycleService implements AccountLifecycle {
         UserProfile closed = stored.close(retention, clock);
         UserProfile result = profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, caller.profileId(),
                 ProfileHistoryType.CLOSED, "purge after: " + closed.getPurgeAfter(), clock));
+        events.publish(new UserProfileClosed(id, closed.getRoles(), caller.profileId(), clock.instant()));
         log.info("Account closed. profile={}, caller={}, purgeAfter={}", id, caller.logId(), closed.getPurgeAfter());
         return result;
     }

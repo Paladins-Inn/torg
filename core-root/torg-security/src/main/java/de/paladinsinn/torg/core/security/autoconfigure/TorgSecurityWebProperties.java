@@ -45,4 +45,26 @@ public class TorgSecurityWebProperties {
 
     /** The size of a page of the profile list and of the history. */
     private int pageSize = DEFAULT_PAGE_SIZE;
+
+    /** The section of the Discord link on the profile pages. */
+    private DiscordLink discordLink = new DiscordLink();
+
+    /** The switch between table and tiles of the profile list. */
+    private ViewSwitch viewSwitch = new ViewSwitch();
+
+    /** The section of the Discord link on the profile pages (ADR-064). */
+    @Getter
+    @Setter
+    public static class DiscordLink {
+        /** Whether the profile pages offer the Discord link; on by default. */
+        private boolean enabled = true;
+    }
+
+    /** The switch between table and tiles of the profile list (ADR-064). */
+    @Getter
+    @Setter
+    public static class ViewSwitch {
+        /** Whether the profile list offers the switch between table and tiles; off by default. */
+        private boolean enabled;
+    }
 }

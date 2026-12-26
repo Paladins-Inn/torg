@@ -93,7 +93,7 @@ public class UserProfileLoginAuthoritiesMapper implements GrantedAuthoritiesMapp
         try {
             SignedIn signedIn = login.signIn(identity(oidc.get(), tokenRoles));
             // The id of the profile decides the ownership of the profile in this session (ADR-056).
-            result.add(new UserProfileAuthority(signedIn.profileId()));
+            result.add(new UserProfileAuthority(signedIn.profileId(), signedIn.active()));
             if (signedIn.active()) {
                 result.addAll(groups.authoritiesOf(signedIn.roles()));
                 log.debug("Session roles synchronized. roles={}", signedIn.roles().size());

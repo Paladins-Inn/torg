@@ -71,6 +71,14 @@ class TorgSecurityWebAndApiConfigurationTest {
     }
 
     @Test
+    void theViewSwitchOfTheListIsOptIn() {
+        runner.withPropertyValues("torg.security.web.enabled=true")
+                .run(context -> assertThat(context.getBean(UserProfileWebSettings.class).viewSwitch()).isFalse());
+        runner.withPropertyValues("torg.security.web.enabled=true", "torg.security.web.view-switch.enabled=true")
+                .run(context -> assertThat(context.getBean(UserProfileWebSettings.class).viewSwitch()).isTrue());
+    }
+
+    @Test
     void theApiIsRegistered() {
         runner.withPropertyValues("torg.security.api.enabled=true")
                 .run(context -> {

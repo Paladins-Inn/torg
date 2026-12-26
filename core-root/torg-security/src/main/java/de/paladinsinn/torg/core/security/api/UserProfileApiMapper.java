@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.api;
 
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -49,11 +50,28 @@ public interface UserProfileApiMapper {
      */
     default UserProfileDetailDto toDetail(final UserProfile profile, final boolean manages, final boolean admin,
                                           final Map<String, String> attributes) {
+        return toDetail(profile, manages, manages, admin, true, attributes);
+    }
+
+    /**
+     * @param profile      the profile.
+     * @param manages      whether the viewer manages the profile: the owner, an admin, or a manager.
+     * @param contact      whether the viewer sees the contact data: the owner or an admin.
+     * @param admin        whether the viewer is an admin.
+     * @param driveThruKey whether the application offers the DriveThruRPG API key.
+     * @param attributes   the attributes that the viewer may see.
+     * @return the fields that the viewer may see.
+     */
+    @SuppressWarnings("java:S107") // the profile and the permissions of the viewer
+    default UserProfileDetailDto toDetail(final UserProfile profile, final boolean manages, final boolean contact,
+                                          final boolean admin, final boolean driveThruKey,
+                                          final Map<String, String> attributes) {
         UserProfileDetailDto full = toFullDetail(profile);
         return new UserProfileDetailDto(full.id(), full.userName(), full.name(), full.roles(), full.status(),
                 manages ? full.version() : null, manages ? full.publiclyVisible() : null,
-                manages ? full.timeZone() : null, manages ? full.email() : null, manages ? full.discordId() : null,
-                manages ? full.driveThruRpgKeyStored() : null, manages ? Map.copyOf(attributes) : null,
+                manages ? full.timeZone() : null, contact ? full.email() : null, contact ? full.discordId() : null,
+                contact && driveThruKey ? full.driveThruRpgKeyStored() : null,
+                manages ? Map.copyOf(attributes) : null,
                 manages ? full.created() : null, manages ? full.modified() : null,
                 admin ? full.issuer() : null, admin ? full.subject() : null, admin ? full.locked() : null,
                 admin ? full.closedAt() : null, admin ? full.purgeAfter() : null,
@@ -75,6 +93,14 @@ public interface UserProfileApiMapper {
      */
     @Mapping(target = "creator", source = "creatorProfileId")
     UserProfileHistoryEntryDto toHistoryEntry(ProfileHistoryEvent event);
+
+    /**
+     * @param visibility the visibility of an entry.
+     * @return its slug, for example {@code private}.
+     */
+    default String visibility(final HistoryVisibility visibility) {
+        return visibility.slug();
+    }
 
     /**
      * @param page the page of the use case.

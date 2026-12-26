@@ -15,6 +15,7 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
@@ -36,6 +37,7 @@ import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Fact;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FamilyChoice;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FormView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FragmentContext;
+import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryForm;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryRow;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView;
@@ -58,6 +60,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -71,8 +74,9 @@ import java.util.stream.Collectors;
 /**
  * Builds the view models of the shared profile pages (ADR-064) from the domain objects: only the values that the
  * viewer may see ({@link ProfileAccess}), formatted in the zone and the language of the user (ADR-044). The roles of
- * the profile list of the role policy see the lean view (name, user name, roles); the owner and the admin see all
- * fields, the admin also the identity and the lifecycle. The use cases decide which attributes of the profile
+ * the profile list of the role policy and, with public profiles, every viewer see the lean view (name, user name,
+ * roles); the owner, the admin, and the managers see the data of the profile, only the owner and the admin its contact
+ * data and connections, the admin also the identity and the lifecycle. The use cases decide which attributes of the profile
  * extensions the viewer sees and edits ({@code UserProfileQuery}); the views only show them.
  */
 @RequiredArgsConstructor
@@ -87,6 +91,10 @@ public class UserProfileViews {
     public static final String TAB_HISTORY = "history";
     /** The path segment of the tabs of the profile extensions. */
     public static final String EXTENSION_TABS = "tabs";
+    /** The query parameter of the view of the profile list. */
+    public static final String VIEW_PARAMETER = "view";
+    /** The value of {@link #VIEW_PARAMETER} that shows the profiles as tiles. */
+    public static final String VIEW_TILES = "tiles";
     private static final String FIELD_ROLES = "roles";
     private static final String FIELD_EXPIRES = "expires";
     private static final String FIELD_DESCRIPTION = "description";
@@ -155,7 +163,7 @@ public class UserProfileViews {
      */
     public ListView list(final HttpServletRequest request, final UserProfileFilter filter,
                          final Page<UserProfile> found, final SecurityCaller caller, final UserProfileTexts t) {
-        boolean admin = access.isAdmin(caller);
+        boolean admin = access.listsAll(caller);
         String action = base(request);
         List<Option> roles = new ArrayList<>();
         roles.add(new Option("", t.text("user-profile.filter.all-roles"), filter.role() == null));
@@ -165,16 +173,26 @@ public class UserProfileViews {
         List<Row> rows = found.content().stream().map(profile -> new Row(profile.getId().toString(),
                 profile.getName(), profile.getUserName(), roleLabels(profile.getRoles(), t), status(profile, t),
                 profile(request, profile.getId()))).toList();
-        IntFunction<String> pageUrl = page -> UriComponentsBuilder.fromUriString(action)
+        boolean tiles = settings.viewSwitch() && VIEW_TILES.equals(request.getParameter(VIEW_PARAMETER));
+        IntFunction<String> pageUrl = page -> filtered(action, filter, tiles).queryParam("page", page).encode()
+                .build().toUriString();
+        String listUrl = settings.viewSwitch() ? filtered(action, filter, false).encode().build().toUriString() : null;
+        String tilesUrl = settings.viewSwitch() ? filtered(action, filter, true).encode().build().toUriString() : null;
+        return new ListView(action, filter.text() == null ? "" : filter.text(), roles, admin,
+                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), !admin, tiles, listUrl,
+                tilesUrl);
+    }
+
+    private static UriComponentsBuilder filtered(final String action, final UserProfileFilter filter,
+                                                 final boolean tiles) {
+        return UriComponentsBuilder.fromUriString(action)
                 .queryParamIfPresent("text", Optional.ofNullable(filter.text()))
                 .queryParamIfPresent("role", Optional.ofNullable(filter.role()))
                 .queryParamIfPresent("includeLocked", filter.includeLocked() ? Optional.of(true)
                         : Optional.empty())
                 .queryParamIfPresent("includeClosed", filter.includeClosed() ? Optional.of(true)
                         : Optional.empty())
-                .queryParam("page", page).encode().build().toUriString();
-        return new ListView(action, filter.text() == null ? "" : filter.text(), roles, admin,
-                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), !admin);
+                .queryParamIfPresent(VIEW_PARAMETER, tiles ? Optional.of(VIEW_TILES) : Optional.empty());
     }
 
     private static Paging paging(final Page<?> page, final IntFunction<String> url) {
@@ -203,15 +221,18 @@ public class UserProfileViews {
                              final IssuedLinkCode code, final Map<String, String> attributes) {
         boolean owner = access.owns(caller, profile);
         boolean admin = access.isAdmin(caller);
-        boolean manages = owner || admin;
+        boolean manages = access.manages(caller, profile);
+        boolean contact = access.seesContactData(caller, profile);
         UUID id = profile.getId();
         String base = profile(request, id);
 
         List<Fact> facts = new ArrayList<>();
         facts.add(new Fact(t.text("user-profile.field.userName"), profile.getUserName(), true));
         facts.add(new Fact(t.text("user-profile.field.status"), status(profile, t), false));
-        if (manages) {
+        if (contact) {
             facts.add(new Fact(t.text("user-profile.field.email"), profile.getEmail(), false));
+        }
+        if (manages) {
             facts.add(new Fact(t.text("user-profile.field.timeZone"), profile.getTimeZone(), false));
             facts.add(new Fact(t.text("user-profile.field.visibility"), t.text(profile.isPubliclyVisible()
                     ? "user-profile.visibility.public" : "user-profile.visibility.private"), false));
@@ -229,32 +250,47 @@ public class UserProfileViews {
                     t.text(profile.isRetentionHold() ? "user-profile.value.yes" : "user-profile.value.no"), false));
         }
 
-        List<Tab> tabs = tabs(request, id, manages, access.managesKeys(caller, id), activeTab, t);
+        DiscordView discord = contact && settings.discordLink() ? discord(base, profile, owner, code, t) : null;
+        DriveThruView driveThru = contact && settings.driveThruKey() ? driveThru(base, profile, owner) : null;
+        List<Tab> tabs = tabs(request, id, new TabAccess(discord != null || driveThru != null,
+                access.managesKeys(caller, id), access.readsHistory(caller, profile),
+                fragmentViewer(profile, caller)), activeTab, t);
         return new DetailView(id.toString(), profile.getName(), profile.getVersion(), List.copyOf(facts),
                 roleLabels(profile.getRoles(), t), tabs, manages ? base + "/edit" : null,
-                roleForm(base, profile, caller, admin, t), manages ? discord(base, profile, owner, code, t) : null,
-                manages ? driveThru(base, profile, owner) : null,
-                admin && !owner ? adminActions(base, profile) : null,
-                owner && !profile.isClosed() ? base + "/close" : null, List.copyOf(errors),
-                access.listsProfiles(caller) ? base(request) : null, csrf(request));
+                roleForm(base, profile, caller, owner, t), discord, driveThru,
+                lifecycle(base, profile, caller, owner, admin), owner && !profile.isClosed() ? base + "/close" : null,
+                List.copyOf(errors), access.listsProfiles(caller) ? base(request) : null, csrf(request));
     }
 
-    private List<Tab> tabs(final HttpServletRequest request, final UUID id, final boolean manages,
-                           final boolean managesKeys, final String activeTab, final UserProfileTexts t) {
+    /**
+     * Which tabs the viewer sees besides the details.
+     *
+     * @param connections the connections (Discord link, DriveThruRPG key).
+     * @param keys        the API keys.
+     * @param history     the history.
+     * @param viewer      the viewer and the profile, for the tabs of the profile extensions.
+     */
+    private record TabAccess(boolean connections, boolean keys, boolean history,
+                             ProfileExtension.FragmentViewer viewer) {
+    }
+
+    private List<Tab> tabs(final HttpServletRequest request, final UUID id, final TabAccess shown,
+                           final String activeTab, final UserProfileTexts t) {
         String base = profile(request, id);
         List<Tab> candidates = new ArrayList<>();
-        if (manages) {
+        if (shown.connections()) {
             candidates.add(new Tab(TAB_CONNECTIONS, t.text("user-profile.tab.connections"), null, false));
         }
-        if (managesKeys) {
+        if (shown.keys()) {
             candidates.add(new Tab(TAB_API_KEYS, t.text("user-profile.tab.api-keys"), base + "/" + TAB_API_KEYS,
                     false));
         }
-        if (manages) {
+        if (shown.history()) {
             candidates.add(new Tab(TAB_HISTORY, t.text("user-profile.tab.history"), base + "/" + TAB_HISTORY, false));
-            fragments().forEach(fragment -> candidates.add(new Tab(fragment.tab(), label(fragment.labelKey(), t),
-                    base + "/" + EXTENSION_TABS + "/" + fragment.tab(), false)));
         }
+        fragments(shown.viewer())
+                .forEach(fragment -> candidates.add(new Tab(fragment.tab(), label(fragment.labelKey(), t),
+                        base + "/" + EXTENSION_TABS + "/" + fragment.tab(), false)));
         boolean known = candidates.stream().anyMatch(tab -> tab.id().equals(activeTab));
         List<Tab> result = new ArrayList<>();
         result.add(new Tab(TAB_DETAILS, t.text("user-profile.tab.details"), null, !known));
@@ -263,26 +299,42 @@ public class UserProfileViews {
     }
 
     /**
-     * @return the page fragments of the profile extensions of the application.
+     * @param viewer the viewer and the shown profile.
+     * @return the page fragments of the profile extensions of the application that the viewer sees on the profile.
      */
-    public List<ProfileExtension.ProfilePageFragment> fragments() {
-        return extensions.stream().flatMap(extension -> extension.fragments().stream()).toList();
+    public List<ProfileExtension.ProfilePageFragment> fragments(final ProfileExtension.FragmentViewer viewer) {
+        return extensions.stream().flatMap(extension -> extension.fragments(viewer).stream()).toList();
+    }
+
+    /**
+     * @param profile the shown profile.
+     * @param caller  the viewer.
+     * @return the viewer and the profile, for the fragments of the profile extensions.
+     */
+    public ProfileExtension.FragmentViewer fragmentViewer(final UserProfile profile, final SecurityCaller caller) {
+        return new ProfileExtension.FragmentViewer(access.owns(caller, profile), access.manages(caller, profile),
+                caller.roles(), profile.getRoles());
     }
 
     private RoleForm roleForm(final String base, final UserProfile profile, final SecurityCaller caller,
-                              final boolean admin, final UserProfileTexts t) {
+                              final boolean owner, final UserProfileTexts t) {
         RolePolicy rolePolicy = access.policy();
-        List<RoleChoice> fixed = rolePolicy.changeableFixedRoles(caller.roles()).stream()
+        List<RoleChoice> fixed = rolePolicy.changeableFixedRoles(caller.roles(), owner).stream()
                 .map(role -> new RoleChoice(role, t.role(role), profile.hasRole(role))).toList();
         List<FamilyChoice> families = rolePolicy.changeableFamilies(caller.roles()).stream()
                 .map(family -> new FamilyChoice(family, t.family(family), profile.getRoles().stream()
                         .filter(role -> rolePolicy.catalogue().familyOf(role).filter(family::equals).isPresent())
                         .map(role -> new RoleChoice(role, t.role(role), true)).toList(), "scope-" + family))
                 .toList();
-        if (fixed.isEmpty() && families.isEmpty() && !admin) {
+        List<RoleChoice> resign = owner ? profile.getRoles().stream()
+                .filter(role -> rolePolicy.isResignable(role) && !rolePolicy.isProtectedOwn(role))
+                .map(role -> new RoleChoice(role, t.role(role), true)).toList() : List.of();
+        boolean reloads = access.reloadsRoles(caller);
+        if (fixed.isEmpty() && families.isEmpty() && !reloads && resign.isEmpty()) {
             return null;
         }
-        return new RoleForm(base + "/roles", fixed, families, admin ? base + "/roles/reload" : null);
+        return new RoleForm(base + "/roles", fixed, families, reloads ? base + "/roles/reload" : null, resign,
+                resign.isEmpty() ? null : base + "/roles/resign");
     }
 
     private DiscordView discord(final String base, final UserProfile profile, final boolean owner,
@@ -303,13 +355,23 @@ public class UserProfileViews {
                 UserProfilePolicy.DRIVETHRU_KEY_MAX_LENGTH);
     }
 
-    private static AdminActions adminActions(final String base, final UserProfile profile) {
-        return new AdminActions(profile.isLocked() ? null : base + "/lock",
-                profile.isLocked() ? base + "/unlock" : null,
-                profile.isClosed() ? null : base + "/close",
-                profile.isClosed() ? base + "/restore" : null,
-                profile.isRetentionHold() ? null : base + "/retention-hold?hold=true",
-                profile.isRetentionHold() ? base + "/retention-hold?hold=false" : null);
+    /**
+     * The lifecycle actions on the profile of another user: lock, unlock, and the retention hold of an admin; the close
+     * of an admin or a manager; the restore of whoever may restore, on the own profile only if owners restore.
+     */
+    private AdminActions lifecycle(final String base, final UserProfile profile, final SecurityCaller caller,
+                                   final boolean owner, final boolean admin) {
+        boolean adminOnOther = admin && !owner;
+        boolean closes = adminOnOther || access.isManager(caller) && !owner;
+        boolean restores = profile.isClosed() && access.restores(caller, profile)
+                && (!owner || access.policy().rules().ownerRestores());
+        AdminActions result = new AdminActions(adminOnOther && !profile.isLocked() ? base + "/lock" : null,
+                adminOnOther && profile.isLocked() ? base + "/unlock" : null,
+                closes && !profile.isClosed() ? base + "/close" : null,
+                restores ? base + "/restore" : null,
+                adminOnOther && !profile.isRetentionHold() ? base + "/retention-hold?hold=true" : null,
+                adminOnOther && profile.isRetentionHold() ? base + "/retention-hold?hold=false" : null);
+        return adminOnOther || closes || restores ? result : null;
     }
 
     // ---- form ----
@@ -370,11 +432,37 @@ public class UserProfileViews {
      */
     public HistoryView history(final HttpServletRequest request, final UUID id, final Page<ProfileHistoryEvent> found,
                                final UserProfileTexts t) {
-        String url = profile(request, id) + "/" + TAB_HISTORY + "?page=";
+        return history(request, id, found, Set.of(), List.of(), t);
+    }
+
+    /**
+     * @param request      the request.
+     * @param id           the id of the profile.
+     * @param found        the page of the events that the viewer reads.
+     * @param visibilities the visibilities of the manual entries that the viewer adds; empty for none.
+     * @param errors       the error messages of the last manual entry.
+     * @param t            the texts.
+     * @return the history view; it labels the visibility of the entries if the viewer adds manual entries or reads
+     *         entries of more than one visibility.
+     */
+    @SuppressWarnings("java:S107") // the page, the form, and its errors
+    public HistoryView history(final HttpServletRequest request, final UUID id, final Page<ProfileHistoryEvent> found,
+                               final Set<HistoryVisibility> visibilities, final List<String> errors,
+                               final UserProfileTexts t) {
+        String base = profile(request, id) + "/" + TAB_HISTORY;
+        String url = base + "?page=";
+        boolean labels = !visibilities.isEmpty() || access.policy().rules().publicProfiles();
+        HistoryForm form = visibilities.isEmpty() ? null : new HistoryForm(base,
+                Arrays.stream(HistoryVisibility.values()).filter(visibilities::contains)
+                        .map(visibility -> new Option(visibility.slug(),
+                                t.text("user-profile.history.visibility." + visibility.slug()),
+                                visibility == HistoryVisibility.PUBLIC))
+                        .toList(), ProfileHistoryEvent.MAX_DATA_LENGTH, csrf(request));
         return new HistoryView(found.content().stream().map(event -> new HistoryRow(format(event.created()),
                 t.text("user-profile.history.type." + event.type().name()), event.data(),
-                event.creatorProfileId() != null && !event.creatorProfileId().equals(id))).toList(),
-                paging(found, page -> url + page));
+                event.creatorProfileId() != null && !event.creatorProfileId().equals(id),
+                labels ? t.text("user-profile.history.visibility." + event.visibility().slug()) : null)).toList(),
+                paging(found, page -> url + page), form, errors);
     }
 
     // ---- API keys ----
@@ -464,7 +552,9 @@ public class UserProfileViews {
     public FragmentContext fragmentContext(final HttpServletRequest request, final UserProfile profile,
                                            final SecurityCaller caller, final UserProfileTexts t) {
         return new FragmentContext(profile.getId().toString(), access.owns(caller, profile), access.isAdmin(caller),
-                profile.isActive(), profile(request, profile.getId()), csrf(request), t);
+                profile.isActive(), profile(request, profile.getId()), csrf(request), t,
+                access.manages(caller, profile), caller.profileId() == null ? null : caller.profileId().toString(),
+                caller.roles());
     }
 
     // ---- messages ----

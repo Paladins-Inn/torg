@@ -119,8 +119,9 @@ public class DiscordLinkService implements DiscordLink {
 
     @Override
     public UserProfile unlink(final UUID profileId, final SecurityCaller caller) {
+        // The Discord id is contact data: the owner and an admin remove the link, a manager does not (ADR-056).
         UserProfile profile = profiles.findById(profileId)
-                .filter(found -> access.manages(caller, found))
+                .filter(found -> access.seesContactData(caller, found))
                 .orElseThrow(() -> new ProfileNotFoundException(profileId));
         if (profile.getDiscordId() == null) {
             return profile;
@@ -137,5 +138,13 @@ public class DiscordLinkService implements DiscordLink {
             return Optional.empty();
         }
         return profiles.findByDiscordIdDigest(discordIdDigest.candidates(discordUserId)).filter(UserProfile::isActive);
+    }
+
+    @Override
+    public Optional<String> discordIdOf(final UUID profileId) {
+        if (profileId == null) {
+            return Optional.empty();
+        }
+        return profiles.findById(profileId).filter(UserProfile::isActive).map(UserProfile::getDiscordId);
     }
 }

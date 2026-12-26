@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.application.port.out;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Driven port: the roles of a user at the identity provider (Keycloak, ADR-056, ADR-064). The identity provider holds a
@@ -34,6 +35,21 @@ public interface IdentityProviderRolePort {
      *         provider is not configured, not reachable, or refuses the request.
      */
     Set<String> replaceRoles(String subject, Set<String> roles);
+
+    /**
+     * Grants one role and keeps the other roles of the user, with the write path of {@link #replaceRoles}.
+     *
+     * @param subject the OpenID Connect subject.
+     * @param role    the role to grant.
+     * @throws de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException if the
+     *         provider is not configured, not reachable, or refuses the request.
+     */
+    default void grant(final String subject, final String role) {
+        Set<String> roles = new TreeSet<>(roles(subject));
+        if (roles.add(role)) {
+            replaceRoles(subject, Set.copyOf(roles));
+        }
+    }
 
     /**
      * Reads the roles of an active account for the check of an API key (ADR-061).

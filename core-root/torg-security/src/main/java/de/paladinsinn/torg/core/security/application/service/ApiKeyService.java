@@ -21,6 +21,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundExce
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
@@ -31,6 +32,8 @@ import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
+import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import lombok.Builder;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +54,8 @@ import java.util.function.Supplier;
  * Use cases of the API keys of the user profiles (ADR-061, ADR-064).
  * <ul>
  *     <li>Only the owner of an active profile creates its keys and changes their description, roles, and expiry; only
- *     an admin changes the rate limit; the owner and an admin list and revoke the keys.</li>
+ *     an admin changes the rate limit; the owner, an admin, and the key-viewer roles of the role policy list and
+ *     revoke the keys.</li>
  *     <li>The roles of a key are a subset of the roles of the owner; its expiry lies in the future and within the
  *     maximum lifetime of its roles ({@link ApiKeyLifetime}).</li>
  *     <li>Creating, changing, and revoking write an event into the history of the profile that names the key by its
@@ -62,7 +66,8 @@ import java.util.function.Supplier;
  *     <li>The roles stored in the profile count only while their last check at the identity provider is more recent
  *     than the role check interval. Otherwise the service reads the roles of the active account first, stores changed
  *     roles with a history event, and refuses the key if the account is disabled or missing, or if the identity
- *     provider cannot answer (fail closed).</li>
+ *     provider cannot answer (fail closed). A change of the stored roles publishes {@link UserProfileRolesChanged}
+ *     in the transaction.</li>
  * </ul>
  * <p>The service never logs a secret or a digest; the logs name a key by its id or prefix.</p>
  */
@@ -97,6 +102,10 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
     private final Clock clock;
     @NonNull
     private final Supplier<UUID> ids;
+    /** Publishes the events of the changes of the roles; none by default. */
+    @NonNull
+    @Builder.Default
+    private final UserProfileEventPublisher events = UserProfileEventPublisher.NONE;
 
     @Override
     public List<ApiKey> list(final UUID profileId, final SecurityCaller caller) {
@@ -271,6 +280,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         UserProfile saved = profiles.save(current.get().withRoles(roles, clock).withRolesVerified(now),
                 event(profile.getId(), profile.getId(), ProfileHistoryType.ROLES_SYNCHRONIZED,
                         "API key check; granted: " + names(granted) + "; revoked: " + names(revoked)));
+        events.publish(new UserProfileRolesChanged(profile.getId(), current.get().getRoles(), roles,
+                RoleChangeCause.API_KEY_CHECK, null, now));
         log.info("Roles of user profile synchronised for an API key. profile={}, granted={}, revoked={}",
                 profile.getId(), granted, revoked);
         return Optional.of(saved);

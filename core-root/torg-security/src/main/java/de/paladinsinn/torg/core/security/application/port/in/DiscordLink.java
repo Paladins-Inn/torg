@@ -14,6 +14,10 @@ import java.util.UUID;
  * Driving port: the link of a Discord account to a user profile (ADR-064). The profile page shows a one-time code; the
  * user sends {@code /link} with the code to the bot of the application, which confirms the code with the Discord user id. The
  * Discord id is unique: one account links to one profile.
+ *
+ * <p>The port knows no application: every application with a Discord interactions adapter (the Torg Codex, ADR-038; the
+ * DCIS) confirms the codes of its own profiles with {@link #confirm}, resolves the Discord user of a request with
+ * {@link #findProfile}, and reads the Discord id for a delivery with {@link #discordIdOf}.</p>
  */
 public interface DiscordLink {
     /**
@@ -41,7 +45,7 @@ public interface DiscordLink {
 
     /**
      * @param profileId the id of the profile.
-     * @param caller    the owner or an admin.
+     * @param caller    the owner or an admin; a manager sees no Discord id and removes no link.
      * @return the profile without Discord link.
      * @throws ProfileNotFoundException if the profile does not exist or the caller may not see it.
      */
@@ -52,4 +56,13 @@ public interface DiscordLink {
      * @return the active profile linked to the Discord account; empty if none.
      */
     Optional<UserProfile> findProfile(String discordUserId);
+
+    /**
+     * Reads the linked Discord id of a profile, for an adapter of the application that delivers to Discord, for
+     * example the notifications of the DCIS (ADR-055). It checks no caller: the adapter MUST NOT show the id to users.
+     *
+     * @param profileId the id of a profile.
+     * @return the Discord user id of the active profile; empty if the profile is missing, not active, or not linked.
+     */
+    Optional<String> discordIdOf(UUID profileId);
 }

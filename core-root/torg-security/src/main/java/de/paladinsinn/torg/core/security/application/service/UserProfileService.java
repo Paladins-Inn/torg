@@ -25,7 +25,9 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
@@ -34,13 +36,14 @@ import de.paladinsinn.torg.core.security.domain.RolePolicy;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
+import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,29 +63,78 @@ import java.util.stream.Collectors;
  * change of the roles goes to the identity provider first and to the profile afterwards, with a compensation if the
  * profile cannot be stored. Every change writes its history event in the transaction of the change. Logs carry ids and
  * role names only, never names, email addresses, credentials, or the OpenID Connect identity (ADR-022).</p>
+ *
+ * <p>The extensions of the role policy ({@code RolePolicy.Rules}) add the self-service and the resignation of the owner,
+ * the manager roles, the restore roles, the base role of a new profile at its first web login, the public profiles,
+ * and the manual entries of the history with their visibility (ADR-053, ADR-056). Every change of the stored roles
+ * publishes {@link UserProfileRolesChanged} in the transaction of the change.</p>
  */
 @Slf4j
-@RequiredArgsConstructor
 public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     private static final String NONE = "none";
+    private static final String FIELD_ROLE = "role";
 
-    @NonNull
     private final UserProfilePersistencePort persistence;
-    @NonNull
     private final ProfileHistoryPersistencePort history;
-    @NonNull
     private final IdentityProviderRolePort identityProvider;
-    @NonNull
     private final UserProfilePolicy policy;
-    @NonNull
     private final ProfileAccess access;
     /** The profile extensions of the application; checks of references and other rules of the attributes. */
-    @NonNull
     private final List<ProfileExtension> extensions;
-    @NonNull
     private final Clock clock;
-    @NonNull
     private final Supplier<UUID> ids;
+    /** Publishes the events of the changes of the roles in the transaction of the change. */
+    private final UserProfileEventPublisher events;
+
+    /**
+     * A use case that publishes no events.
+     *
+     * @param persistence      the profiles.
+     * @param history          the history.
+     * @param identityProvider the roles at the identity provider.
+     * @param policy           the rules of the profiles.
+     * @param access           who sees and changes what.
+     * @param extensions       the profile extensions of the application.
+     * @param clock            the clock.
+     * @param ids              the ids of new profiles and events.
+     */
+    @SuppressWarnings("java:S107") // the use case of the profiles takes its ports, policies, and the clock
+    public UserProfileService(final UserProfilePersistencePort persistence,
+                              final ProfileHistoryPersistencePort history,
+                              final IdentityProviderRolePort identityProvider, final UserProfilePolicy policy,
+                              final ProfileAccess access, final List<ProfileExtension> extensions, final Clock clock,
+                              final Supplier<UUID> ids) {
+        this(persistence, history, identityProvider, policy, access, extensions, clock, ids,
+                UserProfileEventPublisher.NONE);
+    }
+
+    /**
+     * @param persistence      the profiles.
+     * @param history          the history.
+     * @param identityProvider the roles at the identity provider.
+     * @param policy           the rules of the profiles.
+     * @param access           who sees and changes what.
+     * @param extensions       the profile extensions of the application.
+     * @param clock            the clock.
+     * @param ids              the ids of new profiles and events.
+     * @param events           publishes the events of the changes of the roles.
+     */
+    @SuppressWarnings("java:S107") // the use case of the profiles takes its ports, policies, and the clock
+    public UserProfileService(final UserProfilePersistencePort persistence,
+                              final ProfileHistoryPersistencePort history,
+                              final IdentityProviderRolePort identityProvider, final UserProfilePolicy policy,
+                              final ProfileAccess access, final List<ProfileExtension> extensions, final Clock clock,
+                              final Supplier<UUID> ids, final UserProfileEventPublisher events) {
+        this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.history = Objects.requireNonNull(history, "history");
+        this.identityProvider = Objects.requireNonNull(identityProvider, "identityProvider");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.access = Objects.requireNonNull(access, "access");
+        this.extensions = Objects.requireNonNull(extensions, "extensions");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.ids = Objects.requireNonNull(ids, "ids");
+        this.events = Objects.requireNonNull(events, "events");
+    }
 
     // ---- queries ----
 
@@ -102,12 +154,22 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     @Override
     public Page<UserProfile> list(final UserProfileFilter filter, final PageRequest request,
                                   final SecurityCaller caller) {
-        if (!access.listsProfiles(caller)) {
+        UserProfileFilter effective;
+        if (access.listsAll(caller)) {
+            effective = filter;
+        } else if (access.listsProfiles(caller)) {
+            effective = new UserProfileFilter(filter.role(), filter.text(), false, false);
+        } else if (access.publicProfiles()) {
+            if (filter.includeLocked() || filter.includeClosed()) {
+                // Closed accounts are blocked: only admins and managers list them (ADR-056).
+                log.info("User profile list denied: locked or closed profiles requested. caller={}", caller.logId());
+                throw new ProfileAccessDeniedException(caller.logId(), null);
+            }
+            effective = filter.publicFor(caller.isAnonymous() ? null : caller.profileId());
+        } else {
             log.info("User profile list denied. caller={}", caller.logId());
             throw new ProfileAccessDeniedException(caller.logId(), null);
         }
-        UserProfileFilter effective = access.isAdmin(caller) ? filter
-                : new UserProfileFilter(filter.role(), filter.text(), false, false);
         Page<UserProfile> result = persistence.find(effective, request);
         log.debug("Loaded page of user profiles. caller={}, page={}, total={}", caller.logId(), result.page(),
                 result.totalElements());
@@ -115,9 +177,42 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
-    public Page<ProfileHistoryEvent> history(final UUID id, final PageRequest request, final SecurityCaller caller) {
-        UserProfile profile = requireManaged(id, caller);
-        return history.findByProfile(profile.getId(), request);
+    public Page<ProfileHistoryEvent> history(final UUID id, final HistoryVisibility visibility,
+                                             final PageRequest request, final SecurityCaller caller) {
+        UserProfile profile = requireHistoryReader(id, caller);
+        Set<HistoryVisibility> visible = EnumSet.copyOf(access.visibleHistory(caller, profile));
+        // A caller who reads only public entries also reads the private entries it created (ADR-053).
+        UUID privateCreator = visible.contains(HistoryVisibility.PRIVATE) || caller.isAnonymous() ? null
+                : caller.profileId();
+        if (visibility != null) {
+            visible.retainAll(EnumSet.of(visibility));
+            if (visibility != HistoryVisibility.PRIVATE) {
+                privateCreator = null;
+            }
+        }
+        log.debug("Loading history of user profile. profile={}, visibilities={}, ownPrivate={}, page={}", id, visible,
+                privateCreator != null, request.page());
+        Page<ProfileHistoryEvent> result = visible.isEmpty() && privateCreator == null
+                ? new Page<>(List.of(), request.page(), request.size(), 0)
+                : history.findByProfile(profile.getId(), visible, privateCreator, request);
+        if (access.readsAllHistory(caller) || access.owns(caller, profile)) {
+            return result;
+        }
+        // The creator is personal data: only the creator of an entry sees it, besides the roles above (ADR-053).
+        return new Page<>(result.content().stream()
+                .map(event -> access.seesCreator(caller, profile, event) ? event : event.withoutCreator()).toList(),
+                result.page(), result.size(), result.totalElements());
+    }
+
+    @Override
+    public Set<HistoryVisibility> manualHistoryVisibilities(final UUID id, final SecurityCaller caller) {
+        Set<HistoryVisibility> allowed = access.manualHistoryVisibilities(caller);
+        if (allowed.isEmpty()) {
+            return allowed;
+        }
+        Optional<UserProfile> profile = persistence.findById(id);
+        return profile.isPresent() && access.readsHistory(caller, profile.get()) ? allowed
+                : EnumSet.noneOf(HistoryVisibility.class);
     }
 
     @Override
@@ -214,7 +309,17 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
 
     @Override
     public UserProfile restore(final UUID id, final SecurityCaller caller) {
-        UserProfile stored = requireAdminOn(id, caller);
+        if (!access.restoresAny(caller)) {
+            log.info("User profile restore denied: the caller restores no profile. profile={}, caller={}", id,
+                    caller.logId());
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
+        UserProfile stored = require(id);
+        if (!access.restores(caller, stored)) {
+            log.info("User profile restore denied: the caller may not restore it. profile={}, caller={}", id,
+                    caller.logId());
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
         if (!stored.isClosed()) {
             return stored;
         }
@@ -237,16 +342,17 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         reject(id, unknown);
         Set<String> granted = difference(roles, stored.getRoles());
         Set<String> revoked = difference(stored.getRoles(), roles);
-        // requireVisible admits signed-in callers only.
-        boolean denied = granted.stream().anyMatch(role -> !rolePolicy.mayChange(caller.roles(), role))
-                || revoked.stream().anyMatch(role -> !rolePolicy.mayChange(caller.roles(), role));
+        // requireVisible admits anonymous callers to public profiles only; they hold no role, so they change none.
+        boolean own = access.owns(caller, stored);
+        boolean denied = granted.stream().anyMatch(role -> !rolePolicy.mayGrant(caller.roles(), role, own))
+                || revoked.stream().anyMatch(role -> !rolePolicy.mayRevoke(caller.roles(), role, own));
         if (denied) {
             log.info("Role change denied: the caller may not change these roles. profile={}, caller={}", id,
                     caller.logId());
             throw new ProfileAccessDeniedException(caller.logId(), id);
         }
         checkVersion(stored, version);
-        if (access.owns(caller, stored)) {
+        if (own) {
             reject(id, revoked.stream().filter(rolePolicy::isProtectedOwn)
                     .map(role -> Violation.of("roles", Violation.OWN_ROLE_PROTECTED, role)).toList());
         }
@@ -254,24 +360,65 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             log.debug("Roles of user profile unchanged. profile={}", id);
             return stored;
         }
+        UserProfile result = writeRoles(stored, granted, revoked, caller, ProfileHistoryType.ROLES_CHANGED,
+                roleChanges(granted, revoked), RoleChangeCause.CHANGED);
+        log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}", id, granted,
+                revoked, caller.logId());
+        return result;
+    }
 
-        // The identity provider leads (ADR-056): change it first. If it fails, nothing has changed. Only the authorized
-        // change is applied, to the CURRENT roles of the identity provider: a role that the caller may not change keeps
-        // its state in the identity provider even if the stored profile differs from it.
-        Set<String> target = new TreeSet<>(rolePolicy.catalogue().knownOf(identityProvider.roles(stored.getSubject())));
+    /**
+     * The identity provider leads (ADR-056): change it first. If it fails, nothing has changed. Only the authorized
+     * change is applied, to the CURRENT roles of the identity provider: a role that the caller may not change keeps its
+     * state in the identity provider even if the stored profile differs from it. If the profile cannot be stored, the
+     * identity provider is set back.
+     */
+    @SuppressWarnings("java:S107") // the change, its caller, and its history event
+    private UserProfile writeRoles(final UserProfile stored, final Set<String> granted, final Set<String> revoked,
+                                   final SecurityCaller caller, final ProfileHistoryType type, final String data,
+                                   final RoleChangeCause cause) {
+        RoleCatalogue catalogue = access.policy().catalogue();
+        Set<String> target = new TreeSet<>(catalogue.knownOf(identityProvider.roles(stored.getSubject())));
         target.addAll(granted);
         target.removeAll(revoked);
         Set<String> before = identityProvider.replaceRoles(stored.getSubject(), Set.copyOf(target));
         try {
-            UserProfile result = persistence.save(stored.withRoles(target, clock), event(id, caller,
-                    ProfileHistoryType.ROLES_CHANGED, roleChanges(granted, revoked)));
-            log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}", id, granted,
-                    revoked, caller.logId());
+            UserProfile result = persistence.save(stored.withRoles(target, clock),
+                    event(stored.getId(), caller, type, data));
+            rolesChanged(stored, target, cause, caller.profileId());
             return result;
         } catch (RuntimeException failure) {
-            compensate(id, stored.getSubject(), before);
+            compensate(stored.getId(), stored.getSubject(), before);
             throw failure;
         }
+    }
+
+    private void rolesChanged(final UserProfile stored, final Set<String> after, final RoleChangeCause cause,
+                              final UUID actor) {
+        events.publish(new UserProfileRolesChanged(stored.getId(), stored.getRoles(), after, cause, actor,
+                clock.instant()));
+    }
+
+    @Override
+    public UserProfile resignRole(final UUID id, final String role, final SecurityCaller caller) {
+        UserProfile stored = requireOwn(id, caller);
+        RolePolicy rolePolicy = access.policy();
+        if (role == null || role.isBlank()) {
+            throw invalid(id, List.of(Violation.of(FIELD_ROLE, Violation.REQUIRED)));
+        }
+        if (!rolePolicy.isResignable(role)) {
+            throw invalid(id, List.of(Violation.of(FIELD_ROLE, Violation.RESIGN_ROLE, role)));
+        }
+        if (!stored.hasRole(role)) {
+            throw invalid(id, List.of(Violation.of(FIELD_ROLE, Violation.ROLE_NOT_HELD, role)));
+        }
+        if (rolePolicy.isProtectedOwn(role)) {
+            throw invalid(id, List.of(Violation.of(FIELD_ROLE, Violation.OWN_ROLE_PROTECTED, role)));
+        }
+        UserProfile result = writeRoles(stored, Set.of(), Set.of(role), caller, ProfileHistoryType.ROLE_RESIGNED,
+                "resigned: " + role, RoleChangeCause.RESIGNED);
+        log.info("Role of user profile resigned. profile={}, role={}", id, role);
+        return result;
     }
 
     @Override
@@ -290,7 +437,12 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
 
     @Override
     public UserProfile reloadRoles(final UUID id, final SecurityCaller caller) {
-        UserProfile stored = requireAdminOn(id, caller);
+        if (!access.reloadsRoles(caller)) {
+            log.info("Role reload denied: the caller is neither admin nor manager. profile={}, caller={}", id,
+                    caller.logId());
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
+        UserProfile stored = require(id);
         Set<String> roles = access.policy().catalogue().knownOf(identityProvider.roles(stored.getSubject()));
         Set<String> granted = difference(roles, stored.getRoles());
         Set<String> revoked = difference(stored.getRoles(), roles);
@@ -300,6 +452,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(stored.withRoles(roles, clock), event(id, caller,
                 ProfileHistoryType.ROLES_RELOADED, roleChanges(granted, revoked)));
+        rolesChanged(stored, roles, RoleChangeCause.RELOADED, caller.profileId());
         log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}", id, granted,
                 revoked, caller.logId());
         return result;
@@ -324,6 +477,33 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(null, clock),
                 event(id, caller, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, null));
         log.info("DriveThruRPG API key of user profile removed. profile={}", id);
+        return result;
+    }
+
+    @Override
+    public ProfileHistoryEvent addHistoryEntry(final UUID id, final HistoryVisibility visibility, final String data,
+                                               final SecurityCaller caller) {
+        UserProfile profile = requireHistoryReader(id, caller);
+        Set<HistoryVisibility> allowed = access.manualHistoryVisibilities(caller);
+        if (allowed.isEmpty() || visibility != null && !allowed.contains(visibility)) {
+            log.info("History entry denied: the visibility is not allowed for the caller. profile={}, "
+                    + "visibility={}, caller={}", id, visibility, caller.logId());
+            throw new ProfileAccessDeniedException(caller.logId(), id);
+        }
+        List<Violation> violations = new ArrayList<>();
+        if (visibility == null) {
+            violations.add(Violation.of("visibility", Violation.REQUIRED));
+        }
+        if (data == null || data.isBlank()) {
+            violations.add(Violation.of("data", Violation.REQUIRED));
+        } else if (data.strip().length() > ProfileHistoryEvent.MAX_DATA_LENGTH) {
+            violations.add(Violation.of("data", Violation.LENGTH, 1, ProfileHistoryEvent.MAX_DATA_LENGTH));
+        }
+        reject(id, violations);
+        ProfileHistoryEvent result = history.append(new ProfileHistoryEvent(ids.get(), profile.getId(),
+                caller.profileId(), ProfileHistoryType.NOTE, data.strip(), clock.instant(), visibility));
+        log.info("History entry added. profile={}, entry={}, visibility={}, caller={}", id, result.id(), visibility,
+                caller.logId());
         return result;
     }
 
@@ -360,6 +540,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         UUID profileId;
         boolean active = true;
         if (stored.isEmpty()) {
+            roles = withBaseRole(identity, roles, web);
             profileId = ids.get();
             UserProfile created = UserProfile.newFor(profileId,
                     new UserProfile.Identity(identity.issuer(), identity.subject()), userName,
@@ -378,6 +559,29 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             persistence.recordRolesVerified(profileId, clock.instant());
         }
         return new SignedIn(profileId, active ? roles : Set.of(), active);
+    }
+
+    /**
+     * The first web login gives a new profile the base role of the role policy (ADR-056) and asks the identity provider
+     * for it, so that later tokens carry it as well. The request is best effort: a failure leaves the profile with the
+     * base role, and the next login takes the roles of the token again. A bearer token never writes roles to the
+     * identity provider, so its new profile gets no base role.
+     */
+    private Set<String> withBaseRole(final LoginIdentity identity, final Set<String> roles, final boolean web) {
+        String base = access.policy().rules().baseRole();
+        if (!web || base == null || roles.contains(base)) {
+            return roles;
+        }
+        try {
+            identityProvider.grant(identity.subject(), base);
+            log.info("Base role granted at the identity provider at the first login. role={}", base);
+        } catch (RuntimeException failure) {
+            log.warn("Base role not granted at the identity provider; the next login takes the roles of the token. "
+                    + "role={}, reason={}", base, failure.getClass().getSimpleName());
+        }
+        Set<String> result = new TreeSet<>(roles);
+        result.add(base);
+        return Set.copyOf(result);
     }
 
     /** The user name is unique: another identity never takes it over (ADR-056). */
@@ -409,6 +613,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             data = roleChanges(granted, revoked) + (renamed ? "; user name changed" : "");
         }
         persistence.save(toSave, ProfileHistoryEvent.of(ids.get(), stored.getId(), stored.getId(), type, data, clock));
+        if (rolesChanged) {
+            rolesChanged(stored, roles, RoleChangeCause.SYNCHRONIZED, stored.getId());
+        }
         log.info("User profile synchronized at login. profile={}, granted={}, revoked={}, renamed={}",
                 stored.getId(), granted, revoked, renamed);
     }
@@ -442,7 +649,18 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         return result;
     }
 
-    /** Only the owner and an admin see the profile in full and edit it. */
+    /** Whoever manages the profile reads its history, and with public profiles whoever sees it (ADR-053). */
+    private UserProfile requireHistoryReader(final UUID id, final SecurityCaller caller) {
+        UserProfile result = require(id);
+        if (!access.readsHistory(caller, result)) {
+            log.info("User profile history not found: not readable by the caller. profile={}, caller={}", id,
+                    caller.logId());
+            throw new ProfileNotFoundException(id);
+        }
+        return result;
+    }
+
+    /** Only the owner, an admin, and a manager see the profile in full and edit it. */
     private UserProfile requireManaged(final UUID id, final SecurityCaller caller) {
         UserProfile result = require(id);
         if (!access.manages(caller, result)) {
