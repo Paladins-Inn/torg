@@ -5,6 +5,13 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [6.0.1](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.0...spring-boot-starter-parent/v6.0.1) (2026-12-26)
+
+
+### Build
+
+* **spring-boot-starter-parent:** describe the parent of the Spring Boot applications ([e2de412](https://github.com/Paladins-Inn/torg/commit/e2de412e10fbc74c1542cf2a927d961dcc99068c))
+
 ## [6.0.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.1.0...spring-boot-starter-parent/v6.0.0) (2026-12-26)
 
 
