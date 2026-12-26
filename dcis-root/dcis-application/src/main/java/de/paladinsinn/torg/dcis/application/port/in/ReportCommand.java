@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.util.UUID;
 
@@ -172,6 +172,6 @@ public interface ReportCommand {
      * @throws InvalidReportException         if the operative has no confirmed registration, or description or success
      *                                        are missing or too long.
      */
-    Report debrief(String requestedFaction, UUID report, UUID operative, String description, ReportSuccess success,
+    Report debrief(String requestedFaction, UUID report, UUID operative, String description, OutcomeLevel success,
                    OperativeCaller caller);
 }

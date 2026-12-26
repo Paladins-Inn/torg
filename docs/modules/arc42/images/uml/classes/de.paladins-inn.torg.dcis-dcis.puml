@@ -1208,7 +1208,7 @@ class BriefingViewMapper {
 	{method} -periodPicker ( values : MissionFormInput ) : PeriodPicker
 	{method} -stored ( mission : Mission ) : MissionFormInput
 	{method} -stored ( briefing : Briefing , defaultFaction : String ) : BriefingFormInput
-	{method} -successLabel ( success : DebriefSuccess ) : String
+	{method} -successLabel ( success : OutcomeLevel ) : String
 	{method} -successOptions ( selected : String ) : List
 	{method}  {static} -zoneOf ( briefing : Briefing ) : ZoneId
 	{method} -zoneOptions ( selected : String ) : List
@@ -1691,7 +1691,7 @@ class DebriefPagesController {
 	{method}  {static} -requireEditable ( briefing : Briefing , caller : OperativeCaller , id : UUID ) : void
 	{method} -requireEditable ( briefing : UUID , faction : String , caller : OperativeCaller ) : Briefing
 	{method} +restore ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
-	{method}  {static} -success ( slug : String ) : DebriefSuccess
+	{method}  {static} -success ( slug : String ) : OutcomeLevel
 }
 
 
@@ -2206,20 +2206,20 @@ class DecisionPointViewMapper {
 	{method} -number ( value : long ) : String
 	{method} +operatives ( frame : Frame , id : UUID , filter : OutcomeFilter , page : Page , targets : Targets ) : OutcomeListView
 	{method}  {static} -options ( entries : Map , selected : UUID ) : List
-	{method} ~outcomeLabel ( outcome : CampaignOutcome ) : String
-	{method} -outcomeOptions ( selected : CampaignOutcome ) : List
+	{method} ~outcomeLabel ( outcome : OutcomeLevel ) : String
+	{method} -outcomeOptions ( selected : OutcomeLevel ) : List
 	{method} -percent ( share : double ) : String
 	{method}  {static} -query ( filter : OutcomeFilter ) : Map
 	{method} +rating ( frame : Frame , point : DecisionPoint , balances : Map , values : Map , text : String , errors : List ) : DecisionPointRatingView
 	{method} +reports ( frame : Frame , id : UUID , page : Page ) : LinkListView
-	{method} -row ( outcome : CampaignOutcome , count : long , total : long ) : ChartRow
+	{method} -row ( outcome : OutcomeLevel , count : long , total : long ) : ChartRow
 	{method}  {static} -rowUrl ( frame : Frame , row : OutcomeRow ) : String
 	{method} +rows ( frame : Frame , id : UUID , filter : OutcomeFilter , page : Page , targets : Targets ) : OutcomeListView
-	{method} -slice ( outcome : CampaignOutcome , count : long ) : Slice
+	{method} -slice ( outcome : OutcomeLevel , count : long ) : Slice
 	{method} -sourceLabel ( source : OutcomeSource ) : String
 	{method} -sourceOptions ( selected : OutcomeSource ) : List
 	{method} ~stateLabel ( state : DecisionPointState ) : String
-	{method}  {static} ~style ( outcome : CampaignOutcome ) : Style
+	{method}  {static} ~style ( outcome : OutcomeLevel ) : Style
 	{method}  {static} ~tabUrl ( frame : Frame , id : UUID , tab : String ) : String
 	{method} -targetOptions ( selected : UUID , targets : Targets ) : List
 	{method} +tile ( frame : Frame , point : DecisionPoint , state : DecisionPointState ) : DecisionPointTileView
@@ -5384,10 +5384,10 @@ class ReportViewMapper {
 	{method} +noteReports ( frame : Frame , url : String , includeDeleted : boolean , caller : OperativeCaller , page : Page ) : NoteReportsView
 	{method} -pageUrl ( list : String , filter : ReportFilter , page : int ) : String
 	{method} +registration ( frame : Frame , found : RegistrationView , own : List , registerable : Set , awaiting : Set , errors : List ) : ReportRegistrationView
-	{method}  {static} -successClass ( success : ReportSuccess ) : String
-	{method} -successLabel ( success : ReportSuccess ) : String
-	{method}  {static} +successOf ( value : String ) : ReportSuccess
-	{method} -successOptions ( selected : ReportSuccess ) : List
+	{method}  {static} -successClass ( success : OutcomeLevel ) : String
+	{method} -successLabel ( success : OutcomeLevel ) : String
+	{method}  {static} +successOf ( value : String ) : OutcomeLevel
+	{method} -successOptions ( selected : OutcomeLevel ) : List
 	{method} +tile ( frame : Frame , report : Report ) : ActivityView
 	{method} +time () : UserTime
 }

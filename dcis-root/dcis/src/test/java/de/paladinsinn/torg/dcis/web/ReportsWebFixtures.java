@@ -19,7 +19,7 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.Brand;
@@ -96,7 +96,7 @@ final class ReportsWebFixtures {
     static Report report(final OperativeReportDebrief... team) {
         Report.ReportBuilder builder = Report.builder().id(REPORT_ID).version(2).created(NOW).modified(NOW)
                 .name("Raid <i>on</i> docks").commander(COMMANDER_ID).commanderName("commander").faction(HOME).note(NOTE_ID).date(NOW)
-                .success(ReportSuccess.GOOD);
+                .success(OutcomeLevel.GOOD);
         for (OperativeReportDebrief member : team) {
             builder.member(member);
         }

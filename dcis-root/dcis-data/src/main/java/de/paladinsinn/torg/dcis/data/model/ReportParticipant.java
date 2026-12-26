@@ -57,5 +57,5 @@ public class ReportParticipant {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "success", length = 16)
-    private de.paladinsinn.torg.dcis.domain.model.ReportSuccess success;
+    private de.paladinsinn.torg.dcis.domain.model.OutcomeLevel success;
 }

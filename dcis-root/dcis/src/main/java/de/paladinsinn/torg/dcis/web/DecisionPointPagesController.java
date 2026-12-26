@@ -21,7 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
@@ -514,7 +514,7 @@ public class DecisionPointPagesController {
 
     /** The filters of the rows and operatives; unknown values filter nothing. */
     static OutcomeFilter filter(final String outcome, final String source, final String target) {
-        return new OutcomeFilter(parse(outcome, CampaignOutcome::fromSlug), parse(source, OutcomeSource::fromSlug),
+        return new OutcomeFilter(parse(outcome, OutcomeLevel::fromSlug), parse(source, OutcomeSource::fromSlug),
                 parse(target, UUID::fromString));
     }
 

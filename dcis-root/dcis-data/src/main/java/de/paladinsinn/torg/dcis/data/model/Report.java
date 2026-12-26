@@ -74,7 +74,7 @@ public class Report extends DcisEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "success", length = 16, nullable = false)
-    private de.paladinsinn.torg.dcis.domain.model.ReportSuccess success;
+    private de.paladinsinn.torg.dcis.domain.model.OutcomeLevel success;
 
     /** The title image: an uploaded image ({@code /images/<uuid>}) or an external {@code https://} url (ADR-042). */
     @Column(name = "image_url", length = 500)

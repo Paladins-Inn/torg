@@ -33,5 +33,5 @@ public class OperativeDebrief {
     /** A short description of the performance of the operative. */
     private final String description;
     /** The success level of the operative. */
-    private final DebriefSuccess success;
+    private final OutcomeLevel success;
 }

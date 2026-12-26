@@ -307,14 +307,6 @@ class BriefingPolicy {
 }
 
 
-enum CampaignOutcome {
-	{field} +FAILED
-	{field} +GOOD
-	{field} +OUTSTANDING
-	{field} +SUCCESS
-}
-
-
 interface DcisEvent {
 }
 
@@ -358,7 +350,7 @@ class DebriefBuilder {
 	{method} +id ( id : UUID ) : DebriefBuilder
 	{method} +modified ( modified : OffsetDateTime ) : DebriefBuilder
 	{method} +operativeDebrief ( operativeDebrief : OperativeDebrief ) : DebriefBuilder
-	{method} +success ( success : DebriefSuccess ) : DebriefBuilder
+	{method} +success ( success : OutcomeLevel ) : DebriefBuilder
 	{method} +team ( team : Collection ) : DebriefBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : DebriefBuilder
@@ -369,13 +361,6 @@ class DebriefPolicy {
 	{field} {static} +TEXT_MAX_LENGTH : int
 	{method}  {static} -text ( result : List , field : String , value : String ) : void
 	{method} +violationsOf ( debrief : Debrief ) : List
-}
-
-
-enum DebriefSuccess {
-	{field} +GOOD
-	{field} +OUTSTANDING
-	{field} +SUCCESS
 }
 
 
@@ -1022,7 +1007,7 @@ class OperativeDebriefBuilder {
 	{method} +build () : OperativeDebrief
 	{method} +description ( description : String ) : OperativeDebriefBuilder
 	{method} +operative ( operative : UUID ) : OperativeDebriefBuilder
-	{method} +success ( success : DebriefSuccess ) : OperativeDebriefBuilder
+	{method} +success ( success : OutcomeLevel ) : OperativeDebriefBuilder
 	{method} +toString () : String
 }
 
@@ -1108,7 +1093,7 @@ class OperativeReportDebrief {
 	{method} +toBuilder () : OperativeReportDebriefBuilder
 	{method} +toString () : String
 	{method} +withConsent ( owner : boolean , commander : boolean ) : OperativeReportDebrief
-	{method} +withDebrief ( description : String , success : ReportSuccess ) : OperativeReportDebrief
+	{method} +withDebrief ( description : String , success : OutcomeLevel ) : OperativeReportDebrief
 	{method} +withStatus ( status : ParticipationStatus ) : OperativeReportDebrief
 	{method} +withoutCommanderConsent () : OperativeReportDebrief
 }
@@ -1128,8 +1113,16 @@ class OperativeReportDebriefBuilder {
 	{method} +operative ( operative : UUID ) : OperativeReportDebriefBuilder
 	{method} +ownerConsent ( ownerConsent : boolean ) : OperativeReportDebriefBuilder
 	{method} +status ( status : ParticipationStatus ) : OperativeReportDebriefBuilder
-	{method} +success ( success : ReportSuccess ) : OperativeReportDebriefBuilder
+	{method} +success ( success : OutcomeLevel ) : OperativeReportDebriefBuilder
 	{method} +toString () : String
+}
+
+
+enum OutcomeLevel {
+	{field} +FAILED
+	{field} +GOOD
+	{field} +OUTSTANDING
+	{field} +SUCCESS
 }
 
 
@@ -1197,7 +1190,7 @@ class ReportBuilder {
 	{method} +modified ( modified : OffsetDateTime ) : ReportBuilder
 	{method} +name ( name : String ) : ReportBuilder
 	{method} +note ( note : UUID ) : ReportBuilder
-	{method} +success ( success : ReportSuccess ) : ReportBuilder
+	{method} +success ( success : OutcomeLevel ) : ReportBuilder
 	{method} +team ( team : Collection ) : ReportBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : ReportBuilder
@@ -1208,14 +1201,6 @@ class ReportPolicy {
 	{field} {static} +NAME_MAX_LENGTH : int
 	{field} {static} +TEXT_MAX_LENGTH : int
 	{method} +violationsOf ( report : Report ) : List
-}
-
-
-enum ReportSuccess {
-	{field} +FAILED
-	{field} +GOOD
-	{field} +OUTSTANDING
-	{field} +SUCCESS
 }
 
 
@@ -1391,9 +1376,9 @@ ArbitrationWithoutJudge ..|>  DcisEvent
 Briefing "1" o-- "0..*"  OperativeParticipant : team
 BriefingBuilder "1" o-- "0..*"  OperativeParticipant : team
 Debrief "1" o-- "0..*"  OperativeDebrief : team
-Debrief *--  DebriefSuccess : success
+Debrief *--  OutcomeLevel : success
 DebriefBuilder "1" o-- "0..*"  OperativeDebrief : team
-DebriefBuilder -->  DebriefSuccess : success
+DebriefBuilder -->  OutcomeLevel : success
 DecisionPoint "1" o-- "0..*"  FactionAward : awards
 DecisionPointBuilder "1" o-- "0..*"  FactionAward : awards
 Faction *--  FactionImage : favicon
@@ -1407,18 +1392,18 @@ HistoryEntry *--  HistoryType : type
 HistoryEntryBuilder -->  HistoryOwnerType : ownerType
 HistoryEntryBuilder -->  HistoryType : type$value
 JudgeRoleLost ..|>  DcisEvent
-OperativeDebrief *--  DebriefSuccess : success
-OperativeDebriefBuilder -->  DebriefSuccess : success
+OperativeDebrief *--  OutcomeLevel : success
+OperativeDebriefBuilder -->  OutcomeLevel : success
 OperativeParticipant *--  ParticipationStatus : status
 OperativeParticipantBuilder -->  ParticipationStatus : status$value
+OperativeReportDebrief *--  OutcomeLevel : success
 OperativeReportDebrief *--  ParticipationStatus : status
-OperativeReportDebrief *--  ReportSuccess : success
+OperativeReportDebriefBuilder -->  OutcomeLevel : success
 OperativeReportDebriefBuilder -->  ParticipationStatus : status$value
-OperativeReportDebriefBuilder -->  ReportSuccess : success
 Report "1" o-- "0..*"  OperativeReportDebrief : team
-Report *--  ReportSuccess : success
+Report *--  OutcomeLevel : success
 ReportBuilder "1" o-- "0..*"  OperativeReportDebrief : team
-ReportBuilder -->  ReportSuccess : success
+ReportBuilder -->  OutcomeLevel : success
 UserProfile "1" o-- "0..*"  UserRole : roles
 UserProfileBuilder "1" o-- "0..*"  UserRole : roles
 

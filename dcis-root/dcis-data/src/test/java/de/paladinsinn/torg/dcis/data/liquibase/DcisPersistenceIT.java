@@ -31,7 +31,7 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -285,7 +285,7 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         Operative staying = adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quincy").build());
         Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE,
                         member(leaving.getId(), ParticipationStatus.CONFIRMED)
-                                .withDebrief("Synthetic report text", ReportSuccess.GOOD),
+                                .withDebrief("Synthetic report text", OutcomeLevel.GOOD),
                         member(staying.getId(), ParticipationStatus.TENTATIVE)),
                 campaignEntry(HistoryOwnerType.REPORT));
 

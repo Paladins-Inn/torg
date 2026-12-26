@@ -11,11 +11,12 @@ Feature: Evaluating a decision point
       | first   | success        |
       | first   | good           |
       | second  | outstanding    |
-      | third   | success        |
+      | third   | failed         |
     When the user opens the evaluation of the decision point
     Then the evaluation of the missions shows the following numbers:
       | result         | count |
-      | success        | 2     |
+      | failed         | 1     |
+      | success        | 1     |
       | good           | 1     |
       | outstanding    | 1     |
       | without result | 1     |

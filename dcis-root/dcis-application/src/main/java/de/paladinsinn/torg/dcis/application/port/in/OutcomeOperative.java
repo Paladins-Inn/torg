@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.util.UUID;
 
@@ -23,6 +23,6 @@ import java.util.UUID;
  * @author klenkes74
  * @since 2.1.1
  */
-public record OutcomeOperative(UUID operative, String name, String faction, CampaignOutcome success,
+public record OutcomeOperative(UUID operative, String name, String faction, OutcomeLevel success,
                                OutcomeRow row) {
 }

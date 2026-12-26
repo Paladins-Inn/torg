@@ -170,19 +170,15 @@ class DecisionPointTest {
         assertThat(DecisionPointState.DUE.getSlug()).isEqualTo("due");
         assertThat(DecisionPointState.fromSlug("rated")).isEqualTo(DecisionPointState.RATED);
         assertThatIllegalArgumentException().isThrownBy(() -> DecisionPointState.fromSlug("RATED"));
-        assertThat(CampaignOutcome.OUTSTANDING.getSlug()).isEqualTo("outstanding");
-        assertThat(CampaignOutcome.fromSlug("failed")).isEqualTo(CampaignOutcome.FAILED);
-        assertThatIllegalArgumentException().isThrownBy(() -> CampaignOutcome.fromSlug("lost"));
+        assertThat(OutcomeLevel.OUTSTANDING.getSlug()).isEqualTo("outstanding");
+        assertThat(OutcomeLevel.fromSlug("failed")).isEqualTo(OutcomeLevel.FAILED);
+        assertThatIllegalArgumentException().isThrownBy(() -> OutcomeLevel.fromSlug("lost"));
     }
 
     @Test
     void debriefsAndReportsShareTheScaleOfOutcomes() {
-        for (DebriefSuccess success : DebriefSuccess.values()) {
-            assertThat(CampaignOutcome.of(success).name()).isEqualTo(success.name());
-        }
-        for (ReportSuccess success : ReportSuccess.values()) {
-            assertThat(CampaignOutcome.of(success).name()).isEqualTo(success.name());
-        }
+        assertThat(OutcomeLevel.values()).containsExactly(OutcomeLevel.FAILED, OutcomeLevel.SUCCESS,
+                OutcomeLevel.GOOD, OutcomeLevel.OUTSTANDING);
     }
 
     @Test

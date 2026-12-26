@@ -23,6 +23,14 @@ class DebriefPolicyTest {
     }
 
     @Test
+    void aFailedDebriefWithAFailedOperativeIsValid() {
+        Debrief failed = DebriefTest.draft().toBuilder().briefing(BRIEFING).success(OutcomeLevel.FAILED)
+                .clearTeam().operativeDebrief(DebriefTest.entry(UUID.randomUUID(), OutcomeLevel.FAILED)).build();
+
+        assertThat(policy.violationsOf(failed)).isEmpty();
+    }
+
+    @Test
     void missingDataIsReported() {
         Debrief debrief = Debrief.builder()
                 .description(" ")
@@ -45,7 +53,7 @@ class DebriefPolicyTest {
                 .briefing(BRIEFING)
                 .description(tooLong)
                 .clearTeam()
-                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(DebriefSuccess.SUCCESS)
+                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(OutcomeLevel.SUCCESS)
                         .description(tooLong).build())
                 .build();
 

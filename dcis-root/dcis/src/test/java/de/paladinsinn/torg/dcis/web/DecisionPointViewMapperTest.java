@@ -18,8 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OutcomeOperative;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeRow;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
@@ -28,7 +27,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.chart.PieChart;
@@ -206,13 +204,13 @@ class DecisionPointViewMapperTest {
     @Test
     void theEvaluationHasTwoChartsAndTheMissionsWithoutResultAsTableRowOnly() {
         EvaluationView view = mapper.evaluation(UUID.fromString("00000000-0000-4000-8000-00000000d002"),
-                new DecisionPointEvaluation(Map.of(DebriefSuccess.SUCCESS, 2L, DebriefSuccess.GOOD, 1L,
-                        DebriefSuccess.OUTSTANDING, 1L), 1, Map.of(ReportSuccess.FAILED, 1L, ReportSuccess.SUCCESS, 3L)));
+                new DecisionPointEvaluation(Map.of(OutcomeLevel.SUCCESS, 2L, OutcomeLevel.GOOD, 1L,
+                        OutcomeLevel.OUTSTANDING, 1L), 1, Map.of(OutcomeLevel.FAILED, 1L, OutcomeLevel.SUCCESS, 3L)));
 
         assertThat(view.debriefRows()).extracting(ChartRow::key)
-                .containsExactly("success", "good", "outstanding", "without-result");
-        assertThat(view.debriefRows()).extracting(ChartRow::count).containsExactly("2", "1", "1", "1");
-        assertThat(view.debriefRows()).extracting(ChartRow::percent).containsExactly("50%", "25%", "25%", null);
+                .containsExactly("failed", "success", "good", "outstanding", "without-result");
+        assertThat(view.debriefRows()).extracting(ChartRow::count).containsExactly("0", "2", "1", "1", "1");
+        assertThat(view.debriefRows()).extracting(ChartRow::percent).containsExactly("0%", "50%", "25%", "25%", null);
         assertThat(view.missionTotal()).isEqualTo("5");
         assertThat(view.debriefChart()).contains("role=\"img\"", "dcis-chart-debriefs-00000000-0000-4000-8000-00000000d002",
                 "Results of the debriefs of the missions", "50% (2)").doesNotContain("Without result");
@@ -223,16 +221,16 @@ class DecisionPointViewMapperTest {
         assertThat(view.reportChart()).contains("Failed", "25% (1)");
 
         EvaluationView empty = mapper.evaluation(UUID.randomUUID(), DecisionPointEvaluation.empty());
-        assertThat(empty.debriefRows()).extracting(ChartRow::percent).containsExactly("0%", "0%", "0%", null);
+        assertThat(empty.debriefRows()).extracting(ChartRow::percent).containsExactly("0%", "0%", "0%", "0%", null);
         assertThat(empty.debriefChart()).contains("No results yet");
     }
 
     @Test
     void everyLevelHasItsStyle() {
-        assertThat(DecisionPointViewMapper.style(CampaignOutcome.FAILED)).isEqualTo(PieChart.Style.LEVEL_1);
-        assertThat(DecisionPointViewMapper.style(CampaignOutcome.SUCCESS)).isEqualTo(PieChart.Style.LEVEL_2);
-        assertThat(DecisionPointViewMapper.style(CampaignOutcome.GOOD)).isEqualTo(PieChart.Style.LEVEL_3);
-        assertThat(DecisionPointViewMapper.style(CampaignOutcome.OUTSTANDING)).isEqualTo(PieChart.Style.LEVEL_4);
+        assertThat(DecisionPointViewMapper.style(OutcomeLevel.FAILED)).isEqualTo(PieChart.Style.LEVEL_1);
+        assertThat(DecisionPointViewMapper.style(OutcomeLevel.SUCCESS)).isEqualTo(PieChart.Style.LEVEL_2);
+        assertThat(DecisionPointViewMapper.style(OutcomeLevel.GOOD)).isEqualTo(PieChart.Style.LEVEL_3);
+        assertThat(DecisionPointViewMapper.style(OutcomeLevel.OUTSTANDING)).isEqualTo(PieChart.Style.LEVEL_4);
     }
 
     @Test
@@ -250,7 +248,7 @@ class DecisionPointViewMapperTest {
         assertThat(missions.id()).isEqualTo("dcis-dp-missions");
 
         Report report = Report.builder().id(UUID.fromString("00000000-0000-4000-8000-00000000b001")).name("SYN R")
-                .faction(ALPHA).date(NOW).success(ReportSuccess.GOOD).build();
+                .faction(ALPHA).date(NOW).success(OutcomeLevel.GOOD).build();
         LinkListView reports = mapper.reports(frame, id, new Page<>(List.of(report,
                 report.toBuilder().success(null).build()), 0, 10, 2));
         assertThat(reports.rows()).extracting("badge").containsExactly("Good success", null);
@@ -269,12 +267,12 @@ class DecisionPointViewMapperTest {
         UUID mission = UUID.fromString("00000000-0000-4000-8000-00000000a003");
         UUID report = UUID.fromString("00000000-0000-4000-8000-00000000b003");
         OutcomeRow debrief = new OutcomeRow(OutcomeSource.MISSION, UUID.fromString("00000000-0000-4000-8000-00000000f001"),
-                mission, UUID.randomUUID(), "SYN M", ALPHA, NOW, CampaignOutcome.GOOD);
+                mission, UUID.randomUUID(), "SYN M", ALPHA, NOW, OutcomeLevel.GOOD);
         OutcomeRow reportRow = new OutcomeRow(OutcomeSource.REPORT, report, report, null, "SYN R", BETA, NOW,
-                CampaignOutcome.FAILED);
+                OutcomeLevel.FAILED);
         DecisionPointViewMapper.Targets targets = new DecisionPointViewMapper.Targets(Map.of(mission, "SYN M"),
                 Map.of(report, "SYN R"));
-        OutcomeFilter filter = new OutcomeFilter(CampaignOutcome.GOOD, OutcomeSource.MISSION, mission);
+        OutcomeFilter filter = new OutcomeFilter(OutcomeLevel.GOOD, OutcomeSource.MISSION, mission);
 
         OutcomeListView rows = mapper.rows(frame, id, filter, new Page<>(List.of(debrief, reportRow), 0, 10, 25),
                 targets);
@@ -292,7 +290,7 @@ class DecisionPointViewMapperTest {
                 + "/rows?outcome=good&source=mission&target=" + mission + "&page=2");
 
         OutcomeOperative written = new OutcomeOperative(UUID.fromString("00000000-0000-4000-8000-0000000000a1"),
-                "SYN Operative", ALPHA, CampaignOutcome.OUTSTANDING, debrief);
+                "SYN Operative", ALPHA, OutcomeLevel.OUTSTANDING, debrief);
         OutcomeOperative missing = new OutcomeOperative(UUID.randomUUID(), "SYN Other", BETA, null, reportRow);
         OutcomeListView operatives = mapper.operatives(frame, id, OutcomeFilter.all(),
                 new Page<>(List.of(written, missing), 0, 10, 2), targets);

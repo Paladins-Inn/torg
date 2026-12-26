@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -28,6 +28,6 @@ import java.util.UUID;
  * @since 2.0.1
  */
 public record OperativeReport(UUID report, String name, String faction, OffsetDateTime date,
-                              ReportSuccess reportSuccess, ParticipationStatus status, boolean crossFaction,
-                              ReportSuccess success, OffsetDateTime deleted) {
+                              OutcomeLevel reportSuccess, ParticipationStatus status, boolean crossFaction,
+                              OutcomeLevel success, OffsetDateTime deleted) {
 }

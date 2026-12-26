@@ -46,7 +46,7 @@ public class Debrief {
     /** The id of the briefing of the debrief; never changes. */
     private final UUID briefing;
     /** The success level of the mission. */
-    private final DebriefSuccess success;
+    private final OutcomeLevel success;
     /** A short description of the outcome of the mission. */
     private final String description;
     /** The debriefs of the single operatives, at most one per operative. */

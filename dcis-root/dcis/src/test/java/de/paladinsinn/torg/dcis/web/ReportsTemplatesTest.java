@@ -17,7 +17,7 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
 import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
@@ -88,7 +88,7 @@ class ReportsTemplatesTest {
     private Report team() {
         return report(member(OWN_ID, ParticipationStatus.TENTATIVE),
                 member(FOREIGN_ID, ParticipationStatus.CONFIRMED).withDebrief("Held <b>the</b> line.",
-                        ReportSuccess.GOOD));
+                        OutcomeLevel.GOOD));
     }
 
     private List<ParticipantTile> tiles() {
@@ -117,7 +117,7 @@ class ReportsTemplatesTest {
     @Test
     void theDetailPageOfAHandlerOffersNoCommanderActionsAndWorksWithoutCsrf() {
         Report confirmed = report(member(OWN_ID, ParticipationStatus.CONFIRMED).withDebrief("Done.",
-                ReportSuccess.SUCCESS));
+                OutcomeLevel.SUCCESS));
         String html = render("dcis/pages/reportDetail.jte", reports.detail(frame(false), confirmed,
                 List.of(tile(OWN_ID, ParticipationStatus.CONFIRMED, false)), Optional.empty(),
                 List.of(operative(OWN_ID, "Own", false)), HANDLER, "details", List.of()));

@@ -27,7 +27,7 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -248,7 +248,7 @@ class NoteToOperativesServiceTest {
     void aCommanderListsTheOwnDeletedReportsOfANoteInTheNarrowView() {
         NoteToOperatives note = stored(note(EARLIER, ALPHA));
         Report active = Report.builder().id(UUID.randomUUID()).name("SYN Active").commander(PLAYER_A_ID)
-                .faction(ALPHA).note(note.getId()).success(ReportSuccess.GOOD)
+                .faction(ALPHA).note(note.getId()).success(OutcomeLevel.GOOD)
                 .member(OperativeReportDebrief.tentative(UUID.randomUUID())).build();
         Report deleted = active.toBuilder().id(UUID.randomUUID()).name("SYN Deleted").deleted(NOW).build();
         when(reports.findByNote(any(), anyBoolean(), any(), any()))

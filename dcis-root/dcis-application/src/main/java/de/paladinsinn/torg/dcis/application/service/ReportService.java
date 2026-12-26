@@ -39,7 +39,7 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -455,7 +455,7 @@ public class ReportService implements ReportQuery, ReportCommand {
     @Override
     public Report debrief(
             final String requestedFaction, final UUID report, final UUID operative, final String description,
-            final ReportSuccess success, final OperativeCaller caller) {
+            final OutcomeLevel success, final OperativeCaller caller) {
         log.debug("Debriefing operative of a report. report={}, operative={}, caller={}",
                 report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);

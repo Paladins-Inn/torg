@@ -21,7 +21,7 @@ import de.paladinsinn.torg.dcis.data.repository.FactionXpAccountRepository;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
@@ -151,7 +151,7 @@ class DecisionPointAdaptersTest {
 
     @Test
     void theSuccessLevelOfAnOperativeMayBeMissing() {
-        assertThat(JpaDecisionPointAssignmentAdapter.outcome("GOOD")).isEqualTo(CampaignOutcome.GOOD);
+        assertThat(JpaDecisionPointAssignmentAdapter.outcome("GOOD")).isEqualTo(OutcomeLevel.GOOD);
         assertThat(JpaDecisionPointAssignmentAdapter.outcome(null)).isNull();
     }
 

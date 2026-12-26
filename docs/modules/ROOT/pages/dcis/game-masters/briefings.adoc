@@ -65,8 +65,8 @@ deleted entry is open to managers only.
 == Writing Debriefs
 
 * The commander (or a manager) creates the debrief on the briefing page with *Create the debrief*. A briefing has one
-  debrief. It has a success (*Success*, *Good success*, or *Outstanding success*) and a description. Every confirmed
-  operative gets a success and a description of their own.
+  debrief. It has a success (*Failed*, *Success*, *Good success*, or *Outstanding success*) and a description.
+  Every confirmed operative gets a success and a description of their own.
 * The commander edits, deletes, and restores the debrief. Managers do the same.
 
 == Briefings and Reports of a Commander

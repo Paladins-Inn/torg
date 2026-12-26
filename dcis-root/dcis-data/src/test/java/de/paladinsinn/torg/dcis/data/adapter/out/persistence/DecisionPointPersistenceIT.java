@@ -27,8 +27,7 @@ import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
@@ -41,7 +40,6 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -249,9 +247,9 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
         Briefing good = save(briefing(played.getId(), ALPHA, COMMANDER, FROM.plusDays(1)));
         save(debrief(good.getId(), BASE, operativeDebrief(operativeA), operativeDebrief(operativeB)));
         Briefing success = save(briefing(played.getId(), ALPHA, COMMANDER, FROM.plusDays(2)));
-        save(debrief(success.getId(), BASE).toBuilder().success(DebriefSuccess.SUCCESS).build());
+        save(debrief(success.getId(), BASE).toBuilder().success(OutcomeLevel.SUCCESS).build());
         Briefing beta = save(briefing(played.getId(), BETA, COMMANDER, FROM.plusDays(3)));
-        save(debrief(beta.getId(), BASE).toBuilder().success(DebriefSuccess.OUTSTANDING).build());
+        save(debrief(beta.getId(), BASE).toBuilder().success(OutcomeLevel.OUTSTANDING).build());
         Briefing deletedBriefing = save(briefing(played.getId(), ALPHA, COMMANDER, FROM.plusDays(4)).delete(CLOCK));
         save(debrief(deletedBriefing.getId(), BASE));
         Briefing deletedDebrief = save(briefing(played.getId(), ALPHA, COMMANDER, FROM.plusDays(5)));
@@ -259,12 +257,12 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
         Briefing betaOnly = save(briefing(elsewhere.getId(), BETA, COMMANDER, FROM.plusDays(1)));
         save(debrief(betaOnly.getId(), BASE));
         Report succeeded = save(report("Syn Report Success", ALPHA, COMMANDER, null, FROM.plusDays(6),
-                member(operativeC, ParticipationStatus.CONFIRMED).withDebrief("Synthetic report debrief.", ReportSuccess.GOOD),
+                member(operativeC, ParticipationStatus.CONFIRMED).withDebrief("Synthetic report debrief.", OutcomeLevel.GOOD),
                 member(operativeA, ParticipationStatus.TENTATIVE)));
         Report failed = save(report("Syn Report Failed", ALPHA, COMMANDER, null, FROM.plusDays(7))
-                .toBuilder().success(ReportSuccess.FAILED).build());
+                .toBuilder().success(OutcomeLevel.FAILED).build());
         save(report("Syn Report Failed Too", ALPHA, COMMANDER, null, FROM.plusDays(8))
-                .toBuilder().success(ReportSuccess.FAILED).build());
+                .toBuilder().success(OutcomeLevel.FAILED).build());
         save(report("Syn Report Beta", BETA, COMMANDER, null, FROM.plusDays(6)));
         return new World(played, good, success, succeeded, failed, operativeA, operativeB, operativeC);
     }
@@ -275,17 +273,17 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
 
         DecisionPointEvaluation result = inTransaction(() -> assignments.evaluation(SCOPE));
 
-        assertThat(result.debriefs()).containsEntry(DebriefSuccess.GOOD, 1L)
-                .containsEntry(DebriefSuccess.SUCCESS, 1L).containsEntry(DebriefSuccess.OUTSTANDING, 0L);
+        assertThat(result.debriefs()).containsEntry(OutcomeLevel.GOOD, 1L)
+                .containsEntry(OutcomeLevel.SUCCESS, 1L).containsEntry(OutcomeLevel.OUTSTANDING, 0L);
         assertThat(result.missionsWithoutResult()).isEqualTo(2);
-        assertThat(result.reports()).containsEntry(ReportSuccess.FAILED, 2L).containsEntry(ReportSuccess.SUCCESS, 1L)
-                .containsEntry(ReportSuccess.GOOD, 0L);
+        assertThat(result.reports()).containsEntry(OutcomeLevel.FAILED, 2L).containsEntry(OutcomeLevel.SUCCESS, 1L)
+                .containsEntry(OutcomeLevel.GOOD, 0L);
         assertThat(result.missionTotal()).isEqualTo(4);
         assertThat(result.reportTotal()).isEqualTo(3);
         // with both factions, the beta debriefs count, and every mission has a result
         DecisionPointEvaluation both = inTransaction(() -> assignments.evaluation(
                 new DecisionPointScope(FROM, TO, Set.of(ALPHA, BETA))));
-        assertThat(both.debriefs()).containsEntry(DebriefSuccess.OUTSTANDING, 1L).containsEntry(DebriefSuccess.GOOD, 2L);
+        assertThat(both.debriefs()).containsEntry(OutcomeLevel.OUTSTANDING, 1L).containsEntry(OutcomeLevel.GOOD, 2L);
         assertThat(both.missionsWithoutResult()).isEqualTo(1);
         assertThat(both.reportTotal()).isEqualTo(4);
         assertThat(inTransaction(() -> assignments.evaluation(
@@ -305,7 +303,7 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(debriefRow.source()).isEqualTo(OutcomeSource.MISSION);
         assertThat(debriefRow.target()).isEqualTo(world.played().getId());
         assertThat(debriefRow.briefing()).isEqualTo(world.success().getId());
-        assertThat(debriefRow.outcome()).isEqualTo(CampaignOutcome.SUCCESS);
+        assertThat(debriefRow.outcome()).isEqualTo(OutcomeLevel.SUCCESS);
         assertThat(debriefRow.faction()).isEqualTo(ALPHA);
         assertThat(debriefRow.date()).isEqualTo(FROM.plusDays(2));
         OutcomeRow reportRow = all.content().get(2);
@@ -315,14 +313,14 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
 
         assertThat(rows(new OutcomeFilter(null, OutcomeSource.MISSION, null))).hasSize(2);
         assertThat(rows(new OutcomeFilter(null, OutcomeSource.REPORT, null))).hasSize(3);
-        assertThat(rows(new OutcomeFilter(CampaignOutcome.FAILED, null, null))).extracting(OutcomeRow::source)
+        assertThat(rows(new OutcomeFilter(OutcomeLevel.FAILED, null, null))).extracting(OutcomeRow::source)
                 .containsOnly(OutcomeSource.REPORT).hasSize(2);
-        assertThat(rows(new OutcomeFilter(CampaignOutcome.GOOD, null, null))).extracting(OutcomeRow::briefing)
+        assertThat(rows(new OutcomeFilter(OutcomeLevel.GOOD, null, null))).extracting(OutcomeRow::briefing)
                 .containsExactly(world.good().getId());
         assertThat(rows(new OutcomeFilter(null, null, world.played().getId()))).hasSize(2);
-        assertThat(rows(new OutcomeFilter(CampaignOutcome.FAILED, OutcomeSource.REPORT, world.failed().getId())))
+        assertThat(rows(new OutcomeFilter(OutcomeLevel.FAILED, OutcomeSource.REPORT, world.failed().getId())))
                 .extracting(OutcomeRow::id).containsExactly(world.failed().getId());
-        assertThat(rows(new OutcomeFilter(CampaignOutcome.FAILED, OutcomeSource.MISSION, null))).isEmpty();
+        assertThat(rows(new OutcomeFilter(OutcomeLevel.FAILED, OutcomeSource.MISSION, null))).isEmpty();
 
         Page<OutcomeRow> second = inTransaction(() -> assignments.outcomes(SCOPE, OutcomeFilter.all(),
                 new PageRequest(2, 2)));
@@ -343,18 +341,18 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(c.operative()).isEqualTo(world.operativeC());
         assertThat(c.faction()).isEqualTo(ALPHA);
         assertThat(c.row().id()).isEqualTo(world.succeeded().getId());
-        assertThat(c.success()).isEqualTo(CampaignOutcome.GOOD);
-        assertThat(all.content().get(1).success()).isEqualTo(CampaignOutcome.OUTSTANDING);
+        assertThat(c.success()).isEqualTo(OutcomeLevel.GOOD);
+        assertThat(all.content().get(1).success()).isEqualTo(OutcomeLevel.OUTSTANDING);
         // the debrief says GOOD, the debriefs of the operatives say OUTSTANDING: the filter applies the success level
         // of the operative itself (F28), not the result of the row
-        assertThat(operatives(new OutcomeFilter(CampaignOutcome.OUTSTANDING, null, null)))
+        assertThat(operatives(new OutcomeFilter(OutcomeLevel.OUTSTANDING, null, null)))
                 .extracting(OutcomeOperative::operative).containsExactly(world.operativeA(), world.operativeB());
-        assertThat(operatives(new OutcomeFilter(CampaignOutcome.GOOD, null, null)))
+        assertThat(operatives(new OutcomeFilter(OutcomeLevel.GOOD, null, null)))
                 .extracting(OutcomeOperative::operative).containsExactly(world.operativeC());
-        assertThat(operatives(new OutcomeFilter(CampaignOutcome.SUCCESS, null, null))).isEmpty();
-        assertThat(operatives(new OutcomeFilter(CampaignOutcome.GOOD, OutcomeSource.MISSION, null))).isEmpty();
+        assertThat(operatives(new OutcomeFilter(OutcomeLevel.SUCCESS, null, null))).isEmpty();
+        assertThat(operatives(new OutcomeFilter(OutcomeLevel.GOOD, OutcomeSource.MISSION, null))).isEmpty();
         assertThat(inTransaction(() -> assignments.operatives(SCOPE,
-                new OutcomeFilter(CampaignOutcome.OUTSTANDING, null, null), new PageRequest(1, 1))).totalElements())
+                new OutcomeFilter(OutcomeLevel.OUTSTANDING, null, null), new PageRequest(1, 1))).totalElements())
                 .isEqualTo(2);
         assertThat(operatives(new OutcomeFilter(null, OutcomeSource.REPORT, null)))
                 .extracting(OutcomeOperative::operative).containsExactly(world.operativeC());

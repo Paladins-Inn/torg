@@ -20,7 +20,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointEvaluation;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeOperative;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeRow;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
@@ -102,10 +101,10 @@ public interface DecisionPointApiMapper {
      */
     default DecisionPointEvaluationDto toEvaluation(final DecisionPointEvaluation evaluation) {
         List<LevelCountDto> debriefs = evaluation.debriefs().entrySet().stream()
-                .map(entry -> new LevelCountDto(CampaignOutcome.of(entry.getKey()).getSlug(), entry.getValue()))
+                .map(entry -> new LevelCountDto(entry.getKey().getSlug(), entry.getValue()))
                 .toList();
         List<LevelCountDto> reports = evaluation.reports().entrySet().stream()
-                .map(entry -> new LevelCountDto(CampaignOutcome.of(entry.getKey()).getSlug(), entry.getValue()))
+                .map(entry -> new LevelCountDto(entry.getKey().getSlug(), entry.getValue()))
                 .toList();
         return new DecisionPointEvaluationDto(debriefs, evaluation.debriefTotal(), evaluation.missionsWithoutResult(),
                 evaluation.missionTotal(), reports, evaluation.reportTotal());

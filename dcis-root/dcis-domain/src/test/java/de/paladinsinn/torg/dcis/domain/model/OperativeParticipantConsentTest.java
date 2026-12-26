@@ -87,7 +87,7 @@ class OperativeParticipantConsentTest {
     @Test
     void aConsentToAReportRegistrationKeepsTheDebrief() {
         OperativeReportDebrief member = OperativeReportDebrief.registered(ALPHA, false, false)
-                .withDebrief("Synthetic.", ReportSuccess.GOOD);
+                .withDebrief("Synthetic.", OutcomeLevel.GOOD);
 
         OperativeReportDebrief owner = member.withConsent(true, false);
         OperativeReportDebrief both = owner.withConsent(false, true);
@@ -97,7 +97,7 @@ class OperativeParticipantConsentTest {
         assertThat(owner.isCommanderConsent()).isFalse();
         assertThat(both.getStatus()).isEqualTo(ParticipationStatus.CONFIRMED);
         assertThat(both.getDescription()).isEqualTo("Synthetic.");
-        assertThat(both.getSuccess()).isEqualTo(ReportSuccess.GOOD);
+        assertThat(both.getSuccess()).isEqualTo(OutcomeLevel.GOOD);
     }
 
     @Test
@@ -117,7 +117,7 @@ class OperativeParticipantConsentTest {
     void aDeclineTakesBackBothConsents() {
         OperativeParticipant participant = OperativeParticipant.registered(ALPHA, true, true).declined();
         OperativeReportDebrief member = OperativeReportDebrief.registered(ALPHA, true, true)
-                .withDebrief("Synthetic.", ReportSuccess.GOOD).declined();
+                .withDebrief("Synthetic.", OutcomeLevel.GOOD).declined();
 
         assertThat(participant.getStatus()).isEqualTo(ParticipationStatus.DECLINED);
         assertThat(participant.isOwnerConsent()).isFalse();
@@ -136,7 +136,7 @@ class OperativeParticipantConsentTest {
         assertThat(reset.isOwnerConsent()).isTrue();
         assertThat(reset.isCommanderConsent()).isFalse();
         OperativeReportDebrief member = OperativeReportDebrief.registered(ALPHA, true, true)
-                .withDebrief("Synthetic.", ReportSuccess.GOOD).withoutCommanderConsent();
+                .withDebrief("Synthetic.", OutcomeLevel.GOOD).withoutCommanderConsent();
         assertThat(member.getStatus()).isEqualTo(ParticipationStatus.TENTATIVE);
         assertThat(member.isOwnerConsent()).isTrue();
         assertThat(member.isCommanderConsent()).isFalse();

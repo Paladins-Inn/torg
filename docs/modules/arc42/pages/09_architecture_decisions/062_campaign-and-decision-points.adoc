@@ -73,9 +73,9 @@ public before its rating.
   * A change of a mission, a report, a note, or the point itself changes the assignment at once. Deleted objects never
     count.
 . **The evaluation counts the results of debriefs and reports.**
-  * For missions: the number of debriefs per success level (`success`, `good`, `outstanding`), and the number of
-    assigned missions without any debrief of the point as "without result". "Without result" is a row of the table
-    and no slice of the chart.
+  * For missions: the number of debriefs per success level (`failed`, `success`, `good`, `outstanding`), and the
+    number of assigned missions without any debrief of the point as "without result". "Without result" is a row of
+    the table and no slice of the chart.
   * For reports: the number of assigned reports per success level (`failed`, `success`, `good`, `outstanding`).
   * Both parts have totals.
   * The outcome of the numbers is the result of the debrief or the report. The debriefs of single operatives play no
@@ -128,7 +128,7 @@ public before its rating.
   `ORGA` and `ADMIN`. Deleting a point that does not exist or is deleted already does nothing.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: `DecisionPoint`, `FactionAward`, `DecisionPointState`, `DecisionPointPolicy`, `FactionXp`, and
-    `CampaignOutcome`.
+    `OutcomeLevel`, the one success level of debriefs, reports, and the evaluation.
   * `dcis-application`: the driving ports `DecisionPointQuery`, `DecisionPointCommand`, `DecisionPointEvaluationQuery`,
     `FactionXpQuery`, and `FactionXpCommand`, the rule `DecisionPointVisibility`, the driven ports
     `DecisionPointPersistencePort`, `DecisionPointAssignmentPort`, and `FactionXpPersistencePort`, and the services.
@@ -155,6 +155,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-26
+| Debriefs record failures too: debriefs, reports, and the evaluation share the one success level `OutcomeLevel`
+(`failed`, `success`, `good`, `outstanding`).
 | 2026-12-25
 | Updated the link to the building block view after its move to `05_building_block_view/<system>/level<n>/`.
 | 2026-12-24

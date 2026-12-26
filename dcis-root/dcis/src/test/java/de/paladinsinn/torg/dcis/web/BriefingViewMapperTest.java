@@ -18,7 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
@@ -430,7 +430,7 @@ class BriefingViewMapperTest {
                 tile(CHARLIE, "Charlie", ParticipationStatus.CONFIRMED, false),
                 tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false),
                 tile(BRAVO, "Bravo", ParticipationStatus.DECLINED, true));
-        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(DebriefSuccess.GOOD).build();
+        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.GOOD).build();
         List<String> errors = List.of("error");
 
         BriefingDetailView view = detail(frame, briefing().build(), "Invented Mission", team,
@@ -862,7 +862,7 @@ class BriefingViewMapperTest {
         UUID lostId = UUID.randomUUID();
         Briefing known = briefing().build();
         Briefing noMission = briefing().id(otherId).mission(UUID.randomUUID()).build();
-        Debrief withSuccess = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(DebriefSuccess.OUTSTANDING)
+        Debrief withSuccess = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.OUTSTANDING)
                 .build();
         Debrief hidden = Debrief.builder().id(UUID.randomUUID()).briefing(otherId).deleted(START).build();
         Debrief lost = Debrief.builder().id(UUID.randomUUID()).briefing(lostId).build();
@@ -889,9 +889,9 @@ class BriefingViewMapperTest {
     @Test
     void theDebriefDetailSortsTheEntriesByOperativeName() {
         UUID unknownOperative = UUID.fromString("00000000-0000-4000-8000-000000000001");
-        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(DebriefSuccess.SUCCESS)
+        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.SUCCESS)
                 .description("Invented debrief.")
-                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(DebriefSuccess.GOOD)
+                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(OutcomeLevel.GOOD)
                         .description("Well done.").build())
                 .operativeDebrief(OperativeDebrief.builder().operative(unknownOperative).build())
                 .build();
@@ -915,6 +915,22 @@ class BriefingViewMapperTest {
                         null),
                 new DebriefDetailView.Entry("Alpha", "/ctx/operative/" + ALPHA, t.label("success", "good"),
                         "Well done."));
+    }
+
+    @Test
+    void theDebriefDetailShowsAFailedDebriefAndAFailedOperative() {
+        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.FAILED)
+                .description("Invented failure.")
+                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(OutcomeLevel.FAILED)
+                        .description("Lost.").build())
+                .build();
+
+        DebriefDetailView view = mapper.debriefDetail(frame, debrief, briefing().build(), "Invented Mission",
+                Map.of(ALPHA, operative(ALPHA, "Alpha", false)), COMMANDER, List.of());
+
+        assertThat(view.success()).isEqualTo(t.label("success", "failed")).isNotBlank();
+        assertThat(view.entries()).extracting(DebriefDetailView.Entry::success)
+                .containsExactly(t.label("success", "failed"));
     }
 
     @Test
@@ -946,14 +962,15 @@ class BriefingViewMapperTest {
         assertThat(view.briefing()).isEqualTo("Invented Mission, " + t.date(START));
         assertThat(view.success()).isNull();
         assertThat(view.successes()).extracting(Option::value, Option::selected).containsExactly(
-                tuple("", true), tuple("success", false), tuple("good", false), tuple("outstanding", false));
+                tuple("", true), tuple("failed", false), tuple("success", false), tuple("good", false),
+                tuple("outstanding", false));
         assertThat(view.successes().get(0).label()).isEqualTo(t.text("form.choose"));
         assertThat(view.description()).isNull();
         assertThat(view.members()).extracting(DebriefFormView.Member::name, DebriefFormView.Member::operativeId,
                 DebriefFormView.Member::description).containsExactly(tuple("Alpha", ALPHA.toString(), null),
                 tuple("Bravo", BRAVO.toString(), null));
         assertThat(view.members().get(0).successes()).extracting(Option::selected)
-                .containsExactly(true, false, false, false);
+                .containsExactly(true, false, false, false, false);
         assertThat(view.historyEntry()).isEqualTo("DEBRIEF/CREATED");
         assertThat(view.historyUrl()).isNull();
         assertThat(view.errors()).containsExactly("error");
@@ -965,8 +982,8 @@ class BriefingViewMapperTest {
                 tile(BRAVO, "Bravo", ParticipationStatus.CONFIRMED, false),
                 tile(CHARLIE, "Charlie", ParticipationStatus.CONFIRMED, false));
         Debrief debrief = Debrief.builder().id(DEBRIEF_ID).version(4).briefing(BRIEFING_ID)
-                .success(DebriefSuccess.OUTSTANDING).description("Stored text.")
-                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(DebriefSuccess.GOOD)
+                .success(OutcomeLevel.OUTSTANDING).description("Stored text.")
+                .operativeDebrief(OperativeDebrief.builder().operative(ALPHA).success(OutcomeLevel.GOOD)
                         .description("Alpha text.").build())
                 .operativeDebrief(OperativeDebrief.builder().operative(BRAVO).build())
                 .build();
@@ -979,16 +996,16 @@ class BriefingViewMapperTest {
         assertThat(view.version()).isEqualTo(4);
         assertThat(view.briefing()).isEqualTo(t.text("briefing.mission.unknown") + ", " + t.date(START));
         assertThat(view.success()).isEqualTo("outstanding");
-        assertThat(view.successes()).extracting(Option::selected).containsExactly(false, false, false, true);
+        assertThat(view.successes()).extracting(Option::selected).containsExactly(false, false, false, false, true);
         assertThat(view.description()).isEqualTo("Stored text.");
         assertThat(view.members()).extracting(DebriefFormView.Member::description)
                 .containsExactly("Alpha text.", null, null);
         assertThat(view.members().get(0).successes()).extracting(Option::selected)
-                .containsExactly(false, false, true, false);
+                .containsExactly(false, false, false, true, false);
         assertThat(view.members().get(1).successes()).extracting(Option::selected)
-                .containsExactly(true, false, false, false);
+                .containsExactly(true, false, false, false, false);
         assertThat(view.members().get(2).successes()).extracting(Option::selected)
-                .containsExactly(true, false, false, false);
+                .containsExactly(true, false, false, false, false);
         assertThat(view.historyEntry()).isEqualTo("DEBRIEF/MODIFIED");
         assertThat(view.historyUrl()).isEqualTo("/ctx/debriefs/" + DEBRIEF_ID + "/history");
 
@@ -1003,7 +1020,7 @@ class BriefingViewMapperTest {
     @Test
     void theDebriefFormShowsSubmittedValuesAgain() {
         List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.CONFIRMED, false));
-        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(DebriefSuccess.SUCCESS)
+        Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.SUCCESS)
                 .build();
         DebriefFormInput input = new DebriefFormInput("good", "My text", "My entry", 5,
                 Map.of(ALPHA.toString(), "outstanding"), Map.of(ALPHA.toString(), "Alpha says"));
@@ -1011,18 +1028,18 @@ class BriefingViewMapperTest {
         DebriefFormView view = mapper.debriefForm(frame, briefing().build(), "M", debrief, input, team, List.of());
 
         assertThat(view.success()).isEqualTo("good");
-        assertThat(view.successes()).extracting(Option::selected).containsExactly(false, false, true, false);
+        assertThat(view.successes()).extracting(Option::selected).containsExactly(false, false, false, true, false);
         assertThat(view.description()).isEqualTo("My text");
         assertThat(view.members()).extracting(DebriefFormView.Member::description).containsExactly("Alpha says");
         assertThat(view.members().get(0).successes()).extracting(Option::selected)
-                .containsExactly(false, false, false, true);
+                .containsExactly(false, false, false, false, true);
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
         DebriefFormInput empty = new DebriefFormInput("", null, null, null, Map.of(), Map.of());
         DebriefFormView blank = mapper.debriefForm(frame, briefing().build(), "M", null, empty, team, List.of());
-        assertThat(blank.successes()).extracting(Option::selected).containsExactly(true, false, false, false);
+        assertThat(blank.successes()).extracting(Option::selected).containsExactly(true, false, false, false, false);
         assertThat(blank.members().get(0).successes()).extracting(Option::selected)
-                .containsExactly(true, false, false, false);
+                .containsExactly(true, false, false, false, false);
         assertThat(blank.members().get(0).description()).isNull();
     }
 

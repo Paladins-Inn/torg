@@ -14,7 +14,7 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Block | Description
 
 | Domain
-| `Report`, `OperativeReportDebrief`, `ReportSuccess` (`FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`), `ParticipationStatus`, and `ReportPolicy`.
+| `Report`, `OperativeReportDebrief`, `OutcomeLevel` (`FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`), `ParticipationStatus`, and `ReportPolicy`.
 
 | Ports
 | Driving ports `ReportQuery` and `ReportCommand`, the rule class `ReportVisibility`, and the driven port `ReportPersistencePort`.

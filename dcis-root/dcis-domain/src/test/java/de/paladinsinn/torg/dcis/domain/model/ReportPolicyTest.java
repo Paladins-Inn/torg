@@ -45,7 +45,7 @@ class ReportPolicyTest {
     @Test
     void tooLongTextsAreReported() {
         Report report = ReportTest.draft().toBuilder().commander(ReportTest.COMMANDER).name("n".repeat(101))
-                .member(OperativeReportDebrief.tentative(ALPHA).withDebrief("d".repeat(5001), ReportSuccess.GOOD))
+                .member(OperativeReportDebrief.tentative(ALPHA).withDebrief("d".repeat(5001), OutcomeLevel.GOOD))
                 .build();
 
         assertThat(policy.violationsOf(report)).containsExactly(

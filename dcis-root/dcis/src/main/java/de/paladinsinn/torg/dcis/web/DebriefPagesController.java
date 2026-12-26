@@ -22,7 +22,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
@@ -350,9 +350,9 @@ public class DebriefPagesController {
         return builder.build();
     }
 
-    private static DebriefSuccess success(final String slug) {
+    private static OutcomeLevel success(final String slug) {
         try {
-            return slug == null ? null : DebriefSuccess.valueOf(slug.toUpperCase(Locale.ROOT));
+            return slug == null ? null : OutcomeLevel.valueOf(slug.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException unknown) {
             return null;
         }

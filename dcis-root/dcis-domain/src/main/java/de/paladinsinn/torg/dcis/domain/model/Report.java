@@ -64,7 +64,7 @@ public class Report {
     /** The date and time of the reported mission. */
     private final OffsetDateTime date;
     /** The success level of the reported mission. */
-    private final ReportSuccess success;
+    private final OutcomeLevel success;
     /**
      * The title image: an uploaded image of the shared image function ({@code /images/<uuid>}, ADR-042) or an external
      * {@code https://} url; {@code null} if there is none.

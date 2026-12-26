@@ -28,7 +28,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -346,9 +346,9 @@ class BriefingServiceTest {
         when(debriefs.findByBriefings(List.of(confirmed.getId(), crossFaction.getId(), notInTeam.getId())))
                 .thenReturn(List.of(
                         debrief(confirmed, OperativeDebrief.builder().operative(opA.getId())
-                                .success(DebriefSuccess.GOOD).description("SYN text").build()),
+                                .success(OutcomeLevel.GOOD).description("SYN text").build()),
                         debrief(crossFaction, OperativeDebrief.builder().operative(opA.getId())
-                                .success(DebriefSuccess.OUTSTANDING).description("SYN text").build()).delete(CLOCK),
+                                .success(OutcomeLevel.OUTSTANDING).description("SYN text").build()).delete(CLOCK),
                         debrief(notInTeam)));
 
         Page<OperativeBriefing> result = service.briefingsOfOperative(opA.getId(), ALPHA, false, PAGE, PLAYER_A);
@@ -359,7 +359,7 @@ class BriefingServiceTest {
                         OperativeBriefing::success)
                 .containsExactly(
                         tuple(confirmed.getId(), "SYN Mission", ALPHA, ParticipationStatus.CONFIRMED, false,
-                                DebriefSuccess.GOOD),
+                                OutcomeLevel.GOOD),
                         tuple(crossFaction.getId(), null, BETA, ParticipationStatus.TENTATIVE, true, null),
                         tuple(notInTeam.getId(), "SYN Mission", ALPHA, null, false, null));
         assertThat(result.content().getFirst().mission()).isEqualTo(published.getId());
@@ -400,17 +400,17 @@ class BriefingServiceTest {
         when(persistence.findByParticipant(eq(opA.getId()), anyBoolean(), any(), any()))
                 .thenReturn(new Page<>(List.of(briefing), 0, 20, 1));
         when(debriefs.findByBriefings(any())).thenReturn(List.of(debrief(briefing,
-                OperativeDebrief.builder().operative(opA.getId()).success(DebriefSuccess.GOOD).build(),
-                OperativeDebrief.builder().operative(opC.getId()).success(DebriefSuccess.SUCCESS).build())));
+                OperativeDebrief.builder().operative(opA.getId()).success(OutcomeLevel.GOOD).build(),
+                OperativeDebrief.builder().operative(opC.getId()).success(OutcomeLevel.SUCCESS).build())));
 
         assertThat(successSeenBy(opA, PLAYER_B)).isNull();
         assertThat(successSeenBy(opA, OTHER_COMMANDER)).isNull();
         assertThat(successSeenBy(opA, PLAYER_C)).isNull();
-        assertThat(successSeenBy(opA, COMMANDER)).isEqualTo(DebriefSuccess.GOOD);
+        assertThat(successSeenBy(opA, COMMANDER)).isEqualTo(OutcomeLevel.GOOD);
         assertThat(successSeenBy(opA, PLAYER_D))
-                .isEqualTo(DebriefSuccess.GOOD);
-        assertThat(successSeenBy(opA, PLAYER_A)).isEqualTo(DebriefSuccess.GOOD);
-        assertThat(successSeenBy(opA, ORGA)).isEqualTo(DebriefSuccess.GOOD);
+                .isEqualTo(OutcomeLevel.GOOD);
+        assertThat(successSeenBy(opA, PLAYER_A)).isEqualTo(OutcomeLevel.GOOD);
+        assertThat(successSeenBy(opA, ORGA)).isEqualTo(OutcomeLevel.GOOD);
         verify(persistence).findByParticipant(opA.getId(), false, PLAYER_B_ID, PAGE);
     }
 
@@ -1197,7 +1197,7 @@ class BriefingServiceTest {
         return service.findByIdForRequest(briefing.getId(), ALPHA, false, caller).orElseThrow().getCommander();
     }
 
-    private DebriefSuccess successSeenBy(final Operative operative, final OperativeCaller caller) {
+    private OutcomeLevel successSeenBy(final Operative operative, final OperativeCaller caller) {
         return service.briefingsOfOperative(operative.getId(), ALPHA, false, PAGE, caller).content().getFirst()
                 .success();
     }
@@ -1263,7 +1263,7 @@ class BriefingServiceTest {
         return Debrief.builder()
                 .id(UUID.randomUUID())
                 .briefing(briefing.getId())
-                .success(DebriefSuccess.SUCCESS)
+                .success(OutcomeLevel.SUCCESS)
                 .description("SYN debrief")
                 .team(List.of(team))
                 .build();

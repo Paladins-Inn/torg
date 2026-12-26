@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 
 import java.time.OffsetDateTime;
@@ -31,5 +31,5 @@ import java.util.UUID;
  */
 public record OperativeBriefing(UUID briefing, UUID mission, String missionName, String faction, OffsetDateTime date,
                                 String location, ParticipationStatus status, boolean crossFaction,
-                                DebriefSuccess success, OffsetDateTime deleted) {
+                                OutcomeLevel success, OffsetDateTime deleted) {
 }

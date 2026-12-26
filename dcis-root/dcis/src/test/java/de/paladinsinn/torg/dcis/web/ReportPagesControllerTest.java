@@ -26,7 +26,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -307,7 +307,7 @@ class ReportPagesControllerTest {
         // A new report belongs to the faction selected in the sidebar; a submitted faction is ignored (ADR-043).
         assertThat(draft.getValue().getFaction()).isEqualTo(HOME);
         assertThat(draft.getValue().getNote()).isEqualTo(NOTE_ID);
-        assertThat(draft.getValue().getSuccess()).isEqualTo(ReportSuccess.GOOD);
+        assertThat(draft.getValue().getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(draft.getValue().getName()).isEqualTo("Raid");
     }
 
@@ -416,7 +416,7 @@ class ReportPagesControllerTest {
         verify(command).confirm(null, REPORT_ID, operative, true, COMMANDER);
         verify(command).decline(null, REPORT_ID, operative, COMMANDER);
         verify(command).unregister(null, REPORT_ID, operative, COMMANDER);
-        verify(command).debrief(null, REPORT_ID, operative, "Well done", ReportSuccess.GOOD, COMMANDER);
+        verify(command).debrief(null, REPORT_ID, operative, "Well done", OutcomeLevel.GOOD, COMMANDER);
     }
 
     @Test

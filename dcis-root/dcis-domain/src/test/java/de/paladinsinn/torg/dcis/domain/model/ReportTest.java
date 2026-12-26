@@ -31,7 +31,7 @@ class ReportTest {
                 .name("SYN Report")
                 .faction("syn-faction")
                 .date(NOW.minusDays(1))
-                .success(ReportSuccess.FAILED)
+                .success(OutcomeLevel.FAILED)
                 .build();
     }
 
@@ -49,7 +49,7 @@ class ReportTest {
         assertThat(created.getCreated()).isEqualTo(OffsetDateTime.now(LATER));
         assertThat(created.getModified()).isEqualTo(OffsetDateTime.now(LATER));
         assertThat(created.isDeleted()).isFalse();
-        assertThat(created.getSuccess()).isEqualTo(ReportSuccess.FAILED);
+        assertThat(created.getSuccess()).isEqualTo(OutcomeLevel.FAILED);
         assertThat(created.toString()).contains("SYN Report");
     }
 
@@ -59,7 +59,7 @@ class ReportTest {
                 .withMember(OperativeReportDebrief.tentative(ALPHA), CLOCK).toBuilder().version(1).build();
         UUID note = UUID.randomUUID();
         Report changes = Report.builder().id(UUID.randomUUID()).name("SYN Renamed").commander(SOMEONE)
-                .faction("syn-other").note(note).date(NOW).success(ReportSuccess.OUTSTANDING).build();
+                .faction("syn-other").note(note).date(NOW).success(OutcomeLevel.OUTSTANDING).build();
 
         Report changed = stored.withDetailsOf(changes, LATER);
 
@@ -71,7 +71,7 @@ class ReportTest {
         assertThat(changed.getFaction()).isEqualTo("syn-other");
         assertThat(changed.getNote()).isEqualTo(note);
         assertThat(changed.getDate()).isEqualTo(NOW);
-        assertThat(changed.getSuccess()).isEqualTo(ReportSuccess.OUTSTANDING);
+        assertThat(changed.getSuccess()).isEqualTo(OutcomeLevel.OUTSTANDING);
         assertThat(changed.getModified()).isEqualTo(OffsetDateTime.now(LATER));
         assertThat(changed).isEqualTo(stored).hasSameHashCodeAs(stored);
     }
@@ -83,13 +83,13 @@ class ReportTest {
                 .withMember(OperativeReportDebrief.tentative(BRAVO), CLOCK);
 
         Report debriefed = report.withMember(OperativeReportDebrief.tentative(ALPHA)
-                .withStatus(ParticipationStatus.CONFIRMED).withDebrief("Synthetic.", ReportSuccess.GOOD), LATER);
+                .withStatus(ParticipationStatus.CONFIRMED).withDebrief("Synthetic.", OutcomeLevel.GOOD), LATER);
 
         assertThat(debriefed.getTeam()).hasSize(2);
         assertThat(debriefed.member(ALPHA)).hasValueSatisfying(member -> {
             assertThat(member.getStatus()).isEqualTo(ParticipationStatus.CONFIRMED);
             assertThat(member.getDescription()).isEqualTo("Synthetic.");
-            assertThat(member.getSuccess()).isEqualTo(ReportSuccess.GOOD);
+            assertThat(member.getSuccess()).isEqualTo(OutcomeLevel.GOOD);
             assertThat(member.toString()).contains("GOOD");
         });
         assertThat(debriefed.member(BRAVO)).map(OperativeReportDebrief::getStatus)
@@ -129,6 +129,6 @@ class ReportTest {
         assertThat(deleted.getDeleted()).isEqualTo(OffsetDateTime.now(LATER));
         assertThat(restored.isDeleted()).isFalse();
         assertThat(restored.getModified()).isEqualTo(NOW);
-        assertThat(ReportSuccess.valueOf("FAILED")).isEqualTo(ReportSuccess.FAILED);
+        assertThat(OutcomeLevel.valueOf("FAILED")).isEqualTo(OutcomeLevel.FAILED);
     }
 }

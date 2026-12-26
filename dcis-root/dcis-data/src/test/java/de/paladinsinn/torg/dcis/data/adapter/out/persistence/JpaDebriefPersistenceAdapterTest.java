@@ -12,7 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapperImpl;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
@@ -77,10 +77,10 @@ class JpaDebriefPersistenceAdapterTest {
         when(repository.findByBriefingIn(List.of(stored.getBriefing()))).thenReturn(List.of(stored));
 
         assertThat(adapter.findById(stored.getId())).hasValueSatisfying(debrief -> {
-            assertThat(debrief.getSuccess()).isEqualTo(DebriefSuccess.SUCCESS);
+            assertThat(debrief.getSuccess()).isEqualTo(OutcomeLevel.SUCCESS);
             assertThat(debrief.getVersion()).isEqualTo(1);
             assertThat(debrief.getTeam()).extracting(OperativeDebrief::getOperative, OperativeDebrief::getSuccess)
-                    .containsExactly(tuple(operative, DebriefSuccess.GOOD));
+                    .containsExactly(tuple(operative, OutcomeLevel.GOOD));
         });
         assertThat(adapter.findById(UUID.randomUUID())).isEmpty();
         assertThat(adapter.findByBriefing(stored.getBriefing())).map(Debrief::getId).contains(stored.getId());
@@ -132,13 +132,13 @@ class JpaDebriefPersistenceAdapterTest {
         when(repository.findById(id)).thenReturn(Optional.of(stored));
         when(repository.saveAndFlush(stored)).thenReturn(stored);
         Debrief changed = debrief(stored.getBriefing(), BASE.plusDays(4)).toBuilder()
-                .id(id).version(0).success(DebriefSuccess.OUTSTANDING).build();
+                .id(id).version(0).success(OutcomeLevel.OUTSTANDING).build();
 
         adapter.save(changed, entry(HistoryOwnerType.DEBRIEF, id, COMMANDER, "Modified"));
 
         assertThat(stored.getVersion()).isEqualTo(1);
         assertThat(stored.getCreated()).isEqualTo(BASE);
-        assertThat(stored.getSuccess()).isEqualTo(DebriefSuccess.OUTSTANDING);
+        assertThat(stored.getSuccess()).isEqualTo(OutcomeLevel.OUTSTANDING);
         assertThat(stored.getTeam()).isEmpty();
     }
 
@@ -157,13 +157,13 @@ class JpaDebriefPersistenceAdapterTest {
                 new de.paladinsinn.torg.dcis.data.model.OperativeDebrief();
         member.setOperative(operative);
         member.setDescription("Synthetic debrief of the operative.");
-        member.setSuccess(DebriefSuccess.GOOD);
+        member.setSuccess(OutcomeLevel.GOOD);
         de.paladinsinn.torg.dcis.data.model.Debrief entity = new de.paladinsinn.torg.dcis.data.model.Debrief();
         entity.setId(id);
         entity.setVersion(1);
         entity.setCreated(BASE);
         entity.setBriefing(UUID.randomUUID());
-        entity.setSuccess(DebriefSuccess.SUCCESS);
+        entity.setSuccess(OutcomeLevel.SUCCESS);
         entity.setDescription("Synthetic debrief.");
         entity.setTeam(new LinkedHashSet<>(List.of(member)));
         return entity;

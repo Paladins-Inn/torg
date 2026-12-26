@@ -179,7 +179,7 @@ abstract class DcisEntity {
 class Debrief {
 	{field} +briefing : UUID
 	{field} +description : String
-	{field} +success : DebriefSuccess
+	{field} +success : OutcomeLevel
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -452,7 +452,7 @@ class JpaDecisionPointAssignmentAdapter {
 	{method} +notes ( scope : DecisionPointScope , request : PageRequest ) : Page
 	{method}  {static} -number ( value : Object ) : long
 	{method} +operatives ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
-	{method}  {static} ~outcome ( value : Object ) : CampaignOutcome
+	{method}  {static} ~outcome ( value : Object ) : OutcomeLevel
 	{method} +outcomes ( scope : DecisionPointScope , filter : OutcomeFilter , request : PageRequest ) : Page
 	{method}  {static} -paged ( query : Query , request : PageRequest ) : Query
 	{method} -query ( sql : String , scope : DecisionPointScope ) : Query
@@ -694,7 +694,7 @@ class Operative {
 class OperativeDebrief {
 	{field} +description : String
 	{field} +operative : UUID
-	{field} +success : DebriefSuccess
+	{field} +success : OutcomeLevel
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -749,7 +749,7 @@ class Report {
 	{field} +imageUrl : String
 	{field} +name : String
 	{field} +note : UUID
-	{field} +success : ReportSuccess
+	{field} +success : OutcomeLevel
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -783,7 +783,7 @@ class ReportParticipant {
 	{field} +operative : UUID
 	{field} +ownerConsent : boolean
 	{field} +status : ParticipationStatus
-	{field} +success : ReportSuccess
+	{field} +success : OutcomeLevel
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int

@@ -5,10 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
 
@@ -62,13 +60,13 @@ class DecisionPointPortsTest {
     @Test
     void theEvaluationCountsEveryLevelAndHasTotals() {
         DecisionPointEvaluation evaluation = new DecisionPointEvaluation(
-                Map.of(DebriefSuccess.SUCCESS, 2L, DebriefSuccess.OUTSTANDING, 1L), 4,
-                Map.of(ReportSuccess.FAILED, 3L, ReportSuccess.GOOD, 2L));
+                Map.of(OutcomeLevel.SUCCESS, 2L, OutcomeLevel.OUTSTANDING, 1L), 4,
+                Map.of(OutcomeLevel.FAILED, 3L, OutcomeLevel.GOOD, 2L));
 
-        assertThat(evaluation.debriefs()).containsOnlyKeys(DebriefSuccess.values())
-                .containsEntry(DebriefSuccess.GOOD, 0L).containsEntry(DebriefSuccess.SUCCESS, 2L);
-        assertThat(evaluation.reports()).containsOnlyKeys(ReportSuccess.values())
-                .containsEntry(ReportSuccess.OUTSTANDING, 0L);
+        assertThat(evaluation.debriefs()).containsOnlyKeys(OutcomeLevel.values())
+                .containsEntry(OutcomeLevel.GOOD, 0L).containsEntry(OutcomeLevel.SUCCESS, 2L);
+        assertThat(evaluation.reports()).containsOnlyKeys(OutcomeLevel.values())
+                .containsEntry(OutcomeLevel.OUTSTANDING, 0L);
         assertThat(evaluation.debriefTotal()).isEqualTo(3);
         assertThat(evaluation.missionTotal()).isEqualTo(7);
         assertThat(evaluation.reportTotal()).isEqualTo(5);
@@ -86,7 +84,7 @@ class DecisionPointPortsTest {
         assertThat(OutcomeFilter.all()).isEqualTo(new OutcomeFilter(null, null, null));
         assertThat(DecisionPointFilter.all()).isEqualTo(new DecisionPointFilter(null, null, null, false));
         OutcomeRow row = new OutcomeRow(OutcomeSource.REPORT, UUID.randomUUID(), UUID.randomUUID(), null, "SYN",
-                "syn-alpha", OffsetDateTime.now(CLOCK), CampaignOutcome.FAILED);
+                "syn-alpha", OffsetDateTime.now(CLOCK), OutcomeLevel.FAILED);
         assertThat(new OutcomeOperative(UUID.randomUUID(), "SYN Operative", "syn-alpha", null, row).row()).isEqualTo(row);
     }
 

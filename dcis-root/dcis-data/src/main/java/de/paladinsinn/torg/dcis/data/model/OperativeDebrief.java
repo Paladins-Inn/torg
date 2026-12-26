@@ -42,5 +42,5 @@ public class OperativeDebrief {
     @Enumerated(EnumType.STRING)
     @Column(name = "success", length = 16, nullable = false)
     @ToString.Include
-    private de.paladinsinn.torg.dcis.domain.model.DebriefSuccess success;
+    private de.paladinsinn.torg.dcis.domain.model.OutcomeLevel success;
 }

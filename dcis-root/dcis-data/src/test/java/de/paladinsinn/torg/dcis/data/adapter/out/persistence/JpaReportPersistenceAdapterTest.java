@@ -17,7 +17,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -85,7 +85,7 @@ class JpaReportPersistenceAdapterTest {
             assertThat(report.getVersion()).isEqualTo(5);
             assertThat(report.getTeam()).extracting(OperativeReportDebrief::getOperative,
                             OperativeReportDebrief::getStatus, OperativeReportDebrief::getSuccess)
-                    .containsExactly(tuple(operative, ParticipationStatus.CONFIRMED, ReportSuccess.GOOD));
+                    .containsExactly(tuple(operative, ParticipationStatus.CONFIRMED, OutcomeLevel.GOOD));
         });
         assertThat(adapter.findById(UUID.randomUUID())).isEmpty();
     }
@@ -111,7 +111,7 @@ class JpaReportPersistenceAdapterTest {
     void savesANewReportAndAppendsTheEntryOfTheChangeAfterIt() {
         UUID operative = UUID.randomUUID();
         Report report = report("Syn Report", ALPHA, COMMANDER, null, BASE,
-                member(operative, ParticipationStatus.CONFIRMED).withDebrief("Synthetic text", ReportSuccess.FAILED));
+                member(operative, ParticipationStatus.CONFIRMED).withDebrief("Synthetic text", OutcomeLevel.FAILED));
         when(repository.findById(report.getId())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created");
@@ -125,7 +125,7 @@ class JpaReportPersistenceAdapterTest {
         order.verify(history).append(entry);
         assertThat(stored.getValue().getTeam()).extracting(ReportParticipant::getOperative,
                         ReportParticipant::getDescription, ReportParticipant::getSuccess)
-                .containsExactly(tuple(operative, "Synthetic text", ReportSuccess.FAILED));
+                .containsExactly(tuple(operative, "Synthetic text", OutcomeLevel.FAILED));
         assertThat(saved.getId()).isEqualTo(report.getId());
     }
 
@@ -163,7 +163,7 @@ class JpaReportPersistenceAdapterTest {
         participant.setOperative(operative);
         participant.setStatus(ParticipationStatus.CONFIRMED);
         participant.setDescription("Synthetic text");
-        participant.setSuccess(ReportSuccess.GOOD);
+        participant.setSuccess(OutcomeLevel.GOOD);
         de.paladinsinn.torg.dcis.data.model.Report entity = new de.paladinsinn.torg.dcis.data.model.Report();
         entity.setId(id);
         entity.setVersion(5);
@@ -172,7 +172,7 @@ class JpaReportPersistenceAdapterTest {
         entity.setCommander(COMMANDER);
         entity.setFaction(ALPHA);
         entity.setDate(BASE);
-        entity.setSuccess(ReportSuccess.SUCCESS);
+        entity.setSuccess(OutcomeLevel.SUCCESS);
         entity.setTeam(new LinkedHashSet<>(List.of(participant)));
         return entity;
     }

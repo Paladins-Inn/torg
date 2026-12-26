@@ -49,7 +49,7 @@ public class Debrief extends DcisEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "success", length = 16, nullable = false)
-    private de.paladinsinn.torg.dcis.domain.model.DebriefSuccess success;
+    private de.paladinsinn.torg.dcis.domain.model.OutcomeLevel success;
 
     @Column(name = "description", length = 5000, nullable = false)
     private String description;

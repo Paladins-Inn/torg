@@ -526,7 +526,7 @@ components:
       properties:
         debriefs:
           type: array
-          description: The debriefs of the missions per success level (success, good, outstanding).
+          description: The debriefs of the missions per success level (failed, success, good, outstanding).
           items: {$ref: '#/components/schemas/LevelCount'}
         debriefTotal: {type: integer, format: int64, description: The number of the debriefs, the total of the chart.}
         missionsWithoutResult: {type: integer, format: int64, description: The missions without a debrief; no slice of the chart.}

@@ -58,8 +58,8 @@ Deleted objects never count.
 === Evaluation
 
 The evaluation counts results.
-For missions, it counts the debriefs per success level (`success`, `good`, and `outstanding`) and the assigned missions
-without a debrief as "without result".
+For missions, it counts the debriefs per success level (`failed`, `success`, `good`, and `outstanding`) and the
+assigned missions without a debrief as "without result".
 This row is part of the table and not of the chart.
 For reports, it counts the assigned reports per success level (`failed`, `success`, `good`, and `outstanding`).
 Both parts have totals.
@@ -883,119 +883,119 @@ xref:attachment$bdd/dcis/decision-point-results.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=6..23,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=6..24,indent=0]
 ----
 
 ==== Leaving the missions without a debrief out of the chart
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=31..36,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=32..37,indent=0]
 ----
 
 ==== Counting the assigned reports per success level
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=38..48,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=39..49,indent=0]
 ----
 
 ==== Counting only the debriefs of the factions of the decision point
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=50..56,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=51..57,indent=0]
 ----
 
 ==== Evaluating a decision point of several factions together
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=58..62,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=59..63,indent=0]
 ----
 
 ==== Showing the evaluation as charts and tables
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=64..70,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=65..71,indent=0]
 ----
 
 ==== Evaluating a decision point without debriefs and reports
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=72..77,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=73..78,indent=0]
 ----
 
 ==== Keeping the evaluation of a rated decision point current
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=79..84,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=80..85,indent=0]
 ----
 
 ==== Listing the rows of the debriefs and reports
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=86..93,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=87..94,indent=0]
 ----
 
 ==== Filtering the rows
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=101..106,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=102..107,indent=0]
 ----
 
 ==== Listing the operatives of the debriefs and reports
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=117..123,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=118..124,indent=0]
 ----
 
 ==== Filtering the operatives by their own success level
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=125..130,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=126..131,indent=0]
 ----
 
 ==== Reading the evaluation of a rated decision point without the right to read the lists
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=132..137,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=133..138,indent=0]
 ----
 
 ==== Reading the evaluation of a rated decision point anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=145..150,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=146..151,indent=0]
 ----
 
 ==== Reading the evaluation of an unrated decision point without the right to read it
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=152..156,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=153..157,indent=0]
 ----
 
 ==== Counting unpublished missions for all readers
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=164..170,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=165..171,indent=0]
 ----
 
 ==== Evaluating a decision point when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-results.feature[lines=172..175,indent=0]
+include::attachment$bdd/dcis/decision-point-results.feature[lines=173..176,indent=0]
 ----
 
 === Rating a campaign decision point

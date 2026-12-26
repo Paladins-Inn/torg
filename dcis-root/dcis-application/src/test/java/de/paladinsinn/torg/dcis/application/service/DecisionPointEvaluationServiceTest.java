@@ -14,7 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointAssignmentPort;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointScope;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,7 +80,7 @@ class DecisionPointEvaluationServiceTest {
         when(assignments.outcomes(any(), any(), any())).thenReturn((Page) EMPTY);
         when(assignments.operatives(any(), any(), any())).thenReturn((Page) EMPTY);
         when(assignments.evaluation(any())).thenReturn(
-                new DecisionPointEvaluation(Map.of(DebriefSuccess.GOOD, 2L), 1, Map.of()));
+                new DecisionPointEvaluation(Map.of(OutcomeLevel.GOOD, 2L), 1, Map.of()));
     }
 
     @Test

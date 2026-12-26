@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -25,5 +25,5 @@ import java.util.UUID;
  * @since 2.1.1
  */
 public record OutcomeRow(OutcomeSource source, UUID id, UUID target, UUID briefing, String name, String faction,
-                         OffsetDateTime date, CampaignOutcome outcome) {
+                         OffsetDateTime date, OutcomeLevel outcome) {
 }

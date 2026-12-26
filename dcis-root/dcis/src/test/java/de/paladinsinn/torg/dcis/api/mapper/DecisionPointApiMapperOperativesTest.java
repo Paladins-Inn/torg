@@ -10,7 +10,7 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeOperative;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeRow;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -27,9 +27,9 @@ class DecisionPointApiMapperOperativesTest {
     @Test
     void theSuccessOfAnOperativeIsItsSlugOrMissing() {
         OutcomeRow row = new OutcomeRow(OutcomeSource.REPORT, UUID.randomUUID(), UUID.randomUUID(), null, "SYN R",
-                "syn-faction", OffsetDateTime.of(2099, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC), CampaignOutcome.GOOD);
+                "syn-faction", OffsetDateTime.of(2099, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC), OutcomeLevel.GOOD);
         OutcomeOperative written = new OutcomeOperative(UUID.randomUUID(), "SYN A", "syn-faction",
-                CampaignOutcome.GOOD, row);
+                OutcomeLevel.GOOD, row);
         OutcomeOperative missing = new OutcomeOperative(UUID.randomUUID(), "SYN B", "syn-faction", null, row);
 
         OutcomeOperativePageDto page = new DecisionPointApiMapperImpl()

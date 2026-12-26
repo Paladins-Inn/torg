@@ -21,7 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
@@ -103,8 +103,8 @@ class DebriefPagesControllerTest {
     private final Briefing briefing = Briefing.builder().id(briefingId).mission(missionId).faction(FACTION)
             .commander(ALICE).date(NOW).build();
     private final Debrief debrief = Debrief.builder().id(debriefId).briefing(briefingId)
-            .success(DebriefSuccess.SUCCESS)
-            .operativeDebrief(OperativeDebrief.builder().operative(first).success(DebriefSuccess.GOOD).build())
+            .success(OutcomeLevel.SUCCESS)
+            .operativeDebrief(OperativeDebrief.builder().operative(first).success(OutcomeLevel.GOOD).build())
             .operativeDebrief(OperativeDebrief.builder().operative(second).build())
             .build();
 
@@ -332,16 +332,31 @@ class DebriefPagesControllerTest {
         ArgumentCaptor<Debrief> built = ArgumentCaptor.forClass(Debrief.class);
         verify(command).create(eq("other"), eq(briefingId), built.capture(), eq("history"), eq(commander));
         Debrief value = built.getValue();
-        assertThat(value.getSuccess()).isEqualTo(DebriefSuccess.GOOD);
+        assertThat(value.getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(value.getDescription()).isEqualTo("Fine");
         assertThat(value.getTeam()).hasSize(2);
         OperativeDebrief one = value.of(first).orElseThrow();
-        assertThat(one.getSuccess()).isEqualTo(DebriefSuccess.OUTSTANDING);
+        assertThat(one.getSuccess()).isEqualTo(OutcomeLevel.OUTSTANDING);
         assertThat(one.getDescription()).isNull();
         OperativeDebrief two = value.of(second).orElseThrow();
         assertThat(two.getSuccess()).isNull();
         assertThat(two.getDescription()).isEqualTo("Second text");
         assertThat(value.of(third)).isEmpty();
+    }
+
+    @Test
+    void createAcceptsAFailedDebriefAndAFailedOperative() {
+        when(command.create(any(), any(), any(), any(), any())).thenReturn(debrief);
+        Map<String, String> params = params();
+        params.put("success", "failed");
+        params.put("success." + first, "FAILED");
+
+        controller.create(briefingId, "other", params, authentication, request, response, model);
+
+        ArgumentCaptor<Debrief> built = ArgumentCaptor.forClass(Debrief.class);
+        verify(command).create(eq("other"), eq(briefingId), built.capture(), eq("history"), eq(commander));
+        assertThat(built.getValue().getSuccess()).isEqualTo(OutcomeLevel.FAILED);
+        assertThat(built.getValue().of(first).orElseThrow().getSuccess()).isEqualTo(OutcomeLevel.FAILED);
     }
 
     @Test
@@ -435,7 +450,7 @@ class DebriefPagesControllerTest {
         ArgumentCaptor<Debrief> changes = ArgumentCaptor.forClass(Debrief.class);
         verify(command).update(eq("other"), eq(debriefId), changes.capture(), eq("history"), eq(commander));
         assertThat(changes.getValue().getVersion()).isEqualTo(4);
-        assertThat(changes.getValue().getSuccess()).isEqualTo(DebriefSuccess.GOOD);
+        assertThat(changes.getValue().getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(changes.getValue().getTeam()).hasSize(2);
     }
 

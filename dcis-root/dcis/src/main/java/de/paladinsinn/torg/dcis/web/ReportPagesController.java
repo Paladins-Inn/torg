@@ -26,7 +26,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportVisibility;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -584,7 +584,7 @@ public class ReportPagesController {
         if (date == null) {
             errors.add(t.text("reports.error.date-invalid"));
         }
-        ReportSuccess success = ReportViewMapper.successOf(input.success());
+        OutcomeLevel success = ReportViewMapper.successOf(input.success());
         Report base = stored != null ? stored : Report.builder().build();
         ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
                 caller, errors);

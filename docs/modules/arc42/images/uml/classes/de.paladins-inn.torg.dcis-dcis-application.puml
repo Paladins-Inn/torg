@@ -1181,7 +1181,7 @@ class OperativeBriefing {
 	{field} -mission : UUID
 	{field} -missionName : String
 	{field} -status : ParticipationStatus
-	{field} -success : DebriefSuccess
+	{field} -success : OutcomeLevel
 	{method} +briefing () : UUID
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
@@ -1193,7 +1193,7 @@ class OperativeBriefing {
 	{method} +mission () : UUID
 	{method} +missionName () : String
 	{method} +status () : ParticipationStatus
-	{method} +success () : DebriefSuccess
+	{method} +success () : OutcomeLevel
 	{method} +toString () : String
 }
 
@@ -1332,9 +1332,9 @@ class OperativeReport {
 	{field} -faction : String
 	{field} -name : String
 	{field} -report : UUID
-	{field} -reportSuccess : ReportSuccess
+	{field} -reportSuccess : OutcomeLevel
 	{field} -status : ParticipationStatus
-	{field} -success : ReportSuccess
+	{field} -success : OutcomeLevel
 	{method} +crossFaction () : boolean
 	{method} +date () : OffsetDateTime
 	{method} +deleted () : OffsetDateTime
@@ -1343,9 +1343,9 @@ class OperativeReport {
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +report () : UUID
-	{method} +reportSuccess () : ReportSuccess
+	{method} +reportSuccess () : OutcomeLevel
 	{method} +status () : ParticipationStatus
-	{method} +success () : ReportSuccess
+	{method} +success () : OutcomeLevel
 	{method} +toString () : String
 }
 
@@ -1411,12 +1411,12 @@ class OperativeVisibility {
 
 
 class OutcomeFilter {
-	{field} -outcome : CampaignOutcome
+	{field} -outcome : OutcomeLevel
 	{field} -target : UUID
 	{method}  {static} +all () : OutcomeFilter
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method} +outcome () : CampaignOutcome
+	{method} +outcome () : OutcomeLevel
 	{method} +source () : OutcomeSource
 	{method} +target () : UUID
 	{method} +toString () : String
@@ -1427,14 +1427,14 @@ class OutcomeOperative {
 	{field} -faction : String
 	{field} -name : String
 	{field} -operative : UUID
-	{field} -success : CampaignOutcome
+	{field} -success : OutcomeLevel
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +operative () : UUID
 	{method} +row () : OutcomeRow
-	{method} +success () : CampaignOutcome
+	{method} +success () : OutcomeLevel
 	{method} +toString () : String
 }
 
@@ -1445,7 +1445,7 @@ class OutcomeRow {
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -name : String
-	{field} -outcome : CampaignOutcome
+	{field} -outcome : OutcomeLevel
 	{field} -target : UUID
 	{method} +briefing () : UUID
 	{method} +date () : OffsetDateTime
@@ -1454,7 +1454,7 @@ class OutcomeRow {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
-	{method} +outcome () : CampaignOutcome
+	{method} +outcome () : OutcomeLevel
 	{method} +source () : OutcomeSource
 	{method} +target () : UUID
 	{method} +toString () : String
@@ -1582,7 +1582,7 @@ interface RemoteImagePort {
 interface ReportCommand {
 	{method}  {abstract} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
 	{method}  {abstract} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
-	{method}  {abstract} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : ReportSuccess , caller : OperativeCaller ) : Report
+	{method}  {abstract} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : OutcomeLevel , caller : OperativeCaller ) : Report
 	{method}  {abstract} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +register ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
@@ -1646,7 +1646,7 @@ class ReportService {
 	{method} -change ( stored : Report , member : OperativeReportDebrief , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Report
 	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
 	{method} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
-	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : ReportSuccess , caller : OperativeCaller ) : Report
+	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : OutcomeLevel , caller : OperativeCaller ) : Report
 	{method} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional

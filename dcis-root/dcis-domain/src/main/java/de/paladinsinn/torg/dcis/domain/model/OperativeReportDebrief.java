@@ -46,7 +46,7 @@ public class OperativeReportDebrief {
     /** A short description of the performance of the operative; {@code null} until the commander writes it. */
     private final String description;
     /** The success level of the operative; {@code null} until the commander writes it. */
-    private final ReportSuccess success;
+    private final OutcomeLevel success;
 
     /**
      * @param operative the id of the operative.
@@ -128,7 +128,7 @@ public class OperativeReportDebrief {
      * @param success     the success level.
      * @return a copy of this entry with the debrief.
      */
-    public OperativeReportDebrief withDebrief(final String description, final ReportSuccess success) {
+    public OperativeReportDebrief withDebrief(final String description, final OutcomeLevel success) {
         return toBuilder().description(description).success(success).build();
     }
 }

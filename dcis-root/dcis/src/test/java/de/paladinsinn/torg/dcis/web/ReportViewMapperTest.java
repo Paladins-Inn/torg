@@ -15,7 +15,7 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
@@ -177,7 +177,7 @@ class ReportViewMapperTest {
     @Test
     void aConfirmedOperativeShowsItsDebriefToItsHandler() {
         Report report = report(member(OWN_ID, ParticipationStatus.CONFIRMED).withDebrief("Held the line.",
-                ReportSuccess.OUTSTANDING));
+                OutcomeLevel.OUTSTANDING));
         var view = mapper.detail(frame, report, List.of(tile(OWN_ID, ParticipationStatus.CONFIRMED, false)),
                 Optional.empty(), List.of(operative(OWN_ID, "Own", false)), HANDLER, "details", List.of());
 
@@ -215,12 +215,12 @@ class ReportViewMapperTest {
 
     @Test
     void everySuccessStateHasItsOwnBadge() {
-        for (ReportSuccess success : ReportSuccess.values()) {
+        for (OutcomeLevel success : OutcomeLevel.values()) {
             var view = mapper.detail(frame, report().toBuilder().success(success).build(), List.of(),
                     Optional.empty(), List.of(), ORGA, "details", List.of());
             assertThat(view.successClass()).startsWith("text-bg-");
         }
-        assertThat(mapper.detail(frame, report().toBuilder().success(ReportSuccess.FAILED).build(), List.of(),
+        assertThat(mapper.detail(frame, report().toBuilder().success(OutcomeLevel.FAILED).build(), List.of(),
                 Optional.empty(), List.of(), ORGA, "details", List.of()).successClass()).isEqualTo("text-bg-danger");
     }
 
@@ -284,7 +284,7 @@ class ReportViewMapperTest {
 
     @Test
     void successStatesAreReadByName() {
-        assertThat(ReportViewMapper.successOf("GOOD")).isEqualTo(ReportSuccess.GOOD);
+        assertThat(ReportViewMapper.successOf("GOOD")).isEqualTo(OutcomeLevel.GOOD);
         assertThat(ReportViewMapper.successOf("great")).isNull();
         assertThat(ReportViewMapper.successOf(null)).isNull();
         assertThat(mapper.defaults(HOME).success()).isEqualTo("SUCCESS");

@@ -23,7 +23,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -261,7 +261,7 @@ class DebriefServiceTest {
 
         assertThat(own.getFirst().getTeam()).isEmpty();
         assertThat(own.getFirst().getDescription()).isNull();
-        assertThat(own.getFirst().getSuccess()).isEqualTo(DebriefSuccess.SUCCESS);
+        assertThat(own.getFirst().getSuccess()).isEqualTo(OutcomeLevel.SUCCESS);
         assertThat(own.getFirst().getBriefing()).isEqualTo(briefing.getId());
         assertThat(own.getFirst().getDeleted()).isEqualTo(NOW);
         assertThat(own.getLast().getTeam()).hasSize(1);
@@ -321,7 +321,7 @@ class DebriefServiceTest {
     @Test
     void onlyConfirmedParticipantsAreDebriefed() {
         Debrief debrief = debrief(briefing, entry(opA), entry(opB), entry(opC),
-                OperativeDebrief.builder().description("SYN text").success(DebriefSuccess.GOOD).build());
+                OperativeDebrief.builder().description("SYN text").success(OutcomeLevel.GOOD).build());
 
         assertThatThrownBy(() -> service.create(ALPHA, briefing.getId(), debrief, ServiceFixtures.tooLongEntry(),
                 COMMANDER)).isInstanceOfSatisfying(InvalidDebriefException.class, exception ->
@@ -339,12 +339,12 @@ class DebriefServiceTest {
     @Test
     void theCommanderChangesTheDebrief() {
         Debrief stored = stored(debrief(briefing, entry(opA)));
-        Debrief changes = Debrief.builder().version(stored.getVersion()).success(DebriefSuccess.OUTSTANDING)
+        Debrief changes = Debrief.builder().version(stored.getVersion()).success(OutcomeLevel.OUTSTANDING)
                 .description("SYN changed").build();
 
         Debrief updated = service.update(ALPHA, stored.getId(), changes, null, COMMANDER);
 
-        assertThat(updated.getSuccess()).isEqualTo(DebriefSuccess.OUTSTANDING);
+        assertThat(updated.getSuccess()).isEqualTo(OutcomeLevel.OUTSTANDING);
         assertThat(updated.getDescription()).isEqualTo("SYN changed");
         assertThat(updated.getTeam()).isEmpty();
         assertThat(updated.getBriefing()).isEqualTo(briefing.getId());
@@ -466,7 +466,7 @@ class DebriefServiceTest {
 
     private static OperativeDebrief entry(final Operative operative) {
         return OperativeDebrief.builder().operative(operative.getId()).description("SYN text")
-                .success(DebriefSuccess.GOOD).build();
+                .success(OutcomeLevel.GOOD).build();
     }
 
     private static Briefing briefing(final OperativeParticipant... team) {
@@ -489,7 +489,7 @@ class DebriefServiceTest {
                 .created(EARLIER)
                 .modified(EARLIER)
                 .briefing(briefing.getId())
-                .success(DebriefSuccess.SUCCESS)
+                .success(OutcomeLevel.SUCCESS)
                 .description("SYN debrief")
                 .team(List.of(team))
                 .build();

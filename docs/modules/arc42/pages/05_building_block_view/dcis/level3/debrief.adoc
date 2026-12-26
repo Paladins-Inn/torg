@@ -13,7 +13,7 @@ The following blocks implement the debrief ({adr-043}, {adr-053}).
 | Block | Description
 
 | Domain
-| `Debrief`, `OperativeDebrief`, `DebriefSuccess` (`SUCCESS`, `GOOD`, `OUTSTANDING`), and `DebriefPolicy`.
+| `Debrief`, `OperativeDebrief`, `OutcomeLevel` (`FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`), and `DebriefPolicy`.
 
 | Ports
 | Driving ports `DebriefQuery` and `DebriefCommand`, and the driven port `DebriefPersistencePort`. The visibility follows `BriefingVisibility`.

@@ -21,12 +21,10 @@ import de.paladinsinn.torg.dcis.data.model.DcisEntity;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import lombok.NonNull;
@@ -127,15 +125,15 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
 
     @Override
     public DecisionPointEvaluation evaluation(final DecisionPointScope scope) {
-        Map<DebriefSuccess, Long> debriefs = new EnumMap<>(DebriefSuccess.class);
+        Map<OutcomeLevel, Long> debriefs = new EnumMap<>(OutcomeLevel.class);
         for (Object[] row : rows(query(DEBRIEFS + " SELECT success, count(*) FROM debriefs GROUP BY success", scope))) {
-            debriefs.put(DebriefSuccess.valueOf((String) row[0]), number(row[1]));
+            debriefs.put(OutcomeLevel.valueOf((String) row[0]), number(row[1]));
         }
         long withoutResult = number(query(DEBRIEFS + " SELECT count(*) FROM assigned a"
                 + " WHERE NOT EXISTS (SELECT 1 FROM debriefs d WHERE d.mission_id = a.id)", scope).getSingleResult());
-        Map<ReportSuccess, Long> reported = new EnumMap<>(ReportSuccess.class);
+        Map<OutcomeLevel, Long> reported = new EnumMap<>(OutcomeLevel.class);
         for (Object[] row : rows(query("SELECT r.success, count(*)" + REPORTS + " GROUP BY r.success", scope))) {
-            reported.put(ReportSuccess.valueOf((String) row[0]), number(row[1]));
+            reported.put(OutcomeLevel.valueOf((String) row[0]), number(row[1]));
         }
         log.debug("Evaluated the scope of a decision point. debriefs={}, withoutResult={}, reports={}",
                 debriefs, withoutResult, reported);
@@ -254,15 +252,15 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
         String faction = (String) row[column++];
         OffsetDateTime date = time(row[column++]);
         return new OutcomeRow(source, id, target, briefing, name, faction, date,
-                CampaignOutcome.valueOf((String) row[column]));
+                OutcomeLevel.valueOf((String) row[column]));
     }
 
     /**
      * @param value the success level of an operative as stored; {@code null} while the commander has not written it.
      * @return the outcome, or {@code null}.
      */
-    static CampaignOutcome outcome(final Object value) {
-        return value == null ? null : CampaignOutcome.valueOf((String) value);
+    static OutcomeLevel outcome(final Object value) {
+        return value == null ? null : OutcomeLevel.valueOf((String) value);
     }
 
     private static long number(final Object value) {

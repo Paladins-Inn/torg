@@ -31,7 +31,7 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -679,7 +679,7 @@ class RegistrationApprovalServiceTest {
     @Test
     void aChangeOfTheFactionOfAReportTakesTheConsentOfTheCommanderAndKeepsTheDebrief() {
         Report stored = storedReport(OperativeReportDebrief.registered(opA.getId(), true, true)
-                .withDebrief("SYN text", ReportSuccess.GOOD));
+                .withDebrief("SYN text", OutcomeLevel.GOOD));
         Report changes = stored.toBuilder().clearTeam().faction(BETA).build();
 
         Report updated = reportService.update(ALPHA, stored.getId(), changes, null, COMMANDER);
@@ -840,7 +840,7 @@ class RegistrationApprovalServiceTest {
                 .commander(COMMANDER_ID).commanderName("SYN Commander")
                 .faction(ALPHA)
                 .date(LATER)
-                .success(ReportSuccess.SUCCESS)
+                .success(OutcomeLevel.SUCCESS)
                 .team(List.of(team))
                 .build();
         reportStore.put(report.getId(), report);

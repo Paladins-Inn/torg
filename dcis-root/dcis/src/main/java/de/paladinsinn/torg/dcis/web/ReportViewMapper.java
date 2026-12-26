@@ -25,7 +25,7 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.NoteReportsView;
@@ -225,7 +225,7 @@ public class ReportViewMapper {
         ParticipationStatus status = tile.status();
         boolean confirmed = status == ParticipationStatus.CONFIRMED;
         boolean debriefVisible = confirmed && (ReportVisibility.canEdit(report, caller) || own);
-        ReportSuccess stored = debrief.getSuccess();
+        OutcomeLevel stored = debrief.getSuccess();
         return new TeamMemberView(tile.operative().toString(), tileMapper.participant(frame, tile),
                 tileMapper.statusLabel(status),
                 tile.crossFaction() ? t.text("reports.team.mismatch", factionLabel(tile.faction()),
@@ -326,7 +326,7 @@ public class ReportViewMapper {
      * @return the default values of the form to hand in a report: today in the zone of the user, in the faction.
      */
     public ReportFormInput defaults(final String faction) {
-        return new ReportFormInput(null, faction, null, time.today().toString(), ReportSuccess.SUCCESS.name(), null,
+        return new ReportFormInput(null, faction, null, time.today().toString(), OutcomeLevel.SUCCESS.name(), null,
                 null);
     }
 
@@ -340,21 +340,21 @@ public class ReportViewMapper {
      * @param value the submitted success state.
      * @return the state; {@code null} if the value names none.
      */
-    public static ReportSuccess successOf(final String value) {
-        return Arrays.stream(ReportSuccess.values()).filter(success -> success.name().equals(value)).findFirst()
+    public static OutcomeLevel successOf(final String value) {
+        return Arrays.stream(OutcomeLevel.values()).filter(success -> success.name().equals(value)).findFirst()
                 .orElse(null);
     }
 
-    private List<Option> successOptions(final ReportSuccess selected) {
-        return Arrays.stream(ReportSuccess.values())
+    private List<Option> successOptions(final OutcomeLevel selected) {
+        return Arrays.stream(OutcomeLevel.values())
                 .map(success -> new Option(success.name(), successLabel(success), success == selected)).toList();
     }
 
-    private String successLabel(final ReportSuccess success) {
+    private String successLabel(final OutcomeLevel success) {
         return t.label("success", success.name().toLowerCase(Locale.ROOT));
     }
 
-    private static String successClass(final ReportSuccess success) {
+    private static String successClass(final OutcomeLevel success) {
         return switch (success) {
             case FAILED -> "text-bg-danger";
             case SUCCESS -> "text-bg-success";

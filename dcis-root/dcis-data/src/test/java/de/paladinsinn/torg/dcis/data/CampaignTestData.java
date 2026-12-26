@@ -7,7 +7,7 @@ package de.paladinsinn.torg.dcis.data;
 
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -17,7 +17,6 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -138,7 +137,7 @@ public final class CampaignTestData {
                 .created(created)
                 .modified(created)
                 .briefing(briefing)
-                .success(DebriefSuccess.GOOD)
+                .success(OutcomeLevel.GOOD)
                 .description("Synthetic debrief.")
                 .team(List.of(team))
                 .build();
@@ -152,7 +151,7 @@ public final class CampaignTestData {
         return OperativeDebrief.builder()
                 .operative(operative)
                 .description("Synthetic debrief of the operative.")
-                .success(DebriefSuccess.OUTSTANDING)
+                .success(OutcomeLevel.OUTSTANDING)
                 .build();
     }
 
@@ -176,7 +175,7 @@ public final class CampaignTestData {
                 .commander(commander)
                 .note(note)
                 .date(date)
-                .success(ReportSuccess.SUCCESS)
+                .success(OutcomeLevel.SUCCESS)
                 .team(List.of(team))
                 .build();
     }

@@ -25,7 +25,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointExceptio
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
@@ -307,7 +307,7 @@ public class DecisionPointApiController {
     }
 
     private static OutcomeFilter filter(final String outcome, final String source, final UUID target) {
-        return new OutcomeFilter(outcome == null ? null : CampaignOutcome.fromSlug(outcome),
+        return new OutcomeFilter(outcome == null ? null : OutcomeLevel.fromSlug(outcome),
                 source == null ? null : OutcomeSource.fromSlug(source), target);
     }
 

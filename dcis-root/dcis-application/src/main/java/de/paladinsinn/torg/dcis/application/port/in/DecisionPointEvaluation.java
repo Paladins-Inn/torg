@@ -5,8 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -23,8 +22,8 @@ import java.util.Map;
  * @author klenkes74
  * @since 2.1.1
  */
-public record DecisionPointEvaluation(Map<DebriefSuccess, Long> debriefs, long missionsWithoutResult,
-                                      Map<ReportSuccess, Long> reports) {
+public record DecisionPointEvaluation(Map<OutcomeLevel, Long> debriefs, long missionsWithoutResult,
+                                      Map<OutcomeLevel, Long> reports) {
     /**
      * Completes the maps with every level.
      *
@@ -33,12 +32,12 @@ public record DecisionPointEvaluation(Map<DebriefSuccess, Long> debriefs, long m
      * @param reports               the number of reports per success level.
      */
     public DecisionPointEvaluation {
-        Map<DebriefSuccess, Long> completeDebriefs = new EnumMap<>(DebriefSuccess.class);
-        for (DebriefSuccess level : DebriefSuccess.values()) {
+        Map<OutcomeLevel, Long> completeDebriefs = new EnumMap<>(OutcomeLevel.class);
+        for (OutcomeLevel level : OutcomeLevel.values()) {
             completeDebriefs.put(level, debriefs == null ? 0L : debriefs.getOrDefault(level, 0L));
         }
-        Map<ReportSuccess, Long> completeReports = new EnumMap<>(ReportSuccess.class);
-        for (ReportSuccess level : ReportSuccess.values()) {
+        Map<OutcomeLevel, Long> completeReports = new EnumMap<>(OutcomeLevel.class);
+        for (OutcomeLevel level : OutcomeLevel.values()) {
             completeReports.put(level, reports == null ? 0L : reports.getOrDefault(level, 0L));
         }
         debriefs = Collections.unmodifiableMap(completeDebriefs);

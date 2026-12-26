@@ -18,8 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeOperative;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeRow;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeSource;
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.FactionAward;
@@ -28,7 +27,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.support.DecisionPointImages;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.chart.PieChart;
@@ -226,8 +224,8 @@ public class DecisionPointViewMapper {
         List<PieChart.Slice> debriefSlices = new ArrayList<>();
         List<ChartRow> debriefRows = new ArrayList<>();
         long debriefs = evaluation.debriefTotal();
-        for (Map.Entry<DebriefSuccess, Long> entry : evaluation.debriefs().entrySet()) {
-            CampaignOutcome outcome = CampaignOutcome.of(entry.getKey());
+        for (Map.Entry<OutcomeLevel, Long> entry : evaluation.debriefs().entrySet()) {
+            OutcomeLevel outcome = entry.getKey();
             debriefSlices.add(slice(outcome, entry.getValue()));
             debriefRows.add(row(outcome, entry.getValue(), debriefs));
         }
@@ -236,8 +234,8 @@ public class DecisionPointViewMapper {
         List<PieChart.Slice> reportSlices = new ArrayList<>();
         List<ChartRow> reportRows = new ArrayList<>();
         long reports = evaluation.reportTotal();
-        for (Map.Entry<ReportSuccess, Long> entry : evaluation.reports().entrySet()) {
-            CampaignOutcome outcome = CampaignOutcome.of(entry.getKey());
+        for (Map.Entry<OutcomeLevel, Long> entry : evaluation.reports().entrySet()) {
+            OutcomeLevel outcome = entry.getKey();
             reportSlices.add(slice(outcome, entry.getValue()));
             reportRows.add(row(outcome, entry.getValue(), reports));
         }
@@ -250,11 +248,11 @@ public class DecisionPointViewMapper {
                 reportRows, number(reports));
     }
 
-    private PieChart.Slice slice(final CampaignOutcome outcome, final long count) {
+    private PieChart.Slice slice(final OutcomeLevel outcome, final long count) {
         return new PieChart.Slice(outcome.getSlug(), outcomeLabel(outcome), count, style(outcome));
     }
 
-    private ChartRow row(final CampaignOutcome outcome, final long count, final long total) {
+    private ChartRow row(final OutcomeLevel outcome, final long count, final long total) {
         String percent = total == 0 ? percent(0) : percent((double) count / total);
         return new ChartRow(outcome.getSlug(), outcomeLabel(outcome), number(count), percent);
     }
@@ -263,7 +261,7 @@ public class DecisionPointViewMapper {
      * @param outcome a success level.
      * @return its look in the charts: one blue ramp from light ({@code failed}) to dark ({@code outstanding}).
      */
-    static PieChart.Style style(final CampaignOutcome outcome) {
+    static PieChart.Style style(final OutcomeLevel outcome) {
         return switch (outcome) {
             case FAILED -> PieChart.Style.LEVEL_1;
             case SUCCESS -> PieChart.Style.LEVEL_2;
@@ -299,7 +297,7 @@ public class DecisionPointViewMapper {
         List<LinkRow> rows = page.content().stream()
                 .map(report -> new LinkRow(frame.url(Frame.REPORTS) + "/" + report.getId(), report.getName(),
                         t.date(report.getDate()),
-                        report.getSuccess() == null ? null : outcomeLabel(CampaignOutcome.of(report.getSuccess()))))
+                        report.getSuccess() == null ? null : outcomeLabel(report.getSuccess())))
                 .toList();
         return links(REPORTS, t.text("decision-point.reports.empty"), rows, page, tabUrl(frame, id, "reports"));
     }
@@ -379,10 +377,10 @@ public class DecisionPointViewMapper {
     public record Targets(Map<UUID, String> missions, Map<UUID, String> reports) {
     }
 
-    private List<Option> outcomeOptions(final CampaignOutcome selected) {
+    private List<Option> outcomeOptions(final OutcomeLevel selected) {
         List<Option> result = new ArrayList<>();
         result.add(new Option(ANY, t.text("decision-point.filter.any"), selected == null));
-        for (CampaignOutcome outcome : CampaignOutcome.values()) {
+        for (OutcomeLevel outcome : OutcomeLevel.values()) {
             result.add(new Option(outcome.getSlug(), outcomeLabel(outcome), outcome == selected));
         }
         return result;
@@ -504,7 +502,7 @@ public class DecisionPointViewMapper {
      * @param outcome a success level.
      * @return the localised success level.
      */
-    String outcomeLabel(final CampaignOutcome outcome) {
+    String outcomeLabel(final OutcomeLevel outcome) {
         return t.label("success", outcome.getSlug());
     }
 

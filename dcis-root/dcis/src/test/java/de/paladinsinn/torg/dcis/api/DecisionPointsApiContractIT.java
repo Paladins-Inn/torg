@@ -162,7 +162,7 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         String evaluation = call(get(BASE + "/" + rated + "/evaluation"), 200).getContentAsString();
         assertThat((Integer) JsonPath.read(evaluation, "$.debriefTotal")).isGreaterThanOrEqualTo(1);
         assertThat((List<String>) JsonPath.read(evaluation, "$.debriefs[*].outcome"))
-                .containsExactly("success", "good", "outstanding");
+                .containsExactly("failed", "success", "good", "outstanding");
         assertThat((List<String>) JsonPath.read(evaluation, "$.reports[*].outcome"))
                 .containsExactly("failed", "success", "good", "outstanding");
         String missions = call(get(BASE + "/" + rated + "/missions"), 200).getContentAsString();

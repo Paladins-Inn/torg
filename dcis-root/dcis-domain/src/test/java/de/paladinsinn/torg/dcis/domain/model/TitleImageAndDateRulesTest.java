@@ -84,7 +84,7 @@ class TitleImageAndDateRulesTest {
                 .goodSuccessCriteria("SYN").outstandingSuccessCriteria("SYN").start(NOW).faction("syn-alpha")
                 .imageUrl("ftp://images.example.invalid/a.png").build();
         Report report = Report.builder().name("SYN Report").faction("syn-alpha").date(NOW)
-                .success(ReportSuccess.SUCCESS).imageUrl("ftp://images.example.invalid/a.png").build();
+                .success(OutcomeLevel.SUCCESS).imageUrl("ftp://images.example.invalid/a.png").build();
         NoteToOperatives note = NoteToOperatives.builder().name("SYN Note").description("SYN").publishDate(NOW)
                 .start(NOW).imageUrl("ftp://images.example.invalid/a.png").build();
 

@@ -8,7 +8,7 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -18,7 +18,6 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -235,22 +234,22 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
 
         assertThat(loaded.getVersion()).isZero();
         assertThat(loaded.getBriefing()).isEqualTo(briefing.getId());
-        assertThat(loaded.getSuccess()).isEqualTo(DebriefSuccess.GOOD);
+        assertThat(loaded.getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(loaded.getDescription()).isEqualTo("Synthetic debrief.");
         assertThat(loaded.getCreated()).isAtSameInstantAs(BASE.plusDays(2));
         assertThat(loaded.getTeam()).extracting(OperativeDebrief::getOperative, OperativeDebrief::getDescription,
                         OperativeDebrief::getSuccess)
                 .containsExactly(tuple(playerA.getId(), "Synthetic debrief of the operative.",
-                        DebriefSuccess.OUTSTANDING));
+                        OutcomeLevel.OUTSTANDING));
         assertThat(entries(HistoryOwnerType.DEBRIEF, debrief.getId())).containsExactly("Created");
 
         Debrief changed = loaded.withDetailsOf(debrief(briefing.getId(), BASE, operativeDebrief(playerB.getId()))
-                .toBuilder().success(DebriefSuccess.SUCCESS).build(), CLOCK);
+                .toBuilder().success(OutcomeLevel.SUCCESS).build(), CLOCK);
         debriefs.save(changed, entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Modified"));
 
         assertThat(debriefs.findById(debrief.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
-            assertThat(stored.getSuccess()).isEqualTo(DebriefSuccess.SUCCESS);
+            assertThat(stored.getSuccess()).isEqualTo(OutcomeLevel.SUCCESS);
             assertThat(stored.getTeam()).extracting(OperativeDebrief::getOperative).containsExactly(playerB.getId());
         });
     }
@@ -281,7 +280,7 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         NoteToOperatives note = storedNote();
         Report report = report("Syn Report", ALPHA, COMMANDER, note.getId(), BASE.plusDays(3),
                 member(playerA.getId(), ParticipationStatus.CONFIRMED)
-                        .withDebrief("Synthetic report text", ReportSuccess.OUTSTANDING),
+                        .withDebrief("Synthetic report text", OutcomeLevel.OUTSTANDING),
                 member(playerB.getId(), ParticipationStatus.TENTATIVE));
 
         reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created"));
@@ -293,18 +292,18 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(loaded.getFaction()).isEqualTo(ALPHA);
         assertThat(loaded.getNote()).isEqualTo(note.getId());
         assertThat(loaded.getDate()).isAtSameInstantAs(BASE.plusDays(3));
-        assertThat(loaded.getSuccess()).isEqualTo(ReportSuccess.SUCCESS);
+        assertThat(loaded.getSuccess()).isEqualTo(OutcomeLevel.SUCCESS);
         assertThat(loaded.getTeam()).extracting(OperativeReportDebrief::getOperative,
                         OperativeReportDebrief::getStatus, OperativeReportDebrief::getDescription,
                         OperativeReportDebrief::getSuccess)
                 .containsExactlyInAnyOrder(
                         tuple(playerA.getId(), ParticipationStatus.CONFIRMED, "Synthetic report text",
-                                ReportSuccess.OUTSTANDING),
+                                OutcomeLevel.OUTSTANDING),
                         tuple(playerB.getId(), ParticipationStatus.TENTATIVE, null, null));
         assertThat(entries(HistoryOwnerType.REPORT, report.getId())).containsExactly("Created");
 
         Report changed = loaded.withMember(member(playerB.getId(), ParticipationStatus.CONFIRMED)
-                        .withDebrief("Synthetic later text", ReportSuccess.FAILED), CLOCK)
+                        .withDebrief("Synthetic later text", OutcomeLevel.FAILED), CLOCK)
                 .toBuilder().note(null).build();
         reports.save(changed, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Modified"));
 
@@ -313,7 +312,7 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
             assertThat(stored.getNote()).isNull();
             assertThat(stored.member(playerB.getId())).hasValueSatisfying(member -> {
                 assertThat(member.getStatus()).isEqualTo(ParticipationStatus.CONFIRMED);
-                assertThat(member.getSuccess()).isEqualTo(ReportSuccess.FAILED);
+                assertThat(member.getSuccess()).isEqualTo(OutcomeLevel.FAILED);
             });
         });
 

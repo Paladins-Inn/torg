@@ -21,7 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -161,14 +161,14 @@ public class BriefingViewMapper {
     private List<Option> successOptions(final String selected) {
         List<Option> result = new ArrayList<>();
         result.add(new Option(CHOOSE, t.text("form.choose"), selected == null || selected.isEmpty()));
-        for (DebriefSuccess success : DebriefSuccess.values()) {
+        for (OutcomeLevel success : OutcomeLevel.values()) {
             String slug = success.name().toLowerCase(Locale.ROOT);
             result.add(new Option(slug, t.label("success", slug), slug.equals(selected)));
         }
         return result;
     }
 
-    private String successLabel(final DebriefSuccess success) {
+    private String successLabel(final OutcomeLevel success) {
         return success == null ? null : t.label("success", success.name().toLowerCase(Locale.ROOT));
     }
 

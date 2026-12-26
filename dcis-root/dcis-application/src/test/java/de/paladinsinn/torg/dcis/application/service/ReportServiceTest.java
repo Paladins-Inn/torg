@@ -34,7 +34,7 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
@@ -263,7 +263,7 @@ class ReportServiceTest {
         assertThat(own.getFirst().getTeam()).isEmpty();
         assertThat(own.getFirst().getNote()).isNull();
         assertThat(own.getFirst().getName()).isEqualTo("SYN Report");
-        assertThat(own.getFirst().getSuccess()).isEqualTo(ReportSuccess.SUCCESS);
+        assertThat(own.getFirst().getSuccess()).isEqualTo(OutcomeLevel.SUCCESS);
         assertThat(own.getFirst().getDeleted()).isEqualTo(NOW);
         assertThat(own.getLast().getTeam()).hasSize(1);
         assertThat(own.getLast().getNote()).isEqualTo(note.getId());
@@ -284,7 +284,7 @@ class ReportServiceTest {
     @Test
     void reportsOfAnOperativeShowStatusFactionAndSuccess() {
         Report confirmed = report(member(opA, ParticipationStatus.CONFIRMED).withDebrief("SYN text",
-                ReportSuccess.GOOD)).toBuilder().success(ReportSuccess.OUTSTANDING).build();
+                OutcomeLevel.GOOD)).toBuilder().success(OutcomeLevel.OUTSTANDING).build();
         Report foreign = report().toBuilder().faction(BETA).build();
         when(persistence.findByParticipant(opA.getId(), false, null, PAGE))
                 .thenReturn(new Page<>(List.of(confirmed, foreign), 0, 20, 2));
@@ -295,9 +295,9 @@ class ReportServiceTest {
                         OperativeReport::faction, OperativeReport::reportSuccess, OperativeReport::status,
                         OperativeReport::crossFaction, OperativeReport::success)
                 .containsExactly(
-                        tuple(confirmed.getId(), "SYN Report", ALPHA, ReportSuccess.OUTSTANDING,
-                                ParticipationStatus.CONFIRMED, false, ReportSuccess.GOOD),
-                        tuple(foreign.getId(), "SYN Report", BETA, ReportSuccess.SUCCESS, null, true, null));
+                        tuple(confirmed.getId(), "SYN Report", ALPHA, OutcomeLevel.OUTSTANDING,
+                                ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD),
+                        tuple(foreign.getId(), "SYN Report", BETA, OutcomeLevel.SUCCESS, null, true, null));
         assertThat(result.content().getFirst().date()).isEqualTo(LATER);
         assertThat(result.content().getFirst().deleted()).isNull();
     }
@@ -678,7 +678,7 @@ class ReportServiceTest {
         Operative opC = known(operative(PLAYER_C_ID, ALPHA));
         UUID vanished = UUID.randomUUID();
         Report stored = stored(report(
-                member(opA, ParticipationStatus.CONFIRMED).withDebrief("SYN text", ReportSuccess.GOOD),
+                member(opA, ParticipationStatus.CONFIRMED).withDebrief("SYN text", OutcomeLevel.GOOD),
                 member(opB, ParticipationStatus.CONFIRMED), member(opA2, ParticipationStatus.TENTATIVE),
                 member(opC, ParticipationStatus.DECLINED),
                 OperativeReportDebrief.tentative(vanished).withStatus(ParticipationStatus.CONFIRMED)));
@@ -692,7 +692,7 @@ class ReportServiceTest {
         assertThat(updated.getTeam()).extracting(OperativeReportDebrief::getOperative,
                         OperativeReportDebrief::getStatus, OperativeReportDebrief::getSuccess)
                 .containsExactlyInAnyOrder(
-                        tuple(opA.getId(), ParticipationStatus.TENTATIVE, ReportSuccess.GOOD),
+                        tuple(opA.getId(), ParticipationStatus.TENTATIVE, OutcomeLevel.GOOD),
                         tuple(opB.getId(), ParticipationStatus.CONFIRMED, null),
                         tuple(opA2.getId(), ParticipationStatus.TENTATIVE, null),
                         tuple(opC.getId(), ParticipationStatus.DECLINED, null),
@@ -876,7 +876,7 @@ class ReportServiceTest {
     @Test
     void decliningARegistrationDropsTheDebriefOfTheOperative() {
         Report stored = stored(report(member(opA, ParticipationStatus.CONFIRMED)
-                .withDebrief("SYN text", ReportSuccess.GOOD)));
+                .withDebrief("SYN text", OutcomeLevel.GOOD)));
         Report declined = stored(report(member(opA, ParticipationStatus.DECLINED)));
 
         OperativeReportDebrief result = service.decline(ALPHA, stored.getId(), opA.getId(), COMMANDER)
@@ -935,7 +935,7 @@ class ReportServiceTest {
     void registeringAgainWithoutReadingRevealsNothingMore() {
         Operative opC = known(operative(PLAYER_C_ID, ALPHA));
         Report stored = stored(report(member(opA, ParticipationStatus.TENTATIVE),
-                member(opC, ParticipationStatus.CONFIRMED)).toBuilder().success(ReportSuccess.GOOD).build());
+                member(opC, ParticipationStatus.CONFIRMED)).toBuilder().success(OutcomeLevel.GOOD).build());
         Report readable = stored(report(member(opA, ParticipationStatus.TENTATIVE),
                 member(opA2, ParticipationStatus.CONFIRMED)));
 
@@ -1091,12 +1091,12 @@ class ReportServiceTest {
     void theCommanderDebriefsAConfirmedOperative() {
         Report stored = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
 
-        Report result = service.debrief(ALPHA, stored.getId(), opA.getId(), "  SYN debrief  ", ReportSuccess.GOOD,
+        Report result = service.debrief(ALPHA, stored.getId(), opA.getId(), "  SYN debrief  ", OutcomeLevel.GOOD,
                 COMMANDER);
 
         OperativeReportDebrief member = result.member(opA.getId()).orElseThrow();
         assertThat(member.getDescription()).isEqualTo("SYN debrief");
-        assertThat(member.getSuccess()).isEqualTo(ReportSuccess.GOOD);
+        assertThat(member.getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(member.getStatus()).isEqualTo(ParticipationStatus.CONFIRMED);
         HistoryEntry entry = savedEntry();
         assertThat(entry.getData()).isEqualTo("Debriefed operative " + opA.getId());
@@ -1114,15 +1114,15 @@ class ReportServiceTest {
                 .containsExactly(tuple(field + ".operative", Violation.NOT_A_PARTICIPANT),
                         tuple(field + ".description", Violation.REQUIRED),
                         tuple(field + ".success", Violation.REQUIRED));
-        assertThat(violations(() -> service.debrief(ALPHA, stored.getId(), opA2.getId(), " ", ReportSuccess.FAILED,
+        assertThat(violations(() -> service.debrief(ALPHA, stored.getId(), opA2.getId(), " ", OutcomeLevel.FAILED,
                 COMMANDER))).containsExactly(tuple(field2 + ".description", Violation.REQUIRED));
         assertThat(violations(() -> service.debrief(ALPHA, stored.getId(), opA2.getId(), "x".repeat(5001),
-                ReportSuccess.FAILED, COMMANDER))).containsExactly(tuple(field2 + ".description", Violation.LENGTH));
-        assertThat(violations(() -> service.debrief(ALPHA, stored.getId(), opB.getId(), "SYN", ReportSuccess.GOOD,
+                OutcomeLevel.FAILED, COMMANDER))).containsExactly(tuple(field2 + ".description", Violation.LENGTH));
+        assertThat(violations(() -> service.debrief(ALPHA, stored.getId(), opB.getId(), "SYN", OutcomeLevel.GOOD,
                 COMMANDER))).containsExactly(tuple("operative", Violation.NOT_A_PARTICIPANT));
-        assertThatThrownBy(() -> service.debrief(ALPHA, stored.getId(), opA2.getId(), "SYN", ReportSuccess.GOOD,
+        assertThatThrownBy(() -> service.debrief(ALPHA, stored.getId(), opA2.getId(), "SYN", OutcomeLevel.GOOD,
                 PLAYER_A)).isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.debrief(BETA, stored.getId(), opA2.getId(), "SYN", ReportSuccess.GOOD,
+        assertThatThrownBy(() -> service.debrief(BETA, stored.getId(), opA2.getId(), "SYN", OutcomeLevel.GOOD,
                 COMMANDER)).isInstanceOf(ReportNotFoundException.class);
         verify(persistence, never()).save(any(), any());
     }
@@ -1185,7 +1185,7 @@ class ReportServiceTest {
                 .commander(COMMANDER_ID).commanderName("SYN Commander")
                 .faction(ALPHA)
                 .date(LATER)
-                .success(ReportSuccess.SUCCESS)
+                .success(OutcomeLevel.SUCCESS)
                 .team(List.of(team))
                 .build();
     }

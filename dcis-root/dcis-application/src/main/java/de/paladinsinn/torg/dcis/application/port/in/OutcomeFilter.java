@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.CampaignOutcome;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 
 import java.util.UUID;
 
@@ -20,7 +20,7 @@ import java.util.UUID;
  * @author klenkes74
  * @since 2.1.1
  */
-public record OutcomeFilter(CampaignOutcome outcome, OutcomeSource source, UUID target) {
+public record OutcomeFilter(OutcomeLevel outcome, OutcomeSource source, UUID target) {
     /** @return a filter matching every row. */
     public static OutcomeFilter all() {
         return new OutcomeFilter(null, null, null);

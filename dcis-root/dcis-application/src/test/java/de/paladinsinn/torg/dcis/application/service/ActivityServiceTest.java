@@ -19,11 +19,10 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,11 +95,11 @@ class ActivityServiceTest {
     void activitiesOfAnOperativeMergeBriefingsAndReportsLatestFirstUndatedLast() {
         UUID operative = UUID.randomUUID();
         OperativeBriefing confirmed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
-                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, DebriefSuccess.GOOD, null);
+                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null);
         OperativeBriefing tentative = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), null, BETA,
                 EARLIER, "SYN elsewhere", ParticipationStatus.TENTATIVE, true, null, EARLIER);
         OperativeReport debriefed = new OperativeReport(UUID.randomUUID(), "SYN Report", ALPHA, LATER,
-                ReportSuccess.OUTSTANDING, ParticipationStatus.CONFIRMED, false, ReportSuccess.FAILED, null);
+                OutcomeLevel.OUTSTANDING, ParticipationStatus.CONFIRMED, false, OutcomeLevel.FAILED, null);
         OperativeReport undated = new OperativeReport(UUID.randomUUID(), "SYN Undated", ALPHA, null, null,
                 ParticipationStatus.TENTATIVE, false, null, null);
         when(briefings.briefingsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))
@@ -135,7 +134,7 @@ class ActivityServiceTest {
         when(briefings.briefingsOfOperative(operative, null, true, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(briefing(high, NOW)), 0, CHUNK, 1));
         when(reports.reportsOfOperative(operative, null, true, FIRST_CHUNK, PLAYER_A))
-                .thenReturn(new Page<>(List.of(new OperativeReport(low, "SYN Report", ALPHA, NOW, ReportSuccess.GOOD,
+                .thenReturn(new Page<>(List.of(new OperativeReport(low, "SYN Report", ALPHA, NOW, OutcomeLevel.GOOD,
                         null, false, null, null)), 0, CHUNK, 1));
 
         assertThat(service.activitiesOfOperative(operative, null, true, new PageRequest(0, 10), PLAYER_A).content())
@@ -193,7 +192,7 @@ class ActivityServiceTest {
         Briefing orphan = Briefing.builder().id(UUID.randomUUID()).mission(UUID.randomUUID()).faction(ALPHA)
                 .commander(COMMANDER_ID).date(EARLIER).location("SYN elsewhere").deleted(NOW).build();
         Report report = Report.builder().id(UUID.randomUUID()).name("SYN Report").commander(COMMANDER_ID)
-                .faction(ALPHA).date(LATER).success(ReportSuccess.GOOD).build();
+                .faction(ALPHA).date(LATER).success(OutcomeLevel.GOOD).build();
         when(briefings.search(ALPHA, BriefingFilter.ofCommander(COMMANDER_ID), FIRST_CHUNK, COMMANDER))
                 .thenReturn(new Page<>(List.of(orphan, named), 0, CHUNK, 2));
         when(missions.findByIds(any())).thenReturn(List.of(mission));
@@ -222,7 +221,7 @@ class ActivityServiceTest {
         Briefing deleted = Briefing.builder().id(UUID.randomUUID()).mission(UUID.randomUUID()).faction(ALPHA)
                 .commander(COMMANDER_ID).date(NOW).deleted(NOW).build();
         Report deletedReport = Report.builder().id(UUID.randomUUID()).name("SYN Report").commander(COMMANDER_ID)
-                .faction(ALPHA).date(EARLIER).success(ReportSuccess.GOOD).deleted(NOW).build();
+                .faction(ALPHA).date(EARLIER).success(OutcomeLevel.GOOD).deleted(NOW).build();
         when(briefings.search(eq(ALPHA), any(), eq(FIRST_CHUNK), eq(COMMANDER)))
                 .thenReturn(new Page<>(List.of(deleted), 0, CHUNK, 1));
         when(reports.search(eq(ALPHA), any(), eq(FIRST_CHUNK), eq(COMMANDER)))
@@ -311,7 +310,7 @@ class ActivityServiceTest {
     @Test
     void theReportsOfACommanderAreListedAlone() {
         Report report = Report.builder().id(UUID.randomUUID()).name("SYN Report").commander(COMMANDER_ID)
-                .faction(ALPHA).date(LATER).success(ReportSuccess.GOOD).build();
+                .faction(ALPHA).date(LATER).success(OutcomeLevel.GOOD).build();
         Report draft = Report.builder().id(UUID.randomUUID()).name("SYN Draft").commander(COMMANDER_ID)
                 .faction(ALPHA).build();
         when(reports.search(eq(ALPHA), any(), eq(FIRST_CHUNK), eq(COMMANDER)))
@@ -363,7 +362,7 @@ class ActivityServiceTest {
     void theBriefingsOfAnOperativeInARangeKeepTheSuccessOfTheDebrief() {
         UUID operative = UUID.randomUUID();
         OperativeBriefing debriefed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
-                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, DebriefSuccess.GOOD, null);
+                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, OutcomeLevel.GOOD, null);
         when(briefings.briefingsOfOperative(operative, null, false, FIRST_CHUNK, PLAYER_A))
                 .thenReturn(new Page<>(List.of(debriefed), 0, CHUNK, 1));
 

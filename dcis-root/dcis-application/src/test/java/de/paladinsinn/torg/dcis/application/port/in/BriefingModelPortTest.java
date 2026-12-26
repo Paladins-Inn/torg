@@ -8,13 +8,12 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
 
@@ -158,18 +157,18 @@ class BriefingModelPortTest {
         UUID other = UUID.randomUUID();
 
         OperativeBriefing briefing = new OperativeBriefing(id, other, "SYN Mission", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, DebriefSuccess.GOOD, DATE);
+                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, DATE);
         assertThat(List.of(briefing.briefing(), briefing.mission(), briefing.missionName(), briefing.faction(),
                 briefing.date(), briefing.location(), briefing.status(), briefing.crossFaction(), briefing.success(),
                 briefing.deleted())).containsExactly(id, other, "SYN Mission", "syn-alpha", DATE, "SYN location",
-                ParticipationStatus.CONFIRMED, true, DebriefSuccess.GOOD, DATE);
+                ParticipationStatus.CONFIRMED, true, OutcomeLevel.GOOD, DATE);
 
-        OperativeReport report = new OperativeReport(id, "SYN Report", "syn-beta", DATE, ReportSuccess.OUTSTANDING,
-                ParticipationStatus.TENTATIVE, false, ReportSuccess.FAILED, DATE);
+        OperativeReport report = new OperativeReport(id, "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING,
+                ParticipationStatus.TENTATIVE, false, OutcomeLevel.FAILED, DATE);
         assertThat(List.of(report.report(), report.name(), report.faction(), report.date(), report.reportSuccess(),
                 report.status(), report.crossFaction(), report.success(), report.deleted())).containsExactly(id,
-                "SYN Report", "syn-beta", DATE, ReportSuccess.OUTSTANDING, ParticipationStatus.TENTATIVE, false,
-                ReportSuccess.FAILED, DATE);
+                "SYN Report", "syn-beta", DATE, OutcomeLevel.OUTSTANDING, ParticipationStatus.TENTATIVE, false,
+                OutcomeLevel.FAILED, DATE);
 
         ParticipantTile tile = new ParticipantTile(id, "SYN Operative", "syn-alpha", "core-earth", "SYN occupation",
                 "https://example.org/syn.png", ClearanceLevel.values()[0], ParticipationStatus.DECLINED, true, true);
