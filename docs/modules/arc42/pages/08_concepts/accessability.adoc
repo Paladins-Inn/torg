@@ -1,519 +1,906 @@
-= Accessibility Assessment: Torg Codex
+= Accessibility Assessment: Torg Codex and DCIS
 include::partial$config.adoc[]
 :status: Vorläufig
 :icons: font
 :source-highlighter: rouge
 
 [.lead]
-Preliminary technical assessment of the public reader interface against WCAG 2.1 Level AA and the web-content requirements of EN 301 549 V3.2.1, with a conditional legal assessment of Directive (EU) 2016/2102.
+Preliminary technical assessment of the Torg Codex and the DCIS (Delphi Council Information System) against WCAG 2.1
+Level AA and the web-content requirements of EN 301 549 V3.2.1. It replaces the assessment of the Torg Codex of
+2026-12-11, checks its items `A11Y-01` to `A11Y-12` again, and adds the items `A11Y-13` to `A11Y-38`. The page also
+states the accessibility approach of the DCIS, which is binding for its pages.
 
 [cols="1,3"]
 |===
-|Assessment date |11 December 2026
-|Application |https://codex.torganized-play.org[https://codex.torganized-play.org]
+|Assessment date |2026-12-27
+|Applications |https://codex.torganized-play.org[Torg Codex] (`codex-root` 3.1.0) and
+https://dcis.torganized-play.org[DCIS] (`dcis-root` 4.0.1)
 |Source repository |https://github.com/Paladins-Inn/torg[Paladins-Inn/torg]
-|Source revision inspected |`6f2afb4b2a99fbfb0cce006e2346f7bc34418432` (repository search result revision)
-|Scope |Public reader UI: home, category/filter/table, detail and sign-in templates; shared reader layout, navigation, notifications and reader CSS
-|Out of scope |Full administrative workflow, authenticated states requiring owner credentials, complete content corpus, third-party DriveThruRPG pages, full assistive-technology test campaign
-|Remediation status |A11Y-03, A11Y-04 and A11Y-05 were addressed after the inspected revision by {adr-029} (11 December 2026). A11Y-01, A11Y-02 and A11Y-08 were addressed in a follow-up change on the same date. The findings below are retained as the original audit record, each with a dated resolution note. A11Y-11 records the check of the searchable select boxes of the DCIS on 2026-12-23.
-|Overall conclusion |AA conformance is **not demonstrated**. Several concrete remediation items are identified; several important criteria remain unverified.
+|Source revision inspected |`7bdcbbc6`
+|Scope |Torg Codex: public reader UI and the administrative UI (source only). DCIS: public pages (live and source) and
+the pages that need a login (source only). Shared fragments of `torg-content` and `torg-security`.
+|Out of scope |The Keycloak login theme, third-party pages (DriveThruRPG, Grafana), the complete content corpus, and a
+session with a screen reader
+|Earlier assessment |2026-12-11, Torg Codex only, revision `6f2afb4b`; the full text is in the Git history of this
+page
+|Overall conclusion |AA conformance is **not demonstrated** for either application. Six Level A failures are confirmed
+in the live deployments. Several criteria remain unverified.
 |===
 
-== 1. Executive conclusion
+== Executive Conclusion
 
-The Torg Codex has a sound semantic foundation: the inspected templates use native HTML landmarks, headings, links, forms, labels, lists and data tables. The shared reader layout declares `lang="en"`, uses a `main` landmark, and includes a responsive viewport. The sign-in field has an explicit label; the category filter uses associated labels; the result table uses native table markup and column header scopes. Notifications expose ARIA live-region attributes.
+Both applications keep a sound semantic base. Every page that was scanned has a skip link as its first focus stop, one
+`h1`, labelled navigation landmarks, a `main` landmark, and a global focus ring. Neither application scrolls
+horizontally at a viewport of 320 CSS pixels. The text-spacing test of 1.4.12 clipped no text. The automated scan
+found no violation on 15 of the 27 pages.
 
-This is not, however, sufficient to claim WCAG 2.1 AA conformance. The source inspection identifies at least two high-value, directly actionable issues: dynamically replaced catalog results do not have a dedicated, reliably updated status announcement, and sortable table headers do not expose their current sort state through `aria-sort`. A contrast shortfall is also reproducible for Bootstrap's muted text on the reader theme's page background, subject to confirming the computed style in the deployed browser.
+The DCIS follows its <<dcis-accessibility-approach>> for the frame, the live region, the toasts, the
+language bar, and the searchable select boxes. The Torg Codex keeps the fixes of `A11Y-01` to `A11Y-05`.
 
-Keyboard operation, visible focus, screen-reader output, 200%/400% zoom and reflow, touch/pointer interaction, all contrast combinations, and the behavior of the deployed HTMX flows have not been tested end-to-end. Therefore this assessment is a preliminary source-and-public-page review, not a certification, legal opinion, or formal conformance evaluation.
+The assessment confirms these Level A failures in the live deployments:
 
-== 2. Applicable requirements and legal scope
+* The heading of the sign-in page of the Torg Codex is almost invisible: 1.16:1 (`A11Y-23`; this is a 1.4.3 AA
+  failure).
+* German articles of the Torg Codex carry `<html lang="en">` (`A11Y-14`, 3.1.1).
+* Game tokens in the Torg Codex have no text alternative (`A11Y-24`, 1.1.1).
+* An image in the credits article has no `alt` attribute (`A11Y-25`, 1.1.1).
+* The faction select box of the DCIS reloads the page on the first arrow key (`A11Y-34`, 3.2.2).
+* Tabs that load their content later stay empty when the keyboard selects them with the arrow keys (`A11Y-13`, 2.1.1).
 
-=== 2.1 Directive (EU) 2016/2102
+The source review adds two high-priority items for the editors of the Torg Codex: the Markdown editor holds the Tab
+key and its own tools need a mouse (`A11Y-30`, `A11Y-31`).
 
-Directive (EU) 2016/2102 concerns websites and mobile applications of *public sector bodies*. Its definition covers the State, regional and local authorities, bodies governed by public law, and certain associations formed by such bodies. It does not impose a general accessibility obligation on every privately operated website.
+== Requirements and Legal Scope
 
-The available information does not establish that the Torg Codex operator is a public-sector body, is acting on behalf of one, or operates the service as part of a public-sector service. Consequently, the Directive's legal applicability cannot be concluded from the website and repository alone. The operator's legal identity, governance, funding and service relationship would need to be established first.
+Directive (EU) 2016/2102 ({eu-barrierefreiheit}) concerns websites and mobile applications of public-sector bodies.
+It imposes no general accessibility obligation on privately operated websites. The available information does not
+establish that the operator is a public-sector body or acts for one. The applicability of the Directive therefore
+cannot be concluded from the websites and the repository alone. If the operator is in scope, the national
+implementation, an accessibility statement, and a feedback mechanism need a separate assessment.
 
-If the operator is in scope, the Directive requires the website to be perceivable, operable, understandable and robust, subject to the Directive's provisions and applicable national implementation. The Directive also contains defined exclusions and a narrowly framed disproportionate-burden mechanism; these are not blanket exemptions and require a case-specific assessment.
+EN 301 549 V3.2.1 (2021-03), clause 9, incorporates the Level A and AA success criteria of WCAG 2.1 ({w3c01}) for web
+pages. AA conformance means that a page meets all applicable Level A and AA criteria, not only an automated scan.
+This assessment covers clause 9 only and claims nothing about the other clauses of EN 301 549.
 
-=== 2.2 EN 301 549 and WCAG 2.1 AA
+== Assessment Method
 
-For web pages, EN 301 549 V3.2.1 (2021-03), Clause 9, incorporates WCAG 2.1 Level A and AA success criteria through its web-content requirements. WCAG 2.1 AA means satisfying *all* applicable Level A and Level AA success criteria, not merely passing an automated scan or a selected subset.
+The assessment combines four sources of evidence:
 
-EN 301 549 also contains requirements outside the narrow WCAG web-content subset in other clauses and contexts. This report concentrates on Clause 9 / web content as requested. It does not claim full EN 301 549 conformity for all ICT functionality.
+. An automated scan with axe-core `4.14.1` (rule sets `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and
+  `best-practice`) of 14 public pages of the Torg Codex and 13 public pages of the DCIS. The browser was Chromium,
+  driven by Playwright, at a viewport of 1280 x 800 CSS pixels.
+. Scripted live checks in the same browser:
+.. the tab order of the first 14 stops, the focus ring, and the skip link;
+.. reflow at 320 x 640 CSS pixels on nine pages;
+.. the text-spacing override of 1.4.12 on nine pages;
+.. keyboard operation of the faction select box and of the tabs;
+.. the language of a German article;
+.. the markup of game tokens and of external links.
+. A static review of the JTE templates, the style sheets, and the scripts of both applications and of the shared
+  fragments at the revision above. Contrast ratios were computed from the CSS tokens and from sampled pixel values of
+  the textures `paper.png` and `marble.png`.
+. A re-check of the items `A11Y-01` to `A11Y-12` of 2026-12-11 and of the accessibility approach of the DCIS against
+  the current code.
 
-=== 2.3 Assessment method
+Evidence labels in the findings:
 
-The assessment combines:
-
-* inspection of the deployed site's publicly discoverable page content;
-* static inspection of JTE templates and the reader theme stylesheet in the repository revision stated above;
-* targeted source searches for ARIA, forms, status regions, focus styling and dynamic interactions;
-* a manual mapping of observations to relevant WCAG 2.1 success criteria.
-
-No browser automation, DOM accessibility-tree capture, colour-sampling session, keyboard-only walkthrough, or screen-reader session was performed for this report. Source patterns are not treated as proof of the final rendered behavior where browser behavior or runtime state is material.
-
-== 3. Findings summary
-
-[cols="1,3,1,1,2",options="header"]
+[cols="1,5"]
 |===
-|ID |Finding |Priority |Status |WCAG reference
-|A11Y-01 |Announce asynchronous catalog result updates |High |*Addressed* (11 December 2026) |4.1.3 Status Messages (AA); 1.3.1 as applicable
-|A11Y-02 |Expose the active sort state on the table header |Medium |*Addressed* (11 December 2026) |1.3.1 Info and Relationships; 4.1.2 Name, Role, Value
-|A11Y-03 |Correct muted-text contrast on the reader page background |High |*Addressed* ({adr-029}) |1.4.3 Contrast (Minimum) (AA)
-|A11Y-04 |Verify keyboard and assistive-technology behavior of dropdown navigation |Medium |*Partly addressed* ({adr-029}); AT validation open |2.1.1 Keyboard; 4.1.2 Name, Role, Value; 2.4.3 Focus Order
-|A11Y-05 |Provide a visible-on-focus bypass mechanism and validate landmark navigation |Medium |*Addressed* ({adr-029}) |2.4.1 Bypass Blocks (A)
-|A11Y-06 |Correct the homepage heading sequence |Low |Semantic quality issue; not by itself a proven WCAG failure |1.3.1 Info and Relationships
-|A11Y-07 |Establish responsive reflow, zoom and orientation behavior |High |Partly checked ({adr-029}); 200%/400% open |1.4.4 Resize Text; 1.4.10 Reflow; 1.3.4 Orientation
-|A11Y-08 |Verify focus visibility and non-text contrast across all controls |High |*Largely addressed* (11 December 2026); forced-colors mode untested |2.4.7 Focus Visible (AA); 1.4.11 Non-text Contrast (AA)
-|A11Y-09 |Audit generated and editorial rich text for semantic accessibility |High |Not tested / content-dependent |1.1.1; 1.3.1; 2.4.4; 3.1.2
-|A11Y-10 |Add repeatable automated and manual accessibility checks to CI/release |High |Process gap in inspected evidence |All applicable criteria
-|A11Y-11 |Make the searchable select boxes of the DCIS accessible |High |*Addressed* (2026-12-23); screen-reader session open |2.1.1; 2.4.3; 2.4.7; 3.3.1; 4.1.2; 4.1.3
-|A11Y-12 |Give the frame of the DCIS pages one live region, quiet toasts, a language bar, and error marks |High |*Addressed* (2026-12-24); screen-reader session open |1.1.1; 1.4.1; 2.4.4; 2.5.3; 3.1.2; 3.3.1; 4.1.3
+|*Live* |Confirmed in the live deployment on 2026-12-27.
+|*Source* |Certain from the source; the runtime effect follows directly.
+|*Runtime* |Derived from the source; needs a check in a browser or with assistive technology.
 |===
 
-== 4. Detailed findings
+No session with a screen reader, no test at 200 % text size or 400 % zoom, and no test in forced-colors mode was
+performed. axe-core reported the colour contrast of most text as "incomplete", because the texts sit on texture
+images. The contrast ratios below therefore come from sampled texture pixels, not from the browser.
 
-=== A11Y-01: Announce asynchronous catalog result updates
+== Results of the Automated Scan
+
+[cols="3,1,4",options="header"]
+|===
+|Page |Violations |Rules (impact, count)
+
+|Torg Codex `/` |1 |`image-redundant-alt` (minor, 76)
+|Torg Codex `/spells`, `/spells?q=…` (no result), `/decks`, `/tags`, `/cosms` |0 |./.
+|Torg Codex `/spells/alarm`, `/races/elf` |0 |./.
+|Torg Codex `/publications` |2 |`heading-order` (moderate, 1); `image-redundant-alt` (minor, 76)
+|Torg Codex `/publications/sourcebook-aysle` |0 |./.
+|Torg Codex `/login` |1 |`color-contrast` (serious, 1): the `h1`
+|Torg Codex `/articles/credits` |1 |`image-alt` (critical, 1)
+|Torg Codex `/articles/changelog`, `/does-not-exist` (404) |0 |./.
+|DCIS `/` (German and English), `/?view=calendar` |0 |./.
+|DCIS `/missions`, `/operative`, `/factions/delphi-council` |0 |./.
+|DCIS `/factions` |1 |`heading-order` (moderate, 1)
+|DCIS `/history`, `/history/timeline`, `/user-profile` |0 |./.
+|DCIS `/articles/imprint`, `/articles/data-protection` |1 |`landmark-unique` (moderate, 1): two navigations
+"Language"
+|DCIS `/does-not-exist` (redirect to `/` with a toast) |1 |`region` (moderate, 2): the toast is outside every landmark
+|===
+
+An automated scan finds only a part of the WCAG failures. A page without violations is not a conformant page.
+
+== Findings Summary
+
+[cols="1,4,1,1,2",options="header"]
+|===
+|ID |Finding |App |Priority |WCAG
+
+5+h|Both applications
+|A11Y-13 |Load the content of a tab also when the keyboard selects it |DCIS, shared profile |High |2.1.1; 4.1.2
+|A11Y-14 |Give each page and each article the language of its content |Codex, DCIS |High |3.1.1; 3.1.2
+|A11Y-15 |Keep toasts with actions until closed, and announce toasts of a loaded page |Codex, DCIS |Medium |2.2.1; 4.1.3
+|A11Y-16 |Name form errors at the fields, and mark required fields |Codex admin, DCIS |Medium |3.3.1; 3.3.2; 3.3.3
+|A11Y-17 |Raise the contrast of control borders and of error texts |Codex, DCIS |Medium |1.4.3; 1.4.11
+|A11Y-18 |Keep the focus after HTMX swaps |Codex, DCIS |Medium |2.4.3
+|A11Y-19 |Report failed HTMX requests |Codex, DCIS |Medium |3.3.1; 4.1.3
+|A11Y-20 |Do not make lists and previews live regions |Codex admin, DCIS, shared profile |Medium |4.1.3
+|A11Y-21 |Correct the remaining heading skips |Codex, DCIS |Low |1.3.1; 2.4.6
+|A11Y-22 |Clean up landmarks, icons, and fixed English labels |Codex, DCIS |Low |1.1.1; 1.3.1; 3.1.2
+
+5+h|Torg Codex, reader UI
+|A11Y-23 |Make the heading of the sign-in page readable |Codex |High |1.4.3
+|A11Y-24 |Give game tokens a text alternative |Codex |High |1.1.1
+|A11Y-25 |Give the icon in the credits article an alternative text |Codex |Medium |1.1.1
+|A11Y-26 |Give icon-only table cells and clearance symbols a text |Codex |Medium |1.1.1; 1.3.1
+|A11Y-27 |Group the facet check boxes with a fieldset |Codex |Medium |1.3.1; 3.3.2
+|A11Y-28 |Name the DriveThruRPG links after their publication |Codex |Medium |2.4.4
+|A11Y-29 |Name the catalog tables and use row headers |Codex |Low |1.3.1
+
+5+h|Torg Codex, administrative UI
+|A11Y-30 |Let the keyboard leave the Markdown editor and reach its tools |Codex admin |High |2.1.1; 2.1.2
+|A11Y-31 |Give the Markdown editor a name and a visible focus |Codex admin |High |2.4.7; 4.1.2
+|A11Y-32 |Reuse the accessible searchable select boxes of the DCIS |Codex admin |Medium |3.3.1; 4.1.2; 4.1.3
+|A11Y-33 |Check the preview and the sticky action bar |Codex admin |Low |1.4.10; 4.1.3
+
+5+h|DCIS
+|A11Y-34 |Do not submit the faction select box on input |DCIS |High |3.2.2
+|A11Y-35 |Make links in the system information bar readable |DCIS |Medium |1.4.3
+|A11Y-36 |Name the object in titles and headings of detail pages |DCIS |Low |2.4.2; 2.4.6
+|A11Y-37 |Do not clip texts in the timeline and in history tables |DCIS |Low |1.4.4; 1.4.12
+|A11Y-38 |Name the operative in repeated team actions |DCIS |Low |2.4.4; 4.1.2
+|===
+
+== Findings for Both Applications
+
+=== A11Y-13: Load the Content of a Tab Also When the Keyboard Selects It
 
 [cols="1,3"]
 |===
 |Priority |High
-|WCAG |4.1.3 Status Messages (AA); 1.3.1 where information/relationships are affected
-|Affected source |`codex-root/torg-codex/src/main/jte/codex/fragments/filterPanel.jte`; `codex/pages/category.jte`; `codex/fragments/categoryResults.jte`
-|Status |*Addressed* -- 11 December 2026
+|WCAG |2.1.1 Keyboard (A); 4.1.2 Name, Role, Value (A)
+|Evidence |*Live* (DCIS `/factions/delphi-council`)
+|Affected source |`hx-trigger="click once"` on the tabs **History**, **Briefings**, and **Reports** in
+`dcis-root/dcis/src/main/jte/dcis/pages/detail.jte`, `briefingDetail.jte`, `missionDetail.jte`, `factionDetail.jte`,
+`noteDetail.jte`, `debriefDetail.jte`, `arbitrationDetail.jte`, and `reportDetail.jte`; the profile tabs in
+`core-root/torg-security/src/main/resources/torg-jte/torg/user-profile/detail.jte`
 |===
 
-The filter form issues HTMX requests for search, checkbox and select changes and replaces `#catalog-results`. The category template renders the result region as a normal `div`. The filter panel contains a loading spinner with `role="status"` and an accessible name, but the inspected templates do not show a dedicated status message updated with the new result count or request outcome.
+The tabs follow the WAI-ARIA tabs pattern, and Bootstrap 5.3 moves between them with the arrow keys, Home, and End.
+Bootstrap shows the tab panel but dispatches no `click`. htmx loads the content only on `click`, so the panel stays
+empty.
 
-A screen-reader user may therefore not be told that the result set has changed, how many results are now shown, or whether the search returned no matches. A loading indicator alone does not communicate the completed result state.
+In the live check, ArrowRight selected **History** and showed its panel. The slot `#dcis-history-slot` stayed empty
+after two seconds. Only Enter loaded the content (1509 characters).
 
-*Recommendation:* Add a persistent, initially empty `role="status"` / `aria-live="polite"` region outside the replaced results container. On successful HTMX completion, update it with a concise message such as “18 results found” or “No matching entries found”. Announce errors separately and avoid making the entire table a live region.
+*Recommendation:* Trigger the load on the event of the shown tab, for example `hx-trigger="shown.bs.tab once"`. Add a
+UI test ({adr-058}) that selects each lazy tab with ArrowRight, Home, and End. The current UI tests only click.
 
-*Acceptance criteria:*
+=== A11Y-14: Give Each Page and Each Article the Language of Its Content
 
-* The status region exists before an asynchronous request begins and remains mounted after result swaps.
-* Successful search, filter and sort requests announce the updated result count once.
-* Empty results and failed requests produce understandable, non-duplicated feedback.
-* The full results table is not announced wholesale on every update.
-* The behavior is verified with at least NVDA + Firefox or Chrome and VoiceOver + Safari where supported.
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |3.1.1 Language of Page (A); 3.1.2 Language of Parts (AA)
+|Evidence |*Live* (Torg Codex `/articles/imprint?lang=de`); *Source* (fallback articles of both applications)
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/page.jte:13` and `admin/layout/page.jte`
+(`<html lang="en">`); `core-root/torg-content/src/main/resources/torg-jte/torg/articles/article.jte`
+|===
 
-[NOTE]
-.Resolution (11 December 2026)
-====
-`category.jte` now renders a persistent region outside `#catalog-results`:
+The Torg Codex hard-codes `<html lang="en">`. It serves German variants of the imprint, the privacy policy, and the
+terms of service, and the shared profile pages in the language of the request. The live German imprint ("Impressum")
+has `lang="en"` on `html` and no `lang` on the `article`. A screen reader then reads German text with English rules.
 
-[source,html]
-----
-<div id="catalog-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-----
+The DCIS sets `<html lang>` from the locale of the user. When an article does not exist in that language, the shared
+fragment shows a note and the article in another language. The fragment sets no `lang` on the article body, for
+example for the changelog, which exists only in English.
 
-`categoryResults.jte` computes a single announcement string server-side and exposes it as a
-`data-announce` attribute on the result card, reusing the exact empty-state wording already shown
-visually ("No matching entries found for the selected criteria.") so there is one source of truth
-for the message, not two independently maintained copies:
+*Recommendation:* Set `<html lang>` in the Torg Codex from the resolved locale, as the DCIS does ({adr-044}). Pass the
+language of the shown article variant to `article.jte` and set it as `lang` on the article body in both applications.
 
-[source,java]
-----
-model.matchingCount() == 0
-        ? "No matching entries found for the selected criteria."
-        : "Showing " + model.matchingCount() + " of " + model.totalAccessibleCount()
-                + " accessible " + model.area().displayName().toLowerCase() + "."
-----
-
-The shared reader shell (`page.jte`) reads this attribute on `htmx:after:swap` and copies it into `#catalog-status`,
-updating the live region once per completed request that swapped content. It also listens for `htmx:response:error`
-and `htmx:error` and announces a generic failure message, addressing the "announce errors separately" part of the
-recommendation. htmx also fires `htmx:after:swap` when it swaps nothing, for example after an error response; the
-shell then keeps the failure message. The full results table itself is never marked as a live region, so results are
-not re-announced wholesale.
-
-This was exercised in a real browser: triggering a sort request against a server that returned a
-non-2xx response produced "Could not update results. Please try again." in `#catalog-status`, and a
-simulated successful swap produced "Showing 31 of 31 accessible spells." -- confirming both the
-success and failure wiring actually fire, not just that the markup is present.
-
-`CatalogAccessibilityTest` asserts the region exists before `#catalog-results` in the DOM and that
-both the populated and empty states carry the correct `data-announce` value.
-
-*Still open from the acceptance criteria:* no NVDA/VoiceOver session was run to confirm the
-announcement is actually spoken and not dropped or doubled by a given screen reader.
-====
-
-[NOTE]
-.Filter Disclosure (2026-12-16)
-====
-The facets of the filter panel are inside a native `<details>` element (`#catalog-filter-facets`, {adr-020}). Its
-`<summary>` shows **Filters** and the badge `#catalog-filter-count` with the number of active facet and tag values.
-The badge carries the visually hidden text "active filters", so that a screen reader reads the number with its
-meaning. htmx result updates replace the badge with an out-of-band swap. The badge is not a live region: the result
-count is still announced only through `#catalog-status`.
-====
-
-[NOTE]
-.Pagination (2026-12-16)
-====
-A table with more than `250` matching entries shows one page ({adr-021}). The `data-announce` text then names the
-shown slice, for example "Showing 101 to 200 of 612 accessible perks.", and `#catalog-status` announces it after each
-page change. The bar below the table is a `<nav aria-label="Pagination">`. The link of the shown page carries
-`aria-current="page"`, the arrow links have the names "First page", "Previous page", "Next page", and "Last page", and
-the page-size selector has the visible label **Entries per page**. Without JavaScript, the page links are plain links
-and the selector is a GET form with an **Apply** button.
-====
-
-[NOTE]
-.Member tables of list detail pages (2026-12-16)
-====
-The detail page of a spell list, a miracle list, a power list, or a perk group shows its members in the catalog
-table ({adr-021}). The table has its own `<h2>` heading with the name of the member area, so the heading order of the
-page stays `<h1>` (the list) and `<h2>` (the members). The persistent region `#catalog-status` stands outside the swap
-target `#catalog-results`, as on the category page, and announces the `data-announce` text after each update. The
-sort headers keep `aria-sort`, and the filter panel keeps its native `<details>` element.
-====
-
-=== A11Y-02: Expose the active sort state on the table header
+=== A11Y-15: Keep Toasts With Actions Until Closed, and Announce Toasts of a Loaded Page
 
 [cols="1,3"]
 |===
 |Priority |Medium
-|WCAG |1.3.1 Info and Relationships; 4.1.2 Name, Role, Value
-|Affected source |`codex-root/torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
-|Status |*Addressed* -- 11 December 2026
+|WCAG |2.2.1 Timing Adjustable (A); 4.1.3 Status Messages (AA)
+|Evidence |*Source*
+|Affected source |DCIS: `dcis-root/dcis/src/main/java/de/paladinsinn/torg/dcis/web/model/Notice.java`
+(`AUTO_HIDE_DELAY_MS = 6000`), `fragments/toast.jte`, `static/js/dcis.js`; Torg Codex: `ToastViewModelMapper.java`,
+`static/js/notifications.js`, `jte/codex/fragments/toasts.jte`, `jte/codex/layout/page.jte`
 |===
 
-The result table uses native `<table>`, `<thead>`, `<th scope="col">` and sort links. The active sort direction is represented visually by an icon, but the inspected header markup does not set `aria-sort` on the currently sorted column.
+Information toasts disappear after six seconds in both applications. In the DCIS, the toast `LOGIN_REQUIRED` is such a
+toast and contains the link **Log in**. It comes after the sidebar in the tab order, about 13 stops into the page. A
+keyboard user or a user of a screen magnifier can lose the message and the link before reaching it. The approach of
+the DCIS
+(Messages and Live Regions) requires that a toast gives enough time to read it or stays until the user closes it. When
+the
+toast disappears while its close button has the focus, the focus falls back to `body`.
 
-*Recommendation:* Set `aria-sort="ascending"` or `aria-sort="descending"` on the one active `<th scope="col">`; omit it or use `none` on other headers. Derive the value from the actual sort model, not from the icon or link text. Ensure the link's accessible name remains the column name and does not rely on an icon alone.
+The Torg Codex renders toasts of a loaded page with their own `role` and `aria-live`. Screen readers usually ignore
+live content that exists at page load. The DCIS solved this case with `A11Y-12`; the Torg Codex did not.
 
-*Acceptance criteria:*
+*Recommendation:* Keep every toast with an action or a link until the user closes it. Announce toasts of a loaded page
+in the Torg Codex once through one live region, as the DCIS does. Move the focus to a sensible target when a focused
+toast closes.
 
-* Exactly one column header exposes the active sort direction when sorting is active.
-* The state changes correctly after ascending/descending toggles and after HTMX replacement.
-* Screen readers announce the column and its sort direction.
-* Unsortable columns do not expose a misleading sort control.
+=== A11Y-16: Name Form Errors at the Fields, and Mark Required Fields
 
-[NOTE]
-.Resolution (11 December 2026)
-====
-Each sortable `<th scope="col">` now carries `aria-sort`, derived directly from the existing
-`ColumnHeaderViewModel.activeSort()`/`.ascending()` sort model (no new state was introduced):
-`"ascending"` or `"descending"` on the active column, `"none"` on every other sortable column.
-Non-sortable columns are unaffected and carry no `aria-sort` attribute, since they expose no sort
-control to describe.
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |3.3.1 Error Identification (A); 3.3.2 Labels or Instructions (A); 3.3.3 Error Suggestion (AA); 1.3.1
+|Evidence |*Source*
+|Affected source |DCIS: `pages/form.jte`, `reportForm.jte`, `reportRegistration.jte`, `noteForm.jte`,
+`factionForm.jte`, `assignOwner.jte`, `profileBlacklistForm.jte`, `profileCommanderFactionsForm.jte`, and
+`fragments/errors.jte`; Torg Codex: `jte/admin/pages/catalogEdit.jte`, `jte/admin/fragments/*`,
+`static/themes/admin/editorial-editor.js`
+|===
 
-`CatalogAccessibilityTest` asserts exactly one header exposes the active direction, that toggling
-`dir=desc` flips it to `"descending"` on the htmx fragment response, and that the accessible name
-of the sort link remains the column name (unchanged -- this finding only added an attribute, the
-existing link text and icon markup were left as-is).
-====
+Most forms of the DCIS show a failed submission only as a list at the top (`role="alert"` with a `ul`). The list has
+no links to the fields. Only the operative name, the owner selection, the faction images, the arbitration form, and
+the shared profile pages set `aria-invalid` and a field-level `aria-describedby`. The period picker has no error text
+per field, although the approach of the DCIS requires one. The focus stays at the top of the page, and the page title
+does not
+change. The shared profile error summary has `tabindex="-1"`, but no script focuses it.
 
-=== A11Y-03: Correct muted-text contrast on the reader page background
+No form of the DCIS marks a required field visibly. The forms use `novalidate` with a bare `required` attribute, so
+sighted users get no hint.
+
+The administrative forms of the Torg Codex link each field error through `aria-describedby`, which is good. They set
+neither `aria-invalid` nor `required` anywhere, and the focus does not move to the summary.
+
+*Recommendation:*
+
+. Use one shared error summary with `tabindex="-1"`, focus it after a failed submission, and link each entry to its
+  field.
+. Set `aria-invalid="true"` and `aria-describedby` on every failing field, also in the script function `mark()` of the
+  editor.
+. Add "Error:" to the page title after a failed submission.
+. Mark required fields with a visible text, for example "(required)", and keep `required` in the markup.
+
+=== A11Y-17: Raise the Contrast of Control Borders and of Error Texts
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |1.4.11 Non-text Contrast (AA); 1.4.3 Contrast (Minimum) (AA)
+|Evidence |*Source* (ratios computed from tokens and sampled texture pixels)
+|Affected source |`static/themes/dcis/dcis.css` (`--dcis-rule`, form controls); `static/themes/codex/codex.css`
+(`--codex-rule`); `categoryResults.jte` (sort icons); `jte/codex/pages/home.jte` (progress bar)
+|===
+
+[cols="3,1,1",options="header"]
+|===
+|Pair |Ratio |Required
+
+|DCIS input border `rgba(60,45,25,.32)` against the input background |1.8:1 |3:1
+|Torg Codex input border `rgba(60,45,25,.32)` against the input background |2.0:1 |3:1
+|DCIS `.invalid-feedback` text `#dc3545` on parchment (Bootstrap default) |2.4:1 to 3.4:1 |4.5:1
+|Torg Codex active sort icon `#0d6efd` on parchment |2.4:1 |3:1
+|Torg Codex inactive sort icon (`text-muted` with `opacity: .5`) |2.6:1 |3:1
+|Torg Codex progress bar `bg-warning` against its track `#e9ecef` |1.4:1 |3:1
+|===
+
+Text fields, select boxes, check boxes, and radio buttons have no other visible boundary. The progress bar on the home
+page prints its count as text, which reduces the impact.
+
+*Recommendation:* Use a border token of at least 3:1, for example `rgba(60,45,25,.62)`. Set `--bs-form-invalid-color`
+to a dark red such as `#9a1b1b` (about 7.9:1). Use the link colour for the sort icons. Give the progress bar an
+outline. Record the new pairs in the token table of `A11Y-03`.
+
+=== A11Y-18: Keep the Focus After HTMX Swaps
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |2.4.3 Focus Order (A)
+|Evidence |*Runtime*
+|Affected source |`core-root/torg-content/src/main/resources/torg-jte/torg/paging/pager.jte`;
+`jte/codex/fragments/categoryResults.jte` (sort links); DCIS `fragments/viewToggle.jte`, `briefingCalendar.jte`,
+`fragments/history.jte`; `torg/user-profile/pager.jte`
+|===
+
+A pager link, a sort link, a view toggle, or a month link is the focused element when the user activates it. Each of
+them lies inside the element that htmx replaces. htmx 4 restores the focus after an `outerHTML` swap only for an
+element with an `id`, and these controls have none. The focus then probably falls back to `body`, and a keyboard user
+starts again at the top of the page. The announcement of the result count does not help with the position.
+
+*Recommendation:* Give these controls stable `id` values, or move the focus to the heading of the updated region after
+the swap. Add a keyboard UI test for paging and sorting.
+
+=== A11Y-19: Report Failed HTMX Requests
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |3.3.1 Error Identification (A); 4.1.3 Status Messages (AA)
+|Evidence |*Source*
+|Affected source |DCIS `layout/page.jte` (`hx-status:4xx/5xx … swap:none`), `static/js/dcis.js`; Torg Codex
+`jte/codex/layout/page.jte` (announcer only for `#catalog-results`), `jte/codex/layout/sidebar.jte`
+(**Reload Library**)
+|===
+
+The DCIS reports only the codes `not-found` and `access-denied-admin`. A server error, a network error, or another
+client error gives no toast, no error mark, and no announcement. The approach of the DCIS requires an error toast
+and an `aria-invalid` mark. The Torg Codex announces failures only for the catalog table. A failed **Reload Library**
+gives no
+feedback.
+
+*Recommendation:* Add a generic notice code, for example `request-failed`. Show it from handlers of
+`htmx:response:error` and `htmx:error` in both applications.
+
+=== A11Y-20: Do Not Make Lists and Previews Live Regions
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |4.1.3 Status Messages (AA)
+|Evidence |*Source*; the spoken output is *Runtime*
+|Affected source |`core-root/torg-security/src/main/resources/torg-jte/torg/user-profile/results.jte`
+(`#torg-up-results`); DCIS `briefingForm.jte` and `reportForm.jte` (`#dcis-related-tile`); Torg Codex
+`jte/admin/pages/catalogEdit.jte` (preview container)
+|===
+
+The approach of the DCIS allows content slots with their own `aria-live` when they are filled once, for example the
+history slot of
+a tab. These regions are different:
+
+* The shared profile list `#torg-up-results` is a live region and is itself replaced on each search. Every search may
+  read the whole list. It sits on the profile pages of both applications.
+* The related tile of the briefing and report forms is a live region that receives a whole tile.
+* The preview of the editor of the Torg Codex is a live region inside a pane that is hidden until the preview tab is
+  shown, and it contains its own `role="alert"` and `role="status"` blocks.
+
+*Recommendation:* Remove `aria-live` from these containers. Announce a short message through the global live region
+with `data-announce`, for example the number of profiles found or the title of the tile. Review whether the history
+slots should follow the same pattern, because a polite region that receives a full table can read the
+whole table.
+
+=== A11Y-21: Correct the Remaining Heading Skips
+
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |1.3.1 Info and Relationships (A); 2.4.6 Headings and Labels (AA)
+|Evidence |*Live* (`heading-order` on Torg Codex `/publications` and DCIS `/factions`); *Source* for the rest
+|Affected source |`jte/codex/fragments/publicationTile.jte`, `teaser.jte`, `jte/codex/pages/home.jte`; DCIS faction
+list; `jte/admin/layout/sidebar.jte`, `previewWindow.jte`
+|===
+
+The tiles of `/publications` and of the faction list of the DCIS use `h3` directly below the `h1`. The teaser page
+of the Torg Codex does the same. The administrative sidebar uses `h3` without a visible `h2` on wide screens, and the
+preview window has no `h1`. `A11Y-06` (home page of the Torg Codex) is still open.
+
+*Recommendation:* Add an `h2` for the group of tiles, or use `h2` for the tile titles.
+
+=== A11Y-22: Clean Up Landmarks, Icons, and Fixed English Labels
+
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |1.1.1; 1.3.1; 3.1.2 (best practice in most cases)
+|Evidence |*Live* (duplicate landmark, toast outside landmarks); *Source* for the rest
+|===
+
+* The article pages of the DCIS have two navigations named "Language": the language bar of the sidebar and the one of
+  the article.
+* The shared article fragment names its breadcrumb navigation with the fixed English text "breadcrumb", and its
+  default language label "Language" is not localised.
+* Neither application has a `header` (banner) landmark. The approach of the DCIS lists `header`. The top bar of the
+  narrow layout of the Torg Codex lies outside every landmark, and so does a toast of the DCIS.
+* About 77 `<i class="bi …">` icons in the Torg Codex and eight in the DCIS have no `aria-hidden="true"`.
+* The toggle of the narrow sidebar of the Torg Codex has an `aria-label` but no `aria-expanded`.
+* Links that open a new window give no hint, for example **System Status** in both footers (advisory, G201).
+
+*Recommendation:* Name the article language bar differently, for example "Language of the article". Take all labels
+from the resource bundles. Wrap the brand and the top bar in a `header`. Add `aria-hidden="true"` to decorative icons.
+
+== Findings for the Torg Codex Reader UI
+
+=== A11Y-23: Make the Heading of the Sign-In Page Readable
 
 [cols="1,3"]
 |===
 |Priority |High
 |WCAG |1.4.3 Contrast (Minimum) (AA)
-|Affected source |`codex-root/torg-codex/src/main/resources/static/themes/codex/codex.css`; Bootstrap 5.3 theme defaults
-|Status |*Addressed* -- {adr-029}, 11 December 2026
+|Evidence |*Live* (axe-core `color-contrast`, serious; screenshot)
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/pages/login.jte:23-24`; `codex.css` (`.codex-banner`)
 |===
 
-The reader theme sets the page background to `#f7f8fa`. Bootstrap's standard `.text-muted` colour in the relevant Bootstrap 5 theme is `#6c757d`. The calculated contrast ratio for `#6c757d` against `#f7f8fa` is approximately **4.41:1**, below the **4.5:1** requirement for normal-sized text. The same muted colour against pure white is approximately 4.69:1, so the failure is background-dependent and should not be generalized to every card or surface.
+The heading **DriveThruRPG Library Sign In** has the colour `#1b1409` on the dark banner `#1b2432`. The ratio is
+1.16:1. The banner sets `color: var(--codex-on-dark)`, but a heading colour rule of the parchment card wins over it.
+Only the key icon stays visible.
 
-The templates use `text-muted` in several reader contexts, including descriptive text, metadata and result counts. The deployed computed styles and exact rendered backgrounds must be checked before treating every instance as a confirmed failure.
+*Recommendation:* Give headings inside `.codex-banner` the light colour of the banner. Add a template or UI test that
+checks the computed colour of the banner heading.
 
-*Recommendation:* Define an explicit darker reader muted-text token and apply it consistently to text on `#f7f8fa` and any other non-white surfaces. Do not solve this by reducing font size or relying on boldness. Check all badge, link, hover, active, disabled and focus colour combinations independently.
+=== A11Y-24: Give Game Tokens a Text Alternative
 
-*Acceptance criteria:*
-
-* Normal text meets at least 4.5:1 and large text at least 3:1 for every actual foreground/background pair.
-* UI component boundaries and meaningful graphical states meet 1.4.11 where applicable.
-* Contrast is measured from computed browser colours, including hover, focus, active and disabled states where the criterion applies.
-* The selected palette is covered by a repeatable contrast test or documented token matrix.
-
-[NOTE]
-.Resolution (ADR-029, 11 December 2026)
-====
-The premise of this finding no longer describes the shipped theme. The reader page background is no
-longer the flat `#f7f8fa`; it is now a scrimmed `marble.png` texture, and content surfaces are a
-lightened `paper.png` texture. `#f7f8fa` survives only as `--codex-surface-subtle`, the publication
-thumbnail placeholder fill.
-
-`codex.css` now overrides the Bootstrap colour variables inside `body.codex-reader-theme`, including
-`--bs-secondary-color` -- the variable `.text-muted` actually resolves to in Bootstrap 5.3 -- and
-re-asserts the dark palette inside `.card` / `.list-group-item` / `.toast` / `.codex-site-footer`,
-because text on the dark marble and text on the light parchment need opposite palettes.
-
-Ratios were computed from the sampled pixel luminance of the shipped textures (worst case taken over
-the darkest and lightest sampled pixel of `paper.png` after the wash, and the lightest pixel of
-`marble.png` / `thunder.png` after the scrim):
-
-[cols="3,2,2",options="header"]
+[cols="1,3"]
 |===
-|Pair |Worst case |Required
-
-|Body ink `#231c10` on parchment |8.9:1 |4.5:1
-|Muted `#463c2d` on parchment |5.4:1 |4.5:1
-|Link `#6e2d0c` on parchment |5.4:1 |4.5:1
-|Reader text `#f2ead8` on scrimmed marble |9.5:1 |4.5:1
-|Sidebar text `#f2ead8` on scrimmed storm |10.4:1 |4.5:1
-|Accent `#e8c06a` as non-text marker (1.4.11) |6.6:1 |3:1
+|Priority |High
+|WCAG |1.1.1 Non-text Content (A)
+|Evidence |*Live* (`/races/elf`, `/spells/bullet`)
+|Affected source |`codex-root/codex-domain/…/markup/GameTokenProcessor.java`; `codex.css` (`.game-token-*`);
+the sanitizer policy in `TorgMarkupService.java`
 |===
 
-Outline buttons were a genuine defect found during this work: `.btn-outline-secondary` and
-`.btn-outline-primary` carry their own hard-coded `--bs-btn-color` and sit transparently on the
-texture, measuring 2.5:1 and 2.4:1 against the darkest sampled parchment. They now get an opaque
-light pill background, which removes the dependency on the texture crop.
+A game token renders as an empty element with a CSS background image, for example
+`<span class="game-token game-token-shock" title="Shock"></span>`. `title` on a `span` without a role is no reliable
+accessible name, so a screen reader reads nothing. In a sentence such as "Take [wound]", the word disappears.
+Several tokens have no icon file at all (reload, shotgun, small, dazing, fatigues, head) and show an empty box to
+everyone.
 
-*Still open from the acceptance criteria:* ratios are computed from sampled asset luminance, not read
-back from computed browser styles; hover/active/disabled states and 1.4.11 non-text contrast are not
-yet systematically covered; there is no repeatable automated contrast test (see A11Y-08 and A11Y-10).
-====
+*Recommendation:* Emit `role="img"` with `aria-label`, or a visually hidden text inside the token. Add the missing
+icons or a visible text fallback. This changes step 4 of the markup pipeline, so the change needs a look at {adr-016}
+and the markup concept first.
 
-=== A11Y-04: Verify keyboard and assistive-technology behavior of dropdown navigation
+=== A11Y-25: Give the Icon in the Credits Article an Alternative Text
 
 [cols="1,3"]
 |===
 |Priority |Medium
-|WCAG |2.1.1 Keyboard; 2.4.3 Focus Order; 4.1.2 Name, Role, Value
-|Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/sidebar.jte` (was `codex/layout/navbar.jte` at the inspected revision)
-|Status |*Partly addressed* -- {adr-029}, 11 December 2026; assistive-technology validation still open
+|WCAG |1.1.1 Non-text Content (A)
+|Evidence |*Live* (axe-core `image-alt`, critical)
+|Affected source |`torg-data/codex-data-open/src/main/resources/articles/credits.md:5`
 |===
 
-The navigation dropdown trigger is rendered as an anchor with `href="#"`, `role="button"` and Bootstrap dropdown data attributes. This pattern is not automatically a WCAG failure: Bootstrap supports dropdown triggers implemented with links as well as buttons. However, the custom role and anchor behavior make runtime verification important, particularly for Space/Enter activation, focus movement, Escape dismissal, expanded-state updates and prevention of unwanted fragment navigation.
+The credits list the icon `move_fly.svg` as `<img class="icon" src="/static/icons/move_fly.svg">` without `alt`. The
+icon names the work that the line credits.
 
-*Recommendation:* Prefer a native `<button type="button">` for a trigger whose purpose is to open a menu rather than navigate. Retain the visible label, `aria-expanded` and the relationship to the menu. If the anchor is retained, demonstrate equivalent keyboard and screen-reader behavior.
+*Recommendation:* Add an `alt` text that names the icon. Let the article checks reject an `img` without `alt`
+(`A11Y-09`).
 
-*Acceptance criteria:*
-
-* Every menu can be opened, navigated and closed without a pointer.
-* Focus order is logical; Escape closes the menu and returns focus to its trigger.
-* `aria-expanded` reflects the actual open/closed state.
-* No activation unexpectedly jumps to the top of the page or changes the URL fragment.
-* The menu's links remain reachable at narrow viewport widths.
-
-[NOTE]
-.Resolution (ADR-029, 11 December 2026)
-====
-`codex/layout/navbar.jte` no longer exists. The top navigation bar was replaced by a left sidebar,
-`codex/layout/sidebar.jte`, and the anchor-with-`role="button"` pattern this finding describes is
-gone.
-
-Section groups are now native disclosure buttons -- `<button type="button" data-bs-toggle="collapse"
-aria-expanded="..." aria-controls="...">` -- which implements the recommendation directly. Because
-this is a disclosure pattern rather than a menu, Enter/Space activation and `aria-expanded` come from
-the native button and Bootstrap's collapse plugin, and there is no menu to dismiss with Escape. The
-`href="#"` fragment-navigation risk is also removed.
-
-Below the `lg` breakpoint the sidebar renders as a Bootstrap `offcanvas`, which supplies Escape
-dismissal and focus handling. Opening and closing it was exercised in a real browser at a 390 px
-viewport.
-
-*Still open from the acceptance criteria:* no screen-reader session has been run; focus order, focus
-return after closing the offcanvas and announcement of the expanded/collapsed state are not verified
-with assistive technology.
-====
-
-[NOTE]
-.Filter Disclosure (2026-12-16)
-====
-The filter panel of the catalog tables uses the same disclosure pattern without a script: a native `<details>` and
-`<summary>`. The browser makes the summary focusable, opens and closes it with Enter and Space, and exposes the
-expanded or collapsed state. The search field and **Reset** stay outside the disclosure, so that a keyboard user
-reaches them without opening it. The disclosure is open when a facet or tag value is active. *Still open:* no
-screen-reader session has checked the summary and its count badge.
-====
-
-=== A11Y-05: Provide a bypass mechanism and validate landmark navigation
+=== A11Y-26: Give Icon-Only Table Cells and Clearance Symbols a Text
 
 [cols="1,3"]
 |===
 |Priority |Medium
-|WCAG |2.4.1 Bypass Blocks (A)
-|Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/page.jte`
-|Status |*Addressed* -- {adr-029}, 11 December 2026
+|WCAG |1.1.1 Non-text Content (A); 1.3.1 Info and Relationships (A)
+|Evidence |*Source*
+|Affected source |`jte/codex/fragments/categoryResults.jte`; `jte/codex/fragments/badges.jte`;
+`ColumnDescriptor.java`; `CatalogCategoryRegistry.java`
 |===
 
-The shared reader layout contains a semantic `<main>` landmark, which is a positive feature and may provide a bypass route for users of assistive technology. The inspected layout does not contain an explicit skip link. Absence of a skip link alone is not sufficient to conclude a 2.4.1 failure where another mechanism, such as landmark navigation, provides the required bypass.
+Flag columns (**Major Race**, **Contradiction**, **Unique**, and **Sub-Tag**) render only a check icon in a badge. The
+text "Yes" of the column descriptor is never printed. The clearance column shows only the Greek letter, and the badge
+on the detail page explains it only in `title`, which neither the keyboard nor touch can reach.
 
-*Recommendation:* Add a “Skip to main content” link as the first focusable item in the body and give the main element a stable target ID. This is a low-cost improvement for keyboard users, especially when the navigation is expanded or repeated across pages.
+*Recommendation:* Add a visually hidden "Yes" and `aria-hidden="true"` on the icon. Add a visually hidden clearance
+name next to the letter.
 
-*Acceptance criteria:*
+=== A11Y-27: Group the Facet Check Boxes With a Fieldset
 
-* The first Tab stop exposes a visible skip link.
-* Activating it moves focus to the main content target, not merely the visual scroll position.
-* The link works on all reader page types and after navigation.
-* Landmark navigation remains available and landmarks have meaningful names where multiple navigation regions exist.
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |1.3.1 Info and Relationships (A); 3.3.2 Labels or Instructions (A)
+|Evidence |*Source*
+|Affected source |`jte/codex/fragments/facetCheckboxes.jte`; `jte/codex/fragments/filterPanel.jte`
+|===
 
-[NOTE]
-.Resolution (ADR-029, 11 December 2026)
-====
-`codex/layout/page.jte` now renders, as the first child of `<body>`:
+The groups **Clearance**, **Cosm**, and **Tag** have their name in a plain `div`. A screen reader reads "α, check box"
+without the group.
 
-[source,html]
-----
-<a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
-----
+*Recommendation:* Use `fieldset` and `legend` for each group.
 
-The target is `<main id="codex-main" class="codex-main container py-4" tabindex="-1">`. The
-`tabindex="-1"` makes the link move keyboard focus to the main content rather than only scrolling to
-it. `.codex-skip-link` is positioned off-screen and slides into view on `:focus`. The navigation
-landmark (`<nav aria-label="Main navigation">`) is retained inside the sidebar.
+=== A11Y-28: Name the DriveThruRPG Links After Their Publication
 
-`CodexReaderThemeTest` asserts the skip link and the `#codex-main` target are present in the rendered
-shell.
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |2.4.4 Link Purpose (In Context) (A)
+|Evidence |*Live* (76 links "DriveThruRPG" on `/publications`)
+|Affected source |`jte/codex/fragments/publicationTile.jte`; `jte/codex/pages/detail.jte`;
+`categoryResults.jte`; `CatalogCategoryRegistry.java` (column `externalLink`)
+|===
 
-*Still open from the acceptance criteria:* that focus actually lands on the main content has been
-verified structurally, not in a keyboard-only or screen-reader session.
-====
+Each publication tile has a link with the same name "DriveThruRPG". The tile heading is not in the same paragraph,
+list item, or table cell, so the context of 2.4.4 does not apply. In a list of links, a screen-reader user hears 76
+identical entries. The links open a new window without a hint.
 
-=== A11Y-06: Correct the homepage heading sequence
+*Recommendation:* Add a visually hidden text with the publication, for example "DriveThruRPG: Aysle Sourcebook (opens
+in a new tab)".
+
+=== A11Y-29: Name the Catalog Tables and Use Row Headers
 
 [cols="1,3"]
 |===
 |Priority |Low
-|WCAG |1.3.1 Info and Relationships (semantic review)
-|Affected source |`codex-root/torg-codex/src/main/jte/codex/pages/home.jte`
+|WCAG |1.3.1 Info and Relationships (A)
+|Evidence |*Source*
+|Affected source |`categoryResults.jte`; `jte/codex/pages/detail.jte`; `attributeGroupCard.jte`;
+`EntityBlockProcessor.java`
 |===
 
-The homepage renders the “Codex Categories” section as an `h2` before rendering the page's main `h1` (“Torg: Eternity Reference Codex”). The order is semantically awkward and may produce a confusing heading outline. A numeric heading-level sequence is not, by itself, an automatic WCAG failure; the question is whether the structure and relationships are programmatically determinable and meaningful.
+The catalog table has no `caption` or accessible name. The name column is a `td`, not a `th scope="row"`. Group
+titles on detail pages are plain `div` elements, not headings. The entity info blocks (`[BLOCK:…]`) render field names
+as `td` below a single `th colspan="2"`, so the relation between name and value is lost.
 
-*Recommendation:* Put the page's `h1` at the beginning of the main content, then use `h2` for peer sections such as “Codex Categories” and “Available Sourcebooks”. Review all page templates and conditional sections for a coherent outline.
+*Recommendation:* Add a visually hidden `caption`, use `th scope="row"` for the name column and for the field names
+of entity blocks, and use headings for group titles.
 
-*Acceptance criteria:*
+== Findings for the Torg Codex Administrative UI
 
-* Each page has one clear primary page heading.
-* Section headings represent the actual content hierarchy and are not chosen only for visual size.
-* The heading outline remains logical when optional sections are absent.
+The assessment of 2026-12-11 left the administrative UI out. This section covers it from the source. No live check of
+the administrative UI was performed.
 
-=== A11Y-07: Establish responsive reflow, zoom and orientation behavior
+=== A11Y-30: Let the Keyboard Leave the Markdown Editor and Reach Its Tools
 
 [cols="1,3"]
 |===
 |Priority |High
-|WCAG |1.4.4 Resize Text (AA); 1.4.10 Reflow (AA); 1.3.4 Orientation (AA)
-|Affected areas |Reader pages, dense catalog tables, filters, navigation, detail pages
+|WCAG |2.1.1 Keyboard (A); 2.1.2 No Keyboard Trap (A)
+|Evidence |*Source* (EasyMDE `2.21.0`); *Runtime* for the behaviour
+|Affected source |`jte/admin/fragments/markdownEditor.jte`; `static/themes/admin/editorial-editor.js`
 |===
 
-Bootstrap's responsive grid and the table's `.table-responsive` wrapper are positive implementation choices, but they do not prove that the complete page works at 200% text resize or at a 320 CSS-pixel viewport / 400% zoom. Horizontal scrolling may be acceptable for a genuinely two-dimensional data table, but surrounding page content should reflow without two-dimensional scrolling.
+EasyMDE binds Tab to the indentation of lists, and Escape only leaves the full-screen mode. No documented key leaves
+the editor. All toolbar buttons have `tabindex="-1"`. The standard actions have shortcuts, but the project's own tools
+have none: the condition buttons for owners and non-owners and the button for a Codex link. The link picker and the
+panel of markup tools are hidden until the mouse-only toolbar button opens them. A keyboard user cannot search for or
+insert a Codex link.
 
-*Recommendation:* Test the home, category, detail and sign-in pages at 200% text resize and at 400% browser zoom (equivalent to 320 CSS pixels for a 1280 CSS-pixel viewport). Test portrait and landscape orientations. Identify any content loss, overlap, clipped controls, or page-level horizontal scrolling. For dense tables, preserve access to all data and ensure the table's scroll region is keyboard reachable and discoverable.
+*Recommendation:* Provide a documented key to leave the editor, and show it near the label. Make the toolbar
+reachable with a roving tabindex. Offer the link picker and the conditions also outside the toolbar.
 
-[NOTE]
-.Partial check (ADR-029, 11 December 2026)
-====
-The reader shell was rebuilt around a left sidebar and re-checked in a real browser at 1440 px and
-390 px. At 390 px the sidebar collapses into an `offcanvas` behind a top bar, cards stack to a single
-column, and the publication detail header stacks the cover above the metadata card. No page-level
-horizontal scrolling was observed at either width.
-
-This covers viewport width only. *Still open:* 200% text resize, 400% zoom / 320 CSS px, orientation
-changes, and the dense catalog table's scroll region.
-====
-
-=== A11Y-08: Verify focus visibility and non-text contrast
+=== A11Y-31: Give the Markdown Editor a Name and a Visible Focus
 
 [cols="1,3"]
 |===
 |Priority |High
-|WCAG |2.4.7 Focus Visible (AA); 1.4.11 Non-text Contrast (AA)
-|Affected areas |All links, buttons, form controls, dropdowns, sort links and custom badges
-|Status |*Largely addressed* -- 11 December 2026
+|WCAG |4.1.2 Name, Role, Value (A); 3.3.2 Labels or Instructions (A); 2.4.7 Focus Visible (AA)
+|Evidence |*Runtime*
+|Affected source |`jte/admin/fragments/markdownEditor.jte`; `static/themes/admin/editorial-editor.js`
 |===
 
-The inspected reader stylesheet does not define an explicit reader-wide focus treatment. Browser defaults and Bootstrap may provide visible focus styles, but their visibility and contrast in the deployed theme have not been verified. A source search did not establish a project-specific `:focus-visible` rule.
+The `label` points to the original text area, which EasyMDE hides. CodeMirror 5 types into its own hidden text area.
+The script passes no `screenReaderLabel`, so the input has probably no name. The global focus ring lands on the hidden
+text area, and the only visible sign of the focus is the caret.
 
-*Recommendation:* Define a clearly visible focus indicator that is not clipped by card or table containers and remains distinguishable against both light and dark surfaces. Test Bootstrap's focus ring variables and custom theme overrides. Check that meaningful graphical states and control boundaries have sufficient non-text contrast.
+*Recommendation:* Set `screenReaderLabel` or `aria-labelledby` on the CodeMirror input. Show the focus ring on
+`.CodeMirror-focused`. Test the editor with a screen reader before deciding on more changes.
 
-*Acceptance criteria:*
+=== A11Y-32: Reuse the Accessible Searchable Select Boxes of the DCIS
 
-* Every interactive element has a visible keyboard focus indicator.
-* Focus is not obscured by sticky or overlay content.
-* Focus indicators and required component-state visuals meet applicable contrast thresholds.
-* The indicator remains visible in Windows High Contrast / forced-colors mode where supported.
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |3.3.1 (A); 4.1.2 (A); 4.1.3 (AA)
+|Evidence |*Source*; *Runtime* for the spoken output
+|Affected source |`static/themes/admin/editorial-editor.js`; `jte/admin/fragments/selectControl.jte`
+|===
 
-[NOTE]
-.Resolution (11 December 2026)
-====
-`codex.css` now defines a single project-wide rule:
+The editor of the Torg Codex uses Tom Select without the additions of `A11Y-11`. The name of the search field lacks
+the chosen value, remove buttons have no name of their entry, the number of matches is not announced, and the
+description, the error state, and the required state are not copied to the search field. The texts of the plug-ins are
+fixed English ("No matching record", "Create tag").
 
-[source,css]
-----
-.codex-reader-theme :focus-visible {
-    outline: 3px solid #ffffff !important;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85) !important;
-    border-radius: 0.2rem;
-}
-----
+*Recommendation:* Move the script `searchable-selects.js` of the DCIS into a shared core module and use it in both
+applications ({adr-034}).
 
-This deliberately overrides Bootstrap's per-component tinted focus ring (`!important`) because the
-reader theme (ADR-029) now places controls on both dark surfaces (scrimmed marble backdrop, storm
-sidebar) and light surfaces (parchment cards/tables/forms), and no single ring color clears 3:1 on
-both. The white inner ring and near-black outer halo were checked against sampled pixel luminance of
-the actual shipped textures: the white ring measures >= 11:1 on the darkest sampled marble/storm
-pixels, the dark halo measures >= 11:1 on the lightest sampled parchment pixels, so at least one ring
-clears 1.4.11's 3:1 threshold regardless of which surface a control sits on.
+=== A11Y-33: Check the Preview and the Sticky Action Bar
 
-This was verified with real keyboard (Tab-key, not scripted `.focus()`) navigation in a browser,
-screenshotted on both surfaces: the ring is clearly visible around the sidebar brand link on the dark
-storm background, and around a filter checkbox on the light parchment background.
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |1.4.10 Reflow (AA); 4.1.3 Status Messages (AA)
+|Evidence |*Runtime*
+|Affected source |`static/themes/admin/admin.css`; `jte/admin/pages/catalogEdit.jte`
+|===
 
-*Still open from the acceptance criteria:* non-text contrast was audited for the focus ring itself,
-not exhaustively for every other meaningful graphical state (badge boundaries, disabled controls);
-clipping by `overflow` containers (e.g. the scrolling sidebar, `.table-responsive`) was not
-exhaustively audited; Windows High Contrast / forced-colors mode was not tested.
-====
+The action bar of the editor is `position: sticky` with four buttons that wrap. At 320 CSS pixels it can cover most of
+the viewport. The hint for an outdated preview comes from the CSS property `content`, which a screen reader may not
+read. Rows and list items of the editor have an `aria-label` but no visible label.
 
-=== A11Y-09: Audit rich text and editorial content
+*Recommendation:* Make the action bar static on narrow screens. Show the hint as text in the markup. Give rows and list
+items a visible label.
+
+== Findings for the DCIS
+
+=== A11Y-34: Do Not Submit the Faction Select Box on Input
 
 [cols="1,3"]
 |===
 |Priority |High
-|WCAG |1.1.1 Non-text Content; 1.3.1 Info and Relationships; 2.4.4 Link Purpose; 3.1.2 Language of Parts
-|Affected source |`codex/fragments/richText.jte`, content parser/rendering pipeline, editorial input and stored catalog content
+|WCAG |3.2.2 On Input (A)
+|Evidence |*Live*
+|Affected source |`dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte:55` (`data-autosubmit`);
+`dcis-root/dcis/src/main/resources/static/js/dcis.js:216-220`
 |===
 
-The reader detail template delegates prose and markup rendering to a shared rich-text fragment. The home template supplies publication names as thumbnail alternative text, while publication detail thumbnails are deliberately decorative (`alt=""`) because the page heading already names the publication. Those are sensible patterns when the image is respectively informative or redundant.
+The faction select box of the sidebar submits its form on `change`. In Chromium, the first ArrowDown on the focused,
+closed select box changed the faction from **Delphi Council** to **Living Land** and reloaded the page. A keyboard or
+screen-reader user cannot reach a faction further down the list without passing all factions in between. The
+submit button exists only inside `noscript`.
 
-The parser, sanitization and content corpus were not exhaustively audited. Therefore the report cannot confirm that every meaningful image has an equivalent text alternative, every link has a meaningful purpose, heading/list/table markup is preserved, and language changes within content are identified.
+*Recommendation:* Show a submit button, for example **Switch**, for everyone and remove the automatic submission.
 
-*Recommendation:* Audit the generated HTML for every supported markup construct and representative real entries. Provide editorial guidance and validation for alternative text, descriptive link text, headings, lists, tables and language changes. Treat decorative images as empty-alt only when they genuinely add no information.
-
-=== A11Y-10: Add repeatable accessibility checks to the delivery pipeline
+=== A11Y-35: Make Links in the System Information Bar Readable
 
 [cols="1,3"]
 |===
-|Priority |High
-|WCAG |All applicable criteria; this is a quality-assurance measure, not a standalone success criterion
-|Affected areas |Build, browser tests and release process
+|Priority |Medium
+|WCAG |1.4.3 Contrast (Minimum) (AA); 1.4.1 Use of Color (A)
+|Evidence |*Source*; the live bar had no link on 2026-12-27
+|Affected source |`core-root/torg-content/src/main/resources/torg-jte/torg/system-information/bar.jte`;
+`static/themes/dcis/dcis.css`
 |===
 
-The repository contains browser tests for selected UI behaviors and an existing accessibility audit document, but the evidence inspected for this assessment does not establish a maintained axe-core or equivalent accessibility gate across the main reader page types. Automated tools can detect only a subset of WCAG failures and must be complemented by manual testing.
+The bar has the warning background `#ffc107` and sits outside the parchment. A link in its Markdown text therefore
+gets the bright link colour of the dark theme, `#ff8f82`. The ratio is 1.36:1, and only the underline stays visible.
 
-*Recommendation:* Add Playwright-based axe-core scans for the home page, representative category page, filtered and empty result states, detail page, sign-in page and relevant notification states. Add keyboard regression tests and maintain a manual screen-reader/zoom checklist. Include authenticated and unauthenticated states where the output differs.
+*Recommendation:* Give links in `.torg-system-information` a dark colour, for example `#212529`. Check the same pair in
+the Torg Codex.
 
-*Acceptance criteria:*
-
-* CI scans representative full-page states and fails on newly introduced serious/critical violations, with a documented baseline for existing findings.
-* Tests cover full-page and HTMX fragment updates.
-* Keyboard tests cover navigation, filters, sort links, forms, notifications and responsive navigation.
-* A human test record covers screen-reader announcements, focus order, zoom/reflow and contrast.
-* Release notes identify known exceptions and do not claim AA conformance solely from an automated score.
-
-=== A11Y-11: Make the searchable select boxes of the DCIS accessible
+=== A11Y-36: Name the Object in Titles and Headings of Detail Pages
 
 [cols="1,3"]
 |===
-|Priority |High
-|WCAG |2.1.1 Keyboard; 2.4.3 Focus Order; 2.4.7 Focus Visible (AA); 3.3.1 Error Identification; 4.1.2 Name, Role,
-Value; 4.1.3 Status Messages (AA)
-|Affected areas |DCIS: every select box with more than `20` entries, which Tom Select makes searchable ({adr-034})
+|Priority |Low
+|WCAG |2.4.2 Page Titled (A); 2.4.6 Headings and Labels (AA)
+|Evidence |*Source*
+|Affected source |`pages/debriefDetail.jte`, `briefingDetail.jte`, `missionDetail.jte`, `detail.jte`, `reportDetail.jte`
 |===
 
-On 2026-12-23, the searchable select boxes of the DCIS were checked against this concept. Shorter select boxes stay
-native, and so does a select box with `data-searchable="false"`, such as the hour of a briefing. The check covers keyboard operation, the label, the `aria` attributes, the focus, the error state, and the
-announcements for screen readers.
+Every debrief has the same page title. A briefing and its mission have the same title, the name of the mission. The
+detail pages of operatives, debriefs, and reports have a fixed `h1` ("Operative", "Debrief", "Report"), and the name
+is only in the title.
+
+*Recommendation:* Put the type and the name of the object into the title and the `h1`, for example "Briefing:
+<mission> – DCIS".
+
+=== A11Y-37: Do Not Clip Texts in the Timeline and in History Tables
+
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |1.4.4 Resize Text (AA); 1.4.12 Text Spacing (AA)
+|Evidence |*Source*; *Runtime* under zoom
+|Affected source |`dcis.css` (`.dcis-timeline-name`, `.dcis-timeline-badge-text`, `.dcis-history .dcis-col-creator`);
+`fragments/history.jte`
+|===
+
+The names in the timeline are clamped to two lines in a box of fixed height. The creator column of the history tables
+cuts the name with an ellipsis and shows the full name only in `title`. Keyboard and touch users cannot read it. The
+link of a timeline entry has a full `aria-label`, so screen readers are not affected. The scripted text-spacing test
+found no clipping on the scanned pages, but it did not open the timeline with long names.
+
+*Recommendation:* Use `min-height` instead of a fixed height, and do not cut essential text.
+
+=== A11Y-38: Name the Operative in Repeated Team Actions
+
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |2.4.4 Link Purpose (In Context) (A); 4.1.2 Name, Role, Value (A)
+|Evidence |*Source*
+|Affected source |`pages/briefingDetail.jte`; `pages/reportDetail.jte`
+|===
+
+The buttons **Confirm**, **Decline**, and **Unregister** repeat for each operative of a team without the name of the
+operative.
+
+*Recommendation:* Add the name as visually hidden text, or point `aria-describedby` to the heading of the tile.
+
+== Re-Check of the Items of 2026-12-11
+
+The assessment of 2026-12-11 covered the public reader UI of the Torg Codex and, later, two items of the DCIS. Its
+items keep their identifiers, because tests and ADRs refer to them.
+
+[cols="1,2,2,4",options="header"]
+|===
+|ID |Item |Status on 2026-12-27 |Evidence
+
+|A11Y-01
+|Announce asynchronous catalog result updates (4.1.3)
+|Addressed
+|`#catalog-status` stands outside `#catalog-results` on all scanned list pages; `data-announce`
+and the error text are in place. Gap: errors outside the catalog (`A11Y-19`).
+|A11Y-02
+|Expose the active sort state on the table header (1.3.1, 4.1.2)
+|Addressed
+|`aria-sort` on the sortable headers. The contrast of the sort icons is low (`A11Y-17`).
+|A11Y-03
+|Correct muted-text contrast on the reader background (1.4.3)
+|Addressed for text
+|The recomputed text pairs match the token table (muted text 5.7:1 instead of 5.4:1).
+Non-text pairs are open (`A11Y-17`).
+|A11Y-04
+|Keyboard and assistive-technology behaviour of the navigation (2.1.1, 2.4.3, 4.1.2)
+|Partly addressed
+|Native disclosure buttons. The narrow-layout toggle lacks `aria-expanded` (`A11Y-22`). No
+session with a screen reader.
+|A11Y-05
+|Bypass mechanism and landmarks (2.4.1)
+|Addressed
+|*Live:* the skip link is the first focus stop in both applications, becomes visible on focus, and
+moves the focus to `#codex-main`.
+|A11Y-06
+|Heading sequence of the home page (1.3.1)
+|Open
+|*Live:* on the home page, the `h2` "Codex Categories" still comes before the `h1`.
+|A11Y-07
+|Reflow, zoom, and orientation (1.4.4, 1.4.10, 1.3.4)
+|Partly checked
+|*Live:* no horizontal scrolling at 320 CSS pixels on nine pages of both applications, and no
+clipping under the text-spacing override. Open: 200 % text size, 400 % zoom, orientation, and the sticky bars of the
+administrative UI (`A11Y-33`).
+|A11Y-08
+|Focus visibility and non-text contrast (2.4.7, 1.4.11)
+|Largely addressed
+|*Live:* every one of the first 14 focus stops in both applications shows the 3 px ring.
+Open: forced-colors mode (neither application has a `forced-colors` rule), the editor focus (`A11Y-31`), and non-text
+contrast (`A11Y-17`).
+|A11Y-09
+|Accessibility of rich text and editorial content (1.1.1, 1.3.1, 2.4.4, 3.1.2)
+|Open
+|The sanitizer allows no `lang`, `caption`, `scope`, `figure`, `dl`, or `abbr`. It keeps `img` without
+`alt`. Details in `A11Y-24`, `A11Y-25`, and `A11Y-29`.
+|A11Y-10
+|Repeatable accessibility checks in the delivery pipeline
+|Open
+|No axe-core check and no accessibility step in the workflows. The Playwright tooling of {adr-058}
+exists, but only the DCIS uses it, and its `LayoutRules` check overflow and columns only.
+|A11Y-11
+|Searchable select boxes of the DCIS (2.1.1, 2.4.3, 2.4.7, 3.3.1, 4.1.2, 4.1.3)
+|Addressed
+|The searchable select boxes of the DCIS work as documented. No session with a screen reader. The
+Torg Codex does not use the script (`A11Y-32`). The rules are in the approach of the DCIS.
+|A11Y-12
+|Frame of the DCIS pages: live region, toasts, language bar, error marks
+|Addressed
+|*Live:* `#dcis-live` is the only status region of the frame and is empty at load. The rules are in the approach of
+the DCIS. A toast of a
+redirect lies outside every landmark (`A11Y-22`).
+|===
+
+=== Status of the Approach of the DCIS
+
+[cols="3,1,3",options="header"]
+|===
+|Requirement |Status |Evidence
+
+|Messages: one global live region; no private status areas
+|Partly met
+|The frame meets it. The shared profile list and the
+related tile are live regions (`A11Y-20`).
+|Messages: toasts: close control, no live role, enough time
+|Partly met
+|Information toasts with a link disappear after six
+seconds (`A11Y-15`).
+|Messages: failed partial updates: `aria-invalid` and a toast |Partly met |Only `not-found` and `access-denied-admin`
+(`A11Y-19`).
+|Messages: result lists announce their count |Partly met |Not the shared profile list (`A11Y-20`).
+|Navigation: flag bar |Met |*Live:* links with names in their own language, `lang`, `hreflang`, and `aria-current`.
+|Navigation: system information bar as a labelled region
+|Met
+|*Live:* `role="region"` "System information". Link contrast:
+`A11Y-35`.
+|Navigation: tabs after the WAI-ARIA pattern
+|Partly met
+|Lazy tabs stay empty on arrow keys (`A11Y-13`). Only some detail
+pages select the tab through a query parameter.
+|Navigation: skip link and the landmarks `header`, `nav`, `main`, and `footer` |Partly met |No `header` (`A11Y-22`).
+|Inputs: date, time, time zone |Met |Native date input; `fieldset` with `legend` for hour and minute.
+|Inputs: period picker with an error text per field |Partly met |No error text per field (`A11Y-16`).
+|Inputs: server errors as a list and at the fields |Partly met |Only on some forms (`A11Y-16`).
+|Images and icons |Largely met |Every `img` has `alt`; eight icons lack `aria-hidden` (`A11Y-22`).
+|Verification |Partly met |UI tests exist; no keyboard tests for tabs, toasts, and paging; no session with a
+screen reader.
+|===
+
+== Positive Implementation Evidence
+
+These practices should be kept and extended:
+
+* Both layouts start with a skip link that moves the focus to `main` (*Live*).
+* Both applications show one focus ring of 3 px with a dark halo on every control that was reached (*Live*).
+* Both applications reflow to 320 CSS pixels without horizontal scrolling (*Live*, nine pages).
+* Every scanned page has one `h1`, a unique title of the form "<page> - <application>", and labelled navigation
+  landmarks (*Live*).
+* The DCIS sets `<html lang>` from the user locale and names each language flag in its own language (*Live*).
+* The catalog of the Torg Codex announces result counts once through `#catalog-status` and keeps `aria-sort` in sync.
+* The pager of both applications is a labelled `nav` with `aria-current="page"` and named arrow links.
+* The searchable select boxes of the DCIS add name, value, description, error state, and match count to Tom Select.
+* The pie charts of the DCIS are `role="img"` with `title`, `desc`, and patterned fills, next to an equivalent table
+  with `caption` and header scopes.
+* The time input of the DCIS is a `fieldset` with a `legend` over two labelled select boxes.
+* The shared profile pages and the system information form use `aria-invalid`, `required`, and an error summary.
+* Both applications disable the toast animations under `prefers-reduced-motion`.
+* The sanitizer removes `target` from content links, so content never opens new windows by itself.
+
+== Recommended Verification Plan
+
+. Fix the Level A items `A11Y-13`, `A11Y-14`, `A11Y-23`, `A11Y-24`, `A11Y-25`, and `A11Y-34` first.
+. Fix the editor items `A11Y-30` and `A11Y-31`, and test the editor with a screen reader.
+. Add axe-core to the Playwright UI tests of {adr-058} for both applications. Fail the build on new serious or
+  critical violations (`A11Y-10`).
+. Add keyboard UI tests for tabs, paging, sorting, the faction selection, and toasts.
+. Test at 200 % text size, at 400 % zoom, and in forced-colors mode.
+. Run a session with NVDA and Firefox, and where possible with VoiceOver and Safari, for both applications.
+. Check the administrative UI of the Torg Codex and the pages of the DCIS that need a login in a browser.
+. Record the test environment, the versions, the steps, and the results.
+
+== Conformance Statement
+
+Based on the evidence of this preliminary assessment, neither the Torg Codex nor the DCIS **can be declared
+conformant with WCAG 2.1 Level AA or EN 301 549 clause 9**. Six Level A failures are confirmed in the live
+deployments. This statement does not claim that every other criterion fails.
+
+[[dcis-accessibility-approach, Accessibility Approach of the DCIS]]
+== Accessibility Approach of the DCIS
+
+The DCIS (Delphi Council Information System) is a separate application with its own layout. Its pages MUST follow the
+approach below. The approach describes how the DCIS meets WCAG 2.1 AA
+by design; it states no conformance and no implementation status.
+
+=== Messages and Live Regions
+
+* Every page of the DCIS has one global live region in the shared layout. All messages that appear without a page
+  change use this region, so a screen reader announces them in one place. A page MUST NOT add a private status area
+  of its own.
+* The global live region announces politely. Toasts have no live role of their own; the layout announces each toast
+  once through the global live region (A11Y-12).
+* Notifications are always toasts: the result of an action, an error of a request that updates part of a page, and a
+  missing page led back to the last page. A toast has a text that makes sense without its colour, and a close control
+  that the keyboard reaches. A toast MUST give the user enough time to read it, or stay until the user closes it. The
+  colour of a toast follows its severity, and information uses the dark brand colour.
+* A request that updates part of a page and fails marks the affected control with `aria-invalid` and names the error
+  in a toast. It does not replace the control with an error text only.
+* The result lists announce the number of the entries found through the global live region ({adr-021}).
+
+=== Navigation and Orientation
+
+* The language is chosen on a flag bar. Each flag is a link or button with an accessible name in the language that it
+  selects, the current language is marked with `aria-current`, and the flag alone never carries the meaning.
+* The system information bar sits at the top of the content, above every page. It is a landmark (`role="region"`) with
+  a label, appears only while a message is active, and shows the message rendered from Markdown and sanitised. It
+  does not move the focus.
+* The pages use tabs for the sections of a detail page. The tabs follow the WAI-ARIA tabs pattern: `role="tablist"`,
+  `role="tab"`, and `role="tabpanel"`, with `aria-selected`, `aria-controls`, and operation by the arrow keys, Home, and
+  End. The tab of a page is selected through a query parameter, so a link opens the tab.
+* The layout provides a skip link to the main content and the landmarks `header`, `nav`, `main`, and `footer`
+  (A11Y-05).
+
+=== Date, Time, and Period Inputs
+
+* A date is a native date input (`type="date"`), so the browser provides the picker, the keyboard operation, and the
+  validation. The label names the format.
+* A time of day is two selects, one for the hour and one for the minute in steps of five minutes. Each select has a
+  visible label or a group label, so a screen reader reads the pair as one time.
+* The time zone is a searchable select ({adr-034}) with the zone of the user as the default. The search follows
+  A11Y-11.
+* A period is a picker with three number fields for months, weeks, and days. Each field has its own label and unit, a
+  minimum of `0`, and an error text that names the field. The period is valid only if its sum is greater than zero.
+* The server validates every input again and returns the errors as a list at the form and as `aria-describedby`
+  texts at the fields.
+
+=== Images
+
+* Every `img` has an `alt` attribute. An image that carries information has an alt text that names its content, for
+  example the portrait of an operative with the name of the operative, taken from the language bundle. A decorative
+  image, such as a tile image next to its title, has an empty `alt`.
+* Icons that only decorate a text carry `aria-hidden="true"`. An icon without a text has an accessible name.
+* An alt text is a text of the language bundles ({adr-044}), so it follows the language of the user.
+
+=== Searchable Select Boxes
+
+Every select box with more than `20` entries is searchable with Tom Select ({adr-034}). Shorter select boxes stay
+native, and so does a select box with `data-searchable="false"`, such as the hour of a briefing. The DCIS adds the
+following to Tom Select (item `A11Y-11`, 2026-12-23):
 
 .What Tom Select provides and what the DCIS adds
 [cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
@@ -580,21 +967,9 @@ No screen-reader session with NVDA or VoiceOver was performed, so the spoken out
 DCIS has a long required select box with an empty choice in a form that the browser validates today; the error
 handling is therefore checked on the probe form only.
 
-=== A11Y-12: Give the frame of the DCIS pages one live region, quiet toasts, a language bar, and error marks
+=== Frame of the Pages
 
-[cols="1,3"]
-|===
-|Priority |High
-|WCAG |1.1.1 Non-text Content; 1.4.1 Use of Color; 2.4.4 Link Purpose (In Context); 2.5.3 Label in Name; 3.1.2
-Language of Parts; 3.3.1 Error Identification; 4.1.3 Status Messages (AA)
-|Affected areas |DCIS: the shared layout `dcis/layout/page.jte`, the sidebar `dcis/layout/sidebar.jte`, `dcis.js`, and
-`dcis.css` ({adr-024}, {adr-044})
-|===
-
-Before 2026-12-24, several list pages of the DCIS had a status region of their own (`#dcis-status`) that nothing
-filled, some containers of swapped lists were live regions that would read a whole list, and every toast was a live
-region of its own. A toast that the server rendered into a loaded page was not announced at all, because screen readers
-ignore the content of a live region at page load. The frame of the DCIS now follows these rules:
+The frame of the DCIS pages follows these rules (item `A11Y-12`, 2026-12-24):
 
 .The frame of the DCIS pages
 [cols="<.<2h,<.<6a", options="header", frame="topbot", grid="rows"]
@@ -651,210 +1026,22 @@ the list, shows the toast in the brand colour without its own role, sets one err
 web test `FrameWebIT` and the template test `FrameTemplateTest` check the markup. No screen-reader session with NVDA
 or VoiceOver was performed, so the spoken output is not verified.
 
-== 5. Positive implementation evidence
-
-The following practices should be retained and extended:
-
-* Shared reader layout declares `<html lang="en">` and uses a semantic `<main>` landmark.
-* The viewport meta element is present and the layout uses responsive Bootstrap assets.
-* Navigation is exposed as a labelled navigation landmark (`aria-label="Main navigation"`).
-* Homepage category content is grouped in labelled sections.
-* The sign-in API-key field has an explicit `<label>` and a required state.
-* Filter search and select controls have associated labels; checkbox controls are associated with labels.
-* The result grid uses native table semantics and `<th scope="col">`.
-* Breadcrumb navigation has an accessible name and the current page is identified with `aria-current="page"`.
-* Login errors use `role="alert"`; sign-out and other notifications use configured live-region roles/attributes.
-* Publication thumbnail images carry an `alt` value; publication-detail thumbnails use an empty alternative when decorative.
-* External links that open a new tab use `rel="noopener noreferrer"`.
-
-These are positive source-level observations, not proof that all instances or runtime states conform.
-
-== 6. Explicit feature requests
-
-The following requests are phrased as implementation-ready backlog items. They are recommendations from this assessment; no GitHub issues have been created.
-
-=== FR-A11Y-001: Announce catalog result updates to assistive technology
-
-*Type:* Accessibility / Reader UX
-*Priority:* High
-*Status:* *Implemented* -- 11 December 2026; see the resolution note under A11Y-01 for the wiring and the remaining gap (no screen-reader session)
-*Targets:* `filterPanel.jte`, `category.jte`, HTMX result-update handling
-
-Add a persistent polite status region for catalog searches, filters and sorting. Announce the final matching-result count, empty-result state and recoverable request errors without reading the whole table. Verify that announcements are emitted once per completed request and are not lost when `#catalog-results` is swapped.
-
-=== FR-A11Y-002: Add semantic sort state to sortable table headers
-
-*Type:* Accessibility / Reader UX
-*Priority:* Medium
-*Status:* *Implemented* -- 11 December 2026; see the resolution note under A11Y-02
-*Targets:* `categoryResults.jte`, table view model
-
-Expose the active column's direction with `aria-sort`. Keep the attribute synchronized with the server-rendered sort model after full-page navigation and HTMX updates. Add rendered-HTML tests for ascending, descending and unsorted columns.
-
-=== FR-A11Y-003: Meet WCAG contrast thresholds in the reader theme
-
-*Type:* Accessibility / Design system
-*Priority:* High
-*Status:* *Largely implemented* -- {adr-029}, 11 December 2026; see the resolution note under A11Y-03 for the measured ratios and the remaining gaps
-*Targets:* `themes/codex/codex.css`, Bootstrap theme tokens
-
-Introduce audited text and UI colour tokens. Correct the muted-text-on-page-background contrast shortfall (approximately 4.41:1 for `#6c757d` on `#f7f8fa`) and audit all actual foreground/background pairs, including badges, links, focus rings, borders and state changes. Record the measured ratios and test cases.
-
-=== FR-A11Y-004: Make dropdown navigation fully keyboard-operable
-
-*Type:* Accessibility / Navigation
-*Priority:* Medium
-*Status:* *Partly implemented* -- {adr-029}, 11 December 2026; native button triggers are in place, assistive-technology validation is still open
-*Targets:* `codex/layout/sidebar.jte` (replaced `codex/layout/navbar.jte`)
-
-Validate the current Bootstrap dropdown pattern with keyboard and screen readers. Prefer a native button trigger where the control opens a menu. Ensure Enter/Space activation, Escape dismissal, focus return, logical focus order and correct `aria-expanded` state.
-
-=== FR-A11Y-005: Add a skip-to-main-content link
-
-*Type:* Accessibility / Navigation
-*Priority:* Medium
-*Status:* *Implemented* -- {adr-029}, 11 December 2026
-*Targets:* `codex/layout/page.jte`
-
-Add a first-focusable “Skip to main content” link and a stable `id` on the main landmark. Make the link visible on focus and ensure activation moves keyboard focus to the main content. Keep the existing landmark structure.
-
-=== FR-A11Y-006: Normalize page heading hierarchy
-
-*Type:* Accessibility / Content structure
-*Priority:* Low
-*Targets:* `codex/pages/home.jte` and all reader page templates
-
-Ensure the page's primary `h1` precedes its peer `h2` sections and that optional sections do not create a confusing heading outline. Preserve heading levels for semantic hierarchy rather than visual styling.
-
-=== FR-A11Y-007: Establish a responsive reflow and text-resize test suite
-
-*Type:* Accessibility / Responsive UI
-*Priority:* High
-*Targets:* Reader page templates, tables, filters and navigation
-
-Add browser tests at 200% text resize and 400% zoom / 320 CSS-pixel viewport, in both orientations. Prevent page-level horizontal scrolling except where a two-dimensional data table requires it; ensure all table content remains reachable and keyboard operable.
-
-=== FR-A11Y-008: Standardize visible focus and non-text contrast
-
-*Type:* Accessibility / Design system
-*Priority:* High
-*Status:* *Largely implemented* -- 11 December 2026; see the resolution note under A11Y-08 for the measured contrast and the remaining gaps (clipping audit, forced-colors mode)
-*Targets:* `themes/codex/codex.css` and interactive components
-
-Provide a high-contrast focus indicator for all keyboard-operable controls. Verify focus visibility, clipping, obscuration, component boundaries and graphical state contrast on every theme surface, including forced-colors mode.
-
-=== FR-A11Y-009: Validate rich-text output and editorial accessibility
-
-*Type:* Accessibility / Content platform
-*Priority:* High
-*Targets:* Rich-text parser, `richText.jte`, editorial workflow and content validation
-
-Create a supported-markup accessibility contract. Test generated headings, lists, tables, links, images and language spans. Add editorial guidance and validation for meaningful alternative text and descriptive link purpose; retain empty alternatives only for decorative images.
-
-=== FR-A11Y-010: Integrate automated accessibility checks into CI
-
-*Type:* Quality Engineering / Accessibility
-*Priority:* High
-*Targets:* Playwright browser tests and CI workflow
-
-Add axe-core checks for representative reader states and HTMX-updated content. Add keyboard regression tests and a documented manual checklist for NVDA/VoiceOver, zoom/reflow and contrast. Fail CI on new serious/critical violations while tracking the baseline transparently.
-
-=== FR-A11Y-011: Complete a separate audit of the administrative interface
-
-*Type:* Accessibility / Admin UX
-*Priority:* High
-*Targets:* `/admin/**`, editor forms, Markdown editor, preview, notifications and dialogs
-
-Perform a separate WCAG 2.1 AA review of administrative pages, including field error associations, validation summary, relationship pickers, Markdown editor keyboard behavior, live preview announcements, dialogs, tables and notification controls. Do not infer admin conformance from the reader UI assessment.
-
-== 7. Recommended verification plan
-
-. Fix A11Y-01 through A11Y-03 and implement the corresponding feature requests.
-. Run automated axe-core checks against representative page states; triage every result rather than treating the tool output as a conformance verdict.
-. Perform keyboard-only testing from page load through navigation, filters, sorting, sign-in, notifications and responsive menu use.
-. Test with at least one Windows screen reader/browser combination (NVDA with Firefox or Chrome) and, where practical, VoiceOver with Safari.
-. Test text resizing to 200%, browser zoom to 400%, 320 CSS-pixel reflow, portrait/landscape orientation and high-contrast/forced-colors mode.
-. Measure contrast from actual computed styles, not CSS tokens alone.
-. Audit rich-text output and a representative sample of real content, including images and external links.
-. Repeat the test campaign for authenticated and unauthenticated views and separately for the administrative interface.
-. Record test environment, browser/AT versions, URLs, steps, results, evidence and any justified exceptions.
-
-== 8. Conformance statement
-
-Based on the evidence available for this preliminary assessment, the Torg Codex **cannot currently be declared conformant with WCAG 2.1 Level AA or EN 301 549 Clause 9**. This is an absence-of-evidence and identified-remediation conclusion, not a claim that every criterion fails.
-
-A final conformance statement requires a complete evaluation of all relevant pages and states, including manually testable criteria, representative content, responsive variants and dynamic interactions. If the operator is within the scope of Directive (EU) 2016/2102, the applicable national requirements, accessibility statement and feedback/enforcement arrangements must also be assessed separately.
-
-== 9. Sources
-
-* European Parliament and Council, Directive (EU) 2016/2102: https://eur-lex.europa.eu/eli/dir/2016/2102[EUR-Lex consolidated legal text].
-* ETSI, EN 301 549 V3.2.1 (2021-03), Accessibility requirements for ICT products and services: https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf[official ETSI PDF].
-* W3C, Web Content Accessibility Guidelines (WCAG) 2.1: https://www.w3.org/TR/WCAG21/[W3C Recommendation].
-* W3C, WCAG 2.1 conformance requirements: https://www.w3.org/TR/WCAG21/#conformance[Conformance].
-* European Commission, Accessibility of websites and mobile applications: https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards/accessibility-websites-and-mobile-applications_en[overview of harmonised standards].
-* Torg Codex live site: https://codex.torganized-play.org/.
-* Torg Codex source repository: https://github.com/Paladins-Inn/torg/.
-
-== 10. Limitations and reliance
-
-This document is a technical preliminary assessment based on the stated website and source revision. It is not legal advice, an accredited certification, an exhaustive audit of every route/content item, or a guarantee of accessibility for every user. The live deployment may differ from the inspected source revision. Findings that depend on computed styles, browser behavior or assistive technology must be verified against the deployed build before being treated as final defects.
-
-== 11. Accessibility Approach of the DCIS
-
-The DCIS (Delphi Council Information System) is a separate application with its own layout. Its pages MUST follow the
-approach below, in addition to the findings of the sections above. The approach describes how the DCIS meets WCAG 2.1 AA
-by design; it states no conformance and no implementation status.
-
-=== 11.1 Messages and Live Regions
-
-* Every page of the DCIS has one global live region in the shared layout. All messages that appear without a page
-  change use this region, so a screen reader announces them in one place. A page MUST NOT add a private status area
-  of its own.
-* The global live region announces politely. Toasts have no live role of their own; the layout announces each toast
-  once through the global live region (A11Y-12).
-* Notifications are always toasts: the result of an action, an error of a request that updates part of a page, and a
-  missing page led back to the last page. A toast has a text that makes sense without its colour, and a close control
-  that the keyboard reaches. A toast MUST give the user enough time to read it, or stay until the user closes it. The
-  colour of a toast follows its severity, and information uses the dark brand colour.
-* A request that updates part of a page and fails marks the affected control with `aria-invalid` and names the error
-  in a toast. It does not replace the control with an error text only.
-* The result lists announce the number of the entries found through the global live region ({adr-021}).
-
-=== 11.2 Navigation and Orientation
-
-* The language is chosen on a flag bar. Each flag is a link or button with an accessible name in the language that it
-  selects, the current language is marked with `aria-current`, and the flag alone never carries the meaning.
-* The system information bar sits at the top of the content, above every page. It is a landmark (`role="region"`) with
-  a label, appears only while a message is active, and shows the message rendered from Markdown and sanitised. It
-  does not move the focus.
-* The pages use tabs for the sections of a detail page. The tabs follow the WAI-ARIA tabs pattern: `role="tablist"`,
-  `role="tab"`, and `role="tabpanel"`, with `aria-selected`, `aria-controls`, and operation by the arrow keys, Home, and
-  End. The tab of a page is selected through a query parameter, so a link opens the tab.
-* The layout provides a skip link to the main content and the landmarks `header`, `nav`, `main`, and `footer`
-  (A11Y-05).
-
-=== 11.3 Date, Time, and Period Inputs
-
-* A date is a native date input (`type="date"`), so the browser provides the picker, the keyboard operation, and the
-  validation. The label names the format.
-* A time of day is two selects, one for the hour and one for the minute in steps of five minutes. Each select has a
-  visible label or a group label, so a screen reader reads the pair as one time.
-* The time zone is a searchable select ({adr-034}) with the zone of the user as the default. The search follows
-  A11Y-11.
-* A period is a picker with three number fields for months, weeks, and days. Each field has its own label and unit, a
-  minimum of `0`, and an error text that names the field. The period is valid only if its sum is greater than zero.
-* The server validates every input again and returns the errors as a list at the form and as `aria-describedby`
-  texts at the fields.
-
-=== 11.4 Images
-
-* Every `img` has an `alt` attribute. An image that carries information has an alt text that names its content, for
-  example the portrait of an operative with the name of the operative, taken from the language bundle. A decorative
-  image, such as a tile image next to its title, has an empty `alt`.
-* Icons that only decorate a text carry `aria-hidden="true"`. An icon without a text has an accessible name.
-* An alt text is a text of the language bundles ({adr-044}), so it follows the language of the user.
-
-=== 11.5 Verification
+=== Verification
 
 The DCIS UI tests ({adr-058}) check the global live region, the toasts, the flag bar, the tabs, and the layout rules
-on the supported devices. A manual test with a keyboard and a screen reader complements them, as section 7 describes.
+on the supported devices. A manual test with a keyboard and a screen reader complements them, as the verification plan
+above describes.
+
+== Sources
+
+* WCAG 2.1: {w3c01}.
+* Directive (EU) 2016/2102: {eu-barrierefreiheit}.
+* EN 301 549 V3.2.1 (2021-03), Accessibility requirements for ICT products and services, ETSI.
+* axe-core `4.14.1` by Deque Systems, rule sets `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `best-practice`.
+
+== Limitations
+
+This document is a technical preliminary assessment of the stated deployments and source revision. It is not legal
+advice, a certification, or a complete audit of every page and content item. The live deployments may differ from the
+inspected revision. Findings marked *Runtime* must be confirmed in a browser or with assistive technology before they
+count as defects.
