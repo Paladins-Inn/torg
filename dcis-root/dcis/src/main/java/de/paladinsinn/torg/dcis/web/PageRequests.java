@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.security.LoginReturnTo;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
@@ -13,7 +14,8 @@ import java.util.List;
  * Tells the requests for pages of the UI apart from all other requests: the REST API, the actuator, the OpenAPI
  * documents, the login and logout of Spring Security, static resources, and every path whose last segment looks like
  * a file name. Only a page request leads to a page with a notification, and only a page is a last page to return to
- * ({@link LastPage}); every other request keeps its status code, for example 401 or 404.
+ * ({@link LastPage}) or a page that a login returns to ({@link #LOGIN_RETURN_TO}); every other request keeps its status
+ * code, for example 401 or 404.
  */
 public final class PageRequests {
     /** The paths below the context path that are no pages, and the paths below them. */
@@ -21,6 +23,11 @@ public final class PageRequests {
             "/webjars", "/themes", "/torg/flags", "/torg/js", "/js", "/css", "/error", "/oauth2", "/login", "/logout");
     /** The header that HTMX sends with each of its requests (ADR-021). */
     private static final String HX_REQUEST = "HX-Request";
+    /**
+     * The pages that an OpenID Connect (OIDC) login returns to ({@link LoginReturnTo}, ADR-064): the pages of the UI,
+     * as {@link #isPagePath} decides.
+     */
+    public static final LoginReturnTo LOGIN_RETURN_TO = new LoginReturnTo(PageRequests::isPagePath);
 
     // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private PageRequests() {

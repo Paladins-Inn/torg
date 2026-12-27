@@ -400,7 +400,8 @@ participant "UserProfile\nPersistencePort" as persistence
 participant "KeycloakAdminRoleAdapter\n(service account of the\nSSO client)" as adapter
 
 user -> browser : clicks Log in
-browser -> security : GET /oauth2/authorization/sso
+browser -> security : GET /oauth2/authorization/sso?returnTo=<page>
+security -> security : save a valid <page> as the saved request
 security --> browser : redirect to Keycloak
 browser -> keycloak : authenticates
 keycloak --> browser : redirect with code
@@ -428,9 +429,14 @@ opt token lacks the group handler
 end
 service --> mapper : roles of the token plus HANDLER
 mapper --> security : authorities of the token plus ROLE_HANDLER
-security --> browser : session cookie, redirect
+security --> browser : session cookie, redirect to the saved request,\nor else to the home page
 @enduml
 ----
+
+The login link of the sidebar names the current page in the parameter `returnTo` ({adr-064}). The filter
+`LoginReturnToFilter` of `torg-security` checks it and saves it as the saved request of the session. After the login,
+the browser returns to the saved request: the page of origin of the link, or else the page that needed the login. A
+login without either lands on the home page, also for an administrator.
 
 If the profile cannot be stored for another reason than a taken user name, the mapper logs a warning, and the login
 succeeds with the authorities of the token plus `ROLE_HANDLER`. The session then carries no ID of a user profile and

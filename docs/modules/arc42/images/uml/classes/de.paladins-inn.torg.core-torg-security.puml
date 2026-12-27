@@ -1107,6 +1107,14 @@ class KpSsoProperties {
 }
 
 
+class LandingPageSuccessHandler {
+	{field} -cache : RequestCache
+	{field} -landing : Function
+	{method} #determineTargetUrl ( request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication ) : String
+	{method} +onAuthenticationSuccess ( request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication ) : void
+}
+
+
 class LinkCode {
 	{field} {static} +DISCORD : String
 	{field} -codeDigest : String
@@ -1209,6 +1217,34 @@ class LoginIdentity {
 	{method} +timeZone () : String
 	{method} +toString () : String
 	{method} +userName () : String
+}
+
+
+class LoginReturnTo {
+	{field} {static} -DELETE : char
+	{field} {static} -FIRST_PRINTABLE : char
+	{field} {static} ~HX_REQUEST : String
+	{field} {static} -LAST_PRINTABLE : char
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +PARAMETER : String
+	{field} {static} +SAVED_REQUEST_ATTRIBUTE : String
+	{field} -pages : Predicate
+	{method} +currentPage ( request : HttpServletRequest ) : Optional
+	{method}  {static} +excluding ( others : Collection ) : LoginReturnTo
+	{method}  {static} +link ( loginUrl : String , page : String ) : String
+	{method} +loginLink ( loginUrl : String , request : HttpServletRequest ) : String
+	{method}  {static} -printableAscii ( value : String ) : boolean
+	{method}  {static} -safePath ( path : String ) : boolean
+	{method} +save ( request : HttpServletRequest ) : boolean
+	{method}  {static} -singleSlash ( value : String ) : boolean
+	{method} +validate ( candidate : String ) : Optional
+}
+
+
+class LoginReturnToFilter {
+	{field} {static} -log : Logger
+	{field} -start : RequestMatcher
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
 }
 
 
@@ -1570,20 +1606,6 @@ class RoleGroupMapping {
 
 
 class RolePolicy {
-	{field} +grants : Map
-	{field} +keyViewerRoles : List
-	{field} +managerRoles : List
-	{field} +notOnOwn : List
-	{field} +ownerRestores : boolean
-	{field} +profileListRoles : List
-	{field} +protectedOwn : List
-	{field} +resignable : List
-	{field} +restoreRoles : List
-	{field} +selfService : List
-}
-
-
-class RolePolicy {
 	{field} {static} +ANY_SCOPE : String
 	{field} -adminRole : String
 	{field} -grants : Map
@@ -1611,6 +1633,20 @@ class RolePolicy {
 	{method} +readsAllHistory ( callerRoles : Collection ) : boolean
 	{method} -requireKnown ( role : String ) : String
 	{method} +rules () : Rules
+}
+
+
+class RolePolicy {
+	{field} +grants : Map
+	{field} +keyViewerRoles : List
+	{field} +managerRoles : List
+	{field} +notOnOwn : List
+	{field} +ownerRestores : boolean
+	{field} +profileListRoles : List
+	{field} +protectedOwn : List
+	{field} +resignable : List
+	{field} +restoreRoles : List
+	{field} +selfService : List
 }
 
 
@@ -2934,6 +2970,7 @@ LinkCodeEntityMapperImpl ..|>  LinkCodeEntityMapper
 ListView "1" o-- "0..*"  Option : roles
 ListView "1" o-- "0..*"  Row : rows
 ListView *--  Paging : paging
+LoginReturnToFilter *--  LoginReturnTo : pages
 Profile "1" o-- "0..*"  Extension : extensions
 Profile -->  DriveThruKey : drivethruKey
 Profile -->  History : history

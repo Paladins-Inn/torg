@@ -196,7 +196,8 @@ class UserProfilePagesControllerTest {
 
         var result = mvc.perform(get(BASE + "/me")).andReturn();
 
-        assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/admin/oauth2/authorization/sso");
+        assertThat(result.getResponse().getRedirectedUrl())
+                .isEqualTo("/admin/oauth2/authorization/sso?returnTo=%2Fuser-profile%2Fme");
         var caller = ArgumentCaptor.forClass(SecurityCaller.class);
         verify(query).findOwn(caller.capture());
         assertThat(caller.getValue().isAnonymous()).isTrue();

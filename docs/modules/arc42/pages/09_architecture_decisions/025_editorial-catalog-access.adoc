@@ -35,6 +35,10 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
 * The editorial identity is the user profile of `torg-security` ({adr-064}). The
   first OpenID Connect (OIDC) login creates the profile. A first login without an
   editorial group creates a profile without access to the admin surfaces.
+* After an OIDC sign-in, the browser returns to the page of origin of the sign-in link or to the protected page that
+  needed the sign-in ({adr-064}). Without either, every user lands on the start page `/`. `/admin` leads an admin to
+  the list of the user profiles and an editor to the catalog. An admin opens `/admin` without an editorial role, but
+  no other editorial page.
 * Apply {adr-007} to `/admin` and `/api/admin`. `/admin` requires an OIDC
   sign-in. `/api/admin` requires an access token of the OIDC client or an API key
   of a profile in the header `X-API-Key` ({adr-064}). A sign-in with the
@@ -131,6 +135,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The sign-in returns to the page of origin, and without one to the start page. `/admin` leads an admin to the list of
+  the user profiles.
 | 2026-12-25
 | The editorial roles come from Keycloak groups at exact paths below a parent group (`admin`, `chief-editor`,
   `editors/<codex-id>`) instead of client roles, and one confidential Keycloak client replaces the browser client and

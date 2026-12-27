@@ -22,6 +22,7 @@ import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
+import de.paladinsinn.torg.core.security.security.LoginReturnTo;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.UserProfileViews.ProfileFormInput;
 import jakarta.servlet.http.HttpServletRequest;
@@ -120,13 +121,15 @@ public class UserProfilePagesController {
     /**
      * @param authentication the viewer.
      * @param request        the request.
-     * @return a redirect to the own profile; to the login if the viewer has no profile.
+     * @return a redirect to the own profile; to the login if the viewer has no profile, which returns here after the
+     *         login.
      */
     @GetMapping("/me")
     public String me(final Authentication authentication, final HttpServletRequest request) {
         Optional<UserProfile> own = query.findOwn(callers.from(authentication));
         return own.map(profile -> redirect(request, path(profile.getId())))
-                .orElseGet(() -> redirect(request, settings.loginPath()));
+                .orElseGet(() -> redirect(request,
+                        LoginReturnTo.link(settings.loginPath(), settings.basePath() + "/me")));
     }
 
     /**

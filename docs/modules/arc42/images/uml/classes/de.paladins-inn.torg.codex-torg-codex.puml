@@ -429,10 +429,9 @@ class CodexAdminSecurityConfig {
 	{field} {static} -BROWSER_CHAIN_ORDER : int
 	{field} {static} ~CALLBACK : String
 	{field} {static} ~DEFAULT_PROFILE_API_PATH : String
-	{field} {static} ~DEFAULT_PROFILE_PAGES_PATH : String
 	{field} {static} ~EDITORIAL_HOME : String
+	{field} {static} ~HOME : String
 	{field} {static} ~PROFILE_API_PATH : String
-	{field} {static} ~PROFILE_PAGES_PATH : String
 	{field} {static} +START : String
 	{field} {static} ~SYSTEM_INFORMATION : String
 	{field} {static} -WWW_AUTHENTICATE : String
@@ -442,7 +441,6 @@ class CodexAdminSecurityConfig {
 	{method} ~editorialPermissions () : ProfileEditorialPermissions
 	{method}  {static} ~problem ( res : HttpServletResponse , status : int , code : String ) : void
 	{method}  {static} ~requireAudience ( environment : Environment ) : void
-	{method}  {static} -successHandler ( cache : HttpSessionRequestCache , target : String ) : SavedRequestAwareAuthenticationSuccessHandler
 	{method}  {static} ~unavailable ( failure : Throwable ) : boolean
 }
 
@@ -452,6 +450,7 @@ class CodexAdministration {
 	{field} {static} ~SYSTEM_INFORMATION_PATH : String
 	{method}  {static} +menu () : Menu
 	{method}  {static} ~menu ( authentication : Authentication , web : UserProfileWebSettings , access : ProfileAccess , callers : SecurityCallerFactory , systemInformation : Predicate ) : Menu
+	{method}  {static} ~menu ( authentication : Authentication , web : UserProfileWebSettings , access : ProfileAccess , callers : SecurityCallerFactory , systemInformation : Predicate , page : String ) : Menu
 	{method}  {static} -systemInformationAdmin ( context : WebApplicationContext ) : boolean
 }
 
@@ -511,6 +510,11 @@ class CodexExceptionAdvice {
 class CodexHomeController {
 	{field} -overviewQuery : CodexOverviewQuery
 	{method} +home ( authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexLoginReturnTo {
+	{field} {static} +PAGES : LoginReturnTo
 }
 
 
@@ -1382,6 +1386,7 @@ class EditorialCatalogController {
 	{method} +edit ( area : String , id : UUID , saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +home () : String
+	{method} +home ( authentication : Authentication , profilePages : String ) : String
 	{method}  {static} -label ( area : String ) : String
 	{method} -label ( targetArea : String , value : String ) : Optional
 	{method} +linkChoices ( area : String , query : String , model : Model , response : HttpServletResponse ) : String

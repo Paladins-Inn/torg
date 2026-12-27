@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.api.security;
 
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.security.LoginReturnTo;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.UserProfileWebSettings;
 import de.paladinsinn.torg.codex.systeminformation.CodexSystemInformationCallers;
@@ -42,8 +43,9 @@ public final class CodexAdministration {
      * @param editorial         the link to the editorial pages, or {@code null} if hidden (chief editor, editors).
      * @param ownProfile        the link "My profile", or {@code null} without an OIDC sign-in.
      * @param userName          the name of the OIDC user, or {@code null} without an OIDC sign-in.
-     * @param ssoSignIn         the start of the OIDC sign-in for a caller without one, or {@code null} if the profile
-     *                          pages are off or the caller signed in with OIDC.
+     * @param ssoSignIn         the start of the OIDC sign-in for a caller without one, with the current page as the page
+     *                          to return to ({@link CodexLoginReturnTo}), or {@code null} if the profile pages are off
+     *                          or the caller signed in with OIDC.
      */
     public record Menu(String profiles, String systemInformation, String editorial, String ownProfile,
                        String userName, String ssoSignIn) {
@@ -72,7 +74,7 @@ public final class CodexAdministration {
                 context.getBeanProvider(UserProfileWebSettings.class).getIfAvailable(),
                 context.getBeanProvider(ProfileAccess.class).getIfAvailable(),
                 context.getBeanProvider(SecurityCallerFactory.class).getIfAvailable(),
-                auth -> systemInformationAdmin(context));
+                auth -> systemInformationAdmin(context), CodexLoginReturnTo.PAGES.currentPage(request).orElse(null));
     }
 
     /**
@@ -85,8 +87,25 @@ public final class CodexAdministration {
      */
     static Menu menu(final Authentication authentication, final UserProfileWebSettings web, final ProfileAccess access,
                      final SecurityCallerFactory callers, final Predicate<Authentication> systemInformation) {
+        return menu(authentication, web, access, callers, systemInformation, null);
+    }
+
+    /**
+     * @param authentication    the authentication of the request; may be {@code null}.
+     * @param web               the settings of the profile pages; {@code null} without them.
+     * @param access            the access rules of the profiles; {@code null} without torg-security.
+     * @param callers           the translation of the authentication; {@code null} without torg-security.
+     * @param systemInformation whether the caller maintains the system information.
+     * @param page              the current page below the context path that the OIDC sign-in returns to; {@code null}
+     *                          for none.
+     * @return the menu.
+     */
+    static Menu menu(final Authentication authentication, final UserProfileWebSettings web, final ProfileAccess access,
+                     final SecurityCallerFactory callers, final Predicate<Authentication> systemInformation,
+                     final String page) {
         if (!CodexSignIns.browserSso(authentication)) {
-            return web == null ? Menu.NONE : new Menu(null, null, null, null, null, web.loginPath());
+            return web == null ? Menu.NONE
+                    : new Menu(null, null, null, null, null, LoginReturnTo.link(web.loginPath(), page));
         }
         boolean hasProfile = CodexSignIns.profileId(authentication).isPresent();
         String base = web == null ? null : web.basePath();

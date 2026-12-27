@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.api.security;
 
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
+import de.paladinsinn.torg.core.security.security.LandingPageSuccessHandler;
+import de.paladinsinn.torg.core.security.security.LoginReturnToFilter;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
@@ -15,6 +17,7 @@ import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.LoginFailureHandler;
 import de.paladinsinn.torg.dcis.web.LoginRequiredEntryPoint;
 import de.paladinsinn.torg.dcis.web.PageRequests;
+import de.paladinsinn.torg.dcis.web.model.Frame;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +35,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -137,6 +141,8 @@ public class DcisSecurityConfig {
     static final String SSO_PROFILE = "sso";
     /** The audiences of the bearer tokens; the Helm chart sets the client id. */
     static final String AUDIENCES = "spring.security.oauth2.resourceserver.jwt.audiences";
+    /** The start of the OIDC login of Spring Security for each client registration. */
+    static final String LOGIN_START = "/oauth2/authorization/*";
 
     /** The check of the profile state of the web sessions of torg-security (ADR-064); {@code null} if switched off. */
     private ProfileSessionState sessionState;
@@ -255,14 +261,20 @@ public class DcisSecurityConfig {
             http.addFilterBefore(new ProfileSessionStateFilter(sessionState), AuthorizationFilter.class);
         }
 
+        RequestCache savedPages = savedPages();
         http.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new LoginRequiredEntryPoint()))
-                .requestCache(cache -> cache.requestCache(savedPages()));
+                .requestCache(cache -> cache.requestCache(savedPages));
 
         if (registrations.getIfAvailable() != null) {
             log.info("OIDC login enabled.");
             // A failed login leads to the home page with a notification, instead of the default /login?error, which
             // answers a bare 401 in the DCIS.
-            http.oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper))
+            // The login link names the page of origin in the parameter returnTo; after the login, the browser returns
+            // to it, or else to the saved page that needed the login, or else to the home page (ADR-043, ADR-064).
+            http.addFilterBefore(new LoginReturnToFilter(PathPatternRequestMatcher.pathPattern(LOGIN_START),
+                            PageRequests.LOGIN_RETURN_TO), OAuth2AuthorizationRequestRedirectFilter.class)
+                    .oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper))
+                            .successHandler(new LandingPageSuccessHandler(savedPages, auth -> Frame.HOME))
                             .failureHandler(new LoginFailureHandler()))
                     // The logout also ends the session at the identity provider (RP-initiated logout).
                     .logout(logout -> logout.logoutSuccessHandler(

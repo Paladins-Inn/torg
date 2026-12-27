@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.web.admin;
 
 import de.paladinsinn.torg.codex.api.admin.EditorialApiErrors;
+import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialPreview;
@@ -13,8 +14,10 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MultiValueMap;
@@ -70,7 +73,22 @@ public class EditorialCatalogController {
     private final EditorialPreview previews;
     private final EditorialChrome chromes;
 
+    /**
+     * The home of the admin surface: an admin lands on the list of the user profiles, an editor on the catalog.
+     *
+     * @param authentication the signed-in user.
+     * @param profilePages   the path of the profile pages of torg-security.
+     * @return the redirect to the home of the user.
+     */
     @GetMapping({"/admin", "/admin/"})
+    public String home(final Authentication authentication,
+                       @Value("${torg.security.web.base-path:/user-profile}") final String profilePages) {
+        return CodexSignIns.admin(authentication) ? "redirect:" + profilePages : home();
+    }
+
+    /**
+     * @return the redirect to the editorial catalog, the home of an editor.
+     */
     public String home() {
         return "redirect:" + BASE + CatalogArea.SPELL.slug();
     }

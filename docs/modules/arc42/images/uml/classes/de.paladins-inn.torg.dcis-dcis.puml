@@ -1530,6 +1530,7 @@ class DcisSecurityConfig {
 	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
 	{field} {static} ~FACTION_SELECTION : String
+	{field} {static} ~LOGIN_START : String
 	{field} {static} ~PUBLIC_API_READS : String[]
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
@@ -3238,6 +3239,7 @@ class Frame {
 	{method} +languageLinks () : List
 	{method} +languages () : List
 	{method} +listUrl () : String
+	{method} +loginReturnUrl () : String
 	{method} +loginUrl () : String
 	{method} +manager () : boolean
 	{method} +missionUrl ( id : Object ) : String
@@ -4816,6 +4818,7 @@ class OutcomeRowView {
 
 class PageRequests {
 	{field} {static} -HX_REQUEST : String
+	{field} {static} +LOGIN_RETURN_TO : LoginReturnTo
 	{field} {static} -OTHER : List
 	{method}  {static} +isHtmx ( request : HttpServletRequest ) : boolean
 	{method}  {static} +isPage ( request : HttpServletRequest ) : boolean

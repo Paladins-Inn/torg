@@ -109,6 +109,9 @@ different factions must be separated, but a single user may act in several facti
   * A page that needs a login leads to `/?notice=login-required`. The toast offers a login button. After the login,
     the browser returns to the requested page if the request was a plain GET page request. HTMX requests receive the
     header `HX-Redirect` instead of a redirect.
+  * On this page and on the page of a failed login, the login links name no page of origin, so the requested page
+    stays the target. On every other page, the login link of the sidebar names the current page, and the login
+    returns to it ({adr-064}). A login without a page to return to leads every user to the home page.
   * The UI entry point therefore leads to the home page and no longer straight to the identity provider.
   * A failed OIDC login leads to `/?notice=login-failed`, whose toast offers the login again. The page shows no text
     of the error.
@@ -151,6 +154,9 @@ The following table lists the changes of this ADR.
 | Date | Change
 | 2026-12-27
 | The faction is sent with the button **Switch** next to the select box instead of on change of the select box.
+| 2026-12-27
+| The login link of the sidebar returns to the current page. A login without a page to return to leads to the home
+  page.
 | 2026-12-25
 | The audience of the bearer tokens is the client id of the DCIS instead of a separate API audience, and only access
 tokens (claim `typ` `Bearer`) pass, because the ID tokens carry the client id as well.

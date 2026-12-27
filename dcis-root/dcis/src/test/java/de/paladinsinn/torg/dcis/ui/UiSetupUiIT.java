@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * stand-in, sees the UI faction, and every page opens in a browser context of its own.
  */
 class UiSetupUiIT extends DcisUiTestSupport {
-    private static final String LOGIN_LINK = "a[href$='" + LOGIN_PATH + "']";
+    private static final String LOGIN_LINK = "a[href*='" + LOGIN_PATH + "']";
     private static final String FACTIONS = "/factions";
     private static final String NEW_FACTION_LINK = "a[href$='" + FACTIONS + "/new']";
     private static final String OTHER_FACTION = "delphi-council";

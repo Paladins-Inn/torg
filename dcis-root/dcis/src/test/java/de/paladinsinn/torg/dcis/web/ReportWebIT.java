@@ -477,7 +477,7 @@ class ReportWebIT {
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+                .andExpect(redirectedUrl("/oauth2/authorization/sso?returnTo=%2Fuser-profile%2Fme"));
         // An unknown profile has no reports.
         mvc.perform(get("/user-profile/" + UUID.randomUUID() + "/reports").with(login(orga, "ORGA")))
                 .andExpect(Notices.notFound());

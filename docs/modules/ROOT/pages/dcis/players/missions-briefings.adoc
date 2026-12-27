@@ -43,7 +43,7 @@ A notification appears as a small box at the top centre of the page, above the c
 close button (*×*) at its right. The DCIS shows these notifications:
 
 * *You need to log in to open this page.* The page that you asked for needs a login. The DCIS leads you to the home
-  page, and the notification offers *Log in*.
+  page, and the notification offers *Log in*. After the login, the DCIS opens the page that you asked for.
 * *The page you asked for does not exist.* The address is wrong, the object does not exist, or you may not see it. This
   also happens when you open an unknown article. The DCIS leads you back to the page that you came from, or to the home
   page if you opened the address directly, for example from a bookmark. If only a part of the page fails to load, for

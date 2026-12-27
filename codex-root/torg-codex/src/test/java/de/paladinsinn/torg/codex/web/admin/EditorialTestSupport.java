@@ -21,6 +21,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
@@ -149,6 +150,31 @@ public abstract class EditorialTestSupport {
                         .param("state", UriUtils.decode(query.getFirst("state"), StandardCharsets.UTF_8)))
                 .andExpect(status().is3xxRedirection());
         return session;
+    }
+
+    /**
+     * Starts the OIDC sign-in at {@code start} (for example with the parameter {@code returnTo}) in the given session,
+     * performs the production callback, and returns its result, whose redirect is the landing page.
+     */
+    public static MvcResult signInFrom(MockMvc mvc, String start, MockHttpSession session, String subject,
+                                       Collection<String> roles) throws Exception {
+        var request = MockMvcRequestBuilders.get(java.net.URI.create(start));
+        if (session != null) {
+            request.session(session);
+        }
+        var started = mvc.perform(request).andExpect(status().is3xxRedirection()).andReturn();
+        var signIn = (MockHttpSession) started.getRequest().getSession(false);
+        var query = UriComponentsBuilder.fromUriString(started.getResponse().getRedirectedUrl()).build()
+                .getQueryParams();
+        String code = UUID.randomUUID().toString();
+        String id = sign(subject, "browser", roles, ID_TOKEN_SECONDS, query.getFirst("nonce"), Map.of());
+        IDP.stubFor(post(urlEqualTo("/token")).withRequestBody(containing("code=" + code))
+                .willReturn(okJson("{\"access_token\":\"" + accessToken(subject, roles) + "\",\"token_type\":\"Bearer\","
+                        + "\"expires_in\":600,\"id_token\":\"" + id + "\"}")));
+        return mvc.perform(MockMvcRequestBuilders.get("/admin/login/oauth2/code/sso").session(signIn)
+                        .param("code", code)
+                        .param("state", UriUtils.decode(query.getFirst("state"), StandardCharsets.UTF_8)))
+                .andExpect(status().is3xxRedirection()).andReturn();
     }
 
     private static String sign(String subject, String audience, Collection<String> roles, long seconds,

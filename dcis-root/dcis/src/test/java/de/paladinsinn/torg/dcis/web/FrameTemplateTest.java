@@ -118,7 +118,8 @@ class FrameTemplateTest {
     void anAnonymousVisitorGetsTheLoginAndNoProfileLink() {
         String sidebar = sidebar(page(frame(false, null, false)));
 
-        assertThat(sidebar).contains("href=\"/ctx/oauth2/authorization/sso\"").contains("href=\"/ctx/user-profile\"")
+        assertThat(sidebar).contains("href=\"/ctx/oauth2/authorization/sso?returnTo=%2Foperative%3Fq%3Da%2Bb\"")
+                .contains("href=\"/ctx/user-profile\"")
                 .doesNotContain("/user-profile/me").doesNotContain("Signed in as");
         assertThat(sidebar.indexOf("id=\"dcis-faction\"")).isLessThan(sidebar.indexOf("oauth2/authorization/sso"));
     }

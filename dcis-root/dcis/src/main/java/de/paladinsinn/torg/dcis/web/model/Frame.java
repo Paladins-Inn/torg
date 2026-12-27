@@ -8,12 +8,15 @@ package de.paladinsinn.torg.dcis.web.model;
 import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.security.security.LoginReturnTo;
+import de.paladinsinn.torg.dcis.web.PageRequests;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Everything the layout (page frame and sidebar) of every page needs.
@@ -216,6 +219,28 @@ public record Frame(
      */
     public String loginUrl() {
         return ctx + "/oauth2/authorization/sso";
+    }
+
+    /**
+     * The login link of the sidebar: the start of the login with the current page as the page to return to after the
+     * login (parameter {@code returnTo}, ADR-064). The page keeps the query of a GET page ({@link #keptParams}) without
+     * the notification and the language. A page that shows the notification {@link Notice#LOGIN_REQUIRED} or
+     * {@link Notice#LOGIN_FAILED} names no page: the request that needed the login is saved in the session, and the
+     * login returns to it. A current page that is no page of the UI ({@link PageRequests#LOGIN_RETURN_TO}) is left out
+     * as well.
+     *
+     * @return the start of the login, with the page to return to if there is one.
+     */
+    public String loginReturnUrl() {
+        if (notice == Notice.LOGIN_REQUIRED || notice == Notice.LOGIN_FAILED || currentUrl == null
+                || !currentUrl.startsWith(ctx)) {
+            return loginUrl();
+        }
+        String query = keptParams.stream()
+                .map(kept -> encode(kept.value()) + "=" + encode(kept.label()))
+                .collect(Collectors.joining("&"));
+        String page = currentUrl.substring(ctx.length()) + (query.isEmpty() ? "" : "?" + query);
+        return LoginReturnTo.link(loginUrl(), PageRequests.LOGIN_RETURN_TO.validate(page).orElse(null));
     }
 
     /**

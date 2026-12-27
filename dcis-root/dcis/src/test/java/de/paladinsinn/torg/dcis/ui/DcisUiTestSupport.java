@@ -187,6 +187,16 @@ public abstract class DcisUiTestSupport {
     }
 
     /**
+     * Prepares the next login at the stand-in for the persona, for a test that starts the login itself, for example
+     * with a login link of a page.
+     *
+     * @param persona the persona of the next login.
+     */
+    protected void prepareLogin(final Persona persona) {
+        STAND_IN.prepareLogin(persona, CLIENT_ID);
+    }
+
+    /**
      * @return the writer of the screenshots for the user documentation.
      */
     protected UiScreenshots screenshots() {

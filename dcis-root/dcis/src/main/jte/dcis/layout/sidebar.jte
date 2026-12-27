@@ -77,7 +77,7 @@
                         </button>
                     </form>
                 @else
-                    <a class="btn btn-sm btn-danger w-100" href="${frame.loginUrl()}">
+                    <a class="btn btn-sm btn-danger w-100" href="${frame.loginReturnUrl()}">
                         <i class="bi bi-key-fill me-1" aria-hidden="true"></i>${t.text("nav.login")}
                     </a>
                 @endif

@@ -281,6 +281,21 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 
 . **One session.** An application has one session and one security context. The Torg Codex has two ways to sign in:
   OIDC, which uses the profile, and the DriveThruRPG key, which has no profile.
+. **Return to the page of origin.** Every login link of a page names the page in the request parameter `returnTo`:
+  the path below the context path with its query, URL-encoded. The filter `LoginReturnToFilter` of `torg-security`
+  runs before the redirect to Keycloak. It accepts only a local page and stores it as the saved request of the
+  session. After the login, the success handler `LandingPageSuccessHandler` of `torg-security` returns to the saved
+  request and removes it.
+  * A page counts only if it starts with exactly one slash and has no scheme, host, fragment, backslash, control
+    character, or dot segment, also after decoding. It MUST also be a page of the application: REST APIs, static
+    resources, HTMX requests, the endpoints of the login and the logout, and the error page never count. The
+    application ignores every other value (open-redirect protection).
+  * An explicit page wins over the saved request of a protected page, because it is the last page of the user. A
+    missing or invalid page keeps the saved request.
+  * A page that offers the login for a saved request names no page, for example the page of the DCIS with the
+    notification of a needed login ({adr-043}).
+  * Without a saved request, every user lands on the start page `/` of the application, administrators and editors
+    included.
 . **The Torg Codex without a sign-in.** Reading without a sign-in and with the DriveThruRPG key stays exactly as before
   ({adr-019}, {adr-023}).
 . **Ownership and editorial roles stay apart.** Editorial roles never grant reader ownership. The DriveThruRPG ownership
@@ -460,6 +475,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Every login link names its page in the parameter `returnTo`. After an OIDC login, the browser returns to it, and an
+  explicit page wins over a saved protected page. Without a page, every user lands on the start page.
 | 2026-12-26
 | The Torg Codex enables the check of the profile state of web sessions too. The reader ownership of a locked or
   closed profile counts for nothing, also if the session still carries it.

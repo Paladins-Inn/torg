@@ -10,6 +10,7 @@ import de.paladinsinn.security.DriveThruLibrarySynchronizer;
 import de.paladinsinn.security.GenerationAwareSecurityContextRepository;
 import de.paladinsinn.security.LibrarySyncProperties;
 import de.paladinsinn.security.LibrarySyncRegistry;
+import de.paladinsinn.torg.codex.api.security.CodexLoginReturnTo;
 import de.paladinsinn.torg.codex.api.security.CodexOidcAuthoritiesMapper;
 import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.api.security.ProfileEditorialPermissions;
@@ -18,6 +19,8 @@ import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
+import de.paladinsinn.torg.core.security.security.LandingPageSuccessHandler;
+import de.paladinsinn.torg.core.security.security.LoginReturnToFilter;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
@@ -47,15 +50,16 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
-import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -76,13 +80,17 @@ import static jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED;
  *       OpenID Connect (OIDC) sign-in starts at {@value #START} and returns to {@code /admin/login/oauth2/code/sso}; it
  *       replaces a DriveThruRPG sign-in of the session. {@code POST /logout} of the reader chain ends the whole
  *       session.</li>
+ *   <li><b>Return to the page.</b> The sign-in link of a page names the page in the parameter {@code returnTo}
+ *       ({@link CodexLoginReturnTo}); after the sign-in, the browser returns to it. The explicit page wins over a saved
+ *       protected page. Without either, every user lands on the start page {@code /}.</li>
  *   <li><b>Profiles.</b> The login mapper of torg-security creates or synchronizes the user profile
  *       ({@link CodexOidcAuthoritiesMapper}). A DriveThruRPG key stored in the profile is handled like the sign-in
  *       with the key ({@link CodexOidcSignIn}): the sign-in completes at once, and the library loads in the background
  *       with progress toasts. The library sync merge runs in this chain too, because the reader ownership counts on
  *       the admin surfaces for reading, for example in previews of locked content.</li>
  *   <li><b>Access.</b> {@code /admin/**} requires an OIDC sign-in with an active profile and an editorial role, the
- *       system information the role {@code admin}. {@code /api/admin/**} is stateless and requires a bearer token or a
+ *       system information the role {@code admin}; the home {@code /admin} also opens for {@code admin} and leads an admin
+ *       to the list of the profiles. {@code /api/admin/**} is stateless and requires a bearer token or a
  *       profile API key ({@code X-API-Key}); the profile REST API needs only the credential, because its use cases
  *       decide the access. A DriveThruRPG sign-in never reaches the admin surfaces.</li>
  *   <li><b>Without the profile {@code sso}</b> ({@code torg.security.enabled} off) both surfaces stay closed.</li>
@@ -99,12 +107,12 @@ public class CodexAdminSecurityConfig {
     static final String SYSTEM_INFORMATION = "/admin/system-information";
     static final String API_SYSTEM_INFORMATION = "/api/admin/system-information";
     static final String EDITORIAL_HOME = "/admin";
+    /** The start page of the Torg Codex, the landing page of a sign-in without a page of origin. */
+    static final String HOME = "/";
     static final String API_MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     static final String AUDIENCES = "spring.security.oauth2.resourceserver.jwt.audiences";
     static final String PROFILE_API_PATH = "torg.security.api.base-path";
     static final String DEFAULT_PROFILE_API_PATH = "/api/admin/user-profile";
-    static final String PROFILE_PAGES_PATH = "torg.security.web.base-path";
-    static final String DEFAULT_PROFILE_PAGES_PATH = "/user-profile";
     private static final String WWW_AUTHENTICATE = "WWW-Authenticate";
     private static final int API_CHAIN_ORDER = -2;
     private static final int BROWSER_CHAIN_ORDER = -1;
@@ -197,9 +205,9 @@ public class CodexAdminSecurityConfig {
             // The default attribute of the request cache, shared with the reader chain; only pages are saved.
             HttpSessionRequestCache cache = new HttpSessionRequestCache();
             cache.setRequestMatcher(req -> "GET".equals(req.getMethod()));
-            var toEditorial = successHandler(cache, EDITORIAL_HOME);
-            var toProfile = successHandler(cache,
-                    environment.getProperty(PROFILE_PAGES_PATH, DEFAULT_PROFILE_PAGES_PATH) + "/me");
+            // After the sign-in, the browser returns to the page of origin of the sign-in link or to the protected
+            // page that needed it; without one, it lands on the start page (ADR-025, ADR-064).
+            var landing = new LandingPageSuccessHandler(cache, auth -> HOME);
             CodexOidcAuthoritiesMapper authoritiesMapper = new CodexOidcAuthoritiesMapper(profileLogin, profiles);
             CodexOidcSignIn signIns = new CodexOidcSignIn(contextRepository, authoritiesMapper, sessionAuthentication,
                     notifications.getIfAvailable());
@@ -240,8 +248,7 @@ public class CodexAdminSecurityConfig {
                                 req.getSession().removeAttribute(DriveThruSessionLifetimeFilter.SIGNED_IN_AT);
                                 log.atInfo().addKeyValue("event.action", "sso-login")
                                         .log("OpenID Connect sign-in established.");
-                                (CodexSignIns.editorial(auth) ? toEditorial : toProfile)
-                                        .onAuthenticationSuccess(req, res, auth);
+                                landing.onAuthenticationSuccess(req, res, auth);
                             })
                             .failureHandler((req, res, ex) -> {
                                 log.atInfo().addKeyValue("event.action", "sso-login")
@@ -251,11 +258,19 @@ public class CodexAdminSecurityConfig {
                             }))
                     // Sign-out only through POST /logout of the reader chain, which ends the whole session.
                     .logout(AbstractHttpConfigurer::disable)
+                    // The sign-in link names the page of origin in the parameter returnTo (ADR-064).
+                    .addFilterBefore(new LoginReturnToFilter(PathPatternRequestMatcher.pathPattern(
+                            AUTHORIZATION_BASE + "/*"), CodexLoginReturnTo.PAGES),
+                            OAuth2AuthorizationRequestRedirectFilter.class)
                     .addFilterBefore(new ActiveProfileFilter(profiles, callers), AuthorizationFilter.class)
                     .addFilterBefore(new UnavailableFilter(false), AuthorizationFilter.class)
                     .authorizeHttpRequests(a -> a
                             .requestMatchers(SYSTEM_INFORMATION, SYSTEM_INFORMATION + "/**")
                             .access(allow(auth -> CodexSignIns.browserSso(auth) && CodexSignIns.admin(auth)))
+                            // The home of the admin surface leads an admin to the profiles, an editor to the catalog.
+                            .requestMatchers(EDITORIAL_HOME, EDITORIAL_HOME + "/")
+                            .access(allow(auth -> CodexSignIns.browserSso(auth)
+                                    && (CodexSignIns.admin(auth) || CodexSignIns.editorial(auth))))
                             .anyRequest()
                             .access(allow(auth -> CodexSignIns.browserSso(auth) && CodexSignIns.editorial(auth))));
             log.info("Torg Codex admin browser security filter chain configured (order=-1, OIDC, one session).");
@@ -278,14 +293,6 @@ public class CodexAdminSecurityConfig {
         SecurityFilterChain adminBrowser(final HttpSecurity http) {
             return disabled(http.securityMatcher("/admin", "/admin/**"), SC_FORBIDDEN);
         }
-    }
-
-    private static SavedRequestAwareAuthenticationSuccessHandler successHandler(final HttpSessionRequestCache cache,
-                                                                                final String target) {
-        SavedRequestAwareAuthenticationSuccessHandler handler = new SavedRequestAwareAuthenticationSuccessHandler();
-        handler.setRequestCache(cache);
-        handler.setDefaultTargetUrl(target);
-        return handler;
     }
 
     /**

@@ -205,6 +205,9 @@ confidential Keycloak client:
 
 * The registration `sso` signs in the browser with the authorization code flow. Sign-in starts at
   `/admin/oauth2/authorization/sso`.
+* The sign-in link names the page of origin in the parameter `returnTo`, and the sign-in returns to it ({adr-064}).
+  Without a page of origin, every user lands on the start page `/`. `/admin` leads an admin to the list of the user
+  profiles and an editor to the catalog ({adr-025}).
 * The client needs the standard flow and a service account. The service account is the client of the Keycloak Admin
   REST API ({adr-064}). It has the client roles `view-users`, `manage-users`, `query-groups`, and `manage-groups` of
   `realm-management`, and never `manage-realm` or `realm-admin`. The client needs no Authorization Services.

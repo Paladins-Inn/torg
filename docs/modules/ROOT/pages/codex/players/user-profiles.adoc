@@ -21,6 +21,12 @@ Technical background: {adr-064}.
 The first two ways work exactly as before. You need the single sign-on only for a profile, for the editorial pages,
 and for the API keys of this page.
 
+**Sign in with your account** in the sidebar starts the single sign-on and brings you back to the page that you were
+reading. If a page that needs the single sign-on, such as `/admin`, started the sign-in, you return to that page.
+Without either, {codex} opens its start page, for every user.
+
+`/admin` opens the list of the user profiles for admins and the editorial pages for chief editors and editors.
+
 The one **Sign Out** button in the sidebar ends every sign-in of the browser session: the DriveThruRPG library and
 the single sign-on, which also ends your session at the single sign-on.
 

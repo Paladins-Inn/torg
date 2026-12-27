@@ -536,8 +536,10 @@ The mock server signs any claims that you enter at the login, so use it for loca
 . Open `https://codex.example.org/admin`.
   You are redirected to the Keycloak login page (sign-in starts at `/admin/oauth2/authorization/sso`).
 . Sign in with the first administrator.
-  {codex} creates the user profile; the menu group **Administration** shows the profiles, the system information,
-  and the link to the editorial pages.
+  {codex} creates the user profile and returns to `/admin`, which opens the list of the user profiles for an
+  administrator. The menu group **Administration** shows
+  the profiles and the system information, and also the link to the editorial pages if the administrator is an
+  editor too.
 . Open the profile of a user and grant a publication.
   Check in the Keycloak admin console that the user is now a member of `/torg-codex/editors/<codex-id>`, and that
   {codex} created the group if it was missing.
