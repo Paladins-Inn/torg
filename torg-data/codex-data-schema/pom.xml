@@ -30,6 +30,9 @@
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <!-- The integration tests read the changelogs of torg-security from its source directory, without a dependency.
+         Without this input, the build cache (ADR-036) would restore the module although they changed. -->
+    <maven.build.cache.input.torg-security>../../core-root/torg-security/src/main/resources/db</maven.build.cache.input.torg-security>
   </properties>
 
   <dependencyManagement>

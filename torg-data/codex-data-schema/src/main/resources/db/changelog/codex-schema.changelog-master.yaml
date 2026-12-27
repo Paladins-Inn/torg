@@ -16,9 +16,9 @@ databaseChangeLog:
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
   - include:
-      # Shared image function (ADR-042), shipped inside the torg-images jar. Absent where torg-images is not on the
-      # classpath (the tests of the data modules); the applications that serve images (torg-codex) and the schema
-      # image carry torg-images.
+      # Shared image function (ADR-042), shipped inside the torg-content jar: the table torg_image with the size and the
+      # framing of an image. Absent where torg-content is not on the classpath (the tests of the data modules); the
+      # applications that serve images (torg-codex) and the schema image carry torg-content.
       file: classpath:db/changelog/torg-images/torg-images.changelog.yaml
       # noinspection YAMLSchemaValidation
       errorIfMissing: false

@@ -132,7 +132,8 @@ class UserProfileMigrationIT {
                 "drivethru_api_key character varying(1024) YES", "time_zone character varying(64) NO",
                 "publicly_visible boolean NO", "roles_verified timestamp with time zone YES",
                 "locked timestamp with time zone YES", "closed_at timestamp with time zone YES",
-                "purge_after timestamp with time zone YES", "retention_hold boolean NO");
+                "purge_after timestamp with time zone YES", "retention_hold boolean NO",
+                "preferred_notification_channel character varying(16) YES");
         assertThat(columns(jdbc, "torg_user_profile_role")).containsExactly(
                 "user_profile_id uuid NO", "role character varying(255) NO");
         assertThat(columns(jdbc, "torg_user_profile_attribute")).containsExactly(
