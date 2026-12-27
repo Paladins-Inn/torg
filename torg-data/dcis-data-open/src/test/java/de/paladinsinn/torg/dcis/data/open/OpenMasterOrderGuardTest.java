@@ -27,6 +27,8 @@ class OpenMasterOrderGuardTest {
         assertThat(open.subList(schema.size(), open.size()))
                 .containsExactly("db/changelog/2026-12-21-001-migrate.yaml|2026-12-21-001-migrate",
                         "db/changelog/2026-12-21-002-migrate.yaml|2026-12-21-002-migrate",
+                        "db/changelog/2026-12-27-001-migrate.yaml|2026-12-27-001-migrate",
+                        "db/changelog/2026-12-27-001-migrate.yaml|2026-12-27-002-migrate",
                         "db/changelog/dcis-data-open-version.yaml|dcis-data-open-version");
     }
 }
