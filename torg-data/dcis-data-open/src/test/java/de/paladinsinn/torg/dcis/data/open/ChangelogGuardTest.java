@@ -78,6 +78,16 @@ class ChangelogGuardTest {
         assertThat(unlabelled).as("changesets without the label dcis-data-open-<version> (ADR-047)").isEmpty();
     }
 
+    /**
+     * Liquibase sets the default schema for the changes of a changeset only. A {@code sqlCheck} runs without it, so it
+     * finds no table in the database updater, although it works with a schema in the URL as in the tests (ADR-047).
+     */
+    @Test
+    void noPreconditionQueriesATableWithoutItsSchema() throws IOException {
+        assertThat(changeSets()).filteredOn(changeSet -> String.valueOf(changeSet.get("preConditions")).contains("sqlCheck"))
+                .extracting(changeSet -> changeSet.get("id")).as("changesets with a sqlCheck").isEmpty();
+    }
+
     @Test
     void theVersionChangesetTagsTheDatabaseWithTheModuleVersion() throws IOException {
         assertThat(changeSets()).filteredOn(changeSet -> VERSION_CHANGESET.equals(changeSet.get("id")))

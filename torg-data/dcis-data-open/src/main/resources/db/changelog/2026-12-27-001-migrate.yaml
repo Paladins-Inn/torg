@@ -49,26 +49,13 @@ databaseChangeLog:
       # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
       labels: dcis-data-open-4.0.1
       comment: Adds the faction Followers of Balance of the cosm Aysle (ADR-043).
-      preConditions:
-        # an administrator may have created the faction by hand; then it stays as it is
-        - onFail: MARK_RAN
-        - sqlCheck:
-            expectedResult: 0
-            sql: SELECT count(*) FROM dcis_faction WHERE slug = 'aysle-balance'
       changes:
-        - insert:
-            tableName: dcis_faction
-            columns:
-              - column: {name: id, valueComputed: "'4a16e17d-bc8c-54e8-bf60-59d8c4dc2d7f'::uuid"}
-              - column: {name: version, valueNumeric: 0}
-              - column: {name: created, valueComputed: "'2026-12-27T00:00:00Z'::timestamptz"}
-              - column: {name: modified, valueComputed: "'2026-12-27T00:00:00Z'::timestamptz"}
-              - column: {name: slug, value: aysle-balance}
-              - column: {name: name, value: Aysle Followers of Balance}
-              - column:
-                  name: description
-                  value: >-
-                    The organization of the Followers of Balance in Aysle unites those who side with neither Light nor Darkness. It holds that both powers belong to the realm, and it acts whenever one of them threatens to destroy the other.
-              - column: {name: cosm, value: aysle}
-              - column: {name: cosm_id, valueComputed: "'6cf031c3-ab0a-4d12-9173-91d74f7c809f'::uuid"}
-              - column: {name: system_name, value: Balance Chronicle}
+        # An administrator may have created the faction by hand; then it stays as it is. The condition is part of the
+        # statement and no sqlCheck: Liquibase sets the default schema only for the changes, not for a precondition.
+        - sql:
+            sql: >-
+              INSERT INTO dcis_faction (id, version, created, modified, slug, name, description, cosm, cosm_id, system_name)
+              SELECT '4a16e17d-bc8c-54e8-bf60-59d8c4dc2d7f'::uuid, 0, '2026-12-27T00:00:00Z'::timestamptz, '2026-12-27T00:00:00Z'::timestamptz, 'aysle-balance', 'Aysle Followers of Balance',
+              'The organization of the Followers of Balance in Aysle unites those who side with neither Light nor Darkness. It holds that both powers belong to the realm, and it acts whenever one of them threatens to destroy the other.',
+              'aysle', '6cf031c3-ab0a-4d12-9173-91d74f7c809f'::uuid, 'Balance Chronicle'
+              WHERE NOT EXISTS (SELECT 1 FROM dcis_faction WHERE slug = 'aysle-balance')

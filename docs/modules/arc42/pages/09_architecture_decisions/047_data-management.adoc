@@ -399,6 +399,9 @@ threat tables.
   the schema (option N2):
 ** The database updater gets `LIQUIBASE_DEFAULT_SCHEMA=<schema>`, a variable of the generic database updater.
    Liquibase uses the default schema also for its own tables.
+** A precondition MUST NOT query a table with `sqlCheck`. Liquibase sets the default schema for the changes of a changeset
+   only, so such a query finds no table. A changeset puts the condition into its statement or uses `tableExists` or
+   `columnExists`.
 ** The applications set `spring.datasource.hikari.schema: <schema>` and
    `spring.jpa.properties.hibernate.default_schema: <schema>`.
 ** Tests set `spring.liquibase.default-schema` and `spring.liquibase.liquibase-schema` to the schema, and they create
@@ -548,6 +551,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| A precondition MUST NOT query a table with `sqlCheck`.
 | 2026-12-26
 | Project owner decision: `torg.data.schema-versions` spans the current and the next minor version of the referenced
 schema release; `versions.yml` moves the schema reference and the range only for a schema release outside the range
