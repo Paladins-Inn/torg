@@ -29,9 +29,11 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <!-- The integration tests read the changelogs of torg-security from its source directory, without a dependency.
+    <!-- The integration tests read the changelogs of torg-security and torg-content from their source directories,
+         without a dependency.
          Without this input, the build cache (ADR-036) would restore the module although they changed. -->
     <maven.build.cache.input.torg-security>../../core-root/torg-security/src/main/resources/db</maven.build.cache.input.torg-security>
+    <maven.build.cache.input.torg-content>../../core-root/torg-content/src/main/resources/db</maven.build.cache.input.torg-content>
   </properties>
 
   <!-- Test dependencies only: the guards read the changelogs, the schema test applies them to PostgreSQL. -->

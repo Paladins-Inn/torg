@@ -1,0 +1,39 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the owner of the images (ADR-042, ADR-064): torg_image.owner_name holds the id of the user profile that
+# uploaded the image, no longer its user name. The column keeps its name. A value that is the id of a profile stays; the
+# current user name of a profile (unique, torg_user_profile_user_name_uk) becomes the id of that profile; every other
+# value becomes [deleted], the owner that nobody matches, so no user name stays behind. The images themselves stay.
+# Runs after 2026-12-26-001-migrate, which copies the profiles of the DCIS into torg_user_profile.
+#
+# Rolling update (ADR-004, ADR-011): instances of the previous version still store user names after this changeset. The
+# application therefore also accepts the current user name for one release. The next release repeats this step with a
+# changeset of its own and removes the acceptance. The statement is idempotent.
+#
+# Precondition: the tables of torg-content and torg-security exist; onFail CONTINUE skips the changeset without
+# recording it, so it runs at the first update that has them.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-101-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Makes the user profile the owner of an image instead of the user name (ADR-042).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: >-
+            torg_image or torg_user_profile is missing (torg-content or torg-security not on the classpath); the
+            changeset runs later.
+        - tableExists:
+            tableName: torg_image
+        - tableExists:
+            tableName: torg_user_profile
+      changes:
+        - sql:
+            comment: The id of the profile with this user name, else nobody; ids of profiles stay.
+            sql: >-
+              UPDATE torg_image SET owner_name = COALESCE(
+              (SELECT p.id::text FROM torg_user_profile p WHERE p.user_name = torg_image.owner_name), '[deleted]')
+              WHERE owner_name <> '[deleted]'
+              AND NOT EXISTS (SELECT 1 FROM torg_user_profile p WHERE p.id::text = torg_image.owner_name)

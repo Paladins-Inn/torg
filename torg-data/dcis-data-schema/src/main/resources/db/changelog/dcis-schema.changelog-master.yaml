@@ -148,6 +148,11 @@ databaseChangeLog:
       file: 2026-12-27-001-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The user profile owns an image, no longer the user name (ADR-042, ADR-064); waits for the tables of torg-content
+      # and torg-security.
+      file: 2026-12-27-101-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

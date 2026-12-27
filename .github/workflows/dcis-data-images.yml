@@ -286,10 +286,10 @@ jobs:
         # schema: baseline, torg-images (2), 2026-12-21-001 to -007, 2026-12-21-010 to -013, 2026-12-22-001 and -002,
         # 2026-12-23-001 and -002, eleven changesets of 2026-12-24, torg-system-information (2), torg-security (4),
         # 2026-12-26-001 to -005 (the move to the shared user profiles), 2026-12-27-001 (the starter of an arbitration
-        # may be empty after the purge of its profile), version tag of dcis-data-schema (42); open
-        # data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, 2026-12-27-001-migrate, 2026-12-27-002-migrate, version
-        # tag of dcis-data-open (5) (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "47"
+        # may be empty after the purge of its profile), 2026-12-27-101 (the owner of the images), version tag of
+        # dcis-data-schema (43); open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, 2026-12-27-001-migrate,
+        # 2026-12-27-002-migrate, version tag of dcis-data-open (5) (ADR-047, ADR-059, ADR-064)
+        test "${FIRST}" = "48"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_system_information') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"
