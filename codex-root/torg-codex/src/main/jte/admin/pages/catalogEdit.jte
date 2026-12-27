@@ -8,6 +8,7 @@ head = @`
     <link rel="stylesheet" href="/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
 `, scripts = @`
     <script src="/webjars/easymde/dist/easymde.min.js"></script>
+    <script src="/torg/js/markdown-editor.js"></script>
     <script src="/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
     <script src="/themes/admin/editorial-editor.js"></script>
 `, content = @`

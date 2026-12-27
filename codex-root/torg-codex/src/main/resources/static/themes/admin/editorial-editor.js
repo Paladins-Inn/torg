@@ -4,10 +4,10 @@
  * ordinary links, plus owner and non-owner DRM conditions for the eligible publication chosen beside the editor and
  * guided Codex links to records found by a server-side search. All of them only insert ordinary source text; the
  * textarea stays the form field, so without this script the native form keeps working.
- * Escape, then Tab or Shift+Tab, leaves the editor; the toolbar has a roving tabindex, and the link picker takes the
- * focus when it opens and gives it back to its button on Escape (A11Y-30, A11Y-31).
- * EasyMDE's client-side preview, autosave, spell-check dictionaries and remote icon fonts are disabled; the only
- * preview is the server-rendered "Simulated reader" fragment. Its ownership switches re-request the preview and are
+ * The editor itself with its keyboard access (A11Y-30, A11Y-31) is the shared script /torg/js/markdown-editor.js of
+ * torg-content; this script adds the tools of the Torg Codex. The link picker takes the focus when it opens and gives it
+ * back to its button on Escape.
+ * The only preview is the server-rendered "Simulated reader" fragment. Its ownership switches re-request the preview and are
  * kept by the server-rendered swap; stale preview responses are dropped, and refused previews show their reason.
  * A fresh preview switches to the Preview tab. "Open preview in window" posts the same draft into a named window,
  * which is refreshed with every later preview; its ownership switches are forwarded here (same origin only).
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    if (typeof window.EasyMDE !== 'function') {
+    if (typeof window.EasyMDE !== 'function' || !window.torgMarkdownEditor) {
         return;
     }
 
@@ -62,107 +62,8 @@
         }
     }
 
-    /*
-     * Keyboard access (A11Y-30, A11Y-31). EasyMDE binds Tab and Shift+Tab to list indentation, so Escape arms a way
-     * out: the next Tab or Shift+Tab is ignored by CodeMirror and moves the browser focus. Any other key disarms it;
-     * in full-screen mode Escape only leaves the full screen. The toolbar gets a name and a roving tabindex, and the
-     * CodeMirror input gets the name and the descriptions of the original field plus the visible key hint.
-     */
-    function keyboardExit(editor) {
-        var cm = editor.codemirror;
-        var armed = false;
-        cm.on('keydown', function (instance, event) {
-            if (event.key === 'Escape') {
-                armed = !instance.getOption('fullScreen');
-            } else if (event.key === 'Tab' && armed) {
-                armed = false;
-                event.codemirrorIgnore = true;
-            } else if (event.key !== 'Shift') {
-                armed = false;
-            }
-        });
-        cm.on('blur', function () {
-            armed = false;
-        });
-    }
-
-    function enabledButtons(bar) {
-        return Array.prototype.filter.call(bar.querySelectorAll('button'), function (button) {
-            return !button.disabled && !button.hidden;
-        });
-    }
-
-    function rove(bar, target) {
-        enabledButtons(bar).forEach(function (button) {
-            button.tabIndex = button === target ? 0 : -1;
-        });
-    }
-
-    var ROVING_KEYS = { ArrowRight: 1, ArrowLeft: -1 };
-
-    function rovingToolbar(bar, name) {
-        var buttons = enabledButtons(bar);
-        if (!buttons.length) {
-            return;
-        }
-        bar.setAttribute('aria-label', 'Formatting tools: ' + name);
-        rove(bar, buttons[0]);
-        bar.addEventListener('focusin', function (event) {
-            if (event.target.matches('button')) {
-                rove(bar, event.target);
-            }
-        });
-        bar.addEventListener('keydown', function (event) {
-            var all = enabledButtons(bar);
-            var index = all.indexOf(event.target);
-            var next;
-            if (index < 0) {
-                return;
-            }
-            if (event.key === 'Home') {
-                next = all[0];
-            } else if (event.key === 'End') {
-                next = all[all.length - 1];
-            } else if (ROVING_KEYS[event.key]) {
-                next = all[(index + ROVING_KEYS[event.key] + all.length) % all.length];
-            } else {
-                return;
-            }
-            event.preventDefault();
-            rove(bar, next);
-            next.focus();
-        });
-    }
-
-    function describedIds(textarea, keys) {
-        return (textarea.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) {
-            return id && id !== keys;
-        }).concat(keys ? [keys] : []).join(' ');
-    }
-
-    function accessibleInput(editor, textarea) {
-        var input = editor.codemirror.getInputField();
-        var label = document.getElementById(textarea.id + '-label');
-        var keys = document.getElementById(textarea.id + '-keys');
-        if (keys) {
-            keys.hidden = false;
-        }
-        if (label) {
-            input.setAttribute('aria-labelledby', label.id);
-        }
-        function describe() {
-            var ids = describedIds(textarea, keys ? keys.id : null);
-            if (ids) {
-                input.setAttribute('aria-describedby', ids);
-            }
-        }
-        describe();
-        // Field problems change the descriptions of the original field later (FR-021).
-        new window.MutationObserver(describe).observe(textarea, { attributes: true,
-            attributeFilter: ['aria-describedby'] });
-        if (editor.toolbar_div) {
-            rovingToolbar(editor.toolbar_div, label ? label.textContent.trim() : textarea.name);
-        }
+    /* The button of the Codex link opens its picker. */
+    function linkPickerButton(editor, textarea) {
         var codexLink = editor.toolbarElements ? editor.toolbarElements['codex-link'] : null;
         var picker = document.getElementById(textarea.id + '-link-picker');
         if (codexLink && picker) {
@@ -171,19 +72,10 @@
         }
     }
 
-    function toolbar(textarea) {
-        var E = window.EasyMDE;
+    /* The tools of the Torg Codex behind the standard tools of the shared editor. */
+    function codexTools(textarea) {
         var panel = tools(textarea);
-        var items = [
-            { name: 'heading', action: E.toggleHeading2, className: 'bi bi-type-h2', title: 'Heading' },
-            { name: 'bold', action: E.toggleBold, className: 'bi bi-type-bold', title: 'Bold' },
-            { name: 'italic', action: E.toggleItalic, className: 'bi bi-type-italic', title: 'Italic' },
-            '|',
-            { name: 'unordered-list', action: E.toggleUnorderedList, className: 'bi bi-list-ul', title: 'Bulleted list' },
-            { name: 'ordered-list', action: E.toggleOrderedList, className: 'bi bi-list-ol', title: 'Numbered list' },
-            '|',
-            { name: 'link', action: E.drawLink, className: 'bi bi-link-45deg', title: 'Link' }
-        ];
+        var items = [];
         if (panel && panel.querySelector('[data-marker-publication]')) {
             items.push('|',
                 { name: 'owner-condition', action: function (editor) { condition(editor, false); },
@@ -226,31 +118,9 @@
     }
 
     document.querySelectorAll('textarea[data-markdown-editor]').forEach(function (textarea) {
-        var editor = new window.EasyMDE({
-            element: textarea,
-            forceSync: true,
-            autoDownloadFontAwesome: false,
-            spellChecker: false,
-            nativeSpellcheck: true,
-            status: false,
-            toolbar: toolbar(textarea),
-            toolbarTips: true,
-            previewRender: function () {
-                return '';
-            },
-            shortcuts: {
-                togglePreview: null,
-                toggleSideBySide: null,
-                toggleFullScreen: null,
-                drawImage: null,
-                drawTable: null
-            },
-            uploadImage: false,
-            minHeight: '300px'
-        });
+        var editor = window.torgMarkdownEditor.create(textarea, { tools: codexTools(textarea) });
         textarea.editorialEditor = editor;
-        keyboardExit(editor);
-        accessibleInput(editor, textarea);
+        linkPickerButton(editor, textarea);
         editor.codemirror.on('change', function () {
             changed();
         });
@@ -296,9 +166,7 @@
             var textarea = field.querySelector('textarea[data-markdown-editor]');
             event.preventDefault();
             linkPicker(textarea.editorialEditor);
-            var button = textarea.editorialEditor.toolbarElements['codex-link'];
-            rove(button.parentNode, button);
-            button.focus();
+            window.torgMarkdownEditor.focusTool(textarea.editorialEditor, 'codex-link');
         }
     });
 
