@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# RabbitMQ (ADR-003), profile "messaging". The application never declares anything: vhost, user, exchanges, and queues
+# come from the Helm chart and the Messaging Topology Operator; the connection data comes from the mounted configuration
+# of the chart. torg-events derives the bindings of the subscription dcis-events (queue cen.dcis-events).
+spring:
+  rabbitmq:
+    # The application user has no configure permission: not even an accidental Queue bean may lead to a declaration.
+    dynamic: false

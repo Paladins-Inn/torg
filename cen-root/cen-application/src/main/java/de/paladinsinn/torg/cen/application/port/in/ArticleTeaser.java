@@ -1,0 +1,50 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.application.port.in;
+
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.SourceKind;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * The teaser of a released article on the main page (ADR-065). The teaser is Markdown; the page renders it through
+ * the sanitising Markdown pipeline of {@code torg-content} before it reaches a template.
+ *
+ * @param articleId        the id of the article.
+ * @param faction          the faction of the article; {@code delphi-council} for the default article of a decision
+ *                         point on the page of another faction.
+ * @param kind             the kind of the source object.
+ * @param language         the language of the shown variant; the {@code lang} attribute of the teaser.
+ * @param fallbackLanguage {@code true} if the variant is not in the language of the reader.
+ * @param title            the title.
+ * @param teaser           the teaser (Markdown).
+ * @param titleImage       the title image of the shared image function, or {@code null}.
+ * @param titleImageAlt    the alternative text of the title image in the language of the variant; empty if decorative.
+ * @param happened         the time of the happening, or {@code null}.
+ * @param released         the time of the release.
+ */
+public record ArticleTeaser(UUID articleId, String faction, SourceKind kind, String language,
+                            boolean fallbackLanguage, String title, String teaser, UUID titleImage,
+                            String titleImageAlt, Instant happened, Instant released) {
+    /**
+     * Builds the teaser of an article; the main page and the preview of the editor share it.
+     *
+     * @param article  the article.
+     * @param resolved the variant for the reader.
+     * @param happened the time of the happening, or {@code null}.
+     * @return the teaser.
+     */
+    public static ArticleTeaser of(final Article article, final Article.ResolvedVariant resolved,
+                                   final Instant happened) {
+        ArticleVariant variant = resolved.variant();
+        return new ArticleTeaser(article.id(), article.faction(), article.source().kind(), variant.language(),
+                resolved.fallback(), variant.title(), variant.teaser(), article.titleImage(), variant.titleImageAlt(),
+                happened, article.released());
+    }
+}

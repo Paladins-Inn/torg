@@ -62,3 +62,4 @@
 :adr-062: xref:arc42:page$09_architecture_decisions/062_campaign-and-decision-points.adoc[&uparrow;ADR-062]
 :adr-063: xref:arc42:page$09_architecture_decisions/063_keycloak-theme.adoc[&uparrow;ADR-063]
 :adr-064: xref:arc42:page$09_architecture_decisions/064_shared-user-profiles-and-api-keys.adoc[&uparrow;ADR-064]
+:adr-065: xref:arc42:page$09_architecture_decisions/065_core-earth-news.adoc[&uparrow;ADR-065]

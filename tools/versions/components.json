@@ -51,6 +51,22 @@
         {
           "file": "torg-data/dcis-data-open/pom.xml",
           "kind": "parent"
+        },
+        {
+          "file": "cen-root/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/cen-data-schema/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/cen-data-test/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "torg-data/cen-data-open/pom.xml",
+          "kind": "parent"
         }
       ]
     },
@@ -71,6 +87,10 @@
         },
         {
           "file": "dcis-root/dcis/pom.xml",
+          "kind": "parent"
+        },
+        {
+          "file": "cen-root/cen/pom.xml",
           "kind": "parent"
         }
       ]
@@ -106,6 +126,16 @@
         },
         {
           "file": "dcis-root/dcis/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        },
+        {
+          "file": "cen-root/pom.xml",
+          "kind": "property",
+          "name": "core.version"
+        },
+        {
+          "file": "cen-root/cen/pom.xml",
           "kind": "property",
           "name": "core.version"
         }
@@ -252,6 +282,73 @@
       ],
       "versionFiles": [
         "torg-data/dcis-data-open/src/main/resources/db/changelog/dcis-data-open-version.properties"
+      ],
+      "ownProperties": [],
+      "references": []
+    },
+    "cen-root": {
+      "tag": "cen",
+      "paths": [
+        "cen-root",
+        "torg-data/cen-data-test"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.cen:cen-root"
+      ],
+      "versionFiles": [
+        "cen-root/cen/cen-version.properties",
+        "torg-data/cen-data-test/src/main/resources/db/changelog/cen-data-test-version.properties"
+      ],
+      "ownProperties": [],
+      "references": []
+    },
+    "torg-data/cen-data-schema": {
+      "tag": "cen-data-schema",
+      "paths": [
+        "torg-data/cen-data-schema"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.cen:cen-data-schema"
+      ],
+      "schema": true,
+      "versionFiles": [
+        "torg-data/cen-data-schema/src/main/resources/db/changelog/cen-data-schema-version.properties"
+      ],
+      "ownProperties": [],
+      "references": [
+        {
+          "file": "cen-root/pom.xml",
+          "kind": "property",
+          "name": "cen-data-schema.version"
+        },
+        {
+          "file": "cen-root/cen/pom.xml",
+          "kind": "property",
+          "name": "cen-data-schema.version"
+        },
+        {
+          "file": "torg-data/cen-data-open/pom.xml",
+          "kind": "property",
+          "name": "cen-data-schema.version",
+          "range": "torg.data.schema-versions"
+        },
+        {
+          "file": "torg-data/cen-data-test/pom.xml",
+          "kind": "property",
+          "name": "cen-data-schema.version"
+        }
+      ]
+    },
+    "torg-data/cen-data-open": {
+      "tag": "cen-data-open",
+      "paths": [
+        "torg-data/cen-data-open"
+      ],
+      "artifacts": [
+        "de.paladins-inn.torg.cen:cen-data-open"
+      ],
+      "versionFiles": [
+        "torg-data/cen-data-open/src/main/resources/db/changelog/cen-data-open-version.properties"
       ],
       "ownProperties": [],
       "references": []

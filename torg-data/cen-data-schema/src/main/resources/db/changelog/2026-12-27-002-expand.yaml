@@ -1,0 +1,17 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The alternative text of the title image for each language variant of an article (ADR-065). The image function stores
+# no alternative text (ADR-042). Expand step only: a new column with a default (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-002-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.0
+      comment: Adds the alternative text of the title image to the language variants (ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_article_variant
+            columns:
+              - column: {name: title_image_alt, type: varchar(250), defaultValue: "", remarks: "The alternative text of the title image; empty for a decorative image.", constraints: {nullable: false}}

@@ -1,0 +1,325 @@
+@startuml
+
+class Article {
+	{field} -created : Instant
+	{field} -edited : boolean
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -images : List
+	{field} -modified : Instant
+	{field} -released : Instant
+	{field} -titleImage : UUID
+	{field} -version : int
+	{field} -withdrawn : Instant
+	{method} +acknowledgeNotice ( now : Instant ) : Article
+	{method} +attachImage ( image : UUID , now : Instant ) : Article
+	{method}  {static} +builder () : ArticleBuilder
+	{method} +completeVariants () : List
+	{method} +created () : Instant
+	{method} +detachImage ( image : UUID , now : Instant ) : Article
+	{method}  {static} +draft ( id : UUID , faction : String , source : SourceRef , variant : ArticleVariant , now : Instant ) : Article
+	{method} -edit ( now : Instant ) : ArticleBuilder
+	{method} +edited () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires ( expiry : Duration ) : Optional
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +images () : List
+	{method} +isExpired ( now : Instant , expiry : Duration ) : boolean
+	{method} +isUneditedDraft () : boolean
+	{method} +modified () : Instant
+	{method} +notice () : SourceNotice
+	{method} +noticed ( notice : SourceNotice , now : Instant ) : Article
+	{method}  {static} -of ( candidates : List , language : String ) : Optional
+	{method}  {static} -pick ( candidates : List , language : String ) : Optional
+	{method} +readerVariant ( language : String ) : Optional
+	{method} +regenerated ( variant : ArticleVariant , now : Instant ) : Article
+	{method} +release ( now : Instant ) : Article
+	{method} +released () : Instant
+	{method} +sortedVariants () : List
+	{method} +source () : SourceRef
+	{method} +state () : ArticleState
+	{method} +titleImage () : UUID
+	{method} +toBuilder () : ArticleBuilder
+	{method} +toString () : String
+	{method} +variantFor ( language : String ) : Optional
+	{method} +variants () : Map
+	{method} +version () : int
+	{method} +withTitleImage ( image : UUID , now : Instant ) : Article
+	{method} +withVariant ( variant : ArticleVariant , now : Instant ) : Article
+	{method} +withdraw ( now : Instant ) : Article
+	{method} +withdrawn () : Instant
+	{method} -withoutAlts () : Map
+}
+
+
+class ArticleBuilder {
+	{field} -created : Instant
+	{field} -edited : boolean
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -images : List
+	{field} -modified : Instant
+	{field} -released : Instant
+	{field} -titleImage : UUID
+	{field} -version : int
+	{field} -withdrawn : Instant
+	{method} +build () : Article
+	{method} +created ( created : Instant ) : ArticleBuilder
+	{method} +edited ( edited : boolean ) : ArticleBuilder
+	{method} +faction ( faction : String ) : ArticleBuilder
+	{method} +id ( id : UUID ) : ArticleBuilder
+	{method} +images ( images : List ) : ArticleBuilder
+	{method} +modified ( modified : Instant ) : ArticleBuilder
+	{method} +notice ( notice : SourceNotice ) : ArticleBuilder
+	{method} +released ( released : Instant ) : ArticleBuilder
+	{method} +source ( source : SourceRef ) : ArticleBuilder
+	{method} +state ( state : ArticleState ) : ArticleBuilder
+	{method} +titleImage ( titleImage : UUID ) : ArticleBuilder
+	{method} +toString () : String
+	{method} +variants ( variants : Map ) : ArticleBuilder
+	{method} +version ( version : int ) : ArticleBuilder
+	{method} +withdrawn ( withdrawn : Instant ) : ArticleBuilder
+}
+
+
+enum ArticleLanguage {
+	{field} +DE
+	{field} +EN
+	{field} +ES
+	{field} +FR
+}
+
+
+class ArticleRuleException {
+	{field} {static} +IMAGE_NOT_ATTACHED : String
+	{field} {static} +INCOMPLETE : String
+	{field} {static} +LANGUAGE : String
+	{field} {static} +STATE : String
+	{field} {static} +TOO_LONG : String
+	{field} -code : String
+}
+
+
+enum ArticleState {
+	{field} +DRAFT
+	{field} +IN_EDIT
+	{field} +RELEASED
+	{field} +WITHDRAWN
+}
+
+
+class ArticleVariant {
+	{field} {static} +MAX_ALT : int
+	{field} {static} +MAX_TEASER : int
+	{field} {static} +MAX_TEXT : int
+	{field} {static} +MAX_TITLE : int
+	{field} -language : String
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{field} -titleImageAlt : String
+	{method}  {static} -cut ( value : String , max : int ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +fitted ( language : String , title : String , teaser : String , text : String ) : ArticleVariant
+	{method} +hashCode () : int
+	{method} +isComplete () : boolean
+	{method} +language () : String
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+	{method} +withoutTitleImageAlt () : ArticleVariant
+}
+
+
+class EditorCaller {
+	{field} -allFactions : boolean
+	{field} -factions : Set
+	{field} -profileId : UUID
+	{method} +allFactions () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +hashCode () : int
+	{method} +isEditor () : boolean
+	{method} +mayEdit ( faction : String ) : boolean
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
+class FactionCatalogue {
+	{field} {static} +DEFAULT : String
+	{field} {static} -SLUG : Pattern
+	{field} -slugs : List
+	{method} +contains ( slug : String ) : boolean
+	{method} +draftFactions ( source : SourceObject ) : List
+	{method} +slugs () : List
+}
+
+
+class LinkPolicy {
+	{field} {static} -HTTPS_PORT : int
+	{field} {static} -HTTP_PORT : int
+	{field} -codexBase : URI
+	{field} -dcisBase : URI
+	{method}  {static} -base ( value : String ) : URI
+	{method} +dcisUrl ( source : SourceRef ) : String
+	{method} +isCodexLink ( url : String ) : boolean
+	{method}  {static} -isHttp ( uri : URI ) : boolean
+	{method}  {static} -parse ( value : String ) : URI
+	{method}  {static} -port ( uri : URI ) : int
+	{method}  {static} -trimmed ( value : String ) : String
+}
+
+
+class ResolvedVariant {
+	{field} -fallback : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallback () : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +variant () : ArticleVariant
+}
+
+
+enum SourceKind {
+	{field} +BRIEFING
+	{field} +DECISION_POINT
+	{field} +MISSION
+	{field} +NOTE_TO_OPERATIVES
+	{field} +OPERATIVE
+	{field} +REPORT
+}
+
+
+enum SourceNotice {
+	{field} +SOURCE_CHANGED
+	{field} +SOURCE_DELETED
+}
+
+
+class SourceObject {
+	{field} {static} -FINGERPRINT_ALGORITHM : String
+	{field} {static} -SEPARATOR : char
+	{field} -created : Instant
+	{field} -dcisPublished : Boolean
+	{field} -deleted : Instant
+	{field} -factions : Set
+	{field} -happened : Instant
+	{field} -imageId : UUID
+	{field} -imageUrl : String
+	{field} -longText : String
+	{field} -modified : Instant
+	{field} -name : String
+	{field} -outcome : String
+	{field} -rated : Instant
+	{field} -summary : String
+	{field} -version : int
+	{field} -xp : Integer
+	{method}  {static} +builder () : SourceObjectBuilder
+	{method} +created () : Instant
+	{method} +dcisPublished () : Boolean
+	{method} +deleted () : Instant
+	{method}  {static} ~digest ( algorithm : String ) : MessageDigest
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +fingerprint () : String
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +imageId () : UUID
+	{method} +imageUrl () : String
+	{method} +isLinkableFor ( factions : Collection , now : Instant ) : boolean
+	{method} +isPublicInDcis ( now : Instant ) : boolean
+	{method} +longText () : String
+	{method} +modified () : Instant
+	{method} +name () : String
+	{method} +outcome () : String
+	{method} +rated () : Instant
+	{method} +ref () : SourceRef
+	{method} +summary () : String
+	{method} +toBuilder () : SourceObjectBuilder
+	{method} +toString () : String
+	{method} +version () : int
+	{method} +xp () : Integer
+}
+
+
+class SourceObjectBuilder {
+	{field} -created : Instant
+	{field} -dcisPublished : Boolean
+	{field} -deleted : Instant
+	{field} -factions : Set
+	{field} -happened : Instant
+	{field} -imageId : UUID
+	{field} -imageUrl : String
+	{field} -longText : String
+	{field} -modified : Instant
+	{field} -name : String
+	{field} -outcome : String
+	{field} -rated : Instant
+	{field} -summary : String
+	{field} -version : int
+	{field} -xp : Integer
+	{method} +build () : SourceObject
+	{method} +created ( created : Instant ) : SourceObjectBuilder
+	{method} +dcisPublished ( dcisPublished : Boolean ) : SourceObjectBuilder
+	{method} +deleted ( deleted : Instant ) : SourceObjectBuilder
+	{method} +factions ( factions : Set ) : SourceObjectBuilder
+	{method} +happened ( happened : Instant ) : SourceObjectBuilder
+	{method} +imageId ( imageId : UUID ) : SourceObjectBuilder
+	{method} +imageUrl ( imageUrl : String ) : SourceObjectBuilder
+	{method} +longText ( longText : String ) : SourceObjectBuilder
+	{method} +modified ( modified : Instant ) : SourceObjectBuilder
+	{method} +name ( name : String ) : SourceObjectBuilder
+	{method} +outcome ( outcome : String ) : SourceObjectBuilder
+	{method} +rated ( rated : Instant ) : SourceObjectBuilder
+	{method} +ref ( ref : SourceRef ) : SourceObjectBuilder
+	{method} +summary ( summary : String ) : SourceObjectBuilder
+	{method} +toString () : String
+	{method} +version ( version : int ) : SourceObjectBuilder
+	{method} +xp ( xp : Integer ) : SourceObjectBuilder
+}
+
+
+class SourceRecord {
+	{field} -received : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +received () : Instant
+	{method} +source () : SourceObject
+	{method} +toString () : String
+}
+
+
+class SourceRef {
+	{field} -id : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +kind () : SourceKind
+	{method} +toString () : String
+}
+
+
+
+
+Article "1" o-- "0..*"  ArticleVariant : variants
+Article *--  ArticleState : state
+Article *--  SourceNotice : notice
+Article *--  SourceRef : source
+ArticleBuilder "1" o-- "0..*"  ArticleVariant : variants
+ArticleBuilder -->  ArticleState : state
+ArticleBuilder -->  SourceNotice : notice
+ArticleBuilder -->  SourceRef : source
+ResolvedVariant *--  ArticleVariant : variant
+SourceObject *--  SourceRef : ref
+SourceObjectBuilder -->  SourceRef : ref
+SourceRecord *--  SourceObject : source
+SourceRef *--  SourceKind : kind
+
+hide methods
+
+@enduml

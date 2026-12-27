@@ -40,6 +40,7 @@ updates:
     directories:
       - /codex-root/torg-codex
       - /dcis-root/dcis
+      - /cen-root/cen
     schedule:
       interval: weekly
     commit-message:

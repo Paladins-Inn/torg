@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Version tag of cen-data-schema (ADR-047): the last changeset of the master that includes it. It tags the database
+# state with the version of cen-data-schema. The version comes from cen-data-schema-version.properties, which
+# release-please keeps equal to the version of the module (ADR-048). A new version changes the checksum of the
+# changeset, so it runs again (runOnChange) and tags the database state of the rollout.
+databaseChangeLog:
+  - property:
+      file: cen-data-schema-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: cen-data-schema-version
+      author: paladins-inn
+      runOnChange: true
+      comment: Tags the database state after the schema changesets of cen-data-schema with the version of the module.
+      changes:
+        - tagDatabase:
+            tag: cen-data-schema-${cen-data-schema.version}

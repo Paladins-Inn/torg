@@ -1551,12 +1551,15 @@ class RoleCatalogue {
 	{field} {static} +MAX_ROLE_LENGTH : int
 	{field} {static} -NAME : Pattern
 	{field} {static} +SCOPE_SEPARATOR : char
+	{field} -closed : Map
 	{field} -fixed : Set
 	{field} -scoped : Map
 	{method} +authorityOf ( role : String ) : String
 	{method}  {static} -checkedName ( name : String ) : String
+	{method} +closedScopes ( family : String ) : Optional
 	{method} +families () : Set
 	{method} +familyOf ( role : String ) : Optional
+	{method}  {static} -fixedAuthority ( role : String ) : String
 	{method} +fixedRoles () : Set
 	{method} +isKnown ( role : String ) : boolean
 	{method} +knownOf ( roles : Collection ) : Set
@@ -1681,11 +1684,17 @@ class RolePolicy {
 }
 
 
+interface RoleScopeSource {
+	{method}  {abstract} +closedScopes () : Map
+}
+
+
 class Roles {
 	{field} +admin : String
 	{field} +baseRole : String
 	{field} +fixed : List
 	{field} +scoped : Map
+	{field} +scopes : Map
 }
 
 
@@ -1909,9 +1918,11 @@ class TorgSecurityAutoConfiguration {
 	{field} {static} +API_KEY_DIGEST : String
 	{field} {static} +DISCORD_ID_DIGEST : String
 	{field} {static} +LINK_CODE_DIGEST : String
+	{method}  {static} ~closedScopes ( properties : TorgSecurityProperties , sources : Collection ) : Map
 	{method}  {static} -definition ( extension : Extension ) : ProfileAttributeDefinition
 	{method}  {static} -digest ( encryption : TorgEncryptionProperties , context : String ) : SecretDigest
 	{method}  {static} -requireCurrentKey ( encryption : TorgEncryptionProperties ) : void
+	{method}  {static} -roleCatalogue ( properties : TorgSecurityProperties , sources : Collection ) : RoleCatalogue
 	{method}  {static} ~rules ( properties : TorgSecurityProperties ) : Rules
 	{method} ~torgApiKeyDigest ( encryption : TorgEncryptionProperties , properties : TorgSecurityProperties ) : SecretDigest
 	{method} ~torgApiKeyFormat ( properties : TorgSecurityProperties ) : ApiKeyFormat
@@ -1922,6 +1933,7 @@ class TorgSecurityAutoConfiguration {
 	{method} ~torgLinkCodeDigest ( encryption : TorgEncryptionProperties ) : SecretDigest
 	{method} ~torgProfileAccess ( policy : RolePolicy ) : ProfileAccess
 	{method} ~torgRoleCatalogue ( properties : TorgSecurityProperties ) : RoleCatalogue
+	{method} ~torgRoleCatalogueWithSources ( properties : TorgSecurityProperties , sources : ObjectProvider ) : RoleCatalogue
 	{method} ~torgRoleGroupMapping ( catalogue : RoleCatalogue , sso : KpSsoProperties ) : RoleGroupMapping
 	{method} ~torgRolePolicy ( catalogue : RoleCatalogue , properties : TorgSecurityProperties ) : RolePolicy
 	{method} ~torgUserProfileEventPublisher ( publisher : ApplicationEventPublisher ) : UserProfileEventPublisher

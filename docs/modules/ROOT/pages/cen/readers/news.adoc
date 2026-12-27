@@ -1,0 +1,83 @@
+= Reading the News
+include::partial$config.adoc[]
+:description: How to read the news of a faction in Core Earth News (CEN).
+
+This page describes the pages of Core Earth News that every reader sees. All pages are public, and no login is
+needed.
+Technical background: {adr-044}, {adr-054}, {adr-065}.
+
+[[main-page, Main Page]]
+== Main Page
+
+The main page `https://<cen-host>/` shows the news of one faction. Without a choice, it shows the news of the Delphi
+Council. From top to bottom, it shows the following parts.
+
+. **Banner.** The logo of Core Earth News with the name of the faction, the language bar, and the faction
+  navigation. The logo leads back to the main page of the faction.
+. **News ticker.** The names of new notes to operatives, missions, and decision points that the DCIS already shows
+  publicly and that the editors of the faction have not written about yet. The ticker shows names only.
+. **Earlier decision points.** A row of three teasers with small images: the second-latest decision point and the two
+  before it. On a phone, the three teasers stand one below the other.
+. **Lead article.** The latest decision point with its image and its teaser, across the whole width.
+. **Sections.** The released articles about missions, notes to operatives, reports, briefings, and heroic operatives,
+  each kind in a column of its own. On a phone, the sections stand one below the other.
+
+A decision point belongs to the whole campaign. A faction without its own article about a decision point shows the
+article of the Delphi Council.
+
+A teaser shows the kind of the article, its release date, the headline, and the teaser text. The headline opens the
+article. A teaser that is not available in the language of the page names the language in which it is shown, for
+example *In English*.
+
+[[news-ticker, News Ticker]]
+== News Ticker
+
+The ticker is a navy bar with a red label in front. It moves from right to left, like the ticker of a news channel.
+
+* The button **Pause the ticker** stops the ticker; it then shows a play icon. The same button starts the ticker again.
+  The button can be reached with the keyboard and used with the keys **Enter** and **Space**.
+* The ticker also stops while the mouse pointer rests on it or while the keyboard focus is in it.
+* If the device or the browser is set to reduce motion, the ticker does not move. It is then a plain list, and the
+  button is not shown. The same applies when the browser runs no JavaScript.
+* Screen readers read the ticker once, like any other list. It announces no changes.
+
+[[factions, Choosing a Faction]]
+== Choosing a Faction
+
+The faction navigation below the name of the site lists the factions of Core Earth News. A link opens the main page of
+the faction, for example `https://<cen-host>/?faction=delphi-council`. The link of the faction whose main page is open
+is shown in bold with a bar below it. The pages use the colours of the logo, navy and red; a faction can have colours
+of its own.
+
+A browser or phone can add Core Earth News to its home screen with the icon of the logo and the short name `CEN`.
+
+[[languages, Choosing a Language]]
+== Choosing a Language
+
+The flags in the banner switch the language of the pages: English, German, French, and Spanish. The flag of the
+current language has a frame. The choice is kept for later visits, and the page keeps the chosen faction.
+
+The texts of an article are written by the editors and can exist in some languages only. An article without a version
+in the chosen language is shown in English, or else in the first language it has. The detail page then shows a notice
+that names both languages.
+
+[[article, Article Page]]
+== Article Page
+
+The headline of a teaser opens the article page `https://<cen-host>/news/<id>`. It shows the following parts.
+
+* The link back to the news of the faction.
+* The headline, the title image, the kind, and the release date. The title image has an alternative text for screen
+  readers unless it is pure decoration.
+* The teaser and the full text with its images and links. A link can lead to an object of the DCIS or to a page of the
+  Torg Codex.
+* The notice of another language, if the article is not available in the language of the page.
+
+An article that does not exist or that the editors have not released shows the page **Page not found**.
+
+[[footer, Footer]]
+== Footer
+
+The footer links the following articles: **About Core Earth News**, **Imprint**, **Data Protection**, **Terms and
+Conditions**, and **Changelog**. An article without a version in the chosen language is shown in English with a
+notice.

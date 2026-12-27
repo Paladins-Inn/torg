@@ -336,7 +336,8 @@ class Planner:
 
     def bump(self, component: Component, reason: str) -> None:
         version = self.repo.version(component)
-        if version == self.repo.release(component):
+        # A new component enters the manifest with its snapshot (ADR-048) and keeps it until its first release.
+        if version == self.repo.release(component) and not is_snapshot(version):
             target = next_snapshot(version)
             self.repo.set_version(component, target)
             self.note(f"{component.tag}: {version} -> {target} ({reason})")

@@ -1,0 +1,210 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.application.service;
+
+import de.paladinsinn.torg.cen.application.port.in.ArticleDetailView;
+import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
+import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
+import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
+import de.paladinsinn.torg.cen.application.port.in.ArticlePreview;
+import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
+import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
+import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
+import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleLanguage;
+import de.paladinsinn.torg.cen.domain.ArticleState;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.EditorCaller;
+import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.cen.domain.LinkPolicy;
+import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.SourceRef;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * The use cases of the editors (ADR-065). Every command and query checks the scope of the editor: an article of a
+ * faction that the editor does not edit answers like a missing one.
+ */
+@Slf4j
+public class ArticleEditorService implements ArticleEditorCommand, ArticleEditorQuery {
+    /** The largest number of options of the DCIS link picker. */
+    public static final int MAX_LINK_OPTIONS = 50;
+
+    private final ArticlePersistencePort articles;
+    private final SourcePersistencePort sources;
+    private final FactionCatalogue factions;
+    private final LinkPolicy links;
+    private final Clock clock;
+    private final Duration expiry;
+
+    /**
+     * @param articles the articles.
+     * @param sources  the source copies.
+     * @param factions the faction catalogue.
+     * @param links    the link rules.
+     * @param clock    the clock.
+     * @param expiry   the lifetime of unedited drafts ({@code cen.drafts.expiry}), for the work list.
+     */
+    public ArticleEditorService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
+                                final FactionCatalogue factions, final LinkPolicy links, final Clock clock,
+                                final Duration expiry) {
+        this.articles = Objects.requireNonNull(articles, "articles");
+        this.sources = Objects.requireNonNull(sources, "sources");
+        this.factions = Objects.requireNonNull(factions, "factions");
+        this.links = Objects.requireNonNull(links, "links");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.expiry = Objects.requireNonNull(expiry, "expiry");
+    }
+
+    @Override
+    public Article saveVariant(final EditorCaller caller, final UUID article, final int version,
+                               final ArticleVariant variant) {
+        return change(caller, article, version, (current, now) -> current.withVariant(variant, now));
+    }
+
+    @Override
+    public Article saveContent(final EditorCaller caller, final UUID article, final int version,
+                               final ArticleVariant variant, final UUID titleImage) {
+        return change(caller, article, version,
+                (current, now) -> current.withTitleImage(titleImage, now).withVariant(variant, now));
+    }
+
+    @Override
+    public Article attachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
+        Objects.requireNonNull(image, "image");
+        return change(caller, article, version, (current, now) -> current.attachImage(image, now));
+    }
+
+    @Override
+    public Article detachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
+        Objects.requireNonNull(image, "image");
+        return change(caller, article, version, (current, now) -> current.detachImage(image, now));
+    }
+
+    @Override
+    public Article setTitleImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
+        return change(caller, article, version, (current, now) -> current.withTitleImage(image, now));
+    }
+
+    @Override
+    public Article release(final EditorCaller caller, final UUID article, final int version) {
+        return change(caller, article, version, Article::release);
+    }
+
+    @Override
+    public Article withdraw(final EditorCaller caller, final UUID article, final int version) {
+        return change(caller, article, version, Article::withdraw);
+    }
+
+    @Override
+    public Article acknowledgeNotice(final EditorCaller caller, final UUID article, final int version) {
+        return change(caller, article, version, Article::acknowledgeNotice);
+    }
+
+    @Override
+    public List<String> editableFactions(final EditorCaller caller) {
+        return factions.slugs().stream().filter(caller::mayEdit).toList();
+    }
+
+    @Override
+    public List<EditorArticleSummary> articles(final EditorCaller caller, final String faction) {
+        if (!factions.contains(faction) || !caller.mayEdit(faction)) {
+            return List.of();
+        }
+        List<Article> found = articles.findByFaction(faction);
+        Map<SourceRef, SourceObject> known = sources.findAll(found.stream().map(Article::source).toList()).stream()
+                .collect(Collectors.toMap(SourceObject::ref, Function.identity()));
+        return found.stream()
+                .sorted(Comparator.comparing(Article::modified, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(article -> summary(article, known.get(article.source())))
+                .toList();
+    }
+
+    @Override
+    public Optional<EditorArticleView> article(final EditorCaller caller, final UUID article) {
+        return articles.findById(article).filter(found -> caller.mayEdit(found.faction()))
+                .map(found -> new EditorArticleView(found,
+                        sources.findAll(List.of(found.source())).stream().findFirst().orElse(null),
+                        links.dcisUrl(found.source())));
+    }
+
+    @Override
+    public Optional<ArticlePreview> preview(final EditorCaller caller, final UUID article,
+                                            final ArticleVariant variant, final UUID titleImage) {
+        return article(caller, article).map(view -> {
+            Article stored = view.article();
+            Map<String, ArticleVariant> variants = new HashMap<>(stored.variants());
+            variants.put(variant.language(), variant);
+            Article draft = stored.toBuilder().variants(variants)
+                    .titleImage(stored.images().contains(titleImage) ? titleImage : null)
+                    .released(stored.state() == ArticleState.RELEASED ? stored.released() : clock.instant()).build();
+            Article.ResolvedVariant resolved = new Article.ResolvedVariant(variant, false);
+            Instant happened = view.source() == null ? null : view.source().happened();
+            return new ArticlePreview(ArticleTeaser.of(draft, resolved, happened),
+                    ArticleDetailView.of(draft, draft.faction(), resolved, happened));
+        });
+    }
+
+    @Override
+    public List<DcisLinkOption> dcisLinks(final EditorCaller caller, final String text, final int limit) {
+        List<String> editable = editableFactions(caller);
+        if (editable.isEmpty()) {
+            return List.of();
+        }
+        int bounded = Math.clamp(limit, 1, MAX_LINK_OPTIONS);
+        return sources.search(Objects.toString(text, "").strip(), editable, clock.instant(), bounded).stream()
+                .map(this::option)
+                .toList();
+    }
+
+    @Override
+    public boolean isCodexLink(final String url) {
+        return links.isCodexLink(url);
+    }
+
+    private DcisLinkOption option(final SourceObject source) {
+        return new DcisLinkOption(source.ref().kind(), source.ref().id(), source.name(), links.dcisUrl(source.ref()));
+    }
+
+    private Article change(final EditorCaller caller, final UUID id, final int version,
+                           final BiFunction<Article, Instant, Article> command) {
+        Article current = articles.findById(id).filter(found -> caller.mayEdit(found.faction()))
+                .orElseThrow(() -> new ArticleNotFoundException(id));
+        if (current.version() != version) {
+            throw new ConcurrentArticleChangeException(id);
+        }
+        Article saved = articles.save(command.apply(current, clock.instant()));
+        log.info("Article changed. article={} state={} profile={}", id, saved.state(), caller.profileId());
+        return saved;
+    }
+
+    private EditorArticleSummary summary(final Article article, final SourceObject source) {
+        String title = article.variantFor(ArticleLanguage.DEFAULT).map(resolved -> resolved.variant().title())
+                .orElse("");
+        return new EditorArticleSummary(article.id(), article.version(), article.faction(), article.source().kind(),
+                article.source().id(), title, article.state(), article.edited(), article.notice(),
+                article.modified(), source == null ? null : source.happened(), article.expires(expiry).orElse(null),
+                article.sortedVariants().stream().map(ArticleVariant::language).toList());
+    }
+}

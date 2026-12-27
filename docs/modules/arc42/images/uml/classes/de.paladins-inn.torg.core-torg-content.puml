@@ -145,6 +145,20 @@ class ImageController {
 }
 
 
+interface ImageDetails {
+	{method}  {abstract} +getCropHeight () : Double
+	{method}  {abstract} +getCropWidth () : Double
+	{method}  {abstract} +getCropX () : Double
+	{method}  {abstract} +getCropY () : Double
+	{method}  {abstract} +getFocalX () : Double
+	{method}  {abstract} +getFocalY () : Double
+	{method}  {abstract} +getFramingMode () : String
+	{method}  {abstract} +getHeight () : Integer
+	{method}  {abstract} +getId () : UUID
+	{method}  {abstract} +getWidth () : Integer
+}
+
+
 class ImageEntity {
 	{field} {static} -CONTENT_TYPE_LENGTH : int
 	{field} {static} -FRAMING_MODE_LENGTH : int
@@ -173,12 +187,14 @@ class ImageEntity {
 
 interface ImageEntityMapper {
 	{method} +framing ( entity : ImageEntity ) : ImageFraming
+	{method}  {abstract} +fromDetails ( details : ImageDetails ) : ImageEntity
 	{method}  {abstract} +toDomain ( entity : ImageEntity ) : Image
 	{method}  {abstract} +toEntity ( image : Image ) : ImageEntity
 }
 
 
 class ImageEntityMapperImpl {
+	{method} +fromDetails ( details : ImageDetails ) : ImageEntity
 	{method} -imageFramingCropHeight ( image : Image ) : Double
 	{method} -imageFramingCropWidth ( image : Image ) : Double
 	{method} -imageFramingCropX ( image : Image ) : Double
@@ -192,6 +208,8 @@ class ImageEntityMapperImpl {
 
 
 interface ImageEntityRepository {
+	{method}  {abstract} +findDetailsById ( id : UUID ) : Optional
+	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
 }
 
 
@@ -258,6 +276,7 @@ class ImageFieldView {
 	{method} +framingName () : String
 	{method} +framingOrCentre () : ImageFraming
 	{method} +hasAlt () : boolean
+	{method} +hasFile () : boolean
 	{method} +hasFraming () : boolean
 	{method} +hasUrl () : boolean
 	{method} +hashCode () : int
@@ -385,6 +404,8 @@ class InvalidTimestampException {
 class JpaImagePersistenceAdapter {
 	{method} +deleteById ( id : UUID ) : void
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findDetails ( id : UUID ) : Optional
+	{method} +replaceOwner ( owner : String , replacement : String ) : int
 	{method} +save ( image : Image ) : Image
 }
 
@@ -395,6 +416,66 @@ class JpaSystemInformationPersistenceAdapter {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findCurrent () : Optional
 	{method} +save ( message : SystemInformation ) : SystemInformation
+}
+
+
+class MarkdownEditorTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class MarkdownEditorView {
+	{field} {static} +DEFAULT_ROWS : int
+	{field} -error : String
+	{field} -hint : String
+	{field} -id : String
+	{field} -label : String
+	{field} -language : String
+	{field} -name : String
+	{field} -note : String
+	{field} -rows : Integer
+	{field} -value : String
+	{method}  {static} +builder () : MarkdownEditorViewBuilder
+	{method} +describedBy () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error () : String
+	{method} +hashCode () : int
+	{method} +hint () : String
+	{method} +id () : String
+	{method}  {static} -isBlank ( value : String ) : boolean
+	{method} +label () : String
+	{method} +language () : String
+	{method} +name () : String
+	{method} +note () : String
+	{method} +rows () : Integer
+	{method} +toBuilder () : MarkdownEditorViewBuilder
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class MarkdownEditorViewBuilder {
+	{field} -error : String
+	{field} -hint : String
+	{field} -id : String
+	{field} -label : String
+	{field} -language : String
+	{field} -name : String
+	{field} -note : String
+	{field} -rows : Integer
+	{field} -value : String
+	{method} +build () : MarkdownEditorView
+	{method} +error ( error : String ) : MarkdownEditorViewBuilder
+	{method} +hint ( hint : String ) : MarkdownEditorViewBuilder
+	{method} +id ( id : String ) : MarkdownEditorViewBuilder
+	{method} +label ( label : String ) : MarkdownEditorViewBuilder
+	{method} +language ( language : String ) : MarkdownEditorViewBuilder
+	{method} +name ( name : String ) : MarkdownEditorViewBuilder
+	{method} +note ( note : String ) : MarkdownEditorViewBuilder
+	{method} +rows ( rows : Integer ) : MarkdownEditorViewBuilder
+	{method} +toString () : String
+	{method} +value ( value : String ) : MarkdownEditorViewBuilder
 }
 
 

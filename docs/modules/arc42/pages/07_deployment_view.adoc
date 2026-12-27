@@ -297,7 +297,8 @@ block page
 xref:05_building_block_view/codex/level2/codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The
 protected image `codex-data-closed` is built in the private repository `torg-data-closed`. The GitHub workflow
 `dcis-data-images.yml` builds the images `dcis-data-schema` and `dcis-data-open` of DCIS in the same way, with the
-same tags.
+same tags, and `cen-data-images.yml` builds the images `cen-data-schema` and `cen-data-open` of Core Earth News
+({adr-065}).
 
 === Keycloak Theme Image
 
@@ -354,10 +355,11 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 
 The GitHub workflow `maven-packages.yml` publishes the Maven artifacts that `torg-data-closed` builds against to GitHub
 Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). On every push to `main`, it deploys
-`codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`, their reactor dependencies, and the
+`codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`, `cen-data-schema`, `cen-data-open`,
+their reactor dependencies, and the
 shared parent `spring-boot-starter-parent` ({adr-039}), after a full build with tests. It never deploys
-`codex-data-test`, `dcis-data-test`, or the aggregator `torg-data`. A release version is published once. The
-workflow also publishes the build parent `torg-parent`, the BOMs `torg-core-bom`, `codex-bom`, and `dcis-bom`
+`codex-data-test`, `dcis-data-test`, `cen-data-test`, or the aggregator `torg-data`. A release version is published once. The
+workflow also publishes the build parent `torg-parent`, the BOMs `torg-core-bom`, `codex-bom`, `dcis-bom`, and `cen-bom`
 ({adr-048}), and `torg-content` with `torg-application`, whose changelogs the data checks of `torg-data-closed` read in
 test scope. Started by hand with the input `modules`, it delivers only the named modules of a release that GitHub
 Packages lacks. The deploy target exists only in the workflow, so the private repository cannot inherit it.

@@ -178,6 +178,52 @@
         }
       ],
       "skip-snapshot": true
+    },
+    "cen-root": {
+      "release-type": "maven",
+      "component": "cen",
+      "release-as": "0.1.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/torg-data/cen-data-test/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "generic",
+          "path": "/torg-data/cen-data-test/src/main/resources/db/changelog/cen-data-test-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/cen-root/cen/cen-version.properties"
+        }
+      ],
+      "changelog-path": "cen/src/main/resources/articles/changelog.md",
+      "skip-snapshot": true
+    },
+    "torg-data/cen-data-schema": {
+      "release-type": "maven",
+      "component": "cen-data-schema",
+      "release-as": "0.1.0",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/torg-data/cen-data-schema/src/main/resources/db/changelog/cen-data-schema-version.properties"
+        }
+      ],
+      "skip-snapshot": true
+    },
+    "torg-data/cen-data-open": {
+      "release-type": "maven",
+      "component": "cen-data-open",
+      "release-as": "0.1.0",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/torg-data/cen-data-open/src/main/resources/db/changelog/cen-data-open-version.properties"
+        }
+      ],
+      "skip-snapshot": true
     }
   }
 }

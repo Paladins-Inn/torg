@@ -1,0 +1,134 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.events;
+
+import de.paladinsinn.torg.cen.domain.SourceObject;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Set;
+
+/**
+ * Maps the data of the DCIS events to source objects (ADR-014, ADR-065). Only the fields of the event classes reach
+ * the source object; the time of the happening is the publish date of a note, the start of a mission, the target of a
+ * decision point, the date of a briefing or report, and the creation of an operative.
+ */
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR,
+        imports = {de.paladinsinn.torg.cen.domain.SourceRef.class, de.paladinsinn.torg.cen.domain.SourceKind.class})
+public interface DcisEventMapper {
+    /**
+     * @param event the event data.
+     * @return the source object.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.NOTE_TO_OPERATIVES, event.getId()))")
+    @Mapping(target = "summary", source = "description")
+    @Mapping(target = "happened", source = "publishDate")
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "outcome", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    SourceObject toSource(NoteToOperativesEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.MISSION, event.getId()))")
+    @Mapping(target = "summary", source = "description")
+    @Mapping(target = "happened", source = "start")
+    @Mapping(target = "dcisPublished", source = "published")
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "outcome", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    SourceObject toSource(MissionEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.DECISION_POINT, event.getId()))")
+    @Mapping(target = "summary", source = "shortDescription")
+    @Mapping(target = "happened", source = "target")
+    @Mapping(target = "imageId", source = "image")
+    @Mapping(target = "imageUrl", ignore = true)
+    @Mapping(target = "outcome", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    SourceObject toSource(DecisionPointEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object; a briefing has no name of its own.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.BRIEFING, event.getId()))")
+    @Mapping(target = "factions", expression = "java(single(event.getFaction()))")
+    @Mapping(target = "happened", source = "date")
+    @Mapping(target = "name", ignore = true)
+    @Mapping(target = "summary", ignore = true)
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageUrl", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "outcome", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    SourceObject toSource(BriefingEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.REPORT, event.getId()))")
+    @Mapping(target = "factions", expression = "java(single(event.getFaction()))")
+    @Mapping(target = "happened", source = "date")
+    @Mapping(target = "outcome", source = "success")
+    @Mapping(target = "summary", ignore = true)
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "xp", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    SourceObject toSource(ReportEvent event);
+
+    /**
+     * @param event the event data.
+     * @return the source object.
+     */
+    @Mapping(target = "ref", expression = "java(new SourceRef(SourceKind.OPERATIVE, event.getId()))")
+    @Mapping(target = "factions", expression = "java(single(event.getFaction()))")
+    @Mapping(target = "summary", source = "description")
+    @Mapping(target = "happened", source = "created")
+    @Mapping(target = "imageUrl", source = "portraitUrl")
+    @Mapping(target = "longText", ignore = true)
+    @Mapping(target = "imageId", ignore = true)
+    @Mapping(target = "outcome", ignore = true)
+    @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "rated", ignore = true)
+    SourceObject toSource(OperativeEvent event);
+
+    /**
+     * @param time a time with offset; may be {@code null}.
+     * @return the instant, or {@code null}.
+     */
+    default Instant instant(final OffsetDateTime time) {
+        return time == null ? null : time.toInstant();
+    }
+
+    /**
+     * @param faction the slug of the one faction of an object; may be {@code null}.
+     * @return the set of the faction, empty without faction.
+     */
+    default Set<String> single(final String faction) {
+        return faction == null ? Set.of() : Set.of(faction);
+    }
+}

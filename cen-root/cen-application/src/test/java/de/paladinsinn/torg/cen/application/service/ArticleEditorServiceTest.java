@@ -1,0 +1,176 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.application.service;
+
+import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
+import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
+import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
+import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleRuleException;
+import de.paladinsinn.torg.cen.domain.ArticleState;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.EditorCaller;
+import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.cen.domain.LinkPolicy;
+import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceNotice;
+import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.SourceRecord;
+import de.paladinsinn.torg.cen.domain.SourceRef;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * The use cases of the editors (ADR-065): the commands with the scope and version checks, the article lists, the
+ * DCIS link picker, and the check of Torg Codex links.
+ */
+class ArticleEditorServiceTest {
+    private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
+    private static final FactionCatalogue FACTIONS = new FactionCatalogue(List.of("delphi-council",
+            "synthetic-faction"));
+    private static final LinkPolicy LINKS = new LinkPolicy("https://dcis.example.org", "https://codex.example.org");
+    private static final EditorCaller ALL = new EditorCaller(UUID.randomUUID(), true, Set.of());
+    private static final EditorCaller SYNTHETIC = new EditorCaller(UUID.randomUUID(), false,
+            Set.of("synthetic-faction"));
+    private static final EditorCaller NOBODY = new EditorCaller(null, false, Set.of());
+    private static final ArticleVariant EN = new ArticleVariant("en", "SYN Title", "SYN teaser", "SYN text");
+
+    private InMemoryStores.Articles articles;
+    private InMemoryStores.Sources sources;
+    private ArticleEditorService service;
+    private Article draft;
+
+    @BeforeEach
+    void setUp() {
+        articles = new InMemoryStores.Articles();
+        sources = new InMemoryStores.Sources();
+        service = new ArticleEditorService(articles, sources, FACTIONS, LINKS, Clock.fixed(NOW, ZoneOffset.UTC),
+                java.time.Duration.ofDays(30));
+        SourceRef ref = new SourceRef(SourceKind.MISSION, new UUID(0, 1));
+        sources.save(new SourceRecord(SourceObject.builder().ref(ref).version(1).name("SYN Mission").build(), NOW));
+        draft = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", ref, EN, NOW.minusSeconds(60)));
+    }
+
+    @Test
+    void anEditorWritesReleasesAndWithdrawsAnArticle() {
+        UUID image = UUID.randomUUID();
+        Article edited = service.saveVariant(SYNTHETIC, draft.id(), 0,
+                new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
+        assertThat(edited.state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(edited.version()).isEqualTo(1);
+        assertThat(edited.modified()).isEqualTo(NOW);
+
+        Article withImage = service.attachImage(SYNTHETIC, draft.id(), 1, image);
+        Article titled = service.setTitleImage(SYNTHETIC, draft.id(), 2, image);
+        assertThat(titled.titleImage()).isEqualTo(image);
+        assertThat(withImage.images()).containsExactly(image);
+        Article detached = service.detachImage(SYNTHETIC, draft.id(), 3, image);
+        assertThat(detached.images()).isEmpty();
+        assertThat(detached.titleImage()).isNull();
+
+        Article released = service.release(ALL, draft.id(), 4);
+        assertThat(released.state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(service.withdraw(ALL, draft.id(), 5).state()).isEqualTo(ArticleState.WITHDRAWN);
+
+        articles.put(articles.findById(draft.id()).orElseThrow().noticed(SourceNotice.SOURCE_CHANGED, NOW));
+        assertThat(service.acknowledgeNotice(SYNTHETIC, draft.id(), 6).notice()).isNull();
+    }
+
+    @Test
+    void commandsCheckScopeExistenceVersionAndRules() {
+        assertThatThrownBy(() -> service.release(new EditorCaller(null, false, Set.of("delphi-council")),
+                draft.id(), 0)).isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.release(ALL, UUID.randomUUID(), 0))
+                .isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), 7))
+                .isInstanceOf(ConcurrentArticleChangeException.class);
+        assertThatThrownBy(() -> service.withdraw(ALL, draft.id(), 0)).isInstanceOf(ArticleRuleException.class);
+        assertThatThrownBy(() -> service.attachImage(ALL, draft.id(), 0, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> service.detachImage(ALL, draft.id(), 0, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThat(articles.findById(draft.id())).contains(draft);
+    }
+
+    @Test
+    void theListsShowOnlyTheFactionsOfTheEditor() {
+        Article newer = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction",
+                new SourceRef(SourceKind.REPORT, new UUID(0, 2)), EN, NOW));
+        Article untitled = articles.put(Article.builder().id(UUID.randomUUID()).faction("synthetic-faction")
+                .source(new SourceRef(SourceKind.OPERATIVE, new UUID(0, 3))).state(ArticleState.DRAFT).build());
+        articles.put(Article.draft(UUID.randomUUID(), "delphi-council", newer.source(), EN, NOW));
+
+        assertThat(service.editableFactions(ALL)).containsExactly("delphi-council", "synthetic-faction");
+        assertThat(service.editableFactions(SYNTHETIC)).containsExactly("synthetic-faction");
+        assertThat(service.articles(SYNTHETIC, "synthetic-faction")).extracting(EditorArticleSummary::id)
+                .containsExactly(newer.id(), draft.id(), untitled.id());
+        assertThat(service.articles(SYNTHETIC, "synthetic-faction")).filteredOn(s -> s.id().equals(untitled.id()))
+                .singleElement().extracting(EditorArticleSummary::title).isEqualTo("");
+        assertThat(service.articles(SYNTHETIC, "synthetic-faction").getFirst()).satisfies(summary -> {
+            assertThat(summary.title()).isEqualTo("SYN Title");
+            assertThat(summary.kind()).isEqualTo(SourceKind.REPORT);
+            assertThat(summary.state()).isEqualTo(ArticleState.DRAFT);
+        });
+        assertThat(service.articles(SYNTHETIC, "delphi-council")).isEmpty();
+        assertThat(service.articles(ALL, "unknown-faction")).isEmpty();
+    }
+
+    @Test
+    void theArticleViewCarriesTheSourceForEditorsOnly() {
+        assertThat(service.article(SYNTHETIC, draft.id())).get().satisfies(view -> {
+            assertThat(view.article()).isEqualTo(draft);
+            assertThat(view.source().name()).isEqualTo("SYN Mission");
+            assertThat(view.dcisUrl()).isEqualTo("https://dcis.example.org/missions/" + new UUID(0, 1));
+        });
+        assertThat(service.article(NOBODY, draft.id())).isEmpty();
+        Article orphan = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction",
+                new SourceRef(SourceKind.BRIEFING, new UUID(0, 9)), EN, NOW));
+        assertThat(service.article(ALL, orphan.id())).get().extracting(view -> view.source()).isNull();
+    }
+
+    @Test
+    void theLinkPickerDisclosesNoUnpublishedObjectOfAnotherFaction() {
+        sources.save(new SourceRecord(SourceObject.builder().ref(new SourceRef(SourceKind.REPORT, new UUID(0, 4)))
+                .name("SYN Gone").factions(Set.of("synthetic-faction")).deleted(NOW).build(), NOW));
+        sources.save(new SourceRecord(SourceObject.builder()
+                .ref(new SourceRef(SourceKind.DECISION_POINT, new UUID(0, 5))).name("SYN Point").build(), NOW));
+        sources.save(new SourceRecord(SourceObject.builder().ref(new SourceRef(SourceKind.MISSION, new UUID(0, 6)))
+                .name("SYN Own Mission").factions(Set.of("synthetic-faction")).build(), NOW));
+        sources.save(new SourceRecord(SourceObject.builder().ref(new SourceRef(SourceKind.REPORT, new UUID(0, 7)))
+                .name("SYN Foreign Report").factions(Set.of("delphi-council")).build(), NOW));
+
+        // the unpublished mission without faction and the report of delphi-council stay hidden from synthetic-faction
+        assertThat(service.dcisLinks(SYNTHETIC, null, 10)).extracting(DcisLinkOption::name)
+                .containsExactly("SYN Own Mission", "SYN Point");
+        assertThat(service.dcisLinks(ALL, null, 10)).extracting(DcisLinkOption::name)
+                .containsExactly("SYN Foreign Report", "SYN Own Mission", "SYN Point");
+        assertThat(service.dcisLinks(SYNTHETIC, " point ", 10)).singleElement().satisfies(option -> {
+            assertThat(option.kind()).isEqualTo(SourceKind.DECISION_POINT);
+            assertThat(option.url()).isEqualTo("https://dcis.example.org/history/" + new UUID(0, 5));
+            assertThat(option.id()).isEqualTo(new UUID(0, 5));
+        });
+        assertThat(service.dcisLinks(SYNTHETIC, "", 0)).hasSize(1);
+        assertThat(service.dcisLinks(SYNTHETIC, "", 1000)).hasSize(2);
+        assertThat(service.dcisLinks(NOBODY, "", 10)).isEmpty();
+    }
+
+    @Test
+    void codexLinksAreCheckedAgainstTheBaseUrl() {
+        assertThat(service.isCodexLink("https://codex.example.org/catalog/x")).isTrue();
+        assertThat(service.isCodexLink("https://evil.example.org/catalog/x")).isFalse();
+    }
+}

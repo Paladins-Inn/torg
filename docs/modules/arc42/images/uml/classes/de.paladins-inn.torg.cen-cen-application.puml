@@ -1,0 +1,360 @@
+@startuml
+
+class ArticleDetailView {
+	{field} -articleFaction : String
+	{field} -articleId : UUID
+	{field} -faction : String
+	{field} -fallbackLanguage : boolean
+	{field} -happened : Instant
+	{field} -images : List
+	{field} -kind : SourceKind
+	{field} -language : String
+	{field} -languages : List
+	{field} -released : Instant
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{field} -titleImage : UUID
+	{field} -titleImageAlt : String
+	{method} +articleFaction () : String
+	{method} +articleId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +fallbackLanguage () : boolean
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +images () : List
+	{method} +kind () : SourceKind
+	{method} +language () : String
+	{method} +languages () : List
+	{method}  {static} +of ( article : Article , faction : String , resolved : ResolvedVariant , happened : Instant ) : ArticleDetailView
+	{method} +released () : Instant
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +titleImage () : UUID
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+}
+
+
+interface ArticleEditorCommand {
+	{method}  {abstract} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method}  {abstract} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method}  {abstract} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method}  {abstract} +saveVariant ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant ) : Article
+	{method}  {abstract} +setTitleImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method}  {abstract} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
+}
+
+
+interface ArticleEditorQuery {
+	{method}  {abstract} +article ( caller : EditorCaller , article : UUID ) : Optional
+	{method}  {abstract} +articles ( caller : EditorCaller , faction : String ) : List
+	{method}  {abstract} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
+	{method}  {abstract} +editableFactions ( caller : EditorCaller ) : List
+	{method}  {abstract} +isCodexLink ( url : String ) : boolean
+	{method}  {abstract} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
+}
+
+
+class ArticleEditorService {
+	{field} {static} +MAX_LINK_OPTIONS : int
+	{field} -clock : Clock
+	{field} -expiry : Duration
+	{field} -factions : FactionCatalogue
+	{field} -links : LinkPolicy
+	{field} {static} -log : Logger
+	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
+	{method} +articles ( caller : EditorCaller , faction : String ) : List
+	{method} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method} -change ( caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
+	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
+	{method} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method} +editableFactions ( caller : EditorCaller ) : List
+	{method} +isCodexLink ( url : String ) : boolean
+	{method} -option ( source : SourceObject ) : DcisLinkOption
+	{method} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
+	{method} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
+	{method} +saveVariant ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant ) : Article
+	{method} +setTitleImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
+	{method} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
+}
+
+
+class ArticleNotFoundException {
+}
+
+
+interface ArticlePersistencePort {
+	{method}  {abstract} +delete ( id : UUID ) : void
+	{method}  {abstract} +findByFaction ( faction : String ) : List
+	{method}  {abstract} +findByFactionAndState ( faction : String , state : ArticleState ) : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findBySource ( source : SourceRef ) : List
+	{method}  {abstract} +findUneditedDrafts () : List
+	{method}  {abstract} +save ( article : Article ) : Article
+}
+
+
+class ArticlePreview {
+	{method} +detail () : ArticleDetailView
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : ArticleTeaser
+	{method} +toString () : String
+}
+
+
+class ArticleTeaser {
+	{field} -articleId : UUID
+	{field} -faction : String
+	{field} -fallbackLanguage : boolean
+	{field} -happened : Instant
+	{field} -kind : SourceKind
+	{field} -language : String
+	{field} -released : Instant
+	{field} -teaser : String
+	{field} -title : String
+	{field} -titleImage : UUID
+	{field} -titleImageAlt : String
+	{method} +articleId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +fallbackLanguage () : boolean
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +kind () : SourceKind
+	{method} +language () : String
+	{method}  {static} +of ( article : Article , resolved : ResolvedVariant , happened : Instant ) : ArticleTeaser
+	{method} +released () : Instant
+	{method} +teaser () : String
+	{method} +title () : String
+	{method} +titleImage () : UUID
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+}
+
+
+class ConcurrentArticleChangeException {
+}
+
+
+class DcisLinkOption {
+	{field} -id : UUID
+	{field} -kind : SourceKind
+	{field} -name : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +kind () : SourceKind
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+interface DraftTemplates {
+	{method}  {abstract} +render ( source : SourceObject ) : ArticleVariant
+}
+
+
+class EditorArticleSummary {
+	{field} -edited : boolean
+	{field} -expires : Instant
+	{field} -faction : String
+	{field} -happened : Instant
+	{field} -id : UUID
+	{field} -kind : SourceKind
+	{field} -languages : List
+	{field} -modified : Instant
+	{field} -notice : SourceNotice
+	{field} -sourceId : UUID
+	{field} -state : ArticleState
+	{field} -title : String
+	{field} -version : int
+	{method} +edited () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +expires () : Instant
+	{method} +faction () : String
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +kind () : SourceKind
+	{method} +languages () : List
+	{method} +modified () : Instant
+	{method} +notice () : SourceNotice
+	{method} +sourceId () : UUID
+	{method} +state () : ArticleState
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +version () : int
+}
+
+
+class EditorArticleView {
+	{field} -article : Article
+	{field} -dcisUrl : String
+	{field} -source : SourceObject
+	{method} +article () : Article
+	{method} +dcisUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +source () : SourceObject
+	{method} +toString () : String
+}
+
+
+interface ExpiryCommand {
+	{method}  {abstract} +expire () : ExpiryResult
+}
+
+
+class ExpiryResult {
+	{field} -drafts : int
+	{field} -sources : int
+	{method} +drafts () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +sources () : int
+	{method} +toString () : String
+}
+
+
+class ExpiryService {
+	{field} -clock : Clock
+	{field} -expiry : Duration
+	{field} {static} -log : Logger
+	{field} -retention : Duration
+	{method} +expire () : ExpiryResult
+}
+
+
+enum IngestionResult {
+	{field} +CREATED
+	{field} +DUPLICATE
+	{field} +STALE
+	{field} +UPDATED
+}
+
+
+class MainPageView {
+	{field} -faction : String
+	{method} +decisionPoints () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +lead () : ArticleTeaser
+	{method} +sections () : List
+	{method} +ticker () : List
+	{method} +toString () : String
+}
+
+
+interface NewsQuery {
+	{method}  {abstract} +article ( article : UUID , faction : String , language : String ) : Optional
+	{method}  {abstract} +factions () : List
+	{method}  {abstract} +mainPage ( faction : String , language : String ) : Optional
+}
+
+
+class NewsQueryService {
+	{field} {static} +DECISION_POINT_TEASERS : int
+	{field} {static} +SECTION_KINDS : List
+	{field} -clock : Clock
+	{field} -factions : FactionCatalogue
+	{field} -tickerSize : int
+	{method} +article ( id : UUID , faction : String , language : String ) : Optional
+	{method} -defaultDecisionPoints ( faction : String , own : List ) : List
+	{method} +factions () : List
+	{method}  {static} -isDecisionPoint ( article : Article ) : boolean
+	{method} -isDefaultFor ( article : Article , faction : String ) : boolean
+	{method} -load ( list : Collection ) : Map
+	{method} +mainPage ( faction : String , language : String ) : Optional
+	{method}  {static} -teaser ( article : Article , known : Map , language : String ) : Optional
+	{method} -ticker ( drafts : List , known : Map ) : List
+}
+
+
+class NewsSection {
+	{field} -kind : SourceKind
+	{method} +articles () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : SourceKind
+	{method} +toString () : String
+}
+
+
+interface SourceEventCommand {
+	{method}  {abstract} +ingest ( source : SourceObject ) : IngestionResult
+}
+
+
+class SourceIngestionService {
+	{field} -clock : Clock
+	{field} -factions : FactionCatalogue
+	{field} -ids : Supplier
+	{field} {static} -log : Logger
+	{method} +ingest ( source : SourceObject ) : IngestionResult
+	{method} -updated ( article : Article , source : SourceObject , now : Instant ) : Article
+}
+
+
+interface SourcePersistencePort {
+	{method}  {abstract} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
+	{method}  {abstract} +find ( ref : SourceRef ) : Optional
+	{method}  {abstract} +findAll ( refs : Collection ) : List
+	{method}  {abstract} +save ( record : SourceRecord ) : void
+	{method}  {abstract} +search ( text : String , factions : Collection , now : Instant , limit : int ) : List
+}
+
+
+class TickerItem {
+	{field} -happened : Instant
+	{field} -kind : SourceKind
+	{field} -name : String
+	{field} -sourceId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +happened () : Instant
+	{method} +hashCode () : int
+	{method} +kind () : SourceKind
+	{method} +name () : String
+	{method} +sourceId () : UUID
+	{method} +toString () : String
+}
+
+
+
+
+ArticleEditorService *--  ArticlePersistencePort : articles
+ArticleEditorService *--  SourcePersistencePort : sources
+ArticleEditorService ..|>  ArticleEditorCommand
+ArticleEditorService ..|>  ArticleEditorQuery
+ArticlePreview *--  ArticleDetailView : detail
+ArticlePreview *--  ArticleTeaser : teaser
+ExpiryService *--  ArticlePersistencePort : articles
+ExpiryService *--  SourcePersistencePort : sources
+ExpiryService ..|>  ExpiryCommand
+MainPageView "1" o-- "0..*"  ArticleTeaser : decisionPoints
+MainPageView "1" o-- "0..*"  NewsSection : sections
+MainPageView "1" o-- "0..*"  TickerItem : ticker
+MainPageView *--  ArticleTeaser : lead
+NewsQueryService *--  ArticlePersistencePort : articles
+NewsQueryService *--  SourcePersistencePort : sources
+NewsQueryService ..|>  NewsQuery
+NewsSection "1" o-- "0..*"  ArticleTeaser : articles
+SourceIngestionService *--  ArticlePersistencePort : articles
+SourceIngestionService *--  DraftTemplates : templates
+SourceIngestionService *--  SourcePersistencePort : sources
+SourceIngestionService ..|>  SourceEventCommand
+
+hide methods
+
+@enduml

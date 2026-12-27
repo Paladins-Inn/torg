@@ -1,0 +1,23 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+<%-- The footer of Core Earth News (ADR-054, ADR-065): the article about, the imprint, the shared legal articles of
+     torg-content, and the changelog. The links keep the faction, so the articles keep its design. --%>
+@param de.paladinsinn.torg.cen.web.CenFrame frame
+
+!{var t = frame.t();}
+!{var query = "?faction=" + frame.faction();}
+<footer class="cen-footer">
+    <div class="container-lg">
+        <nav aria-label="${t.text("footer.nav")}">
+            <ul class="cen-footer-links">
+                <li><a href="${frame.ctx()}/articles/about${query}">${t.text("footer.about")}</a></li>
+                <li><a href="${frame.ctx()}/articles/imprint${query}">${t.text("footer.imprint")}</a></li>
+                <li><a href="${frame.ctx()}/articles/data-protection${query}">${t.text("footer.privacy")}</a></li>
+                <li><a href="${frame.ctx()}/articles/terms-of-service${query}">${t.text("footer.terms")}</a></li>
+                <li><a href="${frame.ctx()}/articles/changelog${query}">${t.text("footer.changelog")}</a></li>
+            </ul>
+        </nav>
+        <p class="cen-footer-text">${t.text("footer.text")}</p>
+        <p class="cen-footer-text">${t.text("footer.trademark")}</p>
+    </div>
+</footer>

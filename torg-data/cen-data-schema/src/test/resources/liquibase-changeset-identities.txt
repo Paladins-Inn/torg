@@ -1,0 +1,6 @@
+# Identities (file|id|author) of Liquibase changesets of cen-data-schema, relative to db/. Liquibase identifies a
+# changeset by file, id and author, so none of these may ever change. Append new changesets once released; never edit
+# or remove an existing line (constitution, section IV).
+changelog/2026-12-27-001-expand.yaml|2026-12-27-001-expand|paladins-inn
+changelog/2026-12-27-002-expand.yaml|2026-12-27-002-expand|paladins-inn
+changelog/cen-data-schema-version.yaml|cen-data-schema-version|paladins-inn

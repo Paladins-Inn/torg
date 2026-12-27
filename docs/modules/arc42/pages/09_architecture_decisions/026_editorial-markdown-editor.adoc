@@ -53,6 +53,12 @@ truth. The admin interface already follows Bootstrap and JTE/htmx
   only. Simulation neither issues reader authorities nor enables related catalog
   lookups. Do not retain draft data in preview URLs, caches, or htmx history.
 
+* The editor itself is shared: `torg-content` ships the script `/torg/js/markdown-editor.js` with the EasyMDE settings,
+  the standard toolbar, and the keyboard access, and the fragment `torg/markdown/markdownEditor.jte` with the bundle
+  `i18n/torg-markdown-editor` in four languages ({adr-044}). An application adds its own toolbar buttons and takes image
+  files that an editor drops or pastes. The Torg Codex adds the conditions and the Codex links; Core Earth News uses
+  the editor for its articles ({adr-065}).
+
 == Options considered
 
 [cols="1,2,2,2",options="header"]
@@ -104,3 +110,15 @@ paid-only teaser and rejection of an out-of-scope preview request.
   and https://github.com/nhn/tui.editor/blob/master/docs/en/widget.md[Widget documentation]
 * https://tiptap.dev/docs/editor/markdown[Tiptap Markdown documentation] and
   https://tiptap.dev/docs/editor/extensions/custom-extensions/node-views[Custom node views]
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-026
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-27
+| The Markdown editor is a shared script and fragment of `torg-content`; the Torg Codex and Core Earth News use it.
+|===

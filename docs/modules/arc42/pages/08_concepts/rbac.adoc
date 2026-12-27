@@ -154,6 +154,32 @@ profile stores them in lower case and grants the authorities `ROLE_HANDLER` to `
 The guide xref:ROOT:dcis/administrators/keycloak-setup.adoc[Keycloak setup for the DCIS] describes the groups and
 the service account.
 
+[[cen-roles, Roles within Core Earth News]]
+== Roles within Core Earth News
+
+Core Earth News takes its roles from Keycloak groups and grants none itself ({adr-065}). Readers need no role.
+
+.Roles of Core Earth News
+[cols="<.<4,<.<4,<.<8a",options="header",frame="topbot",grid="rows"]
+|===
+| Group | Role | Description
+
+| `/cen/admin`
+| `ROLE_ADMIN`
+| Maintains the system information, the message above every page ({adr-059}). The role edits no article.
+
+| `/cen/editor`
+| `ROLE_EDITOR`
+| Edits the articles of all factions. The role does not maintain the system information.
+
+| `/cen/editor/<faction-slug>`
+| `ROLE_EDITOR_<faction-slug>`
+| Edits the articles of one faction of the faction catalogue.
+|===
+
+The three group paths are a closed list, compared exactly ({adr-056}). A user who needs the administration and the
+editor area gets both groups.
+
 [[catalog-editorial-credentials, Catalog editorial credentials]]
 == Catalog editorial credentials
 

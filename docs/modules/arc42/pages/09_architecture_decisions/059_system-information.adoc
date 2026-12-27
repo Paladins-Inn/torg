@@ -22,10 +22,11 @@ include::partial$config.adoc[]
 
 == Context
 
-The administrators of the DCIS and of the Torg Codex need to tell all visitors about events such as maintenance
-windows. The message must be visible on every page, also to anonymous visitors, and only for a given time. Both
-applications are self-contained systems with their own databases ({adr-003}, {adr-033}), so the function must be shared
-as code, not as a service or a shared table, in the same way as the image function ({adr-042}).
+The administrators of the DCIS, of the Torg Codex, and of Core Earth News need to tell all
+visitors about events such as maintenance windows. The message must be visible on every page, also to anonymous
+visitors, and only for a given time. The applications are self-contained systems with their own databases ({adr-003},
+{adr-033}, {adr-065}), so the function must be shared as code, not as a service or a shared table, in the same way as
+the image function ({adr-042}).
 
 == Decision
 
@@ -72,14 +73,16 @@ as code, not as a service or a shared table, in the same way as the image functi
   (`torg.system-information.enabled: true`) includes the changelog
   `db/changelog/torg-system-information/torg-system-information.changelog.yaml` of `torg-content` in its schema master,
   like the changelog of the image function ({adr-047}). The tables therefore live in the schema of that application
-  (`codex` or `dcis`). The function is off by default, so an application without the changelog keeps working.
+  (`codex`, `dcis`, or `cen`). The function is off by default, so an application without the changelog keeps working.
 . **Administrators per application.** The property `torg.system-information.admin-authority` (default `ROLE_ADMIN`)
   names the authority that maintains the system information. Each application sets the authority of its own admin
   role. The application secures its admin pages and the REST API with it as well, and the REST controller and the
   service check it again. The Torg Codex sets `ROLE_ADMIN`, the authority of its role group `admin` ({adr-064}); the
-  chief editor does not maintain the system information. Its REST API lies below `/api/admin` and accepts a bearer
-  token or a profile API key in the header `X-API-Key`.
-. **REST API.** The REST API is contract-first ({adr-006}). The contract
+  chief editor does not maintain the system information. The REST API of the Torg Codex lies below `/api/admin` and
+  accepts a bearer token or a profile API key in the header `X-API-Key`. Core Earth News sets `ROLE_ADMIN` too, the
+  authority of its role group `admin`; its editors do not maintain the system information ({adr-065}).
+. **REST API.** An application MAY offer the REST API; Core Earth News has no REST API and denies its path. The REST API
+  is contract-first ({adr-006}). The contract
   `system-information-api.openapi.yaml` of `torg-content` starts with `info.version` `1.0.0`. The API uses the
   versioned media type of {adr-008} and is only for administrators. It reads the current message, lists the old
   messages, reads one message, creates or replaces the current message, changes a message, and deletes the current
@@ -129,6 +132,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Core Earth News shows the system information too. Its role `admin` maintains it in the web UI only, without the REST
+  API ({adr-065}).
 | 2026-12-25
 | The Torg Codex maintains the system information with `ROLE_ADMIN` of its role group `admin`, no longer with
   `ROLE_CHIEF_EDITOR`. Its REST API below `/api/admin` also accepts a profile API key ({adr-064}).

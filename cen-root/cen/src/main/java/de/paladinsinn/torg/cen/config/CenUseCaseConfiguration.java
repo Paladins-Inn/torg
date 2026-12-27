@@ -1,0 +1,163 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.config;
+
+import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
+import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
+import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.application.service.ArticleEditorService;
+import de.paladinsinn.torg.cen.application.service.ExpiryService;
+import de.paladinsinn.torg.cen.application.service.NewsQueryService;
+import de.paladinsinn.torg.cen.application.service.SourceIngestionService;
+import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.cen.domain.LinkPolicy;
+import de.paladinsinn.torg.cen.drafts.MessageSourceDraftTemplates;
+import de.paladinsinn.torg.cen.events.DcisEventListener;
+import de.paladinsinn.torg.cen.events.DcisEventMapper;
+import de.paladinsinn.torg.cen.jobs.ExpiryJob;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.support.ResourceBundleMessageSource;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.UUID;
+
+/**
+ * Wires the framework-free use cases of Core Earth News with their adapters (ADR-005, ADR-065). The transactions of
+ * the use cases come from {@code torg-persistence}: a method of a {@code *Command} port runs read-write, a method of a
+ * {@code *Query} port read-only (ADR-049).
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(CenProperties.class)
+public class CenUseCaseConfiguration {
+    /** The resource bundle of the draft templates. */
+    public static final String DRAFT_BUNDLE = "i18n/cen-drafts";
+
+    /**
+     * @return the clock of the use cases.
+     */
+    @Bean
+    public Clock cenClock() {
+        return Clock.systemUTC();
+    }
+
+    /**
+     * @param properties the configuration.
+     * @return the faction catalogue; the start fails without {@code delphi-council}.
+     */
+    @Bean
+    public FactionCatalogue cenFactionCatalogue(final CenProperties properties) {
+        return new FactionCatalogue(properties.getFactions());
+    }
+
+    /**
+     * @param properties the configuration.
+     * @return the link rules.
+     */
+    @Bean
+    public LinkPolicy cenLinkPolicy(final CenProperties properties) {
+        return new LinkPolicy(properties.getDcisBaseUrl(), properties.getCodexBaseUrl());
+    }
+
+    /**
+     * @return the draft templates of the resource bundle {@value #DRAFT_BUNDLE}.
+     */
+    @Bean
+    public DraftTemplates cenDraftTemplates() {
+        ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
+        messages.setBasename(DRAFT_BUNDLE);
+        messages.setDefaultEncoding(StandardCharsets.UTF_8.name());
+        messages.setFallbackToSystemLocale(false);
+        return new MessageSourceDraftTemplates(messages);
+    }
+
+    /**
+     * @param sources   the source copies.
+     * @param articles  the articles.
+     * @param templates the draft templates.
+     * @param factions  the faction catalogue.
+     * @param clock     the clock.
+     * @return the ingestion of the DCIS events.
+     */
+    @Bean
+    public SourceIngestionService cenSourceIngestion(final SourcePersistencePort sources,
+                                                     final ArticlePersistencePort articles,
+                                                     final DraftTemplates templates, final FactionCatalogue factions,
+                                                     final Clock clock) {
+        return new SourceIngestionService(sources, articles, templates, factions, clock, UUID::randomUUID);
+    }
+
+    /**
+     * @param articles   the articles.
+     * @param sources    the source copies.
+     * @param clock      the clock.
+     * @param properties the configuration.
+     * @return the expiry of drafts and source copies.
+     */
+    @Bean
+    public ExpiryService cenExpiry(final ArticlePersistencePort articles, final SourcePersistencePort sources,
+                                   final Clock clock, final CenProperties properties) {
+        return new ExpiryService(articles, sources, clock, properties.getDrafts().getExpiry(),
+                properties.getSources().getRetention());
+    }
+
+    /**
+     * @param articles the articles.
+     * @param sources  the source copies.
+     * @param factions the faction catalogue.
+     * @param links    the link rules.
+     * @param clock    the clock.
+     * @param properties the configuration, for the lifetime of the drafts.
+     * @return the use cases of the editors.
+     */
+    @Bean
+    public ArticleEditorService cenArticleEditor(final ArticlePersistencePort articles,
+                                                 final SourcePersistencePort sources,
+                                                 final FactionCatalogue factions, final LinkPolicy links,
+                                                 final Clock clock, final CenProperties properties) {
+        return new ArticleEditorService(articles, sources, factions, links, clock,
+                properties.getDrafts().getExpiry());
+    }
+
+    /**
+     * @param articles   the articles.
+     * @param sources    the source copies.
+     * @param factions   the faction catalogue.
+     * @param clock      the clock.
+     * @param properties the configuration.
+     * @return the public pages.
+     */
+    @Bean
+    public NewsQueryService cenNewsQuery(final ArticlePersistencePort articles, final SourcePersistencePort sources,
+                                         final FactionCatalogue factions, final Clock clock,
+                                         final CenProperties properties) {
+        return new NewsQueryService(articles, sources, factions, clock, properties.getTicker().getSize());
+    }
+
+    /**
+     * @param ingestion the ingestion of the DCIS events.
+     * @param mapper    the mapper of the event data.
+     * @return the listener of the DCIS events of the subscription {@code dcis-events}.
+     */
+    @Bean
+    public DcisEventListener cenDcisEventListener(final SourceEventCommand ingestion,
+                                                  final DcisEventMapper mapper) {
+        return new DcisEventListener(ingestion, mapper);
+    }
+
+    /**
+     * @param expiry the expiry use case.
+     * @return the daily expiry job.
+     */
+    @Bean
+    public ExpiryJob cenExpiryJob(final ExpiryCommand expiry) {
+        return new ExpiryJob(expiry);
+    }
+}

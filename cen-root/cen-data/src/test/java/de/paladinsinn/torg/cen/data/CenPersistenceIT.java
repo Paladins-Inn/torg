@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.data;
+
+import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleState;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceNotice;
+import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.SourceRecord;
+import de.paladinsinn.torg.cen.domain.SourceRef;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The persistence adapters of Core Earth News against PostgreSQL with the schema of {@code cen-data-schema} (ADR-065):
+ * Hibernate validates the mapping ({@code ddl-auto=validate}), the source copies and the articles round-trip, the
+ * search skips deleted objects, and the retention deletes only source copies without article. The data is generated
+ * in the test.
+ */
+@SpringBootTest(classes = {CenDataTestApplication.class, CenPersistenceIT.Containers.class})
+@ActiveProfiles("test")
+class CenPersistenceIT {
+    private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
+
+    @Autowired
+    private SourcePersistencePort sources;
+
+    @Autowired
+    private ArticlePersistencePort articles;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void cleanUp() {
+        jdbc.update("DELETE FROM cen_article");
+        jdbc.update("DELETE FROM cen_source");
+    }
+
+    private static SourceObject source(final SourceKind kind, final String name) {
+        return SourceObject.builder().ref(new SourceRef(kind, UUID.randomUUID())).version(3).name(name)
+                .summary("SYN summary").longText("SYN long text").factions(Set.of("delphi-council", "synthetic"))
+                .happened(NOW).imageUrl("https://dcis.example.org/images/x").imageId(UUID.randomUUID())
+                .outcome("GOOD").xp(5).dcisPublished(true).rated(NOW).created(NOW.minus(1, ChronoUnit.DAYS))
+                .modified(NOW).build();
+    }
+
+    @Test
+    void sourceCopiesRoundTripAndAreReplaced() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+
+        assertThat(sources.find(source.ref())).get().satisfies(record -> {
+            assertThat(record.source()).isEqualTo(source);
+            assertThat(record.received()).isEqualTo(NOW);
+        });
+        assertThat(jdbc.queryForObject("SELECT fingerprint FROM cen_source", String.class))
+                .isEqualTo(source.fingerprint());
+
+        SourceObject changed = source.toBuilder().version(4).name("SYN Renamed").factions(Set.of("other"))
+                .deleted(NOW).build();
+        sources.save(new SourceRecord(changed, NOW.plusSeconds(5)));
+        assertThat(sources.find(source.ref())).get().extracting(SourceRecord::source).isEqualTo(changed);
+        assertThat(sources.find(new SourceRef(SourceKind.REPORT, source.ref().id()))).isEmpty();
+    }
+
+    @Test
+    void theSearchReturnsOnlyLinkableObjectsAndFindAllLoadsByKey() {
+        Set<String> other = Set.of("other");
+        SourceObject point = source(SourceKind.DECISION_POINT, "SYN A Point").toBuilder().factions(other)
+                .rated(null).build();
+        SourceObject ownReport = source(SourceKind.REPORT, "SYN B Own Report");
+        SourceObject foreignReport = source(SourceKind.REPORT, "SYN C Foreign Report").toBuilder().factions(other)
+                .build();
+        SourceObject publishedMission = source(SourceKind.MISSION, "SYN D Published Mission").toBuilder()
+                .factions(other).build();
+        SourceObject hiddenMission = publishedMission.toBuilder().ref(new SourceRef(SourceKind.MISSION,
+                UUID.randomUUID())).name("SYN E Hidden Mission").dcisPublished(false).build();
+        SourceObject pastNote = source(SourceKind.NOTE_TO_OPERATIVES, "SYN F Past Note").toBuilder().factions(other)
+                .happened(NOW.minus(1, ChronoUnit.DAYS)).build();
+        SourceObject futureNote = pastNote.toBuilder().ref(new SourceRef(SourceKind.NOTE_TO_OPERATIVES,
+                UUID.randomUUID())).name("SYN G Future Note").happened(NOW.plus(1, ChronoUnit.DAYS)).build();
+        SourceObject gone = source(SourceKind.REPORT, "SYN H Gone").toBuilder().deleted(NOW).build();
+        List<SourceObject> all = List.of(point, ownReport, foreignReport, publishedMission, hiddenMission, pastNote,
+                futureNote, gone);
+        all.forEach(source -> sources.save(new SourceRecord(source, NOW)));
+        List<String> editor = List.of("synthetic");
+
+        List<SourceObject> found = sources.search("syn", editor, NOW, 20);
+        // the query applies the rule of the domain, so a limit counts only linkable objects
+        assertThat(found).containsExactlyElementsOf(all.stream().filter(source -> source.isLinkableFor(editor, NOW))
+                .toList());
+        assertThat(found).extracting(SourceObject::name).containsExactly("SYN A Point", "SYN B Own Report",
+                "SYN D Published Mission", "SYN F Past Note");
+        assertThat(sources.search("foreign", editor, NOW, 20)).isEmpty();
+        assertThat(sources.search("foreign", List.of("other"), NOW, 20)).containsExactly(foreignReport);
+        assertThat(sources.search("", editor, NOW, 2)).containsExactly(point, ownReport);
+        assertThat(sources.findAll(List.of(point.ref(), gone.ref()))).containsExactlyInAnyOrder(point, gone);
+        assertThat(sources.findAll(List.of())).isEmpty();
+    }
+
+    @Test
+    void articlesRoundTripWithVariantsImagesAndVersions() {
+        SourceObject source = source(SourceKind.DECISION_POINT, "SYN Point");
+        sources.save(new SourceRecord(source, NOW));
+        Article draft = Article.draft(UUID.randomUUID(), "delphi-council", source.ref(),
+                new ArticleVariant("en", "SYN Title", "SYN teaser", "SYN text"), NOW);
+
+        Article saved = articles.save(draft);
+        assertThat(saved.version()).isZero();
+        assertThat(saved).isEqualTo(draft);
+
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        Article edited = saved.withVariant(new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"), NOW)
+                .attachImage(second, NOW).attachImage(first, NOW).withTitleImage(first, NOW)
+                .noticed(SourceNotice.SOURCE_CHANGED, NOW).release(NOW);
+        Article stored = articles.save(edited);
+
+        assertThat(stored.version()).isEqualTo(1);
+        assertThat(stored.images()).containsExactly(second, first);
+        assertThat(stored.variants()).containsOnlyKeys("en", "de");
+        assertThat(stored.toBuilder().version(0).build()).isEqualTo(edited);
+        assertThat(articles.findById(draft.id())).contains(stored);
+        assertThat(articles.findBySource(source.ref())).containsExactly(stored);
+        assertThat(articles.findByFaction("delphi-council")).containsExactly(stored);
+        assertThat(articles.findByFactionAndState("delphi-council", ArticleState.RELEASED)).containsExactly(stored);
+        assertThat(articles.findByFactionAndState("delphi-council", ArticleState.DRAFT)).isEmpty();
+    }
+
+    @Test
+    void theAlternativeTextOfTheTitleImageRoundTripsForEachLanguage() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+        UUID image = UUID.randomUUID();
+        Article article = Article.draft(UUID.randomUUID(), "delphi-council", source.ref(),
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW).attachImage(image, NOW)
+                .withTitleImage(image, NOW)
+                .withVariant(new ArticleVariant("de", "SYN", "SYN", "SYN", "SYN Alternativtext"), NOW);
+
+        articles.save(article);
+
+        assertThat(articles.findById(article.id()).orElseThrow().sortedVariants())
+                .extracting(ArticleVariant::titleImageAlt).containsExactly("SYN Alternativtext", "");
+    }
+
+    @Test
+    void uneditedDraftsAreFoundAndDeleted() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+        ArticleVariant variant = new ArticleVariant("en", "SYN", "SYN", "SYN");
+        Article unedited = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", source.ref(), variant,
+                NOW));
+        articles.save(Article.draft(UUID.randomUUID(), "synthetic", source.ref(), variant, NOW)
+                .withVariant(variant, NOW).toBuilder().state(ArticleState.DRAFT).build());
+
+        assertThat(articles.findUneditedDrafts()).containsExactly(unedited);
+
+        articles.delete(unedited.id());
+        assertThat(articles.findById(unedited.id())).isEmpty();
+    }
+
+    @Test
+    void theRetentionDeletesOnlyOldSourcesWithoutArticles() {
+        SourceObject old = source(SourceKind.REPORT, "SYN Old");
+        SourceObject fresh = source(SourceKind.REPORT, "SYN Fresh");
+        SourceObject withArticle = source(SourceKind.REPORT, "SYN Kept");
+        sources.save(new SourceRecord(old, NOW.minus(100, ChronoUnit.DAYS)));
+        sources.save(new SourceRecord(fresh, NOW));
+        sources.save(new SourceRecord(withArticle, NOW.minus(100, ChronoUnit.DAYS)));
+        articles.save(Article.draft(UUID.randomUUID(), "delphi-council", withArticle.ref(),
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW));
+
+        assertThat(sources.deleteWithoutArticlesReceivedBefore(NOW.minus(90, ChronoUnit.DAYS))).isEqualTo(1);
+
+        assertThat(sources.find(old.ref())).isEmpty();
+        assertThat(sources.find(fresh.ref())).isPresent();
+        assertThat(sources.find(withArticle.ref())).isPresent();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cen_source_faction", Integer.class)).isEqualTo(4);
+    }
+
+    /** PostgreSQL with the schema {@code cen}; one container for every context of the test JVM. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Containers {
+        private static final PostgreSQLContainer POSTGRES =
+                new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine")).withInitScript("cen-schema.sql");
+
+        @Bean(destroyMethod = "")
+        @ServiceConnection
+        PostgreSQLContainer postgresContainer() {
+            return POSTGRES;
+        }
+    }
+}

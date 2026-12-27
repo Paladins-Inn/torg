@@ -19,7 +19,8 @@
   <version>1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>torg-data</name>
-  <description>Aggregator of the data modules of the Torg Codex and of DCIS (ADR-036, ADR-047, ADR-048). It is no
+  <description>Aggregator of the data modules of the Torg Codex, of DCIS, and of Core Earth News (ADR-036, ADR-047, ADR-048,
+    ADR-065). It is no
     release component, no parent of any module, and is never published: each data module has torg-parent as parent,
     and the schema and open data modules are release components with versions of their own.</description>
 
@@ -30,6 +31,9 @@
     <module>dcis-data-schema</module>
     <module>dcis-data-test</module>
     <module>dcis-data-open</module>
+    <module>cen-data-schema</module>
+    <module>cen-data-test</module>
+    <module>cen-data-open</module>
   </modules>
 
   <properties>

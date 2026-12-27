@@ -1,0 +1,389 @@
+:adr-title: Core Earth News
+:adr-state: Accepted
+:adr-date: 2026-12-27
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 065
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The campaign of the Possibility Wars happens in the Delphi Council Information System (DCIS, {adr-033}): notes to
+operatives, missions, decision points, briefings, reports, and operatives. The players and the public want to read
+about it like news. The faction of a reader decides which happenings are news to them, and the news of a faction
+look like the faction.
+
+The DCIS is a self-contained system with its own database ({adr-033}). It sends every change of its objects as a
+CloudEvent to the exchange `dcis.events` ({adr-003}, xref:08_concepts/events-catalogue.adoc[Event Catalogue]). An
+event carries the full state of the object, internal fields included, for example the internal note of a note to
+operatives. The DCIS sends no events about its factions.
+
+A news text needs an editor: an event is a fact, not an article. The editors of the factions decide what becomes news
+and write the text, the teaser, and the images. Readers do not sign in.
+
+== Decision
+
+=== System and Boundaries
+
+. **Core Earth News (CEN).** Core Earth News is a self-contained system of its own ({adr-003}): a news portal that
+  presents the happenings of the DCIS as articles. Its modules live in the aggregator `cen-root`; its data modules
+  live in `torg-data` ({adr-036}, {adr-047}). Its PostgreSQL schema is `cen`.
+. **Data only through events.** CEN receives its data only from the DCIS events through `torg-events` ({adr-003}). It
+  makes no synchronous call to the DCIS or to the Torg Codex, and the DCIS and the Torg Codex make none to CEN. CEN
+  sends no events.
+. **Subscription.** The subscription `dcis-events` reads the exchange `dcis.events` with the delivery `group` and the
+  routing keys `dcis.note-to-operatives.#`, `dcis.mission.#`, `dcis.decision-point.#`, `dcis.report.#`,
+  `dcis.briefing.#`, and `dcis.operative.#`. CEN registers one local event class with `@CloudEventType` for each
+  CloudEvent type of these areas. Events of other areas and unknown types are skipped by `torg-events`.
+. **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
+  `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
+  Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`, and
+  `faction`. They do not declare the internal notes, the money, the cosm, the occupation, the clearance, and the flag
+  `pseudonymized`. The event names no owner of the operative.
+
+=== Modules
+
+[cols="<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Module | Content
+
+| cen-domain
+| The framework-free domain model: source objects, articles with their language variants and images, the publication
+  states, the notices of source changes, the expiry rule, the faction catalogue, the link rules, and the editor scope.
+
+| cen-application
+| The driving ports (`*Command`, `*Query`), the driven ports (`*PersistencePort`, `DraftTemplates`), the framework-free
+  use-case services, and the view models of the public pages and of the editor.
+
+| cen-data
+| Persistence only: JPA entities, Spring Data repositories, MapStruct mappers, and persistence adapters
+  (`@EnableCenData`). It holds no changelog and no data.
+
+| cen
+| The Spring Boot application: the wiring, the event classes and the listener of the subscription, the expiry job, the
+  purge of closed user profiles, the security filter chain, the editor and administrator roles, the draft templates of
+  the resource bundles, and the JTE web UI.
+
+| cen-data-schema, cen-data-test, cen-data-open
+| The schema, the synthetic test data, and the open data of CEN ({adr-047}).
+|===
+
+`cen-root`, `cen-data-schema`, and `cen-data-open` are release components with the BOM `cen-bom` ({adr-048}).
+`cen-data-test` has the version of `cen-root`.
+
+=== Versions Before 1.0.0
+
+. **Start version.** The first release of `cen-root`, `cen-data-schema`, and `cen-data-open` is `0.1.0` ({adr-048}).
+. **No update rules before 1.0.0.** Until the release `1.0.0` of `cen-root`, CEN follows no update rules:
+** Schema changes need no expand and contract across deployments ({adr-011}).
+** Incompatible versions of the user interface, the events, and the schema are not maintained in parallel.
+** On an instruction of the project owner, the Liquibase changelogs of CEN MAY be squashed or changed without regard
+   to the checksums and identities of applied changesets ({adr-047}). The guard files of the changelogs change with
+   them.
+. **From 1.0.0.** With the release `1.0.0` of `cen-root`, all update rules of the constitution apply to CEN without
+  exception: expand and contract, immutable applied changesets, and the parallel maintenance of incompatible versions.
+
+=== Data Model
+
+. **Source objects.** CEN keeps a copy of each received DCIS object (table `cen_source`, key: kind and DCIS id). The
+  kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, and `OPERATIVE`. The copy holds
+  only the fields that a news text may use: name, summary (description or short description), long text of a decision
+  point, factions, the time of the happening, the title image URL (the portrait of an operative) or image id of the
+  DCIS, the outcome of a report, the XP of an operative, whether a mission is published, the rating time of a decision
+  point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
+  internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
+  awards.
+. **Articles.** An article (table `cen_article`) belongs to one source object and one faction; a source object has at
+  most one article per faction. It has a state, a flag `edited`, a notice, the times of creation, change, release,
+  and withdrawal, a title image, a list of attached images, and language variants.
+. **Language variants.** A variant (table `cen_article_variant`) has a language (`en`, `de`, `fr`, or `es`), a title,
+  a teaser, a text, and the alternative text of the title image. The teaser and the text are Markdown. An article has
+  at most one variant per language.
+. **Images.** The images of an article are images of the shared image function of `torg-content` ({adr-042}), stored
+  in the table `torg_image` of the schema `cen`. The article stores their ids; the title image MUST be one of the
+  attached images. The Markdown refers to an image as `image:<uuid>`. Images of the DCIS are no images of CEN: CEN
+  stores their URL or id for the editor only and never copies them.
+. **Alternative texts.** The image function stores no alternative text ({adr-042}), and an alternative text needs the
+  language of its article. So each language variant holds the alternative text of the title image (at most 250
+  characters, column `title_image_alt`), and the Markdown holds that of each image in the text. An empty alternative
+  text of the title image means that the image is decorative. A new title image removes the alternative texts of the
+  former one in every language, because a wrong description is worse than none.
+. **Images belong to one article.** The editing page adds an image only as a new upload or import, so an image belongs
+  to exactly one article. Every editor of the faction of the article MAY frame and remove it; for the image function,
+  these editors count as privileged for the images of the article. Removing an image from the article also deletes it.
+  A text that still refers to it shows only its alternative text.
+. **Links.** An article MAY link to objects of the DCIS and to pages of the Torg Codex. A DCIS link is the URL of a
+  source object below the configured base URL `cen.dcis.base-url`; the editor picks it from the source objects that
+  CEN received. The picker offers only objects that are not deleted and that are decision points (campaign-wide),
+  public in the DCIS (see Pages), or of a faction that the editor edits; the query applies this filter, so the
+  picker never discloses an unpublished object of another faction. A Torg Codex link is a URL that the editor pastes; CEN accepts it only if it has the scheme, the host,
+  the port, and the path prefix of the configured base URL `cen.codex.base-url`. CEN never calls the Torg Codex to
+  check a link.
+
+=== Drafts and Publication
+
+. **Drafts.** Every received event of a subscribed kind creates or updates the source copy. The first event of a
+  source object creates a draft for each of its factions that the faction catalogue lists; a decision point creates
+  a draft for every faction of the catalogue. A draft has one variant in `en`, rendered from the templates of the
+  resource bundle `i18n/cen-drafts`. A source object of no listed faction gets no draft.
+. **Idempotency.** The listener of `torg-events` receives the event data without the CloudEvent attribute `id`, so CEN
+  detects repeated deliveries by the state: an event whose `version` is lower than the stored one is stale, and an
+  event whose publishable fields are equal to the stored copy (SHA-256 fingerprint) is a repetition. Both change
+  nothing.
+. **States.** An article has one of the following states.
++
+[cols="<.<1m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| State | Meaning
+
+| DRAFT | Created from an event and not yet changed by an editor.
+| IN_EDIT | An editor changed a variant or the images.
+| RELEASED | Released for publication: the article appears on the pages of its faction.
+| WITHDRAWN | Taken back by an editor; no reader sees it.
+|===
++
+The transitions are: a change by an editor turns `DRAFT` and `WITHDRAWN` into `IN_EDIT` and sets `edited`; a change
+keeps `IN_EDIT` and `RELEASED`. Releasing turns `DRAFT` or `IN_EDIT` into `RELEASED` and needs a variant with title,
+teaser, and text. A released article MUST keep such a complete variant. Withdrawing turns `RELEASED` into `WITHDRAWN`. Nothing else changes the state.
+. **Incomplete translations.** Readers get complete variants only. A variant without title, teaser, or text counts as
+  missing on the public pages, so an editor MAY work on a translation of a released article.
+. **Changes of the source.** An event that changes a source object updates every article of it as follows: a draft
+  that no editor changed (`DRAFT` and not `edited`) is rendered again from the new state; every other article gets the
+  notice `SOURCE_CHANGED`. A deletion gives every article the notice `SOURCE_DELETED`, and an unedited draft keeps its
+  text. CEN never withdraws or deletes an article because of a source change. An editor acknowledges a notice, which
+  removes it.
+. **Expiry.** A draft that no editor changed expires after `cen.drafts.expiry` (default `P30D`) since its last change
+  and is deleted by a daily job. Drafts of decision points never expire. A source object whose drafts expired gets no
+  new draft from later events.
+. **Retention of source copies.** The same job deletes a source copy that has no article any more when its last event
+  is older than `cen.sources.retention` (default `P90D`). A later event of the object starts again with a new copy and
+  new drafts.
+
+=== Factions
+
+. **Faction catalogue.** The tenant of CEN is the faction ({adr-043}). The DCIS sends no events of its factions, so CEN
+  takes its factions from the configuration `cen.factions`: a list of the DCIS faction slugs. The list MUST contain
+  `delphi-council`; the application does not start otherwise. CEN derives no factions from events, so a mistyped slug
+  in an event creates no faction.
+. **Tenant resolution.** The faction does not appear in the URL path, like in the DCIS ({adr-043}). The main page takes
+  the faction from the query parameter `faction`, and `delphi-council` without it. An article takes its faction from
+  the object. An unknown faction answers 404. Readers have no session.
+. **Decision points of the campaign.** A decision point belongs to the campaign, not to a faction. Each faction MAY
+  release an article of its own about it. The released article of `delphi-council` is the default: a faction without a
+  released article of its own shows it on its pages, and its detail page MAY be opened with that faction as
+  parameter.
+. **Design per faction.** The pages carry the faction as a CSS class (`cen-faction-<slug>`) that selects a set of
+  design tokens (colours and logo). The default theme is neutral and meets the contrast rules of WCAG 2.1 AA for every
+  faction.
+
+=== Pages
+
+. **Main page.** Per faction, the main page shows from top to bottom: the title; a news ticker of the notes to
+  operatives, missions, and decision points that are public in the DCIS and whose article of the faction is still a
+  draft; a row of three teasers with small images of the second-latest released decision point and its two
+  predecessors; the latest released decision point with its teaser as the lead article across all columns; and below
+  it, in several columns, the released articles of missions, notes to operatives, reports, briefings, and operatives.
+  The order of the decision points is the time of the happening.
+. **Public in the DCIS.** The ticker shows only names, and only of source objects that the DCIS shows publicly: a
+  published mission, a rated decision point, and a note to operatives after its publish date. A source object that
+  is deleted in the DCIS is never shown in the ticker.
+. **Detail page.** The detail page shows the full released article: the title, the title image, the kind, the
+  release date, the teaser, and the text with its images and links. It uses the shared article fragment of
+  `torg-content` ({adr-054}).
+. **Markdown.** The teasers and the texts reach the templates only as sanitised HTML: the Markdown renderer and the
+  OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
+  text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
+  images, and any other reference keeps its alternative text.
+. **Title images.** The lead article, the row of the decision points, and the detail page show the title image in the
+  aspect ratio 16:9 with its focal point or frame ({adr-042}) and the alternative text of the shown variant.
+. **Page frame.** Every page has the bar of the system information (see System Information) and a banner with the site
+  name, the language bar ({adr-044}), and the faction navigation, which marks the main page of the current faction
+  with `aria-current`. For a signed-in editor or administrator, the banner of every page also links the pages of the
+  own roles and offers the sign-out. A reader who is not signed in sees no such link and no sign-in. The links of the language bar keep
+  the faction. The footer links the article `about`, the imprint, the shared legal articles, and the changelog at
+  `/articles/<slug>`. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
+  status `404`.
+. **Headings.** A main page has one visually hidden `h1` with the faction, because the banner shows the site and the
+  faction. The ticker, the row, the lead article, and each section have an `h2`, and each teaser has an `h3`. A detail
+  page has the headline as its `h1`.
+. **Languages.** The UI follows {adr-044} with the languages `en`, `de`, `fr`, and `es`. An article without a variant in
+  the language of the reader shows the variant in `en`, or else the first existing one, with a notice and the `lang`
+  attribute of the shown variant, like the file-based articles ({adr-054}).
+
+=== Editors and Security
+
+. **Readers.** All pages of the readers are public and need no session.
+. **Editors.** Editors sign in with OpenID Connect; their user profiles come from `torg-security` ({adr-064}). The roles
+  follow the closed list of {adr-056}: the group `/cen/editor` makes an editor of all factions, and the group
+  `/cen/editor/<faction-slug>` makes an editor of one faction of the catalogue. Paths are compared exactly. Every other
+  group, a group of an unknown faction, and every deeper group grant nothing.
+. **Role catalogue.** The role catalogue of `torg-security` holds the fixed role `editor` and the scoped role group
+  `editor` with the authority prefix `ROLE_EDITOR_` ({adr-064}). The fixed role maps `/cen/editor` to `ROLE_EDITOR`.
+  The scoped group maps `/cen/editor/<faction-slug>` to `ROLE_EDITOR_<faction-slug>`; its closed list of scopes is the
+  faction catalogue `cen.factions`, which CEN gives `torg-security` as a bean `RoleScopeSource`. A locked or closed
+  user profile gets no editor authority. CEN grants no roles and synchronises none to Keycloak.
+. **Administrators.** The role catalogue also holds the fixed role `admin`: the group `/cen/admin` grants
+  `ROLE_ADMIN`. An administrator maintains the system information and nothing else.
+. **Separate roles.** The role `admin` is no editor role, and no editor role is an administrator, as in the Torg Codex
+  ({adr-064}). A user with both tasks gets both groups.
+. **Profile state of the sessions.** The filter chain of CEN runs the check of the profile state of `torg-security`
+  (`torg.security.session-state`) before the authorization. A profile that is locked or closed during a session loses
+  its roles on the next request, the faction editor authorities included. A session with an inactive profile
+  authority edits no faction either.
+. **Editor scope.** An editor sees the drafts and articles of the factions of the role only. The use cases check the
+  scope on every command and query of the editor.
+. **CSRF and API keys.** The editor and admin pages use CSRF protection. CEN has no REST API and no API keys.
+. **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
+  in each transaction, like the job of the DCIS ({adr-064}): `cen.profile-purge.enabled` (on by default) and
+  `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user name of the
+  owner of an uploaded image and the author of a system information. The purge hook of CEN replaces the owner of the
+  images with `[deleted]`; the images stay, because they belong to their articles. The author of a system information
+  stays ({adr-059}).
+. **Sessions.** With the profile `redis`, the sessions of the editors live in Redis ({adr-027}), so several replicas
+  work and a restart signs nobody out. Without it, they live in the memory of the application. While the editing page
+  holds unsaved text, it sends a request every ten minutes, so the session does not end while an editor writes.
+
+=== Editor Pages
+
+. **Work list.** `/editor` lists the articles of one faction by state, with the kind and the date of the source, the
+  languages, the notice, and the expiry. Filters for the state, the kind, and the notices are query parameters.
+. **Editing page.** `/editor/articles/<id>?language=<code>` edits one language variant beside the facts of the source.
+  The page is one form with one action per button, and every button sends the whole form. Saving and releasing store
+  it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
+. **Concurrent changes.** Every action sends the version that the editor saw. After a concurrent change, nothing is
+  saved. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
+  beside it; saving again replaces the stored text. If the article is gone, the answer gives the text back.
+. **Without JavaScript.** The pages work as plain forms and links. The script of the page adds the Markdown editor, the
+  drop of images into the text, the insertion at the cursor, and the search while typing. It uses plain requests of the
+  browser instead of htmx ({adr-021}), because it inserts most answers into the Markdown editor and not into the page.
+. **Markdown editor.** The teaser and the text use the shared Markdown editor of `torg-content` ({adr-026}). An image
+  that is dropped on the editor or pasted into it is uploaded, attached, and inserted at the cursor.
+. **Preview.** The preview renders the unsaved form with the views, the templates, and the Markdown rendering of the
+  public pages, so it cannot differ from them. It opens in a new tab, and the server stores nothing. The preview MUST
+  NOT be cached.
+
+=== System Information
+
+. **Bar.** CEN shows the bar of the system information ({adr-059}) on every page: the pages of the readers, the pages of
+  the editors, and the admin pages. The tables of the function live in the schema `cen`.
+. **Admin pages.** An administrator maintains the messages below `/admin/system-information`, with the routes and the
+  shared fragments of the DCIS. Every other user gets the status `403`, editors included. The result of an action
+  stands above the content and takes the focus, like on the editing page.
+. **No REST API.** CEN enables the function but not its REST API: the filter chain denies the path of the API to
+  everyone, administrators included.
+. **Place.** The bar stands above the banner, behind the skip link, and stays at the top of the screen while the page
+  scrolls. It is at most 10 rem and 30 % of the height of the screen high; a longer message scrolls inside the bar. So
+  it never overlaps the banner, the ticker, or the action bar of the editing page. On a screen with a height of at
+  most 30 rem, for example with a high zoom, the bar scrolls with the page. An element that takes the focus comes to
+  rest below the bar.
+
+=== Accessibility
+
+. **WCAG 2.1 AA.** The pages follow the accessibility concept: a skip link, landmarks, one `h1` per page, labelled form
+  controls, a visible focus ring, and theme tokens with sufficient contrast.
+. **News ticker.** The ticker moves only while the user allows it: it has a button that pauses and resumes it (WCAG
+  2.2.2), it does not move for `prefers-reduced-motion: reduce`, and it is a plain list, not a live region, so screen
+  readers read it once like any other list. The button keeps its name and tells its state with `aria-pressed`. The
+  ticker also stops while the pointer rests on it or the focus is in it. Without JavaScript, the ticker is a static
+  list.
+. **Logo and base colours.** The logo of Core Earth News is the identity of the site: a wordmark in navy for light
+  backgrounds and in white for dark backgrounds, with favicons, an icon for touch devices, and a web app manifest
+  (name `Core Earth News`, short name `CEN`). The banner is navy and shows the white wordmark as a link to the main
+  page of the faction, with the alternative text `Core Earth News`. The pages are light, with navy and red as accents.
+  The logo and the pages share the red `#C8102E` (5.9:1 on white). Red on navy is decoration only and never text. The news ticker is a navy bar with white text and a red label badge in
+  front. The base tokens and their contrast are:
++
+[cols="<.<3,<.<3,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Foreground | Background | Contrast
+| Headings and text, navy `#0B2B70` | White `#FFFFFF` | 13.2:1
+| Meta text, grey `#4A5468` | White, surface `#F6F7FA` | 7.6:1, 7.1:1
+| Links, blue `#1F4FB5`, underlined | White, surface | 7.4:1, 6.9:1
+| Link hover and accents, red `#C8102E` | White | 5.9:1
+| White | Navy (banner, ticker bar), dark navy `#061A45` (faction navigation) | 13.2:1, 16.9:1
+| White | Red `#C8102E` (ticker badge) | 5.9:1
+| Navy | Info box `#E8EEFA` | 11.3:1
+| Red `#B3121F` | Notice box `#FDECEE` | 6.1:1
+| Navy, links underlined | Bar of the system information, yellow `#FFC107` | 8.1:1
+| Borders, grey `#8A94A6` | White | 3.1:1
+| Focus ring, red `#C8102E` | White, surface | 5.9:1, 5.5:1
+| Focus ring and accent on navy, coral `#FF8A8A` | Navy, dark navy | 5.8:1, 7.5:1
+|===
+. **Design tokens.** The colours of the pages are design tokens of this base identity. The class of a faction
+  overrides them and MUST keep a contrast of at least 4.5:1 for text and 3:1 for controls and the focus ring. The current faction
+  and the current language are marked by more than colour.
+
+=== Data Protection
+
+. **Only publishable fields.** CEN never reads the internal fields of the events (see Data Model). The public pages show
+  only released articles and the names of the ticker.
+. **Editors only.** Drafts, edited articles, notices, and source copies are visible to editors only.
+. **No personal data from the events.** CEN stores no contact data, no credentials, and no names of user profiles from
+  the events. The names of operatives are names of game characters.
+. **Deletion.** A closed user profile is deleted after its retention, and its user name leaves the images (see Editors
+  and Security).
+
+== Consequences
+
+* A new self-contained system with its own schema, images, and release components.
+* CEN depends on the event catalogue: a new field or a new version of a DCIS event needs a change of the event classes
+  of CEN.
+* The faction catalogue is configured twice, in the DCIS (table `dcis_faction`) and in CEN (`cen.factions`). A new
+  faction of the DCIS needs a change of the configuration of CEN.
+* The idempotency by state instead of by `ce-id` repeats the processing of a repeated event with changed content only
+  when the DCIS really changed the object, so the result is the same.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-065
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-27
+| CEN shows the system information, and the new role `admin` (group `/cen/admin`), separate from the editors, maintains
+  it below `/admin/system-information`. This replaces the decision against the bar. The banner links the pages of the
+  own roles on every page. A scheduled job purges the closed user profiles after their retention.
+| 2026-12-27
+| The editor pages: one form that never loses unsaved text, the preview with the templates of the readers, and the
+  sessions in Redis. Each language variant holds the alternative text of the title image, so the title image is no
+  longer always decorative, and the public pages show its focal point or frame. An image belongs to one article, and
+  its editors frame and delete it. Readers get complete variants only, and a released article keeps one.
+| 2026-12-27
+| Decision accepted.
+| 2026-12-27
+| The profile state of the sessions also revokes the faction editor authorities, and the DCIS link picker offers only
+  decision points, objects that are public in the DCIS, and objects of the factions of the editor.
+| 2026-12-27
+| The operatives follow the area `operative` of the event catalogue, with the portrait for the editor. The public pages
+  get their detail page, the Markdown rendering with the images of the article only, the page frame, the headings, the
+  behaviour of the ticker, the design tokens, and no bar of the system information.
+| 2026-12-27
+| The logo, the icons, the web app manifest, and the base tokens of the corporate identity with navy and red as
+  accents on light pages, with their contrast.
+| 2026-12-27
+| The system is renamed from CEE to CEN (Core Earth News): modules, packages, configuration, the schema `cen`, and the
+  role groups below `/cen`.
+| 2026-12-27
+| Project owner decision: the release components of CEN start at `0.1.0`, and until the release `1.0.0` of `cen-root`
+  CEN follows no update rules (no expand and contract, no parallel versions, changelogs MAY be squashed on
+  instruction).
+| 2026-12-27
+| The faction editor groups are a scoped role group `editor` of `torg-security` with the faction catalogue as its
+  closed list of scopes; CEN maps no groups itself anymore.
+|===

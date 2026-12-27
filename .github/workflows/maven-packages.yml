@@ -1,10 +1,11 @@
 # Publishes the public Maven artefacts that the private repository Paladins-Inn/torg-data-closed builds against
 # (ADR-047) to GitHub Packages of this repository, https://maven.pkg.github.com/Paladins-Inn/torg:
 #
-# * the data modules codex-data-schema, codex-data-open, dcis-data-schema, and dcis-data-open, and everything they
-#   need from this reactor (Maven -am), including the build parent torg-parent. The test data modules codex-data-test
-#   and dcis-data-test and the aggregator torg-data are never published;
-# * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
+# * the data modules codex-data-schema, codex-data-open, dcis-data-schema, dcis-data-open, cen-data-schema, and
+#   cen-data-open, and everything they need from this reactor (Maven -am), including the build parent torg-parent. The
+#   test data modules codex-data-test, dcis-data-test, and cen-data-test and the aggregator torg-data are never
+#   published;
+# * the BOMs torg-core-bom, codex-bom, dcis-bom, and cen-bom (ADR-048);
 # * every library module of core-root (torg-domain, torg-application, torg-content, torg-i18n, torg-observability,
 #   torg-persistence, torg-notifications, torg-security, torg-events, torg-test-support): a consumer depends on the
 #   release of core while the reactor may hold the next snapshot of core, so the build resolves the release from here
@@ -14,8 +15,9 @@
 # torg-root, the aggregator of the reactor, is never published.
 #
 # The versions of the POMs decide what is published: snapshots on every run, a release version once. GitHub Packages
-# refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis,
-# codex-data-schema, codex-data-open, dcis-data-schema, dcis-data-open, or the shared parent) whose release version
+# refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis, cen,
+# codex-data-schema, codex-data-open, dcis-data-schema, dcis-data-open, cen-data-schema, cen-data-open, or the shared
+# parent) whose release version
 # GitHub Packages already holds. Since a component keeps its release version until its next release-relevant change
 # (ADR-048, versions.yml), this is the normal case for every unchanged component.
 #
@@ -38,6 +40,7 @@ on:
       - 'codex-root/**'
       - 'core-root/**'
       - 'dcis-root/**'
+      - 'cen-root/**'
       - 'torg-data/**'
       - 'spring-boot-starter-parent/**'
       - 'torg-parent/**'
@@ -63,7 +66,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-domain,:torg-application,:torg-content,:torg-i18n,:torg-observability,:torg-persistence,:torg-notifications,:torg-security,:torg-events,:torg-test-support'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:cen-data-schema,:cen-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:cen-bom,:torg-domain,:torg-application,:torg-content,:torg-i18n,:torg-observability,:torg-persistence,:torg-notifications,:torg-security,:torg-events,:torg-test-support'
 
 jobs:
   deploy:
@@ -111,10 +114,11 @@ jobs:
         }
         FLAGS=""
         published :torg-parent de/paladins-inn/torg torg-parent && FLAGS="${FLAGS} -Dtorg.deploy.skip.torg-parent=true"
-        # The BOM stands for its component: the aggregators core-root and dcis-root are not always published.
+        # The BOM stands for its component: the aggregators core-root, dcis-root, and cen-root are not always published.
         published :torg-core-bom de/paladins-inn/torg/core torg-core-bom && FLAGS="${FLAGS} -Dtorg.deploy.skip.core=true"
         published :codex-bom de/paladins-inn/torg/codex codex-bom && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex=true"
         published :dcis-bom de/paladins-inn/torg/dcis dcis-bom && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis=true"
+        published :cen-bom de/paladins-inn/torg/cen cen-bom && FLAGS="${FLAGS} -Dtorg.deploy.skip.cen=true"
         published :codex-data-schema de/paladins-inn/torg/codex codex-data-schema \
           && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex-data-schema=true"
         published :codex-data-open de/paladins-inn/torg/codex codex-data-open \
@@ -123,6 +127,10 @@ jobs:
           && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis-data-schema=true"
         published :dcis-data-open de/paladins-inn/torg/dcis dcis-data-open \
           && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis-data-open=true"
+        published :cen-data-schema de/paladins-inn/torg/cen cen-data-schema \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.cen-data-schema=true"
+        published :cen-data-open de/paladins-inn/torg/cen cen-data-open \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.cen-data-open=true"
         PARENT=true
         published :spring-boot-starter-parent de/paladins-inn/torg/core spring-boot-starter-parent && PARENT=false
         echo "skip-flags=${FLAGS}" >> "${GITHUB_OUTPUT}"

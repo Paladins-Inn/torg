@@ -1,0 +1,22 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Profile "redis" (ADR-027, ADR-065): the sessions of the editors in Redis (Spring Session), so that all replicas share
+# them (OIDC login, CSRF token) and a restart signs nobody out. Readers have no session. The microservice Helm chart
+# activates the profile and provides the connection (host, port, user, password) in a second application-redis.yaml in
+# /etc/spring (SPRING_CONFIG_ADDITIONAL_LOCATION).
+spring:
+  session:
+    servlet:
+      # No ASYNC (default: async, error, request), like in the Torg Codex and in the DCIS (ADR-027).
+      filter-dispatcher-types: request, error
+    data:
+      redis:
+        # Only attributes that a request set are written back, so parallel requests of an editor keep each other's changes.
+        save-mode: on-set-attribute
+        flush-mode: on-save
+        # The ACL of the session store user grants no CONFIG, which the "indexed" repository would need.
+        repository-type: default
+  data:
+    redis:
+      repositories:
+        enabled: false

@@ -163,6 +163,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * The DCIS runs the purge as a scheduled job, one profile at a time: `dcis.profile-purge.enabled` (on by default)
     and `dcis.profile-purge.cron` (default daily at 03:30 UTC). Several replicas MAY run it at the same time; the lock
     lets one of them purge a profile. Its log names a profile by its ID and a failure by the class of the exception.
+  * Core Earth News runs the same job (`cen.profile-purge.enabled` and `cen.profile-purge.cron`). Its hook replaces the
+    user name of the profile as the owner of images ({adr-042}, {adr-065}).
   * The hook of the DCIS pseudonymizes the operatives of the profile ({adr-041}) and rewrites the history entries that
     the profile wrote or that belong to it ({adr-053}). The profile is removed from the briefings and reports as
     commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
@@ -243,6 +245,15 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   groups. The Torg Codex has the fixed groups `admin` and `chief-editor` and the scoped group `editors` with the
   authority prefix `ROLE_EDITOR_` ({adr-025}). The DCIS has the fixed groups `handler`, `commander`, `orga`,
   `judge`, and `admin` and no scoped group. The profile stores roles as strings.
+. **Closed scopes.** A scoped group accepts every scope without slash and white space, unless the application closes
+  its list of scopes. A closed list comes from `torg.security.roles.scopes.<family>` or from a bean `RoleScopeSource`
+  of the application, at most one list for each family. A scope outside the list is no role: its group grants nothing,
+  and a stored role with it counts as unknown.
+. **Fixed role and scoped group of the same name.** A fixed group and a scoped group MAY have the same name if the
+  authority prefix of the scoped group is the authority of the fixed group followed by `_`. Core Earth News has the
+  fixed groups `admin` (`/cen/admin`, `ROLE_ADMIN`) and `editor` (`/cen/editor`, `ROLE_EDITOR`) and the scoped group `editor` with the prefix `ROLE_EDITOR_`,
+  closed to the configured factions (`/cen/editor/<faction-slug>`, `ROLE_EDITOR_<faction-slug>`, {adr-065}). Every
+  other combination of the same name stops the start.
 . **Closed list and exact comparison.** The group claim is `kp.sso.groups-claim`, and the parent group is
   `kp.sso.role-group-parent`. A group grants a role only if its full path equals the path of a role group below the
   parent, compared case-sensitively and without trimming. A scoped group adds exactly one path segment. Every other
@@ -503,6 +514,9 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-27
+| Core Earth News has the fixed role `admin` and purges the closed profiles like the DCIS; its hook releases the images
+  of the profile ({adr-065}).
+| 2026-12-27
 | The purge deletes each due profile in a transaction of its own and runs the purge hooks of the application before
   the deletion. The DCIS runs it as a scheduled job; its hook pseudonymizes the DCIS data of the profile first
   ({adr-041}, {adr-053}).
@@ -510,6 +524,10 @@ The following table lists the changes of this ADR ({adr-001}).
 | Events of the creation, the change of the name, and the purge of a profile with its ID and name only; the DCIS sends
   them as its events of the user profiles. An application stores a change of its own data of a profile without a
   history event and writes the event in the same transaction.
+| 2026-12-27
+| A fixed role group and a scoped role group MAY have the same name, and an application MAY close the list of scopes of
+  a scoped group (`torg.security.roles.scopes` or a bean `RoleScopeSource`). Core Earth News uses both for its faction
+  editors.
 | 2026-12-27
 | Every login link names its page in the parameter `returnTo`. After an OIDC login, the browser returns to it, and an
   explicit page wins over a saved protected page. Without a page, every user lands on the start page.

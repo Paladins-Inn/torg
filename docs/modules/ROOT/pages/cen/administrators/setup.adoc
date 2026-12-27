@@ -1,0 +1,82 @@
+= Setting up Keycloak and the Configuration of Core Earth News
+include::partial$config.adoc[]
+:description: The Keycloak client and groups and the settings of Core Earth News (CEN) for operators.
+
+This page lists the Keycloak objects and the settings that the login of Core Earth News needs.
+Technical background: {adr-064}, {adr-065}.
+
+[[client, Client]]
+== Client
+
+Core Earth News needs one confidential client in the realm of the Torg Platform, with the standard flow. Create it and
+its mapper for the groups like the client of the DCIS; xref:dcis/administrators/keycloak-setup.adoc[] describes every
+step. Use the following values.
+
+[cols="1,2",options="header"]
+|===
+| Value | Setting
+
+| Client ID
+| `cen`
+
+| Valid redirect URI
+| `https://<cen-host>/login/oauth2/code/sso`
+
+| Valid post logout redirect URI
+| `https://<cen-host>/`
+
+| Mapper **Group Membership**
+| Claim `groups`, **Full group path** `On`, **Add to ID token** `On`, and **Add to userinfo** `On`
+
+| Role group parent (Helm chart)
+| `cen`
+|===
+
+Core Earth News changes no groups in Keycloak, so the service account of the client needs no roles.
+
+[[groups, Groups]]
+== Groups
+
+Create the top-level group `cen` and the following groups below it. Core Earth News compares the full path exactly. Every
+other group grants nothing.
+
+[cols="1,2",options="header"]
+|===
+| Group | Members
+
+| `/cen/admin`
+| Administrators: they maintain the xref:cen/administrators/system-information.adoc[system information]. The group
+  opens no editor area.
+
+| `/cen/editor`
+| Editors of the articles of all factions.
+
+| `/cen/editor/<faction>`
+| Editors of the articles of one faction. `<faction>` is a slug of the setting `cen.factions`, for example
+  `delphi-council`.
+|===
+
+A user with several tasks gets several groups. A change of the groups takes effect at the next login.
+
+[[settings, Settings of the User Profiles]]
+== Settings of the User Profiles
+
+The first login creates a user profile. A closed profile is deleted after three years, unless it is on retention hold.
+A daily job deletes the due profiles. It first replaces the user name of the profile in the uploaded images with
+`[deleted]`; the images stay in their articles.
+
+[cols="2,1,2",options="header"]
+|===
+| Setting (environment variable) | Default | Meaning
+
+| `cen.profile-purge.enabled` (`CEN_PROFILE_PURGE_ENABLED`)
+| `true`
+| `false` switches the job off. Closed profiles then stay.
+
+| `cen.profile-purge.cron` (`CEN_PROFILE_PURGE_CRON`)
+| `0 30 3 * * *`
+| The schedule as Spring cron expression in UTC.
+|===
+
+The database updater MUST apply the schema of `cen-data-schema` before the rollout. It creates the tables of the
+system information too; without them, Core Earth News does not start.

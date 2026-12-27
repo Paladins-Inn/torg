@@ -1,0 +1,61 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.application.port.out;
+
+import de.paladinsinn.torg.cen.domain.SourceObject;
+import de.paladinsinn.torg.cen.domain.SourceRecord;
+import de.paladinsinn.torg.cen.domain.SourceRef;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Driven port of the source copies (ADR-065).
+ */
+public interface SourcePersistencePort {
+    /**
+     * @param ref the key of the source object.
+     * @return the stored source object with the time of its last event.
+     */
+    Optional<SourceRecord> find(SourceRef ref);
+
+    /**
+     * Creates or replaces a source copy.
+     *
+     * @param record the source object with the time of its last event.
+     */
+    void save(SourceRecord record);
+
+    /**
+     * @param refs the keys of source objects.
+     * @return the stored source objects among them, in no particular order.
+     */
+    List<SourceObject> findAll(Collection<SourceRef> refs);
+
+    /**
+     * Searches the source objects that an editor may link by a part of their name, ignoring the case: objects that are
+     * not deleted and that are decision points, public in the DCIS, or of one of the factions
+     * ({@link SourceObject#isLinkableFor(Collection, Instant)}). The filter is part of the query, so the limit counts
+     * only linkable objects.
+     *
+     * @param text     the part of the name; blank for every object.
+     * @param factions the factions that the editor edits; not empty.
+     * @param now      the current time, for the publish date of the notes.
+     * @param limit    the largest number of results.
+     * @return the matches, sorted by name.
+     */
+    List<SourceObject> search(String text, Collection<String> factions, Instant now, int limit);
+
+    /**
+     * Deletes the source copies without article whose last event came before the given time.
+     *
+     * @param before the end of the retention.
+     * @return the number of deleted source copies.
+     */
+    int deleteWithoutArticlesReceivedBefore(Instant before);
+}

@@ -194,6 +194,19 @@ class CommandsTest(unittest.TestCase):
     def tearDown(self):
         self.fixture.tmp.cleanup()
 
+    def test_a_new_component_keeps_its_snapshot_until_its_first_release(self):
+        f = self.fixture
+        f.write("news/pom.xml", pom("news", "0.1.0-SNAPSHOT", parent="1.0.0"))
+        data = json.loads(f.read(".release-please-manifest.json"))
+        data["news"] = "0.1.0-SNAPSHOT"
+        f.manifest(**data)
+        config = json.loads(f.config.read_text())
+        config["components"]["news"] = {"tag": "news", "paths": ["news"], "artifacts": ["syn:news"]}
+        f.config.write_text(json.dumps(config))
+        f.commit("feat(news): add the news")
+        self.assertEqual(f.run("snapshot"), (0, "nothing to change\n"))
+        self.assertEqual(f.version("news"), "0.1.0-SNAPSHOT")
+
     def test_only_release_relevant_commits_start_a_snapshot(self):
         f = self.fixture
         f.write("lib/README.md", "SYN docs")

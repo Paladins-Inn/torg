@@ -1,0 +1,36 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+<%-- A teaser of the main page (ADR-065): the title image, the kind and the release date, the headline as link to the
+     detail page, and the teaser text. The title image shows the region of its focal point or frame (ADR-042) and has the
+     alternative text of the variant, which is empty for a decorative image. The image, the headline, and the text carry
+     the language of the shown variant (WCAG 3.1.2); the note of another language is in the language of the page. The
+     teaser text is sanitised HTML of the Markdown pipeline of torg-content (constitution VI).
+
+     teaser   the teaser.
+     variant  the CSS class of the kind of teaser: cen-teaser-row, cen-teaser-lead, or cen-teaser-compact.
+     image    whether the teaser shows the title image. --%>
+@param de.paladinsinn.torg.cen.web.TeaserView teaser
+@param String variant = "cen-teaser-compact"
+@param boolean image = false
+
+<article class="cen-teaser ${variant}">
+    @if(image && teaser.image() != null)
+        <div lang="${teaser.language()}">
+            @template.torg.images.framedImage(rendition = teaser.image().rendition(), src = teaser.image().src(),
+                alt = teaser.image().alt(), boxClass = "cen-teaser-image")
+        </div>
+    @endif
+    <div class="cen-teaser-body">
+        <p class="cen-teaser-meta">
+            <span class="cen-kind">${teaser.kind()}</span>
+            @if(teaser.date() != null)
+                <time datetime="${teaser.dateIso()}">${teaser.date()}</time>
+            @endif
+            @if(teaser.otherLanguage() != null)
+                <span class="cen-other-language">${teaser.otherLanguage()}</span>
+            @endif
+        </p>
+        <h3 class="cen-teaser-title" lang="${teaser.language()}"><a href="${teaser.href()}">${teaser.title()}</a></h3>
+        <div class="cen-teaser-text" lang="${teaser.language()}">$unsafe{teaser.html()}</div>
+    </div>
+</article>

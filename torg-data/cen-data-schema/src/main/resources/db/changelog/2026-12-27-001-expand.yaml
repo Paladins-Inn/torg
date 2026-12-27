@@ -1,0 +1,88 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The first schema of Core Earth News (ADR-065): the copies of the DCIS objects that CEN received (source objects) with
+# their factions, and the articles with their language variants and images. A source object has at most one article
+# per faction. Expand step only: new tables, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.0
+      comment: Adds the source objects, the articles, their language variants, and their images (ADR-065).
+      changes:
+        - createTable:
+            tableName: cen_source
+            remarks: The copies of the DCIS objects with their publishable fields only (ADR-065).
+            columns:
+              - column: {name: kind, type: varchar(32), constraints: {nullable: false}}
+              - column: {name: source_id, type: uuid, remarks: "The ID of the object in the DCIS.", constraints: {nullable: false}}
+              - column: {name: row_version, type: integer, defaultValueNumeric: 0, remarks: "The version for optimistic locking of CEN.", constraints: {nullable: false}}
+              - column: {name: version, type: integer, remarks: "The version of the object in the DCIS.", constraints: {nullable: false}}
+              - column: {name: name, type: varchar(500)}
+              - column: {name: summary, type: varchar(20000)}
+              - column: {name: long_text, type: varchar(20000)}
+              - column: {name: happened, type: timestamp with time zone, remarks: "The time of the happening."}
+              - column: {name: image_url, type: varchar(2000), remarks: "The title image of the DCIS; for the editor only."}
+              - column: {name: image_id, type: uuid, remarks: "The image of the DCIS image function; for the editor only."}
+              - column: {name: outcome, type: varchar(32)}
+              - column: {name: xp, type: integer}
+              - column: {name: dcis_published, type: boolean, remarks: "Whether a mission is published in the DCIS."}
+              - column: {name: rated, type: timestamp with time zone, remarks: "The rating time of a decision point."}
+              - column: {name: source_created, type: timestamp with time zone}
+              - column: {name: source_modified, type: timestamp with time zone}
+              - column: {name: source_deleted, type: timestamp with time zone, remarks: "Set when the object is deleted in the DCIS."}
+              - column: {name: fingerprint, type: varchar(64), remarks: "The SHA-256 of the publishable fields.", constraints: {nullable: false}}
+              - column: {name: received, type: timestamp with time zone, remarks: "The time of the last received event.", constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: cen_source, columnNames: "kind, source_id", constraintName: cen_source_pk}
+        - createIndex: {tableName: cen_source, indexName: cen_source_received_idx, columns: [{column: {name: received}}]}
+        - createTable:
+            tableName: cen_source_faction
+            remarks: The factions of a source object.
+            columns:
+              - column: {name: kind, type: varchar(32), constraints: {nullable: false}}
+              - column: {name: source_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: cen_source_faction, columnNames: "kind, source_id, faction_slug", constraintName: cen_source_faction_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_source_faction, baseColumnNames: "kind, source_id", constraintName: cen_source_faction_source_fk, referencedTableName: cen_source, referencedColumnNames: "kind, source_id", onDelete: CASCADE}
+        - createTable:
+            tableName: cen_article
+            remarks: The articles of a faction about a source object (ADR-065).
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: cen_article_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: source_kind, type: varchar(32), constraints: {nullable: false}}
+              - column: {name: source_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: state, type: varchar(16), remarks: "DRAFT, IN_EDIT, RELEASED, or WITHDRAWN.", constraints: {nullable: false}}
+              - column: {name: edited, type: boolean, defaultValueBoolean: false, remarks: "Whether an editor changed the article.", constraints: {nullable: false}}
+              - column: {name: notice, type: varchar(32), remarks: "SOURCE_CHANGED or SOURCE_DELETED; NULL without notice."}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: released, type: timestamp with time zone}
+              - column: {name: withdrawn, type: timestamp with time zone}
+              - column: {name: title_image_id, type: uuid, remarks: "One of the images of the article (ADR-042); NULL if none."}
+        - addUniqueConstraint: {tableName: cen_article, columnNames: "source_kind, source_id, faction_slug", constraintName: cen_article_source_faction_uk}
+        - addForeignKeyConstraint: {baseTableName: cen_article, baseColumnNames: "source_kind, source_id", constraintName: cen_article_source_fk, referencedTableName: cen_source, referencedColumnNames: "kind, source_id"}
+        - createIndex: {tableName: cen_article, indexName: cen_article_faction_state_idx, columns: [{column: {name: faction_slug}}, {column: {name: state}}]}
+        - createTable:
+            tableName: cen_article_variant
+            remarks: The language variants of an article; Markdown in teaser and text.
+            columns:
+              - column: {name: article_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: language, type: varchar(8), constraints: {nullable: false}}
+              - column: {name: title, type: varchar(200), constraints: {nullable: false}}
+              - column: {name: teaser, type: varchar(2000), constraints: {nullable: false}}
+              - column: {name: text, type: varchar(50000), constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: cen_article_variant, columnNames: "article_id, language", constraintName: cen_article_variant_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_article_variant, baseColumnNames: article_id, constraintName: cen_article_variant_article_fk, referencedTableName: cen_article, referencedColumnNames: id, onDelete: CASCADE}
+        - createTable:
+            tableName: cen_article_image
+            remarks: The images of an article (ADR-042) in their order.
+            columns:
+              - column: {name: article_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: image_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: position, type: integer, constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: cen_article_image, columnNames: "article_id, image_id", constraintName: cen_article_image_pk}
+        - addForeignKeyConstraint: {baseTableName: cen_article_image, baseColumnNames: article_id, constraintName: cen_article_image_article_fk, referencedTableName: cen_article, referencedColumnNames: id, onDelete: CASCADE}

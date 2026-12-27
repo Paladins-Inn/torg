@@ -266,7 +266,8 @@ Exemptions are listed in section <<section-concepts-private-data>>.
 . The system information stores the display name of the creator or last editor of each message ({adr-059}).
 The user decided to store it, although the data minimisation principle would allow a message without author.
 Only administrators see the name in the history, the detail view, and the REST API.
-The DCIS uses the name of the profile, else the user name of the login; the Torg Codex uses the user name of the login.
+The DCIS and Core Earth News use the name of the profile, else the user name of the login; the Torg Codex uses the user
+name of the login.
 The name is not erased when an account is closed.
 
 . Credentials (API Key) to DriveThruRPG may be submitted by readers on `/login` or in stateless `Authorization: ApiKey` headers.
@@ -386,6 +387,10 @@ source URL without user information, query, and fragment, shows it to `ORGA` and
 into its logs.
 The article images (`faction:` and `image:` references, {adr-054}) follow the same rule: an article shows only images of
 the image function, never an image of another website.
+
+**Images of the articles (Core Earth News, {adr-065}):** an uploaded image stores the user name of the editor as its
+owner. Before the purge of a closed user profile, Core Earth News replaces this name with `[deleted]` ({adr-064}). The
+images stay, because they belong to the articles.
 
 [[section-concepts-test-data]]
 == Test Data

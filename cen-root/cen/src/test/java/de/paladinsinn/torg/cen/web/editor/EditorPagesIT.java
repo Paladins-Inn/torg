@@ -1,0 +1,578 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.web.editor;
+
+import de.paladinsinn.torg.cen.EditorNewsData;
+import de.paladinsinn.torg.cen.TestcontainersConfiguration;
+import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleState;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceNotice;
+import de.paladinsinn.torg.core.application.image.ImageQuery;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Instant;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Every route of the editor area against the real use cases, the database, and the templates (ADR-065): the work list,
+ * the editing page, saving, releasing, withdrawing, the notice, the images, the links, the preview, the scope of the
+ * editor, CSRF, and stale versions that never lose the text of the editor.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class EditorPagesIT {
+    private static final RequestPostProcessor EDITOR = user(EditorNewsData.EDITOR)
+            .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                    "ROLE_EDITOR_synthetic-faction"));
+    private static final RequestPostProcessor FOREIGN = user("syn-foreign")
+            .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                    "ROLE_EDITOR_other-faction"));
+    private static final String UNSAVED = "SYN-ED unsaved words";
+    private static final byte[] PNG = EditorNewsData.png(40, 40);
+
+    @Autowired
+    private WebApplicationContext context;
+    @Autowired
+    private SourcePersistencePort sources;
+    @Autowired
+    private ArticlePersistencePort articles;
+    @Autowired
+    private ImageQuery images;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private MockMvc mvc;
+    private Article draft;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        EditorNewsData.remove(jdbc);
+        draft = new EditorNewsData(sources, articles).draft(SourceKind.MISSION, "SYN-ED Mission");
+    }
+
+    @AfterEach
+    void tearDown() {
+        EditorNewsData.remove(jdbc);
+    }
+
+    private Article stored() {
+        return articles.findById(draft.id()).orElseThrow();
+    }
+
+    private String page(final String path) throws Exception {
+        return mvc.perform(get(path).with(EDITOR).header("Accept-Language", "en-GB")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    /** A form of the editing page with the stored text and the given version. */
+    private MockMultipartHttpServletRequestBuilder form(final String action, final int version) {
+        MockMultipartHttpServletRequestBuilder form =
+                multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + action);
+        form.with(csrf()).with(EDITOR).header("Accept-Language", "en-GB").param("version", "" + version)
+                .param("language", "en");
+        return form;
+    }
+
+    private MockMultipartHttpServletRequestBuilder text(final MockMultipartHttpServletRequestBuilder form,
+                                                        final String title, final String teaser, final String text) {
+        form.param("title", title).param("teaser", teaser).param("text", text);
+        return form;
+    }
+
+    private MockMultipartHttpServletRequestBuilder unchanged(final String action, final int version) {
+        return text(form(action, version), "SYN-ED Mission", "SYN-ED teaser.", "SYN-ED text.");
+    }
+
+    private MockMultipartHttpServletRequestBuilder unsaved(final String action, final int version) {
+        return text(form(action, version), "SYN-ED Mission", "SYN-ED teaser.", UNSAVED);
+    }
+
+    private static MockMultipartFile file(final byte[] data) {
+        return new MockMultipartFile("newImageFile", "syn.png", "image/png", data);
+    }
+
+    private String answer(final MockMultipartHttpServletRequestBuilder form, final int status) throws Exception {
+        return mvc.perform(form).andExpect(status().is(status)).andReturn().getResponse().getContentAsString();
+    }
+
+    private void redirected(final MockMultipartHttpServletRequestBuilder form, final String language)
+            throws Exception {
+        mvc.perform(form).andExpect(redirectedUrl("/editor/articles/" + draft.id() + "?language=" + language));
+    }
+
+    private static int count(final String html, final String regex) {
+        return (int) Pattern.compile(regex).matcher(html).results().count();
+    }
+
+    // The work list
+
+    @Test
+    void theWorkListShowsTheArticlesOfTheFactionByState() throws Exception {
+        EditorNewsData data = new EditorNewsData(sources, articles);
+        Article point = data.draft(SourceKind.DECISION_POINT, "SYN-ED Point");
+        Article released = data.draft(SourceKind.REPORT, "SYN-ED Report");
+        articles.save(released.release(Instant.now()).noticed(SourceNotice.SOURCE_DELETED, Instant.now()));
+        Article untitled = data.draft(SourceKind.BRIEFING, "SYN-ED Briefing");
+        articles.save(untitled.withVariant(new ArticleVariant("en", "", "", ""), Instant.now()));
+
+        String html = page("/editor?faction=synthetic-faction");
+
+        assertThat(html).contains("<h1 class=\"cen-page-title\">Articles: Synthetic Faction</h1>",
+                "href=\"/editor/articles/" + draft.id() + "\">SYN-ED Mission</a>", "SYN-ED Point", "Untitled article",
+                "Articles in work (1)", "Released articles (1)", "The source was deleted in the DCIS.",
+                "24 Dec 2026", "unless an editor changes it", "<dd>Never</dd>", "action=\"/logout\"", "name=\"_csrf\"")
+                .doesNotContain("Withdrawn articles");
+        assertThat(count(html, "<h1[ >]")).isEqualTo(1);
+        assertThat(html.indexOf("Drafts (")).isLessThan(html.indexOf("Released articles ("));
+        assertThat(page("/editor")).contains("Articles: Synthetic Faction");
+        assertThat(point.state()).isEqualTo(ArticleState.DRAFT);
+
+        assertThat(page("/editor?state=RELEASED")).contains("SYN-ED Report", "Articles shown: 1.",
+                "<option value=\"RELEASED\" selected>").doesNotContain("SYN-ED Mission");
+        assertThat(page("/editor?kind=decision-point")).contains("SYN-ED Point").doesNotContain("SYN-ED Report");
+        assertThat(page("/editor?notice=true")).contains("SYN-ED Report").doesNotContain("SYN-ED Point");
+        assertThat(page("/editor?state=unknown&kind=unknown")).contains("SYN-ED Report", "SYN-ED Point");
+    }
+
+    @Test
+    void theWorkListOfAnotherFactionDoesNotExist() throws Exception {
+        for (String faction : new String[] {"delphi-council", "unknown-faction"}) {
+            String html = mvc.perform(get("/editor").param("faction", faction).with(EDITOR))
+                    .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+            assertThat(html).contains("cen-page-title").doesNotContain("SYN-ED");
+        }
+        mvc.perform(get("/editor/session").with(EDITOR)).andExpect(status().isNoContent());
+    }
+
+    // The editing page
+
+    @Test
+    void theEditingPageShowsTheVariantTheLanguagesAndTheSourceFacts() throws Exception {
+        String html = page("/editor/articles/" + draft.id());
+
+        assertThat(html).contains("<h1 class=\"cen-page-title\">Edit: SYN-ED Mission</h1>",
+                "name=\"version\" value=\"0\"", "name=\"language\" value=\"en\"",
+                "name=\"title\" value=\"SYN-ED Mission\" maxlength=\"200\" lang=\"en\"", "SYN-ED teaser.</textarea>",
+                "SYN-ED text.</textarea>", "id=\"f-text\"", "(required for the release)", "not yet written", "complete",
+                "SYN-ED summary of SYN-ED Mission", "24 Dec 2026", "Synthetic Faction",
+                "href=\"https://dcis.example.org/missions/", "id=\"cen-live\"", "id=\"cen-release\"",
+                "name=\"newImageUrl\"", "/editor/articles/" + draft.id() + "?language=en&amp;lang=de")
+                .doesNotContain("id=\"cen-withdraw\"", "cen-error-summary", "id=\"cen-conflict\"", "id=\"cen-message\"",
+                        "data-cen-unsaved=", "aria-invalid", "id=\"cen-original-text\"");
+        assertThat(count(html, "aria-live=")).isEqualTo(1);
+        assertThat(count(html, "<h1[ >]")).isEqualTo(1);
+
+        String french = page("/editor/articles/" + draft.id() + "?language=fr&lang=de");
+        assertThat(french).contains("<html lang=\"de\"", "name=\"language\" value=\"fr\"", "lang=\"fr\"",
+                "id=\"cen-original-text\"", "Englischer Text", "Bearbeiten: SYN-ED Mission",
+                "Mit Escape und danach Tab");
+    }
+
+    @Test
+    void anArticleWithoutItsSourceStillHasAPage() throws Exception {
+        jdbc.update("ALTER TABLE cen_article DROP CONSTRAINT cen_article_source_fk");
+        try {
+            jdbc.update("DELETE FROM cen_source WHERE source_id = ?", draft.source().id());
+            assertThat(page("/editor/articles/" + draft.id())).contains("Source facts", "SYN-ED text.");
+        } finally {
+            EditorNewsData.remove(jdbc);
+            jdbc.update("ALTER TABLE cen_article ADD CONSTRAINT cen_article_source_fk FOREIGN KEY (source_kind, source_id)"
+                    + " REFERENCES cen_source (kind, source_id)");
+        }
+    }
+
+    @Test
+    void anUnknownLanguageOrArticleIsNotFound() throws Exception {
+        for (String path : new String[] {"/editor/articles/" + draft.id() + "?language=xx",
+            "/editor/articles/" + UUID.randomUUID()}) {
+            mvc.perform(get(path).with(EDITOR)).andExpect(status().isNotFound());
+        }
+        assertThat(answer(text(form("/save", 0), "t", "t", "t").param("language", "en"), 302)).isEmpty();
+        MockMultipartHttpServletRequestBuilder unknown =
+                multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
+        unknown.with(csrf()).with(EDITOR).param("version", "1").param("language", "xx");
+        mvc.perform(unknown).andExpect(status().isNotFound());
+    }
+
+    // Scope and CSRF of every route
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/save", "/release", "/withdraw", "/acknowledge", "/images", "/images/inline",
+        "/images/00000000-0000-4000-8000-000000000001/remove", "/links", "/preview"})
+    void everyActionNeedsTheScopeOfTheArticleAndTheCsrfToken(final String action) throws Exception {
+        String path = "/editor/articles/" + draft.id() + action;
+        MockMultipartHttpServletRequestBuilder foreign = multipart(HttpMethod.POST, path);
+        foreign.file(file(PNG)).with(csrf()).with(FOREIGN).param("version", "0").param("language", "en")
+                .param("title", "SYN-ED sent title").param("teaser", "").param("text", UNSAVED);
+
+        String html = answer(foreign, 404);
+
+        assertThat(html).doesNotContain("SYN-ED text.", "SYN-ED Mission");
+        if (!action.endsWith("inline")) {
+            // the text of the editor comes back
+            assertThat(html).contains(UNSAVED, "SYN-ED sent title", "readonly");
+        }
+        MockMultipartHttpServletRequestBuilder withoutToken = multipart(HttpMethod.POST, path);
+        mvc.perform(withoutToken.with(EDITOR).param("version", "0").param("language", "en"))
+                .andExpect(status().isForbidden());
+        MockMultipartHttpServletRequestBuilder reader = multipart(HttpMethod.POST, path);
+        mvc.perform(reader.with(csrf()).with(user("syn-reader").roles("READER"))).andExpect(status().isForbidden());
+        assertThat(stored()).isEqualTo(draft);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = 'syn-foreign'",
+                Integer.class)).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/editor", "/editor/session", "/editor/links", "/editor/codex-link"})
+    void theReadingRoutesNeedAnEditor(final String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isForbidden());
+        mvc.perform(get(path).with(user("syn-reader").roles("READER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/editor/articles/" + draft.id()).with(FOREIGN)).andExpect(status().isNotFound());
+    }
+
+    // Saving, releasing, withdrawing
+
+    @Test
+    void aTranslationIsSavedAndTheResultIsShownAfterTheRedirect() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        MockMultipartHttpServletRequestBuilder french =
+                multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
+        french.with(csrf()).with(EDITOR).session(session).param("version", "0").param("language", "fr");
+        redirected(text(french, "SYN Titre", "SYN accroche", "a\r\nb"), "fr");
+
+        assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(stored().variants().get("fr").text()).isEqualTo("a\nb");
+        String html = mvc.perform(get("/editor/articles/" + draft.id() + "?language=fr").session(session).with(EDITOR)
+                .header("Accept-Language", "en-GB")).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("id=\"cen-message\"", "The article is saved.", "SYN Titre");
+    }
+
+    @Test
+    void aStaleFormKeepsTheTextOfTheEditorBesideTheStoredText() throws Exception {
+        articles.save(draft.withVariant(new ArticleVariant("en", "SYN-ED Other", "SYN-ED teaser.",
+                "SYN-ED text of another editor."), Instant.now()));
+
+        for (String action : new String[] {"/save", "/release", "/withdraw", "/acknowledge"}) {
+            String html = answer(unsaved(action, 0), 409);
+            assertThat(html).as(action).contains("The article changed while you edited it", UNSAVED,
+                    "SYN-ED text of another editor.</textarea>", "id=\"cen-stored-text\"",
+                    "name=\"version\" value=\"1\"", "data-cen-unsaved=\"true\"");
+        }
+        assertThat(stored().version()).isEqualTo(1);
+
+        redirected(unsaved("/save", 1), "en");
+        assertThat(stored().variants().get("en").text()).isEqualTo(UNSAVED);
+    }
+
+    @Test
+    void aStaleFormWithTheStoredTextSaysThatOnlyOtherPartsChanged() throws Exception {
+        articles.save(draft.noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
+
+        assertThat(answer(unchanged("/save", 0), 409)).contains("The text in this language did not change",
+                "The source changed after the article was edited.").doesNotContain("id=\"cen-stored-text\"");
+        MockMultipartHttpServletRequestBuilder french =
+                multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/save");
+        french.with(csrf()).with(EDITOR).param("version", "0").param("language", "fr").param("text", UNSAVED);
+        assertThat(answer(french, 409)).contains(UNSAVED).doesNotContain("id=\"cen-stored-text\"");
+    }
+
+    @Test
+    void tooLongTextsAreRefusedAtTheirFields() throws Exception {
+        MockMultipartHttpServletRequestBuilder form = text(form("/save", 0), "x".repeat(201), "x".repeat(2001),
+                "x".repeat(50001));
+        String html = answer(form.param("titleImageAlt", "x".repeat(251)), 422);
+
+        assertThat(html).contains("id=\"cen-error-summary\"", "href=\"#f-title\"", "href=\"#f-teaser\"",
+                "href=\"#f-text\"", "href=\"#f-title-image-alt\"", "The title has 201 characters; at most 200",
+                "aria-describedby=\"f-title-error\"", "aria-describedby=\"f-title-image-alt-error f-title-image-alt-help\"",
+                "id=\"f-text-error\"");
+        assertThat(count(html, "aria-invalid=\"true\"")).isEqualTo(4);
+        assertThat(stored()).isEqualTo(draft);
+        assertThat(answer(text(form("/preview", 0), "x".repeat(201), "", ""), 422)).contains("cen-error-summary");
+    }
+
+    @Test
+    void aReleaseSavesTheTextAndPublishesTheArticle() throws Exception {
+        redirected(unsaved("/release", 0), "en");
+
+        assertThat(stored().state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(page("/?faction=synthetic-faction")).contains("SYN-ED Mission");
+        assertThat(page("/news/" + draft.id())).contains(UNSAVED);
+        String html = page("/editor/articles/" + draft.id());
+        assertThat(html).contains("id=\"cen-withdraw\"", "Save and publish the changes",
+                "href=\"/news/" + draft.id() + "?faction=synthetic-faction\"").doesNotContain("id=\"cen-release\"");
+        // a second release is not possible in this state
+        assertThat(answer(unsaved("/release", stored().version()), 422)).contains(
+                "This action is not possible in the state of the article.");
+    }
+
+    @Test
+    void aDraftIsReleasedWithoutAChangeAndAWithdrawnArticleAgain() throws Exception {
+        redirected(unchanged("/release", 0), "en");
+        assertThat(stored().edited()).isFalse();
+        redirected(unchanged("/withdraw", 1), "en");
+        assertThat(stored().state()).isEqualTo(ArticleState.WITHDRAWN);
+        assertThat(page("/editor/articles/" + draft.id())).contains("Withdrawn: readers do not see");
+        redirected(unchanged("/release", 2), "en");
+        assertThat(stored().state()).isEqualTo(ArticleState.RELEASED);
+    }
+
+    @Test
+    void anIncompleteArticleIsSavedButNotReleased() throws Exception {
+        String html = answer(text(form("/release", 0), " ", "", ""), 422);
+
+        assertThat(html).contains("Enter a title.", "Enter a teaser.", "Enter an article text.", "href=\"#f-text\"",
+                "name=\"version\" value=\"1\"", "Untitled article");
+        assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(stored().version()).isEqualTo(1);
+        assertThat(answer(text(form("/release", 1), "SYN", "SYN", ""), 422)).contains("Enter an article text.")
+                .doesNotContain("Enter a title.", "Enter a teaser.");
+    }
+
+    @Test
+    void aWithdrawalKeepsUnsavedTextInTheFormAndDoesNotPublishIt() throws Exception {
+        articles.save(draft.release(Instant.now()));
+
+        String html = answer(unsaved("/withdraw", 1), 200);
+
+        assertThat(html).contains(UNSAVED, "The article is withdrawn. Your text in the form is not saved yet.",
+                "name=\"version\" value=\"2\"", "data-cen-unsaved=\"true\"", "id=\"cen-release\"");
+        assertThat(stored().state()).isEqualTo(ArticleState.WITHDRAWN);
+        assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
+        mvc.perform(get("/news/" + draft.id())).andExpect(status().isNotFound());
+        assertThat(answer(unsaved("/withdraw", 2), 422)).contains(UNSAVED, "not possible in the state");
+    }
+
+    @Test
+    void aNoticeIsAcknowledged() throws Exception {
+        articles.save(draft.noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
+        assertThat(page("/editor/articles/" + draft.id())).contains("Acknowledge the notice",
+                "The source changed after the article was edited.");
+
+        redirected(unchanged("/acknowledge", 1), "en");
+
+        assertThat(stored().notice()).isNull();
+    }
+
+    // Images
+
+    private UUID upload(final int version) throws Exception {
+        redirected((MockMultipartHttpServletRequestBuilder) unchanged("/images", version).file(file(PNG)), "en");
+        return stored().images().getLast();
+    }
+
+    @Test
+    void anImageIsUploadedChosenFramedAndShownWithItsAlternativeText() throws Exception {
+        UUID image = upload(0);
+        assertThat(page("/editor/articles/" + draft.id())).contains("Use image 1 as title image",
+                "image:" + image, "name=\"framing-" + image + "Mode\"", "Remove image 1");
+        String framing = "framing-" + image;
+        MockMultipartHttpServletRequestBuilder release = unchanged("/release", 1);
+        release.param("titleImage", image.toString()).param("titleImageAlt", "SYN-ED red half")
+                .param(framing + "Mode", "FOCAL_POINT").param(framing + "FocalX", "0").param(framing + "FocalY", "0");
+        redirected(release, "en");
+
+        assertThat(images.findDetails(image).orElseThrow().getFraming().focalX()).isZero();
+        String detail = page("/news/" + draft.id());
+        assertThat(detail).contains("cen-article-image", "src=\"/images/" + image + "\" alt=\"SYN-ED red half\"",
+                // the image is square and the page shows 16:9 around the focal point at the top
+                "width:100%;height:177.7778%;left:0%;top:0%;");
+    }
+
+    @Test
+    void unsavedTextAndFramingsSurviveTheUploadAndTheRemovalOfAnImage() throws Exception {
+        UUID first = upload(0);
+        MockMultipartHttpServletRequestBuilder second = unsaved("/images", 1);
+        second.file(file(PNG)).param("titleImage", first.toString()).param("titleImageAlt", "SYN-ED alt");
+
+        String added = answer(second, 200);
+        assertThat(added).contains(UNSAVED, "The image is added. Your text in the form is not saved yet.",
+                "Remove image 2", "value=\"SYN-ED alt\"", "value=\"" + first + "\" checked");
+
+        MockMultipartHttpServletRequestBuilder framed = unchanged("/acknowledge", 2);
+        framed.param("framing-" + first + "Mode", "FOCAL_POINT").param("framing-" + first + "FocalX", "12.5");
+        assertThat(answer(framed, 200)).contains("value=\"12.5\"", "not saved yet");
+
+        MockMultipartHttpServletRequestBuilder removal = unsaved("/images/" + first + "/remove", 3);
+        removal.param("titleImage", first.toString()).param("titleImageAlt", "SYN-ED alt");
+        String removed = answer(removal, 200);
+        assertThat(removed).contains(UNSAVED, "The image is removed.", "id=\"f-title-image-none\" value=\"\" checked")
+                .doesNotContain("SYN-ED alt", first.toString());
+        assertThat(stored().images()).hasSize(1).doesNotContain(first);
+        assertThat(images.findById(first)).isEmpty();
+
+        // the image is gone, so the page of the editor is outdated
+        assertThat(answer(unsaved("/images/" + first + "/remove", stored().version()), 409)).contains(UNSAVED);
+        redirected(unchanged("/images/" + stored().images().getFirst() + "/remove", stored().version()), "en");
+        assertThat(stored().images()).isEmpty();
+    }
+
+    @Test
+    void aRefusedImageNamesItsReasonAndKeepsTheText() throws Exception {
+        assertThat(answer(unsaved("/images", 0), 422)).contains("Choose an image first.", UNSAVED,
+                "href=\"#f-new-image-file\"", "id=\"f-new-image-error\"");
+        MockMultipartHttpServletRequestBuilder text = unsaved("/save", 0);
+        text.file(file("no image".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertThat(answer(text, 422)).contains("The image was not accepted.", UNSAVED);
+        MockMultipartHttpServletRequestBuilder address = unsaved("/images", 0);
+        address.param("newImageUrl", "https://localhost/syn.png");
+        assertThat(answer(address, 422)).contains("This address is not allowed.", UNSAVED,
+                "href=\"#f-new-image-url\"", "value=\"https://localhost/syn.png\"");
+        assertThat(stored()).isEqualTo(draft);
+    }
+
+    @Test
+    void savingTakesAChosenImageAndAStaleFormStoresNone() throws Exception {
+        MockMultipartHttpServletRequestBuilder save = unsaved("/save", 0);
+        save.file(file(PNG));
+        redirected(save, "en");
+        assertThat(stored().images()).hasSize(1);
+        assertThat(stored().variants().get("en").text()).isEqualTo(UNSAVED);
+
+        MockMultipartHttpServletRequestBuilder stale = unsaved("/save", 0);
+        stale.file(file(PNG));
+        answer(stale, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = ?", Integer.class,
+                EditorNewsData.EDITOR)).isEqualTo(1);
+
+        MockMultipartHttpServletRequestBuilder foreignTitle = unsaved("/save", stored().version());
+        foreignTitle.param("titleImage", UUID.randomUUID().toString());
+        assertThat(answer(foreignTitle, 422)).contains("Choose one of the images of the article as title image.");
+    }
+
+    @Test
+    void anImageDroppedIntoTheTextComesBackAsListEntryWithTheNewVersion() throws Exception {
+        MockMultipartHttpServletRequestBuilder inline = form("/images/inline", 0);
+        inline.file(file(PNG));
+
+        String item = answer(inline, 200);
+
+        UUID image = stored().images().getFirst();
+        assertThat(item).contains("data-cen-image=\"" + image + "\"", "data-cen-version=\"1\"", "Image 1")
+                .doesNotContain("<html", "checked=\"true\"");
+        MockMultipartHttpServletRequestBuilder stale = form("/images/inline", 0);
+        stale.file(file(PNG));
+        MvcResult conflict = mvc.perform(stale).andExpect(status().isConflict()).andReturn();
+        assertThat(conflict.getResponse().getContentType()).startsWith("text/plain");
+        assertThat(conflict.getResponse().getContentAsString()).contains("so the image was not added");
+        MockMultipartHttpServletRequestBuilder invalid = form("/images/inline", 1);
+        invalid.file(file(new byte[] {1, 2}));
+        assertThat(answer(invalid, 422)).contains("The image was not accepted.");
+        assertThat(stored().images()).hasSize(1);
+    }
+
+    // Links
+
+    @Test
+    void theLinkPickerFindsReceivedObjectsAndChecksCodexAddresses() throws Exception {
+        new EditorNewsData(sources, articles).source(SourceKind.DECISION_POINT, "SYN-ED [Point] <b>");
+
+        assertThat(page("/editor/links?q=syn-ed [p")).contains("Matches: 1.", "Insert link to SYN-ED [Point] &lt;b",
+                "data-cen-insert-markdown=\"[SYN-ED \\[Point\\] ", "(https://dcis.example.org/history/")
+                .doesNotContain("<b>");
+        assertThat(page("/editor/links?q=no-such-name")).contains("Matches: 0.").doesNotContain("<ul");
+
+        assertThat(page("/editor/codex-link?url=https://codex.example.org/spells/x&text=SYN"))
+                .isEqualTo("[SYN](https://codex.example.org/spells/x)");
+        String refused = mvc.perform(get("/editor/codex-link").param("url", "https://example.org/x").with(EDITOR)
+                .header("Accept-Language", "de")).andExpect(status().is(422)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(refused).isEqualTo("Das ist keine Adresse des Torg Codex.");
+    }
+
+    @Test
+    void manyMatchesAreLimited() throws Exception {
+        EditorNewsData data = new EditorNewsData(sources, articles);
+        for (int number = 0; number <= EditorViews.LINKS; number++) {
+            data.source(SourceKind.MISSION, "SYN-ED Many " + number);
+        }
+
+        String html = page("/editor/links?q=many");
+
+        assertThat(html).contains("The first 20 matches.");
+        assertThat(count(html, "<li>")).isEqualTo(EditorViews.LINKS);
+    }
+
+    @Test
+    void theLinksWorkWithoutJavaScriptAndKeepTheText() throws Exception {
+        MockMultipartHttpServletRequestBuilder valid = unsaved("/links", 0);
+        valid.param("linkQuery", "syn-ed mission").param("codexUrl", "https://codex.example.org/a")
+                .param("codexText", "SYN codex");
+        assertThat(answer(valid, 200)).contains(UNSAVED, "Matches: 1.", "[SYN codex](https://codex.example.org/a)",
+                "value=\"syn-ed mission\"");
+        MockMultipartHttpServletRequestBuilder invalid = unsaved("/links", 0);
+        invalid.param("codexUrl", "https://example.org/a");
+        assertThat(answer(invalid, 422)).contains(UNSAVED, "This is no address of the Torg Codex.",
+                "id=\"f-codex-url-error\"");
+        assertThat(answer(unsaved("/links", 0), 200)).contains(UNSAVED).doesNotContain("id=\"cen-error-summary\"");
+    }
+
+    // Preview
+
+    @Test
+    void thePreviewEqualsThePublicPageAfterTheRelease() throws Exception {
+        UUID image = upload(0);
+        String text = "**SYN** <script>alert(1)</script> ![map](image:" + image + ")";
+        String preview = answer(framed(text(form("/preview", 1), "SYN-ED New", "SYN *new*", text), image), 200);
+        assertThat(stored().version()).isEqualTo(1);
+        assertThat(preview).contains("Preview of the unsaved text.", "Preview: SYN-ED New", "noindex",
+                "/editor/articles/" + draft.id() + "?language=en&amp;lang=de").doesNotContain("<script>alert");
+
+        redirected(framed(text(form("/release", 1), "SYN-ED New", "SYN *new*", text), image), "en");
+
+        assertThat(article(preview, "cen-article ")).isEqualTo(article(page("/news/" + draft.id()), "cen-article "));
+        assertThat(article(preview, "cen-teaser cen-teaser-compact"))
+                .isEqualTo(article(page("/?faction=synthetic-faction"), "cen-teaser cen-teaser-compact"));
+        assertThat(count(preview, "class=\"cen-teaser cen-teaser-(lead|row|compact)\"")).isEqualTo(3);
+    }
+
+    private static MockMultipartHttpServletRequestBuilder framed(final MockMultipartHttpServletRequestBuilder form,
+                                                                 final UUID image) {
+        form.param("titleImage", image.toString()).param("titleImageAlt", "SYN-ED alt")
+                .param("framing-" + image + "Mode", "FOCAL_POINT").param("framing-" + image + "FocalY", "100");
+        return form;
+    }
+
+    private static String article(final String html, final String cssClass) {
+        Matcher matcher = Pattern.compile("<article class=\"" + cssClass + ".*?</article>", Pattern.DOTALL)
+                .matcher(html);
+        assertThat(matcher.find()).as(cssClass).isTrue();
+        return matcher.group().replaceAll("\\s+", " ");
+    }
+}

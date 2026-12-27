@@ -1,0 +1,282 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Configuration of Core Earth News (ADR-065).
+spring:
+  application:
+    name: cen
+  main:
+    banner-mode: off
+  profiles:
+    group:
+      k8s:
+        - sso
+
+  # Optional infrastructure of the shared parent is off by default (ADR-027, ADR-003, ADR-039): the Redis session store
+  # and RabbitMQ (Spring Cloud Stream; no broker connection). Both are opt-in through the profiles "redis" and
+  # "messaging", see the profile matrix at the end of this file. Without the profile "messaging", torg-events keeps the
+  # events local and no DCIS event arrives.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.metrics.RabbitMetricsAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingServiceConfiguration
+      - org.springframework.cloud.stream.function.FunctionConfiguration
+      - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+      - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
+
+  # The caches stay local in every profile; Redis only holds the sessions (ADR-027).
+  cache:
+    type: caffeine
+
+  datasource:
+    # Lazy connections (ADR-049).
+    connection-fetch: lazy
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 5
+      minimum-idle: 1
+      # All database objects of CEN live in the schema cen (ADR-047), also native SQL.
+      schema: cen
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: cen
+
+  # The application does not migrate: the database updater applies the changelogs of cen-data-schema and cen-data-open
+  # before the rollout (ADR-011, ADR-047). Schema validation (ddl-auto: validate) checks the result.
+
+  web:
+    error:
+      whitelabel:
+        enabled: false
+
+  # UI texts come from resource bundles packaged at build time (ADR-044). The draft templates (i18n/cen-drafts) have a
+  # message source of their own.
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+  # The image function accepts images of at most 1 MiB (torg.images.max-size, ADR-042). The limits of the request are
+  # higher, so the editing page answers a larger image with its reason and gives the unsaved text back.
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 13MB
+
+# JTE comes with the shared application parent (ADR-039); templates are precompiled at build time.
+gg:
+  jte:
+    use-precompiled-templates: true
+    development-mode: false
+
+server:
+  port: ${HTTP_PORT:8080}
+  servlet:
+    context-path: /
+    session:
+      cookie:
+        same-site: lax
+  request:
+    header:
+      forwarded:
+        strategy: framework
+
+management:
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 2s, 3s
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  tracing:
+    export:
+      enabled: false
+  endpoint:
+    health:
+      group:
+        liveness:
+          include:
+            - livenessState
+          show-details: always
+        readiness:
+          include:
+            - readinessState
+            - db
+          show-details: always
+      probes:
+        enabled: true
+      show-details: always
+      validate-group-membership: false
+  endpoints:
+    web:
+      exposure:
+        include:
+          - info
+          - health
+          - metrics
+          - prometheus
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+kp:
+  sso:
+    # The role groups of CEN live below /cen (ADR-056, ADR-065): /cen/admin, /cen/editor, and
+    # /cen/editor/<faction-slug>.
+    role-group-parent: ${SSO_ROLE_GROUP_PARENT:cen}
+
+torg:
+  datasource:
+    read-only:
+      target: any
+  # Each method that a driving port declares runs in one transaction (torg-persistence, ADR-049): a method of a *Query
+  # port read-only, a method of a *Command port read-write.
+  transactions:
+    use-cases:
+      service-packages: de.paladinsinn.torg.cen.application.service
+      read-write-suffixes: Command
+  images:
+    # The image upload of the editors lives in the editor area (CSRF protected, ADR-042).
+    upload-path: /editor/images
+    # The editing page also takes an image from the address of another website; the server downloads it once, from public
+    # https servers only (ADR-042). blocked-networks adds the pod and service networks of the cluster in CIDR notation if
+    # they are not already private networks.
+    remote-import:
+      enabled: true
+      blocked-networks: ${CEN_IMAGE_IMPORT_BLOCKED_NETWORKS:}
+  articles:
+    # Directory with further articles besides classpath*:articles/*.md; in the cluster the mounted data image:
+    # file:/data/articles/ (ADR-047, ADR-054). It holds the article "about".
+    location: ${CEN_ARTICLES_LOCATION:}
+  # The message of the administrators on every page (ADR-059): the bar and the pages below /admin/system-information.
+  # The REST API of torg-content is not part of CEN (ADR-065): the filter chain denies its path.
+  system-information:
+    enabled: true
+    admin-authority: ROLE_ADMIN
+    languages: [en, de, fr, es]
+    default-language: en
+    # A pod keeps the current message at most this long (at most 60 s; the cache is local, never in Redis).
+    cache-ttl: 30s
+  # The shared user profiles of the editors and administrators (ADR-064, ADR-065). CEN grants no roles itself.
+  security:
+    enabled: true
+    roles:
+      # /cen/editor makes an editor of all factions (ROLE_EDITOR), /cen/editor/<faction-slug> an editor of one faction
+      # (ROLE_EDITOR_<faction-slug>); the closed list of the scopes is cen.factions (CenSecurityConfig). /cen/admin
+      # makes an administrator (ROLE_ADMIN), who maintains the system information and is no editor.
+      fixed: [admin, editor]
+      scoped:
+        editor: ROLE_EDITOR_
+      admin: admin
+    role-policy:
+      # CEN grants no roles: the editors and administrators are managed in Keycloak.
+      grants:
+        admin: []
+        editor: []
+      protected-own: []
+    profile:
+      drivethru-key:
+        enabled: false
+    api-keys:
+      # CEN has no REST API; the prefix only separates the digests from those of other applications.
+      prefix: cen_
+    session-state:
+      enabled: true
+    web:
+      enabled: false
+    api:
+      enabled: false
+  # The DCIS events (ADR-003, ADR-065): one group subscription of the exchange dcis.events. CEN sends no events.
+  events:
+    system: cen
+    packages:
+      - de.paladinsinn.torg.cen.events
+    publisher:
+      auto-forward: false
+    subscriptions:
+      dcis-events:
+        delivery: group
+        exchange: dcis.events
+        routing-keys:
+          - dcis.note-to-operatives.#
+          - dcis.mission.#
+          - dcis.decision-point.#
+          - dcis.report.#
+          - dcis.briefing.#
+          - dcis.operative.#
+
+# Core Earth News (ADR-065).
+cen:
+  # The factions of the DCIS that CEN shows; MUST contain delphi-council.
+  factions:
+    - delphi-council
+  drafts:
+    expiry: P30D
+    expiry-cron: "0 30 3 * * *"
+  sources:
+    retention: P90D
+  ticker:
+    size: 20
+  # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless it
+  # is on retention hold. Before the deletion, CEN removes its user name from the images. On by default; cron in UTC.
+  profile-purge:
+    enabled: ${CEN_PROFILE_PURGE_ENABLED:true}
+    cron: ${CEN_PROFILE_PURGE_CRON:0 30 3 * * *}
+  dcis-base-url: ${CEN_DCIS_BASE_URL:https://dcis.example.org}
+  codex-base-url: ${CEN_CODEX_BASE_URL:https://codex.example.org}
+
+---
+# Profile matrix of the optional infrastructure (ADR-003, ADR-027, ADR-039), the same as in the DCIS.
+spring:
+  config:
+    activate:
+      on-profile: "redis & !messaging"
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.metrics.RabbitMetricsAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingServiceConfiguration
+      - org.springframework.cloud.stream.function.FunctionConfiguration
+      - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+      - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "messaging & !redis"
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "redis & messaging"
+  autoconfigure:
+    exclude: []

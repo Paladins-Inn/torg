@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The application does not migrate (ADR-047). The tests build the schema with Liquibase from the test master of
+# cen-data-test: the schema master plus synthetic test data.
+spring:
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/cen-test.changelog-master.yaml
+    default-schema: cen
+    liquibase-schema: cen
+  datasource:
+    hikari:
+      schema: cen
+
+# Field encryption of torg-security (ADR-009, ADR-064) with a fixed, synthetic test key.
+torg:
+  encryption:
+    current-key: test
+    keys:
+      test: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+
+# The synthetic factions of cen-data-test.
+cen:
+  factions:
+    - delphi-council
+    - synthetic-faction
+    - other-faction

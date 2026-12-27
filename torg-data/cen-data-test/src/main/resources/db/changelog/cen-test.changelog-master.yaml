@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Test master of Core Earth News (ADR-047, ADR-065): the schema master first, the synthetic test data at the end. Only the
+# tests of other modules use it (test scope). The data files keep their paths below db/.
+databaseChangeLog:
+  - include:
+      file: cen-schema.changelog-master.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The source objects before the articles about them.
+      file: ../load/cen-test-news.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: cen-data-test-version.yaml
+      relativeToChangelogFile: true

@@ -54,6 +54,7 @@ class ImageCaller {
 interface ImageCommand {
 	{method}  {abstract} +delete ( id : UUID , caller : ImageCaller ) : void
 	{method}  {abstract} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
+	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
 	{method}  {abstract} +upload ( data : byte[] , caller : ImageCaller ) : Image
 }
 
@@ -61,12 +62,15 @@ interface ImageCommand {
 interface ImagePersistencePort {
 	{method}  {abstract} +deleteById ( id : UUID ) : void
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method} +findDetails ( id : UUID ) : Optional
+	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
 	{method}  {abstract} +save ( image : Image ) : Image
 }
 
 
 interface ImageQuery {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method} +findDetails ( id : UUID ) : Optional
 }
 
 
@@ -76,7 +80,9 @@ class ImageService {
 	{method} +delete ( id : UUID , caller : ImageCaller ) : void
 	{method}  {static} ~digest ( algorithm : String , data : byte[] ) : String
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findDetails ( id : UUID ) : Optional
 	{method} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
+	{method} +replaceOwner ( owner : String , replacement : String ) : int
 	{method}  {static} ~sha256 ( data : byte[] ) : String
 	{method} +upload ( data : byte[] , caller : ImageCaller ) : Image
 }

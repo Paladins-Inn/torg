@@ -1,0 +1,7 @@
+** Readers
+*** xref:cen/readers/news.adoc[]
+** Editors
+*** xref:cen/editors/articles.adoc[]
+** Administrators
+*** xref:cen/administrators/setup.adoc[]
+*** xref:cen/administrators/system-information.adoc[]

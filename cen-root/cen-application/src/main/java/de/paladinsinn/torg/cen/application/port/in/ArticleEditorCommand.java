@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.application.port.in;
+
+import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.EditorCaller;
+
+import java.util.UUID;
+
+/**
+ * Driving port of the editors (ADR-065): every command names the article and the version the editor saw. An article
+ * of a faction that the editor does not edit answers like a missing one. The commands throw
+ * {@link ArticleNotFoundException} for a missing article or one outside the scope of the editor,
+ * {@link ConcurrentArticleChangeException} if the article changed since the editor read it, and
+ * {@link de.paladinsinn.torg.cen.domain.ArticleRuleException} if the command violates a rule of the articles.
+ */
+public interface ArticleEditorCommand {
+    /**
+     * Creates or replaces the variant of a language.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @param variant the variant.
+     * @return the changed article.
+     */
+    Article saveVariant(EditorCaller caller, UUID article, int version, ArticleVariant variant);
+
+    /**
+     * Saves the form of the editing page in one step: the title image and the variant of a language.
+     *
+     * @param caller     the editor.
+     * @param article    the id of the article.
+     * @param version    the version the editor saw.
+     * @param variant    the variant, with the alternative text of the title image.
+     * @param titleImage one of the attached images, or {@code null} for none; another title image than before removes
+     *                   the alternative texts of the other languages.
+     * @return the changed article.
+     */
+    Article saveContent(EditorCaller caller, UUID article, int version, ArticleVariant variant, UUID titleImage);
+
+    /**
+     * Attaches an image of the shared image function (ADR-042).
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @param image   the id of the image.
+     * @return the changed article.
+     */
+    Article attachImage(EditorCaller caller, UUID article, int version, UUID image);
+
+    /**
+     * Detaches an image.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @param image   the id of the image.
+     * @return the changed article.
+     */
+    Article detachImage(EditorCaller caller, UUID article, int version, UUID image);
+
+    /**
+     * Sets the title image.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @param image   one of the attached images, or {@code null} for none.
+     * @return the changed article.
+     */
+    Article setTitleImage(EditorCaller caller, UUID article, int version, UUID image);
+
+    /**
+     * Releases the article for publication.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @return the released article.
+     */
+    Article release(EditorCaller caller, UUID article, int version);
+
+    /**
+     * Withdraws a released article.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @return the withdrawn article.
+     */
+    Article withdraw(EditorCaller caller, UUID article, int version);
+
+    /**
+     * Removes the notice about the source object.
+     *
+     * @param caller  the editor.
+     * @param article the id of the article.
+     * @param version the version the editor saw.
+     * @return the article without notice.
+     */
+    Article acknowledgeNotice(EditorCaller caller, UUID article, int version);
+}

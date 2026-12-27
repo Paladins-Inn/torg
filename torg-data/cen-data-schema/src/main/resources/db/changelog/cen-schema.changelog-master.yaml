@@ -1,0 +1,34 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Schema master changelog of Core Earth News (ADR-047, ADR-065): every schema changeset of cen-data-schema in production
+# order, without any data, plus the shared image function (ADR-042), the shared system information (ADR-059), and the
+# shared user profiles (ADR-064), which keep their own tables in the CEN database. Each variant master (open, test) includes this master first, so the schema is
+# applied completely and in the same order everywhere; a guard in each variant module checks this.
+databaseChangeLog:
+  - include:
+      # Shared image function (ADR-042), shipped inside the torg-content jar. Absent where torg-content is not on the
+      # classpath (the tests of the data modules); the application cen and the schema image carry it.
+      file: db/changelog/torg-images/torg-images.changelog.yaml
+      errorIfMissing: false
+  - include:
+      # Shared system information (ADR-059), shipped inside the torg-content jar. Absent where torg-content is not on
+      # the classpath (the tests of the data modules); the application cen and the schema image carry it.
+      file: db/changelog/torg-system-information/torg-system-information.changelog.yaml
+      errorIfMissing: false
+  - include:
+      # Shared user profiles and API keys (ADR-064), shipped inside the torg-security jar. Absent where torg-security is
+      # not on the classpath (the tests of the data modules); the application cen and the schema image carry it.
+      file: db/changelog/torg-security/torg-security.changelog.yaml
+      errorIfMissing: false
+  - include:
+      # Source objects, articles, language variants, and images of the articles (ADR-065).
+      file: 2026-12-27-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The alternative text of the title image for each language variant (ADR-065).
+      file: 2026-12-27-002-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Version tag of cen-data-schema (ADR-047): always the last changeset of the schema master.
+      file: cen-data-schema-version.yaml
+      relativeToChangelogFile: true

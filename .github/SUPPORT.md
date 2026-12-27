@@ -8,6 +8,7 @@ The issue tracker of this repository is the support channel for the Torg softwar
 
 * **Torg Codex** – the online reference for the Torg Eternity game rules;
 * **DCIS** – the Delphi Council Information System for Torganized Play;
+* **CEN** – Core Earth News, the news portal of the Possibility Wars;
 * **TORGen** – a generator for Torg Eternity content (planned).
 
 Use it to report bugs, ask questions, and suggest new features.
@@ -23,7 +24,7 @@ Use it to report bugs, ask questions, and suggest new features.
 
 Tell us:
 
-* which application is affected (Torg Codex, DCIS, or TORGen);
+* which application is affected (Torg Codex, DCIS, CEN, or TORGen);
 * what you did, step by step;
 * what you expected to happen;
 * what happened instead, with the exact error message if there is one;

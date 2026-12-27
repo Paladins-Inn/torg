@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open master of Core Earth News (ADR-047, ADR-065): the schema master plus the open data. CEN has no open data in the
+# database yet: its data comes from the DCIS events, and its open article lives below articles/. Add open data files
+# below db/load/open/ and include their changesets after the schema and before the version tag.
+databaseChangeLog:
+  - include:
+      file: cen-schema.changelog-master.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: cen-data-open-version.yaml
+      relativeToChangelogFile: true

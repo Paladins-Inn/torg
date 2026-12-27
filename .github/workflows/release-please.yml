@@ -8,10 +8,13 @@
 #                               core-root, the version file keycloak-theme-version.properties tags the image, ADR-063)
 #   codex-root                  tag codex/v<version>
 #   dcis-root                   tag dcis/v<version>
+#   cen-root                    tag cen/v<version> (cen-data-test follows its version)
 #   torg-data/codex-data-schema tag codex-data-schema/v<version> (codex-data-test follows its version)
 #   torg-data/codex-data-open   tag codex-data-open/v<version>
 #   torg-data/dcis-data-schema  tag dcis-data-schema/v<version> (dcis-data-test follows its version)
 #   torg-data/dcis-data-open    tag dcis-data-open/v<version>
+#   torg-data/cen-data-schema   tag cen-data-schema/v<version>
+#   torg-data/cen-data-open     tag cen-data-open/v<version>
 #
 # The aggregator torg-data is no component (ADR-047, ADR-048).
 #
@@ -55,8 +58,10 @@ jobs:
     outputs:
       codex: ${{ steps.release.outputs['codex-root--release_created'] }}
       dcis: ${{ steps.release.outputs['dcis-root--release_created'] }}
+      cen: ${{ steps.release.outputs['cen-root--release_created'] }}
       codex-data: ${{ steps.release.outputs['torg-data/codex-data-schema--release_created'] || steps.release.outputs['torg-data/codex-data-open--release_created'] }}
       dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
+      cen-data: ${{ steps.release.outputs['torg-data/cen-data-schema--release_created'] || steps.release.outputs['torg-data/cen-data-open--release_created'] }}
       keycloak-theme: ${{ steps.release.outputs['core-root/torg-keycloak-theme--release_created'] }}
       # Any release: versions.yml then moves the consumers of the released components to the new releases.
       releases: ${{ steps.release.outputs.releases_created }}
@@ -120,6 +125,22 @@ jobs:
       release: true
     secrets: inherit
 
+  cen-release-image:
+    name: Release image of cen
+    needs: release-please
+    if: needs.release-please.outputs.cen == 'true'
+    permissions:
+      contents: write
+      packages: write
+      attestations: write
+      id-token: write
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/cen-container.yml
+    with:
+      release: true
+    secrets: inherit
+
   codex-data-release-images:
     name: Release images of codex-data-schema and codex-data-open
     needs: release-please
@@ -146,6 +167,21 @@ jobs:
       actions: read
       pull-requests: read
     uses: ./.github/workflows/dcis-data-images.yml
+    with:
+      release: true
+    secrets: inherit
+
+  cen-data-release-images:
+    name: Release images of cen-data-schema and cen-data-open
+    needs: release-please
+    if: needs.release-please.outputs.cen-data == 'true'
+    permissions:
+      # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
+      packages: read
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/cen-data-images.yml
     with:
       release: true
     secrets: inherit

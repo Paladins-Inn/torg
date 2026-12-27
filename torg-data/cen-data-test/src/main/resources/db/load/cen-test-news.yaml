@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Synthetic test data of Core Earth News (ADR-047, ADR-065): two source objects (a rated decision point of all factions
+# and a published mission of the invented faction synthetic-faction), the released article of the decision point of
+# delphi-council, and the draft of the mission of synthetic-faction. The data contains no real names, no real account
+# names, and no text of protected publications. It is applied after the schema, only to databases of tests.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-001-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-test-0.1.0
+      comment: Two source objects, a released article, and a draft (synthetic test data).
+      changes:
+        - insert:
+            tableName: cen_source
+            columns:
+              - column: {name: kind, value: DECISION_POINT}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: row_version, valueNumeric: 0}
+              - column: {name: version, valueNumeric: 2}
+              - column: {name: name, value: SYN Decision Point}
+              - column: {name: summary, value: SYN short description of the decision point.}
+              - column: {name: long_text, value: SYN long text of the decision point.}
+              - column: {name: happened, valueDate: "2026-12-01T12:00:00"}
+              - column: {name: rated, valueDate: "2026-12-02T12:00:00"}
+              - column: {name: source_created, valueDate: "2026-11-01T12:00:00"}
+              - column: {name: fingerprint, value: synthetic-decision-point}
+              - column: {name: received, valueComputed: now()}
+        - insert:
+            tableName: cen_source_faction
+            columns:
+              - column: {name: kind, value: DECISION_POINT}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: faction_slug, value: delphi-council}
+        - insert:
+            tableName: cen_source
+            columns:
+              - column: {name: kind, value: MISSION}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000002"}
+              - column: {name: row_version, valueNumeric: 0}
+              - column: {name: version, valueNumeric: 1}
+              - column: {name: name, value: SYN Mission}
+              - column: {name: summary, value: SYN description of the mission.}
+              - column: {name: happened, valueDate: "2026-12-10T12:00:00"}
+              - column: {name: dcis_published, valueBoolean: true}
+              - column: {name: source_created, valueDate: "2026-12-09T12:00:00"}
+              - column: {name: fingerprint, value: synthetic-mission}
+              - column: {name: received, valueComputed: now()}
+        - insert:
+            tableName: cen_source_faction
+            columns:
+              - column: {name: kind, value: MISSION}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000002"}
+              - column: {name: faction_slug, value: synthetic-faction}
+        - insert:
+            tableName: cen_article
+            columns:
+              - column: {name: id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: faction_slug, value: delphi-council}
+              - column: {name: source_kind, value: DECISION_POINT}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: state, value: RELEASED}
+              - column: {name: edited, valueBoolean: true}
+              - column: {name: created, valueDate: "2026-12-02T13:00:00"}
+              - column: {name: modified, valueDate: "2026-12-02T14:00:00"}
+              - column: {name: released, valueDate: "2026-12-02T14:00:00"}
+        - insert:
+            tableName: cen_article_variant
+            columns:
+              - column: {name: article_id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: language, value: en}
+              - column: {name: title, value: SYN Headline of the Decision Point}
+              - column: {name: teaser, value: SYN teaser of the decision point.}
+              - column: {name: text, value: SYN text of the decision point.}
+        - insert:
+            tableName: cen_article
+            columns:
+              - column: {name: id, value: "40000000-0000-4000-8000-000000000002"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: faction_slug, value: synthetic-faction}
+              - column: {name: source_kind, value: MISSION}
+              - column: {name: source_id, value: "30000000-0000-4000-8000-000000000002"}
+              - column: {name: state, value: DRAFT}
+              - column: {name: edited, valueBoolean: false}
+              - column: {name: created, valueDate: "2026-12-10T13:00:00"}
+              - column: {name: modified, valueDate: "2026-12-10T13:00:00"}
+        - insert:
+            tableName: cen_article_variant
+            columns:
+              - column: {name: article_id, value: "40000000-0000-4000-8000-000000000002"}
+              - column: {name: language, value: en}
+              - column: {name: title, value: SYN Mission}
+              - column: {name: teaser, value: SYN description of the mission.}
+              - column: {name: text, value: SYN description of the mission.}

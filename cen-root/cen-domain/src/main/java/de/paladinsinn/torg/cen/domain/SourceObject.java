@@ -1,0 +1,130 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.cen.domain;
+
+import lombok.Builder;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.HexFormat;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+
+/**
+ * The copy of a DCIS object in Core Earth News (ADR-065). It holds only the fields that a news text may use; the
+ * internal fields of the DCIS events (internal notes, success criteria, teams, commanders, and others) never reach it.
+ *
+ * @param ref           the kind and the DCIS id.
+ * @param version       the version of the object in the DCIS.
+ * @param name          the name.
+ * @param summary       the description or short description.
+ * @param longText      the long text of a decision point, or {@code null}.
+ * @param factions      the slugs of the factions of the object.
+ * @param happened      the time of the happening: the publish date of a note, the start of a mission, the target of a
+ *                      decision point, the date of a briefing or report, or the creation of an operative.
+ * @param imageUrl      the title image URL of the DCIS, or {@code null}; for the editor only.
+ * @param imageId       the image id of the DCIS image function, or {@code null}; for the editor only.
+ * @param outcome       the outcome of a report, or {@code null}.
+ * @param xp            the XP of an operative, or {@code null}.
+ * @param dcisPublished whether a mission is published in the DCIS, or {@code null} for other kinds.
+ * @param rated         the rating time of a decision point, or {@code null}.
+ * @param created       the creation time in the DCIS.
+ * @param modified      the last change in the DCIS, or {@code null}.
+ * @param deleted       the deletion time in the DCIS, or {@code null}.
+ */
+@Builder(toBuilder = true)
+public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
+                           Set<String> factions, Instant happened, String imageUrl, UUID imageId, String outcome,
+                           Integer xp, Boolean dcisPublished, Instant rated, Instant created, Instant modified,
+                           Instant deleted) {
+    private static final String FINGERPRINT_ALGORITHM = "SHA-256";
+    private static final char SEPARATOR = '\u001f';
+
+    /**
+     * Checks the key and copies the factions.
+     */
+    public SourceObject {
+        Objects.requireNonNull(ref, "ref");
+        factions = factions == null ? Set.of() : Set.copyOf(new TreeSet<>(factions));
+    }
+
+    /**
+     * @return {@code true} if the object is deleted in the DCIS.
+     */
+    public boolean isDeleted() {
+        return deleted != null;
+    }
+
+    /**
+     * Tells whether the DCIS shows the object publicly, so its name may appear in the news ticker: a published
+     * mission, a rated decision point, and a note to operatives after its publish date. A deleted object and every other
+     * kind are never public here.
+     *
+     * @param now the current time.
+     * @return {@code true} if the name of the object may be shown to readers.
+     */
+    public boolean isPublicInDcis(final Instant now) {
+        if (isDeleted()) {
+            return false;
+        }
+        return switch (ref.kind()) {
+            case MISSION -> Boolean.TRUE.equals(dcisPublished);
+            case DECISION_POINT -> rated != null;
+            case NOTE_TO_OPERATIVES -> happened != null && !happened.isAfter(now);
+            default -> false;
+        };
+    }
+
+    /**
+     * Tells whether an editor may see the object in the picker of the DCIS links (ADR-065): an object that is not
+     * deleted and that is a decision point (campaign-wide), public in the DCIS, or of a faction of the editor. The
+     * persistence adapter applies the same rule in its query.
+     *
+     * @param factions the factions that the editor edits.
+     * @param now      the current time.
+     * @return {@code true} if the editor may link the object.
+     */
+    public boolean isLinkableFor(final Collection<String> factions, final Instant now) {
+        if (isDeleted()) {
+            return false;
+        }
+        return ref.kind().isCampaignWide() || isPublicInDcis(now)
+                || factions.stream().anyMatch(this.factions::contains);
+    }
+
+    /**
+     * @return the SHA-256 of all fields as lower-case hex; equal objects have equal fingerprints, so a repeated event
+     *         is recognised (ADR-065).
+     */
+    public String fingerprint() {
+        StringBuilder canonical = new StringBuilder();
+        for (Object value : new Object[]{ref.kind(), ref.id(), version, name, summary, longText,
+                String.join(",", new TreeSet<>(factions)), happened, imageUrl, imageId, outcome, xp, dcisPublished,
+                rated, created, modified, deleted}) {
+            canonical.append(value).append(SEPARATOR);
+        }
+        return HexFormat.of().formatHex(digest(FINGERPRINT_ALGORITHM)
+                .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /**
+     * @param algorithm the name of the digest algorithm.
+     * @return a new digest.
+     * @throws IllegalStateException if the platform lacks the algorithm.
+     */
+    static MessageDigest digest(final String algorithm) {
+        try {
+            return MessageDigest.getInstance(algorithm);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Digest algorithm missing: " + algorithm, e);
+        }
+    }
+}

@@ -47,11 +47,17 @@ as a service or a shared table.
   (`POST ${torg.images.upload-path}`, multipart part `file`, 201 + `Location`) needs a login, enforced by the
   application's security configuration. Deleting is allowed for the owner and for privileged roles
   (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
-. **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain).
+. **Replacing the owner.** `ImageCommand.replaceOwner` gives all images of an owner another owner. An application calls it
+  before the purge of a user profile, if its images stay ({adr-064}). No endpoint offers it.
+. **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain), and Core Earth
+  News in its editor area ({adr-065}).
+. **Details without the data.** `ImageQuery.findDetails` reads the size and the framing of an image without its binary
+  data. A page that shows framed images uses it.
 . **Shared image field.** `torg-content` ships the image field of the forms as template source
   `torg/images/imageField.jte` ({adr-054}) with the view `ImageFieldView`, the texts `ImageFieldTexts` (bundle
   `i18n/torg-images` in four languages, {adr-044}), and the script `/torg/js/image-field.js`. Every application uses
   this field for its image uploads.
+  * A field without a file input only frames a stored image.
   * The native file input and the URL input with their visible labels are the controls. They work with the keyboard
     and without JavaScript.
   * The script adds drag-and-drop and paste of an image file, which it hands to the file input. An image dragged from
@@ -147,6 +153,11 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The application can replace the owner of all images of a user before the purge of the user profile ({adr-064}).
+| 2026-12-27
+| Core Earth News uses the image function and the image import. The shared image field frames a stored image without a
+file input, and the size and the framing are read without the data.
 | 2026-12-27
 | The image field of the forms is a shared fragment of `torg-content` with drag-and-drop and paste of an image file
 and, where offered, of an image address from another browser tab. Status messages go through the DOM event

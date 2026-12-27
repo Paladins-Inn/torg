@@ -1,0 +1,120 @@
+= Writing Articles
+include::partial$config.adoc[]
+:description: How the editors of a faction write, preview, release, and withdraw articles in Core Earth News (CEN).
+
+This page describes the editor area of Core Earth News. An editor turns the drafts that come from the Delphi Council
+Information System (DCIS) into articles of a faction.
+Technical background: {adr-026}, {adr-042}, {adr-065}.
+
+[[access, Access]]
+== Access
+
+The editor area is at `https://<cen-host>/editor`. It needs a login and a role:
+
+* The group `/cen/editor` edits the articles of all factions.
+* The group `/cen/editor/<faction>` edits the articles of one faction.
+
+An administrator of the single sign-on assigns the groups. The banner of every page then shows the
+link **Work list** and the button **Sign out**.
+
+[[work-list, Work List]]
+== Work List
+
+The work list shows the articles of one faction in four groups: **Drafts**, **Articles in work**, **Released
+articles**, and **Withdrawn articles**. The latest change comes first. Each article shows the following facts.
+
+* The kind of the source and its date.
+* The last change and the languages of the article.
+* The expiry of a draft. A draft that no editor changes is deleted after 30 days. Drafts of decision points never
+  expire.
+* A notice if the source changed or was deleted in the DCIS after an editor worked on the article.
+
+The filters above the list choose the faction, the state, the kind of the source, and only the articles with a notice.
+
+.Work list of an editor
+image::cen/editor/work-list-editor-desktop.png[The work list with the filters above the drafts of a faction, on a desktop screen, as seen by an editor]
+
+[[write, Writing an Article]]
+== Writing an Article
+
+The title of an article in the work list opens the editing page. The facts of the source stand beside the text, with
+the links below them; on a phone and a tablet, both stand below the text and the images. The buttons to save, preview,
+and release stay visible at the bottom of the screen.
+
+. Choose the language above the form with its flag. Each flag shows whether its text is complete, incomplete, or not yet written.
+  A draft starts in English. For another language, the English text stands beside the form.
+. Write the title, the teaser, and the article text. The teaser and the text use Markdown.
+. Add the images, and choose the title image.
+. Click **Save**.
+
+Readers see a language only if its title, teaser, and text are complete. Until then, they see the article in another
+language with a notice.
+
+.Editing page of a draft
+image::cen/editor/article-editor-desktop.png[The editing page with the flags of the languages, the Markdown editors, an image with its focal point, and the facts of the source with the link pickers beside the text, on a desktop screen]
+
+Every button of the page keeps the text in the form. If you leave the page with unsaved text, the browser asks first.
+
+[[markdown-editor, Markdown Editor]]
+== Markdown Editor
+
+The toolbar has buttons for a heading, bold and italic text, lists, and links. All parts work with the keyboard:
+
+* The arrow keys, **Home**, and **End** move between the buttons of the toolbar.
+* **Tab** indents a list inside the text. Press **Escape**, then **Tab** or **Shift+Tab**, to leave the editor.
+
+[[images, Images]]
+== Images
+
+An image is a PNG, JPEG, or WebP file of at most 1 MiB. There are three ways to add one:
+
+* Drop an image file on the Markdown editor, or paste it there. The image is uploaded and inserted at the cursor. The
+  cursor then waits between the square brackets: type the alternative text of the image.
+* Choose, drop, or paste a file in the area **Add an image**, and click **Add the image**.
+* Enter the address of an image on another website in the same area. The server copies the image once.
+
+Each image of the article has the following controls.
+
+* **Focal point** or **Frame** marks the part of the image that the pages show. The image itself stays unchanged.
+* **Use image … as title image** chooses the image for the teasers and the top of the article.
+* **Insert image … at the cursor** inserts the image into the Markdown editor that you used last, with the alternative
+  text of the field above the button.
+* **Remove image …** deletes the image. Where the text still refers to it, readers see only its alternative text.
+
+The field **Alternative text of the title image** belongs to the language of the form. Describe what the image shows,
+so readers who cannot see it get the same information. Leave the field empty only if the image is pure decoration. A new
+title image empties the field in all other languages.
+
+[[links, Links]]
+== Links
+
+* **DCIS:** Type a part of the name of an object. The list shows the objects of your factions and the public objects of
+  all factions. The button of a match inserts the link at the cursor.
+* **Torg Codex:** Paste the address of a page in the Torg Codex, enter the text of the link, and click **Check and
+  insert the link**. Core Earth News accepts only addresses of the Torg Codex.
+
+[[release, Preview, Release, and Withdrawal]]
+== Preview, Release, and Withdrawal
+
+. Click **Preview**. A new tab shows the article and its teasers as readers will see them. The preview saves nothing.
+. Click **Save and release**. The article then appears on the main page of the faction.
+
+The release needs a title, a teaser, and a text in at least one language. If something is missing, a list of the errors
+leads to the fields.
+
+Changes of a released article are public as soon as you click **Save and publish the changes**. The button **Withdraw**
+takes the article back; readers do not see it any more. Unsaved text stays in the form and is not published. You can
+release a withdrawn article again.
+
+[[notices, Notices about the Source]]
+== Notices about the Source
+
+A change in the DCIS never changes an article that an editor worked on. The article gets a notice instead. Check the
+facts of the source, correct the article if necessary, and click **Acknowledge the notice**.
+
+[[conflict, Changes by Another Editor]]
+== Changes by Another Editor
+
+If the article changed while you edited it, nothing is saved, and your text stays in the form. The page shows the stored
+text above the form. Compare both texts, copy what you want to keep, and click **Save** again. Your text then replaces
+the stored one.

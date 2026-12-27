@@ -1,0 +1,328 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds the data images of Core Earth News (CEN, ADR-047, ADR-065) and pushes their snapshots to
+#   quay.io/paladinsinn/cen-data-schema  (schema changelogs of cen-data-schema, torg-content, and torg-security,
+#                                          /schema)
+#   quay.io/paladinsinn/cen-data-open    (open master changelog and open data, /data)
+# tagged with the version from the POM of the module that builds the image: the schema image with the version of
+# cen-data-schema, the open data image with the version of cen-data-open (ADR-047).
+#
+# Before it pushes, the workflow runs the schema checks of cen-data-schema and the data checks of cen-data-open
+# (./mvnw verify), extracts the content of both images, and runs the database updater against an empty PostgreSQL
+# with the schema and the open master. CEN has no closed data (ADR-065).
+#
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+name: cen-data Images
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      # Only the inputs of the images: the modules cen-data-schema and cen-data-open, the Liquibase changelogs
+      # of the core modules torg-content and torg-security, and the build setup of the reactor without the POMs
+      # (ADR-036, ADR-048).
+      # Other changes skip this build.
+      - 'torg-data/cen-data-schema/**'
+      - 'torg-data/cen-data-open/**'
+      - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-security/src/main/resources/db/**'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/cen-data-images.yml'
+      # The POMs are left out (ADR-048): the version files of the data components start this workflow for
+      # their release pull requests and the version pull requests of versions.yml.
+      - '!**/pom.xml'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'torg-data/cen-data-schema/**'
+      - 'torg-data/cen-data-open/**'
+      - 'core-root/torg-content/src/main/resources/db/**'
+      - 'core-root/torg-security/src/main/resources/db/**'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/cen-data-images.yml'
+      # The POMs are left out (ADR-048): the version files of the data components start this workflow for
+      # their release pull requests and the version pull requests of versions.yml.
+      - '!**/pom.xml'
+  # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
+  # images from the release commit and pushes only images with a release version; a push to main pushes only
+  # -SNAPSHOT images. A push of a component that keeps its release version (ADR-048) therefore never overwrites a release tag.
+  # The push of a merged release pull request builds nothing if both versions are releases, because it could push no
+  # image; the release run builds them. The release run skips the Maven tests if the release pull request passed this
+  # workflow on the same source; the smoke test always runs (ADR-048).
+  workflow_call:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
+  # A manual start with release pushes the release images of the versions in the POMs, for example when the release
+  # run could not push them. It is only useful while the POMs hold release versions (during a release train).
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
+
+# A newer run of the same pull request replaces the older one, for example after release-please updated its release
+# pull request. Every other run (a push to main, the release run of release-please.yml, a manual start) gets a group
+# of its own and is never cancelled or queued. The prefix is literal, because a called workflow sees the name of the
+# caller in github.workflow.
+concurrency:
+  group: cen-data-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # 'true' in the release run of release-please.yml, 'false' for a push to main or a manual start.
+  RELEASE_RUN: ${{ inputs.release && 'true' || 'false' }}
+  REGISTRY: quay.io
+  SCHEMA_IMAGE: paladinsinn/cen-data-schema
+  OPEN_IMAGE: paladinsinn/cen-data-open
+  # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
+  # images must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
+  SCHEMA_DOCKERFILE: torg-data/cen-data-schema/src/main/docker/Dockerfile
+  OPEN_DOCKERFILE: torg-data/cen-data-open/src/main/docker/Dockerfile
+  SCHEMA_CONTEXT: torg-data/cen-data-schema/target/docker/schema
+  OPEN_CONTEXT: torg-data/cen-data-open/target/docker
+  # Generic database updater (ADR-047); the smoke test runs it like the Kubernetes job does, with both images mounted.
+  DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
+
+jobs:
+  build-test-push:
+    name: Build, Smoke-Test & Push
+    runs-on: ubuntu-latest
+    permissions:
+      # The released components of this repository come from GitHub Packages (.mvn/settings.xml, ADR-048).
+      packages: read
+      contents: read
+      # The release run reads the runs and the pull request of the release commit (tested-pull-request).
+      actions: read
+      pull-requests: read
+
+    services:
+      postgres:
+        image: docker.io/library/postgres:19-alpine
+        env:
+          POSTGRES_DB: torgcen
+          POSTGRES_USER: torgcen
+          # The throwaway database of this job accepts local connections without a password, so the workflow holds
+          # no credential at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U torgcen -d torgcen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+
+    # The shared cache of the Maven repository replaces the cache of setup-java (maven-repository-cache).
+    - name: Restore the Maven repository
+      uses: ./.github/actions/maven-repository-cache
+
+    # Only a push outside the release run can skip the build; the action finds out whether it is the merge of a pull
+    # request of release-please, from the pull request itself.
+    - name: Check whether the push is the merge of a release-please pull request
+      id: release-please
+      if: github.event_name == 'push' && env.RELEASE_RUN != 'true'
+      uses: ./.github/actions/release-please-merge
+      with:
+        token: ${{ github.token }}
+
+    # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
+    # only in the reactor. The schema image has the version of cen-data-schema, the data image the version of
+    # cen-data-open.
+    #
+    # The push of a merged pull request of release-please builds nothing if both versions are releases: it could
+    # push no image, and the release run of release-please.yml builds the release images. Any other push still
+    # builds and checks, even with release versions (for example during a release train).
+    - name: Get Versions
+      env:
+        # Credentials of the repository github-torg in .mvn/settings.xml.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        RELEASE_PLEASE: ${{ steps.release-please.outputs.release-please }}
+      run: |
+        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :cen-data-schema -Dexpression=project.version -DforceStdout)
+        DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :cen-data-open -Dexpression=project.version -DforceStdout)
+        SCHEMA_VERSIONS=$(./mvnw -B -q help:evaluate -pl :cen-data-open -Dexpression=torg.data.schema-versions -DforceStdout)
+        echo "SCHEMA_VERSION=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
+        echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
+        echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
+        echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+        BUILD=true
+        if [[ "${GITHUB_EVENT_NAME}" == push && "${RELEASE_RUN}" != true \
+              && "${SCHEMA_VERSION}" != *-SNAPSHOT && "${DATA_VERSION}" != *-SNAPSHOT ]] \
+          && [[ "${RELEASE_PLEASE}" == true ]]; then
+          BUILD=false
+          echo "::notice::Both versions are releases; the release run of release-please.yml builds their images."
+        fi
+        echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
+
+    - name: Check whether the release pull request passed this workflow
+      id: tested
+      if: env.RELEASE_RUN == 'true'
+      uses: ./.github/actions/tested-pull-request
+      with:
+        workflow: .github/workflows/cen-data-images.yml
+        token: ${{ github.token }}
+
+    # verify runs the guards and schema tests of cen-data-schema and the guards and data checks of cen-data-open
+    # (Testcontainers). The open data of CEN holds only articles, so its checks do not use the persistence code of
+    # cen-data; -am builds the modules that the two depend on.
+    # The release run skips the tests only if the release pull request passed them on the same source.
+    - name: Build and check cen-data-schema and cen-data-open
+      if: env.BUILD == 'true'
+      run: |
+        # shellcheck disable=SC2086 # SKIP_TESTS is empty or one Maven argument.
+        ./mvnw verify -U --batch-mode --no-transfer-progress -pl :cen-data-schema,:cen-data-open -am ${SKIP_TESTS}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SKIP_TESTS: ${{ steps.tested.outputs.tested == 'true' && '-DskipTests' || '' }}
+
+    - name: Stage the build contexts
+      if: env.BUILD == 'true'
+      run: |
+        torg-data/cen-data-schema/src/main/docker/stage-schema-image.sh
+        torg-data/cen-data-open/src/main/docker/stage-open-image.sh
+
+    - name: Build the schema image
+      if: env.BUILD == 'true'
+      # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
+      run: |
+        SHA_TAG=()
+        [[ "${SCHEMA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}-${SHORT_SHA}")
+        docker build \
+          --build-arg "VERSION=${SCHEMA_VERSION}" \
+          -f "${SCHEMA_DOCKERFILE}" \
+          -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}" \
+          "${SHA_TAG[@]}" \
+          -t "${REGISTRY}/${SCHEMA_IMAGE}:latest" \
+          "${SCHEMA_CONTEXT}"
+
+    - name: Build the open data image
+      if: env.BUILD == 'true'
+      # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
+      run: |
+        SHA_TAG=()
+        [[ "${DATA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}-${SHORT_SHA}")
+        docker build \
+          --build-arg "VERSION=${DATA_VERSION}" --build-arg "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" \
+          -f "${OPEN_DOCKERFILE}" \
+          -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}" \
+          "${SHA_TAG[@]}" \
+          -t "${REGISTRY}/${OPEN_IMAGE}:latest" \
+          "${OPEN_CONTEXT}"
+
+    # The images are FROM scratch and hold no program, so the smoke test copies their content out of a stopped
+    # container and mounts the two directories at /schema and /data like the image volumes of the job.
+    - name: Smoke-test against an empty database
+      if: env.BUILD == 'true'
+      env:
+        PGHOST: localhost
+        PGUSER: torgcen
+        PGDATABASE: torgcen
+      run: |
+        WORK="${RUNNER_TEMP}/image-content"
+        mkdir -p "${WORK}/schema" "${WORK}/data"
+        # The images copy their directories read-only (--chmod=0555), and docker cp keeps these modes, so it cannot
+        # create a subdirectory inside a directory it has just created. tar sets the modes of the directories only
+        # after the extraction; the copy is made writable again, so the runner can clean it up.
+        extract() {
+          container=$(docker create "${REGISTRY}/$1" /unused)
+          docker cp "${container}:$2/." - | tar -x --delay-directory-restore -C "${WORK}$2"
+          chmod -R u+w "${WORK}$2"
+          docker rm "${container}" > /dev/null
+        }
+        extract "${SCHEMA_IMAGE}:${SCHEMA_VERSION}" /schema
+        extract "${OPEN_IMAGE}:${DATA_VERSION}" /data
+        ls -R "${WORK}/schema" | head -n 30
+        test -f "${WORK}/data/articles/about.md"
+        test -f "${WORK}/data/torg-data.yaml"
+        test -f "${WORK}/schema/db/changelog/cen-schema.changelog-master.yaml"
+        # The schema has no Liquibase custom changes, so the schema image holds no jar (a jar would duplicate db/).
+        test ! -e "${WORK}/schema/lib"
+
+        run_updater() {
+          docker run --rm --network host \
+            -v "${WORK}/schema:/schema:ro" -v "${WORK}/data:/data:ro" \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torgcen \
+            -e SPRING_DATASOURCE_USERNAME=torgcen \
+            -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/cen-open.changelog-master.yaml \
+            -e LIQUIBASE_DEFAULT_SCHEMA=cen \
+            --entrypoint java "${DB_UPDATER_IMAGE}" \
+            -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8 -Duser.timezone=UTC \
+            -Dloader.path=/schema,/data -cp /app.jar \
+            org.springframework.boot.loader.launch.PropertiesLauncher --update-database
+        }
+        applied() { psql -At -c "SELECT count(*) FROM cen.databasechangelog"; }
+
+        # All objects live in the schema cen (ADR-047). The database updater creates the schema in a later release;
+        # until then the smoke test creates it.
+        psql -c "CREATE SCHEMA IF NOT EXISTS cen"
+        run_updater
+        FIRST=$(applied)
+        echo "changesets applied by the first run: ${FIRST}"
+        # schema: torg-images (2), torg-system-information (2), torg-security (4), 2026-12-27-001-expand (1),
+        # 2026-12-27-002-expand (1), version tag of cen-data-schema (1); open data: version tag of cen-data-open (1)
+        # (ADR-047, ADR-059, ADR-064, ADR-065)
+        test "${FIRST}" = "12"
+        test "$(psql -At -c "SELECT to_regclass('cen.cen_source') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.cen_article') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.cen_article_variant') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.torg_system_information') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.torg_system_information_text') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.torg_user_profile') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('cen.torg_api_key') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
+        # The open data holds articles as files, but no news articles (ADR-065).
+        test "$(psql -At -c "SELECT count(*) FROM cen.cen_article")" = "0"
+        # The version tags of cen-data-schema and cen-data-open (ADR-047).
+        test "$(psql -At -c "SELECT count(*) FROM cen.databasechangelog WHERE tag LIKE 'cen-data-%'")" = "2"
+
+        # The changesets must carry the file names of the new chain.
+        UNEXPECTED=$(psql -At -c "SELECT filename FROM cen.databasechangelog
+          WHERE filename !~ '^db/changelog/' OR filename LIKE '%changelog-master%'")
+        if [ -n "${UNEXPECTED}" ]; then
+          echo "unexpected changelog file names:"; echo "${UNEXPECTED}"; exit 1
+        fi
+
+        run_updater
+        test "$(applied)" = "${FIRST}"
+
+    - name: Login to Quay.io
+      if: github.event_name != 'pull_request' && env.BUILD == 'true'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: quay.io
+        username: ${{ secrets.QUAY_ORG_USER }}
+        password: ${{ secrets.QUAY_ORG_TOKEN }}
+
+    # A snapshot only from a push to main, a release version only from the release run of release-please.yml.
+    - name: Push the schema image
+      if: github.event_name != 'pull_request' && env.BUILD == 'true' && (env.RELEASE_RUN == 'true') != endsWith(env.SCHEMA_VERSION, '-SNAPSHOT')
+      run: docker push --all-tags "${REGISTRY}/${SCHEMA_IMAGE}"
+
+    - name: Push the open data image
+      if: github.event_name != 'pull_request' && env.BUILD == 'true' && (env.RELEASE_RUN == 'true') != endsWith(env.DATA_VERSION, '-SNAPSHOT')
+      run: docker push --all-tags "${REGISTRY}/${OPEN_IMAGE}"

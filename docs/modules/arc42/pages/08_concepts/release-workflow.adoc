@@ -49,13 +49,13 @@ The diagrams also show the following BPMN elements:
 
 == Versions, Tags, and Images
 
-The repository has ten release components ({adr-048}):
+The repository has thirteen release components ({adr-048}):
 
 * the parents `torg-parent` and `spring-boot-starter-parent`,
-* the software components `core-root`, `codex-root`, and `dcis-root`,
+* the software components `core-root`, `codex-root`, `dcis-root`, and `cen-root` ({adr-065}),
 * the Keycloak theme `keycloak-theme` in `core-root/torg-keycloak-theme` ({adr-063}),
-* the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, and `dcis-data-open` below the
-  directory `torg-data/` ({adr-047}).
+* the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`,
+  `cen-data-schema`, and `cen-data-open` below the directory `torg-data/` ({adr-047}).
 
 Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
 `<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and `torg-data`
@@ -132,6 +132,11 @@ module.
 | push to `main`
 | no
 
+| quay.io/paladinsinn/cen
+| `cen-container.yml`
+| push to `main`
+| no
+
 | quay.io/paladinsinn/codex-data-schema +
 quay.io/paladinsinn/codex-data-open
 | `codex-data-images.yml`
@@ -141,6 +146,12 @@ quay.io/paladinsinn/codex-data-open
 | quay.io/paladinsinn/dcis-data-schema +
 quay.io/paladinsinn/dcis-data-open
 | `dcis-data-images.yml`
+| push to `main`
+| no
+
+| quay.io/paladinsinn/cen-data-schema +
+quay.io/paladinsinn/cen-data-open
+| `cen-data-images.yml`
 | push to `main`
 | no
 
@@ -329,18 +340,19 @@ when it lies outside their compatibility range of two minor versions ({adr-048})
 
 | `torg-parent`
 | `torg-parent`
-| `core-root`, `codex-root`, `dcis-root`, the data components, and a closed data release, when the change affects
+| `core-root`, `codex-root`, `dcis-root`, `cen-root`, the data components, and a closed data release, when the change affects
 their build or their artefacts
 
 | `spring-boot-starter-parent`
 | `spring-boot-starter-parent`
-| `codex-root` and `dcis-root` (the applications `torg-codex` and `dcis`)
+| `codex-root`, `dcis-root`, and `cen-root` (the applications `torg-codex`, `dcis`, and `cen`)
 
 | `core-root` (`torg-domain`, `torg-application`, `torg-content`, `torg-events`, `torg-i18n`, `torg-observability`,
 `torg-persistence`, `torg-notifications`, `torg-security`)
 | `core-root`
-| `codex-root` and `dcis-root`; a change of the changelogs of `torg-content` or `torg-security` also needs a schema
-release of `codex-data-schema` and `dcis-data-schema`, because their schema images bundle these changelogs.
+| `codex-root`, `dcis-root`, and `cen-root`; a change of the changelogs of `torg-content` or `torg-security` also needs
+a schema release of `codex-data-schema`, `dcis-data-schema`, and `cen-data-schema`, because their schema images bundle
+these changelogs.
 release-please proposes it only for a releasing commit (such as `fix`) that changes a file below
 `torg-data/<system>-data-schema`, so such a change comes with one commit for each schema module
 
@@ -378,6 +390,18 @@ versions
 | `dcis-data-open`
 | a closed data release of `dcis-data-closed`
 
+| `cen-domain`, `cen-application`, `cen-data`, `cen`
+| `cen-root`
+| ./.
+
+| `cen-data-schema`
+| `cen-data-schema`
+| an open data release, when the new schema version lies outside its declared schema versions
+
+| `cen-data-open`
+| `cen-data-open`
+| ./.; Core Earth News has no closed data ({adr-065})
+
 | protected data in `torg-data-closed`
 | ./.
 | a closed data release of the changed system
@@ -387,10 +411,11 @@ The checks of `<system>-data-open` and `<system>-data-closed` use the applicatio
 of these modules needs no data release; the next data release runs its checks against the released modules.
 
 Release the components in the order of their dependencies: `torg-parent`, `spring-boot-starter-parent`,
-`core-root`, `codex-data-schema`, `codex-root`, `codex-data-open`, `dcis-data-schema`, `dcis-root`, and
-`dcis-data-open`, then the closed data releases. `<system>-data-schema` comes before `<system>-root`, because the
-modules of `<system>-root` use it in test scope. `<system>-data-open` comes after `<system>-root`, because its
-checks use the application modules. A release MUST NOT depend on a `-SNAPSHOT` version ({adr-048}).
+`core-root`, `codex-data-schema`, `codex-root`, `codex-data-open`, `dcis-data-schema`, `dcis-root`, `dcis-data-open`,
+`cen-data-schema`, `cen-root`, and `cen-data-open`, then the closed data releases.
+`<system>-data-schema` comes before `<system>-root`, because the modules of `<system>-root` use it in test scope.
+`<system>-data-open` comes after `<system>-root`, because its checks use the application modules. A release MUST NOT
+depend on a `-SNAPSHOT` version ({adr-048}).
 
 == Development Push
 

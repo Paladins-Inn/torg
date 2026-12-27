@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- Shared Spring Boot application parent (ADR-039): BOMs, common dependencies, compiler setup and build plugins. -->
+  <parent>
+    <groupId>de.paladins-inn.torg.core</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>6.0.2-SNAPSHOT</version>
+    <relativePath>../../spring-boot-starter-parent/pom.xml</relativePath>
+  </parent>
+
+  <groupId>de.paladins-inn.torg.cen</groupId>
+  <artifactId>cen</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>cen</name>
+  <description>Core Earth News (CEN) Spring Boot application: wiring, the subscription of the DCIS events, the security,
+    and the web UI of the self-contained news portal (ADR-065).</description>
+
+  <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.cen\.(?!(domain|application|data)\.).*</torg.class-diagram.classes>
+    <!-- Version of core-root that this application uses; release-please updates it with each release of core-root.
+         CEN uses no module of the Torg Codex or of DCIS (ADR-065). -->
+    <core.version>3.1.2-SNAPSHOT</core.version>
+    <!-- Version of cen-data-schema that the tests use; release-please updates it with each release of cen-data-schema
+         (ADR-047, ADR-048). -->
+    <cen-data-schema.version>0.1.0-SNAPSHOT</cen-data-schema.version>
+  </properties>
+
+  <!-- The versions of the modules come from the BOMs of cen-root (same version as this application) and core-root. The
+       shared parent knows no component versions (ADR-039, ADR-048). -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.paladins-inn.torg.cen</groupId>
+        <artifactId>cen-bom</artifactId>
+        <version>${project.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-core-bom</artifactId>
+        <version>${core.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>de.paladins-inn.torg.cen</groupId>
+      <artifactId>cen-domain</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.cen</groupId>
+      <artifactId>cen-application</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.cen</groupId>
+      <artifactId>cen-data</artifactId>
+    </dependency>
+    <!-- The DCIS events through RabbitMQ as CloudEvents (ADR-003, ADR-065). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-events</artifactId>
+    </dependency>
+    <!-- User profiles and roles of the editors and the field encryption of the Torg Platform (ADR-064). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-security</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
+    <!-- Shared Torg core: images (ADR-042), file-based articles (ADR-054), and internationalization (ADR-044). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-content</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-i18n</artifactId>
+    </dependency>
+    <!-- Log field sessionId: session correlation id or traceId (ADR-022) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-observability</artifactId>
+    </dependency>
+    <!-- Read-only connection pool behind the lazy connection proxy and the transactions of the use cases (ADR-049) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-persistence</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-domain</artifactId>
+    </dependency>
+    <!-- The image import of the editing page (ADR-042, ADR-065): torg-content declares the HTTP client as an optional
+         dependency only. The version is managed by Spring Boot. -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.client5</groupId>
+      <artifactId>httpclient5</artifactId>
+    </dependency>
+    <!-- Tests build the schema with Liquibase and the test master of cen-data-test (ADR-047). The application itself
+         has no liquibase-core on its runtime classpath. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-liquibase</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.cen</groupId>
+      <artifactId>cen-data-test</artifactId>
+      <!-- The test data has the version of cen-root, not the schema version (ADR-047). -->
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-test-support</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Resolves artifact paths as Maven properties (e.g. org.mockito:mockito-core:jar) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>mockito-agent</id>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>assemble-jte-sources</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/jte-source</outputDirectory>
+              <resources>
+                <resource>
+                  <!-- Shared template sources of torg-content (ADR-054), copied from the module like in the DCIS. -->
+                  <directory>${project.basedir}/../../core-root/torg-content/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
+                  <directory>${project.basedir}/src/main/jte</directory>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>gg.jte</groupId>
+        <artifactId>jte-maven-plugin</artifactId>
+        <version>3.2.5</version>
+        <executions>
+          <execution>
+            <id>jte-generate</id>
+            <configuration>
+              <sourceDirectory>${project.build.directory}/jte-source</sourceDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!--suppress MavenModelInspection -->
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <!--suppress MavenModelInspection -->
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

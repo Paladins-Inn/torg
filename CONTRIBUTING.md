@@ -151,6 +151,8 @@ The following table lists the scoped build of each system:
 | One core module, for example `torg-images` | `./mvnw clean verify -pl :torg-content -am` |
 | Data modules of the Torg Codex (`torg-data/codex-data-*`) | `./mvnw clean verify -pl :codex-data-schema,:codex-data-test,:codex-data-open -am` |
 | Data modules of DCIS (`torg-data/dcis-data-*`) | `./mvnw clean verify -pl :dcis-data-schema,:dcis-data-test,:dcis-data-open -am` |
+| Core Earth News (`cen-root/`) | `./mvnw clean verify -pl :cen -am` |
+| Data modules of Core Earth News (`torg-data/cen-data-*`) | `./mvnw clean verify -pl :cen-data-schema,:cen-data-test,:cen-data-open -am` |
 
 The option `-am` (`--also-make`) adds the modules that the selected module depends on. The module `torg-codex` uses
 all other Torg Codex modules, and `dcis` uses all other DCIS modules and `codex-domain`. A module that the
@@ -204,11 +206,11 @@ the git-ignored protected data, its entries contain that data.
 
 The GitHub workflows build only what a change affects:
 
-- `torg-codex-container.yml` and `dcis-container.yml` start for changes of their system, of `core-root/`, of the
+- `torg-codex-container.yml`, `dcis-container.yml`, and `cen-container.yml` start for changes of their system, of `core-root/`, of the
   shared parent `spring-boot-starter-parent/`, of the root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow
   itself. The DCIS workflow also starts for changes of
   `codex-domain`. Each builds only its application with `-pl :<module> -am`.
-- `codex-data-images.yml` and `dcis-data-images.yml` build the schema image and the open data image of their system
+- `codex-data-images.yml`, `dcis-data-images.yml`, and `cen-data-images.yml` build the schema image and the open data image of their system
   (ADR-047) for changes of their inputs below `torg-data/`. The combined database updater image `torg-codex-db-update` is no longer built in CI.
 - `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
   `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.

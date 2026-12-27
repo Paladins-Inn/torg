@@ -1,0 +1,158 @@
+@startuml
+
+class ArticleEntity {
+	{field} +created : Instant
+	{field} +edited : boolean
+	{field} +faction : String
+	{field} +id : UUID
+	{field} +images : List
+	{field} +modified : Instant
+	{field} +notice : String
+	{field} +released : Instant
+	{field} +sourceId : UUID
+	{field} +sourceKind : String
+	{field} +state : String
+	{field} +titleImage : UUID
+	{field} +version : Integer
+	{field} +withdrawn : Instant
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ArticleEntityMapper {
+	{method}  {abstract} +toDomain ( entity : ArticleEntity ) : Article
+	{method}  {abstract} +toEmbeddable ( variant : ArticleVariant ) : ArticleVariantEmbeddable
+	{method} +transfer ( article : Article , entity : ArticleEntity ) : void
+	{method}  {abstract} +update ( article : Article , entity : ArticleEntity ) : void
+	{method} +variants ( entity : ArticleEntity ) : Map
+}
+
+
+class ArticleEntityMapperImpl {
+	{method} +toDomain ( entity : ArticleEntity ) : Article
+	{method} +toEmbeddable ( variant : ArticleVariant ) : ArticleVariantEmbeddable
+	{method} +update ( article : Article , entity : ArticleEntity ) : void
+}
+
+
+class ArticleVariantEmbeddable {
+	{field} +language : String
+	{field} +teaser : String
+	{field} +text : String
+	{field} +title : String
+	{field} +titleImageAlt : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+}
+
+
+interface CenArticleRepository {
+	{method}  {abstract} +findByFaction ( faction : String ) : List
+	{method}  {abstract} +findByFactionAndState ( faction : String , state : String ) : List
+	{method}  {abstract} +findBySourceKindAndSourceId ( sourceKind : String , sourceId : UUID ) : List
+	{method}  {abstract} +findByStateAndEditedFalse ( state : String ) : List
+}
+
+
+class CenDataConfiguration {
+	{method} +cenArticlePersistenceAdapter ( repository : CenArticleRepository , mapper : ArticleEntityMapper ) : JpaArticlePersistenceAdapter
+	{method} +cenSourcePersistenceAdapter ( repository : CenSourceRepository , mapper : SourceEntityMapper ) : JpaSourcePersistenceAdapter
+}
+
+
+interface CenSourceRepository {
+	{method}  {abstract} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
+	{method}  {abstract} +findByKeyIn ( keys : Collection ) : List
+	{method}  {abstract} +searchLinkable ( text : String , factions : Collection , now : Instant , page : Pageable ) : List
+}
+
+
+annotation EnableCenData
+
+class JpaArticlePersistenceAdapter {
+	{method} +delete ( id : UUID ) : void
+	{method} +findByFaction ( faction : String ) : List
+	{method} +findByFactionAndState ( faction : String , state : ArticleState ) : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findBySource ( source : SourceRef ) : List
+	{method} +findUneditedDrafts () : List
+	{method} +save ( article : Article ) : Article
+}
+
+
+class JpaSourcePersistenceAdapter {
+	{method} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
+	{method} +find ( ref : SourceRef ) : Optional
+	{method} +findAll ( refs : Collection ) : List
+	{method}  {static} -key ( ref : SourceRef ) : SourceKey
+	{method} +save ( record : SourceRecord ) : void
+	{method} +search ( text : String , factions : Collection , now : Instant , limit : int ) : List
+}
+
+
+class SourceEntity {
+	{field} +created : Instant
+	{field} +dcisPublished : Boolean
+	{field} +deleted : Instant
+	{field} +factions : Set
+	{field} +fingerprint : String
+	{field} +happened : Instant
+	{field} +imageId : UUID
+	{field} +imageUrl : String
+	{field} +longText : String
+	{field} +modified : Instant
+	{field} +name : String
+	{field} +outcome : String
+	{field} +rated : Instant
+	{field} +received : Instant
+	{field} +rowVersion : Integer
+	{field} +summary : String
+	{field} +version : int
+	{field} +xp : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface SourceEntityMapper {
+	{method}  {abstract} +toDomain ( entity : SourceEntity ) : SourceObject
+	{method}  {abstract} +update ( source : SourceObject , entity : SourceEntity ) : void
+}
+
+
+class SourceEntityMapperImpl {
+	{method} +toDomain ( entity : SourceEntity ) : SourceObject
+	{method} +update ( source : SourceObject , entity : SourceEntity ) : void
+}
+
+
+class SourceKey {
+	{field} +kind : String
+	{field} +sourceId : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+
+
+ArticleEntity "1" o-- "0..*"  ArticleVariantEmbeddable : variants
+ArticleEntityMapperImpl ..|>  ArticleEntityMapper
+JpaArticlePersistenceAdapter *--  ArticleEntityMapper : mapper
+JpaArticlePersistenceAdapter *--  CenArticleRepository : repository
+JpaSourcePersistenceAdapter *--  CenSourceRepository : repository
+JpaSourcePersistenceAdapter *--  SourceEntityMapper : mapper
+SourceEntity -->  SourceKey : key
+SourceEntityMapperImpl ..|>  SourceEntityMapper
+
+hide methods
+
+@enduml

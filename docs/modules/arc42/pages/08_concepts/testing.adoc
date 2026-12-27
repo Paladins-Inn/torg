@@ -452,10 +452,10 @@ documentation includes only a few of them, with `image::` and a descriptive alt 
    at the end of that `.gitignore`, and include the image with `image::`. A page of the user documentation MUST
    reference only unignored screenshots. `DocumentedScreenshotsTest` of the DCIS checks that every `image::dcis/`
    reference has a line in the list and a line in the list is referenced.
-* **CI.** The workflows `dcis-container.yml`, `torg-codex-container.yml`, and `sonarqube-cloud.yml` cache
-  `~/.cache/ms-playwright` with the key `playwright-<os>-<version>`. They install the operating system libraries of
-  Chromium on every run that builds and tests, with `npx playwright@<version> install-deps chromium`. No workflow
-  sets `torg.ui-tests.skip`.
+* **CI.** The workflows `dcis-container.yml`, `cen-container.yml`, `torg-codex-container.yml`, and
+  `sonarqube-cloud.yml` cache `~/.cache/ms-playwright` with the key `playwright-<os>-<version>`. They install the
+  operating system libraries of Chromium on every run that builds and tests, with
+  `npx playwright@<version> install-deps chromium`. No workflow sets `torg.ui-tests.skip`.
 
 === Rules for UI Tests
 

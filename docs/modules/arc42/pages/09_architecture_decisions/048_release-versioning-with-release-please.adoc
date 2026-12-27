@@ -61,7 +61,7 @@ snapshots of both parents and of `dcis-data-schema`.
 
 == Decision
 
-. **Release components.** release-please manages ten components, configured in `release-please-config.json` and
+. **Release components.** release-please manages thirteen components, configured in `release-please-config.json` and
   `.release-please-manifest.json`:
 +
 .Release Components
@@ -110,6 +110,19 @@ the version files `codex-data-test-version.properties` ({adr-047}) and `torg-cod
 | `torg-data/dcis-data-open`
 | `dcis-data-open/v<version>`
 | the version file `dcis-data-open-version.properties` ({adr-047})
+
+| `cen-root`
+| `cen/v<version>`
+| the project version of `torg-data/cen-data-test/pom.xml` and the version files `cen-data-test-version.properties`
+({adr-047}) and `cen-version.properties` ({adr-065})
+
+| `torg-data/cen-data-schema`
+| `cen-data-schema/v<version>`
+| the version file `cen-data-schema-version.properties` ({adr-047})
+
+| `torg-data/cen-data-open`
+| `cen-data-open/v<version>`
+| the version file `cen-data-open-version.properties` ({adr-047})
 |===
 +
 Each component uses the release type `maven`: a release sets the version of every POM in its directory. A commit
@@ -231,7 +244,7 @@ deploy-skip property.
   parents. Every module with Java main code sets the property `torg.class-diagram.classes` to a regular expression of
   its own packages; modules without Java main code, such as the data modules below `torg-data/`, do not need it.
 . **BOMs.** Each component has a BOM with only the versions of its own modules: `torg-core-bom` in `core-root`,
-  `codex-bom` in `codex-root`, and `dcis-bom` in `dcis-root`. A BOM has no parent and the version of its component.
+  `codex-bom` in `codex-root`, `dcis-bom` in `dcis-root`, and `cen-bom` in `cen-root`. A BOM has no parent and the version of its component.
   A component root imports its own BOM and the BOMs of the components it uses, in the version of the property
   `core.version`; DCIS uses no component of the Torg Codex ({adr-033}). The applications and `torg-data-closed` import
   the BOMs they need. Released
@@ -239,16 +252,16 @@ deploy-skip property.
 . **No BOM for data components.** The data components `<system>-data-schema` and `<system>-data-open` have no BOM.
   Unlike the other components, each data component holds only one published module, and a shared BOM of
   several separately versioned data components would need releases of its own. Their consumers name the version in
-  the properties `codex-data-schema.version`, `codex-data-open.version`, `dcis-data-schema.version`, and
-  `dcis-data-open.version`, which `versions.yml` moves. `codex-bom` and `dcis-bom` do
-  not list the data modules below `torg-data/`.
+  the properties `codex-data-schema.version`, `codex-data-open.version`, `dcis-data-schema.version`,
+  `dcis-data-open.version`, and `cen-data-schema.version`, which `versions.yml` moves. `codex-bom`, `dcis-bom`, and
+  `cen-bom` do not list the data modules below `torg-data/`.
 . **Publishing.** `maven-packages.yml` publishes snapshots on every push to `main` and a release version once,
   including every library module of `core-root`, because consumers resolve the release of `core` from GitHub
   Packages. It skips a component whose release version GitHub Packages already holds, which is the normal case of an
   unchanged component. For this, every release component sets the property `torg.deploy.skip.<component>` (default `false`) and
   `maven.deploy.skip=${torg.deploy.skip.<component>}`. The workflow looks up the root POM of each component in GitHub
   Packages and sets the property to `true` for a release version that is already published. A new component MUST
-  set both properties. `torg-data`, `codex-data-test`, and `dcis-data-test` are never published
+  set both properties. `torg-data`, `codex-data-test`, `dcis-data-test`, and `cen-data-test` are never published
   (`maven.deploy.skip=true`). A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after
   the components it depends on. A module that a component publishes later, for example `torg-content`, is delivered
   for an existing release by a run of the workflow with the input `modules` on a branch made from the release tag: it
@@ -257,11 +270,13 @@ deploy-skip property.
   `5.0.0` for the shared parent, `1.0.0` for `core-root` and `keycloak-theme`, `1.5.0` for `codex-root`, and `2.0.0` for
   `dcis-root`, `dcis-data-schema`, and `dcis-data-open`. `codex-data-schema` and `codex-data-open` continue the
   numbering of the Torg Codex: their first version is `1.5.0`, the last release as part of `codex-root`. The tags
-  `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit `04ce555`. `codex-data-test`
-  and `dcis-data-test` have the version of `codex-root` and `dcis-root`.
+  `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit `04ce555`. `cen-root`,
+  `cen-data-schema`, and `cen-data-open` start at `0.1.0` ({adr-065}). `codex-data-test`, `dcis-data-test`, and
+  `cen-data-test` have the version of `codex-root`, `dcis-root`, and `cen-root`.
 . **New components.** A new component MUST enter the manifest with its current `-SNAPSHOT` version. release-please
-  treats a version without `-SNAPSHOT` as released: it then proposes no first release. A new component also needs
-  an entry in `tools/versions/components.json`.
+  treats a version without `-SNAPSHOT` as released: it then proposes no first release. Its entry in
+  `release-please-config.json` sets `release-as` to its start version until its first release, and `versions.yml`
+  keeps its `-SNAPSHOT` version until then. A new component also needs an entry in `tools/versions/components.json`.
 
 == Consequences
 
@@ -295,6 +310,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The release components `cen-root`, `cen-data-schema`, and `cen-data-open` of Core Earth News with their start version
+`0.1.0` ({adr-065}). A new component sets `release-as` to its start version until its first release and keeps its
+`-SNAPSHOT` version until then.
 | 2026-12-26
 | Project owner decision: components are released independently. release-please keeps the release version
 (`skip-snapshot`) and writes no version into other components; `versions.yml` moves a component to `-SNAPSHOT` with

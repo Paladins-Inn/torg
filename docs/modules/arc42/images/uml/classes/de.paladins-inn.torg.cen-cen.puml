@@ -1,0 +1,1239 @@
+@startuml
+
+class AccountMenu {
+	{field} -csrfName : String
+	{field} -csrfToken : String
+	{field} -logoutUrl : String
+	{method} +csrfName () : String
+	{method} +csrfToken () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +links () : List
+	{method} +logoutUrl () : String
+	{method} +toString () : String
+}
+
+
+class AccountMenus {
+	{field} {static} +SYSTEM_INFORMATION : String
+	{field} {static} +WORK_LIST : String
+	{method} ~of ( request : HttpServletRequest , t : MessageLocalizer , faction : String ) : AccountMenu
+}
+
+
+class Actions {
+	{field} -release : boolean
+	{field} -withdraw : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +release () : boolean
+	{method} +toString () : String
+	{method} +withdraw () : boolean
+}
+
+
+class AdminRole {
+	{field} {static} +AUTHORITY : String
+	{field} {static} +ROLE : String
+	{method}  {static} +isHeldBy ( authentication : Authentication ) : boolean
+}
+
+
+class ArticleForm {
+	{field} {static} ~FRAMING : String
+	{field} {static} ~NO_VERSION : int
+	{field} -framings : Map
+	{field} -language : String
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{field} -titleImage : UUID
+	{field} -titleImageAlt : String
+	{field} -version : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +framings () : Map
+	{method} ~hasTextOf ( stored : ArticleVariant ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method}  {static} -lines ( value : String ) : String
+	{method} ~matches ( article : Article ) : boolean
+	{method}  {static} ~of ( article : Article , language : String ) : ArticleForm
+	{method}  {static} ~read ( parameter : Function , language : String , images : Collection ) : ArticleForm
+	{method} ~rebased ( article : Article ) : ArticleForm
+	{method}  {static} -stored ( article : Article , language : String ) : ArticleVariant
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +titleImage () : UUID
+	{method} +titleImageAlt () : String
+	{method} +toString () : String
+	{method}  {static} ~uuid ( value : String ) : UUID
+	{method} ~variant () : ArticleVariant
+	{method} +version () : int
+	{method}  {static} -version ( value : String ) : int
+	{method} ~withVersion ( newVersion : int ) : ArticleForm
+}
+
+
+class ArticlePage {
+	{method} +article () : NewsArticleView
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class BriefingCreatedV1 {
+}
+
+
+class BriefingDeletedV1 {
+}
+
+
+abstract class BriefingEvent {
+	{field} +date : OffsetDateTime
+	{field} +faction : String
+}
+
+
+class BriefingRegistrationChangedV1 {
+}
+
+
+class BriefingRescheduledV1 {
+}
+
+
+class BriefingUpdatedV1 {
+}
+
+
+class CenApplication {
+	{method}  {static} +main ( args : String[] ) : void
+}
+
+
+class CenArticleImageResolver {
+	{field} {static} +IMAGES : String
+	{method}  {static} +allowed ( images : Collection ) : String
+	{method} +resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional
+}
+
+
+class CenFrame {
+	{field} {static} +THEME_PREFIX : String
+	{field} -bar : SystemInformationBarView
+	{field} -ctx : String
+	{field} -faction : String
+	{field} -t : MessageLocalizer
+	{field} -title : String
+	{method} +account () : AccountMenu
+	{method} +bar () : SystemInformationBarView
+	{method} +ctx () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +homeUrl () : String
+	{method} +languages () : List
+	{method} +t () : MessageLocalizer
+	{method} +themeClass () : String
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +withTitle ( newTitle : String ) : CenFrame
+}
+
+
+class CenFrames {
+	{field} {static} +FACTION : String
+	{field} {static} -FLAGS : String
+	{field} {static} +LANGUAGE : String
+	{field} -bar : SystemInformationBar
+	{field} -news : NewsQuery
+	{field} -texts : MessageLocalizer
+	{method}  {static} -encode ( value : String ) : String
+	{method}  {static} +flagUrl ( ctx : String , tag : String ) : String
+	{method} +frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , factionHome : boolean ) : CenFrame
+	{method} +frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , path : String , query : Map ) : CenFrame
+	{method} -frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , factionHome : boolean , address : String , query : Map ) : CenFrame
+	{method} +knownOrNull ( faction : String ) : String
+}
+
+
+class CenProfilePurgeConfiguration {
+	{method} +cenProfilePurgeHook ( profiles : UserProfilePersistencePort , images : ImageCommand ) : CenProfilePurgeHook
+	{method} +cenProfilePurgeJob ( accounts : AccountLifecycle ) : ProfilePurgeJob
+}
+
+
+class CenProfilePurgeHook {
+	{field} {static} ~DELETED_OWNER : String
+	{field} -images : ImageCommand
+	{field} {static} -log : Logger
+	{field} -profiles : UserProfilePersistencePort
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
+class CenProperties {
+	{field} {static} +DEFAULT_EXPIRY_DAYS : int
+	{field} {static} +DEFAULT_RETENTION_DAYS : int
+	{field} {static} +DEFAULT_TICKER_SIZE : int
+	{field} {static} +PREFIX : String
+	{field} +codexBaseUrl : String
+	{field} +dcisBaseUrl : String
+	{field} +factions : List
+}
+
+
+class CenSecurityConfig {
+	{field} {static} ~ADMIN_PAGES : String
+	{field} {static} ~EDITOR_PAGES : String
+	{field} {static} ~PUBLIC_PAGES : String[]
+	{field} {static} ~PUBLIC_PATHS : String[]
+	{field} {static} ~SSO_PROFILE : String
+	{field} {static} -log : Logger
+	{method}  {static} ~adminsOnly () : AuthorizationManager
+	{method} +cenEditorCallerFactory ( factions : FactionCatalogue ) : EditorCallerFactory
+	{method} +cenEditorScopes ( factions : FactionCatalogue ) : RoleScopeSource
+	{method} +cenSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , login : UserProfileLoginAuthoritiesMapper , callers : EditorCallerFactory , environment : Environment , sessionStates : ObjectProvider ) : SecurityFilterChain
+	{method}  {static} ~editorsOnly ( callers : EditorCallerFactory ) : AuthorizationManager
+	{method}  {static} -logoutSuccess ( repository : ClientRegistrationRepository ) : OidcClientInitiatedLogoutSuccessHandler
+	{method}  {static} ~oidcLogin ( repository : ClientRegistrationRepository , environment : Environment ) : boolean
+}
+
+
+class CenUseCaseConfiguration {
+	{field} {static} +DRAFT_BUNDLE : String
+	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties ) : ArticleEditorService
+	{method} +cenClock () : Clock
+	{method} +cenDcisEventListener ( ingestion : SourceEventCommand , mapper : DcisEventMapper ) : DcisEventListener
+	{method} +cenDraftTemplates () : DraftTemplates
+	{method} +cenExpiry ( articles : ArticlePersistencePort , sources : SourcePersistencePort , clock : Clock , properties : CenProperties ) : ExpiryService
+	{method} +cenExpiryJob ( expiry : ExpiryCommand ) : ExpiryJob
+	{method} +cenFactionCatalogue ( properties : CenProperties ) : FactionCatalogue
+	{method} +cenLinkPolicy ( properties : CenProperties ) : LinkPolicy
+	{method} +cenNewsQuery ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , clock : Clock , properties : CenProperties ) : NewsQueryService
+	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock ) : SourceIngestionService
+}
+
+
+class Choice {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class CodexLink {
+	{field} -markdown : String
+	{field} -text : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +markdown () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class DcisEventListener {
+	{field} -ingestion : SourceEventCommand
+	{method} +on ( event : BriefingEvent ) : void
+	{method} +on ( event : DecisionPointEvent ) : void
+	{method} +on ( event : MissionEvent ) : void
+	{method} +on ( event : NoteToOperativesEvent ) : void
+	{method} +on ( event : OperativeEvent ) : void
+	{method} +on ( event : ReportEvent ) : void
+}
+
+
+interface DcisEventMapper {
+	{method} +instant ( time : OffsetDateTime ) : Instant
+	{method} +single ( faction : String ) : Set
+	{method}  {abstract} +toSource ( event : BriefingEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : DecisionPointEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : MissionEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : NoteToOperativesEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : OperativeEvent ) : SourceObject
+	{method}  {abstract} +toSource ( event : ReportEvent ) : SourceObject
+}
+
+
+class DcisEventMapperImpl {
+	{method} +toSource ( event : BriefingEvent ) : SourceObject
+	{method} +toSource ( event : DecisionPointEvent ) : SourceObject
+	{method} +toSource ( event : MissionEvent ) : SourceObject
+	{method} +toSource ( event : NoteToOperativesEvent ) : SourceObject
+	{method} +toSource ( event : OperativeEvent ) : SourceObject
+	{method} +toSource ( event : ReportEvent ) : SourceObject
+}
+
+
+abstract class DcisObjectEvent {
+	{field} +created : OffsetDateTime
+	{field} +deleted : OffsetDateTime
+	{field} +id : UUID
+	{field} +modified : OffsetDateTime
+	{field} +version : int
+}
+
+
+class DecisionPointCreatedV1 {
+}
+
+
+class DecisionPointDeletedV1 {
+}
+
+
+abstract class DecisionPointEvent {
+	{field} +factions : List
+	{field} +image : UUID
+	{field} +longText : String
+	{field} +name : String
+	{field} +rated : OffsetDateTime
+	{field} +shortDescription : String
+	{field} +target : OffsetDateTime
+}
+
+
+class DecisionPointRatedV1 {
+}
+
+
+class DecisionPointUpdatedV1 {
+}
+
+
+class Drafts {
+	{field} +expiry : Duration
+	{field} +expiryCron : String
+}
+
+
+class EditArticlePage {
+	{field} -conflict : boolean
+	{field} -heading : String
+	{field} -linkQuery : String
+	{field} -message : String
+	{field} -newImage : ImageFieldView
+	{field} -notice : String
+	{field} -path : String
+	{field} -publicUrl : String
+	{field} -state : String
+	{field} -teaser : MarkdownEditorView
+	{field} -text : MarkdownEditorView
+	{field} -unsaved : boolean
+	{method} +actions () : Actions
+	{method} +codexLink () : CodexLink
+	{method} +conflict () : boolean
+	{method} +describedBy ( hint : String , field : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error ( field : String ) : String
+	{method} +errors () : List
+	{method} +form () : ArticleForm
+	{method} +frame () : EditorFrame
+	{method} +hashCode () : int
+	{method} +heading () : String
+	{method} +images () : List
+	{method} +languages () : List
+	{method} +linkQuery () : String
+	{method} +links () : LinkResults
+	{method} +message () : String
+	{method} +newImage () : ImageFieldView
+	{method} +notice () : String
+	{method} +original () : StoredText
+	{method} +path () : String
+	{method} +publicUrl () : String
+	{method} +source () : SourceFacts
+	{method} +state () : String
+	{method} +stored () : StoredText
+	{method} +t () : MessageLocalizer
+	{method} +teaser () : MarkdownEditorView
+	{method} +text () : MarkdownEditorView
+	{method} +toString () : String
+	{method} +unsaved () : boolean
+}
+
+
+class EditorArticleController {
+	{field} {static} ~GONE : String
+	{field} {static} ~IMAGE : String
+	{field} {static} -IMAGE_ADDED : String
+	{field} {static} -LANGUAGE : String
+	{field} {static} ~MESSAGE : String
+	{field} {static} -PAGE : String
+	{field} {static} ~PREVIEW : String
+	{field} {static} -TEXT : MediaType
+	{field} {static} ~VIEW : String
+	{field} -articles : ArticleEditorQuery
+	{field} -editor : ArticleEditorCommand
+	{method} +acknowledge ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -attach ( sent : Submission , version : int , image : UUID ) : Article
+	{method} -change ( sent : Submission , message : String , command : Command ) : ModelAndView
+	{method} -conflict ( sent : Submission ) : ModelAndView
+	{method} +edit ( id : UUID , language : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -error ( status : HttpStatus , sent : Submission , key : String ) : ResponseEntity
+	{method} -frame ( sent : Submission ) : EditorFrame
+	{method} -frame ( request : HttpServletRequest , locale : Locale , view : EditorArticleView , language : String ) : EditorFrame
+	{method} -gone ( sent : Submission ) : ModelAndView
+	{method} +inlineImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Object
+	{method}  {static} -language ( code : String ) : String
+	{method} +links ( id : UUID , linkQuery : String , codexUrl : String , codexText : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -missing ( errors : List , t : MessageLocalizer , field : String , value : String ) : void
+	{method} -page ( sent : Submission , view : EditorArticleView , rendering : Rendering , status : HttpStatus ) : ModelAndView
+	{method}  {static} ~path ( article : UUID ) : String
+	{method} +preview ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -redirect ( sent : Submission , message : String ) : ModelAndView
+	{method} -refused ( sent : Submission , version : int , rule : ArticleRuleException ) : ModelAndView
+	{method} +release ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} +removeImage ( id : UUID , image : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -run ( sent : Submission , action : Function ) : ModelAndView
+	{method} +save ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method} -store ( sent : Submission , release : boolean ) : ModelAndView
+	{method} -submission ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Submission
+	{method}  {static} -tooLong ( t : MessageLocalizer , form : ArticleForm ) : List
+	{method}  {static} -tooLong ( errors : List , t : MessageLocalizer , field : String , value : String , max : int ) : void
+	{method} +withdraw ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+}
+
+
+class EditorCallerFactory {
+	{field} {static} +ALL_FACTIONS : String
+	{field} {static} +EDITOR_ROLE : String
+	{field} {static} +FACTION_PREFIX : String
+	{field} -factions : FactionCatalogue
+	{method} +from ( authentication : Authentication ) : EditorCaller
+}
+
+
+class EditorFrame {
+	{field} -csrfName : String
+	{field} -csrfToken : String
+	{field} -workListUrl : String
+	{method} +csrfName () : String
+	{method} +csrfToken () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} ~of ( page : CenFrame , request : HttpServletRequest ) : EditorFrame
+	{method} +page () : CenFrame
+	{method} +toString () : String
+	{method} +workListUrl () : String
+}
+
+
+class EditorImages {
+	{field} {static} ~FILE : String
+	{field} {static} ~NEW_FRAMING : String
+	{field} {static} -ROUNDING : double
+	{field} {static} ~URL : String
+	{field} -command : ImageCommand
+	{field} {static} -log : Logger
+	{field} -query : ImageQuery
+	{field} -remote : RemoteImageImport
+	{method} ~anyChanged ( framings : Map ) : boolean
+	{method} ~delete ( image : UUID , editor : String ) : void
+	{method}  {static} -differ ( first : Double , second : Double ) : boolean
+	{method} -fetch ( url : String ) : byte[]
+	{method} ~frame ( framings : Map , editor : String ) : void
+	{method} ~framing ( image : UUID ) : ImageFraming
+	{method} -isChanged ( image : UUID , framing : ImageFraming ) : boolean
+	{method}  {static} ~read ( request : HttpServletRequest ) : NewImage
+	{method} ~store ( image : NewImage , owner : String ) : UUID
+	{method} ~urlImport () : boolean
+}
+
+
+class EditorLinkController {
+	{field} {static} -TEXT : MediaType
+	{field} {static} ~VIEW : String
+	{field} -articles : ArticleEditorQuery
+	{field} -texts : MessageLocalizer
+	{method} +codexLink ( url : String , text : String , locale : Locale ) : ResponseEntity
+	{method} +links ( query : String , authentication : Authentication , locale : Locale , model : Model ) : String
+}
+
+
+class EditorViews {
+	{field} {static} -ASPECTS : List
+	{field} {static} ~LINKS : int
+	{field} {static} -TEASER_ROWS : int
+	{field} {static} -TEXT_ROWS : int
+	{field} -articles : ArticleEditorQuery
+	{field} -time : UserTime
+	{method} ~article ( caller : EditorCaller , frame : EditorFrame , view : EditorArticleView , rendering : Rendering , imageUrl : String ) : EditArticlePage
+	{method} -date ( value : Instant ) : String
+	{method} -entry ( frame : EditorFrame , article : EditorArticleSummary ) : Entry
+	{method}  {static} -error ( errors : List , field : String ) : String
+	{method}  {static} -fact ( facts : List , t : MessageLocalizer , key : String , value : String ) : void
+	{method} -facts ( t : MessageLocalizer , view : EditorArticleView ) : SourceFacts
+	{method}  {static} ~heading ( t : MessageLocalizer , view : EditorArticleView ) : String
+	{method} ~image ( t : MessageLocalizer , ctx : String , article : Article , image : UUID , number : int , version : Integer , form : ArticleForm ) : ImageItem
+	{method}  {static} -languages ( t : MessageLocalizer , ctx : String , path : String , article : Article , form : ArticleForm ) : List
+	{method} ~links ( t : MessageLocalizer , caller : EditorCaller , query : String ) : LinkResults
+	{method} -newImage ( t : MessageLocalizer , url : String , errors : List ) : ImageFieldView
+	{method}  {static} -notice ( t : MessageLocalizer , notice : SourceNotice ) : String
+	{method}  {static} -storedText ( variant : ArticleVariant ) : StoredText
+	{method}  {static} -teaser ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
+	{method}  {static} -text ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
+	{method} ~workList ( frame : EditorFrame , factions : List , filter : Filter , shown : List ) : WorkListPage
+}
+
+
+class EditorWorkListController {
+	{field} {static} ~PATH : String
+	{field} {static} ~VIEW : String
+	{field} -articles : ArticleEditorQuery
+	{method} +session () : ResponseEntity
+	{method} +workList ( faction : String , state : String , kind : String , notice : boolean , authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class Entry {
+	{field} -expiry : String
+	{field} -happened : String
+	{field} -href : String
+	{field} -kind : String
+	{field} -languages : String
+	{field} -modified : String
+	{field} -notice : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expiry () : String
+	{method} +happened () : String
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +kind () : String
+	{method} +languages () : String
+	{method} +modified () : String
+	{method} +notice () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ExpiryJob {
+	{field} -expiry : ExpiryCommand
+	{method} +run () : ExpiryResult
+}
+
+
+class Fact {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class FactionLink {
+	{field} -current : boolean
+	{field} -href : String
+	{field} -label : String
+	{field} -slug : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class FieldError {
+	{field} {static} +CODEX_URL : String
+	{field} {static} +NEW_IMAGE : String
+	{field} {static} +NEW_IMAGE_FILE : String
+	{field} {static} +NEW_IMAGE_URL : String
+	{field} {static} +PAGE : String
+	{field} {static} +TEASER : String
+	{field} {static} +TEXT : String
+	{field} {static} +TITLE : String
+	{field} {static} +TITLE_IMAGE : String
+	{field} {static} +TITLE_IMAGE_ALT : String
+	{field} -field : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class GonePage {
+	{field} -workListUrl : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +form () : ArticleForm
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +workListUrl () : String
+}
+
+
+class Group {
+	{field} -id : String
+	{field} -title : String
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class HomePage {
+	{field} -heading : String
+	{field} -tickerSeconds : int
+	{method} +decisionPoints () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +heading () : String
+	{method} +lead () : TeaserView
+	{method} +sections () : List
+	{method} +ticker () : List
+	{method} +tickerSeconds () : int
+	{method} +toString () : String
+}
+
+
+class ImageItem {
+	{field} -field : ImageFieldView
+	{field} -id : String
+	{field} -number : int
+	{field} -path : String
+	{field} -t : MessageLocalizer
+	{field} -title : boolean
+	{field} -version : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : ImageFieldView
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +number () : int
+	{method} +path () : String
+	{method} +reference () : String
+	{method} +t () : MessageLocalizer
+	{method} +title () : boolean
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class InfoArticleController {
+	{field} {static} ~VIEW : String
+	{field} -articles : ArticleQuery
+	{field} -renderer : ArticleRenderer
+	{method} +article ( slug : String , faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class InfoArticlePage {
+	{field} -html : String
+	{field} -language : String
+	{field} -languages : List
+	{field} -notice : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +language () : String
+	{method} +languages () : List
+	{method} +notice () : String
+	{method} +toString () : String
+}
+
+
+class LanguageLink {
+	{field} -current : boolean
+	{field} -flagUrl : String
+	{field} -href : String
+	{field} -label : String
+	{field} -tag : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +flagUrl () : String
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +tag () : String
+	{method} +toString () : String
+}
+
+
+class LanguageTab {
+	{field} -current : boolean
+	{field} -flagUrl : String
+	{field} -href : String
+	{field} -label : String
+	{field} -status : String
+	{field} -tag : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +flagUrl () : String
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +status () : String
+	{method} +tag () : String
+	{method} +toString () : String
+}
+
+
+class Link {
+	{field} -href : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+class LinkResults {
+	{field} -count : String
+	{method} +count () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
+class MessageSourceDraftTemplates {
+	{field} {static} -DATE : DateTimeFormatter
+	{field} -messages : MessageSource
+	{method} -message ( key : String , args : Object[] ) : String
+	{method} +render ( source : SourceObject ) : ArticleVariant
+	{method}  {static} -text ( value : String ) : String
+}
+
+
+class MissionCreatedV1 {
+}
+
+
+class MissionDeletedV1 {
+}
+
+
+abstract class MissionEvent {
+	{field} +description : String
+	{field} +factions : List
+	{field} +imageUrl : String
+	{field} +name : String
+	{field} +published : boolean
+	{field} +start : OffsetDateTime
+}
+
+
+class MissionPublishedV1 {
+}
+
+
+class MissionUpdatedV1 {
+}
+
+
+class NewsArticleView {
+	{field} -date : String
+	{field} -dateIso : String
+	{field} -homeHref : String
+	{field} -kind : String
+	{field} -language : String
+	{field} -notice : String
+	{field} -teaserHtml : String
+	{field} -textHtml : String
+	{field} -title : String
+	{method} +date () : String
+	{method} +dateIso () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +homeHref () : String
+	{method} +image () : TitleImageView
+	{method} +kind () : String
+	{method} +language () : String
+	{method} +notice () : String
+	{method} +teaserHtml () : String
+	{method} +textHtml () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class NewsController {
+	{field} {static} ~ARTICLE : String
+	{field} {static} ~HOME : String
+	{field} -news : NewsQuery
+	{method} +article ( id : UUID , faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method} +home ( faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class NewsViews {
+	{field} {static} ~TICKER_MIN_SECONDS : int
+	{field} {static} ~TICKER_SECONDS_PER_ENTRY : int
+	{field} {static} ~TITLE_IMAGE_ASPECT : double
+	{field} -images : ImageQuery
+	{field} -renderer : ArticleRenderer
+	{field} -time : UserTime
+	{method} +article ( frame : CenFrame , article : ArticleDetailView ) : ArticlePage
+	{method} -date ( value : Instant ) : String
+	{method} +home ( frame : CenFrame , news : MainPageView ) : HomePage
+	{method} ~html ( markdown : String , images : Collection , ctx : String ) : String
+	{method} -image ( ctx : String , image : UUID , alt : String ) : TitleImageView
+	{method}  {static} -iso ( value : Instant ) : String
+	{method}  {static} -kind ( t : MessageLocalizer , kind : SourceKind ) : String
+	{method} +teaser ( frame : CenFrame , teaser : ArticleTeaser ) : TeaserView
+	{method} +withFramings ( framings : Map ) : NewsViews
+}
+
+
+class NotFoundAdvice {
+	{field} {static} ~VIEW : String
+	{method} +notFound ( exception : ResponseStatusException , locale : Locale , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class NotFoundPage {
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NoteToOperativesCreatedV1 {
+}
+
+
+class NoteToOperativesDeletedV1 {
+}
+
+
+abstract class NoteToOperativesEvent {
+	{field} +description : String
+	{field} +factions : List
+	{field} +imageUrl : String
+	{field} +name : String
+	{field} +publishDate : OffsetDateTime
+}
+
+
+class NoteToOperativesUpdatedV1 {
+}
+
+
+class OperativeCreatedV1 {
+}
+
+
+class OperativeDeletedV1 {
+}
+
+
+abstract class OperativeEvent {
+	{field} +description : String
+	{field} +faction : String
+	{field} +name : String
+	{field} +portraitUrl : String
+	{field} +xp : Integer
+}
+
+
+class OperativeUpdatedV1 {
+}
+
+
+class Option {
+	{field} -insert : String
+	{field} -kind : String
+	{field} -markdown : String
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +insert () : String
+	{method} +kind () : String
+	{method} +markdown () : String
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class Paging {
+	{field} {static} ~WINDOW : int
+	{field} -firstUrl : String
+	{field} -lastUrl : String
+	{field} -links : Map
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +firstUrl () : String
+	{method} +hashCode () : int
+	{method} +lastUrl () : String
+	{method} +links () : Map
+	{method} +nextUrl () : String
+	{method}  {static} +of ( current : int , totalPages : int , urlOf : IntFunction ) : Paging
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +toString () : String
+}
+
+
+class PreviewPage {
+	{method} +article () : ArticlePage
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : TeaserView
+	{method} +toString () : String
+}
+
+
+class ProfilePurgeJob {
+	{field} -accounts : AccountLifecycle
+	{field} {static} -log : Logger
+	{method} +run () : Result
+}
+
+
+class ReportCreatedV1 {
+}
+
+
+class ReportDeletedV1 {
+}
+
+
+abstract class ReportEvent {
+	{field} +date : OffsetDateTime
+	{field} +faction : String
+	{field} +imageUrl : String
+	{field} +name : String
+	{field} +success : String
+}
+
+
+class ReportRegistrationChangedV1 {
+}
+
+
+class ReportUpdatedV1 {
+}
+
+
+class Result {
+	{field} -due : int
+	{field} -failed : int
+	{field} -purged : int
+	{method} +due () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +failed () : int
+	{method} +hashCode () : int
+	{method} +purged () : int
+	{method} +toString () : String
+}
+
+
+class SectionView {
+	{field} -area : String
+	{field} -title : String
+	{method} +area () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teasers () : List
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class SourceFacts {
+	{field} -dcisUrl : String
+	{field} -imageUrl : String
+	{field} -longText : String
+	{field} -summary : String
+	{method} +dcisUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +facts () : List
+	{method} +hashCode () : int
+	{method} +imageUrl () : String
+	{method} +longText () : String
+	{method} +summary () : String
+	{method} +toString () : String
+}
+
+
+class Sources {
+	{field} +retention : Duration
+}
+
+
+class StoredText {
+	{field} -language : String
+	{field} -teaser : String
+	{field} -text : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +teaser () : String
+	{method} +text () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class SystemInformationAdminController {
+	{field} {static} -BASE : String
+	{field} {static} -BY_ID : String
+	{field} {static} -DELETE : String
+	{field} {static} -EDIT : String
+	{field} {static} -PAGE : String
+	{field} {static} ~PAGE_SIZE : int
+	{field} {static} -RESULT : String
+	{field} {static} ~VIEW : String
+	{field} -callers : SecurityCallerFactory
+	{field} -command : SystemInformationCommand
+	{field} -profiles : UserProfileQuery
+	{field} -query : SystemInformationQuery
+	{field} -time : UserTime
+	{field} -views : SystemInformationViews
+	{method} -caller ( authentication : Authentication ) : SystemInformationCaller
+	{method} +create ( form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , redirect : RedirectAttributes ) : String
+	{method} +current ( request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -dates ( binding : BindingResult ) : List
+	{method} +delete ( authentication : Authentication , redirect : RedirectAttributes ) : String
+	{method} -detail ( frame : CenFrame , message : SystemInformation , back : String ) : SystemInformationDetailView
+	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +edit ( id : UUID , form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , redirect : RedirectAttributes ) : String
+	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -find ( id : UUID , authentication : Authentication ) : SystemInformation
+	{method} -form ( model : Model , frame : CenFrame , tab : Tab , action : String , cancel : String , form : SystemInformationForm , violations : List ) : String
+	{method} -frame ( request : HttpServletRequest ) : CenFrame
+	{method} +history ( page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +newForm ( request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -redirect ( redirect : RedirectAttributes , result : String , target : String ) : String
+	{method} -show ( model : Model , frame : CenFrame , tab : Tab , detail : SystemInformationDetailView ) : String
+	{method} -texts () : Function
+	{method}  {static} -url ( frame : CenFrame , message : SystemInformation ) : String
+}
+
+
+class SystemInformationPage {
+	{field} -detail : SystemInformationDetailView
+	{field} -form : SystemInformationFormView
+	{field} -message : String
+	{field} -rows : List
+	{field} -text : Function
+	{method} +detail () : SystemInformationDetailView
+	{method} +equals ( o : Object ) : boolean
+	{method} +form () : SystemInformationFormView
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +paging () : Paging
+	{method} +rows () : List
+	{method} +tab () : Tab
+	{method} +text () : Function
+	{method} +toString () : String
+}
+
+
+enum Tab {
+	{field} +CURRENT
+	{field} +HISTORY
+	{field} +NEW
+}
+
+
+class TeaserView {
+	{field} -date : String
+	{field} -dateIso : String
+	{field} -href : String
+	{field} -html : String
+	{field} -kind : String
+	{field} -language : String
+	{field} -otherLanguage : String
+	{field} -title : String
+	{method} +date () : String
+	{method} +dateIso () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +html () : String
+	{method} +image () : TitleImageView
+	{method} +kind () : String
+	{method} +language () : String
+	{method} +otherLanguage () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class Ticker {
+	{field} +size : int
+}
+
+
+class TickerEntry {
+	{field} -kind : String
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class TitleImageView {
+	{field} -alt : String
+	{field} -rendition : ImageRendition
+	{field} -src : String
+	{method} +alt () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +rendition () : ImageRendition
+	{method} +src () : String
+	{method} +toString () : String
+}
+
+
+class WorkListPage {
+	{field} -count : String
+	{field} -notice : boolean
+	{method} +count () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +frame () : EditorFrame
+	{method} +groups () : List
+	{method} +hashCode () : int
+	{method} +kinds () : List
+	{method} +notice () : boolean
+	{method} +states () : List
+	{method} +toString () : String
+}
+
+
+
+
+AccountMenu "1" o-- "0..*"  Link : links
+AccountMenus *--  EditorCallerFactory : editors
+ArticlePage *--  CenFrame : frame
+ArticlePage *--  NewsArticleView : article
+BriefingCreatedV1 --|>  BriefingEvent
+BriefingDeletedV1 --|>  BriefingEvent
+BriefingEvent --|>  DcisObjectEvent
+BriefingRegistrationChangedV1 --|>  BriefingEvent
+BriefingRescheduledV1 --|>  BriefingEvent
+BriefingUpdatedV1 --|>  BriefingEvent
+CenFrame "1" o-- "0..*"  FactionLink : factions
+CenFrame "1" o-- "0..*"  LanguageLink : languages
+CenFrame *--  AccountMenu : account
+CenFrames *--  AccountMenus : accounts
+CenProperties -->  Drafts : drafts
+CenProperties -->  Sources : sources
+CenProperties -->  Ticker : ticker
+CodexLink *--  CodexLink : EMPTY
+DcisEventListener *--  DcisEventMapper : mapper
+DcisEventMapperImpl ..|>  DcisEventMapper
+DecisionPointCreatedV1 --|>  DecisionPointEvent
+DecisionPointDeletedV1 --|>  DecisionPointEvent
+DecisionPointEvent --|>  DcisObjectEvent
+DecisionPointRatedV1 --|>  DecisionPointEvent
+DecisionPointUpdatedV1 --|>  DecisionPointEvent
+EditArticlePage "1" o-- "0..*"  FieldError : errors
+EditArticlePage "1" o-- "0..*"  ImageItem : images
+EditArticlePage "1" o-- "0..*"  LanguageTab : languages
+EditArticlePage *--  Actions : actions
+EditArticlePage *--  ArticleForm : form
+EditArticlePage *--  CodexLink : codexLink
+EditArticlePage *--  EditorFrame : frame
+EditArticlePage *--  LinkResults : links
+EditArticlePage *--  SourceFacts : source
+EditArticlePage *--  StoredText : original
+EditArticlePage *--  StoredText : stored
+EditorArticleController *--  CenFrames : frames
+EditorArticleController *--  EditorCallerFactory : callers
+EditorArticleController *--  EditorImages : images
+EditorArticleController *--  EditorViews : views
+EditorArticleController *--  NewsViews : news
+EditorFrame *--  CenFrame : page
+EditorLinkController *--  EditorCallerFactory : callers
+EditorLinkController *--  EditorViews : views
+EditorViews *--  EditorImages : images
+EditorWorkListController *--  CenFrames : frames
+EditorWorkListController *--  EditorCallerFactory : callers
+EditorWorkListController *--  EditorViews : views
+GonePage *--  ArticleForm : form
+GonePage *--  CenFrame : frame
+Group "1" o-- "0..*"  Entry : entries
+HomePage "1" o-- "0..*"  SectionView : sections
+HomePage "1" o-- "0..*"  TeaserView : decisionPoints
+HomePage "1" o-- "0..*"  TickerEntry : ticker
+HomePage *--  CenFrame : frame
+HomePage *--  TeaserView : lead
+InfoArticleController *--  CenFrames : frames
+InfoArticlePage *--  CenFrame : frame
+LinkResults "1" o-- "0..*"  Option : options
+MissionCreatedV1 --|>  MissionEvent
+MissionDeletedV1 --|>  MissionEvent
+MissionEvent --|>  DcisObjectEvent
+MissionPublishedV1 --|>  MissionEvent
+MissionUpdatedV1 --|>  MissionEvent
+NewsArticleView *--  TitleImageView : image
+NewsController *--  CenFrames : frames
+NewsController *--  NewsViews : views
+NotFoundAdvice *--  CenFrames : frames
+NotFoundPage *--  CenFrame : frame
+NoteToOperativesCreatedV1 --|>  NoteToOperativesEvent
+NoteToOperativesDeletedV1 --|>  NoteToOperativesEvent
+NoteToOperativesEvent --|>  DcisObjectEvent
+NoteToOperativesUpdatedV1 --|>  NoteToOperativesEvent
+OperativeCreatedV1 --|>  OperativeEvent
+OperativeDeletedV1 --|>  OperativeEvent
+OperativeEvent --|>  DcisObjectEvent
+OperativeUpdatedV1 --|>  OperativeEvent
+PreviewPage *--  ArticlePage : article
+PreviewPage *--  TeaserView : teaser
+ReportCreatedV1 --|>  ReportEvent
+ReportDeletedV1 --|>  ReportEvent
+ReportEvent --|>  DcisObjectEvent
+ReportRegistrationChangedV1 --|>  ReportEvent
+ReportUpdatedV1 --|>  ReportEvent
+SectionView "1" o-- "0..*"  TeaserView : teasers
+SourceFacts "1" o-- "0..*"  Fact : facts
+SystemInformationAdminController *--  CenFrames : frames
+SystemInformationPage *--  CenFrame : frame
+SystemInformationPage *--  Paging : paging
+SystemInformationPage *--  Tab : tab
+TeaserView *--  TitleImageView : image
+WorkListPage "1" o-- "0..*"  Choice : factions
+WorkListPage "1" o-- "0..*"  Choice : kinds
+WorkListPage "1" o-- "0..*"  Choice : states
+WorkListPage "1" o-- "0..*"  Group : groups
+WorkListPage *--  EditorFrame : frame
+
+hide methods
+
+@enduml

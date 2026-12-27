@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The tests build the schema cen with Liquibase from the schema master of cen-data-schema (ADR-047).
+spring:
+  datasource:
+    hikari:
+      schema: cen
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/cen-schema.changelog-master.yaml
+    default-schema: cen
+    liquibase-schema: cen
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: cen

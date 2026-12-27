@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>de.paladins-inn.torg</groupId>
+    <artifactId>torg-parent</artifactId>
+    <version>2.0.2-SNAPSHOT</version>
+    <relativePath>../../torg-parent/pom.xml</relativePath>
+  </parent>
+
+  <groupId>de.paladins-inn.torg.cen</groupId>
+  <artifactId>cen-data-open</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>cen-data-open</name>
+  <description>Open data of Core Earth News (CEN, not protected intellectual property), its master changelog and the data image cen-data-open (ADR-047, ADR-065): the article about.</description>
+
+  <properties>
+    <!-- Release component cen-data-open (ADR-048): published unless the workflow maven-packages.yml finds the
+         release version in GitHub Packages already. -->
+    <torg.deploy.skip.cen-data-open>false</torg.deploy.skip.cen-data-open>
+    <maven.deploy.skip>${torg.deploy.skip.cen-data-open}</maven.deploy.skip>
+    <!-- Version of cen-data-schema that this data uses; release-please updates it with each release of
+         cen-data-schema. -->
+    <cen-data-schema.version>0.1.0-SNAPSHOT</cen-data-schema.version>
+    <!-- Schema versions (versions of cen-data-schema) this data applies to, as a Maven version range. The data image
+         declares it in /data/torg-data.yaml and in the label de.paladins-inn.torg.schema-versions (ADR-047). -->
+    <torg.data.schema-versions>[0.1.0,0.3.0)</torg.data.schema-versions>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+  </properties>
+
+  <dependencies>
+    <!-- The open master includes the schema master of cen-data-schema (ADR-047). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.cen</groupId>
+      <artifactId>cen-data-schema</artifactId>
+      <version>${cen-data-schema.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.liquibase</groupId>
+      <artifactId>liquibase-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.7.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Metadata of the data image (/data/torg-data.yaml): system, data version, and compatible schema versions. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>data-image-metadata</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/docker</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>src/main/docker</directory>
+                  <includes>
+                    <include>torg-data.yaml</include>
+                  </includes>
+                  <filtering>true</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

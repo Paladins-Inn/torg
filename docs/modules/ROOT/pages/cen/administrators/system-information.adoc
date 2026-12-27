@@ -1,0 +1,49 @@
+= System Information in Core Earth News
+include::partial$config.adoc[]
+:description: How the administrators of Core Earth News (CEN) maintain the message above every page.
+
+Core Earth News has its own system information ({adr-059}, {adr-065}). The bar with the message stands above the banner
+of every page, for readers, editors, and administrators.
+The general work in the web interface is described in xref:common/administrators/system-information.adoc[].
+This page describes what is specific to Core Earth News.
+
+[[access, Access]]
+== Access
+
+The pages are at `https://<cen-host>/admin/system-information`. They need a login and the group `/cen/admin`; see
+xref:cen/administrators/setup.adoc#groups[Groups].
+
+Core Earth News shows no link for the login, because readers need none. Open the address of the pages, and the single
+sign-on asks for your login. After the login, the banner of every page shows the link **System information** and the
+button **Sign out**.
+
+An editor without the group `/cen/admin` gets the status `403`. The group `/cen/admin` in turn opens no editor area.
+
+[[maintain, Maintaining the Message]]
+== Maintaining the Message
+
+The pages have three entries.
+
+* **System information** shows the current message with the buttons **Edit** and **Delete**.
+* **History** lists the old messages, 12 on each page.
+* **New system information** opens the form of a new message. The new message replaces the current one.
+
+.Current message of Core Earth News
+image::cen/administrators/system-information-admin-desktop.png[The yellow bar with the message above the banner, and the page of the current message with its texts and the buttons Edit and Delete, on a desktop screen, as seen by an administrator]
+
+The result of **Save** and **Delete** stands above the content, for example **The system information is saved.** If
+another administrator changed the message first, your change is not saved. Open the form again and enter your change
+again.
+
+The dates of the form use the time zone of your browser.
+
+Keep the message short. The bar stays at the top of the screen while the page scrolls, and a long message scrolls
+inside the bar. On a very low screen, for example with a high zoom, the bar scrolls with the page.
+
+Core Earth News has no REST API, so the message is maintained only on these pages.
+
+[[author, Author]]
+== Author
+
+In Core Earth News, the author of a message is the name in the user profile of the administrator, else the user name of
+the login.
