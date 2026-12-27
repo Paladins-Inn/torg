@@ -20,6 +20,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +41,7 @@ import org.springframework.web.servlet.View;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -58,6 +60,10 @@ public class OperativePagesController {
     private static final String NEW = LIST + "/new";
     private static final String EDIT = DETAIL + "/edit";
     private static final String VIEW_FORM = "dcis/pages/form";
+    /** The inputs of the form by the names of the fields (A11Y-16); the view itself carries the error of the name. */
+    private static final Map<String, String> FIELD_IDS = Map.of("cosm", "f-cosm", "occupation", "f-occupation",
+            "xp", "f-xp", "description", "f-description", "notes", "f-notes", "portraitUrl", "f-portrait-url",
+            "historyEntry", "f-history-entry");
 
     private final OperativeQuery query;
     private final OperativeCommand command;
@@ -325,6 +331,7 @@ public class OperativePagesController {
             final Model model) {
         List<String> errors = new ArrayList<>();
         List<String> nameErrors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         Operative.OperativeBuilder builder = base.toBuilder()
                 // The version the form was opened with, not the one just read: the use case refuses an older one
                 // (to-do 37). Without one, the use case compares the state it reads itself.
@@ -338,12 +345,13 @@ public class OperativePagesController {
         if (caller.isPrivileged()) {
             builder.notes(blankToNull(input.notes()));
             if (blankToNull(input.xp()) != null) {
-                parseXp(input.xp(), errors, builder);
+                parseXp(input.xp(), fieldErrors, builder);
             }
         }
 
         ImageFields.Image portrait = imageFields.resolve("portrait", input.portraitUrl(), file, remove, caller,
                 errors);
+        fieldErrors.link(t.text("error.image-invalid"), "f-portrait-file");
         builder.portraitUrl(portrait.url());
 
         if (errors.isEmpty()) {
@@ -353,7 +361,7 @@ public class OperativePagesController {
             } catch (InvalidOperativeException invalid) {
                 invalid.violationCodes().forEach(violation -> {
                     String message = ViolationMessages.message(violation, t);
-                    errors.add(message);
+                    fieldErrors.add(violation.field(), message);
                     if ("name".equals(violation.field())) {
                         nameErrors.add(message);
                     }
@@ -365,10 +373,11 @@ public class OperativePagesController {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", views.form(views.frame(request, caller, faction), create ? null : base, input,
                 caller, errors, nameErrors.isEmpty() ? null : String.join(" ", nameErrors)));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 
-    private void parseXp(final String text, final List<String> errors, final Operative.OperativeBuilder builder) {
+    private void parseXp(final String text, final FormErrors errors, final Operative.OperativeBuilder builder) {
         try {
             long xp = Long.parseLong(text.trim());
             if (xp < 0) {
@@ -376,7 +385,7 @@ public class OperativePagesController {
             }
             builder.xp(xp);
         } catch (NumberFormatException invalid) {
-            errors.add(t.text("error.xp-invalid"));
+            errors.add("xp", t.text("error.xp-invalid"));
         }
     }
 

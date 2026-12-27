@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.FactionFormView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -24,7 +25,7 @@
         </div>
     </div>
 
-    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("factions.form.errors"))
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(), heading = t.text("factions.form.errors"))
 
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)
@@ -38,17 +39,21 @@
         @if(view.create())
             <div class="mb-3">
                 <label class="form-label" for="f-slug">${t.text("factions.slug")} @template.dcis.fragments.required(t = t)</label>
-                <input class="form-control" id="f-slug" name="slug" type="text" value="${view.slug()}" required
-                       maxlength="${view.slugMaxLength()}" autocapitalize="none" spellcheck="false" aria-describedby="f-slug-help">
+                <input class="form-control${fieldErrors.css("f-slug")}" id="f-slug" name="slug" type="text" value="${view.slug()}" required
+                       maxlength="${view.slugMaxLength()}" autocapitalize="none" spellcheck="false"
+                       aria-invalid="${fieldErrors.invalid("f-slug")}" aria-describedby="${fieldErrors.describedBy("f-slug", "f-slug-help")}">
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-slug")
                 <div class="form-text" id="f-slug-help">${t.text("factions.slug.hint")}</div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="f-cosm">${t.text("factions.cosm")} @template.dcis.fragments.required(t = t)</label>
-                <select class="form-select" id="f-cosm" name="cosm" required aria-describedby="f-cosm-help">
+                <select class="form-select${fieldErrors.css("f-cosm")}" id="f-cosm" name="cosm" required
+                        aria-invalid="${fieldErrors.invalid("f-cosm")}" aria-describedby="${fieldErrors.describedBy("f-cosm", "f-cosm-help")}">
                     @for(var option : view.cosms())
                         <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                     @endfor
                 </select>
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-cosm")
                 <div class="form-text" id="f-cosm-help">${t.text("factions.cosm.hint")}</div>
             </div>
         @else
@@ -62,22 +67,30 @@
         @endif
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("factions.name")} @template.dcis.fragments.required(t = t)</label>
-            <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" maxlength="100" required>
+            <input class="form-control${fieldErrors.css("f-name")}" id="f-name" name="name" type="text" value="${view.name()}" maxlength="100" required
+                   aria-invalid="${fieldErrors.invalid("f-name")}" aria-describedby="${fieldErrors.describedBy("f-name", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-name")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-system-name">${t.text("factions.system-name")}</label>
-            <input class="form-control" id="f-system-name" name="systemName" type="text" value="${view.systemName()}"
-                   maxlength="100" aria-describedby="f-system-name-help">
+            <input class="form-control${fieldErrors.css("f-system-name")}" id="f-system-name" name="systemName" type="text" value="${view.systemName()}"
+                   maxlength="100"
+                   aria-invalid="${fieldErrors.invalid("f-system-name")}" aria-describedby="${fieldErrors.describedBy("f-system-name", "f-system-name-help")}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-system-name")
             <div class="form-text" id="f-system-name-help">${t.text("factions.system-name.hint")}</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-description">${t.text("factions.description")}</label>
-            <textarea class="form-control" id="f-description" name="description" rows="5" maxlength="5000">${view.description()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-description")}" id="f-description" name="description" rows="5" maxlength="5000"
+                      aria-invalid="${fieldErrors.invalid("f-description")}" aria-describedby="${fieldErrors.describedBy("f-description", null)}">${view.description()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-description")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
-                   value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
+                   value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
 
         <div class="d-flex flex-wrap gap-2">

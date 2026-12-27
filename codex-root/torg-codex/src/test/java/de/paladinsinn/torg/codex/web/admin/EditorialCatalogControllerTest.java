@@ -480,7 +480,7 @@ class EditorialCatalogControllerTest {
         assertThat(response.getStatus()).isEqualTo(422);
         var page = (EditorialViews.EditPage) model.getAttribute("page");
         assertThat(page.messages()).containsExactly(new EditorialViews.Message("danger", "The change is invalid.",
-                List.of("title: Title is required.")));
+                List.of("title: Title is required."), Map.of("title: Title is required.", "field-title")));
         assertThat(page.inputs().getFirst().problems()).containsExactly("Title is required.");
     }
 

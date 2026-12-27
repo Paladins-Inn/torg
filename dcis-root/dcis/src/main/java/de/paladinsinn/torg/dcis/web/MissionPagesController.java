@@ -26,6 +26,7 @@ import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Link;
 import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
@@ -70,6 +71,13 @@ public class MissionPagesController {
     private static final String NEW = LIST + "/new";
     private static final String EDIT = DETAIL + "/edit";
     private static final String VIEW_FORM = "dcis/pages/missionForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.ofEntries(Map.entry("name", "f-name"),
+            Map.entry("start", "f-start"), Map.entry("description", "f-description"),
+            Map.entry("successCriteria", "f-success"), Map.entry("goodSuccessCriteria", "f-good"),
+            Map.entry("outstandingSuccessCriteria", "f-outstanding"), Map.entry("driveThruUrl", "f-drivethru"),
+            Map.entry("factions", "f-factions"), Map.entry("imageUrl", "f-image-url"),
+            Map.entry("historyEntry", "f-history-entry"));
     private static final String VIEW_DETAIL = "dcis/pages/missionDetail";
     private static final String BRIEFINGS = DETAIL + "/briefings";
     private static final String VIEW_BRIEFINGS = "dcis/fragments/missionBriefings";
@@ -337,6 +345,7 @@ public class MissionPagesController {
             final HttpServletResponse response,
             final Model model) {
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         Mission.MissionBuilder builder = Mission.builder()
                 .version(input.version())
                 .name(PageSupport.blankToNull(input.name()))
@@ -349,7 +358,7 @@ public class MissionPagesController {
         // The start is a date field: 00:00 of the day in the zone of the user (ADR-044).
         Optional<OffsetDateTime> start = dates.time().startOfDay(input.start()).value();
         if (start.isEmpty() && PageSupport.blankToNull(input.start()) != null) {
-            errors.add(ViolationMessages.message(Violation.of("start", Violation.REQUIRED), t));
+            fieldErrors.addAll(List.of(Violation.of("start", Violation.REQUIRED)), t);
         }
         builder.start(start.orElse(null));
         builder.period(input.picksPeriod() ? pickedPeriod(input, errors) : period(input.period(), errors));
@@ -357,6 +366,7 @@ public class MissionPagesController {
         builder.factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
         ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
                 input.removesImage(), caller, errors);
+        fieldErrors.link(t.text("error.image-invalid"), "f-image-file");
         builder.imageUrl(image.url());
 
         if (errors.isEmpty()) {
@@ -367,7 +377,7 @@ public class MissionPagesController {
                         : command.update(faction, stored.getId(), changes, input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidDataException invalid) {
-                errors.addAll(PageSupport.messages(invalid, t));
+                fieldErrors.addAll(invalid.violationCodes(), t);
             }
         }
 
@@ -375,6 +385,7 @@ public class MissionPagesController {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", mapper.missionForm(views.frame(request, caller, selection.current(request)),
                 stored != null ? stored : missions.newMission(null), stored == null, input, caller, errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 

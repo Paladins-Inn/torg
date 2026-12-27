@@ -26,6 +26,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ArbitrationFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Notice;
 import jakarta.servlet.http.HttpServletRequest;
@@ -189,6 +190,7 @@ public class ArbitrationPagesController {
         } catch (InvalidArbitrationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute(MODEL_VIEW, arbitrations.startForm(frame(request, caller), subject, input, invalid));
+            model.addAttribute(FormErrors.ATTRIBUTE, arbitrations.fieldErrors(invalid));
             return VIEW_FORM;
         }
     }
@@ -242,6 +244,7 @@ public class ArbitrationPagesController {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute(MODEL_VIEW, arbitrations.editForm(frame(request, caller), stored, candidates(caller),
                     input, invalid));
+            model.addAttribute(FormErrors.ATTRIBUTE, arbitrations.fieldErrors(invalid));
             return VIEW_FORM;
         } catch (ConcurrentChangeException changed) {
             return conflict(request, id);
@@ -411,6 +414,7 @@ public class ArbitrationPagesController {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute(MODEL_VIEW, detailView(find(id, caller), caller, request, judgment,
                 arbitrations.errors(invalid)));
+        model.addAttribute(FormErrors.ATTRIBUTE, arbitrations.detailFieldErrors(invalid));
         return VIEW_DETAIL;
     }
 

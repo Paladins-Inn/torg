@@ -3,6 +3,7 @@
 <%-- The detail page of an arbitration (ADR-060): subject, parties, claim, judgment, preceding judge, the
      arbitration-blocklist, and the history. The view model carries only the actions that the user may take. --%>
 @param de.paladinsinn.torg.dcis.web.model.ArbitrationDetailView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -13,7 +14,7 @@
         <span class="badge ${view.statusCss()}" id="arb-status">${view.status()}</span>
         <span class="dcis-id"><span class="text-muted">${t.text("arbitration.id")}</span> <code>${view.id()}</code></span>
     </div>
-    @template.dcis.fragments.errors(errors = view.errors(), t = t)
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links())
 
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
@@ -134,11 +135,13 @@
                     </div>
                     <div class="col-sm-4">
                         <label class="form-label" for="arb-block-second">${t.text("arbitration.blocklist.second")} @template.dcis.fragments.required(t = t)</label>
-                        <select class="form-select" id="arb-block-second" name="second" required>
+                        <select class="form-select${fieldErrors.css("arb-block-second")}" id="arb-block-second" name="second" required
+                                aria-invalid="${fieldErrors.invalid("arb-block-second")}" aria-describedby="${fieldErrors.describedBy("arb-block-second", null)}">
                             @for(var option : view.partyOptions())
                                 <option value="${option.value()}">${option.label()}</option>
                             @endfor
                         </select>
+                        @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-block-second")
                     </div>
                     <div class="col-sm-auto">
                         <button type="submit" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("arbitration.blocklist.add")}</button>
@@ -159,11 +162,13 @@
                             <input type="hidden" name="version" value="${view.version()}">
                             <div class="col-sm-6">
                                 <label class="form-label" for="arb-judge-select">${t.text("arbitration.judge")} @template.dcis.fragments.required(t = t)</label>
-                                <select class="form-select" id="arb-judge-select" name="judge" required aria-describedby="arb-assign-hint">
+                                <select class="form-select${fieldErrors.css("arb-judge-select")}" id="arb-judge-select" name="judge" required
+                                        aria-invalid="${fieldErrors.invalid("arb-judge-select")}" aria-describedby="${fieldErrors.describedBy("arb-judge-select", "arb-assign-hint")}">
                                     @for(var option : view.judgeOptions())
                                         <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                                     @endfor
                                 </select>
+                                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-judge-select")
                                 <div class="form-text" id="arb-assign-hint">${t.text("arbitration.assign.hint")}</div>
                             </div>
                             <div class="col-sm-auto">
@@ -185,8 +190,9 @@
                         <div class="mb-3">
                             <label class="form-label" for="arb-judgment-input">${t.text("arbitration.judgment")} @template.dcis.fragments.required(t = t)</label>
                             <textarea class="form-control${view.judgmentInvalid() ? " is-invalid" : ""}" id="arb-judgment-input" name="judgment" rows="5"
-                                      maxlength="5000" required aria-describedby="arb-judgment-hint"
+                                      maxlength="5000" required aria-describedby="${fieldErrors.describedBy("arb-judgment-input", "arb-judgment-hint")}"
                                       aria-invalid="${view.judgmentInvalid() ? "true" : "false"}">${view.judgmentInput()}</textarea>
+                            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-judgment-input")
                             <div class="form-text" id="arb-judgment-hint">${t.text("arbitration.conclude.hint")}</div>
                         </div>
                         <div class="mb-3">

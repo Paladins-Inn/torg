@@ -289,7 +289,7 @@ public class UserProfileApiKeyPagesController {
         String title = key == null ? t.text("user-profile.api-key.form.title")
                 : t.text("user-profile.api-key.form.edit-title", key.getPrefix());
         model.addAttribute(UserProfilePage.MODEL, new UserProfilePage(title, UserProfilePage.Kind.API_KEY_FORM,
-                views.apiKeyForm(request, profile, key, input, edits, limits, errors, t), t));
+                views.apiKeyForm(request, profile, key, input, edits, limits, errors, t), t, errors.atFields()));
         return settings.layoutView();
     }
 

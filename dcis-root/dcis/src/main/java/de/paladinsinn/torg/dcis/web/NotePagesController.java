@@ -22,6 +22,7 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.NoteFormInput;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +46,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -65,6 +67,10 @@ public class NotePagesController {
     private static final String NEW = LIST + "/new";
     private static final String VIEW_DETAIL = "dcis/pages/noteDetail";
     private static final String VIEW_FORM = "dcis/pages/noteForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "factions", "f-factions",
+            "description", "f-description", "internalNote", "f-internal", "publishDate", "f-publish",
+            "start", "f-start", "period", "f-period", "imageUrl", "f-image-url", "historyEntry", "f-history-entry");
 
     private final NoteToOperativesQuery query;
     private final NoteToOperativesCommand command;
@@ -323,23 +329,25 @@ public class NotePagesController {
             final Model model,
             final BiFunction<NoteToOperatives, String, NoteToOperatives> save) {
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         NoteToOperatives.NoteToOperativesBuilder builder = base.toBuilder()
                 .name(blankToNull(input.name())).description(blankToNull(input.description()))
                 .internalNote(blankToNull(input.internalNote()))
-                .publishDate(date(input.publishDate(), "publishDate", errors))
-                .start(date(input.start(), "start", errors))
-                .period(period(input.period(), errors))
+                .publishDate(date(input.publishDate(), "publishDate", fieldErrors))
+                .start(date(input.start(), "start", fieldErrors))
+                .period(period(input.period(), fieldErrors))
                 .version(version(input.version()))
                 .clearFactions().factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
         ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
                 input.removesImage(), caller, errors);
+        fieldErrors.link(t.text("error.image-invalid"), "f-image-file");
         builder.imageUrl(image.url());
         if (errors.isEmpty()) {
             try {
                 NoteToOperatives saved = save.apply(builder.build(), input.historyEntry());
                 return redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidNoteToOperativesException invalid) {
-                invalid.violationCodes().forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
+                fieldErrors.addAll(invalid.violationCodes(), t);
             } catch (ConcurrentChangeException changed) {
                 errors.add(t.text("nto.error.concurrent"));
                 response.setStatus(HttpStatus.CONFLICT.value());
@@ -351,6 +359,7 @@ public class NotePagesController {
         }
         model.addAttribute("view", notes.form(views.frame(request, caller, selection.current(request)), stored,
                 input, base, errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 
@@ -366,19 +375,19 @@ public class NotePagesController {
     }
 
     /** A date field ({@code type="date"}): the start of the day (00:00) in the zone of the user (ADR-044). */
-    private OffsetDateTime date(final String value, final String field, final List<String> errors) {
+    private OffsetDateTime date(final String value, final String field, final FormErrors errors) {
         FormResult<OffsetDateTime> day = notes.time().startOfDay(value);
         if (!day.isValid()) {
-            errors.add(t.text("nto.error.date-invalid", t.label("field", field)));
+            errors.add(field, t.text("nto.error.date-invalid", t.label("field", field)));
         }
         return day.value().orElse(null);
     }
 
-    private Period period(final String value, final List<String> errors) {
+    private Period period(final String value, final FormErrors errors) {
         try {
             return Period.parse(value == null ? "" : value.strip());
         } catch (DateTimeParseException invalid) {
-            errors.add(ViolationMessages.message(Violation.of("period", Violation.PERIOD), t));
+            errors.addAll(List.of(Violation.of("period", Violation.PERIOD)), t);
             return null;
         }
     }

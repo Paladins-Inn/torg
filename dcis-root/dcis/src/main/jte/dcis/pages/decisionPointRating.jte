@@ -4,6 +4,7 @@
      history entry. The long text, the world history, must not be empty; the edit form changes it. A balance never
      becomes negative (decision F45). --%>
 @param de.paladinsinn.torg.dcis.web.model.DecisionPointRatingView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -11,7 +12,7 @@
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-trophy me-2" aria-hidden="true"></i>${t.text("decision-point.rate.title", view.name())}</h1>
     </div>
-    @template.dcis.fragments.errors(errors = view.errors(), t = t)
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links())
     @if(view.longTextMissing())
         <div class="alert alert-warning" role="status">
             ${t.text("decision-point.rate.long-text-missing")}
@@ -35,8 +36,10 @@
                     @for(var row : view.rows())
                         <tr>
                             <th scope="row"><label for="f-xp-${row.slug()}">${row.faction()} @template.dcis.fragments.required(t = t)</label></th>
-                            <td><input class="form-control" id="f-xp-${row.slug()}" name="xp.${row.slug()}" type="number"
-                                       min="0" max="100000" step="1" inputmode="numeric" value="${row.xp()}" required></td>
+                            <td><input class="form-control${fieldErrors.css("f-xp-" + row.slug())}" id="f-xp-${row.slug()}" name="xp.${row.slug()}" type="number"
+                                       min="0" max="100000" step="1" inputmode="numeric" value="${row.xp()}" required
+                                   aria-invalid="${fieldErrors.invalid("f-xp-" + row.slug())}" aria-describedby="${fieldErrors.describedBy("f-xp-" + row.slug(), null)}">
+                            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-xp-" + row.slug())</td>
                             <td class="text-end">${row.balance()}</td>
                         </tr>
                     @endfor
@@ -45,7 +48,9 @@
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("decision-point.action.rate")}</button>

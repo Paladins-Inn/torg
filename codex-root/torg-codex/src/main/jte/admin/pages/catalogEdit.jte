@@ -36,7 +36,13 @@ head = @`
                 @if(!message.details().isEmpty())
                     <ul class="mb-0">
                         @for(var detail : message.details())
-                            <li>${detail}</li>
+                            @if(message.links().get(detail) != null)
+                                <%-- editorial-editor.js moves the focus to the control, also into an editor or a searchable
+                                     select box, and opens the Edit tab first (A11Y-16). --%>
+                                <li><a class="alert-link" href="#${message.links().get(detail)}" data-error-field="${message.links().get(detail)}">${detail}</a></li>
+                            @else
+                                <li>${detail}</li>
+                            @endif
                         @endfor
                     </ul>
                 @endif

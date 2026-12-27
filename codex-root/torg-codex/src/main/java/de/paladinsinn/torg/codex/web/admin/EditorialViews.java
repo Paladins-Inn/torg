@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
 import de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Presentation models of the editorial admin pages; they carry no reader DTOs or rendered reader output. */
@@ -66,8 +67,18 @@ public final class EditorialViews {
      * @param level Bootstrap alert level
      * @param text message
      * @param details safe field diagnostics
+     * @param links element id of the form control of a detail, for the link from the error summary to the control
+     *              (A11Y-16); a detail without a control has none
      */
-    public record Message(String level, String text, List<String> details) {
+    public record Message(String level, String text, List<String> details, Map<String, String> links) {
+        public Message {
+            links = Map.copyOf(links);
+        }
+
+        /** A message without links to form controls. */
+        public Message(String level, String text, List<String> details) {
+            this(level, text, details, Map.of());
+        }
     }
 
     /**

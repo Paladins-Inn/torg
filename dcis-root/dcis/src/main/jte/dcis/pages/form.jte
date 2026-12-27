@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.FormView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -23,7 +24,7 @@
         </div>
     </div>
 
-    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = view.errorFields())
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(view.errorFields()))
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
@@ -60,32 +61,40 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-cosm">${t.text("operative.cosm")}</label>
-                    <select class="form-select" id="f-cosm" name="cosm">
+                    <select class="form-select${fieldErrors.css("f-cosm")}" id="f-cosm" name="cosm"
+                            aria-invalid="${fieldErrors.invalid("f-cosm")}" aria-describedby="${fieldErrors.describedBy("f-cosm", null)}">
                         @for(var option : view.cosms())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-cosm")
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-occupation">${t.text("operative.occupation")}</label>
-                    <input class="form-control" id="f-occupation" name="occupation" type="text" value="${view.occupation()}">
+                    <input class="form-control${fieldErrors.css("f-occupation")}" id="f-occupation" name="occupation" type="text" value="${view.occupation()}"
+                           aria-invalid="${fieldErrors.invalid("f-occupation")}" aria-describedby="${fieldErrors.describedBy("f-occupation", null)}">
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-occupation")
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-xp">${t.text("operative.xp.edit")}</label>
                     @if(view.privileged())
-                        <input class="form-control" id="f-xp" name="xp" type="text" inputmode="numeric" value="${view.xp()}">
+                        <input class="form-control${fieldErrors.css("f-xp")}" id="f-xp" name="xp" type="text" inputmode="numeric" value="${view.xp()}"
+                               aria-invalid="${fieldErrors.invalid("f-xp")}" aria-describedby="${fieldErrors.describedBy("f-xp", null)}">
+                        @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-xp")
                     @else
                         <input class="form-control" id="f-xp" type="text" value="${view.xp()}" disabled>
                     @endif
                 </div>
         <div class="mb-3">
             <label class="form-label" for="f-description">${t.text("operative.description")}</label>
-            <textarea class="form-control" id="f-description" name="description" rows="8">${view.description()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-description")}" id="f-description" name="description" rows="8"
+                      aria-invalid="${fieldErrors.invalid("f-description")}" aria-describedby="${fieldErrors.describedBy("f-description", null)}">${view.description()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-description")
         </div>
             </div>
             <div class="col-12 col-lg-5">
                 @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.portrait(t,
-                    view.portraitUrl(), view.portraitSrc(), view.name(), view.errors()),
+                    view.portraitUrl(), view.portraitSrc(), view.name(), view.errors(), fieldErrors),
                     text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
             </div>
         </div>
@@ -93,14 +102,18 @@
         @if(view.privileged())
             <div class="mb-3">
                 <label class="form-label" for="f-notes">${t.text("operative.notes.edit")}</label>
-                <textarea class="form-control" id="f-notes" name="notes" rows="4">${view.notes()}</textarea>
+                <textarea class="form-control${fieldErrors.css("f-notes")}" id="f-notes" name="notes" rows="4"
+                          aria-invalid="${fieldErrors.invalid("f-notes")}" aria-describedby="${fieldErrors.describedBy("f-notes", null)}">${view.notes()}</textarea>
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-notes")
             </div>
         @endif
 
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
-                   value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
+                   value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
 
         <div class="d-flex flex-wrap gap-2">

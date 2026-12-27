@@ -29,6 +29,7 @@ import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
@@ -396,6 +397,17 @@ class DebriefPagesControllerTest {
         assertThat(input.getValue().memberSuccess()).containsEntry(first.toString(), "outstanding")
                 .containsEntry(third.toString(), "success").hasSize(3);
         assertThat(input.getValue().memberDescription()).containsEntry(second.toString(), "Second text").hasSize(2);
+    }
+
+    @Test
+    void anErrorOfAnOperativeWithoutAnInputHasNoLink() {
+        when(command.create(any(), any(), any(), any(), any())).thenThrow(new InvalidDebriefException(
+                List.of(Violation.of("team[" + debriefId + "].operative", Violation.NOT_A_PARTICIPANT))));
+
+        controller.create(briefingId, null, params(), authentication, request, response, model);
+
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(((FormErrors) model.getAttribute(FormErrors.ATTRIBUTE)).links()).isEmpty();
     }
 
     @Test

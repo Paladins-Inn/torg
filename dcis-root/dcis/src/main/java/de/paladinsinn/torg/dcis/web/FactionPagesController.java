@@ -22,8 +22,8 @@ import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,6 +42,7 @@ import org.springframework.web.servlet.View;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -64,6 +65,9 @@ public class FactionPagesController {
     private static final String NEW = LIST + "/new";
     private static final String VIEW_DETAIL = "dcis/pages/factionDetail";
     private static final String VIEW_FORM = "dcis/pages/factionForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("slug", "f-slug", "cosm", "f-cosm", "name", "f-name",
+            "systemName", "f-system-name", "description", "f-description", "historyEntry", "f-history-entry");
 
     private final FactionQuery query;
     private final FactionCommand command;
@@ -314,19 +318,21 @@ public class FactionPagesController {
         OperativeCaller caller = callers.from(authentication);
         Faction faction = requireBySlug(slug);
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors,
+                Map.of("balance", "f-xp-balance", "historyEntry", "f-xp-history"));
         try {
             int value = Integer.parseInt(balance == null ? "" : balance.strip());
             xpCommand.change(slug, value, version, historyEntry, caller);
             return redirect(request, LIST + "/" + slug);
         } catch (NumberFormatException notANumber) {
-            errors.add(ViolationMessages.message(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE),
-                    t));
+            fieldErrors.addAll(List.of(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE)), t);
         } catch (InvalidDecisionPointException invalid) {
-            invalid.violationCodes().forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
+            fieldErrors.addAll(invalid.violationCodes(), t);
         }
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         Frame frame = frame(request, caller);
         model.addAttribute("view", factions.detail(frame, faction, caller, xp.balance(slug), balance, errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         model.addAttribute("images", images.images(frame, faction, caller));
         return VIEW_DETAIL;
     }
@@ -364,18 +370,23 @@ public class FactionPagesController {
             final Model model,
             final Supplier<Faction> save) {
         HttpStatus status;
-        List<String> errors;
+        List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         try {
             return redirect(request, LIST + "/" + save.get().getSlug());
         } catch (InvalidFactionException invalid) {
             status = HttpStatus.UNPROCESSABLE_CONTENT;
-            errors = factions.errors(invalid);
+            List<String> messages = factions.errors(invalid);
+            for (int i = 0; i < messages.size(); i++) {
+                fieldErrors.add(invalid.violationCodes().get(i).field(), messages.get(i));
+            }
         } catch (FactionSlugTakenException taken) {
             status = HttpStatus.CONFLICT;
-            errors = List.of(t.text("factions.error.slug-taken", taken.getSlug()));
+            fieldErrors.add("slug", t.text("factions.error.slug-taken", taken.getSlug()));
         }
         response.setStatus(status.value());
         model.addAttribute("view", factions.form(frame(request, caller), stored, input, errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 

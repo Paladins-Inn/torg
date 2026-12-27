@@ -65,7 +65,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -703,6 +702,16 @@ public class UserProfileViews {
         }).toList();
     }
 
+    /**
+     * @param violations the violations of a use case.
+     * @param t          the texts.
+     * @return the localized messages at the inputs of the form of the profile (A11Y-16).
+     */
+    public UserProfileFieldErrors fieldErrors(final List<Violation> violations, final UserProfileTexts t) {
+        return UserProfileFieldErrors.ofProfile(violations.stream().map(Violation::field).toList(),
+                messages(violations, t));
+    }
+
     private Object argument(final Object arg) {
         if (arg instanceof Period period) {
             return time.period(period);
@@ -803,7 +812,7 @@ public class UserProfileViews {
     /** The errors of a form, each with its field. */
     public static final class FormErrors {
         private final List<String> messages = new ArrayList<>();
-        private final Set<String> fields = new HashSet<>();
+        private final List<String> fields = new ArrayList<>();
 
         /**
          * @param field   the field.
@@ -834,6 +843,13 @@ public class UserProfileViews {
          */
         public List<String> messages() {
             return List.copyOf(messages);
+        }
+
+        /**
+         * @return the errors at the inputs of the form of an API key (A11Y-16).
+         */
+        public UserProfileFieldErrors atFields() {
+            return UserProfileFieldErrors.ofApiKey(fields, messages);
         }
     }
 }

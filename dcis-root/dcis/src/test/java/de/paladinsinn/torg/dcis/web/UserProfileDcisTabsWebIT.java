@@ -23,6 +23,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -223,5 +224,21 @@ class UserProfileDcisTabsWebIT {
                 .andExpect(content().string(not(containsString("No factions chosen."))));
         mvc.perform(get(page + "/commander-factions/edit").with(judge.login("JUDGE")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void refusedProfileFormsNameTheirErrorsAtTheFields() throws Exception {
+        TestUser owner = users.withRoles("tabs-refused-" + run, "HANDLER");
+        String page = profile(owner);
+
+        String blacklist = mvc.perform(post(page + "/blacklist/edit").with(owner.login("HANDLER")).with(csrf())
+                        .param("blacklist", owner.profileId().toString()))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(blacklist)).containsExactly("dcis-blacklist");
+
+        String factions = mvc.perform(post(page + "/commander-factions/edit").with(owner.login("HANDLER")).with(csrf())
+                        .param("factions", FACTION))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(factions)).containsExactly("dcis-commander-factions");
     }
 }

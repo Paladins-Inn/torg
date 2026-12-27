@@ -27,8 +27,11 @@ import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,12 +45,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The pages of the debriefs (ADR-020, ADR-021, ADR-043). A debrief belongs to one briefing, is created and changed by
@@ -61,6 +68,11 @@ public class DebriefPagesController {
     private static final String DETAIL = LIST + "/{id:" + PageSupport.UUID_PATTERN + "}";
     private static final String BRIEFING = Frame.BRIEFINGS + "/{briefing:" + PageSupport.UUID_PATTERN + "}";
     private static final String VIEW_FORM = "dcis/pages/debriefForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("success", "f-success",
+            "description", "f-description", "historyEntry", "f-history-entry");
+    /** A field of the debrief of one operative: {@code team[<id>].<field>}. */
+    private static final Pattern MEMBER_FIELD = Pattern.compile("team\\[([^\\]]*)\\]\\.(\\w+)");
     private static final String VIEW_DETAIL = "dcis/pages/debriefDetail";
     private static final String SUCCESS_PREFIX = "success.";
     private static final String DESCRIPTION_PREFIX = "description.";
@@ -181,7 +193,7 @@ public class DebriefPagesController {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", mapper.debriefForm(views.frame(request, caller, stored.getFaction()), stored,
                     missionName(stored, caller).orElse(null), null, input, team,
-                    PageSupport.messages(invalid, t)));
+                    errors(invalid, team, model)));
             return VIEW_FORM;
         }
     }
@@ -244,7 +256,7 @@ public class DebriefPagesController {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", mapper.debriefForm(views.frame(request, caller, briefing.getFaction()),
                     briefing, missionName(briefing, caller).orElse(null), debrief, input, team,
-                    PageSupport.messages(invalid, t)));
+                    errors(invalid, team, model)));
             return VIEW_FORM;
         }
     }
@@ -283,6 +295,38 @@ public class DebriefPagesController {
             final HttpServletRequest request) {
         command.restore(faction, id, callers.from(authentication));
         return PageSupport.redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * The errors of a refused form (A11Y-16): the model gets them at their fields. A violation of the debrief of one
+     * operative, {@code team[<id>].<field>}, names the operative, so the entries of the summary differ.
+     *
+     * @return the messages of the error summary.
+     */
+    private List<String> errors(final InvalidDataException invalid, final List<ParticipantTile> team,
+                                final Model model) {
+        List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, DebriefPagesController::fieldId);
+        for (Violation violation : invalid.violationCodes()) {
+            Matcher member = MEMBER_FIELD.matcher(Objects.toString(violation.field(), ""));
+            if (member.matches()) {
+                String name = team.stream().filter(tile -> tile.operative().toString().equals(member.group(1)))
+                        .map(tile -> tile.name() + ": ").findFirst().orElse("");
+                fieldErrors.add(violation.field(), name + ViolationMessages.message(
+                        new Violation(member.group(2), violation.code(), violation.args()), t));
+            } else {
+                fieldErrors.addAll(List.of(violation), t);
+            }
+        }
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
+        return errors;
+    }
+
+    /** The id of the input of a field; {@code null} for a field without input. */
+    private static String fieldId(final String field) {
+        Matcher member = MEMBER_FIELD.matcher(field);
+        return member.matches() && FIELD_IDS.containsKey(member.group(2))
+                ? FIELD_IDS.get(member.group(2)) + "-" + member.group(1) : FIELD_IDS.get(field);
     }
 
     private void renderDetail(

@@ -5,16 +5,23 @@
      (A11Y-16).
 
      errors   the localized messages.
-     t        the texts. --%>
+     t        the texts.
+     links    the ids of the inputs of the messages (message to id): the message links to its input. A script of the
+              application can move the focus with data-torg-error-field where the input is replaced by a control. --%>
 @param java.util.List<String> errors
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
+@param java.util.Map<String, String> links = java.util.Map.of()
 
 @if(!errors.isEmpty())
     <div class="alert alert-danger" role="alert" id="torg-up-errors" tabindex="-1" autofocus>
         <strong>${t.text("user-profile.form.errors")}</strong>
         <ul class="mb-0">
             @for(var error : errors)
-                <li>${error}</li>
+                @if(links.get(error) != null)
+                    <li><a class="alert-link" href="#${links.get(error)}" data-torg-error-field="${links.get(error)}">${error}</a></li>
+                @else
+                    <li>${error}</li>
+                @endif
             @endfor
         </ul>
     </div>

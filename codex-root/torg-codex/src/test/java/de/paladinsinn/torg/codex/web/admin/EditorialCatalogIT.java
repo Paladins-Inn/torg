@@ -246,7 +246,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(markup.getStatus()).isEqualTo(422);
         String page = markup.getContentAsString();
         assertThat(page).containsPattern("<div class=\"alert alert-danger\"[^>]*>\\s*[^<]+\\s*<ul class=\"mb-0\">")
-                .contains("<li>text: A publication condition is malformed");
+                .contains("data-error-field=\"field-text\">text: A publication condition is malformed");
         assertThat(page).containsPattern("<textarea class=\"form-control font-monospace is-invalid\" id=\"field-text\""
                 + "[^>]*aria-describedby=\"field-text-problem field-text-help\"");
         assertThat(page).containsPattern("<div class=\"invalid-feedback d-block\" id=\"field-text-problem\""
@@ -259,7 +259,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
         var name = save(session, 7, revision, Map.of("values.name", ""));
         assertThat(name.getStatus()).isEqualTo(422);
-        assertThat(name.getContentAsString()).contains("<li>name: ")
+        assertThat(name.getContentAsString()).contains("data-error-field=\"field-name\">name: ")
                 .containsPattern("<input class=\"form-control is-invalid\" id=\"field-name\"\\s+name=\"values.name\""
                         + "\\s+value=\"\"\\s+aria-describedby=\"field-name-problem\"\\s+aria-invalid=\"true\"[^>]*>"
                         + "\\s*<div class=\"invalid-feedback d-block\""
@@ -268,7 +268,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         var relationship = save(session, 7, revision, Map.of("relationships.lists.add", UUID.randomUUID().toString()));
         assertThat(relationship.getStatus()).isEqualTo(422);
         String related = relationship.getContentAsString();
-        assertThat(related).contains("<li>lists: A selected record does not exist")
+        assertThat(related).contains("data-error-field=\"relation-lists\">lists: A selected record does not exist")
                 .containsPattern("<select class=\"form-select is-invalid\" id=\"relation-lists\""
                         + " name=\"relationships.lists.selected\"\\s+multiple"
                         + "\\s+aria-describedby=\"relation-lists-problem relation-lists-help\"")

@@ -542,6 +542,41 @@
     var summary = document.getElementById('editorial-error-summary');
     if (summary) {
         summary.focus();
+        summary.addEventListener('click', function (event) {
+            var link = event.target.closest('a[data-error-field]');
+            var control = link ? document.getElementById(link.getAttribute('data-error-field')) : null;
+            if (control) {
+                event.preventDefault();
+                showField(control);
+            }
+        });
+    }
+
+    // The link of an entry of the summary: the Edit tab opens first if the Preview tab hides the field.
+    function showField(control) {
+        var tab = document.getElementById('editorial-tab-edit');
+        if (tab.classList.contains('active')) {
+            focusControl(control);
+            return;
+        }
+        tab.addEventListener('shown.bs.tab', function () {
+            focusControl(control);
+        }, { once: true });
+        window.bootstrap.Tab.getOrCreateInstance(tab).show();
+    }
+
+    // The control that the user operates: the Markdown editor, the searchable select box, the first input of a group,
+    // or the field itself.
+    function focusControl(control) {
+        if (control.editorialEditor) {
+            control.editorialEditor.codemirror.focus();
+        } else if (control.tomselect) {
+            control.tomselect.focus();
+        } else if (control.tagName === 'FIELDSET') {
+            focusControl(control.querySelector('input:not([type="hidden"]), select'));
+        } else {
+            control.focus();
+        }
     }
 
     document.addEventListener('htmx:after:swap', function (event) {

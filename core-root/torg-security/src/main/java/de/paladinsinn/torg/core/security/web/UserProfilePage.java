@@ -25,8 +25,10 @@ import java.util.Objects;
  * @param kind  the kind of the page.
  * @param view  the view model of the kind.
  * @param t     the texts of the profile pages.
+ * @param fieldErrors the errors of a refused form at their fields (A11Y-16); none for a page without errors.
  */
-public record UserProfilePage(String title, Kind kind, Object view, UserProfileTexts t) {
+public record UserProfilePage(String title, Kind kind, Object view, UserProfileTexts t,
+                              UserProfileFieldErrors fieldErrors) {
     /** The name of the model attribute. */
     public static final String MODEL = "page";
 
@@ -54,6 +56,19 @@ public record UserProfilePage(String title, Kind kind, Object view, UserProfileT
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(view, "view");
         Objects.requireNonNull(t, "t");
+        fieldErrors = fieldErrors == null ? UserProfileFieldErrors.none() : fieldErrors;
+    }
+
+    /**
+     * A page without errors.
+     *
+     * @param title the title of the page, already localized.
+     * @param kind  the kind of the page.
+     * @param view  the view model of the kind.
+     * @param t     the texts of the profile pages.
+     */
+    public UserProfilePage(final String title, final Kind kind, final Object view, final UserProfileTexts t) {
+        this(title, kind, view, t, null);
     }
 
     /** @return the view of a {@link Kind#LIST} page. */

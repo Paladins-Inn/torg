@@ -9,6 +9,7 @@ import de.paladinsinn.torg.core.content.image.web.ImageFieldTexts;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.web.model.FactionImageField;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 
 import java.util.List;
 import java.util.function.Function;
@@ -48,6 +49,21 @@ public final class ImageFieldViews {
      */
     public static ImageFieldView portrait(final MessageLocalizer t, final String url, final String src,
                                           final String name, final List<String> errors) {
+        return portrait(t, url, src, name, errors, FormErrors.none());
+    }
+
+    /**
+     * @param t      the texts of the user.
+     * @param url    the URL in the URL input; {@code null} for none.
+     * @param src    the preview; {@code null} for none.
+     * @param name   the name of the operative.
+     * @param errors the errors of the form.
+     * @param fieldErrors the errors at their fields, for the URL input (A11Y-16).
+     * @return the portrait field of the operative form.
+     */
+    public static ImageFieldView portrait(final MessageLocalizer t, final String url, final String src,
+                                          final String name, final List<String> errors,
+                                          final FormErrors fieldErrors) {
         return ImageFieldView.builder().id("f-portrait").fileName("portraitFile").urlName("portraitUrl")
                 .removeName("portraitRemove").url(url).src(src).alt(t.text("portrait.alt", name))
                 .uploadLabel(t.text("portrait.upload")).uploadHint(t.text("portrait.upload.hint"))
@@ -55,7 +71,8 @@ public final class ImageFieldViews {
                 // The field also shows the relative address /images/<id> of an uploaded portrait.
                 .urlType("text").urlDrop(true).icon("bi-person-badge")
                 .framingName("portraitFraming").aspectRatios(PORTRAIT_ASPECTS)
-                .previewClass("dcis-portrait dcis-portrait-large").error(invalidImage(t, errors)).build();
+                .previewClass("dcis-portrait dcis-portrait-large").error(invalidImage(t, errors)).urlError(fieldErrors.errorText("f-portrait-url"))
+                .build();
     }
 
     /**
@@ -68,12 +85,28 @@ public final class ImageFieldViews {
      */
     public static ImageFieldView titleImage(final MessageLocalizer t, final String url, final String src,
                                             final String name, final List<String> errors) {
+        return titleImage(t, url, src, name, errors, FormErrors.none());
+    }
+
+    /**
+     * @param t      the texts of the user.
+     * @param url    the URL in the URL input; {@code null} for none.
+     * @param src    the preview; {@code null} for none.
+     * @param name   the name of the mission, the report, or the note.
+     * @param errors the errors of the form.
+     * @param fieldErrors the errors at their fields, for the URL input (A11Y-16).
+     * @return the title image field of a mission, a report, or a note to operatives.
+     */
+    public static ImageFieldView titleImage(final MessageLocalizer t, final String url, final String src,
+                                            final String name, final List<String> errors,
+                                            final FormErrors fieldErrors) {
         return ImageFieldView.builder().id("f-image").fileName("imageFile").urlName("imageUrl")
                 .removeName("imageRemove").url(url).src(src).alt(t.text("image.alt", name))
                 .uploadLabel(t.text("image.upload")).uploadHint(t.text("image.upload.hint"))
                 .urlLabel(t.text("image.url")).removeLabel(t.text("image.remove"))
                 .urlType("text").urlDrop(true).previewClass(TITLE_PREVIEW).error(invalidImage(t, errors))
-                .framingName("imageFraming").aspectRatios(TITLE_ASPECTS).build();
+                .framingName("imageFraming").aspectRatios(TITLE_ASPECTS).urlError(fieldErrors.errorText("f-image-url"))
+                .build();
     }
 
     /**
@@ -87,12 +120,29 @@ public final class ImageFieldViews {
      */
     public static ImageFieldView decisionPoint(final MessageLocalizer t, final String image, final String src,
                                                final String name, final List<String> errors) {
+        return decisionPoint(t, image, src, name, errors, FormErrors.none());
+    }
+
+    /**
+     * @param t      the texts of the user.
+     * @param image  the stored image: its id or its address {@code /images/<id>}; {@code null} for none.
+     * @param src    the preview; {@code null} for none.
+     * @param name   the name of the decision point.
+     * @param errors the errors of the form.
+     * @param fieldErrors the errors at their fields, for the URL input (A11Y-16).
+     * @return the image field of a decision point (ADR-062): an upload or a stored image of the image function, no
+     *         external address.
+     */
+    public static ImageFieldView decisionPoint(final MessageLocalizer t, final String image, final String src,
+                                               final String name, final List<String> errors,
+                                               final FormErrors fieldErrors) {
         return ImageFieldView.builder().id("f-image").fileName("imageFile").urlName("image")
                 .removeName("removeImage").url(image).src(src).alt(t.text("image.alt", name))
                 .uploadLabel(t.text("image.upload")).uploadHint(t.text("image.upload.hint"))
                 .urlLabel(t.text("decision-point.image.stored")).urlHint(t.text("decision-point.image.stored.hint"))
                 .urlType("text").urlPlaceholder("/images/…").removeLabel(t.text("image.remove"))
-                .previewClass(TITLE_PREVIEW).error(invalidImage(t, errors)).build();
+                .previewClass(TITLE_PREVIEW).error(invalidImage(t, errors)).urlError(fieldErrors.errorText("f-image-url"))
+                .build();
     }
 
     /**

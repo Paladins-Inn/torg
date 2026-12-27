@@ -597,7 +597,7 @@ public class EditorialCatalogController {
     }
 
     private static List<String> problems(EditorialCatalogException failure) {
-        return failure.issues().stream().map(issue -> issue.field() + ": " + issue.message()).toList();
+        return failure.issues().stream().map(EditorialForms::detail).toList();
     }
 
     private static HttpStatus status(EditorialCatalogException failure) {

@@ -786,6 +786,7 @@ class ArbitrationUseCaseConfiguration {
 
 
 class ArbitrationViewMapper {
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} +PAGE_SIZE : int
 	{field} {static} ~PARTIES : String
 	{field} -t : MessageLocalizer
@@ -796,6 +797,8 @@ class ArbitrationViewMapper {
 	{method}  {static} +draft ( input : ArbitrationFormInput , subject : ArbitrationSubject ) : Arbitration
 	{method} +editForm ( frame : Frame , arbitration : Arbitration , candidates : List , input : ArbitrationFormInput , invalid : InvalidDataException ) : ArbitrationFormView
 	{method} +errors ( invalid : InvalidDataException ) : List
+	{method} +fieldErrors ( invalid : InvalidDataException ) : FormErrors
+	{method}  {static} -fieldId ( field : String ) : String
 	{method}  {static} -invalidFields ( invalid : InvalidDataException ) : Set
 	{method} -judge ( arbitration : Arbitration ) : String
 	{method} +list ( frame : Frame , filter : ArbitrationFilter , tiles : boolean , page : Page , caller : OperativeCaller ) : ArbitrationListView
@@ -1235,6 +1238,7 @@ class BriefingPageDto {
 class BriefingPagesController {
 	{field} {static} -CALENDAR_LIMIT : int
 	{field} {static} -DETAIL : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} -LIST : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
@@ -1252,11 +1256,11 @@ class BriefingPagesController {
 	{method} -change ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , change : Change ) : String
 	{method} +confirm ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +create ( input : BriefingFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -date ( input : BriefingFormInput , errors : List ) : Optional
+	{method} -date ( input : BriefingFormInput , errors : FormErrors ) : Optional
 	{method} +decline ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +delete ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -details ( input : BriefingFormInput , errors : List ) : BriefingBuilder
+	{method} -details ( input : BriefingFormInput , errors : FormErrors ) : BriefingBuilder
 	{method} +edit ( id : UUID , input : BriefingFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +list ( mine : boolean , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -1268,7 +1272,7 @@ class BriefingPagesController {
 	{method} +missionOptions ( date : String , hour : String , minute : String , timeZone : String , mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +missionTile ( mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +newForm ( mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -number ( field : String , value : String , errors : List ) : Optional
+	{method} -number ( field : String , value : String , errors : FormErrors ) : Optional
 	{method}  {static} -orZero ( value : String ) : String
 	{method} +register ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -registrable ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
@@ -1953,7 +1957,9 @@ class DebriefPagesController {
 	{field} {static} -BRIEFING : String
 	{field} {static} -DESCRIPTION_PREFIX : String
 	{field} {static} -DETAIL : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} -LIST : String
+	{field} {static} -MEMBER_FIELD : Pattern
 	{field} {static} -SUCCESS_PREFIX : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
@@ -1972,6 +1978,8 @@ class DebriefPagesController {
 	{method} +detail ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +edit ( id : UUID , faction : String , params : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -errors ( invalid : InvalidDataException , team : List , model : Model ) : List
+	{method}  {static} -fieldId ( field : String ) : String
 	{method}  {static} -input ( params : Map ) : DebriefFormInput
 	{method} +list ( includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -missionName ( briefing : Briefing , caller : OperativeCaller ) : Optional
@@ -2341,6 +2349,8 @@ class DecisionPointPageDto {
 class DecisionPointPagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
+	{field} {static} -FIELD_IDS : Map
+	{field} {static} -FIELD_IDS_OF_THE_RATING : Map
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -RATE : String
@@ -3226,10 +3236,13 @@ class FactionImagePagesController {
 class FactionImageViewMapper {
 	{field} {static} ~ACCEPT_FAVICON : String
 	{field} {static} ~ACCEPT_IMAGES : String
+	{field} {static} -ALT : String
 	{field} -history : HistoryQuery
 	{field} -remoteImport : Optional
 	{field} -t : MessageLocalizer
 	{method} -field ( frame : Frame , faction : Faction , kind : FactionImageKind , submitted : Map , violations : List ) : FactionImageField
+	{method} +fieldErrors ( invalid : InvalidFactionException ) : FormErrors
+	{method}  {static} -fieldId ( field : String ) : String
 	{method} +form ( frame : Frame , faction : Faction , submitted : Map , historyEntry : String , invalid : InvalidFactionException , name : String ) : FactionImagesFormView
 	{method} +images ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionImagesView
 	{method} -legend ( kind : FactionImageKind ) : String
@@ -3317,6 +3330,7 @@ class FactionPageDto {
 class FactionPagesController {
 	{field} {static} ~BY_ID : String
 	{field} {static} ~BY_SLUG : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} ~LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -VIEW_DETAIL : String
@@ -3524,6 +3538,26 @@ class FormDates {
 	{method}  {static} +day ( value : String , zone : ZoneId , end : boolean ) : OffsetDateTime
 	{method} +time () : UserTime
 	{method} +zone () : ZoneId
+}
+
+
+class FormErrors {
+	{field} {static} +ATTRIBUTE : String
+	{field} {static} -ERROR_ID : String
+	{field} -ids : UnaryOperator
+	{field} -links : Map
+	{field} -summary : List
+	{field} -texts : Map
+	{method} +add ( field : String , message : String ) : void
+	{method} +addAll ( violations : List , t : MessageLocalizer ) : void
+	{method} +css ( id : String ) : String
+	{method} +describedBy ( id : String , hint : String ) : String
+	{method} +invalid ( id : String ) : String
+	{method} +link ( message : String , id : String ) : void
+	{method} +links () : Map
+	{method} +links ( others : Map ) : Map
+	{method}  {static} +none () : FormErrors
+	{method} +text ( id : String ) : String
 }
 
 
@@ -3903,11 +3937,14 @@ class ImageFieldViews {
 	{field} {static} ~TITLE_ASPECTS : List
 	{field} {static} ~TITLE_PREVIEW : String
 	{method}  {static} +decisionPoint ( t : MessageLocalizer , image : String , src : String , name : String , errors : List ) : ImageFieldView
+	{method}  {static} +decisionPoint ( t : MessageLocalizer , image : String , src : String , name : String , errors : List , fieldErrors : FormErrors ) : ImageFieldView
 	{method}  {static} +faction ( t : MessageLocalizer , field : FactionImageField , urlImport : boolean ) : ImageFieldView
 	{method}  {static} -invalidImage ( t : MessageLocalizer , errors : List ) : String
 	{method}  {static} +portrait ( t : MessageLocalizer , url : String , src : String , name : String , errors : List ) : ImageFieldView
+	{method}  {static} +portrait ( t : MessageLocalizer , url : String , src : String , name : String , errors : List , fieldErrors : FormErrors ) : ImageFieldView
 	{method}  {static} +texts ( t : MessageLocalizer ) : Function
 	{method}  {static} +titleImage ( t : MessageLocalizer , url : String , src : String , name : String , errors : List ) : ImageFieldView
+	{method}  {static} +titleImage ( t : MessageLocalizer , url : String , src : String , name : String , errors : List , fieldErrors : FormErrors ) : ImageFieldView
 }
 
 
@@ -4477,6 +4514,7 @@ class MissionPagesController {
 	{field} {static} -CALENDAR_LIMIT : int
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -RELATED_LIMIT : int
@@ -4764,6 +4802,7 @@ class NoteListView {
 
 class NotePagesController {
 	{field} {static} -DETAIL : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} ~LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -VIEW_DETAIL : String
@@ -4775,7 +4814,7 @@ class NotePagesController {
 	{method} +assign ( id : UUID , faction : String , factions : List , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method} +create ( input : NoteFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -date ( value : String , field : String , errors : List ) : OffsetDateTime
+	{method} -date ( value : String , field : String , errors : FormErrors ) : OffsetDateTime
 	{method} +delete ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} -detail ( note : NoteToOperatives , caller : OperativeCaller , errors : List , request : HttpServletRequest , model : Model ) : String
 	{method} +detail ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -4784,7 +4823,7 @@ class NotePagesController {
 	{method} +list ( q : String , includeDeleted : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -managing ( authentication : Authentication ) : OperativeCaller
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -period ( value : String , errors : List ) : Period
+	{method} -period ( value : String , errors : FormErrors ) : Period
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} +reports ( id : UUID , faction : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -require ( id : UUID , faction : String , caller : OperativeCaller ) : NoteToOperatives
@@ -5186,6 +5225,7 @@ class OperativePageDto {
 class OperativePagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -UUID_PATTERN : String
@@ -5202,7 +5242,7 @@ class OperativePagesController {
 	{method}  {static} -level ( clearance : String ) : ClearanceLevel
 	{method} +list ( q : String , cosm : String , clearance : String , includeDeleted : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -parseXp ( text : String , errors : List , builder : OperativeBuilder ) : void
+	{method} -parseXp ( text : String , errors : FormErrors , builder : OperativeBuilder ) : void
 	{method} +pseudonymize ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +reactivate ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
@@ -6083,6 +6123,7 @@ class ReportPageDto {
 
 class ReportPagesController {
 	{field} {static} -DETAIL : String
+	{field} {static} -FIELD_IDS : Map
 	{field} {static} ~LIST : String
 	{field} {static} -MEMBER : String
 	{field} {static} -NEW : String
@@ -6114,7 +6155,7 @@ class ReportPagesController {
 	{method} -errorsOf ( invalid : InvalidReportException ) : List
 	{method} +list ( commander : String , from : String , to : String , includeDeleted : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -noteOf ( value : String , errors : List ) : UUID
+	{method} -noteOf ( value : String , errors : FormErrors ) : UUID
 	{method} +noteOptions ( date : String , note : String , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +noteTile ( note : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -notesOf ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
@@ -6881,6 +6922,7 @@ class UserProfileTabsPagesController {
 	{method} +commanderFactionsForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -commanderFactionsForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , chosen : Set , errors : List ) : ProfileCommanderFactionsFormView
 	{method} -factions () : List
+	{method} -fieldErrors ( model : Model , invalid : InvalidUserProfileException , ids : Map ) : void
 	{method} +formerCommanderTab ( id : UUID ) : String
 	{method} +formerOperativesTab ( id : UUID ) : String
 	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame

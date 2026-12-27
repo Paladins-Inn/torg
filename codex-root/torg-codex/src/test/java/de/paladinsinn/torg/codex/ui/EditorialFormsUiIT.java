@@ -9,6 +9,8 @@ import com.microsoft.playwright.Page;
 import de.paladinsinn.torg.core.test.ui.Persona;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
@@ -100,6 +102,28 @@ class EditorialFormsUiIT extends CodexUiTestSupport {
         assertThat(js(page, "document.title.startsWith('Error: ')")).isEqualTo("true");
         assertThat(js(page, "document.getElementById('field-name').getAttribute('aria-invalid')")).isEqualTo("true");
         assertThat(savedName()).isEqualTo(saved);
+    }
+
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void theLinksOfTheErrorSummaryMoveTheFocusToTheControls(final UiDevice device) {
+        Page page = open(EDITOR_A_B, device, "/admin/catalog/spells/" + SPELL);
+        ready(page);
+        page.fill("#field-name", "");
+        run(page, "document.getElementById('field-text').editorialEditor.value('Broken.\\n<IF:" + A + ">unclosed')");
+        page.click("#editorial-save");
+        page.waitForFunction("() => document.readyState === 'complete' && document.getElementById('editorial-error-summary')");
+        ready(page);
+        await(page, "document.activeElement.id === 'editorial-error-summary'");
+
+        // The preview hides the fields: the link opens the Edit tab again.
+        page.click("#editorial-tab-preview");
+        await(page, "document.getElementById('editorial-preview-pane').classList.contains('show')");
+        page.click("#editorial-error-summary a[href='#field-name']");
+        await(page, "document.activeElement.id === 'field-name'");
+        assertThat(js(page, "document.activeElement.getAttribute('aria-invalid')")).isEqualTo("true");
+        assertThat(js(page, "document.getElementById('field-name').getAttribute('aria-describedby')"))
+                .contains("field-name-problem");
     }
 
     private static void ready(final Page page) {

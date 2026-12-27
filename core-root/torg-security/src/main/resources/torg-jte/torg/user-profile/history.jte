@@ -4,12 +4,14 @@
      first, without secrets, and the form of a manual entry for the viewers who add them.
 
      view   the history.
-     t      the texts. --%>
+     t      the texts.
+     fieldErrors  the errors of a refused form at their fields (A11Y-16). --%>
 @param de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView view
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
+@param de.paladinsinn.torg.core.security.web.UserProfileFieldErrors fieldErrors = de.paladinsinn.torg.core.security.web.UserProfileFieldErrors.none()
 
 <div id="torg-up-history">
-    @template.torg.user-profile.errors(errors = view.errors(), t = t)
+    @template.torg.user-profile.errors(errors = view.errors(), t = t, links = fieldErrors.links())
     @if(view.rows().isEmpty())
         <p class="text-body-secondary">${t.text("user-profile.history.empty")}</p>
     @else
@@ -53,16 +55,22 @@
             <div class="row g-2 align-items-end">
                 <div class="col-sm-3">
                     <label class="form-label" for="torg-up-history-visibility">${t.text("user-profile.history.visibility")}</label>
-                    <select class="form-select" id="torg-up-history-visibility" name="visibility">
+                    <select class="form-select${fieldErrors.text("torg-up-history-visibility") != null ? " is-invalid" : ""}" id="torg-up-history-visibility" name="visibility"
+                            aria-invalid="${fieldErrors.text("torg-up-history-visibility") != null ? "true" : null}"
+                            aria-describedby="${fieldErrors.describedBy("torg-up-history-visibility", null)}">
                         @for(var option : view.form().visibilities())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
+                    @template.torg.user-profile.fieldError(errors = fieldErrors, id = "torg-up-history-visibility")
                 </div>
                 <div class="col-sm-7">
                     <label class="form-label" for="torg-up-history-data">${t.text("user-profile.history.data")}</label>
-                    <input class="form-control" id="torg-up-history-data" name="data" type="text" required
-                           maxlength="${view.form().maxLength()}" autocomplete="off">
+                    <input class="form-control${fieldErrors.text("torg-up-history-data") != null ? " is-invalid" : ""}" id="torg-up-history-data" name="data" type="text" required
+                           maxlength="${view.form().maxLength()}" autocomplete="off"
+                           aria-invalid="${fieldErrors.text("torg-up-history-data") != null ? "true" : null}"
+                           aria-describedby="${fieldErrors.describedBy("torg-up-history-data", null)}">
+                    @template.torg.user-profile.fieldError(errors = fieldErrors, id = "torg-up-history-data")
                 </div>
                 <div class="col-sm-2">
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("user-profile.history.add")}</button>

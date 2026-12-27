@@ -396,4 +396,18 @@ class ArbitrationViewMapperTest {
         assertThat(empty.judgmentInvalid()).isFalse();
         assertThat(rejected.judgmentInvalid()).isTrue();
     }
+
+    @Test
+    void theErrorsNameTheInputsOfTheForms() {
+        var invalid = new InvalidArbitrationException(List.of(
+                Violation.of("parties", Violation.REQUIRED), Violation.of("parties[" + CLAIMANT + "].role",
+                        Violation.REQUIRED), Violation.of("judge", Violation.REQUIRED),
+                Violation.of("blocklist", Violation.REQUIRED), Violation.of("subject", Violation.REQUIRED)));
+
+        // The judge and the blocklist have inputs on the detail page only, so the edit form names no field for them.
+        assertThat(mapper.fieldErrors(invalid).links().values()).containsExactlyInAnyOrder("arb-parties",
+                "arb-party-" + CLAIMANT);
+        assertThat(mapper.detailFieldErrors(invalid).links().values()).containsExactlyInAnyOrder("arb-judge-select",
+                "arb-block-second");
+    }
 }

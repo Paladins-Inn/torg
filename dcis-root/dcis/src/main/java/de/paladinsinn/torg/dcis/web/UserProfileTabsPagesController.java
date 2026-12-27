@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Notice;
 import de.paladinsinn.torg.dcis.web.model.Option;
@@ -40,9 +41,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -173,6 +176,8 @@ public class UserProfileTabsPagesController {
             model.addAttribute(MODEL, blacklistForm(request, caller, profile, chosen, historyEntry,
                     invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t))
                             .toList()));
+            fieldErrors(model, invalid, Map.of("blacklist", "dcis-blacklist",
+                    "historyEntry", "dcis-blacklist-history-entry"));
             return "dcis/pages/profileBlacklistForm";
         }
         boolean judgeStays = !added.isEmpty() && !query.arbitrationsKeepingJudge(id, added, caller).isEmpty();
@@ -262,9 +267,19 @@ public class UserProfileTabsPagesController {
             model.addAttribute(MODEL, commanderFactionsForm(request, caller, profile, chosen,
                     invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t))
                             .toList()));
+            fieldErrors(model, invalid, Map.of("commanderFactions", "dcis-commander-factions",
+                    "factions", "dcis-commander-factions"));
             return "dcis/pages/profileCommanderFactionsForm";
         }
         return PageSupport.redirect(request, tab(id, DcisProfileExtension.TAB_COMMANDER_FACTIONS));
+    }
+
+    /** The errors at the fields of the form (A11Y-16). */
+    private void fieldErrors(final Model model, final InvalidUserProfileException invalid,
+                             final Map<String, String> ids) {
+        FormErrors errors = new FormErrors(new ArrayList<>(), ids);
+        errors.addAll(invalid.violationCodes(), t);
+        model.addAttribute(FormErrors.ATTRIBUTE, errors);
     }
 
     private ProfileBlacklistFormView blacklistForm(final HttpServletRequest request, final OperativeCaller caller,

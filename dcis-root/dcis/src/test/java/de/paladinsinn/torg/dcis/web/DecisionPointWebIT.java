@@ -263,4 +263,19 @@ class DecisionPointWebIT {
                 .andExpect(status().isSeeOther());
         assertThat(page("/factions/" + HOME, null)).contains("4,711");
     }
+
+    @Test
+    void aRefusedRatingNamesItsErrorsAtTheXpOfTheFactions() throws Exception {
+        UUID id = data.insert("Refused " + run, SEED_FROM, SEED_TO, false, HOME, OTHER);
+
+        String notANumber = mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
+                        .param("xp." + HOME, "many").param("xp." + OTHER, "1"))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(notANumber)).containsExactly("f-xp-" + HOME);
+
+        String outOfRange = mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
+                        .param("xp." + HOME, "1").param("xp." + OTHER, "200000"))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(outOfRange)).containsExactly("f-xp-" + OTHER);
+    }
 }

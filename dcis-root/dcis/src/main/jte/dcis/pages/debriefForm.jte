@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.DebriefFormView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -18,22 +19,26 @@
         </div>
     </div>
     <p><span class="text-muted">${t.text("debrief.briefing")}:</span> ${view.briefing()}</p>
-    @template.dcis.fragments.errors(errors = view.errors(), t = t)
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links())
 
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
         @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
         <div class="mb-3">
             <label class="form-label" for="f-success">${t.text("debrief.success")} @template.dcis.fragments.required(t = t)</label>
-            <select class="form-select" id="f-success" name="success" required>
+            <select class="form-select${fieldErrors.css("f-success")}" id="f-success" name="success" required
+                    aria-invalid="${fieldErrors.invalid("f-success")}" aria-describedby="${fieldErrors.describedBy("f-success", null)}">
                 @for(var option : view.successes())
                     <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                 @endfor
             </select>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-success")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-description">${t.text("debrief.description")} @template.dcis.fragments.required(t = t)</label>
-            <textarea class="form-control" id="f-description" name="description" rows="6" maxlength="5000" required>${view.description()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-description")}" id="f-description" name="description" rows="6" maxlength="5000" required
+                      aria-invalid="${fieldErrors.invalid("f-description")}" aria-describedby="${fieldErrors.describedBy("f-description", null)}">${view.description()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-description")
         </div>
         <h2 class="h5">${t.text("debrief.operatives")}</h2>
         @if(view.members().isEmpty())
@@ -44,21 +49,27 @@
                 <legend class="fs-6 float-none w-auto px-2">${member.name()}</legend>
                 <div class="mb-3">
                     <label class="form-label" for="f-success-${member.operativeId()}">${t.text("debrief.success")} @template.dcis.fragments.required(t = t)</label>
-                    <select class="form-select" id="f-success-${member.operativeId()}" name="success.${member.operativeId()}" required>
+                    <select class="form-select${fieldErrors.css("f-success-" + member.operativeId())}" id="f-success-${member.operativeId()}" name="success.${member.operativeId()}" required
+                            aria-invalid="${fieldErrors.invalid("f-success-" + member.operativeId())}" aria-describedby="${fieldErrors.describedBy("f-success-" + member.operativeId(), null)}">
                         @for(var option : member.successes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-success-" + member.operativeId())
                 </div>
                 <div>
                     <label class="form-label" for="f-description-${member.operativeId()}">${t.text("debrief.description")} @template.dcis.fragments.required(t = t)</label>
-                    <textarea class="form-control" id="f-description-${member.operativeId()}" name="description.${member.operativeId()}" rows="3" maxlength="5000" required>${member.description()}</textarea>
+                    <textarea class="form-control${fieldErrors.css("f-description-" + member.operativeId())}" id="f-description-${member.operativeId()}" name="description.${member.operativeId()}" rows="3" maxlength="5000" required
+                              aria-invalid="${fieldErrors.invalid("f-description-" + member.operativeId())}" aria-describedby="${fieldErrors.describedBy("f-description-" + member.operativeId(), null)}">${member.description()}</textarea>
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-description-" + member.operativeId())
                 </div>
             </fieldset>
         @endfor
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("action.save")}</button>

@@ -230,7 +230,7 @@ public class UserProfilePagesController {
                     views.form(request, profile, t,
                             new ProfileFormInput(version, name, visible, zone, attributes, channel),
                             invalid.getViolations(), query.editableAttributes(id, caller),
-                            access.seesContactData(caller, profile)), t);
+                            access.seesContactData(caller, profile)), t, views.fieldErrors(invalid.getViolations(), t));
         }
     }
 
@@ -522,6 +522,7 @@ public class UserProfilePagesController {
             return historyFragment(model, request, id, 0, caller, List.of());
         } catch (InvalidProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            model.addAttribute(UserProfileFieldErrors.ATTRIBUTE, views.fieldErrors(invalid.getViolations(), texts()));
             return historyFragment(model, request, id, 0, caller, views.messages(invalid.getViolations(), texts()));
         }
     }
@@ -568,18 +569,17 @@ public class UserProfilePagesController {
                             final UUID id, final SecurityCaller caller, final String tab,
                             final List<Violation> violations) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        return detailPage(model, request, query.get(id, caller), caller, tab,
-                views.messages(violations, texts()), null);
+        return detailPage(model, request, query.get(id, caller), caller, tab, violations, null);
     }
 
     @SuppressWarnings("java:S107") // the page combines the profile, the viewer, and the state of the forms
     private String detailPage(final Model model, final HttpServletRequest request, final UserProfile profile,
-                              final SecurityCaller caller, final String tab, final List<String> errors,
+                              final SecurityCaller caller, final String tab, final List<Violation> violations,
                               final IssuedLinkCode code) {
         UserProfileTexts t = texts();
         return page(model, profile.getName(), UserProfilePage.Kind.DETAIL,
-                views.detail(request, profile, caller, t, tab, errors, code,
-                        query.visibleAttributes(profile, caller)), t);
+                views.detail(request, profile, caller, t, tab, views.messages(violations, t), code,
+                        query.visibleAttributes(profile, caller)), t, views.fieldErrors(violations, t));
     }
 
     /** The visibility of the sent form; the stored one if the form did not offer it or the application hides it. */
@@ -615,7 +615,13 @@ public class UserProfilePagesController {
 
     private String page(final Model model, final String title, final UserProfilePage.Kind kind, final Object view,
                         final UserProfileTexts t) {
-        model.addAttribute(UserProfilePage.MODEL, new UserProfilePage(title, kind, view, t));
+        return page(model, title, kind, view, t, UserProfileFieldErrors.none());
+    }
+
+    @SuppressWarnings("java:S107") // the page combines the view and the errors of its form
+    private String page(final Model model, final String title, final UserProfilePage.Kind kind, final Object view,
+                        final UserProfileTexts t, final UserProfileFieldErrors errors) {
+        model.addAttribute(UserProfilePage.MODEL, new UserProfilePage(title, kind, view, t, errors));
         return settings.layoutView();
     }
 

@@ -341,4 +341,20 @@ class ArbitrationWebIT {
         mvc.perform(post(LIST + "/" + UUID.randomUUID() + "/delete").with(as(admin)).with(csrf()))
                 .andExpect(status().isSeeOther());
     }
+
+    @Test
+    void refusedFormsNameTheirErrorsAtTheFields() throws Exception {
+        String edit = mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf())
+                        .param("version", String.valueOf(version())).param("name", "").param("claim", "")
+                        .param("party", claimant.getId().toString(), respondent.getId().toString())
+                        .param("partyRole", "NOBODY", "RESPONDENT"))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(edit)).contains("arb-name", "arb-claim-input",
+                "arb-party-" + claimant.getId());
+
+        String conclude = mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf())
+                        .param("version", String.valueOf(version())).param("judgment", ""))
+                .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
+        assertThat(RefusedForms.fields(conclude)).containsExactly("arb-judgment-input");
+    }
 }

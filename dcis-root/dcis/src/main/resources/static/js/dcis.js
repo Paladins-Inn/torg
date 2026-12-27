@@ -70,6 +70,13 @@
         // A searchable select box is hidden; its control takes the focus instead (searchable-selects.js).
         if (field.tomselect && typeof field.tomselect.focus === 'function') {
             field.tomselect.focus();
+        } else if (field.tagName === 'FIELDSET') {
+            // A group, for example the check boxes of the factions: its first input that can take the focus.
+            var first = field.querySelector('input:enabled:not([type="hidden"]), select:enabled');
+            if (!first) {
+                return null;
+            }
+            first.focus();
         } else {
             field.focus();
         }
@@ -251,8 +258,8 @@
         }
     });
     document.addEventListener('click', function (event) {
-        var link = event.target && event.target.closest ? event.target.closest('a[data-dcis-error-field]') : null;
-        if (link && focusField(link.getAttribute('data-dcis-error-field'))) {
+        var link = event.target && event.target.closest ? event.target.closest('a[data-dcis-error-field], a[data-torg-error-field]') : null;
+        if (link && focusField(link.getAttribute('data-dcis-error-field') || link.getAttribute('data-torg-error-field'))) {
             event.preventDefault();
         }
     });

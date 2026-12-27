@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
 import de.paladinsinn.torg.dcis.domain.model.FactionImagePolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -179,6 +180,7 @@ public class FactionImagePagesController {
         }
         model.addAttribute("view", images.form(frame(request, caller), stored, submitted,
                 params.get("historyEntry"), invalid, factions.name(stored)));
+        model.addAttribute(FormErrors.ATTRIBUTE, images.fieldErrors(invalid));
         return VIEW;
     }
 

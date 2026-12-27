@@ -505,16 +505,29 @@ final class EditorialForms {
         return problems;
     }
 
-    /** The page with every editable control that a diagnostic is tied to marked invalid; the summary is kept. */
+    /** A diagnostic as an entry of the error summary. */
+    static String detail(EditorialCatalog.Issue issue) {
+        return issue.field() + ": " + issue.message();
+    }
+
+    /**
+     * The page with every editable control that a diagnostic is tied to marked invalid; the entries of the summary link
+     * to these controls (A11Y-16).
+     */
     static EditorialViews.EditPage mark(EditorialViews.EditPage page, List<EditorialCatalog.Issue> issues) {
         if (issues.isEmpty()) {
             return page;
         }
-        var problems = problems(page.inputs().stream().filter(input -> !"readonly".equals(input.kind()))
-                .map(input -> new Control(input.name(), input.id())).toList(), issues);
+        var controls = page.inputs().stream().filter(input -> !"readonly".equals(input.kind()))
+                .map(input -> new Control(input.name(), input.id())).toList();
+        var problems = problems(controls, issues);
+        Map<String, String> links = new LinkedHashMap<>();
+        issues.forEach(issue -> target(controls, issue.field()).ifPresent(id -> links.putIfAbsent(detail(issue), id)));
+        var messages = page.messages().stream().map(message -> new EditorialViews.Message(message.level(),
+                message.text(), message.details(), links)).toList();
         var inputs = page.inputs().stream().map(input -> problems.containsKey(input.id())
                 ? input.toBuilder().problems(problems.get(input.id())).build() : input).toList();
         return new EditorialViews.EditPage(page.chrome(), page.area(), page.areaLabel(), page.id(), page.name(),
-                page.revision(), inputs, page.messages(), page.saved(), page.preview());
+                page.revision(), inputs, messages, page.saved(), page.preview());
     }
 }

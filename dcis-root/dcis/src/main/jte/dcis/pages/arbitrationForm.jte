@@ -3,6 +3,7 @@
 <%-- The form of an arbitration (ADR-060): the start form, opened by a button "Request arbitration", names the subject
      and asks for name and claim; the edit form adds the parties and sends the version it opened as a hidden field. --%>
 @param de.paladinsinn.torg.dcis.web.model.ArbitrationFormView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -24,7 +25,7 @@
         @endif
     </div>
 
-    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("arbitration.form.errors"), id = "arb-errors")
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(), heading = t.text("arbitration.form.errors"), id = "arb-errors")
 
     <dl class="row dcis-facts">
         <dt class="col-sm-3">${t.text("arbitration.subject")}</dt>
@@ -57,33 +58,38 @@
         <div class="mb-3">
             <label class="form-label" for="arb-name">${t.text("arbitration.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control${view.isInvalid("name") ? " is-invalid" : ""}" id="arb-name" name="name" type="text"
-                   value="${view.name()}" maxlength="100" required aria-describedby="arb-name-hint"
+                   value="${view.name()}" maxlength="100" required aria-describedby="${fieldErrors.describedBy("arb-name", "arb-name-hint")}"
                    aria-invalid="${view.isInvalid("name") ? "true" : "false"}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-name")
             <div class="form-text" id="arb-name-hint">${t.text("arbitration.form.name.hint")}</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="arb-claim-input">${t.text("arbitration.claim")} @template.dcis.fragments.required(t = t)</label>
             <textarea class="form-control${view.isInvalid("claim") ? " is-invalid" : ""}" id="arb-claim-input" name="claim" rows="6"
-                      maxlength="5000" required aria-describedby="arb-claim-hint"
+                      maxlength="5000" required aria-describedby="${fieldErrors.describedBy("arb-claim-input", "arb-claim-hint")}"
                       aria-invalid="${view.isInvalid("claim") ? "true" : "false"}">${view.claim()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-claim-input")
             <div class="form-text" id="arb-claim-hint">${t.text("arbitration.form.claim.hint")}</div>
         </div>
 
         @if(view.editing())
-            <fieldset class="mb-3" aria-describedby="arb-parties-hint">
+            <fieldset class="mb-3" id="arb-parties" aria-describedby="${fieldErrors.describedBy("arb-parties", "arb-parties-hint")}">
                 <legend class="form-label fs-6">${t.text("arbitration.parties")}</legend>
                 <div class="form-text mb-2" id="arb-parties-hint">${t.text("arbitration.form.parties.hint")}</div>
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-parties", group = true)
                 @for(var party : view.parties())
                     <div class="row g-2 align-items-center mb-2">
                         <input type="hidden" name="party" value="${party.profile()}">
                         <div class="col-sm-6"><label class="col-form-label" for="arb-party-${party.profile()}">${party.name()}</label></div>
                         <div class="col-sm-6">
                             <select class="form-select${view.isInvalid("parties") ? " is-invalid" : ""}" id="arb-party-${party.profile()}" name="partyRole"
-                                    aria-invalid="${view.isInvalid("parties") ? "true" : "false"}">
+                                    aria-invalid="${view.isInvalid("parties") ? "true" : "false"}"
+                                    aria-describedby="${fieldErrors.describedBy("arb-party-" + party.profile(), fieldErrors.errorText("arb-parties") == null ? null : "arb-parties-error")}">
                                 @for(var option : party.roles())
                                     <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                                 @endfor
                             </select>
+                            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-party-" + party.profile())
                         </div>
                     </div>
                 @endfor
@@ -112,7 +118,9 @@
             <label class="form-label" for="arb-history-entry">${t.text("form.history-entry")}</label>
             <input class="form-control${view.isInvalid("historyEntry") ? " is-invalid" : ""}" id="arb-history-entry" name="historyEntry"
                    type="text" maxlength="5000" value="${view.historyEntry()}"
-                   aria-invalid="${view.isInvalid("historyEntry") ? "true" : "false"}">
+                   aria-invalid="${view.isInvalid("historyEntry") ? "true" : "false"}"
+                   aria-describedby="${fieldErrors.describedBy("arb-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "arb-history-entry")
         </div>
 
         <div class="d-flex flex-wrap gap-2">

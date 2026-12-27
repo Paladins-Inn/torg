@@ -2086,11 +2086,13 @@ class Message {
 class Message {
 	{field} -details : List
 	{field} -level : String
+	{field} -links : Map
 	{field} -text : String
 	{method} +details () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +level () : String
+	{method} +links () : Map
 	{method} +text () : String
 	{method} +toString () : String
 }

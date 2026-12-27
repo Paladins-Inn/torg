@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.ReportFormView view
 @param de.paladinsinn.torg.dcis.web.model.RelatedTileView related = null
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -24,7 +25,7 @@
         </div>
     </div>
 
-    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("reports.form.errors"))
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(), heading = t.text("reports.form.errors"))
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
@@ -44,7 +45,9 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-name">${t.text("reports.name")} @template.dcis.fragments.required(t = t)</label>
-                    <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" required>
+                    <input class="form-control${fieldErrors.css("f-name")}" id="f-name" name="name" type="text" value="${view.name()}" required
+                           aria-invalid="${fieldErrors.invalid("f-name")}" aria-describedby="${fieldErrors.describedBy("f-name", null)}">
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-name")
                 </div>
                 <%-- A new report belongs to the faction selected in the sidebar; the faction never changes (ADR-043). --%>
                 <div class="mb-3">
@@ -54,18 +57,22 @@
                 <div class="mb-3">
                     <label class="form-label" for="f-date">${t.text("reports.date")} @template.dcis.fragments.required(t = t)</label>
                     <%-- The notes follow the date: only notes that are active on the day are offered (HTMX). --%>
-                    <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required
+                    <input class="form-control${fieldErrors.css("f-date")}" id="f-date" name="date" type="date" value="${view.date()}" required
                            aria-controls="f-note"
                            hx-get="${view.frame().url("/reports/note-options")}?faction=${view.frame().faction()}"
-                           hx-trigger="change" hx-include="#f-note" hx-target="#f-note" hx-swap="innerHTML">
+                           hx-trigger="change" hx-include="#f-note" hx-target="#f-note" hx-swap="innerHTML"
+                           aria-invalid="${fieldErrors.invalid("f-date")}" aria-describedby="${fieldErrors.describedBy("f-date", null)}">
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-date")
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-success">${t.text("reports.success")}</label>
-                    <select class="form-select" id="f-success" name="success">
+                    <select class="form-select${fieldErrors.css("f-success")}" id="f-success" name="success"
+                            aria-invalid="${fieldErrors.invalid("f-success")}" aria-describedby="${fieldErrors.describedBy("f-success", null)}">
                         @for(var option : view.successes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-success")
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-note">${t.text("reports.form.note")}</label>
@@ -73,13 +80,15 @@
                          date reloaded the options, which may drop the chosen note (htmx:after:settle of the select
                          fires only when new options were swapped in, not after a failed request). Without JavaScript it
                          shows after saving. --%>
-                    <select class="form-select" id="f-note" name="note" aria-describedby="f-note-help"
+                    <select class="form-select${fieldErrors.css("f-note")}" id="f-note" name="note"
                             aria-controls="dcis-related-tile" hx-get="${view.frame().url("/reports/note-tile")}"
-                            hx-trigger="change, htmx:after:settle" hx-target="#dcis-related-tile" hx-swap="innerHTML">
+                            hx-trigger="change, htmx:after:settle" hx-target="#dcis-related-tile" hx-swap="innerHTML"
+                            aria-invalid="${fieldErrors.invalid("f-note")}" aria-describedby="${fieldErrors.describedBy("f-note", "f-note-help")}">
                         @for(var option : view.notes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
                     </select>
+                    @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-note")
                     <div class="form-text" id="f-note-help">${t.text("reports.form.note.hint")}</div>
                 </div>
             </div>
@@ -95,7 +104,7 @@
             <div class="row">
                 <div class="col-12 col-lg-6">
                     @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.titleImage(t,
-                        view.imageUrl(), view.imageSrc(), view.name(), view.errors()),
+                        view.imageUrl(), view.imageSrc(), view.name(), view.errors(), fieldErrors),
                         text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
                 </div>
             </div>
@@ -103,8 +112,10 @@
 
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
-                   value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
+                   value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
 
         <div class="d-flex flex-wrap gap-2">

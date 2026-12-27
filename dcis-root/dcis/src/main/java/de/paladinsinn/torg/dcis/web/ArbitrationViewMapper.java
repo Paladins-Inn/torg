@@ -30,6 +30,7 @@ import de.paladinsinn.torg.dcis.web.model.ArbitrationFormView;
 import de.paladinsinn.torg.dcis.web.model.ArbitrationListView;
 import de.paladinsinn.torg.dcis.web.model.ArbitrationPartyView;
 import de.paladinsinn.torg.dcis.web.model.ArbitrationRow;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.Paging;
@@ -62,6 +63,12 @@ public class ArbitrationViewMapper {
     public static final int PAGE_SIZE = DcisViewMapper.PAGE_SIZE;
     /** The field of the parties in the violations; a party role names {@code parties[<id>].role}. */
     static final String PARTIES = "parties";
+    /** The inputs of the start and edit form by the names of the fields. */
+    private static final Map<String, String> FIELD_IDS = Map.of("name", "arb-name", "claim", "arb-claim-input",
+            PARTIES, "arb-parties", "historyEntry", "arb-history-entry");
+    /** The inputs of the forms of the detail page by the names of the fields. */
+    private static final Map<String, String> DETAIL_FIELD_IDS = Map.of("judgment", "arb-judgment-input",
+            "judge", "arb-judge-select", "blocklist", "arb-block-second", "historyEntry", "arb-conclude-history");
 
     private final MessageLocalizer t;
     /** The times in the time zone of the user (ADR-044). */
@@ -312,6 +319,34 @@ public class ArbitrationViewMapper {
     public List<String> errors(final InvalidDataException invalid) {
         return invalid == null ? List.of() : invalid.violationCodes().stream()
                 .map(violation -> ViolationMessages.message(violation, t)).toList();
+    }
+
+    /**
+     * @param invalid the rejection of the use case.
+     * @return the errors at the fields of the start and edit form (A11Y-16): name, claim, history entry, the parties
+     *         as a group, and the role of one party.
+     */
+    public FormErrors fieldErrors(final InvalidDataException invalid) {
+        FormErrors errors = new FormErrors(new ArrayList<>(), ArbitrationViewMapper::fieldId);
+        errors.addAll(invalid.violationCodes(), t);
+        return errors;
+    }
+
+    /**
+     * @param invalid the rejection of the use case.
+     * @return the errors at the fields of the forms of the detail page (A11Y-16): judgment, judge, and blocklist.
+     */
+    public FormErrors detailFieldErrors(final InvalidDataException invalid) {
+        FormErrors errors = new FormErrors(new ArrayList<>(), DETAIL_FIELD_IDS);
+        errors.addAll(invalid.violationCodes(), t);
+        return errors;
+    }
+
+    private static String fieldId(final String field) {
+        if (field.startsWith(PARTIES + "[")) {
+            return "arb-party-" + field.substring(PARTIES.length() + 1, field.indexOf(']'));
+        }
+        return FIELD_IDS.get(field);
     }
 
     private static Set<String> invalidFields(final InvalidDataException invalid) {

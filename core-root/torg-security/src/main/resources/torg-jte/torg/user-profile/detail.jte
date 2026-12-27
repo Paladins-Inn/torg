@@ -6,9 +6,11 @@
      the tabs of the profile extensions of the application). The view carries only what the viewer may see.
 
      view   the profile.
-     t      the texts. --%>
+     t      the texts.
+     fieldErrors  the errors of a refused form at their fields (A11Y-16). --%>
 @param de.paladinsinn.torg.core.security.web.UserProfileViewModels.DetailView view
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
+@param de.paladinsinn.torg.core.security.web.UserProfileFieldErrors fieldErrors = de.paladinsinn.torg.core.security.web.UserProfileFieldErrors.none()
 
 !{var csrf = view.csrf();}
 <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
@@ -19,7 +21,7 @@
     @endif
 </div>
 
-@template.torg.user-profile.errors(errors = view.errors(), t = t)
+@template.torg.user-profile.errors(errors = view.errors(), t = t, links = fieldErrors.links())
 
 <ul class="nav nav-tabs mb-4" role="tablist">
     @for(var tab : view.tabs())
@@ -237,8 +239,11 @@
                                         <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                     @endif
                                     <label class="form-label" for="torg-up-drivethru-key">${t.text("user-profile.drivethrurpg.key")}</label>
-                                    <input class="form-control" id="torg-up-drivethru-key" name="key" type="password" required
-                                           maxlength="${view.driveThru().maxLength()}" autocomplete="off" aria-describedby="torg-up-drivethru-hint">
+                                    <input class="form-control${fieldErrors.text("torg-up-drivethru-key") != null ? " is-invalid" : ""}" id="torg-up-drivethru-key" name="key" type="password" required
+                                           maxlength="${view.driveThru().maxLength()}" autocomplete="off"
+                                           aria-invalid="${fieldErrors.text("torg-up-drivethru-key") != null ? "true" : null}"
+                                           aria-describedby="${fieldErrors.describedBy("torg-up-drivethru-key", "torg-up-drivethru-hint")}">
+                                    @template.torg.user-profile.fieldError(errors = fieldErrors, id = "torg-up-drivethru-key")
                                     <div class="form-text" id="torg-up-drivethru-hint">${t.text("user-profile.drivethrurpg.hint")}</div>
                                     <button type="submit" class="btn btn-primary mt-2"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("user-profile.drivethrurpg.save")}</button>
                                 </form>

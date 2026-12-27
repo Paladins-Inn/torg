@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.MissionFormView view
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -17,19 +18,22 @@
             @endif
         </div>
     </div>
-    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = view.period().errorFields(t.text("mission.period") + ": "))
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(view.period().errorFields(t.text("mission.period") + ": ")))
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
         @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("mission.name")} @template.dcis.fragments.required(t = t)</label>
-            <input class="form-control" id="f-name" name="name" type="text" maxlength="100" value="${view.name()}" required>
+            <input class="form-control${fieldErrors.css("f-name")}" id="f-name" name="name" type="text" maxlength="100" value="${view.name()}" required
+                   aria-invalid="${fieldErrors.invalid("f-name")}" aria-describedby="${fieldErrors.describedBy("f-name", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-name")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-start">${t.text("mission.start")} @template.dcis.fragments.required(t = t)</label>
-            <input class="form-control" id="f-start" name="start" type="date" value="${view.start()}" required
-                   aria-describedby="f-start-hint">
+            <input class="form-control${fieldErrors.css("f-start")}" id="f-start" name="start" type="date" value="${view.start()}" required
+                   aria-invalid="${fieldErrors.invalid("f-start")}" aria-describedby="${fieldErrors.describedBy("f-start", "f-start-hint")}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-start")
             <div class="form-text" id="f-start-hint">${t.text("mission.start.hint")}</div>
         </div>
         <%-- The period picker (ADR-044): months, weeks, and days. Without JavaScript the three fields work alone and the
@@ -97,33 +101,45 @@
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-description">${t.text("mission.description")}</label>
-            <textarea class="form-control" id="f-description" name="description" rows="6" maxlength="5000">${view.description()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-description")}" id="f-description" name="description" rows="6" maxlength="5000"
+                      aria-invalid="${fieldErrors.invalid("f-description")}" aria-describedby="${fieldErrors.describedBy("f-description", null)}">${view.description()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-description")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-success">${t.text("success.success")}</label>
-            <textarea class="form-control" id="f-success" name="successCriteria" rows="3" maxlength="5000">${view.successCriteria()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-success")}" id="f-success" name="successCriteria" rows="3" maxlength="5000"
+                      aria-invalid="${fieldErrors.invalid("f-success")}" aria-describedby="${fieldErrors.describedBy("f-success", null)}">${view.successCriteria()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-success")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-good">${t.text("success.good")}</label>
-            <textarea class="form-control" id="f-good" name="goodSuccessCriteria" rows="3" maxlength="5000">${view.goodSuccessCriteria()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-good")}" id="f-good" name="goodSuccessCriteria" rows="3" maxlength="5000"
+                      aria-invalid="${fieldErrors.invalid("f-good")}" aria-describedby="${fieldErrors.describedBy("f-good", null)}">${view.goodSuccessCriteria()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-good")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-outstanding">${t.text("success.outstanding")}</label>
-            <textarea class="form-control" id="f-outstanding" name="outstandingSuccessCriteria" rows="3" maxlength="5000">${view.outstandingSuccessCriteria()}</textarea>
+            <textarea class="form-control${fieldErrors.css("f-outstanding")}" id="f-outstanding" name="outstandingSuccessCriteria" rows="3" maxlength="5000"
+                      aria-invalid="${fieldErrors.invalid("f-outstanding")}" aria-describedby="${fieldErrors.describedBy("f-outstanding", null)}">${view.outstandingSuccessCriteria()}</textarea>
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-outstanding")
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-drivethru">${t.text("mission.drivethru")}</label>
-            <input class="form-control" id="f-drivethru" name="driveThruUrl" type="text" maxlength="500" value="${view.driveThruUrl()}" placeholder="https://">
+            <input class="form-control${fieldErrors.css("f-drivethru")}" id="f-drivethru" name="driveThruUrl" type="text" maxlength="500" value="${view.driveThruUrl()}" placeholder="https://"
+                   aria-invalid="${fieldErrors.invalid("f-drivethru")}" aria-describedby="${fieldErrors.describedBy("f-drivethru", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-drivethru")
         </div>
         @if(view.canAssignFactions())
-            <fieldset class="mb-3">
+            <fieldset class="mb-3" id="f-factions" aria-describedby="${fieldErrors.describedBy("f-factions", null)}">
                 <legend class="form-label fs-6">${t.text("mission.factions")} <span class="text-muted small">(${t.text("mission.factions.required")})</span></legend>
                 @for(var option : view.factions())
                     <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="checkbox" name="factions" id="f-faction-${option.value()}" value="${option.value()}" checked="${option.selected()}">
+                        <input class="form-check-input${fieldErrors.css("f-factions")}" type="checkbox" name="factions" id="f-faction-${option.value()}" value="${option.value()}" checked="${option.selected()}"
+                           aria-invalid="${fieldErrors.invalid("f-factions")}" aria-describedby="${fieldErrors.describedBy("f-factions", null)}">
                         <label class="form-check-label" for="f-faction-${option.value()}">${option.label()}</label>
                     </div>
                 @endfor
+                @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-factions", group = true)
             </fieldset>
         @endif
         <fieldset class="mb-3">
@@ -131,7 +147,7 @@
             <div class="row">
                 <div class="col-12 col-lg-6">
                     @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.titleImage(t,
-                        view.imageUrl(), view.imageSrc(), view.name(), view.errors()),
+                        view.imageUrl(), view.imageSrc(), view.name(), view.errors(), fieldErrors),
                         text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
                 </div>
             </div>
@@ -139,7 +155,9 @@
 
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
-            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}">
+            <input class="form-control${fieldErrors.css("f-history-entry")}" id="f-history-entry" name="historyEntry" type="text" maxlength="5000" value="${view.historyEntry()}"
+                   aria-invalid="${fieldErrors.invalid("f-history-entry")}" aria-describedby="${fieldErrors.describedBy("f-history-entry", null)}">
+            @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-history-entry")
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("action.save")}</button>

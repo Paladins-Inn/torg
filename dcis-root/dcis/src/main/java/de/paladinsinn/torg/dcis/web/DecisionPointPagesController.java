@@ -33,6 +33,7 @@ import de.paladinsinn.torg.dcis.support.DecisionPointImages;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.DecisionPointFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -77,6 +78,12 @@ public class DecisionPointPagesController {
     private static final String RATE = DETAIL + "/rate";
     private static final String VIEW_DETAIL = "dcis/pages/decisionPointDetail";
     private static final String VIEW_FORM = "dcis/pages/decisionPointForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "shortDescription",
+            "f-short-description", "earliestStart", "f-earliest-start", "target", "f-target", "factions", "f-factions",
+            "longText", "f-long-text", "image", "f-image-url", "historyEntry", "f-history-entry");
+    /** The inputs of the rating form apart from the XP of the factions. */
+    private static final Map<String, String> FIELD_IDS_OF_THE_RATING = Map.of("historyEntry", "f-history-entry");
     private static final String VIEW_RATING = "dcis/pages/decisionPointRating";
     private static final String VIEW_LINKS = "dcis/fragments/decisionPointLinks";
     private static final String VIEW_OUTCOMES = "dcis/fragments/decisionPointOutcomes";
@@ -332,6 +339,8 @@ public class DecisionPointPagesController {
         Map<String, String> values = new LinkedHashMap<>();
         Map<String, Integer> awards = new LinkedHashMap<>();
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, field -> field.startsWith(XP)
+                ? "f-xp-" + field.substring(XP.length()) : FIELD_IDS_OF_THE_RATING.get(field));
         UnaryOperator<String> label = factions.labels(t);
         for (String slug : point.getFactions()) {
             String value = parameters.get(XP + slug);
@@ -342,7 +351,7 @@ public class DecisionPointPagesController {
             try {
                 awards.put(slug, Integer.parseInt(value.strip()));
             } catch (NumberFormatException notANumber) {
-                errors.add(t.text("violation.range", t.text("decision-point.rate.xp-of", label.apply(slug)), 0,
+                fieldErrors.add(XP + slug, t.text("violation.range", t.text("decision-point.rate.xp-of", label.apply(slug)), 0,
                         DecisionPointPolicy.MAX_XP));
             }
         }
@@ -351,12 +360,14 @@ public class DecisionPointPagesController {
                 command.rate(id, awards, version, historyEntry, caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDecisionPointException invalid) {
-                invalid.violationCodes().forEach(violation -> errors.add(message(violation, label)));
+                invalid.violationCodes().forEach(violation -> fieldErrors.add(violation.field(),
+                        message(violation, label)));
             }
         }
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", mapper.rating(frame(request, caller), point, xp.balances(), values, historyEntry,
                 errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_RATING;
     }
 
@@ -399,6 +410,7 @@ public class DecisionPointPagesController {
             final Model model) {
         List<String> errors = new ArrayList<>();
         List<Violation> violations = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         DecisionPoint.DecisionPointBuilder builder = DecisionPoint.builder()
                 .version(input.version())
                 .name(PageSupport.blankToNull(input.name()))
@@ -411,6 +423,7 @@ public class DecisionPointPagesController {
                 "earliestStart", violations));
         builder.target(date(dates.time().endOfDay(input.target()).value(), input.target(), "target", violations));
         ImageFields.Image upload = imageFields.resolve(null, input.imageFile(), input.removesImage(), caller, errors);
+        fieldErrors.link(t.text("error.image-invalid"), "f-image-file");
         if (input.removesImage()) {
             builder.image(null);
         } else if (upload.uploaded() != null) {
@@ -418,7 +431,7 @@ public class DecisionPointPagesController {
         } else {
             builder.image(images.choose(input.image(), violations).orElse(null));
         }
-        violations.forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
+        fieldErrors.addAll(violations, t);
 
         if (errors.isEmpty()) {
             try {
@@ -428,13 +441,14 @@ public class DecisionPointPagesController {
                         : command.update(stored.getId(), changes, input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidDecisionPointException invalid) {
-                errors.addAll(PageSupport.messages(invalid, t));
+                fieldErrors.addAll(invalid.violationCodes(), t);
             }
         }
         imageFields.discard(upload, caller);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", mapper.form(frame(request, caller),
                 stored != null ? stored : query.newDecisionPoint(null), stored == null, input, errors));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 

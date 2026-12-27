@@ -21,10 +21,12 @@ import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.FactionImageField;
 import de.paladinsinn.torg.dcis.web.model.FactionImagesFormView;
 import de.paladinsinn.torg.dcis.web.model.FactionImagesView;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +39,8 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class FactionImageViewMapper {
+    /** The end of the field of an alternative text, for example {@code logoAlt}. */
+    private static final String ALT = "Alt";
     /** The media types of the file input of the logo and the symbol image, those of the image function. */
     static final String ACCEPT_IMAGES = "image/png,image/jpeg,image/webp";
     /** The media type of the file input of the favicon. */
@@ -91,6 +95,21 @@ public class FactionImageViewMapper {
                         : history.defaultText(HistoryOwnerType.FACTION, HistoryAction.MODIFIED),
                 violations.stream().map(violation -> ViolationMessages.message(violation, t)).toList(),
                 remoteImport.isPresent());
+    }
+
+    /**
+     * @param invalid the rejected change.
+     * @return the errors at the fields of the image form (A11Y-16).
+     */
+    public FormErrors fieldErrors(final InvalidFactionException invalid) {
+        FormErrors errors = new FormErrors(new ArrayList<>(), FactionImageViewMapper::fieldId);
+        errors.addAll(invalid.violationCodes(), t);
+        return errors;
+    }
+
+    /** The input of a field: the alternative text or the upload of an image. */
+    private static String fieldId(final String field) {
+        return "f-" + (field.endsWith(ALT) ? field.substring(0, field.length() - ALT.length()) + "-alt" : field + "-file");
     }
 
     private FactionImageField field(final Frame frame, final Faction faction, final FactionImageKind kind,

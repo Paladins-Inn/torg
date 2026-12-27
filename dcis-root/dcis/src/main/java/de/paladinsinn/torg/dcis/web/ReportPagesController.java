@@ -31,6 +31,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
@@ -54,6 +55,7 @@ import org.springframework.web.servlet.View;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.Optional;
 import java.util.Set;
@@ -81,6 +83,9 @@ public class ReportPagesController {
     /** The options of a select that HTMX reloads. */
     private static final String VIEW_OPTIONS = "dcis/fragments/selectOptions";
     private static final String VIEW_FORM = "dcis/pages/reportForm";
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("name", "f-name", "date", "f-date",
+            "success", "f-success", "note", "f-note", "imageUrl", "f-image-url", "historyEntry", "f-history-entry");
     private static final String VIEW_REGISTRATION = "dcis/pages/reportRegistration";
     private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
 
@@ -210,7 +215,7 @@ public class ReportPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(views.frame(request, caller, selection.current(request)),
-                noteOf(note, new ArrayList<>()), caller));
+                noteOf(note, FormErrors.none()), caller));
         return VIEW_RELATED;
     }
 
@@ -579,25 +584,27 @@ public class ReportPagesController {
             final Model model,
             final BiFunction<Report, String, Report> save) {
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         // A date field (type="date"): the start of the day in the zone of the user (ADR-044).
         OffsetDateTime date = reports.time().startOfDay(input.date()).value().orElse(null);
         if (date == null) {
-            errors.add(t.text("reports.error.date-invalid"));
+            fieldErrors.add("date", t.text("reports.error.date-invalid"));
         }
         OutcomeLevel success = ReportViewMapper.successOf(input.success());
         Report base = stored != null ? stored : Report.builder().build();
         ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
                 input.removesImage(), caller, errors);
+        fieldErrors.link(t.text("error.image-invalid"), "f-image-file");
         // A new report belongs to the faction selected in the sidebar, a stored one keeps its faction (ADR-043).
         Report draft = base.toBuilder().name(blankToNull(input.name())).faction(faction)
-                .note(noteOf(input.note(), errors)).date(date).success(success).imageUrl(image.url())
+                .note(noteOf(input.note(), fieldErrors)).date(date).success(success).imageUrl(image.url())
                 .version(versionOf(input.version())).build();
         if (errors.isEmpty()) {
             try {
                 Report saved = save.apply(draft, input.historyEntry());
                 return redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidReportException invalid) {
-                errorsOf(invalid).forEach(errors::add);
+                fieldErrors.addAll(invalid.violationCodes(), t);
             } catch (ConcurrentChangeException changed) {
                 errors.add(t.text("reports.error.concurrent"));
                 response.setStatus(HttpStatus.CONFLICT.value());
@@ -611,6 +618,7 @@ public class ReportPagesController {
         model.addAttribute("view", reports.form(frame, stored, input,
                 notesOf(faction, date, caller), caller, stored == null ? commanderNameOf(caller) : null, errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, draft.getNote(), caller));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 
@@ -620,14 +628,14 @@ public class ReportPagesController {
                 : activities.commanderName(caller.profileId(), caller).orElse(caller.name());
     }
 
-    private UUID noteOf(final String value, final List<String> errors) {
+    private UUID noteOf(final String value, final FormErrors errors) {
         if (blankToNull(value) == null) {
             return null;
         }
         try {
             return UUID.fromString(value.strip());
         } catch (IllegalArgumentException invalid) {
-            errors.add(ViolationMessages.message(Violation.of("note", Violation.UNKNOWN_NOTE), t));
+            errors.addAll(List.of(Violation.of("note", Violation.UNKNOWN_NOTE)), t);
             return null;
         }
     }

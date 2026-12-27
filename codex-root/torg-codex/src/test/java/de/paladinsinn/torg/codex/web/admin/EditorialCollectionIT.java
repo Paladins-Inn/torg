@@ -547,7 +547,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
     }
 
     private static List<String> issues(MockHttpServletResponse page) throws Exception {
-        return Pattern.compile("<li>([^<]*)</li>").matcher(page.getContentAsString()).results()
+        return Pattern.compile("<li>(?:<a [^>]*>)?([^<]*)(?:</a>)?</li>").matcher(page.getContentAsString()).results()
                 .map(result -> result.group(1)).toList();
     }
 

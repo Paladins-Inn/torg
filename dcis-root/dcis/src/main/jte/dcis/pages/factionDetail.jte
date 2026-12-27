@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.FactionDetailView view
 @param de.paladinsinn.torg.dcis.web.model.FactionImagesView images = null
+@param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), failed = view.xp() != null && !view.xp().errors().isEmpty(), title = view.name(), content = @`
@@ -43,18 +44,22 @@
             <%-- JUDGE, ORGA, and ADMIN set the XP balance directly (ADR-062); the change writes a history entry. --%>
             <section class="mb-4" aria-labelledby="dcis-faction-xp-change">
                 <h2 class="h6" id="dcis-faction-xp-change">${t.text("factions.xp.change")}</h2>
-                @template.dcis.fragments.errors(errors = view.xp().errors(), t = t)
+                @template.dcis.fragments.errors(errors = view.xp().errors(), t = t, fields = fieldErrors.links())
                 <form method="post" action="${view.xp().action()}" class="row g-2 align-items-end" novalidate>
                     @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif
                     @if(view.xp().version() != null)<input type="hidden" name="version" value="${view.xp().version()}">@endif
                     <div class="col-12 col-md-3">
                         <label class="form-label" for="f-xp-balance">${t.text("factions.xp.balance")} @template.dcis.fragments.required(t = t)</label>
-                        <input class="form-control" id="f-xp-balance" name="balance" type="number" min="0" max="10000000" step="1"
-                               inputmode="numeric" value="${view.xp().value()}" required>
+                        <input class="form-control${fieldErrors.css("f-xp-balance")}" id="f-xp-balance" name="balance" type="number" min="0" max="10000000" step="1"
+                               inputmode="numeric" value="${view.xp().value()}" required
+                               aria-invalid="${fieldErrors.invalid("f-xp-balance")}" aria-describedby="${fieldErrors.describedBy("f-xp-balance", null)}">
+                        @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-xp-balance")
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="f-xp-history">${t.text("form.history-entry")}</label>
-                        <input class="form-control" id="f-xp-history" name="historyEntry" type="text" maxlength="5000">
+                        <input class="form-control${fieldErrors.css("f-xp-history")}" id="f-xp-history" name="historyEntry" type="text" maxlength="5000"
+                               aria-invalid="${fieldErrors.invalid("f-xp-history")}" aria-describedby="${fieldErrors.describedBy("f-xp-history", null)}">
+                        @template.dcis.fragments.fieldError(errors = fieldErrors, id = "f-xp-history")
                     </div>
                     <div class="col-12 col-md-3">
                         <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("factions.xp.save")}</button>

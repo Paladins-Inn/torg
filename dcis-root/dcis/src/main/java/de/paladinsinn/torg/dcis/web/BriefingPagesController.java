@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.FormResult;
 import de.paladinsinn.torg.core.i18n.time.TimeForms;
+import de.paladinsinn.torg.core.i18n.time.TimeInputPart;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingCommand;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
@@ -29,6 +30,7 @@ import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
+import de.paladinsinn.torg.dcis.web.model.FormErrors;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
@@ -52,6 +54,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -76,6 +79,10 @@ public class BriefingPagesController {
     private static final String VIEW_DETAIL = "dcis/pages/briefingDetail";
     private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
     private static final int CALENDAR_LIMIT = 200;
+    /** The inputs of the form by the names of the fields (A11Y-16). */
+    private static final Map<String, String> FIELD_IDS = Map.of("mission", "f-mission", "faction", "f-faction",
+            "date", "f-date", "hour", "f-hour", "minute", "f-minute", "timeZone", "f-time-zone",
+            "location", "f-location", "maxOperatives", "f-max-operatives", "reservedPlaces", "f-reserved-places", "historyEntry", "f-history-entry");
 
     private final BriefingQuery briefings;
     private final BriefingCommand command;
@@ -261,17 +268,18 @@ public class BriefingPagesController {
             final Model model) {
         OperativeCaller caller = requireCommander(authentication);
         List<String> errors = new ArrayList<>();
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         Optional<UUID> mission = uuid(input.mission());
         if (mission.isEmpty()) {
-            errors.add(ViolationMessages.message(Violation.of("mission", Violation.REQUIRED), t));
+            fieldErrors.addAll(List.of(Violation.of("mission", Violation.REQUIRED)), t);
         }
-        Briefing.BriefingBuilder builder = details(input, errors).mission(mission.orElse(null));
+        Briefing.BriefingBuilder builder = details(input, fieldErrors).mission(mission.orElse(null));
         if (errors.isEmpty()) {
             try {
                 Briefing saved = command.create(builder.build(), input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidDataException invalid) {
-                errors.addAll(PageSupport.messages(invalid, t));
+                fieldErrors.addAll(invalid.violationCodes(), t);
             }
         }
         String faction = selection.current(request);
@@ -282,6 +290,7 @@ public class BriefingPagesController {
                         missionDate(input.date(), input.hour(), input.minute(), input.timeZone()), caller), null,
                 errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, mission.orElse(null), caller));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 
@@ -332,13 +341,14 @@ public class BriefingPagesController {
         OperativeCaller caller = callers.from(authentication);
         Briefing stored = requireEditable(id, null, caller);
         List<String> errors = new ArrayList<>();
-        Briefing.BriefingBuilder builder = details(input, errors).mission(stored.getMission());
+        FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
+        Briefing.BriefingBuilder builder = details(input, fieldErrors).mission(stored.getMission());
         if (errors.isEmpty()) {
             try {
                 command.update(null, id, builder.version(input.version()).build(), input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDataException invalid) {
-                errors.addAll(PageSupport.messages(invalid, t));
+                fieldErrors.addAll(invalid.violationCodes(), t);
             }
         }
         Frame frame = views.frame(request, caller, stored.getFaction());
@@ -346,6 +356,7 @@ public class BriefingPagesController {
         model.addAttribute("view", mapper.briefingForm(frame, stored,
                 input, List.of(), missionName(stored, caller), errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, stored.getMission(), caller));
+        model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_FORM;
     }
 
@@ -600,7 +611,7 @@ public class BriefingPagesController {
         return caller;
     }
 
-    private Briefing.BriefingBuilder details(final BriefingFormInput input, final List<String> errors) {
+    private Briefing.BriefingBuilder details(final BriefingFormInput input, final FormErrors errors) {
         Briefing.BriefingBuilder builder = Briefing.builder()
                 .faction(PageSupport.blankToNull(input.faction()))
                 .location(PageSupport.blankToNull(input.location()));
@@ -615,14 +626,16 @@ public class BriefingPagesController {
      * form without date, hour, and minute leaves the date out, so the use case reports it as missing; every other
      * error of the fields is reported at once.
      */
-    private Optional<ZonedDateTime> date(final BriefingFormInput input, final List<String> errors) {
+    private Optional<ZonedDateTime> date(final BriefingFormInput input, final FormErrors errors) {
         if (PageSupport.blankToNull(input.date()) == null && PageSupport.blankToNull(input.hour()) == null
                 && PageSupport.blankToNull(input.minute()) == null) {
             return Optional.empty();
         }
         FormResult<ZonedDateTime> parsed = dates.time().parseDateTime(input.date(), input.hour(), input.minute(),
                 input.timeZone());
-        parsed.errors().forEach(error -> errors.add(t.text("briefing.date") + ": " + dates.time().message(error)));
+        parsed.errors().forEach(error -> errors.add(
+                error.part() == TimeInputPart.ZONE ? "timeZone" : error.part().name().toLowerCase(Locale.ROOT),
+                t.text("briefing.date") + ": " + dates.time().message(error)));
         return parsed.value();
     }
 
@@ -645,11 +658,11 @@ public class BriefingPagesController {
     }
 
     /** A number of the form; a blank or malformed value is a violation, like a missing date. */
-    private Optional<Integer> number(final String field, final String value, final List<String> errors) {
+    private Optional<Integer> number(final String field, final String value, final FormErrors errors) {
         try {
             return Optional.of(Integer.parseInt(value.strip()));
         } catch (NumberFormatException | NullPointerException invalid) {
-            errors.add(ViolationMessages.message(Violation.of(field, Violation.REQUIRED), t));
+            errors.addAll(List.of(Violation.of(field, Violation.REQUIRED)), t);
             return Optional.empty();
         }
     }

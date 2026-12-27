@@ -828,9 +828,10 @@ class FieldEncryption {
 
 
 class FormErrors {
-	{field} -fields : Set
+	{field} -fields : List
 	{field} -messages : List
 	{method} +add ( field : String , message : String ) : void
+	{method} +atFields () : UserProfileFieldErrors
 	{method} +has ( field : String ) : boolean
 	{method} +isEmpty () : boolean
 	{method} +messages () : List
@@ -2567,6 +2568,24 @@ interface UserProfileEventPublisher {
 }
 
 
+class UserProfileFieldErrors {
+	{field} {static} -API_KEY_IDS : Map
+	{field} {static} +ATTRIBUTE : String
+	{field} {static} -ATTRIBUTE_ID : String
+	{field} {static} -IDS : Map
+	{field} {static} -WITHOUT_INPUT : List
+	{field} -links : Map
+	{field} -texts : Map
+	{method} -add ( id : String , message : String ) : void
+	{method} +describedBy ( id : String , hint : String ) : String
+	{method} +links () : Map
+	{method}  {static} +none () : UserProfileFieldErrors
+	{method}  {static} ~ofApiKey ( fields : List , messages : List ) : UserProfileFieldErrors
+	{method}  {static} ~ofProfile ( fields : List , messages : List ) : UserProfileFieldErrors
+	{method} +text ( id : String ) : String
+}
+
+
 class UserProfileFilter {
 	{field} {static} -ID : Pattern
 	{field} -includeClosed : boolean
@@ -2675,6 +2694,7 @@ class UserProfilePage {
 	{method} +detail () : DetailView
 	{method} +equals ( o : Object ) : boolean
 	{method} +error () : ErrorView
+	{method} +fieldErrors () : UserProfileFieldErrors
 	{method} +form () : FormView
 	{method} +hashCode () : int
 	{method} +kind () : Kind
@@ -2714,6 +2734,11 @@ class UserProfilePagesController {
 	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , errors : List , code : IssuedLinkCode ) : String
 	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : Boolean , visibilityOffered : String , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , violations : List , code : IssuedLinkCode ) : String
+	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : boolean , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -2724,6 +2749,7 @@ class UserProfilePagesController {
 	{method} -managed ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method} +me ( authentication : Authentication , request : HttpServletRequest ) : String
 	{method} -page ( model : Model , title : String , kind : Kind , view : Object , t : UserProfileTexts ) : String
+	{method} -page ( model : Model , title : String , kind : Kind , view : Object , t : UserProfileTexts , errors : UserProfileFieldErrors ) : String
 	{method} -path ( id : UUID ) : String
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} -rejected ( response : HttpServletResponse , model : Model , request : HttpServletRequest , id : UUID , caller : SecurityCaller , tab : String , violations : List ) : String
@@ -2998,6 +3024,7 @@ class UserProfileViews {
 	{method}  {static} -driveThru ( base : String , profile : UserProfile , owner : boolean ) : DriveThruView
 	{method} -familyChoice ( catalogue : RoleCatalogue , family : String , profile : UserProfile , t : UserProfileTexts ) : FamilyChoice
 	{method}  {static} -field ( definition : ProfileAttributeDefinition , value : String , invalid : boolean , t : UserProfileTexts ) : AttributeField
+	{method} +fieldErrors ( violations : List , t : UserProfileTexts ) : UserProfileFieldErrors
 	{method}  {static} -filtered ( action : String , filter : UserProfileFilter , tiles : boolean ) : UriComponentsBuilder
 	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List ) : FormView
 	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List , channel : boolean ) : FormView
@@ -3291,6 +3318,7 @@ UserProfileLoginAuthoritiesMapper *--  LoginTimeZoneSource : browserTimeZone
 UserProfileLoginAuthoritiesMapper *--  RoleGroupAuthorities : groups
 UserProfileLoginAuthoritiesMapper *--  UserProfileLogin : login
 UserProfilePage *--  Kind : kind
+UserProfilePage *--  UserProfileFieldErrors : fieldErrors
 UserProfilePage *--  UserProfileTexts : t
 UserProfilePageDto "1" o-- "0..*"  UserProfileSummaryDto : content
 UserProfilePagesController *--  AccountLifecycle : lifecycle
