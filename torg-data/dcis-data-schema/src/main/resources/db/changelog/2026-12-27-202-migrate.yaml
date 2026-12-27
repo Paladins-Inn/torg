@@ -1,14 +1,12 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Fills owner_since of the operatives that have an owner (ADR-041, ADR-053). Before this version, a judge or an admin gave
-# only an operative without an owner a new one, and the history is the only trace of it:
-#   1. The owner is the first one if they created the oldest entry and no entry without creator shows a former owner. Then
-#      the value is the time of the creation. The text of an entry decides nothing here, so nobody hides the history of a
-#      first owner by writing the text of an assignment. An operative without entries has nothing to hide.
-#   2. Otherwise the operative was assigned. The value is the time of the last entry with the default text of an
-#      assignment, but never before an entry was rewritten because the former owner left the operative.
-#   3. Without such an entry the time is unknown, for example because a user typed the text of the entry. The value is the
-#      time of this migration, the restrictive choice.
+# an operative without an owner a new one, so the present owner may not be the first one:
+#   1. The owner is the first one if they created the oldest entry of the history and no entry without a creator shows a
+#      former owner. Users cannot write such an entry. The value is the time of the creation.
+#   2. For every other operative the value is the time of this migration. Such an owner does not see the private entries
+#      of others from before the migration. The text of an assignment in the history is not read, because users can write
+#      it and it would then decide who reads what.
 # Only empty values change, so a repetition in a later release fills only the rows that an older version of the application
 # wrote during the rolling update (ADR-011).
 # Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
@@ -23,18 +21,10 @@ databaseChangeLog:
         - sql:
             sql: >-
               UPDATE dcis_operative o SET owner_since = CASE
-              WHEN NOT EXISTS (SELECT 1 FROM history_entry h WHERE h.owner_type = 'OPERATIVE' AND h.owner_id = o.id)
-              THEN o.created
               WHEN o.owner_profile_id = (SELECT h.creator_profile_id FROM history_entry h
               WHERE h.owner_type = 'OPERATIVE' AND h.owner_id = o.id ORDER BY h.created, h.id LIMIT 1)
               AND NOT EXISTS (SELECT 1 FROM history_entry h WHERE h.owner_type = 'OPERATIVE' AND h.owner_id = o.id
               AND h.creator_profile_id IS NULL AND (h.data = 'Removed by pseudonymization'
               OR h.data LIKE 'Changed owner: from %'))
-              THEN LEAST(o.created, (SELECT MIN(h.created) FROM history_entry h
-              WHERE h.owner_type = 'OPERATIVE' AND h.owner_id = o.id))
-              ELSE COALESCE((SELECT GREATEST(MAX(h.created),
-              (SELECT MAX(r.modified) FROM history_entry r WHERE r.owner_type = 'OPERATIVE' AND r.owner_id = o.id
-              AND r.creator_profile_id IS NULL AND r.data = 'Removed by pseudonymization'))
-              FROM history_entry h WHERE h.owner_type = 'OPERATIVE' AND h.owner_id = o.id
-              AND h.data = 'Assigned operative to a new owner' HAVING MAX(h.created) IS NOT NULL), now()) END
+              THEN o.created ELSE now() END
               WHERE o.owner_profile_id IS NOT NULL AND o.owner_since IS NULL

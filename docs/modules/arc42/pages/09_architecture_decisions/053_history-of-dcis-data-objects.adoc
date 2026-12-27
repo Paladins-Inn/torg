@@ -146,8 +146,13 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     history only if it shows that they are the first owner: they created its oldest entry, and no entry without a creator
     shows a former owner. Otherwise they read like every other user. The creation of an operative always writes the oldest
     entry with its owner as the creator, so the rule never hides the history of a normal first owner.
-  * The migration of the existing operatives uses the same test. It sets the time of the creation for a first owner, the
-    time of the last entry with the default text of an assignment for the others, and its own time if there is none.
+  * The migration of the existing operatives uses the same test. It sets the time of the creation for a proven first
+    owner and its own time for every other operative with an owner. It never reads the text of an assignment, because
+    users can write it. Such an owner does not see the `private` entries of others from before the migration.
+  * During a rolling update, an instance of an older version may give an operative another owner and leave the former
+    value of `owner_since`. The reading rule does not detect this: it would need a further query for every reading owner,
+    and the later purge of any user profile leaves the same trace. The next release MUST repeat the migration for the
+    empty values and for every value that is older than the deletion of the operative by an older version.
   * The creator and the controlling user are user profiles. The services compare the ID of the profile of the caller
     with them, never a name ({adr-056}).
   * The creator of an entry is personal data ({adr-041}). The services show the creator only to `ADMIN`, `JUDGE`, and

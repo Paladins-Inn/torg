@@ -25,8 +25,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The time since which the owner owns an existing operative (ADR-041, ADR-053): the creation for a first owner, the last
- * assignment with the default text, and the time of the migration if the time is unknown. All data is synthetic.
+ * The time since which the owner owns an existing operative (ADR-041, ADR-053): the creation for a proven first
+ * owner, and the time of the migration for everybody else, whatever the texts of the history say. All data is synthetic.
  */
 @Testcontainers
 class OwnerSinceMigrationIT {
@@ -56,16 +56,15 @@ class OwnerSinceMigrationIT {
             entry(connection, first, OWNER, "Created with a text of the user", 1);
             entry(connection, first, OTHER, ASSIGNED, 5);
             UUID withoutHistory = operative(connection, 2, OWNER);
-            // Assigned with the default text after the former owner left; the text of another user before counts not.
+            // Assigned after the former owner left, with the default text, which decides nothing.
             UUID assigned = operative(connection, 3, OWNER);
             entry(connection, assigned, null, REWRITTEN, 1);
-            rewritten(connection, assigned, 3);
             entry(connection, assigned, JUDGE, ASSIGNED, 6);
+            // The new owner wrote the text of an assignment.
             UUID forged = operative(connection, 4, OWNER);
             entry(connection, forged, null, REWRITTEN, 1);
-            rewritten(connection, forged, 3);
-            entry(connection, forged, OTHER, ASSIGNED, 2);
-            // Assigned with a typed text: the time is unknown. The same handler who gets it back is no first owner.
+            entry(connection, forged, OWNER, ASSIGNED, 2);
+            // Assigned with a typed text. The same handler who gets it back is no first owner.
             UUID typed = operative(connection, 5, OWNER);
             entry(connection, typed, null, REWRITTEN, 1);
             entry(connection, typed, JUDGE, "Typed text of the judge", 6);
@@ -84,10 +83,7 @@ class OwnerSinceMigrationIT {
             migrate();
 
             assertThat(since(connection, first)).isEqualTo("day 1");
-            assertThat(since(connection, withoutHistory)).isEqualTo("day 1");
-            assertThat(since(connection, assigned)).isEqualTo("day 6");
-            assertThat(since(connection, forged)).as("never before the former owner left").isEqualTo("day 3");
-            for (UUID unknown : new UUID[] {typed, foreign, back}) {
+            for (UUID unknown : new UUID[] {withoutHistory, assigned, forged, typed, foreign, back}) {
                 assertThat(since(connection, unknown)).isEqualTo("now");
             }
             assertThat(since(connection, ownerless)).isNull();
@@ -107,12 +103,6 @@ class OwnerSinceMigrationIT {
         execute(connection, "INSERT INTO history_entry (id, owner_type, owner_id, creator_profile_id, type, data, created,"
                 + " modified) VALUES ('" + UUID.randomUUID() + "', 'OPERATIVE', '" + operative + "', " + quoted(creator)
                 + ", 'PUBLIC', '" + data + "', " + day(day) + ", " + day(day) + ")");
-    }
-
-    /** The day on which the entries of the former owner were rewritten. */
-    private static void rewritten(final Connection connection, final UUID operative, final int day) throws SQLException {
-        execute(connection, "UPDATE history_entry SET modified = " + day(day) + " WHERE owner_id = '" + operative
-                + "' AND data = '" + REWRITTEN + "'");
     }
 
     private static String day(final int day) {
