@@ -70,7 +70,7 @@ class DcisMigrationIT {
                             "2026-12-24-100-expand", "2026-12-24-101-expand", "2026-12-24-400-expand",
                             "2026-12-24-401-expand", "2026-12-24-402-expand", "2026-12-24-700-expand",
                             "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
-                            "dcis-data-version");
+                            "2026-12-27-001-expand", "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",

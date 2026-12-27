@@ -1,0 +1,25 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The purge of closed user profiles (ADR-064) removes the profile from the arbitrations that it started: an
+# arbitration keeps its content and belongs to the organisation, like an entry without creator (ADR-041, ADR-053).
+# Expand only (ADR-011): the column started_by_profile_id becomes nullable. Every existing row and every row that an
+# older version of the application writes still has a starter, so the change is safe for a rolling update; the REST
+# contract already marks startedBy as optional.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Lets the purge of a user profile remove it as starter of its arbitrations (ADR-064).
+      changes:
+        - dropNotNullConstraint:
+            tableName: dcis_arbitration
+            columnName: started_by_profile_id
+            columnDataType: uuid
+        - setColumnRemarks:
+            tableName: dcis_arbitration
+            columnName: started_by_profile_id
+            columnDataType: uuid
+            remarks: "The user profile that started the arbitration; empty after the purge of that profile."
