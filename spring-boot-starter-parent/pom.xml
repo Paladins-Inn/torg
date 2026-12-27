@@ -72,7 +72,7 @@
     <!-- JSON Schema engine (Jackson 3, OpenAPI 3.0 dialect) behind the contract tests' OpenApiContract helper. -->
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <!-- Swagger UI / generated OpenAPI document; 3.3.x is built against Spring Boot 4.2 (ADR-006, ADR-039). -->
-    <springdoc.version>3.3.0</springdoc.version>
+    <springdoc.version>3.3.1</springdoc.version>
     <jacoco.version>0.8.16</jacoco.version>
     <!-- Default of jacoco.skip; the profile skip-tests-skips-checks and the command line set it to true. The
          guard of the coverage gate skips with it. -->
