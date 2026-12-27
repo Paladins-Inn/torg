@@ -14,7 +14,8 @@ import java.util.UUID;
 
 /**
  * The purge hook of the DCIS (ADR-064): before {@code torg-security} deletes a closed profile, the DCIS pseudonymizes
- * its operatives and releases every other reference to it (ADR-041, ADR-053), in the transaction of the purge.
+ * its operatives and releases every other reference to it and its images (ADR-041, ADR-042, ADR-053), in the
+ * transaction of the purge.
  *
  * @author klenkes74
  * @since 4.1.0

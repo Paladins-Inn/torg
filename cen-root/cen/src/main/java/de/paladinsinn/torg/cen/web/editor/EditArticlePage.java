@@ -37,6 +37,7 @@ import java.util.Objects;
  * @param conflict    whether the article changed since the editor read it.
  * @param stored      the stored text after a concurrent change; {@code null} if it equals that of the form.
  * @param original    the English variant beside a translation, or {@code null}.
+ * @param deletion    the deletion of the stored text in the language of the form, or {@code null} if there is none.
  * @param source      the facts of the source object.
  */
 public record EditArticlePage(EditorFrame frame, String path, String heading, String state, Actions actions,
@@ -44,7 +45,8 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
                               List<LanguageTab> languages, ArticleForm form, boolean unsaved,
                               MarkdownEditorView teaser, MarkdownEditorView text, List<ImageItem> images, ImageFieldView newImage,
                               LinkResults links, String linkQuery, CodexLink codexLink, boolean conflict,
-                              StoredText stored, StoredText original, SourceFacts source) {
+                              StoredText stored, StoredText original, Deletion deletion,
+                              SourceFacts source) {
     /**
      * Copies the lists.
      */
@@ -133,6 +135,15 @@ public record EditArticlePage(EditorFrame frame, String path, String heading, St
      * @param text     the text (Markdown).
      */
     public record StoredText(String language, String title, String teaser, String text) {
+    }
+
+    /**
+     * The deletion of the text in one language.
+     *
+     * @param question the question with the name of the language.
+     * @param asked    whether the page asks the question now.
+     */
+    public record Deletion(String question, boolean asked) {
     }
 
     /**

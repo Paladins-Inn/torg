@@ -38,7 +38,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -200,12 +199,12 @@ public class FactionImageService implements FactionImageCommand {
             violations.add(Violation.of(field, Violation.REQUIRED));
             return null;
         }
-        var image = store.find(change.imageId());
+        var image = store.find(change.imageId(), caller);
         if (image.isEmpty()) {
             violations.add(Violation.of(field, Violation.IMAGE_UNKNOWN));
             return null;
         }
-        if (!Objects.equals(image.get().owner(), caller.name())) {
+        if (!image.get().own()) {
             violations.add(Violation.of(field, Violation.IMAGE_FOREIGN));
             return null;
         }
@@ -216,9 +215,9 @@ public class FactionImageService implements FactionImageCommand {
                                  final Map<FactionImageKind, byte[]> data, final OperativeCaller caller) {
         return switch (change.action()) {
             case KEEP -> before == null ? null : before.withAlt(change.alt());
-            case UPLOAD -> new FactionImage(store.store(change.data(), caller.name()), null, change.alt());
+            case UPLOAD -> new FactionImage(store.store(change.data(), caller), null, change.alt());
             // The source is kept without user information, query, and fragment: they may carry credentials.
-            case IMPORT -> new FactionImage(store.store(data.get(change.kind()), caller.name()),
+            case IMPORT -> new FactionImage(store.store(data.get(change.kind()), caller),
                     FactionImagePolicy.sourceOf(change.url()), change.alt());
             case ATTACH -> new FactionImage(change.imageId(), null, change.alt());
             case REMOVE -> null;
@@ -233,7 +232,7 @@ public class FactionImageService implements FactionImageCommand {
             log.info("Replaced faction image kept: another data object uses it. image={}", before.imageId());
             return;
         }
-        store.delete(before.imageId(), caller.name());
+        store.delete(before.imageId(), caller);
         log.debug("Replaced faction image deleted. image={}", before.imageId());
     }
 }

@@ -11,7 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Configuration of the purge of closed user profiles ({@code dcis.profile-purge}, ADR-064): the DCIS deletes a closed
- * profile after its retention unless it is on retention hold, and pseudonymizes its DCIS data first (ADR-041).
+ * profile after its retention unless it is on retention hold, and pseudonymizes its DCIS data first (ADR-041). The same
+ * run deletes the expired Discord link codes.
  *
  * @author klenkes74
  * @since 4.1.0
@@ -25,7 +26,8 @@ public class ProfilePurgeProperties {
 
     /**
      * The switch of the scheduled purge. On by default, because the data protection concept requires the deletion
-     * after the retention. Off: no profile is deleted, and closed profiles stay until the purge is switched on again.
+     * after the retention. Off: no profile is deleted, no expired link code is deleted, and both stay until the purge
+     * is switched on again.
      */
     private boolean enabled = true;
 

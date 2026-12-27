@@ -32,7 +32,7 @@ Periodic HTTP browser polling creates continuous idle request chatter across ope
 Both modes must work across the isolated public reader (`codex/...`) and administrative (`admin/...`) UI shells ({adr-020}, {adr-021}), survive `302` redirects and page navigations without dropping messages, protect acknowledgment endpoints with standard CSRF/CORS rules, and comply with Operations-First ECS logging ({adr-017}, {adr-022}).
 
 The DCIS ({adr-033}) shows notices after redirects, for example for a page that needs a login or does not exist
-({adr-043}). Users should see them in the same way as the notifications of the Torg Codex.
+({adr-043}). Users should see the messages of every application in the same way.
 
 == Decision
 
@@ -53,7 +53,7 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 
 3. **Non-Destructive Session Buffering, Acknowledgment, and Replay Deduplication**:
    * Because `EventSource` connections close and reopen across `302` redirects and full-page navigations, notifications remain buffered non-destructively per session channel (`<= 20` oldest items flushed on SSR `initialToasts` and initial SSE stream connect) until explicitly acknowledged.
-   * `/js/notifications.js` deduplicates displayed notification UUIDs in `sessionStorage` and sends `POST /notifications/ack` (or `POST /admin/notifications/ack`) with a same-origin `X-CSRF-TOKEN` header only after Bootstrap Toast display succeeds.
+   * `/js/notifications.js` hooks into the events of the shared script (decision 8). It deduplicates displayed notification UUIDs in `sessionStorage` and sends `POST /notifications/ack` (or `POST /admin/notifications/ack`) with a same-origin `X-CSRF-TOKEN` header only after Bootstrap Toast display succeeds.
    * Broadcasts mint a distinct notification UUID per recipient channel so one user acknowledging or closing a broadcast toast never dismisses it for other logged-in users.
    * Active `SseEmitter`s are completed and channel state (including authenticated-channel registration) is cleared at once on logout (`POST /logout`), with guards preventing late async events from recreating invalidated channels.
    * Pending toasts expire `torg.codex.notifications.ttl` (default 1 h) after their creation; toasts of older sessions
@@ -70,7 +70,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 
 5. **Prominent Presentation, Notification History, and Library Sync Indicator** (because toasts were regularly overlooked):
    * Toasts appear top-center over the content column (right of the desktop sidebar, below the mobile top bar) instead of the top-right corner. They use a solid severity-coloured surface (Bootstrap `text-bg-*` palette, WCAG AA text contrast) instead of the reader parchment. `INFO` toasts use the gold of the separator line between sidebar and content (`--codex-brand-accent`) with dark text (WCAG AA) instead of blue. Toasts are wider, carry a stronger shadow, and slide in briefly (disabled under `prefers-reduced-motion`). Severity semantics and auto-dismiss timing (decision 4) are unchanged.
-   * A bell control in the reader sidebar/mobile top bar (signed-in sessions only) and in the `/admin` sidebar/top bar lists the notifications shown in the current browser tab, with an unread counter that resets when the list is opened. The history lives client-side in `sessionStorage` (at most 20 entries, rendered via `textContent`, never `innerHTML`) and is cleared on any reader page rendered for a signed-out visitor, so it never outlives the sign-in in that tab and needs no server-side read state. The open list paints above content and toasts: because the sticky desktop sidebar forms its own stacking context, the sidebar is raised above the toast layer only while the list is open, so it never covers Bootstrap modals otherwise.
+   * A bell control lists the notifications shown in the current browser tab (decision 8). It stands next to
+     the profile button in the sidebar of the reader and of `/admin`, and in the mobile top bar, for signed-in sessions
+     only. A visitor signed in only with the DriveThruRPG key has no profile; the bell then fills the row.
    * A library sync indicator in the reader sidebar/mobile top bar shows the session's DriveThruRPG sync state: a "Loading library…" spinner while `RUNNING`, a "Library updated – Reload" button once a running sync completes (live only; pages rendered after completion already show the new library), and warning badges for `FAILED` and `REAUTH_REQUIRED`. Server-side rendering reads `DriveThruSessionSyncState` from the session; live changes arrive as the sync status change events of decision 6 and are pushed as an `event: sync-status` frame (rendered JTE fragment) to the session's reader `SseEmitter`s, so `DriveThruLibrarySynchronizer` stays unaware of SSE and JTE. No `HttpSessionAttributeListener` is used.
    * Every sync status change is announced as a toast: started, library updated, completed, failed, sign-in required,
      interrupted and restarting, cancel requested, and cancelled.
@@ -81,20 +83,13 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * Every replica keeps a copy of the pending toasts per channel and pushes to its local `SseEmitter`s.
 
 7. **Notifications of the DCIS**:
-   * Every notification of the DCIS UI is a Bootstrap toast with the presentation of decision 5: top centre over the
-     content column, a solid severity colour, a stronger shadow, and a short slide-in that is off under
-     `prefers-reduced-motion`. The dismissal of decision 4 applies: `INFO` toasts close themselves after `6000 ms`,
-     `WARNING` toasts stay until closed, and every toast can be closed by hand. A toast with an action, such as the
-     link to the login, stays until closed whatever its severity, so a keyboard user can reach the action (WCAG 2.2.1).
-     When a toast closes while it has the focus, the focus moves to the main content.
+   * Every notification of the DCIS UI is a shared toast (decision 8) with the presentation of decision 5 and the
+     dismissal of decision 4.
    * `INFO` toasts use the dark brand colour of the DCIS (`--dcis-brand-bg`, the colour of the sidebar) with white
      text (WCAG AA). The red stays free for errors.
-   * A toast has no live role of its own. Every page has one polite live region in the shared layout, and the script
-     announces the title and the text of each toast once through it, so a screen reader never hears a toast twice. A
-     toast never takes the focus, and its close button has a localised label.
-   * The DCIS takes over the presentation only. Its notifications are the notices of a redirect ({adr-043}): the server
-     renders them into the page from a fixed code, with the text from the bundles ({adr-044}). The DCIS has no SSE
-     stream, no buffer, no acknowledgement, and no notification history.
+   * The notifications are the notices of a redirect ({adr-043}): the server renders them into the page from a fixed
+     code, with the text from the bundles ({adr-044}), and visible, so they show without JavaScript. The DCIS has no
+     SSE stream, no buffer, and no acknowledgement. Signed-in users have the notification history of decision 8.
    * An HTMX request that finds nothing, or an object that the user may not see, stays on its page. The answer is
      `404` with the header `HX-Trigger` and the event `dcis-notice`, which names the fixed code. The page shows the
      toast from a template of the shared layout and puts an error mark with an icon and a text at the affected place:
@@ -105,7 +100,44 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      leads elsewhere (`HX-Redirect`) or that names its own notification shows nothing more.
    * The tile of a deleted entry that the user may not open loads no detail page: it sends an HTMX request, and the
      list shows the toast `not-found` with an error mark at the tile.
-   * The DCIS keeps its own copy of the markup, the styles, and the script, as {adr-020} requires.
+
+8. **Shared Messages in `torg-content`**:
+   * The toast, the toast region, the bell with its history, and the row of the profile button and the bell are shared
+     parts of `torg-content`: JTE fragments `torg/messages/*.jte` as template source, the script
+     `/torg/js/messages.js`, the stylesheet `/torg/css/messages.css`, and the bundles `i18n/torg-messages*` in English,
+     German, French, and Spanish. The Torg Codex, the DCIS, and Core Earth News ({adr-065}) use them and keep no copy.
+     An application sets its colours with CSS custom properties; every colour pair MUST reach the contrast of WCAG AA.
+   * The parts know no application and no user profile: they take plain values. What belongs to one application stays
+     there and hooks into the script through its DOM events, for example the stream and the acknowledgement of the
+     Torg Codex or the error marks of the DCIS.
+   * Every message about a result or a state after an action is a toast. The following content stays in the page:
+     ** the errors at the fields of a form and the error summary (WCAG 3.3.1);
+     ** content that the user needs permanently or copies, such as the secret of a new API key, a link code, or the
+        stored text of an edit conflict;
+     ** the text of an error page, which has no other content; it is a toast in addition;
+     ** the state of an object, such as a full briefing, empty states, and the bar of the system information
+        ({adr-059}).
+   * A template marks a message with `data-torg-message`, and the script turns it into a toast. Without JavaScript the
+     message stays visible in the page.
+   * The history lives only in the `sessionStorage` of the tab: at most 20 entries, rendered via `textContent`, never
+     `innerHTML`, with an unread counter that resets when the list opens, and a button that clears it. The key has a
+     prefix for each application, so two applications on one origin do not mix. A page rendered for a signed-out
+     visitor clears the history, so it never outlives the sign-in in that tab and needs no server-side read state.
+   * The history belongs to one user. The page names an opaque owner, and the script stores it with the history. A
+     history with another owner, without an owner, or in another format is discarded before it is read or changed,
+     together with the remembered ids of shown toasts. A page without an owner keeps no history. The owner is a digest
+     over the application and the user profile, or a random value of the session for a sign-in without a profile. It
+     MUST NOT reveal the profile, the user name, the session, or a key, and no function accepts it as a credential.
+   * The open list paints above content and toasts: because the sticky desktop sidebar forms its own stacking context,
+     the sidebar is raised above the toast layer only while the list is open, so it never covers Bootstrap modals
+     otherwise.
+   * The own profile is a button with a person icon and the name of the user profile, not the login name. The bell
+     stands directly at its right, and both together are exactly as wide as the other buttons of the block. A long name
+     is cut off visually only. The accessible name of the button starts with the visible name and says that the button
+     opens the own profile (WCAG 2.5.3).
+   * The name is read from the profile for each page, together with the time zone of the user, and is never taken from
+     the request or stored in the session. A changed name therefore shows on the next page of every session and on
+     every replica.
 
 == Benefits for {system}
 
@@ -151,6 +183,11 @@ The following table lists the changes of this ADR.
 |===
 | Date | Change
 | 2026-12-27
+| Added decision 8: the toast, the notification history, and the row of the profile button and the bell are shared parts
+of `torg-content`; every message about a result is a toast; the profile button shows the name of the user profile.
+Changed decisions 5 and 7: the bell stands next to the profile button, and the DCIS has the notification history and
+keeps no copy of the markup, the styles, and the script.
+| 2026-12-27
 | Changed decision 7: a toast of the DCIS with an action stays until closed, and the focus of a closed toast moves to
 the main content; every other failed HTMX request shows the toast `request-failed` with an error mark.
 | 2026-12-27
@@ -191,6 +228,8 @@ error mark in place; the tile of a deleted entry that the user may not open show
 * {adr-033}
 * {adr-043}
 * {adr-044}
+* {adr-059}
+* {adr-065}
 * xref:08_concepts/observability.adoc[]
 
 <<<

@@ -176,23 +176,24 @@ torg:
     default-language: en
     # A pod keeps the current message at most this long (at most 60 s; the cache is local, never in Redis).
     cache-ttl: 30s
-  # The shared user profiles of the editors and administrators (ADR-064, ADR-065). CEN grants no roles itself.
+  # The shared user profiles of the editors and administrators and their pages (ADR-064, ADR-065).
   security:
     enabled: true
     roles:
       # /cen/editor makes an editor of all factions (ROLE_EDITOR), /cen/editor/<faction-slug> an editor of one faction
       # (ROLE_EDITOR_<faction-slug>); the closed list of the scopes is cen.factions (CenSecurityConfig). /cen/admin
-      # makes an administrator (ROLE_ADMIN), who maintains the system information and is no editor.
+      # makes an administrator (ROLE_ADMIN), who maintains the system information and the user profiles and
+      # is no editor.
       fixed: [admin, editor]
       scoped:
         editor: ROLE_EDITOR_
       admin: admin
     role-policy:
-      # CEN grants no roles: the editors and administrators are managed in Keycloak.
+      # admin grants and revokes every role of the closed list; the change goes to Keycloak first. An editor grants none.
       grants:
-        admin: []
-        editor: []
-      protected-own: []
+        admin: [admin, editor, "editor/*"]
+      # Nobody removes the own admin role.
+      protected-own: [admin]
     profile:
       drivethru-key:
         enabled: false
@@ -202,7 +203,15 @@ torg:
     session-state:
       enabled: true
     web:
-      enabled: false
+      # The shared profile pages in the frame of CEN (src/main/jte/cen/layout/userProfile.jte), without the parts that CEN
+      # does not use: the Discord link and the API keys.
+      enabled: true
+      base-path: /user-profile
+      layout-view: cen/layout/userProfile
+      discord-link:
+        enabled: false
+      api-keys:
+        enabled: false
     api:
       enabled: false
   # The DCIS events (ADR-003, ADR-065): one group subscription of the exchange dcis.events. CEN sends no events.
@@ -237,7 +246,7 @@ cen:
   ticker:
     size: 20
   # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless it
-  # is on retention hold. Before the deletion, CEN removes its user name from the images. On by default; cron in UTC.
+  # is on retention hold. Before the deletion, CEN removes it as owner of the images. On by default; cron in UTC.
   profile-purge:
     enabled: ${CEN_PROFILE_PURGE_ENABLED:true}
     cron: ${CEN_PROFILE_PURGE_CRON:0 30 3 * * *}

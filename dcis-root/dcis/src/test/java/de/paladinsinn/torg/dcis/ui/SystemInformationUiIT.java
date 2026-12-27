@@ -101,13 +101,13 @@ class SystemInformationUiIT extends DcisUiTestSupport {
         page.locator("button[type=submit]:has-text('Save')").click();
 
         page.waitForURL(url -> url.contains("notice=system-information-saved"));
-        LayoutRules.assertVisible(page.locator("#dcis-toast-container [data-dcis-notice='system-information-saved']"));
+        LayoutRules.assertVisible(page.locator("#dcis-toast-container [data-torg-toast-code='system-information-saved']"));
         assertThat(page.locator(BAR)).containsText("SYN-UI-Created in the browser");
 
         page.locator("button:has-text('Delete')").first().click();
         page.locator("#system-information-delete-modal button[type=submit]").click();
         page.waitForURL(url -> url.contains("notice=system-information-deleted"));
-        LayoutRules.assertVisible(page.locator("#dcis-toast-container [data-dcis-notice='system-information-deleted']"));
+        LayoutRules.assertVisible(page.locator("#dcis-toast-container [data-torg-toast-code='system-information-deleted']"));
         LayoutRules.assertAbsent(page.locator(BAR));
     }
 }

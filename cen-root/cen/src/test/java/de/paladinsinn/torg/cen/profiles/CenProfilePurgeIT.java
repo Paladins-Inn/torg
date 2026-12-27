@@ -12,7 +12,6 @@ import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
-import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +29,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * The purge of closed user profiles in CEN (ADR-064, ADR-065) end to end on PostgreSQL: a due profile is deleted, and
- * its user name leaves the images of the articles, which stay; a profile on retention hold, a profile before its purge
+ * it leaves the images of the articles as owner, which stay; a profile on retention hold, a profile before its purge
  * time, and an active profile stay with their images. The data is synthetic and generated in the test.
  */
 @SpringBootTest
@@ -70,7 +69,7 @@ class CenProfilePurgeIT {
     }
 
     private UUID image(final UUID profile) {
-        UUID id = images.upload(EditorNewsData.png(4, 4), new ImageCaller(userName(profile), false)).getId();
+        UUID id = images.upload(EditorNewsData.png(4, 4), new ImageCaller(profile.toString(), false)).getId();
         uploads.add(id);
         return id;
     }
@@ -96,7 +95,7 @@ class CenProfilePurgeIT {
         assertThat(owner(image)).isEqualTo(CenProfilePurgeHook.DELETED_OWNER);
         for (int index = 0; index < kept.size(); index++) {
             assertThat(count(kept.get(index))).isEqualTo(1);
-            assertThat(owner(others.get(index))).isEqualTo(userName(kept.get(index)));
+            assertThat(owner(others.get(index))).isEqualTo(kept.get(index).toString());
         }
         assertThat(job.run()).isEqualTo(new ProfilePurgeJob.Result(0, 0, 0));
     }
@@ -106,7 +105,6 @@ class CenProfilePurgeIT {
         ApplicationContextRunner runner = new ApplicationContextRunner()
                 .withUserConfiguration(CenProfilePurgeConfiguration.class)
                 .withBean(AccountLifecycle.class, () -> mock(AccountLifecycle.class))
-                .withBean(UserProfilePersistencePort.class, () -> mock(UserProfilePersistencePort.class))
                 .withBean(ImageCommand.class, () -> mock(ImageCommand.class));
 
         runner.run(context -> assertThat(context).hasSingleBean(ProfilePurgeJob.class));

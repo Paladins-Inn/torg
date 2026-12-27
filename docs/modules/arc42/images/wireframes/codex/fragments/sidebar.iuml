@@ -24,8 +24,9 @@
     }
     .
     --
-    <&lock-unlocked> Signed in <&bell>
+    <&lock-unlocked> Signed in
     <i>Library synchronised</i>
     [<&reload> Reload Library]
+    { [<&person> Jane Doe] | [<&bell>] }
     [<&account-logout> Sign Out]
   } |

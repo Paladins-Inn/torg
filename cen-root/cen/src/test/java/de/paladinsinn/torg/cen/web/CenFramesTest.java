@@ -12,6 +12,7 @@ import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformation;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformationStatus;
+import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -44,7 +45,7 @@ class CenFramesTest {
         NewsQuery news = mock(NewsQuery.class);
         when(news.factions()).thenReturn(FACTIONS);
         return new CenFrames(news, WebTestTexts.texts(supported), BAR,
-                new AccountMenus(new EditorCallerFactory(new FactionCatalogue(FACTIONS))));
+                new AccountMenus(new EditorCallerFactory(new FactionCatalogue(FACTIONS)), mock(OwnProfiles.class)));
     }
 
     private static MockHttpServletRequest request(final String uri) {

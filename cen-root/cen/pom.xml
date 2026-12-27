@@ -172,6 +172,10 @@
                   <directory>${project.basedir}/../../core-root/torg-content/src/main/resources/torg-jte</directory>
                 </resource>
                 <resource>
+                  <!-- Shared templates of the profile pages (ADR-064), copied from the module as well. -->
+                  <directory>${project.basedir}/../../core-root/torg-security/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
                   <directory>${project.basedir}/src/main/jte</directory>
                 </resource>
               </resources>

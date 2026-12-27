@@ -13,6 +13,7 @@ interface AccountLifecycle {
 	{method}  {abstract} +findPurgeDue () : List
 	{method}  {abstract} +purge () : int
 	{method}  {abstract} +purge ( id : UUID ) : boolean
+	{method}  {abstract} +purgeExpiredLinkCodes () : int
 	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean ) : boolean
 	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
 }
@@ -28,6 +29,7 @@ class AccountLifecycleService {
 	{method} +findPurgeDue () : List
 	{method} +purge () : int
 	{method} +purge ( id : UUID ) : boolean
+	{method} +purgeExpiredLinkCodes () : int
 	{method} -purgeOne ( id : UUID , now : Instant ) : boolean
 	{method} +setRetentionHold ( id : UUID , held : boolean ) : boolean
 	{method} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
@@ -500,6 +502,11 @@ class ApiKeySignIn {
 	{method} +subject () : String
 	{method} +toString () : String
 	{method} +userName () : String
+}
+
+
+class ApiKeys {
+	{field} +enabled : boolean
 }
 
 
@@ -1276,6 +1283,16 @@ interface LoginTimeZoneSource {
 }
 
 
+class MessageHistoryOwner {
+	{field} {static} -ATTRIBUTE : String
+	{field} {static} -PURPOSE : String
+	{method}  {static} ~digest ( value : String , algorithm : String ) : String
+	{method}  {static} +ofProfile ( application : String , profileId : UUID ) : String
+	{method}  {static} +ofSession ( session : HttpSession ) : String
+	{method}  {static} +renew ( session : HttpSession ) : void
+}
+
+
 enum NotificationChannelPreference {
 	{field} +DISCORD
 	{field} +EMAIL
@@ -1292,6 +1309,15 @@ class Option {
 	{method} +selected () : boolean
 	{method} +toString () : String
 	{method} +value () : String
+}
+
+
+class OwnProfiles {
+	{field} {static} -ATTRIBUTE : String
+	{field} {static} -log : Logger
+	{method} +displayName ( request : HttpServletRequest , fallback : String ) : String
+	{method} +find ( request : HttpServletRequest ) : Optional
+	{method} -read ( caller : SecurityCaller ) : Optional
 }
 
 
@@ -2023,6 +2049,7 @@ class TorgSecurityStartupCheck {
 
 
 class TorgSecurityWebConfiguration {
+	{method} ~torgOwnProfiles ( callers : SecurityCallerFactory , query : UserProfileQuery ) : OwnProfiles
 	{method} ~torgUserProfileApiKeyPagesController ( query : ApiKeyQuery , command : ApiKeyCommand , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings , time : UserTime ) : UserProfileApiKeyPagesController
 	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
 	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler
@@ -2263,6 +2290,7 @@ class UserProfileAuthority {
 	{field} -active : boolean
 	{field} -profileId : UUID
 	{method} +active () : boolean
+	{method}  {static} +activeProfileId ( authorities : Collection ) : Optional
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +profileId () : UUID
@@ -2875,6 +2903,7 @@ class UserProfileViews {
 	{method} +detail ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts , activeTab : String , errors : List , code : IssuedLinkCode , attributes : Map ) : DetailView
 	{method} -discord ( base : String , profile : UserProfile , owner : boolean , code : IssuedLinkCode , t : UserProfileTexts ) : DiscordView
 	{method}  {static} -driveThru ( base : String , profile : UserProfile , owner : boolean ) : DriveThruView
+	{method}  {static} -familyChoice ( catalogue : RoleCatalogue , family : String , profile : UserProfile , t : UserProfileTexts ) : FamilyChoice
 	{method}  {static} -field ( definition : ProfileAttributeDefinition , value : String , invalid : boolean , t : UserProfileTexts ) : AttributeField
 	{method}  {static} -filtered ( action : String , filter : UserProfileFilter , tiles : boolean ) : UriComponentsBuilder
 	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List ) : FormView
@@ -2906,6 +2935,7 @@ class UserProfileWebSettings {
 	{field} {static} +DEFAULT_BASE_PATH : String
 	{field} {static} +DEFAULT_LAYOUT_VIEW : String
 	{field} -apiKeyHeader : String
+	{field} -apiKeys : boolean
 	{field} -basePath : String
 	{field} -discordLink : boolean
 	{field} -discordLinkCommand : String
@@ -2915,6 +2945,7 @@ class UserProfileWebSettings {
 	{field} -pageSize : int
 	{field} -viewSwitch : boolean
 	{method} +apiKeyHeader () : String
+	{method} +apiKeys () : boolean
 	{method} +basePath () : String
 	{method} +discordLink () : boolean
 	{method} +discordLinkCommand () : String
@@ -3090,6 +3121,8 @@ ListView "1" o-- "0..*"  Option : roles
 ListView "1" o-- "0..*"  Row : rows
 ListView *--  Paging : paging
 LoginReturnToFilter *--  LoginReturnTo : pages
+OwnProfiles *--  SecurityCallerFactory : callers
+OwnProfiles *--  UserProfileQuery : profiles
 Profile "1" o-- "0..*"  Extension : extensions
 Profile -->  DriveThruKey : drivethruKey
 Profile -->  History : history
@@ -3122,6 +3155,7 @@ TorgSecurityProperties -->  Profile : profile
 TorgSecurityProperties -->  RolePolicy : rolePolicy
 TorgSecurityProperties -->  Roles : roles
 TorgSecurityProperties -->  Visibility : visibility
+TorgSecurityWebProperties -->  ApiKeys : apiKeys
 TorgSecurityWebProperties -->  DiscordLink : discordLink
 TorgSecurityWebProperties -->  ViewSwitch : viewSwitch
 TorgUserProfileEntity -->  NotificationChannelPreference :  @Column("preferred_notification_channel")\npreferredNotificationChannel

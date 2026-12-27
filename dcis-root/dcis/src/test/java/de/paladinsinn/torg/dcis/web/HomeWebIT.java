@@ -185,19 +185,19 @@ class HomeWebIT {
     void theHomePageNamesTheReasonOfARedirect() throws Exception {
         mvc.perform(get("/").queryParam("notice", "login-required"))
                 .andExpect(status().isOk())
-                .andExpect(toastContainer(containsString("data-dcis-notice=\"login-required\"")))
+                .andExpect(toastContainer(containsString("data-torg-toast-code=\"login-required\"")))
                 .andExpect(toastContainer(containsString("You need to log in to open this page.")))
-                .andExpect(toastContainer(containsString("class=\"toast show dcis-toast dcis-toast-info")))
+                .andExpect(toastContainer(containsString("class=\"toast show torg-toast torg-toast-info")))
                 .andExpect(toastContainer(containsString("btn btn-sm btn-light fw-semibold\" href=\"/oauth2/authorization/sso\"")));
         mvc.perform(get("/").queryParam("notice", "not-found").with(login("home-player", "PLAYER")))
                 .andExpect(status().isOk())
-                .andExpect(toastContainer(containsString("data-dcis-notice=\"not-found\"")))
+                .andExpect(toastContainer(containsString("data-torg-toast-code=\"not-found\"")))
                 .andExpect(toastContainer(containsString("The page you asked for does not exist.")))
                 // the language switch does not carry the notification on
                 .andExpect(content().string(not(containsString("name=\"notice\""))));
         mvc.perform(get("/").queryParam("notice", "<b>free text</b>"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("data-dcis-notice"))))
+                .andExpect(content().string(not(containsString("data-torg-toast-code"))))
                 .andExpect(content().string(not(containsString("free text"))));
     }
 
@@ -240,7 +240,7 @@ class HomeWebIT {
         mvc.perform(get("/briefings").queryParam("mine", "true").queryParam("notice", "not-found")
                         .with(login("home-player", "PLAYER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-dcis-notice=\"not-found\"")));
+                .andExpect(content().string(containsString("data-torg-toast-code=\"not-found\"")));
         // another site, the failing page itself, and HTMX lead to the home page
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER"))
                         .header("Referer", "https://evil.example.invalid/briefings"))

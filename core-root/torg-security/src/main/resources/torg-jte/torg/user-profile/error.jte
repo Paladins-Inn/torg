@@ -7,7 +7,10 @@
 @param de.paladinsinn.torg.core.security.web.UserProfileViewModels.ErrorView view
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
 
-<div class="alert alert-warning" role="alert">
+<%-- The shared script /torg/js/messages.js shows the message as a toast too (ADR-024). The text stays in the page: it
+     explains why the page shows no profile. --%>
+<div hidden data-torg-message="warning" data-torg-message-title="${view.title()}">${view.message()}</div>
+<div class="alert alert-warning">
     <h1 class="h5">${view.title()}</h1>
     <p class="mb-0">${view.message()}</p>
     @if(view.backUrl() != null)

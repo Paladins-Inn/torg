@@ -109,7 +109,9 @@ class NewsPagesIT {
         assertThat(ticker).contains("<ul class=\"cen-ticker-items\">", CenNewsData.TICKER_MISSION,
                 CenNewsData.TICKER_NOTE, "aria-pressed=\"false\"", "Pause the ticker", "data-cen-ticker-seconds=\"20\"")
                 .doesNotContain("aria-live", "role=\"status\"", "role=\"marquee\"");
-        assertThat(html).contains("/js/cen-ticker.js").doesNotContain("aria-live");
+        assertThat(html).contains("/js/cen-ticker.js");
+        // the one live region of the layout, which announces the messages
+        assertThat(count(html, "aria-live")).isEqualTo(1);
     }
 
     @Test

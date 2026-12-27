@@ -3,7 +3,8 @@
 ' Fragment: DCIS sidebar. The logo leads to the home page; each entry is one link to a list (create, calendar, and
 ' history actions sit in the title bar of the pages). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
 ' The faction select box is the tenant switch: all operations are scoped to the selected faction. It stands above the
-' user block; "Signed in as <user>" links to the own user profile. The language bar is a row of flag links
+' user block. The button with the name of the user profile opens the own profile; the bell at its right lists the last
+' notifications, and both together are as wide as Log out (ADR-024). The language bar is a row of flag links
 ' (English (UK), Deutsch, Espanol, Francais); the current language is framed.
   {
     <b><size:16>DCIS</size></b>  <i>(logo)</i>
@@ -21,7 +22,7 @@
     Faction
     ^Delphi Council^
     --
-    <&person> <u>Signed in as Jane-Doe</u>
+    { [<&person> Jane Doe] | [<&bell>] }
     [<&key> Log out]
     --
     { [GB] | [DE] | [ES] | [FR] }

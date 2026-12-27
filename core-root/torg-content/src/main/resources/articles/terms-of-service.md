@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 25 December 2026
+As of: 27 December 2026
 
 ## § 1 Provider and Scope
 
@@ -19,7 +19,8 @@ Email: rlichti@kaiserpfalz-edv.de
 
 1. the **Torg Codex** with its web reader, its read interface (API), and the Discord bot "Torg Codex"
    (hereinafter "Bot"),
-1. the **Delphi Council Information System (DCIS)** with its web interface and its interface (REST API).
+1. the **Delphi Council Information System (DCIS)** with its web interface and its interface (REST API),
+1. the news portal **Core Earth News (CEN)** with its pages for readers, editors, and administrators.
 
 We add further services, for example Torgen, to these terms of service before they go into operation.
 
@@ -42,7 +43,11 @@ reports, notes to operatives, and user profiles.
 Every faction has its own data.
 You can read the public data of the campaign without signing in; for every change you need an account.
 
-(3) Use is free of charge.
+(3) Core Earth News reports on the events of the campaign in articles.
+The articles are based on data of the DCIS, and the editors of the factions choose and write them.
+You can read all released articles without an account.
+
+(4) Use is free of charge.
 There is no entitlement to use, to a particular availability, or to a particular scope of functions.
 
 ## § 3 Access and Accounts
@@ -52,9 +57,11 @@ You may use only your own API key.
 Keep your API key secret.
 If the key may have become known to third parties, generate a new key at DriveThruRPG immediately.
 
-(2) For the DCIS and for the editorial team of the Torg Codex, you need an account at our sign-in service.
+(2) For the DCIS, for the editorial team of the Torg Codex, and for the editorial work and the administration of Core
+Earth News, you need an account at our sign-in service.
 You can also sign in to the Torg Codex with this account as a reader.
-At your first sign-in through the sign-in service, the DCIS and the Torg Codex each create your user profile.
+At your first sign-in through the sign-in service, the DCIS, the Torg Codex, and Core Earth News each create your user
+profile.
 An account belongs to exactly one natural person and must not be passed on to others.
 
 (3) Keep your credentials secret and give true information in your account.
@@ -90,6 +97,10 @@ parties.
 Paragraphs 2 and 3 apply to them accordingly; use them only for the editorial work and the administration of the
 Torg Codex.
 An editorial role does not unlock purchased content; only your DriveThruRPG library does.
+
+(5) Core Earth News has the roles administrator, editor of all factions, and editor of one faction.
+Editors edit and release the articles of their factions, and administrators maintain the system information.
+Paragraphs 2 and 3 apply to these roles accordingly.
 
 ## § 5 Content of the Users
 
@@ -216,6 +227,8 @@ Maintenance, disruptions at Discord, DriveThruRPG, or our sign-in service, and r
 In the Torg Codex, you sign out; you can ask us at any time to close or delete your user profile.
 In the DCIS, you can deactivate your user profile yourself and thereby close your account; you can ask us at any time
 to delete your account.
+In Core Earth News, you can close your account yourself on your profile page; you can ask us at any time to delete your
+account.
 
 (2) In the event of a breach of these terms of service, we may exclude you from using the Platform or individual
 services, block your account, or withdraw roles from you.

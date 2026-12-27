@@ -14,8 +14,9 @@ The pages are at `https://<cen-host>/admin/system-information`. They need a logi
 xref:cen/administrators/setup.adoc#groups[Groups].
 
 Core Earth News shows no link for the login, because readers need none. Open the address of the pages, and the single
-sign-on asks for your login. After the login, the banner of every page shows the link **System information** and the
-button **Sign out**.
+sign-on asks for your login. After the login, the banner of every page shows the links **System information** and
+**User profiles**, a button with your name, the bell with your last
+messages, and the button **Sign out**.
 
 An editor without the group `/cen/admin` gets the status `403`. The group `/cen/admin` in turn opens no editor area.
 
@@ -31,11 +32,12 @@ The pages have three entries.
 .Current message of Core Earth News
 image::cen/administrators/system-information-admin-desktop.png[The yellow bar with the message above the banner, and the page of the current message with its texts and the buttons Edit and Delete, on a desktop screen, as seen by an administrator]
 
-The result of **Save** and **Delete** stands above the content, for example **The system information is saved.** If
+The result of **Save** and **Delete** appears as a message at the top of the screen, for example **The system
+information is saved.** See xref:cen/editors/articles.adoc#messages[Messages]. If
 another administrator changed the message first, your change is not saved. Open the form again and enter your change
 again.
 
-The dates of the form use the time zone of your browser.
+The dates of the form use the time zone of your xref:cen/editors/user-profile.adoc#change[user profile].
 
 Keep the message short. The bar stays at the top of the screen while the page scrolls, and a long message scrolls
 inside the bar. On a very low screen, for example with a high zoom, the bar scrolls with the page.

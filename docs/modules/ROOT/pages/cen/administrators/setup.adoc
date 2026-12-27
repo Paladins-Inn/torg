@@ -8,7 +8,8 @@ Technical background: {adr-064}, {adr-065}.
 [[client, Client]]
 == Client
 
-Core Earth News needs one confidential client in the realm of the Torg Platform, with the standard flow. Create it and
+Core Earth News needs one confidential client in the realm of the Torg Platform, with the standard flow
+and with service accounts roles. Create it and
 its mapper for the groups like the client of the DCIS; xref:dcis/administrators/keycloak-setup.adoc[] describes every
 step. Use the following values.
 
@@ -32,7 +33,17 @@ step. Use the following values.
 | `cen`
 |===
 
-Core Earth News changes no groups in Keycloak, so the service account of the client needs no roles.
+[[service-account, Service Account]]
+=== Service Account
+
+The administrators of Core Earth News grant roles on the xref:cen/administrators/user-profiles.adoc[user profiles]. Core
+Earth News then changes the groups of the user in Keycloak through the service account of the client. Assign the
+following client roles of `realm-management` to the service account: `view-users`, `manage-users`, `query-groups`, and
+`manage-groups`. Core Earth News needs `manage-groups` to create a missing group of a faction. Do not assign
+`manage-realm` or `realm-admin`.
+
+Without these roles, the login works, but every change of a role answers that the identity provider is unavailable.
+The secret of the client can change the groups of every user in the realm: treat it like an administrator password.
 
 [[groups, Groups]]
 == Groups
@@ -45,8 +56,8 @@ other group grants nothing.
 | Group | Members
 
 | `/cen/admin`
-| Administrators: they maintain the xref:cen/administrators/system-information.adoc[system information]. The group
-  opens no editor area.
+| Administrators: they maintain the xref:cen/administrators/system-information.adoc[system information] and the
+  xref:cen/administrators/user-profiles.adoc[user profiles]. The group opens no editor area.
 
 | `/cen/editor`
 | Editors of the articles of all factions.
@@ -56,13 +67,14 @@ other group grants nothing.
   `delphi-council`.
 |===
 
-A user with several tasks gets several groups. A change of the groups takes effect at the next login.
+A user with several tasks gets several groups. A change of the groups takes effect at the next login. Add the first
+administrator in Keycloak; every further role can be granted on the profile pages.
 
 [[settings, Settings of the User Profiles]]
 == Settings of the User Profiles
 
 The first login creates a user profile. A closed profile is deleted after three years, unless it is on retention hold.
-A daily job deletes the due profiles. It first replaces the user name of the profile in the uploaded images with
+A daily job deletes the due profiles. It first replaces the profile as the owner of its uploaded images with
 `[deleted]`; the images stay in their articles.
 
 [cols="2,1,2",options="header"]

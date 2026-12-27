@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.core.content.image;
 
-import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
@@ -50,11 +49,31 @@ public class ImageController {
     private final ImageCommand command;
     private final ImageQuery query;
     private final Set<String> privilegedAuthorities;
+    private final ImageCallerResolver callers;
 
-    // Explicit constructor: the privileged authorities are derived from the properties, which Lombok cannot express.
+    /**
+     * A controller without user profiles: the name of the principal owns an upload.
+     *
+     * @param command    the write use cases.
+     * @param query      the read use cases.
+     * @param properties the configuration.
+     */
     public ImageController(ImageCommand command, ImageQuery query, TorgImagesProperties properties) {
+        this(command, query, properties, ImageCallerResolver.PRINCIPAL_NAME);
+    }
+
+    /**
+     * @param command    the write use cases.
+     * @param query      the read use cases.
+     * @param properties the configuration.
+     * @param callers    names the caller of an upload.
+     */
+    // Explicit constructor: the privileged authorities are derived from the properties, which Lombok cannot express.
+    public ImageController(ImageCommand command, ImageQuery query, TorgImagesProperties properties,
+                           ImageCallerResolver callers) {
         this.command = command;
         this.query = query;
+        this.callers = callers;
         this.privilegedAuthorities = properties.getPrivilegedRoles().stream()
                 .map(role -> "ROLE_" + role).collect(Collectors.toUnmodifiableSet());
     }
@@ -113,7 +132,7 @@ public class ImageController {
         }
         var privileged = authentication.getAuthorities().stream()
                 .anyMatch(authority -> privilegedAuthorities.contains(authority.getAuthority()));
-        var image = command.upload(file.getBytes(), new ImageCaller(authentication.getName(), privileged));
+        var image = command.upload(file.getBytes(), callers.resolve(authentication, privileged));
         var url = ImageUrls.urlOf(image.getId());
         return ResponseEntity
                 .created(URI.create(ServletUriComponentsBuilder.fromCurrentContextPath().path(url).toUriString()))

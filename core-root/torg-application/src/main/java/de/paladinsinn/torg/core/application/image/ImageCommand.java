@@ -37,11 +37,11 @@ public interface ImageCommand {
     void frame(UUID id, ImageFraming framing, ImageCaller caller);
 
     /**
-     * Gives every image of an owner another owner, for example a pseudonym before the purge of a user profile
+     * Gives every image of an owner another owner: {@link ImageCaller#NOBODY} before the purge of a user profile
      * (ADR-064). The method checks no caller: only the application itself calls it, never for a request of a user.
      *
-     * @param owner       the name of the owner, compared exactly.
-     * @param replacement the new name.
+     * @param owner       the stored owner, compared exactly.
+     * @param replacement the new owner.
      * @return the number of changed images.
      */
     int replaceOwner(String owner, String replacement);

@@ -5,6 +5,11 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.message.ToastAction;
+import de.paladinsinn.torg.core.content.message.ToastSeverity;
+import de.paladinsinn.torg.core.content.message.ToastView;
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -140,62 +145,84 @@ public enum Notice {
     }
 
     /**
-     * The severities of the toasts (ADR-024): {@code INFO} closes itself after {@value #AUTO_HIDE_DELAY_MS} ms,
+     * @param t        the localizer of the page.
+     * @param visible  whether the toast shows without JavaScript as well and carries its code: the toast of a loaded page,
+     *                 not the content of a template.
+     * @param loginUrl the start of the login that the toast offers; {@code null} for none.
+     * @return the shared toast of {@code torg-content} (ADR-024).
+     */
+    public ToastView toast(final MessageLocalizer t, final boolean visible, final String loginUrl) {
+        return ToastView.builder()
+                .code(visible ? code : null)
+                .severity(severity.shared())
+                .title(t.text(severity.key()))
+                .text(t.text(key()))
+                .action(loginUrl == null ? null : new ToastAction(t.text("nav.login"), loginUrl, "bi-key-fill"))
+                .visible(visible)
+                .build();
+    }
+
+    /**
+     * The severities of the toasts (ADR-024) with the shared rules of {@link ToastSeverity}: {@code INFO} closes itself
+     * after {@value #AUTO_HIDE_DELAY_MS} ms,
      * {@code WARNING} stays until the visitor closes it. A toast with an action, for example the link to the login,
      * stays until closed whatever its severity (WCAG 2.2.1, A11Y-15). Every toast can be closed by hand.
      */
     public enum Severity {
         /** A hint; closes itself. */
-        INFO("info", "bi-info-circle-fill", true),
+        INFO(ToastSeverity.INFO),
         /** A problem the visitor should notice; stays until closed. */
-        WARNING("warning", "bi-exclamation-triangle-fill", false);
+        WARNING(ToastSeverity.WARNING);
 
         /** The time in milliseconds after which a toast that closes itself disappears (ADR-024). */
-        public static final int AUTO_HIDE_DELAY_MS = 6000;
+        public static final int AUTO_HIDE_DELAY_MS = ToastSeverity.AUTO_HIDE_DELAY_MS;
 
-        private final String name;
-        private final String icon;
-        private final boolean autoHide;
+        private final ToastSeverity shared;
 
-        Severity(final String name, final String icon, final boolean autoHide) {
-            this.name = name;
-            this.icon = icon;
-            this.autoHide = autoHide;
+        Severity(final ToastSeverity shared) {
+            this.shared = shared;
         }
 
         /**
-         * @return the lowercase name of the severity, the suffix of the CSS class {@code dcis-toast-<name>}.
+         * @return the severity of the shared toast.
+         */
+        public ToastSeverity shared() {
+            return shared;
+        }
+
+        /**
+         * @return the lowercase name of the severity, the suffix of the CSS class {@code torg-toast-<name>}.
          */
         public String cssName() {
-            return name;
+            return shared.key();
         }
 
         /**
          * @return the key of the localised title of the toast.
          */
         public String key() {
-            return "notice.severity." + name;
+            return "notice.severity." + cssName();
         }
 
         /**
          * @return the Bootstrap Icons class of the toast.
          */
         public String icon() {
-            return icon;
+            return shared.icon();
         }
 
         /**
          * @return whether the toast closes itself.
          */
         public boolean autoHide() {
-            return autoHide;
+            return shared.autoHide(false);
         }
 
         /**
          * @return the delay in milliseconds before the toast closes itself; {@code 0} for a toast that stays.
          */
         public int delayMs() {
-            return autoHide ? AUTO_HIDE_DELAY_MS : 0;
+            return shared.delayMs(false);
         }
 
         /**
@@ -203,7 +230,7 @@ public enum Notice {
          * @return whether the toast closes itself: never with an action, so a keyboard user can reach it.
          */
         public boolean autoHide(final boolean action) {
-            return autoHide && !action;
+            return shared.autoHide(action);
         }
 
         /**
@@ -211,7 +238,7 @@ public enum Notice {
          * @return the delay in milliseconds before the toast closes itself; {@code 0} for a toast that stays.
          */
         public int delayMs(final boolean action) {
-            return autoHide(action) ? AUTO_HIDE_DELAY_MS : 0;
+            return shared.delayMs(action);
         }
     }
 }

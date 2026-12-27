@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.data;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
@@ -23,17 +24,21 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The persistence adapters of Core Earth News against PostgreSQL with the schema of {@code cen-data-schema} (ADR-065):
@@ -147,9 +152,42 @@ class CenPersistenceIT {
         assertThat(stored.toBuilder().version(0).build()).isEqualTo(edited);
         assertThat(articles.findById(draft.id())).contains(stored);
         assertThat(articles.findBySource(source.ref())).containsExactly(stored);
-        assertThat(articles.findByFaction("delphi-council")).containsExactly(stored);
+        assertThat(articles.findPage(new ArticleFilter("delphi-council", null, null, false), 1, 10))
+                .containsExactly(stored);
         assertThat(articles.findByFactionAndState("delphi-council", ArticleState.RELEASED)).containsExactly(stored);
         assertThat(articles.findByFactionAndState("delphi-council", ArticleState.DRAFT)).isEmpty();
+    }
+
+    /** The pages follow the state, the last change, and the id; the counts and every filter apply to all pages. */
+    @Test
+    void theWorkListIsSortedFilteredCountedAndPagedByTheDatabase() {
+        ArticleVariant variant = new ArticleVariant("en", "SYN", "SYN", "SYN");
+        List<Article> expected = new ArrayList<>();
+        for (ArticleState state : ArticleState.values()) {
+            for (int age = 0; age < 3; age++) {
+                SourceKind kind = age == 0 ? SourceKind.REPORT : SourceKind.MISSION;
+                SourceObject source = source(kind, "SYN " + state + age);
+                sources.save(new SourceRecord(source, NOW));
+                // two articles of each state changed at the same time, so the id decides
+                expected.add(articles.save(Article.draft(new UUID(state.ordinal(), age), "synthetic", source.ref(),
+                        variant, NOW.minusSeconds(Math.min(age, 1))).toBuilder().state(state)
+                        .notice(age == 2 ? SourceNotice.SOURCE_CHANGED : null).build()));
+                articles.save(Article.draft(UUID.randomUUID(), "other", source.ref(), variant, NOW));
+            }
+        }
+        ArticleFilter all = new ArticleFilter("synthetic", null, null, false);
+
+        assertThat(articles.findPage(all, 1, 5)).containsExactlyElementsOf(expected.subList(0, 5));
+        assertThat(articles.findPage(all, 2, 5)).containsExactlyElementsOf(expected.subList(5, 10));
+        assertThat(articles.findPage(all, 3, 5)).containsExactlyElementsOf(expected.subList(10, 12));
+        assertThat(articles.countByState(all)).hasSize(4).allSatisfy((state, count) -> assertThat(count).isEqualTo(3));
+
+        ArticleFilter filtered = new ArticleFilter("synthetic", ArticleState.IN_EDIT, SourceKind.MISSION, true);
+        assertThat(articles.findPage(filtered, 1, 5)).containsExactly(expected.get(5));
+        assertThat(articles.countByState(filtered)).containsExactly(Map.entry(ArticleState.IN_EDIT, 1L));
+        assertThat(articles.countByState(new ArticleFilter("synthetic", null, SourceKind.REPORT, true))).isEmpty();
+        assertThat(articles.countByState(new ArticleFilter("synthetic", null, SourceKind.REPORT, false))).hasSize(4);
+        assertThat(articles.countByState(new ArticleFilter("unknown", null, null, false))).isEmpty();
     }
 
     @Test
@@ -169,6 +207,22 @@ class CenPersistenceIT {
     }
 
     @Test
+    void aDeletedVariantLeavesTheDatabase() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+        ArticleVariant german = new ArticleVariant("de", "SYN", "SYN", "SYN");
+        Article stored = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", source.ref(),
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW).withVariant(german, NOW));
+
+        Article changed = articles.save(stored.withoutVariant("en", NOW));
+
+        assertThat(changed.version()).isEqualTo(1);
+        assertThat(articles.findById(stored.id()).orElseThrow().sortedVariants()).containsExactly(german);
+        assertThat(jdbc.queryForList("SELECT language FROM cen_article_variant", String.class))
+                .containsExactly("de");
+    }
+
+    @Test
     void uneditedDraftsAreFoundAndDeleted() {
         SourceObject source = source(SourceKind.MISSION, "SYN Mission");
         sources.save(new SourceRecord(source, NOW));
@@ -180,8 +234,27 @@ class CenPersistenceIT {
 
         assertThat(articles.findUneditedDrafts()).containsExactly(unedited);
 
-        articles.delete(unedited.id());
+        assertThat(articles.delete(unedited.id(), unedited.version())).isTrue();
         assertThat(articles.findById(unedited.id())).isEmpty();
+        assertThat(articles.delete(unedited.id(), unedited.version())).isFalse();
+    }
+
+    /** Each call runs in a transaction of its own, so only the version of the article tells of the other change. */
+    @Test
+    void aStaleVersionIsNeitherSavedNorDeleted() {
+        SourceObject source = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(source, NOW));
+        ArticleVariant variant = new ArticleVariant("en", "SYN", "SYN", "SYN");
+        Article read = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", source.ref(), variant, NOW));
+        Article winner = articles.save(read.withVariant(new ArticleVariant("en", "SYN winner", "SYN", "SYN"), NOW));
+
+        assertThatThrownBy(() -> articles.save(read.withVariant(new ArticleVariant("en", "SYN late", "SYN", "SYN"),
+                NOW))).isInstanceOf(ObjectOptimisticLockingFailureException.class);
+        assertThat(articles.delete(read.id(), read.version())).isFalse();
+
+        assertThat(articles.findById(read.id())).contains(winner);
+        assertThat(articles.delete(winner.id(), winner.version())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cen_article_variant", Integer.class)).isZero();
     }
 
     @Test

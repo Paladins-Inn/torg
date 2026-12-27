@@ -41,6 +41,7 @@ class ArticleDetailView {
 interface ArticleEditorCommand {
 	{method}  {abstract} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
 	{method}  {abstract} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
+	{method}  {abstract} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
 	{method}  {abstract} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method}  {abstract} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
 	{method}  {abstract} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
@@ -52,7 +53,7 @@ interface ArticleEditorCommand {
 
 interface ArticleEditorQuery {
 	{method}  {abstract} +article ( caller : EditorCaller , article : UUID ) : Optional
-	{method}  {abstract} +articles ( caller : EditorCaller , faction : String ) : List
+	{method}  {abstract} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
 	{method}  {abstract} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
 	{method}  {abstract} +editableFactions ( caller : EditorCaller ) : List
 	{method}  {abstract} +isCodexLink ( url : String ) : boolean
@@ -69,10 +70,11 @@ class ArticleEditorService {
 	{field} {static} -log : Logger
 	{method} +acknowledgeNotice ( caller : EditorCaller , article : UUID , version : int ) : Article
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
-	{method} +articles ( caller : EditorCaller , faction : String ) : List
+	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
 	{method} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method} -change ( caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
 	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
+	{method} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
 	{method} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method} +editableFactions ( caller : EditorCaller ) : List
 	{method} +isCodexLink ( url : String ) : boolean
@@ -92,11 +94,12 @@ class ArticleNotFoundException {
 
 
 interface ArticlePersistencePort {
-	{method}  {abstract} +delete ( id : UUID ) : void
-	{method}  {abstract} +findByFaction ( faction : String ) : List
+	{method}  {abstract} +countByState ( filter : ArticleFilter ) : Map
+	{method}  {abstract} +delete ( id : UUID , version : int ) : boolean
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : ArticleState ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySource ( source : SourceRef ) : List
+	{method}  {abstract} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method}  {abstract} +findUneditedDrafts () : List
 	{method}  {abstract} +save ( article : Article ) : Article
 }
@@ -331,6 +334,24 @@ class TickerItem {
 }
 
 
+class WorkList {
+	{field} {static} +PAGE_SIZE : int
+	{field} -counts : Map
+	{field} -page : int
+	{method} +articles () : List
+	{method} +count ( state : ArticleState ) : long
+	{method} +counts () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +pageOf ( state : ArticleState ) : int
+	{method} +pages () : int
+	{method}  {static} +pages ( counts : Map ) : int
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
 
 
 ArticleEditorService *--  ArticlePersistencePort : articles
@@ -354,6 +375,8 @@ SourceIngestionService *--  ArticlePersistencePort : articles
 SourceIngestionService *--  DraftTemplates : templates
 SourceIngestionService *--  SourcePersistencePort : sources
 SourceIngestionService ..|>  SourceEventCommand
+WorkList "1" o-- "0..*"  EditorArticleSummary : articles
+WorkList *--  WorkList : EMPTY
 
 hide methods
 

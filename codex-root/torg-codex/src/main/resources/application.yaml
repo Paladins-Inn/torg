@@ -132,6 +132,7 @@ torg:
     - /themes/**
     - /torg/flags/**
     - /torg/js/**
+    - /torg/css/**
     - /icons/**
     - /img/**
     - /images/**

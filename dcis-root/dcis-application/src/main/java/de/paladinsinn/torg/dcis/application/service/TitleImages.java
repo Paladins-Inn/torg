@@ -89,4 +89,14 @@ public class TitleImages {
         }
         Arrays.stream(owners).filter(Objects::nonNull).distinct().forEach(owner -> images.delete(before, owner));
     }
+
+    /**
+     * Removes a user profile from its remaining images before its purge (ADR-064); the images stay.
+     *
+     * @param owner the id of the user profile.
+     * @return the number of images that lost their owner.
+     */
+    public int releaseOwner(final UUID owner) {
+        return images.releaseOwner(owner);
+    }
 }

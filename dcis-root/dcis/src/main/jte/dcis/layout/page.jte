@@ -7,6 +7,7 @@
 @param boolean failed = false
 
 !{var t = frame.t();}
+!{var messages = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(t.locale());}
 <!DOCTYPE html>
 <html lang="${t.languageTag()}">
 <head>
@@ -28,6 +29,7 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
+    <link rel="stylesheet" href="${frame.ctx()}/torg/css/messages.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
     @if(head != null)${head}@endif
 </head>
@@ -35,32 +37,39 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
-<%-- The one live region of every page (concept accessability.adoc): empty at page load, filled only by dcis.announce()
-     with short status messages, for example the number of found entries after an HTMX swap or the text of a toast. --%>
+<%-- The one live region of every page (concept accessability.adoc): empty at page load, filled only by the shared
+     messages.js with short status messages, for example the number of found entries after an HTMX swap or the text of
+     a toast. --%>
 <div id="dcis-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.homeUrl())
-    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
-            data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
-        <i class="bi bi-list fs-4"></i>
-    </button>
+    <div class="d-flex align-items-center gap-2">
+        @if(frame.signedIn())
+            @template.torg.messages.bell(text = messages)
+        @endif
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+    </div>
 </div>
 <div class="d-flex flex-column flex-lg-row dcis-body-row">
     @template.dcis.layout.sidebar(frame = frame)
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
         <%-- The system information of the administrators (ADR-059): a fixed bar above the content, for every visitor. --%>
         @template.torg.system-information.bar(bar = frame.systemInformation(), label = t.text("system-information.bar.label"))
-        <%-- Notifications are toasts at the top centre of the content column (ADR-024, ADR-043). The notification of a
-             redirect, for example a page that needs a login or does not exist, has its text from the bundles by a fixed
-             code, never from the request. The toast is rendered visible, so it shows without JavaScript as well;
-             dcis.js hands it to Bootstrap, which closes an INFO toast after its delay, and announces it through the
-             live region. --%>
-        <div id="dcis-toast-container" class="toast-container position-fixed p-3 dcis-toast-region">
+        <%-- Notifications are the shared toasts of torg-content at the top centre of the content column (ADR-024,
+             ADR-043). The notification of a redirect, for example a page that needs a login or does not exist, has its
+             text from the bundles by a fixed code, never from the request. It is rendered visible, so it shows without
+             JavaScript as well. dcis.js reports failed HTMX requests itself, with an error mark. --%>
+        @template.torg.messages.toastRegion(id = "dcis-toast-container", storageKey = "torg.dcis",
+            history = frame.signedIn(), owner = de.paladinsinn.torg.dcis.web.ProfileLayout.historyOwner(), text = messages, live = "dcis-live", main = "dcis-main", requestFailures = false,
+            toasts = @`
             @if(frame.notice() != null)
                 @template.dcis.fragments.toast(t = t, notice = frame.notice(), visible = true,
                     loginUrl = frame.notice().offersLogin() && !frame.signedIn() ? frame.loginUrl() : null)
             @endif
-        </div>
+        `)
         <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
             <div class="dcis-paper p-3 p-lg-4">
                 ${content}
@@ -93,6 +102,8 @@
 <script src="${frame.ctx()}/js/searchable-selects.js" data-hint="${t.text("select.search.hint")}"
         data-results="${t.text("select.search.results", "{0}")}" data-no-results="${t.text("select.search.no-results")}"
         data-remove="${t.text("select.search.remove", "{0}")}"></script>
+<%-- The shared toasts and the notification history (ADR-024). --%>
+<script src="${frame.ctx()}/torg/js/messages.js"></script>
 <script src="${frame.ctx()}/js/dcis.js"></script>
 </body>
 </html>

@@ -10,11 +10,11 @@ import de.paladinsinn.torg.codex.application.port.in.NotificationAction;
 import de.paladinsinn.torg.codex.application.port.in.NotificationActionKind;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
+import de.paladinsinn.torg.core.content.message.ToastSeverity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * MapStruct mapper translating framework-free {@link UserNotification} values into composed
@@ -23,7 +23,7 @@ import java.util.Locale;
 @Mapper(componentModel = "spring", uses = TorgMappingSupport.class)
 public interface ToastViewModelMapper {
 
-    int AUTO_DISMISS_DELAY_MS = 6_000;
+    int AUTO_DISMISS_DELAY_MS = ToastSeverity.AUTO_HIDE_DELAY_MS;
 
     @Mapping(target = "content", expression = "java(toContent(notification))")
     @Mapping(target = "presentation", expression = "java(toPresentation(notification.severity(), notification.action() != null))")
@@ -43,16 +43,10 @@ public interface ToastViewModelMapper {
      * @return the presentation of the toast.
      */
     default ToastPresentation toPresentation(final NotificationSeverity severity, final boolean hasAction) {
-        String key = severity.name().toLowerCase(Locale.ROOT);
-        String icon = switch (severity) {
-            case INFO -> "bi-info-circle-fill text-info";
-            case SUCCESS -> "bi-check-circle-fill text-success";
-            case WARNING -> "bi-exclamation-triangle-fill text-warning";
-            case ERROR -> "bi-x-octagon-fill text-danger";
-        };
-        boolean autoHide = severity.autoDismiss() && !hasAction;
-        int delay = autoHide ? AUTO_DISMISS_DELAY_MS : 0;
-        return new ToastPresentation(key, icon, autoHide, delay);
+        // The shared rules of torg-content decide the icon and the dismissal (ADR-024).
+        ToastSeverity shared = ToastSeverity.valueOf(severity.name());
+        return new ToastPresentation(shared.key(), shared.icon(), shared.autoHide(hasAction),
+                shared.delayMs(hasAction));
     }
 
     default ToastActionView toActionView(final NotificationAction action) {

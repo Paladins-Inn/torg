@@ -16,7 +16,8 @@ Sie gilt für alle Dienste der Torg-Plattform:
 * den **Torg Codex**, ein Nachschlagewerk für das Rollenspiel *Torg Eternity*, mit seinem Web-Reader, seiner
   Lese-Schnittstelle (API) und dem Discord-Bot „Torg Codex“ (im Folgenden „Bot“),
 * das **Delphi Council Information System (DCIS)**, die Verwaltung der gemeinsamen Kampagne mit Fraktionen,
-  Agenten, Missionen, Briefings, Debriefs, Berichten und Notizen an Agenten.
+  Agenten, Missionen, Briefings, Debriefs, Berichten und Notizen an Agenten,
+* **Core Earth News (CEN)**, ein Nachrichtenportal, das über die Ereignisse der gemeinsamen Kampagne berichtet.
 
 Weitere Dienste, zum Beispiel Torgen, nehmen wir in diese Datenschutzerklärung auf, bevor sie in Betrieb gehen.
 Für Discord gilt die Datenschutzerklärung von Discord, für DriveThruRPG die Datenschutzerklärung von DriveThruRPG.
@@ -41,6 +42,7 @@ Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
 
 * Lesen ist ohne Anmeldung möglich.
   Der Torg Codex zeigt ohne Anmeldung die kostenlosen Inhalte, das DCIS die öffentlichen Daten der Kampagne.
+  Core Earth News zeigt alle veröffentlichten Artikel ohne Anmeldung.
 * Zugangsdaten werden **nur verschlüsselt** gespeichert, Passwörter gar nicht.
   Deinen DriveThruRPG-API-Key speichern wir nur, wenn du ihn selbst in deinem Nutzerprofil hinterlegst, und dann nur
   verschlüsselt.
@@ -48,7 +50,8 @@ Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
 * Meldest du dich beim Torg Codex nur mit deinem DriveThruRPG-API-Key an, legt der Torg Codex für dich **kein Konto**
   an.
   Deine Anmeldung im Web-Reader und im Bot liegt dann nur im Arbeitsspeicher und im Sitzungsspeicher unserer Server.
-* Meldest du dich über den Anmeldedienst an, legen der Torg Codex und das DCIS ein Nutzerprofil für dich an.
+* Meldest du dich über den Anmeldedienst an, legen der Torg Codex, das DCIS und Core Earth News jeweils ein
+  Nutzerprofil für dich an.
   Deine E-Mail-Adresse, deine Discord-ID und, falls du ihn hinterlegst, dein DriveThruRPG-API-Key sind darin
   verschlüsselt gespeichert.
 * Wir setzen keine Cookies oder Werkzeuge zur Analyse, zur Werbung oder zur Verfolgung deines Verhaltens ein.
@@ -65,8 +68,8 @@ organisatorischen Maßnahmen (TOM).
 Die Server stehen in den Rechenzentren in Falkenstein (Deutschland) und in Finnland.
 Dort liegen auch die Datenbanken, die Sitzungsspeicher und die Protokolle.
 
-Der Anmeldedienst, über den du dich mit einem Nutzerprofil beim DCIS und beim Torg Codex anmeldest, ist das
-Identitäts- und Zugriffsverwaltungssystem (IAM-System, Keycloak) von pandur.org.
+Der Anmeldedienst, über den du dich mit einem Nutzerprofil beim DCIS, beim Torg Codex und bei Core Earth News
+anmeldest, ist das Identitäts- und Zugriffsverwaltungssystem (IAM-System, Keycloak) von pandur.org.
 Dein Konto dort ist ein registrierter Account (siehe „Anmeldung über den Anmeldedienst“).
 
 ## Aufruf der Webseiten und Schnittstellen
@@ -93,15 +96,22 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   **Zweck:** Damit der Server deine Anmeldung und deine Auswahl (zum Beispiel die Fraktion im DCIS oder die Zahl der
   Zeilen einer Tabelle im Torg Codex) von Seite zu Seite erkennt, und zum Schutz von Formularen gegen gefälschte
   Anfragen.
-  Beim reinen Lesen ohne Anmeldung legt der Torg Codex keine Sitzung an.\
+  Beim reinen Lesen ohne Anmeldung legen der Torg Codex und Core Earth News keine Sitzung an.\
   **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet. Eine Sitzung mit einer Anmeldung über den
   Anmeldedienst endet nach 30 Minuten ohne Aktivität. Eine Sitzung mit einer Anmeldung nur mit deinem DriveThruRPG-API-Key
   endet spätestens nach 12 Stunden.
+  Solange die Seite zum Bearbeiten eines Artikels in Core Earth News ungespeicherten Text enthält, sendet sie alle zehn
+  Minuten eine Anfrage, damit die Sitzung nicht endet.
 
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
   **Zweck:** Anzeige der Plattform in deiner Sprache.
   Das Cookie entsteht nur, wenn du selbst eine Sprache auswählst.\
   **Speicherdauer:** Ein Jahr, oder bis du die Auswahl zurücksetzt.
+
+* **Daten:** Cookie `TORG_TZ` von Core Earth News mit der Zeitzone deines Browsers, zum Beispiel `Europe/Berlin`\
+  **Zweck:** Anzeige von Datum und Uhrzeit in deiner Zeitzone.
+  Ein Skript der Seite legt das Cookie beim ersten Aufruf an, auch ohne Anmeldung.\
+  **Speicherdauer:** Ein Jahr.
 
 * **Daten:** Liste der zuletzt angezeigten Benachrichtigungen des Torg Codex im Sitzungsspeicher deines Browsers
   (`sessionStorage`), höchstens 20 Einträge\
@@ -127,6 +137,12 @@ Nach der Abmeldung erhält die nächste Sitzung eine neue Korrelationskennung.
   geänderten Datenobjekte und Rollennamen, damit wir Fehler und Missbrauch nachvollziehen können.
   Wenn du nicht angemeldet bist, steht dort „anonymous“.
   Sie enthalten keine Namen, Benutzernamen, E-Mail-Adressen und Discord-IDs.
+* Die Protokolle von Core Earth News enthalten bei Änderungen eines Artikels die ID des Nutzerprofils, die Kennung und
+  den Zustand des Artikels.
+  Bei Anmeldungen und Änderungen eines Nutzerprofils enthalten sie dessen ID und Rollennamen.
+  Bei den Daten aus dem DCIS nennen sie nur Art, Kennung und Version des Datenobjekts, bei der Kopie eines Bildes von
+  einer anderen Website deren Adresse (Host) und die Größe des Bildes.
+  Sie enthalten keine Namen, Benutzernamen, E-Mail-Adressen und keine Texte der Artikel.
 
 Zusätzlich erfassen die Server zusammengefasste Betriebskennzahlen (Metriken), zum Beispiel die Anzahl der Aufrufe
 je Seite. Sie enthalten keine personenbezogenen Daten.
@@ -239,8 +255,8 @@ Die Inhalte des Katalogs, die du bearbeitet hast, bleiben erhalten, sind danach 
 
 ## Anmeldung über den Anmeldedienst
 
-Beim DCIS und beim Torg Codex meldest du dich mit einem Nutzerprofil über den Anmeldedienst an, das IAM-System
-(Keycloak) von pandur.org. Dort hast du einen registrierten Account.
+Beim DCIS, beim Torg Codex und bei Core Earth News meldest du dich mit einem Nutzerprofil über den Anmeldedienst an,
+das IAM-System (Keycloak) von pandur.org. Dort hast du einen registrierten Account.
 Der Anmeldedienst speichert dein Konto: deinen Benutzernamen, deinen Namen, deine E-Mail-Adresse, deine Zugangsdaten
 und die Gruppen, die deine Rollen festlegen.
 
@@ -333,7 +349,8 @@ In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein k
 * die **Historie** jedes Datenobjekts: Wer hat wann was angelegt, geändert, gelöscht oder wiederhergestellt, und welche
   Einträge haben Nutzer von Hand hinzugefügt.
   Ein Eintrag nennt als Ersteller dein Profil.
-* **Porträts**: Ein hochgeladenes Bild speichert die Plattform zusammen mit deinem Benutzernamen als Eigentümer.
+* **Porträts**: Ein hochgeladenes Bild speichert die Plattform zusammen mit der
+  internen Kennung (UUID) deines Nutzerprofils als Eigentümer.
   Gibst du stattdessen eine externe Adresse an, lädt der Browser jedes Betrachters das Bild von diesem fremden Server;
   dieser erfährt dabei die IP-Adresse des Betrachters.
   Wir senden dabei keine Herkunftsadresse mit; das Hochladen ist der empfohlene Weg.
@@ -435,6 +452,100 @@ Die Nutzungsbedingungen regeln die Rechte an deinen Beiträgen.
 Unser berechtigtes Interesse und das der anderen Teilnehmenden liegt in einer vollständigen und widerspruchsfreien
 gemeinsamen Kampagne.
 Für das Aufbewahren wegen eines Rechtsstreits Art. 17 Abs. 3 lit. e DSGVO.
+
+## Core Earth News (CEN)
+
+### Lesen ohne Anmeldung
+
+Alle Seiten für Leser sind ohne Konto und ohne Anmeldung zugänglich.
+Dabei entstehen nur die Verbindungsdaten, die Cookies für Sprache und Zeitzone und die Protokolle, die oben beschrieben
+sind.
+Ein Konto brauchen nur die Redaktion und die Administratoren.
+
+### Dein Nutzerprofil in Core Earth News
+
+Wenn du dich zum ersten Mal über den Anmeldedienst bei Core Earth News anmeldest, legt Core Earth News ein Nutzerprofil
+für dich an.
+Das gilt für jede Person, die sich so anmeldet, auch wenn sie keine Rolle in der Redaktion oder in der Verwaltung hat.
+Das Nutzerprofil enthält:
+
+* die Anmeldekennung (Aussteller und Subject) deines Kontos beim Anmeldedienst und eine interne Kennung (UUID),
+* deinen Benutzernamen und deinen Namen, anfangs aus dem Anmeldedienst übernommen; deinen Namen kannst du ändern,
+* deine E-Mail-Adresse aus dem Anmeldedienst, verschlüsselt gespeichert (AES-256 im GCM-Modus),
+* deine Zeitzone, anfangs aus dem Cookie `TORG_TZ` übernommen, und die Einstellung, ob dein Profil öffentlich sichtbar
+  ist; ein neues Profil ist nicht öffentlich sichtbar,
+* deine Rollen, die aus den Gruppen deines Kontos beim Anmeldedienst stammen: Administrator, Redakteur aller Fraktionen
+  oder Redakteur einer Fraktion, und den Zeitpunkt der letzten Prüfung der Rollen,
+* die Zeitpunkte der Erstellung, der letzten Änderung, einer Sperre und des Schließens sowie die Historie des Profils
+  mit den Änderungen der Rollen und des Benutzernamens.
+
+Auf deiner Profilseite siehst und änderst du deine Daten und kannst dein Konto schließen.
+Dein Profil sehen nur du und Administratoren.
+Core Earth News legt keine API-Keys an, speichert keine Discord-ID und keinen DriveThruRPG-API-Key und versendet keine
+Benachrichtigungen.
+
+Diese weiteren Daten sind mit dir verbunden:
+
+* **Bilder:** Zu jedem Bild, das du hochlädst oder von einer anderen Website kopieren lässt, speichert Core Earth News
+  die interne Kennung (UUID) deines Nutzerprofils als Eigentümer.
+  Leser sehen sie nicht.
+* **Systeminformationen:** Eine Systeminformation speichert den Namen des Administrators, der sie zuletzt geschrieben
+  hat.
+  Den Namen sehen nur Administratoren.
+* **Artikel:** Ein Artikel speichert nicht, wer ihn geschrieben oder geändert hat.
+
+**Zweck:** Dein Konto in Core Earth News und die Prüfung deiner Rechte in Redaktion und Verwaltung.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
+**Speicherdauer:** Solange dein Konto besteht.
+Nach dem Schließen ist dein Konto sofort gesperrt.
+Drei Jahre nach dem Schließen löscht ein täglicher Vorgang das Profil zusammen mit seiner Historie.
+Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist oder du der Aufbewahrung schriftlich
+zugestimmt hast.
+Vor der Löschung des Profils ersetzt Core Earth News die Kennung deines Profils bei den Bildern durch `[deleted]`.
+Die Bilder und die Artikel bleiben erhalten.
+Auch der Name in einer Systeminformation bleibt erhalten.
+
+### Daten aus dem DCIS
+
+Core Earth News erhält vom DCIS automatisch Nachrichten über neue, geänderte und gelöschte Notizen an Agenten,
+Missionen, Entscheidungspunkte, Berichte, Briefings und Agenten und speichert davon eine Kopie.
+Die Kopie enthält nur die Angaben, die ein Artikel verwenden darf:
+
+* von allen Datenobjekten: Kennung, Fraktionen und Zeitpunkte,
+* soweit vorhanden: Name, Beschreibung, Ergebnis eines Berichts und die Adresse oder Kennung des Bildes im DCIS,
+* von **Agenten**: Name, Beschreibung, Erfahrungspunkte, Fraktion und die Adresse des Porträts.
+
+Core Earth News übernimmt nicht, wem ein Agent gehört, und auch keine Commander, Teams, Anmeldungen, Orte und internen
+Notizen.
+
+Aus den Kopien entstehen Entwürfe für Artikel.
+Die Redaktion einer Fraktion wählt aus, was erscheint, und schreibt die Artikel.
+Leser sehen nur veröffentlichte Artikel und in der Laufzeile die Namen von Notizen an Agenten, Missionen und
+Entscheidungspunkten, die das DCIS öffentlich zeigt.
+Ein veröffentlichter Artikel kann den Namen, die Beschreibung und die Erfahrungspunkte deines Agenten nennen.
+Entwürfe und Kopien sehen nur Redakteure.
+Bei der Suche nach einem Link sehen Redakteure die Namen der Datenobjekte ihrer Fraktionen und der öffentlichen
+Datenobjekte aller Fraktionen.
+
+Wenn du deinen Agenten im DCIS löschst (siehe „Pseudonymisierung von Agenten“), ersetzt Core Earth News in seiner Kopie
+den Namen durch das Pseudonym und entfernt Beschreibung und Porträtadresse.
+Entwürfe und Artikel ändert Core Earth News dabei nicht selbst: Sie erhalten einen Hinweis, und die Redaktion entscheidet
+über die Änderung.
+Wenn ein Artikel weiterhin Daten über dich enthält, kannst du die Löschung dieser Daten verlangen (siehe „Deine
+Rechte“).
+
+**Zweck:** Berichte über die gemeinsame Kampagne.\
+**Speicherdauer:** Ein Entwurf, den niemand bearbeitet, wird 30 Tage nach seiner letzten Änderung gelöscht; Entwürfe zu
+Entscheidungspunkten bleiben ohne feste Frist erhalten.
+Eine Kopie ohne Artikel wird 90 Tage nach der letzten Nachricht des DCIS gelöscht.
+Bearbeitete, veröffentlichte und zurückgezogene Artikel bleiben mit ihrer Kopie ohne feste Frist erhalten.
+
+### Bilder von anderen Websites
+
+Redakteure können ein Bild von einer anderen Website übernehmen.
+Unser Server lädt das Bild dafür einmal herunter und speichert eine Kopie.
+Die andere Website erfährt dabei die IP-Adresse unseres Servers, nicht die des Redakteurs.
+Leser erhalten das Bild von unserem Server; ihr Browser ruft die andere Website dafür nicht auf.
 
 ## Discord-Bot „Torg Codex“
 
@@ -601,7 +712,8 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
 * **IAM-System von pandur.org**: führt deine registrierten Accounts und meldet dich bei der Plattform an.
 
 Innerhalb der Plattform ist der Anmeldedienst Teil des Anmeldevorgangs, den du selbst auslöst.
-Innerhalb der Plattform sehen andere Nutzer deine Daten nur nach den Regeln, die oben beim DCIS beschrieben sind.
+Innerhalb der Plattform sehen andere Nutzer deine Daten nur nach den Regeln, die oben beim DCIS und bei Core Earth News
+beschrieben sind.
 Eine Weitergabe an andere Dritte, zu Werbezwecken oder ein Verkauf deiner Daten findet nicht statt.
 
 ## Übermittlung in Drittländer
@@ -629,12 +741,18 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 * Benachrichtigungen des DCIS: keine Speicherung; eine fehlgeschlagene Zustellung wird nur im Arbeitsspeicher
   wiederholt.
 * Cookie `TORG_LANG`: ein Jahr.
+* Cookie `TORG_TZ` von Core Earth News: ein Jahr.
 * Technische Protokolle: 90 Tage.
 * Nutzerprofil im Torg Codex mit seinen API-Keys, seiner Historie und dem Prüfprotokoll der Redaktion: solange das
   Konto besteht; Löschung drei Jahre nach dem Schließen.
 * DriveThruRPG-API-Key im Nutzerprofil: bis du ihn löschst oder das Profil gelöscht wird.
 * Discord-Verknüpfungscodes: höchstens zehn Minuten.
 * Nutzerprofil im DCIS: solange das Konto besteht; vorgesehen ist die Löschung drei Jahre nach dem Schließen.
+* Nutzerprofil in Core Earth News mit seiner Historie: solange das Konto besteht; Löschung drei Jahre nach dem Schließen.
+* Entwürfe in Core Earth News, die niemand bearbeitet: 30 Tage nach der letzten Änderung; Entwürfe zu
+  Entscheidungspunkten ohne feste Frist.
+* Kopien der Daten des DCIS in Core Earth News ohne Artikel: 90 Tage nach der letzten Nachricht des DCIS.
+* Bearbeitete Artikel, ihre Bilder und die Systeminformationen in Core Earth News: ohne feste Frist.
 * Als gelöscht markierte Objekte: Pseudonymisierung und Löschung innerhalb von 14 Tagen, sobald sie für die Kampagne
   nicht mehr notwendig sind.
 * Inhalte der gemeinsamen Kampagne: ohne feste Frist, solange die Kampagne auf der Plattform geführt wird; nach der
@@ -647,6 +765,7 @@ Ohne Anmeldung zeigt der Torg Codex nur die kostenlosen Inhalte und das DCIS nur
 Wenn du deinen API-Key nicht angibst, kann der Torg Codex deine gekauften Publikationen nicht freischalten.
 Das Hinterlegen des API-Keys in deinem Nutzerprofil ist freiwillig; ohne es gibst du den Key bei der Anmeldung ein.
 Ohne Konto beim Anmeldedienst kannst du im DCIS keine Beiträge schreiben.
+Core Earth News kannst du ohne Konto lesen; nur für die Redaktion und die Verwaltung brauchst du eines.
 
 ## Keine automatisierte Entscheidung und kein Profiling
 
@@ -660,8 +779,8 @@ Ein Profiling findet nicht statt.
 Du hast nach der DSGVO folgende Rechte:
 
 * **Auskunft** über die zu dir verarbeiteten Daten (Art. 15 DSGVO),
-* **Berichtigung** unrichtiger Daten (Art. 16 DSGVO); deinen Namen im DCIS und im Torg Codex kannst du selbst
-  ändern,
+* **Berichtigung** unrichtiger Daten (Art. 16 DSGVO); deinen Namen im DCIS, im Torg Codex und in Core Earth News kannst du
+  selbst ändern,
 * **Löschung** (Art. 17 DSGVO): Mit `/codex logout` löschst du deine Anmeldung im Bot sofort selbst, mit der Abmeldung
   deine Sitzung im Torg Codex; den DriveThruRPG-API-Key, die API-Keys und die Discord-Verknüpfung in deinem
   Nutzerprofil löschst du selbst; zur Löschung deines Kontos siehe oben,

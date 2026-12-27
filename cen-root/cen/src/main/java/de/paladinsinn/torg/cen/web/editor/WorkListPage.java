@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.web.Paging;
+
 import java.util.List;
 
 /**
@@ -15,11 +17,13 @@ import java.util.List;
  * @param states   the filter of the states; the first choice is empty for all.
  * @param kinds    the filter of the kinds; the first choice is empty for all.
  * @param notice   whether the list shows only articles with a notice.
- * @param count    the number of shown articles as text.
- * @param groups   the shown articles by state; only states with articles.
+ * @param count    the number of found articles as text.
+ * @param jumps    the states with articles and where they start; empty for a list with one page.
+ * @param groups   the articles of the page by state; only states with articles.
+ * @param paging   the values of the pager.
  */
 public record WorkListPage(EditorFrame frame, List<Choice> factions, List<Choice> states, List<Choice> kinds,
-                           boolean notice, String count, List<Group> groups) {
+                           boolean notice, String count, List<Jump> jumps, List<Group> groups, Paging paging) {
     /**
      * Copies the lists.
      */
@@ -27,7 +31,17 @@ public record WorkListPage(EditorFrame frame, List<Choice> factions, List<Choice
         factions = List.copyOf(factions);
         states = List.copyOf(states);
         kinds = List.copyOf(kinds);
+        jumps = List.copyOf(jumps);
         groups = List.copyOf(groups);
+    }
+
+    /**
+     * The start of the articles of a state.
+     *
+     * @param href  the heading of the state on its first page.
+     * @param label the state with its number of articles.
+     */
+    public record Jump(String href, String label) {
     }
 
     /**
@@ -44,7 +58,7 @@ public record WorkListPage(EditorFrame frame, List<Choice> factions, List<Choice
      * The articles of a state.
      *
      * @param id      the id of the heading.
-     * @param title   the heading.
+     * @param title   the heading with the number of found articles of the state on all pages.
      * @param entries the articles, the latest change first.
      */
     public record Group(String id, String title, List<Entry> entries) {

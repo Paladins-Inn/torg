@@ -15,7 +15,8 @@ It applies to all services of the Torg Platform:
 * the **Torg Codex**, a reference work for the role-playing game *Torg Eternity*, with its web reader, its read
   interface (API), and the Discord bot "Torg Codex" (hereinafter "Bot"),
 * the **Delphi Council Information System (DCIS)**, the management of the shared campaign with factions, operatives,
-  missions, briefings, debriefs, reports, and notes to operatives.
+  missions, briefings, debriefs, reports, and notes to operatives,
+* **Core Earth News (CEN)**, a news portal that reports on the events of the shared campaign.
 
 We add further services, for example Torgen, to this privacy policy before they go into operation.
 Discord's privacy policy applies to Discord, and DriveThruRPG's privacy policy applies to DriveThruRPG.
@@ -40,13 +41,15 @@ The platform is built to process as little data as possible:
 
 * Reading is possible without signing in.
   Without signing in, the Torg Codex shows the free content and the DCIS shows the public data of the campaign.
+  Core Earth News shows all released articles without signing in.
 * Credentials are stored **only encrypted**, and passwords are not stored at all.
   Your DriveThruRPG API key is stored only if you save it yourself in your user profile, and then only encrypted.
   Of the API keys of a user profile, we store only a keyed digest, never the key itself.
 * If you sign in to the Torg Codex only with your DriveThruRPG API key, the Torg Codex creates **no account** for you.
   Your sign-in to the web reader and to the Bot is then held only in the working memory and the session store of our
   servers.
-* If you sign in through the sign-in service, the Torg Codex and the DCIS create a user profile for you.
+* If you sign in through the sign-in service, the Torg Codex, the DCIS, and Core Earth News each create a user profile
+  for you.
   Your email address, your Discord ID, and, if you save it, your DriveThruRPG API key are stored encrypted in it.
 * We use no cookies or tools for analysis, advertising, or tracking your behaviour.
 * API keys, access tokens, the identifier of your session, and the list of your publications appear **neither in
@@ -61,8 +64,8 @@ organisational measures (TOM).
 The servers stand in the data centres in Falkenstein (Germany) and in Finland.
 The databases, the session stores, and the logs are located there as well.
 
-The sign-in service, through which you sign in to the DCIS and to the Torg Codex with a user profile, is the
-identity and access management system (IAM system, Keycloak) of pandur.org.
+The sign-in service, through which you sign in to the DCIS, to the Torg Codex, and to Core Earth News with a user
+profile, is the identity and access management system (IAM system, Keycloak) of pandur.org.
 Your account there is a registered account (see "Sign-in Through the Sign-in Service").
 
 ## Access to the Web Pages and Interfaces
@@ -87,15 +90,22 @@ The platform uses only cookies and browser storage that are technically required
 * **Data:** Session cookie with a random session identifier\
   **Purpose:** So that the server recognises your sign-in and your selection (for example the faction in the DCIS or
   the number of rows of a table in the Torg Codex) from page to page, and to protect forms against forged requests.
-  When you only read without signing in, the Torg Codex creates no session.\
+  When you only read without signing in, the Torg Codex and Core Earth News create no session.\
   **Storage period:** Until you sign out or until the session ends. A session with a sign-in through the sign-in service
   ends after 30 minutes without activity. A session with a sign-in with only your DriveThruRPG API key ends
   after 12 hours at the latest.
+  As long as the page for editing an article in Core Earth News holds unsaved text, it sends a request every ten minutes
+  so that the session does not end.
 
 * **Data:** Cookie `TORG_LANG` with the language you have selected\
   **Purpose:** Showing the platform in your language.
   The cookie is created only when you select a language yourself.\
   **Storage period:** One year, or until you reset the selection.
+
+* **Data:** Cookie `TORG_TZ` of Core Earth News with the time zone of your browser, for example `Europe/Berlin`\
+  **Purpose:** Showing dates and times in your time zone.
+  A script of the page creates the cookie at your first visit, even without signing in.\
+  **Storage period:** One year.
 
 * **Data:** List of the notifications of the Torg Codex shown most recently, in the session storage of your browser
   (`sessionStorage`), at most 20 entries\
@@ -121,6 +131,12 @@ After you sign out, the next session gets a new correlation ID.
   and role names, so that we can trace errors and abuse.
   If you are not signed in, they say "anonymous".
   They contain no names, usernames, email addresses, and no Discord IDs.
+* When an article changes, the logs of Core Earth News contain the ID of the user profile and the ID and the state of the
+  article.
+  At sign-ins and changes of a user profile, they contain its ID and role names.
+  For the data from the DCIS, they name only the kind, the ID, and the version of the data object; for the copy of an
+  image from another website, they name the address of that website (host) and the size of the image.
+  They contain no names, usernames, email addresses, and no texts of the articles.
 
 In addition, the servers record aggregated operating figures (metrics), for example the number of calls per page.
 They contain no personal data.
@@ -227,8 +243,8 @@ The catalogue content you edited remains, but is then no longer linked to any ac
 
 ## Sign-in Through the Sign-in Service
 
-You sign in to the DCIS and to the Torg Codex with a user profile through the sign-in service, the IAM system
-(Keycloak) of pandur.org. You hold a registered account there.
+You sign in to the DCIS, to the Torg Codex, and to Core Earth News with a user profile through the sign-in service, the
+IAM system (Keycloak) of pandur.org. You hold a registered account there.
 The sign-in service stores your account: your username, your name, your email address, your credentials, and the
 groups that define your roles.
 
@@ -320,7 +336,8 @@ The campaign creates the following data, which can be linked to your profile:
 * the **history** of every data object: who created, changed, deleted, or restored what and when, and which entries
   users added by hand.
   An entry names your profile as its creator.
-* **Portraits**: The platform stores an uploaded image together with your username as its owner.
+* **Portraits**: The platform stores an uploaded image together with the internal ID (UUID) of your user
+  profile as its owner.
   If you give an external address instead, the browser of every viewer loads the image from that third-party server;
   that server learns the IP address of the viewer.
   We send no referrer address with it; uploading is the recommended way.
@@ -418,6 +435,95 @@ The Terms of Service govern the rights in your contributions.
 **Legal basis:** For keeping the content of the campaign, Art. 6(1)(f) GDPR.
 Our legitimate interest and that of the other participants lies in a complete and consistent shared campaign.
 For keeping data because of a lawsuit, Art. 17(3)(e) GDPR.
+
+## Core Earth News (CEN)
+
+### Reading without signing in
+
+All pages for readers are accessible without an account and without signing in.
+This creates only the connection data, the cookies for the language and the time zone, and the logs described above.
+Only editors and administrators need an account.
+
+### Your user profile in Core Earth News
+
+When you sign in to Core Earth News through the sign-in service for the first time, Core Earth News creates a user
+profile for you.
+This applies to every person who signs in this way, even without a role as editor or administrator.
+The user profile contains:
+
+* the sign-in identifier (issuer and subject) of your account at the sign-in service and an internal ID (UUID),
+* your username and your name, initially taken from the sign-in service; you can change your name,
+* your email address from the sign-in service, stored encrypted (AES-256 in GCM mode),
+* your time zone, initially taken from the cookie `TORG_TZ`, and the setting whether your profile is publicly visible; a
+  new profile is not publicly visible,
+* your roles, which come from the groups of your account at the sign-in service: administrator, editor of all factions, or
+  editor of one faction, and the time of the last check of the roles,
+* the times of creation, of the last change, of a lock, and of closing, and the history of the profile with the changes
+  of the roles and of the username.
+
+On your profile page, you see and change your data, and you can close your account.
+Only you and administrators see your profile.
+Core Earth News creates no API keys, stores no Discord ID and no DriveThruRPG API key, and sends no notifications.
+
+The following further data is linked to you:
+
+* **Images:** For every image that you upload or have copied from another website, Core Earth News stores the
+  internal ID (UUID) of your user profile as the owner.
+  Readers do not see it.
+* **System information:** A system information message stores the name of the administrator who wrote it last.
+  Only administrators see the name.
+* **Articles:** An article does not store who wrote or changed it.
+
+**Purpose:** Your account in Core Earth News and checking your rights as editor and administrator.\
+**Legal basis:** Art. 6(1)(b) GDPR.\
+**Storage period:** As long as your account exists.
+After the closing, your account is locked immediately.
+Three years after the closing, a daily process deletes the profile together with its history.
+The deletion does not take place as long as a legal dispute is ongoing or expected, or you have agreed to the retention
+in writing.
+Before it deletes the profile, Core Earth News replaces the ID of your profile at the images with `[deleted]`.
+The images and the articles remain.
+The name in a system information message remains as well.
+
+### Data from the DCIS
+
+Core Earth News automatically receives messages from the DCIS about new, changed, and deleted notes to operatives,
+missions, decision points, reports, briefings, and operatives, and stores a copy of them.
+The copy contains only the data that an article may use:
+
+* of all data objects: ID, factions, and times,
+* where present: name, description, result of a report, and the address or ID of the image in the DCIS,
+* of **operatives**: name, description, experience points, faction, and the address of the portrait.
+
+Core Earth News does not take over who owns an operative, nor any commanders, teams, registrations, locations, and
+internal notes.
+
+The copies become drafts of articles.
+The editors of a faction choose what appears and write the articles.
+Readers see only released articles and, in the ticker, the names of notes to operatives, missions, and decision points
+that the DCIS shows publicly.
+A released article can name your operative with its name, description, and experience points.
+Only editors see drafts and copies.
+When editors search for a link, they see the names of the data objects of their factions and of the public data objects of
+all factions.
+
+When you delete your operative in the DCIS (see "Pseudonymisation of operatives"), Core Earth News replaces the name in
+its copy with the pseudonym and removes the description and the address of the portrait.
+Core Earth News does not change drafts and articles itself: they get a notice, and the editors decide on the change.
+If an article still contains data about you, you can ask for the deletion of this data (see "Your Rights").
+
+**Purpose:** Reports on the shared campaign.\
+**Storage period:** A draft that nobody edits is deleted 30 days after its last change; drafts about decision points
+remain without a fixed time limit.
+A copy without an article is deleted 90 days after the last message of the DCIS.
+Edited, released, and withdrawn articles remain with their copy without a fixed time limit.
+
+### Images from other websites
+
+Editors can take over an image from another website.
+For this, our server downloads the image once and stores a copy.
+The other website learns the IP address of our server, not that of the editor.
+Readers receive the image from our server; their browser does not call the other website for it.
 
 ## Discord Bot "Torg Codex"
 
@@ -577,7 +683,8 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **IAM system of pandur.org**: holds your registered accounts and signs you in to the platform.
 
 Within the platform, the sign-in service is part of the sign-in that you start yourself.
-Within the platform, other users see your data only under the rules described above for the DCIS.
+Within the platform, other users see your data only under the rules described above for the DCIS and for Core Earth
+News.
 Your data is not passed on to other third parties, used for advertising purposes, or sold.
 
 ## Transfers to Third Countries
@@ -603,12 +710,18 @@ be in a third country, which we cannot influence.
 * Counter and name suggestions of the Bot: one minute and two minutes.
 * Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
 * Cookie `TORG_LANG`: one year.
+* Cookie `TORG_TZ` of Core Earth News: one year.
 * Technical logs: 90 days.
 * User profile in the Torg Codex, with its API keys, its history, and the editorial audit log: as long as the account
   exists; deletion three years after closing.
 * DriveThruRPG API key in the user profile: until you delete it or the profile is deleted.
 * Discord link codes: at most ten minutes.
 * User profile in the DCIS: as long as the account exists; deletion three years after closing is planned.
+* User profile in Core Earth News with its history: as long as the account exists; deletion three years after closing.
+* Drafts in Core Earth News that nobody edits: 30 days after the last change; drafts about decision points without a fixed
+  time limit.
+* Copies of the DCIS data in Core Earth News without an article: 90 days after the last message of the DCIS.
+* Edited articles, their images, and the system information in Core Earth News: without a fixed time limit.
 * Objects marked as deleted: pseudonymisation and deletion within 14 days as soon as the campaign no longer needs
   them.
 * Content of the shared campaign: without a fixed time limit, as long as the campaign is run on the platform; after
@@ -621,6 +734,7 @@ Without signing in, the Torg Codex shows only the free content and the DCIS only
 If you do not provide your API key, the Torg Codex cannot unlock your purchased publications.
 Saving the API key in your user profile is voluntary; without it, you enter the key when you sign in.
 Without an account at the sign-in service, you cannot write contributions in the DCIS.
+You can read Core Earth News without an account; you need one only for the editorial work and the administration.
 
 ## No Automated Decision-Making and No Profiling
 
@@ -634,8 +748,8 @@ No profiling takes place.
 Under the GDPR you have the following rights:
 
 * **Access** to the data processed about you (Art. 15 GDPR),
-* **Rectification** of inaccurate data (Art. 16 GDPR); you can change your name in the DCIS and in the Torg Codex
-  yourself,
+* **Rectification** of inaccurate data (Art. 16 GDPR); you can change your name in the DCIS, in the Torg Codex, and in Core
+  Earth News yourself,
 * **Erasure** (Art. 17 GDPR): with `/codex logout` you delete your registration in the Bot yourself immediately, and by
   signing out you delete your session in the Torg Codex; you delete the DriveThruRPG API key, the API keys, and the
   Discord link in your user profile yourself; for the deletion of your account, see above,

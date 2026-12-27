@@ -13,8 +13,34 @@ Feature: Frame of the DCIS pages
 
   Scenario: Opening the own user profile from the sidebar
     Given a user is logged in
-    When the user follows the text "Signed in as" with the user name in the sidebar
+    When the user follows the button with the name of the user profile in the sidebar
     Then the own user profile opens
+
+  Scenario: Seeing a new name on the button of the own user profile
+    Given a user is logged in
+    When the user changes the name in the own user profile
+    Then the next page shows the new name on the button
+
+  Scenario: Finding the bell next to the button of the own user profile
+    Given a user is logged in
+    Then the bell stands directly at the right of the button with the name
+    And both together are as wide as the logout button
+    And the top bar has a bell as well on a small screen
+
+  Scenario: Reading the last notifications
+    Given a user is logged in
+    And pages of the current tab showed notifications
+    When the user opens the bell
+    Then the bell lists the last 20 notifications, the newest first
+    And the number of unread notifications disappears
+    And the user empties the list with "Clear"
+
+  Scenario: Leaving no notifications behind after the logout
+    Given a user is logged in
+    And the bell lists a notification
+    When the user logs out
+    Then no page shows a bell
+    And the notifications of the tab are deleted
 
   Scenario: Opening the list of the user profiles from the sidebar
     Given a visitor opens a page of the DCIS
@@ -23,7 +49,7 @@ Feature: Frame of the DCIS pages
 
   Scenario: Finding the faction selection in the sidebar
     Given a visitor opens a page of the DCIS
-    Then the faction selection stands above the login, the logout, and the text "Signed in as"
+    Then the faction selection stands above the login, the button of the own user profile, and the logout
 
   Scenario: Hearing the result of a list that changed in place
     Given a user filters, pages, or switches a list that changes in place

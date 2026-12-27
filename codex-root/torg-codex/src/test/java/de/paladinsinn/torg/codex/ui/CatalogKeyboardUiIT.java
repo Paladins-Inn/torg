@@ -86,28 +86,28 @@ class CatalogKeyboardUiIT extends CodexUiTestSupport {
         // A failed request of the results reports itself in the status region of the catalog, without a toast.
         run(page, "htmx.ajax('GET', '/ui-test/server-error', { target: '#catalog-results' })");
         await(page, "document.getElementById('catalog-status').textContent.includes('Could not update results')");
-        assertThat(js(page, "document.querySelectorAll('[data-request-failed]').length")).isEqualTo("0");
+        assertThat(js(page, "document.querySelectorAll('[data-torg-toast-code=\"request-failed\"]').length")).isEqualTo("0");
 
         // A network error elsewhere shows the sticky error toast and announces it.
         run(page, "htmx.ajax('GET', '/ui-test/network-error', { target: '#codex-main', swap: 'none' })");
-        await(page, "document.querySelector('[data-request-failed].show') !== null");
+        await(page, "document.querySelector('[data-torg-toast-code=\"request-failed\"].show') !== null");
         await(page, "document.getElementById('codex-live').textContent"
                 + " === 'Request failed: The request could not be completed. Please try again.'");
-        assertThat(js(page, "document.querySelector('[data-request-failed]').getAttribute('data-bs-autohide')"))
+        assertThat(js(page, "document.querySelector('[data-torg-toast-code=\"request-failed\"]').getAttribute('data-bs-autohide')"))
                 .isEqualTo("false");
-        assertThat(js(page, "document.querySelector('[data-request-failed]').hasAttribute('role')"))
+        assertThat(js(page, "document.querySelector('[data-torg-toast-code=\"request-failed\"]').hasAttribute('role')"))
                 .isEqualTo("false");
 
         // A server error elsewhere does not add a second toast.
         run(page, "document.getElementById('codex-live').textContent = 'stale'");
         run(page, "htmx.ajax('GET', '/ui-test/server-error', { target: '#codex-main' })");
         await(page, "document.getElementById('codex-live').textContent.startsWith('Request failed')");
-        assertThat(js(page, "document.querySelectorAll('[data-request-failed]').length")).isEqualTo("1");
+        assertThat(js(page, "document.querySelectorAll('[data-torg-toast-code=\"request-failed\"]').length")).isEqualTo("1");
 
         // Closing the focused toast moves the focus to the main landmark, not to the body.
-        run(page, "document.querySelector('[data-request-failed] .btn-close').focus()");
+        run(page, "document.querySelector('[data-torg-toast-code=\"request-failed\"] .btn-close').focus()");
         page.keyboard().press("Enter");
-        await(page, "document.querySelector('[data-request-failed]') === null");
+        await(page, "document.querySelector('[data-torg-toast-code=\"request-failed\"]') === null");
         await(page, ACTIVE + ".id === 'codex-main'");
     }
 

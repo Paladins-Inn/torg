@@ -68,7 +68,7 @@ class ArbitrationUiIT extends DcisUiTestSupport {
         handler.locator("form:has(#arb-name) button[type=submit]").click();
 
         handler.waitForURL(url -> url.contains("notice=arbitration-saved"));
-        LayoutRules.assertVisible(handler.locator("#dcis-toast-container [data-dcis-notice='arbitration-saved']"));
+        LayoutRules.assertVisible(handler.locator("#dcis-toast-container [data-torg-toast-code='arbitration-saved']"));
         assertThat(handler.locator("h1")).containsText("SYN-UI-Arbitration");
         assertThat(handler.locator("#arb-status")).hasText("Active");
         LayoutRules.assertAbsent(handler.locator("#arb-conclude-form"));
@@ -81,7 +81,7 @@ class ArbitrationUiIT extends DcisUiTestSupport {
         admin.locator("#arb-conclude-form button[type=submit]").click();
 
         admin.waitForURL(url -> url.contains("notice=arbitration-saved"));
-        LayoutRules.assertVisible(admin.locator("#dcis-toast-container [data-dcis-notice='arbitration-saved']"));
+        LayoutRules.assertVisible(admin.locator("#dcis-toast-container [data-torg-toast-code='arbitration-saved']"));
         assertThat(admin.locator("#arb-status")).hasText("Concluded");
         assertThat(admin.locator("#arb-judgment-text")).containsText("SYN-UI judgment.");
         LayoutRules.assertNoHorizontalOverflow(admin);

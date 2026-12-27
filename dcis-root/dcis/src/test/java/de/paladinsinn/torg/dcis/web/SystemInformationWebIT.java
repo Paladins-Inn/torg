@@ -143,7 +143,7 @@ class SystemInformationWebIT {
         assertThat(current).contains("First message").contains("system-information-delete-modal");
         mvc.perform(get(BASE).with(admin()).queryParam("notice", Notice.SYSTEM_INFORMATION_SAVED.code()))
                 .andExpect(content().string(containsString("The system information is saved.")))
-                .andExpect(content().string(containsString("data-dcis-notice=\"system-information-saved\"")));
+                .andExpect(content().string(containsString("data-torg-toast-code=\"system-information-saved\"")));
 
         // a new message replaces the current one, which becomes an old message
         create("Second message", "Zweite Nachricht", "", "");

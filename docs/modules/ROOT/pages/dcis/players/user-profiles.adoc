@@ -15,16 +15,15 @@ log in to the web UI, your first request to the API creates the profile.
 * The name of the profile is your name at the single sign-on of the Torganized Play, or your user name if the single
   sign-on has no name for you.
 * The email address comes from the single sign-on as well.
-* Your user name comes from the single sign-on, so you cannot change it in the DCIS. It identifies you in the DCIS
-  and for your uploaded images.
-* Your operatives, your briefings and reports as commander, and your history entries belong to your profile, not to
-  your user name. A new user name at the single sign-on does not change what belongs to you.
+* Your user name comes from the single sign-on, so you cannot change it in the DCIS. It identifies you in the DCIS.
+* Your operatives, your briefings and reports as commander, your uploaded images, and your history entries belong to
+  your profile, not to your user name. A new user name at the single sign-on does not change what belongs to you.
 * A new profile is not publicly visible.
 
 The sidebar has two ways to the profiles:
 
 * The entry **User Profiles** opens the list at `https://<dcis-host>/user-profile`.
-* The text **Signed in as** with your user name, at the bottom of the sidebar, opens your own profile at
+* The button with your name, at the bottom of the sidebar, opens your own profile at
   `https://<dcis-host>/user-profile/me`.
 
 The profile pages are the shared profile pages of the Torg Platform ({adr-064}): the {codex} and the DCIS show the same

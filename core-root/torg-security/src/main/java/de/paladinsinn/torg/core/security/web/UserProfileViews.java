@@ -19,6 +19,7 @@ import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
@@ -259,7 +260,7 @@ public class UserProfileViews {
         DiscordView discord = contact && settings.discordLink() ? discord(base, profile, owner, code, t) : null;
         DriveThruView driveThru = contact && settings.driveThruKey() ? driveThru(base, profile, owner) : null;
         List<Tab> tabs = tabs(request, id, new TabAccess(discord != null || driveThru != null,
-                access.managesKeys(caller, id), access.readsHistory(caller, profile),
+                settings.apiKeys() && access.managesKeys(caller, id), access.readsHistory(caller, profile),
                 fragmentViewer(profile, caller)), activeTab, t);
         return new DetailView(id.toString(), profile.getName(), profile.getVersion(), List.copyOf(facts),
                 roleLabels(profile.getRoles(), t), tabs, manages ? base + "/edit" : null,
@@ -329,9 +330,7 @@ public class UserProfileViews {
         List<RoleChoice> fixed = rolePolicy.changeableFixedRoles(caller.roles(), owner).stream()
                 .map(role -> new RoleChoice(role, t.role(role), profile.hasRole(role))).toList();
         List<FamilyChoice> families = rolePolicy.changeableFamilies(caller.roles()).stream()
-                .map(family -> new FamilyChoice(family, t.family(family), profile.getRoles().stream()
-                        .filter(role -> rolePolicy.catalogue().familyOf(role).filter(family::equals).isPresent())
-                        .map(role -> new RoleChoice(role, t.role(role), true)).toList(), "scope-" + family))
+                .map(family -> familyChoice(rolePolicy.catalogue(), family, profile, t))
                 .toList();
         List<RoleChoice> resign = owner ? profile.getRoles().stream()
                 .filter(role -> rolePolicy.isResignable(role) && !rolePolicy.isProtectedOwn(role))
@@ -342,6 +341,21 @@ public class UserProfileViews {
         }
         return new RoleForm(base + "/roles", fixed, families, reloads ? base + "/roles/reload" : null, resign,
                 resign.isEmpty() ? null : base + "/roles/resign");
+    }
+
+    /**
+     * A family with a closed list of scopes offers every role of the list as a choice; an open family offers the held
+     * roles and a text field for a new scope.
+     */
+    private static FamilyChoice familyChoice(final RoleCatalogue catalogue, final String family,
+                                             final UserProfile profile, final UserProfileTexts t) {
+        return catalogue.closedScopes(family)
+                .map(scopes -> new FamilyChoice(family, t.family(family), scopes.stream()
+                        .map(scope -> catalogue.scopedRole(family, scope))
+                        .map(role -> new RoleChoice(role, t.role(role), profile.hasRole(role))).toList(), null))
+                .orElseGet(() -> new FamilyChoice(family, t.family(family), profile.getRoles().stream()
+                        .filter(role -> catalogue.familyOf(role).filter(family::equals).isPresent())
+                        .map(role -> new RoleChoice(role, t.role(role), true)).toList(), "scope-" + family));
     }
 
     private DiscordView discord(final String base, final UserProfile profile, final boolean owner,

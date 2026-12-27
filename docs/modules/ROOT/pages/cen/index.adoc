@@ -5,7 +5,7 @@ include::partial$config.adoc[]
 Core Earth News (CEN) is the news portal of the Possibility Wars. It reports the happenings of the Delphi Council
 Information System (DCIS) as articles: notes to operatives, missions, decision points, briefings, reports, and heroic
 operatives. The editors of the factions write the articles, and the administrators tell all visitors about events
-such as maintenance windows; readers need no login.
+such as maintenance windows and look after the user profiles; readers need no login.
 This part has one section for each audience. Tasks that apply to several systems are described in
 xref:common/index.adoc[Common].
 Technical background: {adr-065}.

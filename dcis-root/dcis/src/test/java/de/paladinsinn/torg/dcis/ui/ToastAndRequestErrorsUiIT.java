@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * mark at the region that the answer would have filled (A11Y-19).
  */
 class ToastAndRequestErrorsUiIT extends DcisUiTestSupport {
-    private static final String REQUEST_FAILED_NOTICE = "#dcis-toast-container [data-dcis-notice='request-failed']";
+    private static final String REQUEST_FAILED_NOTICE = "#dcis-toast-container [data-torg-toast-code='request-failed']";
     private static final String REQUEST_FAILED_MARK = "#dcis-results .dcis-error-mark[data-dcis-error-mark="
             + "'request-failed']";
 
@@ -38,7 +38,7 @@ class ToastAndRequestErrorsUiIT extends DcisUiTestSupport {
         assertThat(toast.evaluate("el => window.bootstrap.Toast.getInstance(el)._config.autohide")).isEqualTo(false);
         LayoutRules.assertVisible(toast.locator("a[href$='" + LOGIN_PATH + "']"));
 
-        toast.locator(".dcis-toast-close").focus();
+        toast.locator(".torg-toast-close").focus();
         page.keyboard().press("Enter");
 
         assertThat(page.locator(LOGIN_REQUIRED_NOTICE)).hasCount(0);

@@ -221,7 +221,7 @@ language of the shown article variant to `article.jte` and set it as `lang` on t
 stays until closed; when a focused toast closes, the focus moves to `#dcis-main`. `ToastAndRequestErrorsUiIT` and
 `AccessibleFormsTemplateTest` cover it. The Torg Codex part is open.
 |WCAG |2.2.1 Timing Adjustable (A); 4.1.3 Status Messages (AA)
-|Status (Torg Codex) |*Addressed* (2026-12-27). A toast has no live role of its own; `notifications.js`
+|Status (Torg Codex) |*Addressed* (2026-12-27). A toast has no live role of its own; `messages.js` of `torg-content`
 announces each toast once through the one live region `#codex-live` of both layouts, also a toast of a loaded page. A
 toast with an action stays until closed (`ToastViewModelMapper`). When a focused toast closes, the focus moves to the
 next toast or to the main landmark. Tests: `ToastAccessibilityTest`, `CatalogKeyboardUiIT`.
@@ -1069,7 +1069,8 @@ The frame of the DCIS pages follows these rules (item `A11Y-12`, 2026-12-24):
 | One live region
 | Every page has one live region `#dcis-live` in the shared layout: visually hidden, `role="status"`,
   `aria-live="polite"`, `aria-atomic="true"`, and empty at page load. Only `dcis.announce(text)` fills it. The function
-  empties the region first and sets the text after a short delay, so the same text is announced again.
+  empties the region first and sets the text after a short delay, so the same text is announced again. The shared
+  script `/torg/js/messages.js` does this for every application ({adr-024}).
 
 | Status messages
 | After an HTMX swap, a newly swapped element with the attribute `data-announce` announces its text through the live
@@ -1094,12 +1095,17 @@ The frame of the DCIS pages follows these rules (item `A11Y-12`, 2026-12-24):
   after a choice.
 
 | Toasts
-| A toast has no live role of its own. `dcis.js` announces its title and text once through the live region: the toast
+| A toast has no live role of its own. `messages.js` announces its title and text once through the live region: the toast
   of a redirect after the page has loaded, and a toast of an HTMX request when it is shown. A toast never takes the
   focus. An `INFO` toast has white text on the dark brand colour (about 15:1); a `WARNING` toast has dark text on
   amber. The polite announcement applies to both severities. An `INFO` toast closes itself after six seconds unless it
   offers an action, such as the link **Log in**: such a toast stays until the user closes it. When a toast closes while
-  it has the focus, the focus moves to `#dcis-main` (item A11Y-15).
+  it has the focus, the focus moves to the next toast, else to `#dcis-main` (item A11Y-15).
+
+| Notification history
+| The bell is a button with `aria-expanded` whose name states the number of unread notifications. The keyboard opens
+  the list, reaches **Clear** and the actions of the entries, and closes the list with Escape; the focus then returns to
+  the bell. The number is not shown by colour alone, and the bell does not ring under `prefers-reduced-motion`.
 
 | Error marks
 | An HTMX request that finds nothing stays on its page and shows the toast `not-found`. In addition, an error mark with
@@ -1127,17 +1133,22 @@ The frame of the DCIS pages follows these rules (item `A11Y-12`, 2026-12-24):
   link is a target of at least 32 x 24 px plus padding.
 
 | Sidebar
-| The own user profile is the link on the text **Signed in as** with the user name. The link adds a visually hidden
-  name of its target after the visible text, so the visible text starts the accessible name (2.5.3). The faction
-  selection stands above the user block and keeps its label.
+| The own user profile is the button with the name of the profile. The button adds a visually hidden name of its target
+  after the visible text, so the visible text starts the accessible name (2.5.3). A long name is cut off visually only.
+  The bell follows directly in the tab order. Both are targets of at least 24 x 24 px (2.5.8). The faction selection
+  stands above the user block and keeps its label.
 |===
 
 The UI tests `ToastAndRequestErrorsUiIT`, `FormErrorsUiIT`, `SwapFocusUiIT`, and `ControlContrastUiIT` verify the
 toasts with an action, the failed requests, the error summary, the focus after a swap, and the contrast of controls,
 error texts, and links in the system information bar in Chromium (items A11Y-15 to A11Y-20 and A11Y-35).
 
+The UI tests `ProfileButtonAndHistoryUiIT` of the DCIS and of the Torg Codex verify the position and the width of the
+profile button and the bell on every device, the keyboard operation of the history, and that it is empty after the
+sign-out.
+
 The UI test `FrameUiIT` verifies in Chromium: the language bar switches the language of the page and marks the current
-one; the profile link and the order of the sidebar; the live region is empty at load, is the only live region of the
+one; the profile button and the order of the sidebar; the live region is empty at load, is the only live region of the
 operative list, and announces the filtered list; the tile of a deleted briefing that its commander may not open keeps
 the list, shows the toast in the brand colour without its own role, sets one error mark, and announces the toast. The
 web test `FrameWebIT` and the template test `FrameTemplateTest` check the markup. No screen-reader session with NVDA

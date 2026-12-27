@@ -31,7 +31,8 @@ import java.util.stream.Collectors;
  *                    current one; the source of {@link #languageLinks()}.
  * @param signedIn    whether a user is signed in.
  * @param privileged  whether the user may change every data object, factions included (ORGA, ADMIN).
- * @param userName    the name of the signed in user.
+ * @param userName    the name of the user profile of the signed in user, for the button of the own profile; the user name
+ *                    without a profile.
  * @param csrf        the CSRF token; only for signed in users, so anonymous browsing creates no session.
  * @param currentUrl  the URL of the current page, target of the language switch.
  * @param keptParams  the query parameters preserved by the language links.

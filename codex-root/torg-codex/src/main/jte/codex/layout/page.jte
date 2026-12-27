@@ -10,6 +10,8 @@
 
 !{var effectiveCsrf = csrf != null ? csrf : (nav != null ? nav.csrf() : null);}
 !{var effectiveRegion = toastRegion != null ? toastRegion : (nav != null && nav.toastRegion() != null ? nav.toastRegion() : de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel.empty());}
+!{var signedIn = nav.signedIn() || de.paladinsinn.torg.codex.api.security.CodexAdministration.menu().userName() != null;}
+!{var texts = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK);}
 <!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -24,6 +26,7 @@
     <link rel="icon" href="/themes/codex/img/favicon.ico" sizes="48x48 32x32">
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/torg/css/messages.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
     @if(head != null)${head}@endif
 </head>
@@ -31,8 +34,8 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
-<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by notifications.js, which
-     announces each toast and each failed request once through it. --%>
+<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by the shared messages.js,
+     which announces each toast and each failed request once through it. --%>
 <div id="codex-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     <a class="codex-sidebar-brand" href="/">
@@ -41,7 +44,9 @@
     <div class="d-flex align-items-center gap-2">
         @if(nav.signedIn())
             <div data-sync-status aria-live="polite">@template.codex.fragments.syncStatus(indicator = effectiveRegion.syncIndicator())</div>
-            @template.codex.fragments.notificationBell()
+        @endif
+        @if(signedIn)
+            @template.torg.messages.bell(text = texts)
         @endif
         <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
                 data-bs-target="#codexSidebar" aria-controls="codexSidebar" aria-label="Toggle navigation">
@@ -52,15 +57,13 @@
 <div class="d-flex flex-column flex-lg-row codex-body-row">
     @template.codex.layout.sidebar(nav = nav, syncIndicator = effectiveRegion.syncIndicator())
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
-        <div id="codex-toast-container"
-             class="toast-container position-fixed p-3 codex-toast-region"
-             data-notification-history="${String.valueOf(nav.signedIn())}"
-             data-stream-url="${effectiveRegion.streamEndpoint()}"
-             data-ack-url="${effectiveRegion.ackEndpoint()}">
-            @if(!effectiveRegion.initialToasts().isEmpty())
-                @template.codex.fragments.toasts(toasts = effectiveRegion.initialToasts())
-            @endif
-        </div>
+        <%-- The shared toasts of torg-content (ADR-024). The hidden element names the live stream of the notification
+             channel of the session for notifications.js. --%>
+        @template.torg.messages.toastRegion(id = "codex-toast-container", storageKey = "torg.codex",
+            history = signedIn, owner = de.paladinsinn.torg.codex.api.security.CodexAdministration.historyOwner(), text = texts, live = "codex-live", main = "codex-main", toasts = @`
+            <span hidden data-notification-channel data-stream-url="${effectiveRegion.streamEndpoint()}" data-ack-url="${effectiveRegion.ackEndpoint()}"></span>
+            @template.codex.fragments.toasts(toasts = effectiveRegion.initialToasts())
+        `)
         @template.torg.system-information.bar(bar = de.paladinsinn.torg.codex.systeminformation.CodexSystemInformation.bar())
         <main id="codex-main" class="codex-main container py-4" tabindex="-1">
             ${content}
@@ -72,6 +75,7 @@
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/torg/js/time-zone.js" defer></script>
 <script src="/js/csrf.js"></script>
+<script src="/torg/js/messages.js"></script>
 <script src="/js/notifications.js"></script>
 <script>
     function initCodexTooltips(root) {

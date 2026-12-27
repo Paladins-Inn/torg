@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.out.ProfileReferencePort;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import java.time.Clock;
 import java.util.List;
@@ -26,7 +27,10 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -61,6 +65,27 @@ class ProfilePurgeJobTest {
         job.run();
 
         assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(0, 0, 0));
+    }
+
+    @Test
+    void theExpiredLinkCodesAreDeletedAfterTheProfilesAndAFailureOfOnePartDoesNotStopTheOther() {
+        when(accounts.findPurgeDue()).thenReturn(List.of(FIRST));
+        when(accounts.purge(FIRST)).thenReturn(true);
+        when(accounts.purgeExpiredLinkCodes()).thenReturn(4);
+
+        assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
+
+        InOrder order = inOrder(accounts);
+        order.verify(accounts).purge(FIRST);
+        order.verify(accounts).purgeExpiredLinkCodes();
+
+        when(accounts.findPurgeDue()).thenThrow(new IllegalStateException("syn"));
+        assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(0, 0, 0));
+        verify(accounts, times(2)).purgeExpiredLinkCodes();
+
+        doReturn(List.of(FIRST)).when(accounts).findPurgeDue();
+        when(accounts.purgeExpiredLinkCodes()).thenThrow(new IllegalStateException("syn failure"));
+        assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
     }
 
     @Test

@@ -92,7 +92,8 @@ class ProfileWebTest {
         assertThat(provider.timeZoneId(request)).contains("Europe/Berlin");
 
         when(profiles.findOwn(any())).thenThrow(new IllegalStateException("database"));
-        assertThat(provider.timeZoneId(request)).isEmpty();
+        // The profile is read once per request, so the failure shows in the next one.
+        assertThat(provider.timeZoneId(new MockHttpServletRequest())).isEmpty();
     }
 
     @Test

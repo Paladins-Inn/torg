@@ -6,7 +6,8 @@
 package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
-import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 import de.paladinsinn.torg.cen.domain.SourceKind;
@@ -22,14 +23,18 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
+import java.util.Map;
+import java.util.function.IntFunction;
 
 /**
- * The work list of the editors (ADR-065): the articles of one faction by state, filtered by state, kind, and notice.
+ * The work list of the editors (ADR-065): the articles of one faction by state, filtered by state, kind, and notice,
+ * in pages. The links of the page keep the filter.
  * A faction outside the scope of the editor answers like a missing one.
  */
 @Controller
@@ -37,6 +42,8 @@ import java.util.Optional;
 public class EditorWorkListController {
     /** The path of the work list. */
     static final String PATH = "/editor";
+    /** The query parameter of the page. */
+    static final String PAGE = "page";
     /** The template of the work list. */
     static final String VIEW = "cen/pages/editorWorkList";
 
@@ -45,25 +52,37 @@ public class EditorWorkListController {
     private final CenFrames frames;
     private final EditorViews views;
 
-    /**
-     * The filter of the work list. An unknown value counts as no filter.
-     *
-     * @param state  the state, or {@code null} for all.
-     * @param kind   the kind, or {@code null} for all.
-     * @param notice whether only articles with a notice are shown.
-     */
-    record Filter(ArticleState state, SourceKind kind, boolean notice) {
-        static Filter of(final String state, final String kind, final boolean notice) {
-            Optional<ArticleState> knownState = Arrays.stream(ArticleState.values())
-                    .filter(value -> value.name().equals(state)).findFirst();
-            Optional<SourceKind> knownKind = Arrays.stream(SourceKind.values())
-                    .filter(value -> value.area().equals(kind)).findFirst();
-            return new Filter(knownState.orElse(null), knownKind.orElse(null), notice);
-        }
+    /** The filter of the parameters; an unknown value counts as no filter. */
+    private static ArticleFilter filter(final String faction, final String state, final String kind,
+                                        final boolean notice) {
+        return new ArticleFilter(faction,
+                Arrays.stream(ArticleState.values()).filter(value -> value.name().equals(state)).findFirst().orElse(null),
+                Arrays.stream(SourceKind.values()).filter(value -> value.area().equals(kind)).findFirst().orElse(null),
+                notice);
+    }
 
-        boolean accepts(final EditorArticleSummary article) {
-            return (state == null || state == article.state()) && (kind == null || kind == article.kind())
-                    && (!notice || article.notice() != null);
+    /** The parameters of the filter for the links of the page. */
+    private static Map<String, String> query(final ArticleFilter filter) {
+        Map<String, String> query = new LinkedHashMap<>();
+        query.put(CenFrames.FACTION, filter.faction());
+        if (filter.state() != null) {
+            query.put("state", filter.state().name());
+        }
+        if (filter.kind() != null) {
+            query.put("kind", filter.kind().area());
+        }
+        if (filter.notice()) {
+            query.put("notice", "true");
+        }
+        return query;
+    }
+
+    /** The page of the parameter; the first one for a value that is no number. */
+    private static int number(final String page) {
+        try {
+            return Integer.parseInt(page);
+        } catch (NumberFormatException e) {
+            return 1;
         }
     }
 
@@ -72,6 +91,7 @@ public class EditorWorkListController {
      * @param state          the filter of the states, for example {@code DRAFT}.
      * @param kind           the filter of the kinds, for example {@code mission}.
      * @param notice         whether only articles with a notice are shown.
+     * @param page           the page, starting at 1.
      * @param authentication the authentication of the editor.
      * @param locale         the language of the page.
      * @param request        the request.
@@ -83,6 +103,7 @@ public class EditorWorkListController {
                            @RequestParam(name = "state", required = false) final String state,
                            @RequestParam(name = "kind", required = false) final String kind,
                            @RequestParam(name = "notice", defaultValue = "false") final boolean notice,
+                           @RequestParam(name = PAGE, defaultValue = "1") final String page,
                            final Authentication authentication, final Locale locale, final HttpServletRequest request,
                            final Model model) {
         EditorCaller caller = callers.from(authentication);
@@ -91,12 +112,19 @@ public class EditorWorkListController {
         if (!editable.contains(chosen)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        Filter filter = Filter.of(state, kind, notice);
-        List<EditorArticleSummary> shown = articles.articles(caller, chosen).stream().filter(filter::accepts).toList();
-        var frame = frames.frame(request, locale, null, chosen, false);
+        ArticleFilter filter = filter(chosen, state, kind, notice);
+        WorkList found = articles.articles(caller, filter, number(page));
+        Map<String, String> query = query(filter);
+        UriComponentsBuilder address = UriComponentsBuilder.fromPath(request.getContextPath() + PATH);
+        query.forEach(address::queryParam);
+        IntFunction<String> urlOf = number ->
+                address.cloneBuilder().queryParam(PAGE, number).encode().build().toUriString();
+        // The language bar keeps the filter and the page too.
+        query.put(PAGE, String.valueOf(found.page()));
+        var frame = frames.frame(request, locale, null, chosen, PATH, query);
         model.addAttribute("page", views.workList(EditorFrame.of(
                 frame.withTitle(frame.t().text("editor.work-list.title", frame.t().label(CenFrames.FACTION, chosen))),
-                request), editable, filter, shown));
+                request), editable, filter, found, urlOf));
         return VIEW;
     }
 

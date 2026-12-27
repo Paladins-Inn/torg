@@ -63,11 +63,11 @@ public abstract class DcisUiTestSupport {
     /** The home page with the notification that a page needs a login ({@code web-home.adoc}). */
     protected static final String LOGIN_REQUIRED_HOME = "/?notice=login-required";
     /** The toast of the home page that a page needs a login; it offers a login button. */
-    protected static final String LOGIN_REQUIRED_NOTICE = "#dcis-toast-container [data-dcis-notice='login-required']";
+    protected static final String LOGIN_REQUIRED_NOTICE = "#dcis-toast-container [data-torg-toast-code='login-required']";
     /** The home page with the notification that a page does not exist or may not be seen ({@code web-home.adoc}). */
     protected static final String NOT_FOUND_HOME = "/?notice=not-found";
     /** The toast of the home page that a page does not exist or may not be seen. */
-    protected static final String NOT_FOUND_NOTICE = "#dcis-toast-container [data-dcis-notice='not-found']";
+    protected static final String NOT_FOUND_NOTICE = "#dcis-toast-container [data-torg-toast-code='not-found']";
     /** The start of the OIDC login, below the context path; the sign-in of a persona and the login buttons use it. */
     protected static final String LOGIN_PATH = "/oauth2/authorization/sso";
 

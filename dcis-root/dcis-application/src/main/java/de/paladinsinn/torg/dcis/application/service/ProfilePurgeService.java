@@ -26,9 +26,9 @@ import java.util.UUID;
 
 /**
  * Prepares the DCIS for the purge of a closed user profile (ADR-064): it pseudonymizes the operatives of the profile
- * like a deletion does (ADR-041), and it removes every other reference to the profile (ADR-053). The system acts, so
- * the history entries of the pseudonymization have no creator. Every step joins the transaction of the purge of the
- * profile; a failure rolls the purge of that profile back.
+ * like a deletion does (ADR-041), it removes every other reference to the profile (ADR-053), and it removes the profile
+ * as owner from the images that stay (ADR-042). The system acts, so the history entries of the pseudonymization have no
+ * creator. Every step joins the transaction of the purge of the profile; a failure rolls the purge of that profile back.
  *
  * @author klenkes74
  * @since 4.1.0
@@ -38,7 +38,7 @@ import java.util.UUID;
 public class ProfilePurgeService implements ProfilePurgeCommand {
     @NonNull
     private final OperativePersistencePort operatives;
-    /** Deletes the uploaded portraits on behalf of the owner (ADR-041, ADR-042). */
+    /** Deletes the uploaded portraits on behalf of the owner and releases the other images (ADR-041, ADR-042). */
     @NonNull
     private final TitleImages titleImages;
     /** The domain events of the pseudonymized operatives; their listener writes the history (ADR-053). */
@@ -61,10 +61,12 @@ public class ProfilePurgeService implements ProfilePurgeCommand {
         }
         ReleasedReferences released = references.release(profileId, HistoryEntry.PSEUDONYMIZED_DATA,
                 OffsetDateTime.now(clock));
+        // After the operatives: their portraits are deleted on behalf of the owner, who must still own them.
+        int images = titleImages.releaseOwner(profileId);
         log.info("DCIS data of a user profile pseudonymized for its purge. profile={}, operatives={}, history={},"
-                        + " commanders={}, arbitrations={}, parties={}, blocks={}", profileId, owned.size(),
+                        + " commanders={}, arbitrations={}, parties={}, blocks={}, images={}", profileId, owned.size(),
                 released.historyEntries(), released.commanders(), released.arbitrations(), released.parties(),
-                released.blocks());
+                released.blocks(), images);
         return new PurgedProfile(owned.size(), released);
     }
 }

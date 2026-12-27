@@ -6,8 +6,13 @@
 package de.paladinsinn.torg.cen.data.repository;
 
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,11 +27,52 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
      */
     List<ArticleEntity> findBySourceKindAndSourceId(String sourceKind, UUID sourceId);
 
+    /** The condition of the filter of the work list. */
+    String FILTER = " where a.faction = :faction and a.state in :states and a.sourceKind in :kinds"
+            + " and (:notice = false or a.notice is not null)";
+
     /**
+     * Finds a page of the work list of the editors, by the state in the order of its publication, then the latest change
+     * first; the id makes the order unique, so no article is missing or doubled between two pages.
+     *
      * @param faction the slug of the faction.
-     * @return the articles of the faction.
+     * @param states  the names of the states.
+     * @param kinds   the names of the kinds of the source object.
+     * @param notice  whether only articles with a notice count.
+     * @param page    the page.
+     * @return the articles of the page.
      */
-    List<ArticleEntity> findByFaction(String faction);
+    @Query("select a from ArticleEntity a" + FILTER + " order by case a.state when 'DRAFT' then 0 when 'IN_EDIT' then 1"
+            + " when 'RELEASED' then 2 else 3 end, a.modified desc, a.id")
+    List<ArticleEntity> findPage(@Param("faction") String faction, @Param("states") Collection<String> states,
+                                 @Param("kinds") Collection<String> kinds, @Param("notice") boolean notice,
+                                 Pageable page);
+
+    /**
+     * Counts the articles of the work list by state.
+     *
+     * @param faction the slug of the faction.
+     * @param states  the names of the states.
+     * @param kinds   the names of the kinds of the source object.
+     * @param notice  whether only articles with a notice count.
+     * @return the states with their number of articles; a state without articles is missing.
+     */
+    @Query("select a.state as state, count(a) as articles from ArticleEntity a" + FILTER + " group by a.state")
+    List<StateCount> countByState(@Param("faction") String faction, @Param("states") Collection<String> states,
+                                  @Param("kinds") Collection<String> kinds, @Param("notice") boolean notice);
+
+    /** The number of articles in a state. */
+    interface StateCount {
+        /**
+         * @return the name of the state.
+         */
+        String getState();
+
+        /**
+         * @return the number of articles.
+         */
+        long getArticles();
+    }
 
     /**
      * @param faction the slug of the faction.
@@ -40,4 +86,16 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
      * @return the articles in the state that no editor changed.
      */
     List<ArticleEntity> findByStateAndEditedFalse(String state);
+
+    /**
+     * Deletes an article in one statement if it still has the version; its variants and images go by the cascade of the
+     * database. The statement waits for a parallel change and then sees its new version.
+     *
+     * @param id      the id of the article.
+     * @param version the expected version.
+     * @return the number of deleted articles, 0 or 1.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article WHERE id = :id AND version = :version")
+    int deleteVersion(@Param("id") UUID id, @Param("version") int version);
 }

@@ -1,0 +1,65 @@
+= Your User Profile in Core Earth News
+include::partial$config.adoc[]
+:description: How you view, change, and close your own user profile in Core Earth News (CEN).
+
+Your user profile is your account in Core Earth News. This page describes how to change your name and your time zone
+and how to close your account. Readers need no profile.
+Technical background: {adr-064}, {adr-065}.
+
+[[open, Opening Your Profile]]
+== Opening Your Profile
+
+Core Earth News creates your profile at your first login. After the login, the banner of every page shows a button
+with your name. The button opens your profile at `https://<cen-host>/user-profile/me`. The bell beside it lists your
+last xref:cen/editors/articles.adoc#messages[messages].
+
+You get a profile even if you have no role in Core Earth News. An administrator can then find you and grant you a role;
+see xref:cen/administrators/user-profiles.adoc[].
+
+.Own profile of an editor
+image::cen/editor/own-profile-editor-desktop.png[The own profile with the roles, the data of the profile, and the buttons Edit and Close my account, and the button with the name in the banner, on a desktop screen, as seen by an editor]
+
+The profile has two tabs.
+
+* **Details** shows your roles and the data of your profile.
+* **History** lists the changes of your profile, for example a new role.
+
+Only you and the administrators see your profile. For everyone else, it does not exist.
+
+[[change, Changing Your Profile]]
+== Changing Your Profile
+
+. Open your profile, and click **Edit**.
+. Change the fields.
+. Click **Save**.
+
+[cols="1,2",options="header"]
+|===
+| Field | Meaning
+
+| **Name**
+| The name that Core Earth News shows for you. It starts with your name at the single sign-on, and a later login does
+  not change it back.
+
+| **Publicly visible**
+| This field has no effect in Core Earth News. No profile is public.
+
+| **Time zone**
+| The pages show dates and times in this time zone. A new profile takes the time zone of your browser.
+
+| **Preferred notification channel**
+| This field has no effect in Core Earth News, which sends no notifications.
+|===
+
+Your user name, your email address, and your roles come from the single sign-on.
+
+[[close, Closing Your Account]]
+== Closing Your Account
+
+. Open your profile, and click **Close my account**.
+. Confirm the question.
+
+You are signed out at once, and your roles are gone. Your profile is deleted after three years. Until then, only an
+administrator can restore it. Your articles and images stay, because they belong to the factions.
+
+An administrator cannot close the own account. Another administrator closes it.

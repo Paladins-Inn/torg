@@ -8,6 +8,8 @@ package de.paladinsinn.torg.cen;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
+import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceObject;
@@ -38,6 +40,8 @@ public final class EditorNewsData {
     public static final String FACTION = "synthetic-faction";
     /** The user name of the editor of the web tests and the owner of the images. */
     public static final String EDITOR = "syn-editor";
+    /** The user profile of the editor of the page tests, which owns the images (ADR-042). */
+    public static final UUID EDITOR_PROFILE = UUID.fromString("5e0e0000-0002-4000-8000-000000000001");
 
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
@@ -87,6 +91,20 @@ public final class EditorNewsData {
     }
 
     /**
+     * Stores drafts until {@value #FACTION} has the given number of drafts of the kind, whatever other tests left.
+     *
+     * @param kind  the kind of the source objects.
+     * @param total the number of drafts.
+     */
+    public void fillDrafts(final SourceKind kind, final long total) {
+        long existing = articles.countByState(new ArticleFilter(FACTION, ArticleState.DRAFT, kind, false))
+                .getOrDefault(ArticleState.DRAFT, 0L);
+        for (long number = existing; number < total; number++) {
+            draft(kind, "SYN-ED Paged");
+        }
+    }
+
+    /**
      * Removes the data.
      *
      * @param jdbc the database.
@@ -95,7 +113,20 @@ public final class EditorNewsData {
         String like = ID_PREFIX + "%";
         jdbc.update("DELETE FROM cen_article WHERE id::text LIKE ?", like);
         jdbc.update("DELETE FROM cen_source WHERE source_id::text LIKE ?", like);
-        jdbc.update("DELETE FROM torg_image WHERE owner_name = ?", EDITOR);
+        jdbc.update("DELETE FROM torg_image WHERE owner_name = ? OR owner_name IN"
+                + " (SELECT id::text FROM torg_user_profile WHERE user_name = ?)", EDITOR_PROFILE.toString(), EDITOR);
+        jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", EDITOR_PROFILE);
+    }
+
+    /**
+     * Stores the active user profile {@link #EDITOR_PROFILE}, because the check of the session state reads it.
+     *
+     * @param jdbc the database.
+     */
+    public static void profile(final JdbcTemplate jdbc) {
+        jdbc.update("INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name)"
+                + " VALUES (?, 0, now(), now(), 'https://sso.example.invalid/realms/syn', 'sub-syn-editor-pages',"
+                + " 'syn-editor-pages') ON CONFLICT DO NOTHING", EDITOR_PROFILE);
     }
 
     /**

@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * Builds the {@link CenFrame} of a page (ADR-044, ADR-065): the texts of the language of the request, the faction
  * navigation, and the language bar. The links of the language bar lead to the same page and keep the parameter
  * {@code faction} of a known faction; they need no JavaScript. Every page carries the bar of the system information
- * (ADR-059) and, for a signed-in editor or administrator, the links to the own pages.
+ * (ADR-059) and, for a signed-in user, the links to the own pages and the own profile.
  */
 @Component
 public class CenFrames {

@@ -107,7 +107,7 @@ public class DcisSecurityConfig {
 
     /** Static resources of the UI, the time zone script of torg-i18n (ADR-044), and the images (ADR-042). */
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**",
-        "/torg/js/**", "/js/**", "/error"};
+        "/torg/js/**", "/torg/css/**", "/js/**", "/error"};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
     static final String FACTION_SELECTION = "/faction";

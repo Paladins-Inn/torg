@@ -39,8 +39,10 @@ The sidebar holds, from top to bottom:
 . The faction selection. It is a form with a select box and a visible **Switch** button. The select box changes
   nothing by itself, so the arrow keys only move through the options (WCAG 2.1 3.2.2); the button sends the form,
   with and without JavaScript. It needs no session and no CSRF token.
-. The user block: **Log in** for a visitor; for a signed-in user, the text **Signed in as** with the user name, which
-  links to the own user profile (`/user-profile/me`), and **Log out**.
+. The user block: **Log in** for a visitor; for a signed-in user, the button with the name of the own user profile
+  (`/user-profile/me`) with the bell directly at its right, and **Log out**. The two buttons of the first row together
+  are as wide as **Log out** ({adr-024}). `OwnProfiles` reads the name from the profile once for each page. On small
+  screens the top bar has a bell as well.
 . The language bar: one flag link for each supported language (`Frame.languageLinks()`). A link opens the current page
   with the kept query parameters and the parameter `lang`; the parameter `notice` is never kept. The flags are the
   files of `torg-content` below `/torg/flags` ({adr-054}). Each flag has the name of its language in that language as
@@ -48,7 +50,8 @@ The sidebar holds, from top to bottom:
   `aria-current="true"` and a frame. The bar needs no JavaScript.
 
 The layout holds one live region, `#dcis-live`: visually hidden, `role="status"`, `aria-live="polite"`, and empty at
-page load. Only `dcis.announce(text)` of `dcis.js` fills it. After an HTMX swap, `dcis.js` announces the attribute
+page load. Only the shared script `/torg/js/messages.js` fills it;
+`dcis.announce(text)` of `dcis.js` passes its texts on. After an HTMX swap, `dcis.js` announces the attribute
 `data-announce` of a newly swapped element, for example the number of found entries of a list or the month of a
 calendar. The elements of a loaded page announce nothing. The pages have no status regions of their own; the
 containers of tab contents that are loaded later keep their own `aria-live`, because they show content, not status
@@ -56,7 +59,7 @@ messages.
 
 == Notifications
 
-Every page of the UI shows a notification as a Bootstrap toast ({adr-020}, {adr-024}). The layout
+Every page of the UI shows a notification as a shared toast of `torg-content` ({adr-020}, {adr-024}). The layout
 `dcis/layout/page.jte` holds the toast region `#dcis-toast-container` at the top centre of the content column: right
 of the desktop sidebar, and below the top bar on small screens. The request parameter `notice` names the
 notification by its code; `Frame.notice()` carries it to the layout.
@@ -94,10 +97,11 @@ notification by its code; `Frame.notice()` carries it to the layout.
   (`notice.severity.<severity>`). The page never shows free text from the request, and an unknown code shows no toast.
   The notification needs no session.
 * An `INFO` toast uses the dark brand colour of the DCIS (`--dcis-brand-bg`) and closes itself after `6000` ms. A
-  `WARNING` toast is amber and stays until it is closed. Every toast has a close button with the label `notice.close`.
-* A toast has no live role of its own. `dcis.js` announces its title and text once through the live region
+  `WARNING` toast is amber and stays until it is closed. Every toast has a close button with a label from the
+  shared bundle `i18n/torg-messages`.
+* A toast has no live role of its own. `messages.js` announces its title and text once through the live region
   `#dcis-live`, so a screen reader does not hear it twice.
-* The server renders the toast visible, so it shows without JavaScript. `dcis.js` hands it to Bootstrap, which runs the
+* The server renders the toast visible, so it shows without JavaScript. `messages.js` hands it to Bootstrap, which runs the
   timer. Bootstrap pauses the timer while the pointer or the focus is on the toast. A toast never takes the focus,
   and its slide-in animation is off under `prefers-reduced-motion`.
 * `dcis.js` removes the parameter `notice` from the address once the page shows the toast, so a reload does not show
@@ -106,6 +110,10 @@ notification by its code; `Frame.notice()` carries it to the layout.
   layout: the toast (`data-dcis-toast-template`) and the text of the error mark (`data-dcis-mark-template`,
   `notice.not-found.mark`). `dcis.notice(code)` clones the toast into the toast region, and
   `dcis.markError(source, target, code)` sets the error mark.
+
+* The bell lists the toasts of the current tab for signed-in users: at most 20 entries in the session storage below
+  `torg.dcis.notificationHistory`. A page for a visitor who is not signed in clears them.
+* The error page `dcis/pages/error.jte` shows its message as a `WARNING` toast in addition to the text in the page.
 
 == System Information
 

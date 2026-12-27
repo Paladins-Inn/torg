@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceObject;
@@ -25,6 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * In-memory stores of the driven ports for the tests of the use cases.
@@ -70,7 +73,7 @@ final class InMemoryStores {
     }
 
     /** The articles; a save increments the version like the persistence adapter. */
-    static final class Articles implements ArticlePersistencePort {
+    static class Articles implements ArticlePersistencePort {
         final Map<UUID, Article> articles = new LinkedHashMap<>();
 
         @Override
@@ -84,13 +87,27 @@ final class InMemoryStores {
         }
 
         @Override
-        public List<Article> findByFaction(final String faction) {
-            return articles.values().stream().filter(article -> article.faction().equals(faction)).toList();
+        public List<Article> findPage(final ArticleFilter filter, final int page, final int size) {
+            return found(filter).sorted(Comparator.comparing(Article::state)
+                    .thenComparing(Article::modified, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Article::id)).skip((long) (page - 1) * size).limit(size).toList();
+        }
+
+        @Override
+        public Map<ArticleState, Long> countByState(final ArticleFilter filter) {
+            return found(filter).collect(Collectors.groupingBy(Article::state, Collectors.counting()));
+        }
+
+        private Stream<Article> found(final ArticleFilter filter) {
+            return articles.values().stream().filter(article -> article.faction().equals(filter.faction())
+                    && (filter.state() == null || filter.state() == article.state())
+                    && (filter.kind() == null || filter.kind() == article.source().kind())
+                    && (!filter.notice() || article.notice() != null));
         }
 
         @Override
         public List<Article> findByFactionAndState(final String faction, final ArticleState state) {
-            return findByFaction(faction).stream().filter(article -> article.state() == state).toList();
+            return found(new ArticleFilter(faction, state, null, false)).toList();
         }
 
         @Override
@@ -107,8 +124,8 @@ final class InMemoryStores {
         }
 
         @Override
-        public void delete(final UUID id) {
-            articles.remove(id);
+        public boolean delete(final UUID id, final int version) {
+            return articles.values().removeIf(article -> article.id().equals(id) && article.version() == version);
         }
 
         /** Stores an article as it is. */

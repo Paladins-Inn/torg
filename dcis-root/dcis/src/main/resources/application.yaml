@@ -331,7 +331,8 @@ dcis:
   # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless an
   # admin set a retention hold. Before the deletion, the DCIS pseudonymizes its operatives and removes it from the
   # history, the briefings, the reports, and the arbitrations (ADR-041, ADR-053). Each profile is purged in a
-  # transaction of its own; several replicas may run the job at the same time. On by default; cron in UTC.
+  # transaction of its own; several replicas may run the job at the same time. The same run deletes the expired Discord
+  # link codes. On by default; cron in UTC.
   profile-purge:
     enabled: ${DCIS_PROFILE_PURGE_ENABLED:true}
     cron: ${DCIS_PROFILE_PURGE_CRON:0 30 3 * * *}

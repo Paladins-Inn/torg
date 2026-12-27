@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.RemoteImageImport;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort.StoredImage;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +38,10 @@ import static org.mockito.Mockito.when;
 class ImageBackedFactionImageStoreTest {
     private static final UUID ID = UUID.fromString("00000000-0000-4000-8000-00000000d001");
 
+    private static final UUID ORGA_PROFILE = UUID.fromString("00000000-0000-4000-8000-00000000d003");
+    private static final OperativeCaller ORGA = new OperativeCaller("test-orga", Set.of("ORGA"), ORGA_PROFILE);
+    private static final OperativeCaller WITHOUT_PROFILE = new OperativeCaller("test-admin", Set.of("ADMIN"));
+
     private final ImageCommand images = mock(ImageCommand.class);
     private final ImageQuery query = mock(ImageQuery.class);
     private final ImageBackedFactionImageStore store = new ImageBackedFactionImageStore(images, query);
@@ -44,21 +50,22 @@ class ImageBackedFactionImageStoreTest {
     void storesAndDeletesAsPrivilegedUser() {
         when(images.upload(any(), any())).thenReturn(Image.builder().id(ID).build());
 
-        assertThat(store.store(new byte[]{1}, "test-orga")).isEqualTo(ID);
-        store.delete(ID, "test-admin");
+        assertThat(store.store(new byte[]{1}, ORGA)).isEqualTo(ID);
+        store.delete(ID, WITHOUT_PROFILE);
 
-        verify(images).upload(new byte[]{1}, new ImageCaller("test-orga", true));
-        verify(images).delete(ID, new ImageCaller("test-admin", true));
+        verify(images).upload(new byte[]{1}, new ImageCaller(ORGA_PROFILE.toString(), "test-orga", true));
+        verify(images).delete(ID, new ImageCaller(null, "test-admin", true));
     }
 
     @Test
     void readsAnImageWithItsOwner() {
-        when(query.findById(ID)).thenReturn(Optional.of(Image.builder().id(ID).owner("test-orga")
+        when(query.findById(ID)).thenReturn(Optional.of(Image.builder().id(ID).owner(ORGA_PROFILE.toString())
                 .data(new byte[]{2}).build()));
         when(query.findById(UUID.fromString("00000000-0000-4000-8000-00000000d002"))).thenReturn(Optional.empty());
 
-        assertThat(store.find(ID)).contains(new StoredImage("test-orga", new byte[]{2}));
-        assertThat(store.find(UUID.fromString("00000000-0000-4000-8000-00000000d002"))).isEmpty();
+        assertThat(store.find(ID, ORGA)).contains(new StoredImage(true, new byte[]{2}));
+        assertThat(store.find(ID, WITHOUT_PROFILE)).contains(new StoredImage(false, new byte[]{2}));
+        assertThat(store.find(UUID.fromString("00000000-0000-4000-8000-00000000d002"), ORGA)).isEmpty();
     }
 
     @Test

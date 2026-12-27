@@ -9,7 +9,6 @@ import de.paladinsinn.torg.cen.profiles.CenProfilePurgeHook;
 import de.paladinsinn.torg.cen.profiles.ProfilePurgeJob;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
-import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,14 +20,12 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class CenProfilePurgeConfiguration {
     /**
-     * @param profiles the user profiles.
-     * @param images   the images.
+     * @param images the images.
      * @return the hook that {@code torg-security} runs before it deletes a profile.
      */
     @Bean
-    public CenProfilePurgeHook cenProfilePurgeHook(final UserProfilePersistencePort profiles,
-                                                   final ImageCommand images) {
-        return new CenProfilePurgeHook(profiles, images);
+    public CenProfilePurgeHook cenProfilePurgeHook(final ImageCommand images) {
+        return new CenProfilePurgeHook(images);
     }
 
     /**

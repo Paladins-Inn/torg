@@ -355,8 +355,8 @@ class AdaptersTest {
 
         new ImageBackedPortraitAdapter(images, profiles(), QUERY).delete("/images/" + id, ALICE);
 
-        // The shared image function knows the owner by the user name of the profile (ADR-042, ADR-056).
-        verify(images).delete(id, new ImageCaller("alice", false));
+        // The user profile owns the image; the user name is transitional (ADR-042, ADR-056).
+        verify(images).delete(id, new ImageCaller(ALICE.toString(), "alice", false));
     }
 
     @Test
@@ -368,7 +368,7 @@ class AdaptersTest {
         org.assertj.core.api.Assertions.assertThatNoException().isThrownBy(
                 () -> new ImageBackedPortraitAdapter(images, profiles(), QUERY).delete("/images/" + id, ALICE));
 
-        verify(images).delete(id, new ImageCaller("alice", false));
+        verify(images).delete(id, new ImageCaller(ALICE.toString(), "alice", false));
     }
 
     @Test

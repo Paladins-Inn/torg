@@ -7,7 +7,9 @@ package de.paladinsinn.torg.core.security.security;
 
 import org.springframework.security.core.GrantedAuthority;
 
+import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -44,6 +46,17 @@ public record UserProfileAuthority(UUID profileId, boolean active) implements Gr
      */
     public UserProfileAuthority(final UUID profileId) {
         this(profileId, true);
+    }
+
+    /**
+     * @param authorities the authorities of an authentication.
+     * @return the ID of the active user profile of the caller; empty without a profile and for a locked or closed profile,
+     *         which owns no data of the application.
+     */
+    public static Optional<UUID> activeProfileId(final Collection<? extends GrantedAuthority> authorities) {
+        return authorities.stream()
+                .filter(UserProfileAuthority.class::isInstance).map(UserProfileAuthority.class::cast)
+                .filter(UserProfileAuthority::active).map(UserProfileAuthority::profileId).findFirst();
     }
 
     @Override

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.ui;
 
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import de.paladinsinn.torg.cen.CenNewsData;
 import de.paladinsinn.torg.cen.NoKeycloakAdmin;
@@ -116,6 +117,29 @@ public abstract class CenUiTestSupport {
         Page page = open(device, "/oauth2/authorization/sso");
         page.navigate(url(path));
         return page;
+    }
+
+    /**
+     * Signs another editor in on the same page, so in the same tab, without a page for a signed-out visitor in between.
+     *
+     * @param page    the page of the editor before.
+     * @param persona the next editor.
+     * @param path    the path of the page to open then.
+     */
+    protected void signInAgain(final Page page, final Persona persona, final String path) {
+        STAND_IN.prepareLogin(persona, CLIENT_ID);
+        page.navigate(url("/oauth2/authorization/sso"));
+        page.navigate(url(path));
+    }
+
+    /**
+     * @param page     the page.
+     * @param severity the severity, for example {@code success}.
+     * @param text     a part of the text.
+     * @return the toast with the text (ADR-024).
+     */
+    protected static Locator toast(final Page page, final String severity, final String text) {
+        return page.locator("#cen-toasts .torg-toast-" + severity).filter(new Locator.FilterOptions().setHasText(text));
     }
 
     /**

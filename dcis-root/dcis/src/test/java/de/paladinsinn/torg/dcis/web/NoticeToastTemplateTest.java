@@ -64,8 +64,8 @@ class NoticeToastTemplateTest {
         String toast = toast(render(Notice.LOGIN_REQUIRED, false));
 
         // A11Y-15: the toast with the login link stays until closed (change approved with the order of 2026-12-27).
-        assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-info border-0 mb-2\"")
-                .contains("data-dcis-notice=\"login-required\"")
+        assertThat(toast).contains("class=\"toast show torg-toast torg-toast-info border-0 mb-2\"")
+                .contains("data-torg-toast-code=\"login-required\"")
                 .doesNotContain("role=").doesNotContain("aria-live")
                 .contains("data-bs-autohide=\"false\"").contains("data-bs-delay=\"0\"")
                 .contains("bi-info-circle-fill").contains("<strong class=\"me-auto\">Information</strong>")
@@ -77,13 +77,13 @@ class NoticeToastTemplateTest {
 
     @Test
     void aSignedInUserGetsNoLoginOnTheToast() {
-        assertThat(toast(render(Notice.LOGIN_REQUIRED, true))).contains("data-dcis-notice=\"login-required\"")
+        assertThat(toast(render(Notice.LOGIN_REQUIRED, true))).contains("data-torg-toast-code=\"login-required\"")
                 .doesNotContain("oauth2/authorization/sso");
     }
 
     @Test
     void theNotificationOfAMissingPageOffersNoLogin() {
-        assertThat(toast(render(Notice.NOT_FOUND, false))).contains("data-dcis-notice=\"not-found\"")
+        assertThat(toast(render(Notice.NOT_FOUND, false))).contains("data-torg-toast-code=\"not-found\"")
                 .contains("The page you asked for does not exist.")
                 .doesNotContain("oauth2/authorization/sso");
     }
@@ -92,8 +92,8 @@ class NoticeToastTemplateTest {
     void aFailedLoginIsAWarningToastThatStaysAndOffersTheLoginAgain() {
         String toast = toast(render(Notice.LOGIN_FAILED, false));
 
-        assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-warning border-0 mb-2\"")
-                .contains("data-dcis-notice=\"login-failed\"")
+        assertThat(toast).contains("class=\"toast show torg-toast torg-toast-warning border-0 mb-2\"")
+                .contains("data-torg-toast-code=\"login-failed\"")
                 .doesNotContain("role=")
                 .contains("data-bs-autohide=\"false\"").contains("data-bs-delay=\"0\"")
                 .contains("bi-exclamation-triangle-fill").contains("<strong class=\"me-auto\">Warning</strong>")
@@ -106,6 +106,6 @@ class NoticeToastTemplateTest {
         String html = render(null, false);
 
         assertThat(html).contains("id=\"dcis-toast-container\"");
-        assertThat(toast(html)).doesNotContain("data-dcis-notice").doesNotContain("class=\"toast ");
+        assertThat(toast(html)).doesNotContain("data-torg-toast-code").doesNotContain("class=\"toast ");
     }
 }

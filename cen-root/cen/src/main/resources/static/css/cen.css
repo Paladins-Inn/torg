@@ -264,9 +264,12 @@ html:has(.cen-system-information) {
 }
 
 .cen-banner-actions {
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    justify-content: flex-end;
 }
 
 .cen-main {
@@ -761,6 +764,15 @@ html:has(.cen-system-information) {
     padding: 0;
 }
 
+.cen-work-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
 .cen-work-group {
     margin-bottom: 1.5rem;
 }
@@ -945,6 +957,12 @@ html:has(.cen-system-information) {
     gap: 0.5rem;
 }
 
+.cen-button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 .cen-action-bar {
     position: sticky;
     bottom: 0;
@@ -1005,11 +1023,12 @@ html:has(.cen-system-information) {
 }
 
 /*
- * The admin pages: the shared fragments of torg-content (ADR-059) use the buttons and the pager of Bootstrap, which get
- * the look of the buttons of the editor area.
+ * The admin pages and the work list: the shared fragments of torg-content (ADR-054, ADR-059) use the buttons and the
+ * pager of Bootstrap, which get the look of the buttons of the editor area.
  */
 .cen-admin .btn,
-.cen-admin .page-link {
+.cen-admin .page-link,
+.cen-pager .page-link {
     border: 2px solid var(--cen-accent);
     text-decoration: none;
     background: var(--cen-background);
@@ -1019,7 +1038,9 @@ html:has(.cen-system-information) {
 .cen-admin .btn-primary,
 .cen-admin .btn:hover,
 .cen-admin .page-link:hover,
-.cen-admin .active > .page-link {
+.cen-admin .active > .page-link,
+.cen-pager a.page-link:hover,
+.cen-pager .active > .page-link {
     background: var(--cen-accent);
     color: var(--cen-accent-text);
 }
@@ -1033,4 +1054,146 @@ html:has(.cen-system-information) {
 
 .cen-admin .torg-system-information-text {
     overflow-wrap: anywhere;
+}
+
+/*
+ * The buttons of the banner have one width, and the profile button and the bell share the width of one (ADR-024). On a
+ * phone, two buttons stand side by side.
+ */
+.cen-banner-actions > * {
+    flex: 0 1 12.5rem;
+    min-width: 0;
+}
+
+.cen-body .cen-banner-link {
+    width: 100%;
+    text-align: center;
+}
+
+@media (max-width: 47.98rem) {
+    .cen-banner-actions {
+        width: 100%;
+        justify-content: flex-start;
+        font-size: 0.875rem;
+    }
+
+    .cen-banner-actions > * {
+        flex: 0 1 calc(50% - 0.25rem);
+    }
+}
+
+.cen-banner .torg-profile-row > .btn,
+.cen-banner .torg-profile-row .torg-bell-button {
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-color: var(--cen-accent-text);
+    --bs-btn-active-bg: var(--cen-nav-background);
+    --bs-btn-active-color: var(--cen-accent-text);
+    border: 2px solid var(--cen-accent-text);
+    padding: 0.25rem 0.5rem;
+    color: var(--cen-accent-text);
+    font-size: inherit;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.cen-body .cen-banner .torg-profile-row > .btn:hover {
+    text-decoration: underline;
+}
+
+/* The toasts and the opened history (ADR-024, /torg/css/messages.css): white on the dark navy, green, and red; the warning
+   keeps its yellow with dark text. */
+.cen-body {
+    --torg-toast-info-bg: var(--cen-nav-background);
+    --torg-toast-info-fg: var(--cen-accent-text);
+    --torg-toast-error-bg: var(--cen-alert-text);
+    --torg-toast-error-fg: var(--cen-accent-text);
+    --torg-messages-bg: var(--cen-background);
+    --torg-messages-fg: var(--cen-text);
+    --torg-messages-link: var(--cen-link);
+    --torg-messages-link-hover: var(--cen-link-hover);
+    --torg-messages-rule: var(--cen-rule);
+}
+
+.cen-body .torg-toast {
+    --cen-focus: var(--torg-toast-fg);
+}
+
+.cen-banner .torg-bell-menu {
+    --cen-focus: var(--cen-link-hover);
+}
+
+/* The toasts stand below the bar of the system information and never cover its message. */
+body:has(.cen-system-information) .torg-toast-region {
+    top: min(30vh, 10rem);
+}
+
+/*
+ * The shared profile pages of torg-security (ADR-064) use the tabs, badges, cards, alerts, and tables of Bootstrap, which
+ * get the tokens of CEN. The buttons and the pager look like those of the admin pages.
+ */
+.cen-profile {
+    --bs-secondary-color: var(--cen-muted);
+    --bs-code-color: var(--cen-text);
+    --bs-border-color: var(--cen-rule);
+    --bs-card-border-color: var(--cen-rule);
+    --bs-table-color: var(--cen-text);
+    overflow-wrap: anywhere;
+}
+
+.cen-profile h1 {
+    font-family: var(--cen-headline-font);
+}
+
+.cen-profile .card,
+.cen-profile .table,
+.cen-profile .modal-content {
+    --bs-card-color: var(--cen-text);
+    --bs-card-border-color: var(--cen-rule);
+    --bs-table-color: var(--cen-text);
+    --bs-modal-color: var(--cen-text);
+    border-color: var(--cen-rule);
+}
+
+.cen-profile .nav-tabs {
+    --bs-nav-tabs-border-color: var(--cen-rule);
+    --bs-nav-tabs-link-active-color: var(--cen-heading);
+    --bs-nav-tabs-link-active-bg: var(--cen-background);
+    --bs-nav-tabs-link-active-border-color: var(--cen-rule) var(--cen-rule) var(--cen-background);
+}
+
+.cen-profile .nav-tabs .nav-link {
+    color: var(--cen-link);
+    text-decoration: underline;
+}
+
+/* The open tab is marked by its frame, a bar, and bold text, not by colour alone. */
+.cen-profile .nav-tabs .nav-link.active {
+    color: var(--cen-heading);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: inset 0 3px 0 var(--cen-accent);
+}
+
+.cen-profile .badge.text-bg-secondary {
+    background-color: var(--cen-accent) !important;
+    color: var(--cen-accent-text) !important;
+    white-space: normal;
+}
+
+.cen-profile .btn-outline-danger {
+    border-color: var(--cen-alert-text);
+    color: var(--cen-alert-text);
+}
+
+.cen-profile .btn-outline-danger:hover {
+    border-color: var(--cen-alert-text);
+    background: var(--cen-alert-text);
+}
+
+.cen-profile .alert-danger,
+.cen-profile .alert-warning {
+    --bs-alert-bg: var(--cen-alert-background);
+    --bs-alert-color: var(--cen-alert-text);
+    --bs-alert-border-color: var(--cen-alert-text);
+    --bs-heading-color: var(--cen-alert-text);
 }

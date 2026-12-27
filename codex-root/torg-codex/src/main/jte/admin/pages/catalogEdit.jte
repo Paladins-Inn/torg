@@ -24,10 +24,14 @@ head = @`
     <h1 class="h3 mb-3">${page.name()}</h1>
     <div id="editorial-messages">
         @for(var message : page.messages())
+            @if(!"danger".equals(message.level()))
+                <%-- The result of an action becomes a toast (messages.js, ADR-024). --%>
+                <div class="alert alert-${message.level()}" data-torg-message="${message.level()}">${message.text()}</div>
+            @else
             <%-- The summary of a failed submission takes the focus (editorial-editor.js, A11Y-16). --%>
-            <div class="alert alert-${message.level()}" role="${"danger".equals(message.level()) ? "alert" : "status"}"
-                 id="${page.saved() ? "editorial-saved" : ("danger".equals(message.level()) ? "editorial-error-summary" : null)}"
-                 tabindex="${"danger".equals(message.level()) ? "-1" : null}">
+            <div class="alert alert-danger" role="alert"
+                 id="editorial-error-summary"
+                 tabindex="-1">
                 ${message.text()}
                 @if(!message.details().isEmpty())
                     <ul class="mb-0">
@@ -36,12 +40,11 @@ head = @`
                         @endfor
                     </ul>
                 @endif
-                @if("danger".equals(message.level()))
-                    <div class="mt-2"><a class="alert-link" href="${page.discardPath()}">${page.creating()
-                            ? "Start over" : "Load the saved version"}</a>
-                        (unsaved changes on this page are discarded).</div>
-                @endif
+                <div class="mt-2"><a class="alert-link" href="${page.discardPath()}">${page.creating()
+                        ? "Start over" : "Load the saved version"}</a>
+                    (unsaved changes on this page are discarded).</div>
             </div>
+            @endif
         @endfor
     </div>
     <div class="editorial-actions d-flex flex-wrap align-items-center gap-2 mb-3">

@@ -77,4 +77,14 @@ public interface AccountLifecycle {
      * @return {@code true} if the account was purged; {@code false} if it is unknown, restored, on hold, or not due.
      */
     boolean purge(UUID id);
+
+    /**
+     * Deletes the link codes that have expired, whatever the state of their profiles. A code that nobody uses stays
+     * in the database after its expiry until this method runs; an application that purges closed accounts one by one
+     * ({@link #purge(UUID)}) calls it on its own schedule. Replicas MAY run it at the same time: it deletes by a
+     * condition, so each expired code is deleted once and a second run finds nothing.
+     *
+     * @return the number of deleted link codes.
+     */
+    int purgeExpiredLinkCodes();
 }

@@ -210,8 +210,9 @@ class SystemInformationUiIT extends CenUiTestSupport {
         screenshots().capture(page, "cen", "administrators", "system-information-form", "admin", device);
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
 
-        assertThat(page.locator("#cen-message")).hasText("The system information is saved.");
-        assertThat(page.locator("#cen-message")).isFocused();
+        assertThat(toast(page, "success", "The system information is saved.")).isVisible();
+        // the toast never covers the message of the bar
+        assertThat(uncovered(page.locator(BAR + " strong"))).isTrue();
         assertThat(page.locator(BAR)).containsText("SYN-SI Maintenance tonight");
         assertThat(page.locator(".torg-system-information-detail")).containsText("SYN UI Administrator");
         LayoutRules.assertNoHorizontalOverflow(page);
@@ -224,6 +225,9 @@ class SystemInformationUiIT extends CenUiTestSupport {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
         assertThat(page.locator(BAR)).containsText("SYN-SI Changed");
 
+        // the toast of the change stands above a dialog until it closes
+        toast(page, "success", "The system information is saved.").locator(".btn-close").click();
+        assertThat(toast(page, "success", "The system information is saved.")).hasCount(0);
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Delete")).click();
         Locator confirm = page.locator("#system-information-delete-modal button[type=submit]");
         assertThat(confirm).isVisible();
@@ -231,7 +235,7 @@ class SystemInformationUiIT extends CenUiTestSupport {
                 + ".opacity === '1'");
         assertThat(uncovered(confirm)).isTrue();
         confirm.click();
-        assertThat(page.locator("#cen-message")).hasText("The system information is deleted.");
+        assertThat(toast(page, "success", "The system information is deleted.")).isVisible();
         LayoutRules.assertAbsent(page.locator(BAR));
 
         page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("History")).click();

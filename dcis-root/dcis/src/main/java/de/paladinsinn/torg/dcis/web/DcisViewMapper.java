@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -76,6 +77,8 @@ public class DcisViewMapper {
     private final HistoryQuery history;
     /** The bar of the system information (ADR-059); absent where the function is off. */
     private ObjectProvider<SystemInformationBar> systemInformation;
+    /** The own profile of the caller; absent in the tests of the view models. */
+    private OwnProfiles ownProfiles;
 
     /**
      * @param bar the bar of the system information, if the function is on.
@@ -84,6 +87,15 @@ public class DcisViewMapper {
     @Autowired(required = false)
     void setSystemInformation(final ObjectProvider<SystemInformationBar> bar) {
         this.systemInformation = bar;
+    }
+
+    /**
+     * @param profiles the queries of the user profiles; the sidebar shows the name of the own profile.
+     */
+    // Setter injection: the constructor of this class is the one of its tests.
+    @Autowired(required = false)
+    void setUserProfiles(final UserProfileQuery profiles) {
+        this.ownProfiles = new OwnProfiles(profiles);
     }
 
     /**
@@ -112,9 +124,16 @@ public class DcisViewMapper {
         Brand brand = Brand.of(factionQuery.findBySlug(faction).orElse(null), t.text("brand.name"),
                 request.getContextPath());
         return new Frame(t, request.getContextPath(), faction, brand, factionOptions, languages, !caller.isAnonymous(),
-                caller.isPrivileged(), caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
+                caller.isPrivileged(), userName(request, caller),
+                caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
                 request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null),
                 DeletedEntries.mayInclude(caller), systemInformationBar(), caller.roles().contains(ADMIN_ROLE));
+    }
+
+    /** The name of the own profile (ADR-056); an HTMX request renders no sidebar and needs no query for it. */
+    private String userName(final HttpServletRequest request, final OperativeCaller caller) {
+        return ownProfiles == null || PageRequests.isHtmx(request) ? caller.name()
+                : ownProfiles.displayName(request, caller);
     }
 
     /** The bar for the language of the page: every visitor sees it, anonymous visitors too (ADR-059). */

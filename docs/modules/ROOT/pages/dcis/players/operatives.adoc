@@ -48,8 +48,8 @@ Then choose the entry with the mouse, or with the arrow keys and Enter.
 Click *Log in* in the sidebar. You sign in with the single sign-on of the Torganized Play, and the DCIS brings you
 back to the page on which you clicked *Log in*. If you go straight to the login address instead, you land on the home
 page. After logging in the sidebar
-also offers *Notes to Operatives*, *Briefings*, and *Log out*, and the text *Signed in as* with your user name opens
-your own profile. The button **Register New Operative** sits
+also offers *Notes to Operatives*, *Briefings*, and *Log out*, and the button with your name opens your own profile.
+The bell next to it lists the last notifications of the browser tab. The button **Register New Operative** sits
 in the title bar of the list of operatives. A new operative belongs to the faction that is selected in the sidebar, and
 it keeps this faction.
 Your first login creates your user profile (xref:dcis/players/user-profiles.adoc[]).

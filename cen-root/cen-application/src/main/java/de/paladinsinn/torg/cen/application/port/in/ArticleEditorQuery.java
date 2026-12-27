@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.application.port.in;
 
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
 
@@ -24,11 +25,12 @@ public interface ArticleEditorQuery {
     List<String> editableFactions(EditorCaller caller);
 
     /**
-     * @param caller  the editor.
-     * @param faction the slug of a faction.
-     * @return every article of the faction, the latest change first; empty if the editor does not edit the faction.
+     * @param caller the editor.
+     * @param filter the faction and the filter of the work list.
+     * @param page   the page, starting at 1; a page outside the list counts as the first or the last one.
+     * @return the page of the work list; an empty list if the editor does not edit the faction.
      */
-    List<EditorArticleSummary> articles(EditorCaller caller, String faction);
+    WorkList articles(EditorCaller caller, ArticleFilter filter, int page);
 
     /**
      * @param caller  the editor.

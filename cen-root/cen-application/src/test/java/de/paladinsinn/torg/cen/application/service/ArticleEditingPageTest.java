@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.in.ArticlePreview;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
@@ -118,7 +119,7 @@ class ArticleEditingPageTest {
         Article orphan = articles.put(Article.draft(UUID.randomUUID(), FACTION,
                 new SourceRef(SourceKind.DECISION_POINT, new UUID(0, 9)), DE, NOW.minusSeconds(5)));
 
-        assertThat(service.articles(EDITOR, FACTION)).satisfiesExactly(
+        assertThat(service.articles(EDITOR, new ArticleFilter(FACTION, null, null, false), 1).articles()).satisfiesExactly(
                 first -> {
                     assertThat(first.id()).isEqualTo(draft.id());
                     assertThat(first.happened()).isEqualTo(HAPPENED);

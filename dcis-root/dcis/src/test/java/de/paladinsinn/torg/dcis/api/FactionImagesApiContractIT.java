@@ -79,9 +79,10 @@ class FactionImagesApiContractIT extends BearerTokenApiTestSupport {
         }
     }
 
+    /** The token carries an issuer, so the caller has a user profile, which owns its uploads (ADR-042). */
     private static <B extends AbstractMockHttpServletRequestBuilder<B>> B bearer(
             final B request, final String user, final String group) {
-        return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_" + group);
+        return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_" + group + "_images");
     }
 
     private MockHttpServletResponse call(final RequestBuilder request, final int status) throws Exception {

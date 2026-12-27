@@ -181,6 +181,13 @@ public class AccountLifecycleService implements AccountLifecycle {
     }
 
     @Override
+    public int purgeExpiredLinkCodes() {
+        int expiredCodes = codes.purgeExpired(clock.instant());
+        log.info("Expired link codes purged. expiredLinkCodes={}", expiredCodes);
+        return expiredCodes;
+    }
+
+    @Override
     public List<UUID> findPurgeDue() {
         return profiles.findPurgeDue(clock.instant());
     }

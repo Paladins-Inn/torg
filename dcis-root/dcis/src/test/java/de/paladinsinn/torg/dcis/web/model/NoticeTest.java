@@ -97,7 +97,6 @@ class NoticeTest {
             for (Notice notice : Notice.values()) {
                 assertThat(texts.getProperty(notice.key())).as(bundle + ": " + notice.key()).isNotBlank();
             }
-            assertThat(texts.getProperty("notice.close")).as(bundle).isNotBlank();
         }
     }
 }

@@ -467,12 +467,12 @@ documentation includes only a few of them, with `image::` and a descriptive alt 
   empty or wrong page then cannot pass as "the control is absent". On an error page of status 403, which shows no
   entry, the test MUST assert the status code instead. A page that needs a login, does not exist, or shows an object
   that the user may not see leads to the home page with a notification. There, the test MUST assert the notification
-  by its attribute `data-dcis-notice` and the URL of the home page instead. The test MUST read that URL from the
+  by its attribute `data-torg-toast-code` and the URL of the home page instead. The test MUST read that URL from the
   response, which still carries the parameter `notice`. The address bar does not show it, because `dcis.js` removes
   it once the page shows the notification.
 * **Twin row.** Every absence check MUST be able to fail. The locator of an absent control MUST be the one that finds
   the control in the row of another persona. This also holds on an error page: the same locator MUST be visible in
-  the test of another persona. It also holds for a notification: the `data-dcis-notice` locator that finds the
+  the test of another persona. It also holds for a notification: the `data-torg-toast-code` locator that finds the
   notification for the anonymous visitor MUST be absent for a signed-in persona in another test.
 * **Capped paging.** A UI test that walks a paged list MUST stop at a fixed number of pages. It MUST fail when it
   reaches the cap, so a list that never ends cannot hang the build.

@@ -11,9 +11,10 @@
  *   and inserted at the cursor, which then waits at the place of the alternative text. The new image joins the list.
  * - The insert buttons put an image or a link at the cursor of the editor that had the focus last (first the text).
  * - The DCIS search shows its matches while the editor types; a Torg Codex address is checked before the insertion.
- * - Status messages, also those of the shared scripts (torg:announce), go to the one live region #cen-live.
- * - The summary of the errors, the notice of a concurrent change, and the result of an action take the focus. The links
- *   of the summary lead into the Markdown editors.
+ * - The results of the actions of this script are toasts of the shared messages (/torg/js/messages.js, ADR-024). An error
+ *   stands at its field and is announced, and so are the start of an upload and the matches of the search.
+ * - The summary of the errors, the box of a concurrent change, and the question before a deletion take the focus. The
+ *   links of the summary lead into the Markdown editors.
  * - Unsaved text warns before the page is left and keeps the session alive.
  */
 (function () {
@@ -25,7 +26,7 @@
     }
     var SEARCH_DELAY_MS = 300;
     var SESSION_INTERVAL_MS = 600000;
-    var live = document.getElementById('cen-live');
+    var messages = window.TorgMessages;
     var inlineError = document.getElementById('cen-inline-error');
     var version = form.querySelector('input[name="version"]');
     var editors = {};
@@ -37,10 +38,16 @@
     }
 
     function announce(message) {
-        live.textContent = '';
-        window.setTimeout(function () {
-            live.textContent = message;
-        }, 50);
+        messages.announce(message);
+    }
+
+    /* A toast; one with a code shows only once at a time. */
+    function toast(severity, message, code) {
+        if (code && document.querySelector('[data-torg-toast-code="' + code + '"]')) {
+            announce(message);
+        } else {
+            messages.show({ severity: severity, text: message, code: code });
+        }
     }
 
     /* A request of the page; the answer is its text. A failure is an error with the text of the server, if it has one. */
@@ -103,7 +110,7 @@
             var image = addImage(html);
             editor.codemirror.setCursor(cursor.find());
             window.torgMarkdownEditor.insertImage(editor, 'image:' + image, '');
-            announce(text('image-inserted-alt'));
+            toast('success', text('image-inserted-alt'));
         }).catch(function (error) {
             showInlineError(error.message);
         });
@@ -173,7 +180,7 @@
 
     function insertLink(markdown) {
         window.torgMarkdownEditor.insert(current, markdown);
-        announce(text('link-inserted'));
+        toast('success', text('link-inserted'));
     }
 
     /* Set-up */
@@ -242,7 +249,7 @@
         } else if (target.hasAttribute('data-cen-insert-image')) {
             var alternative = target.parentNode.querySelector('input').value.trim();
             window.torgMarkdownEditor.insertImage(current, target.getAttribute('data-cen-insert-image'), alternative);
-            announce(text(alternative ? 'image-inserted' : 'image-inserted-alt'));
+            toast('success', text(alternative ? 'image-inserted' : 'image-inserted-alt'));
         }
     });
     form.addEventListener('submit', function (event) {
@@ -258,10 +265,6 @@
         }
     });
 
-    document.addEventListener('torg:announce', function (event) {
-        event.preventDefault();
-        announce(event.detail.message);
-    });
     document.addEventListener('click', function (event) {
         var link = event.target.closest('#cen-error-summary a');
         var editor = link ? editors[link.getAttribute('href').slice(1)] : null;
@@ -278,7 +281,7 @@
     window.setInterval(function () {
         if (dirty) {
             request(form.getAttribute('data-cen-session-url')).catch(function (error) {
-                announce(error.message);
+                toast('error', error.message, 'cen-session');
             });
         }
     }, SESSION_INTERVAL_MS);

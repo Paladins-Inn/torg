@@ -157,7 +157,8 @@ the service account.
 [[cen-roles, Roles within Core Earth News]]
 == Roles within Core Earth News
 
-Core Earth News takes its roles from Keycloak groups and grants none itself ({adr-065}). Readers need no role.
+Core Earth News takes its roles from Keycloak groups ({adr-065}). Readers need no role. Every user who signs in has a
+user profile and sees and changes the own profile, also without a role.
 
 .Roles of Core Earth News
 [cols="<.<4,<.<4,<.<8a",options="header",frame="topbot",grid="rows"]
@@ -166,11 +167,14 @@ Core Earth News takes its roles from Keycloak groups and grants none itself ({ad
 
 | `/cen/admin`
 | `ROLE_ADMIN`
-| Maintains the system information, the message above every page ({adr-059}). The role edits no article.
+| Maintains the system information, the message above every page ({adr-059}), and the user profiles: it lists, locks,
+  closes, and restores the profiles of other users and grants and revokes the three roles ({adr-064}). The role edits
+  no article.
 
 | `/cen/editor`
 | `ROLE_EDITOR`
-| Edits the articles of all factions. The role does not maintain the system information.
+| Edits the articles of all factions. The role maintains neither the system information nor the profiles of other
+  users.
 
 | `/cen/editor/<faction-slug>`
 | `ROLE_EDITOR_<faction-slug>`
@@ -178,7 +182,8 @@ Core Earth News takes its roles from Keycloak groups and grants none itself ({ad
 |===
 
 The three group paths are a closed list, compared exactly ({adr-056}). A user who needs the administration and the
-editor area gets both groups.
+editor area gets both groups. A role change goes to Keycloak first and takes effect in the session of the user at the
+next login. Nobody removes the own role `admin`.
 
 [[catalog-editorial-credentials, Catalog editorial credentials]]
 == Catalog editorial credentials

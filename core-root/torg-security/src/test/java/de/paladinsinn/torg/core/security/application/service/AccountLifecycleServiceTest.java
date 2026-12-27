@@ -172,4 +172,15 @@ class AccountLifecycleServiceTest {
         verify(profiles, never()).purge(any());
         verify(codes).purgeExpired(MovingClock.START);
     }
+
+    @Test
+    void theExpiredLinkCodesAreDeletedOnTheirOwnWithoutTouchingTheAccounts() {
+        when(codes.purgeExpired(MovingClock.START)).thenReturn(3);
+
+        assertThat(service.purgeExpiredLinkCodes()).isEqualTo(3);
+
+        verify(codes).purgeExpired(MovingClock.START);
+        verify(profiles, never()).purge(any());
+        verify(profiles, never()).findPurgeDue(any());
+    }
 }

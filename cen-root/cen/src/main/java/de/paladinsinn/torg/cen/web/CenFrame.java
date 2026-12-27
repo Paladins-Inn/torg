@@ -21,7 +21,7 @@ import java.util.List;
  * @param factions  the faction navigation.
  * @param languages the language bar.
  * @param bar       the bar of the system information (ADR-059), or {@code null} without a message to show.
- * @param account   the entries of the banner for a signed-in editor or administrator, or {@code null}.
+ * @param account   the entries of the banner for a signed-in user, or {@code null}.
  */
 public record CenFrame(MessageLocalizer t, String ctx, String title, String faction, List<FactionLink> factions,
                        List<LanguageLink> languages, SystemInformationBarView bar, AccountMenu account) {

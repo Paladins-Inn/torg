@@ -23,10 +23,11 @@ import java.util.Objects;
  * @param discordLink   whether the pages offer the Discord link.
  * @param driveThruKey  whether the pages offer the DriveThruRPG API key of the owner.
  * @param viewSwitch    whether the profile list offers the switch between table and tiles.
+ * @param apiKeys       whether the pages offer the API keys of the profiles.
  */
 public record UserProfileWebSettings(String basePath, String layoutView, String loginPath, String apiKeyHeader,
                                      String discordLinkCommand, int pageSize, boolean discordLink,
-                                     boolean driveThruKey, boolean viewSwitch) {
+                                     boolean driveThruKey, boolean viewSwitch, boolean apiKeys) {
     /** The default base path. */
     public static final String DEFAULT_BASE_PATH = "/user-profile";
     /** The default layout: a bare HTML page of {@code torg-security}. */
@@ -47,6 +48,27 @@ public record UserProfileWebSettings(String basePath, String layoutView, String 
         if (pageSize < 1) {
             throw new IllegalArgumentException("The page size of the profile pages must be positive: " + pageSize);
         }
+    }
+
+    /**
+     * Settings with the API keys of the profiles.
+     *
+     * @param basePath           the base path of the pages.
+     * @param layoutView         the view name of the layout template of the application.
+     * @param loginPath          where "me" sends a caller without profile.
+     * @param apiKeyHeader       the HTTP header that carries an API key.
+     * @param discordLinkCommand the command that the user sends to the bot with the one-time code.
+     * @param pageSize           the size of a page of the profile list and of the history.
+     * @param discordLink        whether the pages offer the Discord link.
+     * @param driveThruKey       whether the pages offer the DriveThruRPG API key of the owner.
+     * @param viewSwitch         whether the profile list offers the switch between table and tiles.
+     */
+    @SuppressWarnings("java:S107") // the settings of the pages
+    public UserProfileWebSettings(final String basePath, final String layoutView, final String loginPath,
+                                  final String apiKeyHeader, final String discordLinkCommand, final int pageSize,
+                                  final boolean discordLink, final boolean driveThruKey, final boolean viewSwitch) {
+        this(basePath, layoutView, loginPath, apiKeyHeader, discordLinkCommand, pageSize, discordLink, driveThruKey,
+                viewSwitch, true);
     }
 
     /**

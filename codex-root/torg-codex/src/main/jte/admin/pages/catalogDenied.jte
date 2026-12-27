@@ -3,7 +3,9 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.Chrome page
 
 @template.admin.layout.page(title = page.title(), csrf = page.csrf(), toastRegion = page.toasts(), editor = page.editor(), areas = page.areas(), content = @`
-    <div class="alert alert-warning" role="alert">
+    <%-- The message is a toast too (messages.js, ADR-024); it stays in the page, which has no other content. --%>
+    <div hidden data-torg-message="warning" data-torg-message-title="Not allowed">Your editorial permissions do not allow this operation.</div>
+    <div class="alert alert-warning">
         Your editorial permissions do not allow this operation.
         <a class="alert-link" href="/admin">Back to the catalog</a>
     </div>

@@ -86,7 +86,9 @@ class NavigationWebIT {
         String html = page("/operative", login("nav-orga", "ORGA"));
 
         assertThat(hrefs(sidebar(html))).containsExactly("/notes-to-operatives", "/missions", "/history",
-                "/briefings", "/operative", "/factions", "/user-profile", "/arbitrations", "/user-profile/me");
+                "/briefings", "/operative", "/factions", "/user-profile", "/arbitrations");
+        // The own profile is a button below the lists, not an entry of the navigation (ADR-024).
+        assertThat(sidebar(html)).contains("id=\"dcis-own-profile\" href=\"/user-profile/me\"");
     }
 
     @Test

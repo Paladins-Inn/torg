@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 25. Dezember 2026
+Stand: 27. Dezember 2026
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -19,7 +19,8 @@ E-Mail: rlichti@kaiserpfalz-edv.de
 
 1. den **Torg Codex** mit seinem Web-Reader, seiner Lese-Schnittstelle (API) und dem Discord-Bot „Torg Codex“
    (im Folgenden „Bot“),
-1. das **Delphi Council Information System (DCIS)** mit seinem Web-Interface und seiner Schnittstelle (REST-API).
+1. das **Delphi Council Information System (DCIS)** mit seinem Web-Interface und seiner Schnittstelle (REST-API),
+1. das Nachrichtenportal **Core Earth News (CEN)** mit seinen Seiten für Leser, Redaktion und Verwaltung.
 
 Weitere Dienste, zum Beispiel Torgen, nehmen wir in diese Nutzungsbedingungen auf, bevor sie in Betrieb gehen.
 
@@ -42,7 +43,11 @@ Debriefs, Berichte, Notizen an Agenten und Nutzerprofile.
 Jede Fraktion hat ihre eigenen Daten.
 Die öffentlichen Daten der Kampagne kannst du ohne Anmeldung lesen; für alle Änderungen brauchst du ein Konto.
 
-(3) Die Nutzung ist unentgeltlich.
+(3) Core Earth News berichtet in Artikeln über die Ereignisse der Kampagne.
+Die Artikel entstehen aus Daten des DCIS und werden von den Redaktionen der Fraktionen ausgewählt und geschrieben.
+Lesen kannst du alle veröffentlichten Artikel ohne Konto.
+
+(4) Die Nutzung ist unentgeltlich.
 Ein Anspruch auf Nutzung, auf eine bestimmte Verfügbarkeit oder auf einen bestimmten Funktionsumfang besteht nicht.
 
 ## § 3 Zugang und Konten
@@ -53,9 +58,11 @@ Du darfst nur deinen eigenen API-Key verwenden.
 Halte deinen API-Key geheim.
 Wenn der Key Dritten bekannt geworden sein könnte, erzeuge bei DriveThruRPG sofort einen neuen Key.
 
-(2) Für das DCIS und für die Redaktion des Torg Codex brauchst du ein Konto bei unserem Anmeldedienst.
+(2) Für das DCIS, für die Redaktion des Torg Codex und für die Redaktion und die Verwaltung von Core Earth News brauchst
+du ein Konto bei unserem Anmeldedienst.
 Mit diesem Konto kannst du dich auch als Leser beim Torg Codex anmelden.
-Bei deiner ersten Anmeldung über den Anmeldedienst legen das DCIS und der Torg Codex jeweils dein Nutzerprofil an.
+Bei deiner ersten Anmeldung über den Anmeldedienst legen das DCIS, der Torg Codex und Core Earth News jeweils dein
+Nutzerprofil an.
 Ein Konto gehört genau einer natürlichen Person und darf nicht an andere weitergegeben werden.
 
 (3) Halte deine Zugangsdaten geheim und mache in deinem Konto wahre Angaben.
@@ -92,6 +99,10 @@ weitergeben.
 Die Absätze 2 und 3 gelten für sie entsprechend; nutze sie nur für die redaktionelle Arbeit und die Verwaltung des
 Torg Codex.
 Eine Rolle der Redaktion schaltet keine gekauften Inhalte frei; das tut nur deine DriveThruRPG-Bibliothek.
+
+(5) In Core Earth News gibt es die Rollen Administrator, Redakteur aller Fraktionen und Redakteur einer Fraktion.
+Redakteure bearbeiten und veröffentlichen die Artikel ihrer Fraktionen, Administratoren pflegen die Systeminformationen.
+Die Absätze 2 und 3 gelten für diese Rollen entsprechend.
 
 ## § 5 Inhalte der Nutzer
 
@@ -226,6 +237,8 @@ Im Torg Codex meldest du dich ab; das Schließen oder die Löschung deines Nutze
 verlangen.
 Im DCIS kannst du dein Nutzerprofil selbst deaktivieren und damit dein Konto schließen; die Löschung deines Kontos
 kannst du jederzeit bei uns verlangen.
+In Core Earth News kannst du dein Konto auf deiner Profilseite selbst schließen; die Löschung deines Kontos kannst du
+jederzeit bei uns verlangen.
 
 (2) Bei einem Verstoß gegen diese Nutzungsbedingungen dürfen wir dich von der Nutzung der Plattform oder einzelner
 Dienste ausschließen, dein Konto sperren oder dir Rollen entziehen.

@@ -64,10 +64,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * The name becomes `pseudonym-<id without dashes>`.
   * Description and portrait are removed. An uploaded image is deleted through `OperativePortraitPort`, only for own
     `/images/<uuid>`. A replaced portrait is deleted the same way.
-  * The image is deleted on behalf of the owner of the operative and never as a privileged user. The DCIS reads the
-    user name of the profile of the owner and asks the shared image function ({adr-042}) to delete the image as that
-    user. The image function therefore refuses to delete an image of another user that was entered as portrait; that
-    image stays.
+  * The image is deleted on behalf of the owner of the operative and never as a privileged user. The DCIS asks the
+    shared image function ({adr-042}) to delete the image as the user profile of the owner. The image
+    function therefore refuses to delete an image of another user that was entered as portrait; that image stays.
   * The operative is retired. Retiring alone is a separate status change without data removal.
   * A pseudonymized operative that is still retired is frozen: no change of it is allowed except its reactivation.
     The DCIS recognises this state by three facts: the operative has no owner, it is retired, and its name is the
@@ -116,6 +115,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The image function deletes the portrait for the user profile of the owner, no longer for its user name ({adr-042}).
 | 2026-12-27
 | The purge of a closed user profile pseudonymizes the operatives of the profile first ({adr-064}).
 | 2026-12-27

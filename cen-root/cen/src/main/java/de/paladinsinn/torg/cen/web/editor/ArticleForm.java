@@ -139,6 +139,13 @@ public record ArticleForm(int version, String language, String title, String tea
     }
 
     /**
+     * @return the form without the text of its language, with the title image and the framings of the article.
+     */
+    ArticleForm withoutText() {
+        return new ArticleForm(version, language, "", "", "", titleImage, "", framings);
+    }
+
+    /**
      * @param article the stored article.
      * @return the form on the version of the article, without a title image that the article does not have any more.
      */

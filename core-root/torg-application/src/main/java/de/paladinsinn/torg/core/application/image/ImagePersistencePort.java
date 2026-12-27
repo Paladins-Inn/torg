@@ -32,8 +32,8 @@ public interface ImagePersistencePort {
     /**
      * Gives every image of an owner another owner (ADR-042, ADR-064).
      *
-     * @param owner       the name of the owner, compared exactly.
-     * @param replacement the new name.
+     * @param owner       the stored owner, compared exactly.
+     * @param replacement the new owner.
      * @return the number of changed images.
      */
     int replaceOwner(String owner, String replacement);

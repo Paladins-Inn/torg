@@ -36,7 +36,7 @@ public class ImageService implements ImageCommand, ImageQuery {
         var dimensions = ImageDimensions.of(data);
         return persistence.save(Image.builder()
                 .id(UUID.randomUUID())
-                .owner(caller.name())
+                .owner(caller.uploadOwner())
                 .contentType(contentType)
                 .size(data.length)
                 .sha256(sha256(data))
@@ -50,7 +50,7 @@ public class ImageService implements ImageCommand, ImageQuery {
     @Override
     public void delete(UUID id, ImageCaller caller) {
         persistence.findById(id).ifPresent(image -> {
-            if (!caller.privileged() && !image.getOwner().equals(caller.name())) {
+            if (!caller.privileged() && !caller.owns(image.getOwner())) {
                 throw new ImageAccessDeniedException("Only the owner or a privileged user may delete an image.");
             }
             persistence.deleteById(id);
@@ -60,7 +60,7 @@ public class ImageService implements ImageCommand, ImageQuery {
     @Override
     public void frame(UUID id, ImageFraming framing, ImageCaller caller) {
         persistence.findById(id).ifPresent(image -> {
-            if (!caller.privileged() && !image.getOwner().equals(caller.name())) {
+            if (!caller.privileged() && !caller.owns(image.getOwner())) {
                 throw new ImageAccessDeniedException("Only the owner or a privileged user may frame an image.");
             }
             persistence.save(image.toBuilder().framing(framing).build());

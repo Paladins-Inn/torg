@@ -5,8 +5,10 @@
      cen-editor.js adds the Markdown editor, the drop of images into the text, the insertion at the cursor, the link
      search, and the warning about unsaved text.
 
-     The error summary and the result of an action take the focus (data-cen-focus). #cen-live is the one live region of
-     the page (concept accessability.adoc). The fields carry the language of the variant.
+     The result of an action, a concurrent change, and a notice about the source are toasts (ADR-024). The error summary,
+     the question before a deletion, and the box of a concurrent change with the stored text stay in the page and take
+     the focus (data-cen-focus). The box of the notice stays as well, because it holds the button that acknowledges it.
+     The fields carry the language of the variant.
 
      The form holds both columns: the text and the images on the left, the source facts and the links on the right.
      On a narrow screen they follow each other in this order, and the action bar stays below all of them. --%>
@@ -18,7 +20,6 @@
 !{var form = page.form();}
 @template.cen.layout.page(frame = frame.page(), head = @`<link rel="stylesheet" href="${ctx}/webjars/easymde/dist/easymde.min.css">`,
     content = @`
-    <div id="cen-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
     <h1 class="cen-page-title">${frame.page().title()}</h1>
     <p id="cen-article-state" tabindex="-1">${page.state()}
         @if(page.publicUrl() != null)
@@ -39,18 +40,22 @@
         <div class="cen-alert" id="cen-conflict" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-conflict-heading">
             <h2 id="cen-conflict-heading">${t.text("editor.conflict.title")}</h2>
             @if(page.stored() != null)
-                <p>${t.text("editor.conflict.text")}</p>
+                <p data-torg-message="warning" data-torg-message-title="${t.text("editor.conflict.title")}">${t.text("editor.conflict.text")}</p>
                 <details open>
                     <summary>${t.text("editor.conflict.stored")}</summary>
                     @template.cen.fragments.storedText(t = t, prefix = "cen-stored", stored = page.stored())
                 </details>
             @else
-                <p>${t.text("editor.conflict.same-text")}</p>
+                <p data-torg-message="warning" data-torg-message-title="${t.text("editor.conflict.title")}">${t.text("editor.conflict.same-text")}</p>
             @endif
         </div>
     @endif
     @if(page.message() != null)
-        <p class="cen-info" id="cen-message" tabindex="-1" data-cen-focus>${page.message()}</p>
+        <%-- A message about unsaved text stays until the editor closes it. --%>
+        <p class="cen-info" data-torg-message="${page.unsaved() ? "warning" : "success"}">${page.message()}</p>
+    @endif
+    @if(page.notice() != null && page.message() == null && page.errors().isEmpty() && !page.conflict())
+        <div hidden data-torg-message="warning" data-torg-message-title="${t.text("editor.notice")}">${page.notice()}</div>
     @endif
     <nav aria-label="${t.text("editor.languages")}">
         <ul class="cen-language-tabs">
@@ -77,6 +82,19 @@
         <input type="hidden" name="${frame.csrfName()}" value="${frame.csrfToken()}">
         <input type="hidden" name="version" value="${form.version()}">
         <input type="hidden" name="language" value="${form.language()}">
+        @if(page.deletion() != null && page.deletion().asked())
+            <div class="cen-alert" id="cen-delete-variant-question" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-delete-variant-heading">
+                <h2 id="cen-delete-variant-heading">${page.deletion().question()}</h2>
+                <p>${t.text("editor.delete-variant.text")}</p>
+                @if("en".equals(form.language()))
+                    <p>${t.text("editor.delete-variant.english")}</p>
+                @endif
+                <div class="cen-button-row">
+                    <button type="submit" class="btn cen-button-danger" id="cen-delete-variant-confirm" name="deletion" value="confirm" formaction="${page.path()}/delete-variant">${t.text("editor.delete-variant.confirm")}</button>
+                    <button type="submit" class="btn cen-button" id="cen-delete-variant-cancel" name="deletion" value="cancel" formaction="${page.path()}/delete-variant">${t.text("editor.delete-variant.cancel")}</button>
+                </div>
+            </div>
+        @endif
         <div class="cen-editor-columns">
             <div class="cen-editor-main">
                 @if(page.notice() != null)
@@ -127,6 +145,13 @@
                         <button type="submit" class="btn cen-button" formaction="${page.path()}/images">${t.text("editor.action.add-image")}</button>
                     </fieldset>
                 </section>
+                @if(page.deletion() != null && !page.deletion().asked())
+                    <section class="cen-editor-section" aria-labelledby="cen-delete-variant-section">
+                        <h2 id="cen-delete-variant-section">${t.text("editor.delete-variant.title")}</h2>
+                        <p class="form-text" id="cen-delete-variant-help">${t.text("editor.delete-variant.hint")}</p>
+                        <button type="submit" class="btn cen-button-danger" id="cen-delete-variant" formaction="${page.path()}/delete-variant" aria-describedby="cen-delete-variant-help">${t.text("editor.delete-variant.ask")}</button>
+                    </section>
+                @endif
             </div>
             <div class="cen-editor-side">
                 <aside class="cen-source" id="cen-source" tabindex="-1" aria-labelledby="cen-source-heading">

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.RemoteImageImport;
+import de.paladinsinn.torg.core.content.image.ImageCallerResolver;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
 import de.paladinsinn.torg.dcis.api.remote.SharedRemoteImagePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
@@ -17,6 +18,8 @@ import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.RemoteImagePort;
 import de.paladinsinn.torg.dcis.application.service.FactionImageService;
 import de.paladinsinn.torg.dcis.domain.model.FactionImagePolicy;
+import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ImageCallers;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -47,6 +50,15 @@ public class FactionImageConfiguration {
     @Bean
     public SharedRemoteImagePort remoteImagePort(final ObjectProvider<RemoteImageImport> remote) {
         return new SharedRemoteImagePort(remote.getIfAvailable());
+    }
+
+    /**
+     * @param callers translates the authentication into the caller.
+     * @return the owner of an image uploaded through the REST API: the user profile of the caller (ADR-042).
+     */
+    @Bean
+    public ImageCallerResolver imageCallerResolver(final OperativeCallerFactory callers) {
+        return (authentication, privileged) -> ImageCallers.of(callers.from(authentication), privileged);
     }
 
     /**

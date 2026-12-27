@@ -12,6 +12,7 @@ import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
 import de.paladinsinn.torg.codex.web.ChromeProcesses;
 import de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import gg.jte.Content;
 import gg.jte.TemplateEngine;
 import gg.jte.output.StringOutput;
@@ -19,6 +20,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -59,6 +65,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class NotificationBellBrowserTest {
 
+    private static final UUID PROFILE = UUID.fromString("00000000-0000-4000-8000-0000000000be");
     private static final int HTTP_OK = 200;
     private static final int HTTP_NO_CONTENT = 204;
     /** Resolves the classpath location of a WebJar asset for the WebJar version on the classpath. */
@@ -127,6 +134,9 @@ class NotificationBellBrowserTest {
                 WEBJARS.fullPath("htmx.org", "dist/htmx.min.js"), "application/javascript");
         registerClasspathAsset("/themes/codex/codex.css", "static/themes/codex/codex.css", "text/css");
         registerClasspathAsset("/js/csrf.js", "static/js/csrf.js", "application/javascript");
+        registerClasspathAsset("/torg/css/messages.css", "META-INF/resources/torg/css/messages.css", "text/css");
+        registerClasspathAsset("/torg/js/messages.js", "META-INF/resources/torg/js/messages.js",
+                "application/javascript");
         registerClasspathAsset("/js/notifications.js", "static/js/notifications.js", "application/javascript");
 
         server.createContext("/page", exchange -> {
@@ -172,11 +182,11 @@ class NotificationBellBrowserTest {
             assertThat(cdp.evalString("String(Math.round(document.getElementById('codex-toast-container').getBoundingClientRect().top))"))
                     .isEqualTo("0");
             // INFO: gold of the sidebar separator (--codex-brand-accent) with dark brand text (ADR-024, 2026-12-15)
-            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).backgroundColor"))
+            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.torg-toast-info')).backgroundColor"))
                     .isEqualTo("rgb(201, 154, 62)");
-            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).color"))
+            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.torg-toast-info')).color"))
                     .isEqualTo("rgb(27, 36, 50)");
-            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).backgroundImage"))
+            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.torg-toast-info')).backgroundImage"))
                     .isEqualTo("none");
 
             // 3. Live toast + sync completion arrive over SSE: counter 2, indicator becomes the reload button
@@ -196,7 +206,7 @@ class NotificationBellBrowserTest {
             assertThat(cdp.evalString("(() => {"
                     + " const menu = document.querySelector('" + SIDEBAR_BELL + " .dropdown-menu').getBoundingClientRect();"
                     + " const hit = document.elementFromPoint(menu.left + menu.width / 2, menu.top + menu.height / 2);"
-                    + " return String(hit !== null && hit.closest('.codex-notification-menu') !== null);"
+                    + " return String(hit !== null && hit.closest('.torg-bell-menu') !== null);"
                     + " })()"))
                     .as("open bell list must paint above the positioned content card")
                     .isEqualTo("true");
@@ -209,7 +219,7 @@ class NotificationBellBrowserTest {
                     .contains("Library Sync Started");
 
             cdp.evalString("(() => { document.querySelector('" + SIDEBAR_BELL + " button').click(); return 'ok'; })()");
-            awaitJsTrue(cdp, "!document.querySelector('.codex-sidebar').classList.contains('codex-sidebar-raised')");
+            awaitJsTrue(cdp, "!document.querySelector('.codex-sidebar').classList.contains('torg-bell-raised')");
 
             // 5. The sync indicator's reload button reloads the page; history survives, replayed SSR toast is not re-recorded
             cdp.evalString("(() => { document.querySelector('.codex-sidebar [data-sync-state=\\'updated\\']').click(); return 'ok'; })()");
@@ -225,16 +235,19 @@ class NotificationBellBrowserTest {
             assertThat(cdp.evalString("String(window.sessionStorage.getItem('torg.codex.notificationHistory'))"))
                     .isEqualTo("null");
 
-            // 7. Signed in again: empty bell, new notification counts, Clear empties the list
+            // 7. Signed in again: nothing of the time before the sign-out is left, neither the history nor the ids of
+            // the shown toasts, so the stub's page toast is new again; a new notification counts, Clear empties the list
             openStreams.clear();
             cdp.evalString("(() => { window.location.href = '/page'; return 'ok'; })()");
             awaitJsTrue(cdp, "document.readyState === 'complete' && window.location.pathname === '/page'"
                     + " && document.querySelector('" + SIDEBAR_BELL + " [data-notification-empty]') !== null");
-            assertThat(cdp.evalString("String(document.querySelectorAll('" + SIDEBAR_ITEMS + "').length)")).isEqualTo("0");
+            assertThat(cdp.evalString("String(document.querySelectorAll('" + SIDEBAR_ITEMS + "').length)")).isEqualTo("1");
+            assertThat(cdp.evalString("document.querySelector('" + SIDEBAR_ITEMS + "').textContent"))
+                    .contains("Library Sync Started");
             awaitStreams(openStreams, 1);
             pushEvent(openStreams, "toast", laterWarningId.toString(), renderToasts(List.of(laterWarning)));
-            awaitJsTrue(cdp, "document.querySelector('" + SIDEBAR_UNREAD + "').textContent === '1'"
-                    + " && document.querySelectorAll('" + SIDEBAR_ITEMS + "').length === 1");
+            awaitJsTrue(cdp, "document.querySelector('" + SIDEBAR_UNREAD + "').textContent === '2'"
+                    + " && document.querySelectorAll('" + SIDEBAR_ITEMS + "').length === 2");
             cdp.evalString("(() => { document.querySelector('" + SIDEBAR_BELL + " button').click();"
                     + " document.querySelector('" + SIDEBAR_BELL + " [data-notification-clear]').click(); return 'ok'; })()");
             awaitJsTrue(cdp, "document.querySelectorAll('" + SIDEBAR_ITEMS + "').length === 0"
@@ -248,13 +261,27 @@ class NotificationBellBrowserTest {
                 "<script>document.body.setAttribute('data-render', '" + render + "');</script>"
                         + "<div class=\"card\" style=\"height: 1200px\"><div class=\"card-body\">"
                         + "Reading view</div></div>");
-        templateEngine.render("codex/layout/page.jte", Map.of(
-                "title", "Bell Test",
-                "nav", NavContextViewModel.create(null, signedIn),
-                "csrf", new CsrfViewModel("_csrf", "X-CSRF-TOKEN", CSRF),
-                "toastRegion", region,
-                "content", main), out);
+        // The history belongs to the signed-in user (ADR-024); the stub server renders in its own threads.
+        if (signedIn) {
+            SecurityContextHolder.getContext().setAuthentication(reader());
+        }
+        try {
+            templateEngine.render("codex/layout/page.jte", Map.of(
+                    "title", "Bell Test",
+                    "nav", NavContextViewModel.create(null, signedIn),
+                    "csrf", new CsrfViewModel("_csrf", "X-CSRF-TOKEN", CSRF),
+                    "toastRegion", region,
+                    "content", main), out);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
         return out.toString();
+    }
+
+    private static OAuth2AuthenticationToken reader() {
+        List<GrantedAuthority> authorities = List.of(new UserProfileAuthority(PROFILE));
+        OidcIdToken token = new OidcIdToken("id", Instant.EPOCH, Instant.EPOCH.plusSeconds(1), Map.of("sub", "syn"));
+        return new OAuth2AuthenticationToken(new DefaultOidcUser(authorities, token), authorities, "sso");
     }
 
     private String renderToasts(final List<ToastViewModel> toasts) {

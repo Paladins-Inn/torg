@@ -96,14 +96,14 @@ class DcisSsoSecurityIT {
                 .andExpect(redirectedUrl("/?notice=login-failed"));
         mvc.perform(get("/").queryParam("notice", "login-failed"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-dcis-notice=\"login-failed\"")))
+                .andExpect(content().string(containsString("data-torg-toast-code=\"login-failed\"")))
                 .andExpect(result -> {
                     String html = result.getResponse().getContentAsString();
                     int start = html.indexOf("id=\"dcis-toast-container\"");
                     org.assertj.core.api.Assertions.assertThat(start).isGreaterThanOrEqualTo(0);
                     org.assertj.core.api.Assertions.assertThat(html.substring(start, html.indexOf("<main", start)))
-                            .contains("class=\"toast show dcis-toast dcis-toast-warning")
-                            .contains("data-dcis-notice=\"login-failed\"")
+                            .contains("class=\"toast show torg-toast torg-toast-warning")
+                            .contains("data-torg-toast-code=\"login-failed\"")
                             .contains("href=\"/oauth2/authorization/sso\"")
                             .doesNotContain("role=");
                 })

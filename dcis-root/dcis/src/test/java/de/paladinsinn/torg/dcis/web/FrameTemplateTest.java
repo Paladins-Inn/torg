@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The frame of every page (ADR-020, ADR-024, ADR-044, concept {@code accessability.adoc}): the sidebar with the faction
- * selection above the user block, the own profile as link on "Signed in as", one link to the user profiles, the
+ * selection above the user block, the own profile as button with the name, one link to the user profiles, the
  * language bar of flags; the one global live region; the toasts without live role of their own; the templates of the
  * notifications that an HTMX request shows in place; and the tiles of deleted entries that the viewer may not open.
  */
@@ -102,13 +102,14 @@ class FrameTemplateTest {
     }
 
     @Test
-    void theOwnProfileIsTheLinkOnSignedInAsAndTheUserProfilesAreOneLink() {
+    void theOwnProfileIsTheButtonWithTheNameAndTheUserProfilesAreOneLink() {
         String sidebar = sidebar(page(frame(true, null, false)));
 
-        assertThat(sidebar).contains("<a class=\"nav-link dcis-user-link small px-0 py-1\""
-                        + " href=\"/ctx/user-profile/me\">"
-                        + "<i class=\"bi bi-person-circle me-1\" aria-hidden=\"true\"></i>Signed in as syn-handler"
-                        + "<span class=\"visually-hidden\"> (My Profile)</span></a>")
+        assertThat(sidebar).contains("<a class=\"btn btn-sm btn-outline-light torg-profile-button\""
+                        + " id=\"dcis-own-profile\" href=\"/ctx/user-profile/me\">"
+                        + "<i class=\"bi bi-person-circle me-1\" aria-hidden=\"true\"></i>"
+                        + "<span class=\"torg-profile-name\">syn-handler</span>"
+                        + "<span class=\"visually-hidden\">(open my profile)</span></a>")
                 .contains("href=\"/ctx/user-profile\"><i class=\"bi bi-person-vcard me-2\" aria-hidden=\"true\"></i>"
                         + "User Profiles</a>")
                 .doesNotContain("List User Profiles").doesNotContain("<ul class=\"nav flex-column ms-3\">");
@@ -120,7 +121,7 @@ class FrameTemplateTest {
 
         assertThat(sidebar).contains("href=\"/ctx/oauth2/authorization/sso?returnTo=%2Foperative%3Fq%3Da%2Bb\"")
                 .contains("href=\"/ctx/user-profile\"")
-                .doesNotContain("/user-profile/me").doesNotContain("Signed in as");
+                .doesNotContain("/user-profile/me").doesNotContain("data-notification-bell");
         assertThat(sidebar.indexOf("id=\"dcis-faction\"")).isLessThan(sidebar.indexOf("oauth2/authorization/sso"));
     }
 
@@ -162,8 +163,8 @@ class FrameTemplateTest {
         String html = page(frame(false, Notice.LOGIN_REQUIRED, false));
         String toast = html.substring(html.indexOf("id=\"dcis-toast-container\""), html.indexOf("<main"));
 
-        assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-info border-0 mb-2\"")
-                .contains("data-dcis-notice=\"login-required\"").contains("class=\"dcis-toast-text\"")
+        assertThat(toast).contains("class=\"toast show torg-toast torg-toast-info border-0 mb-2\"")
+                .contains("data-torg-toast-code=\"login-required\"").contains("class=\"torg-toast-text\"")
                 .doesNotContain("role=").doesNotContain("aria-live").doesNotContain("aria-atomic");
     }
 
@@ -173,11 +174,11 @@ class FrameTemplateTest {
         String templates = html.substring(html.indexOf("</main>"));
 
         assertThat(templates).contains("<template data-dcis-toast-template=\"not-found\">")
-                .contains("class=\"toast dcis-toast dcis-toast-info border-0 mb-2\"")
+                .contains("class=\"toast torg-toast torg-toast-info border-0 mb-2\"")
                 .contains("The page you asked for does not exist.")
                 .contains("<template data-dcis-mark-template=\"not-found\">Not available: it does not exist, or you"
                         + " may not see it.</template>")
-                .doesNotContain("data-dcis-notice=").doesNotContain("data-dcis-toast-template=\"login-required\"")
+                .doesNotContain("data-torg-toast-code=").doesNotContain("data-dcis-toast-template=\"login-required\"")
                 .doesNotContain("oauth2/authorization/sso\"><i class=\"bi bi-key-fill me-1\" aria-hidden=\"true\">"
                         + "</i>Log in</a>\n            </div>\n    </div>\n</div></template>");
     }

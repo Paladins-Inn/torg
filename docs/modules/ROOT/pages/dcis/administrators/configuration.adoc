@@ -165,8 +165,12 @@ The DCIS deletes a closed user profile three years after its closing, unless an 
   the text `Removed by pseudonymization` ({adr-053}).
 . The DCIS removes the profile from the briefings and reports as commander and from the arbitrations as judge,
   starter, or user of a challenged blocklist entry. Its parties and arbitration-blocklist entries are removed.
+. The DCIS replaces the profile as the owner of its remaining uploaded images with `[deleted]` ({adr-042}).
 . `torg-security` deletes the profile with its roles, history, API keys, and link codes, and the DCIS sends
   `dcis.user-profile.deleted`.
+
+After the profiles, the same run deletes the Discord link codes that expired without use. A failure of one part does
+not stop the other, and replicas that run at the same time do no harm.
 
 A failure rolls back only the purge of that profile; the next run tries it again.
 Several replicas may run at the same time, because the lock lets only one of them purge a profile.
@@ -178,7 +182,8 @@ The log names a profile by its ID and a failure by the class of the exception on
 
 | `dcis.profile-purge.enabled` (`DCIS_PROFILE_PURGE_ENABLED`)
 | `true`
-| `false` switches the scheduled purge off. Closed profiles then stay after their purge time.
+| `false` switches the scheduled purge off. Closed profiles then stay after their purge time, and expired link codes
+stay in the database.
 
 | `dcis.profile-purge.cron` (`DCIS_PROFILE_PURGE_CRON`)
 | `0 30 3 * * *`

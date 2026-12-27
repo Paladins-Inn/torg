@@ -41,13 +41,22 @@ class ImageAccessDeniedException {
 
 
 class ImageCaller {
-	{field} -name : String
+	{field} {static} -ID : Pattern
+	{field} {static} +NOBODY : String
+	{field} -legacyName : String
+	{field} -ownerId : String
 	{field} -privileged : boolean
 	{method} +equals ( o : Object ) : boolean
+	{method} +forOwnUpload () : ImageCaller
 	{method} +hashCode () : int
-	{method} +name () : String
+	{method} +legacyName () : String
+	{method}  {static} -nameOrNull ( value : String ) : String
+	{method} +ownerId () : String
+	{method} +owns ( owner : String ) : boolean
 	{method} +privileged () : boolean
 	{method} +toString () : String
+	{method} +uploadOwner () : String
+	{method}  {static} -valueOrNull ( value : String ) : String
 }
 
 

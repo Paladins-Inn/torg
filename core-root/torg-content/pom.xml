@@ -148,6 +148,26 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- Bootstrap for the browser test of the shared messages /torg/js/messages.js (ADR-024). Keep both at the versions
+         of spring-boot-starter-parent. -->
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>bootstrap</artifactId>
+      <version>5.3.9</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>bootstrap-icons</artifactId>
+      <version>1.13.2</version>
+      <scope>test</scope>
+    </dependency>
     <!-- Renders the shared JTE fragments of the system information in the tests (ADR-054, ADR-059); the applications
          compile the template sources themselves. -->
     <dependency>

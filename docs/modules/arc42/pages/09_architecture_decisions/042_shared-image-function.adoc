@@ -47,8 +47,20 @@ as a service or a shared table.
   (`POST ${torg.images.upload-path}`, multipart part `file`, 201 + `Location`) needs a login, enforced by the
   application's security configuration. Deleting is allowed for the owner and for privileged roles
   (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
-. **Replacing the owner.** `ImageCommand.replaceOwner` gives all images of an owner another owner. An application calls it
-  before the purge of a user profile, if its images stay ({adr-064}). No endpoint offers it.
+. **Owner.** The owner of an image is the ID of the user profile that uploaded it ({adr-064}), never a user name. A change
+  of the user name therefore changes no ownership, and a user who gets a freed name owns nothing. The column keeps the
+  name `owner_name`.
+  * The application names the caller of an upload through the REST API with a bean of the type `ImageCallerResolver`,
+    because `torg-content` does not know the user profiles. Without this bean, the name of the principal is the owner.
+  * A caller without an active user profile MAY upload an image, but owns none: the owner of its upload is `[deleted]`,
+    which matches no caller. So two callers without a profile never share an image. Privileged roles still manage it.
+  * `ImageCommand.replaceOwner` gives all images of an owner another owner. An application calls it before the purge of a
+    user profile, if its images stay, with the owner `[deleted]` ({adr-064}). No endpoint offers it.
+  * The Torg Codex and the DCIS migrate the stored user names ({adr-011}): the user name of a profile becomes the ID of
+    the profile, and every value that names no profile becomes `[deleted]`.
+  * For one release, the current user name of the caller also counts as owner, because older instances store it during a
+    rolling update. A user name in the form of an ID never counts. The next release repeats the migration and removes
+    this rule.
 . **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain), and Core Earth
   News in its editor area ({adr-065}).
 . **Details without the data.** `ImageQuery.findDetails` reads the size and the framing of an image without its binary
@@ -155,6 +167,9 @@ The following table lists the changes of this ADR.
 | Date | Change
 | 2026-12-27
 | The application can replace the owner of all images of a user before the purge of the user profile ({adr-064}).
+| 2026-12-27
+| The owner of an image is the ID of the user profile instead of the user name, with a migration of the stored names. A
+caller without a user profile owns no image.
 | 2026-12-27
 | Core Earth News uses the image function and the image import. The shared image field frames a stored image without a
 file input, and the size and the framing are read without the data.

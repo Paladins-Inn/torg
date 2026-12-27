@@ -52,6 +52,20 @@ public class TorgSecurityWebProperties {
     /** The switch between table and tiles of the profile list. */
     private ViewSwitch viewSwitch = new ViewSwitch();
 
+    /** The API keys on the profile pages. */
+    private ApiKeys apiKeys = new ApiKeys();
+
+    /** The API keys on the profile pages (ADR-064). */
+    @Getter
+    @Setter
+    public static class ApiKeys {
+        /**
+         * Whether the profile pages offer the API keys; on by default. An application without a REST API switches them
+         * off: the tab is missing, and the pages of the keys do not exist.
+         */
+        private boolean enabled = true;
+    }
+
     /** The section of the Discord link on the profile pages (ADR-064). */
     @Getter
     @Setter

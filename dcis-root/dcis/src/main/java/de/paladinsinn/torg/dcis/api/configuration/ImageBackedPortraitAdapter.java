@@ -12,7 +12,6 @@ import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,10 +25,12 @@ import java.util.UUID;
  * {@code https://} images are not ours and are ignored.
  *
  * <p>The image is deleted on behalf of the owner of the operative, never as a privileged user: the shared image
- * function then refuses to delete an image of another user that was entered as portrait, and that image stays. The
- * shared image function knows its users by their user name (ADR-042), so the adapter reads the user name of the user
- * profile that owns the operative (ADR-056). An operative of the organisation, or one whose owner has no profile
+ * function then refuses to delete an image of another user that was entered as portrait, and that image stays. The user
+ * profile owns the image (ADR-042, ADR-056). An operative of the organisation, or one whose owner has no profile
  * anymore, deletes no image.</p>
+ *
+ * <p>Transitional (ADR-042), to be removed with {@code ImageCaller.legacyName}: the adapter also reads the user name of
+ * the profile, because older instances store it as owner during a rolling update.</p>
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -43,27 +44,40 @@ public class ImageBackedPortraitAdapter implements OperativePortraitPort {
 
     @Override
     public boolean isUploadedBy(final String url, final UUID owner) {
-        Optional<String> userName = Optional.ofNullable(owner).flatMap(profiles::findById)
-                .map(UserProfile::getUserName);
-        return userName.isPresent() && ImageUrls.idOf(url).flatMap(query::findById)
-                .filter(image -> userName.get().equals(image.getOwner())).isPresent();
+        Optional<ImageCaller> user = userOf(owner);
+        return user.isPresent() && ImageUrls.idOf(url).flatMap(query::findById)
+                .filter(image -> user.get().owns(image.getOwner())).isPresent();
     }
 
     @Override
     public void delete(final String url, final UUID owner) {
         ImageUrls.idOf(url).ifPresent(id -> {
-            Optional<String> userName = Optional.ofNullable(owner).flatMap(profiles::findById)
-                    .map(UserProfile::getUserName);
-            if (userName.isEmpty()) {
+            Optional<ImageCaller> user = userOf(owner);
+            if (user.isEmpty()) {
                 log.info("Image not deleted: the data object has no owner. image={}, owner={}", id, owner);
                 return;
             }
             log.debug("Deleting uploaded image. image={}, owner={}", id, owner);
             try {
-                images.delete(id, new ImageCaller(userName.get(), false));
+                images.delete(id, user.get());
             } catch (ImageAccessDeniedException e) {
                 log.info("Image not deleted: it belongs to another user. image={}, owner={}", id, owner);
             }
         });
+    }
+
+    @Override
+    public int releaseOwner(final UUID owner) {
+        // Transitional: the user name, which an older instance may have stored after the migration (ADR-042). The caller
+        // drops a name in the form of an ID, so the images of another profile stay untouched.
+        int named = userOf(owner).map(ImageCaller::legacyName)
+                .map(userName -> images.replaceOwner(userName, ImageCaller.NOBODY)).orElse(0);
+        return named + images.replaceOwner(owner.toString(), ImageCaller.NOBODY);
+    }
+
+    /** The unprivileged user of a profile; empty without a profile. */
+    private Optional<ImageCaller> userOf(final UUID owner) {
+        return Optional.ofNullable(owner).flatMap(profiles::findById)
+                .map(profile -> new ImageCaller(owner.toString(), profile.getUserName(), false));
     }
 }

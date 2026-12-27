@@ -34,4 +34,13 @@ public interface OperativePortraitPort {
      *         the profile uploaded; {@code false} otherwise, also for an external url.
      */
     boolean isUploadedBy(String url, UUID owner);
+
+    /**
+     * Removes a user profile from every image that it uploaded, in the transaction of the caller, before the profile is
+     * purged (ADR-064). The images stay, and nobody owns them afterwards.
+     *
+     * @param owner the id of the user profile, which still exists.
+     * @return the number of images that lost their owner.
+     */
+    int releaseOwner(UUID owner);
 }

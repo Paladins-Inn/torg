@@ -8,23 +8,15 @@
  *
  * - The parameter "notice" of a redirect is removed from the address once the page shows the notification, so that a
  *   reload does not show it again.
- * - dcis.announce(text) puts a short status message into the one global live region #dcis-live of the layout. After an
- *   HTMX swap, a newly inserted element with data-announce announces its text, for example the number of found
- *   entries; the elements of the loaded page announce nothing.
- * - Notifications are Bootstrap toasts. The server renders the toast of a redirect visible, so it shows without
- *   JavaScript. Here Bootstrap takes it over: an INFO toast closes itself after its delay (data-bs-delay), a WARNING
- *   toast stays, and every toast can be closed by hand. Bootstrap pauses the delay while the pointer or the focus is
- *   on the toast. Showing a toast never moves the focus; a closed toast is removed from the page. A toast has no live
- *   role of its own: its title and text are announced once through the global live region.
+ * - The shared script /torg/js/messages.js of torg-content shows and announces the toasts and keeps the notification
+ *   history of the tab. dcis.announce(text) passes a short status message to its live region. After an HTMX swap, a
+ *   newly inserted element with data-announce announces its text, for example the number of found entries; the
+ *   elements of the loaded page announce nothing.
  * - An HTMX request that the server answers with the event dcis-notice (header HX-Trigger, for example a missing
  *   object) stays on its page: dcis.notice(code) shows the toast of the notification from its template in the layout,
  *   and dcis.markError(source, target, code) puts an error mark with icon and text at the element of the request.
- * - The DOM event torg:announce (detail.message) of the shared scripts of torg-content, such as the image field, goes
- *   to dcis.announce.
  * - Any other failed HTMX request (a server error, a network error, or another client error) shows the toast
  *   request-failed and its error mark the same way (A11Y-19).
- * - A toast with an action (the login link) stays until closed (A11Y-15). When a toast closes while it has the focus,
- *   the focus moves to the main content instead of falling back to the start of the page.
  * - After an HTMX swap, htmx restores the focus on a control with an id. When the focused control was inside the
  *   swapped region and is gone, the focus moves to the heading of the new region, else to the region (A11Y-18).
  * - A link of the error summary of a form moves the focus to its field (A11Y-16).
@@ -32,9 +24,6 @@
 (function () {
     'use strict';
 
-    var DEFAULT_DELAY_MS = 6000;
-    /* The live region is emptied first and filled after this delay, so the same text is announced again. */
-    var ANNOUNCE_DELAY_MS = 150;
     var NOTICE_EVENT = 'dcis-notice';
     var REQUEST_FAILED = 'request-failed';
     var CODE = /^[a-z][a-z-]*$/;
@@ -51,66 +40,7 @@
     }
 
     function announce(text) {
-        var region = document.getElementById('dcis-live');
-        var message = text == null ? '' : String(text).trim();
-        if (!region || !message) {
-            return false;
-        }
-        region.textContent = '';
-        window.setTimeout(function () {
-            region.textContent = message;
-        }, ANNOUNCE_DELAY_MS);
-        return true;
-    }
-
-    function toastText(el) {
-        var title = el.querySelector('.toast-header strong');
-        var body = el.querySelector('.dcis-toast-text');
-        return [title, body].filter(function (part) {
-            return part && part.textContent.trim();
-        }).map(function (part) {
-            return part.textContent.trim();
-        }).join(': ');
-    }
-
-    function activateToast(el) {
-        el.setAttribute('data-toast-init', 'ready');
-        announce(toastText(el));
-        if (!window.bootstrap || !window.bootstrap.Toast) {
-            el.classList.add('show');
-            return;
-        }
-        var autoHide = el.getAttribute('data-bs-autohide') === 'true';
-        var delayMs = parseInt(el.getAttribute('data-bs-delay') || '0', 10);
-        var focused = false;
-        el.addEventListener('hide.bs.toast', function () {
-            focused = el.contains(document.activeElement);
-        });
-        el.addEventListener('hidden.bs.toast', function () {
-            var instance = window.bootstrap.Toast.getInstance(el);
-            if (instance) {
-                instance.dispose();
-            }
-            if (el.parentNode) {
-                el.parentNode.removeChild(el);
-            }
-            if (focused) {
-                focusMain();
-            }
-        });
-        // The server rendered the toast visible; Bootstrap shows it again with its own transition and timer.
-        el.classList.remove('show');
-        window.bootstrap.Toast.getOrCreateInstance(el, {
-            autohide: autoHide,
-            delay: autoHide && delayMs > 0 ? delayMs : DEFAULT_DELAY_MS
-        }).show();
-    }
-
-    function focusMain() {
-        var main = document.getElementById('dcis-main');
-        if (main) {
-            main.focus({preventScroll: true});
-        }
+        return !!window.TorgMessages && window.TorgMessages.announce(text);
     }
 
     function focusRegion(region) {
@@ -153,13 +83,13 @@
     function notice(code) {
         var source = template('data-dcis-toast-template', code);
         var container = document.getElementById('dcis-toast-container');
-        if (!source || !container || !source.content.firstElementChild) {
+        if (!source || !container || !window.TorgMessages || !source.content.firstElementChild) {
             return null;
         }
         var toast = source.content.firstElementChild.cloneNode(true);
-        toast.setAttribute('data-dcis-notice', code);
+        toast.setAttribute('data-torg-toast-code', code);
         container.appendChild(toast);
-        activateToast(toast);
+        window.TorgMessages.activate(toast);
         return toast;
     }
 
@@ -266,20 +196,12 @@
         return target && target.nodeType === 1 ? target : null;
     }
 
-    /* Shared scripts of torg-content, such as the image field, announce their status through this event. */
-    document.addEventListener('torg:announce', function (event) {
-        if (event.detail && announce(event.detail.message)) {
-            event.preventDefault();
-        }
-    });
-
     window.dcis = window.dcis || {};
     window.dcis.announce = announce;
     window.dcis.notice = notice;
     window.dcis.markError = markError;
 
     markSeen(document);
-    document.querySelectorAll('#dcis-toast-container .toast[data-toast-init="pending"]').forEach(activateToast);
 
     function requestFailed(ctx) {
         var source = ctx && ctx.sourceElement && ctx.sourceElement.nodeType === 1 ? ctx.sourceElement : null;

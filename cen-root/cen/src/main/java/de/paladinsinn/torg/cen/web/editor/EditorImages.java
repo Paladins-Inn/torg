@@ -99,7 +99,7 @@ public class EditorImages {
      * Stores a new image with its framing.
      *
      * @param image the image of the form.
-     * @param owner the name of the editor.
+     * @param owner the ID of the user profile of the editor; {@code null} without a profile.
      * @return the id of the stored image.
      * @throws ImageInputException if there is no image, or it is refused.
      */
@@ -113,7 +113,7 @@ public class EditorImages {
             byte[] data = image.file() != null ? image.file().getBytes() : fetch(image.url());
             UUID stored = command.upload(data, caller).getId();
             if (image.framing() != null) {
-                command.frame(stored, image.framing(), caller);
+                command.frame(stored, image.framing(), caller.forOwnUpload());
             }
             return stored;
         } catch (InvalidImageException | IOException refused) {
@@ -142,7 +142,7 @@ public class EditorImages {
      * Stores the changed framings of the images of an article. The caller checked the scope of the editor.
      *
      * @param framings the framings of the form by image, only of images of the article.
-     * @param editor   the name of the editor.
+     * @param editor   the ID of the user profile of the editor; {@code null} without a profile.
      */
     void frame(final Map<UUID, ImageFraming> framings, final String editor) {
         framings.forEach((image, framing) -> {
@@ -185,7 +185,7 @@ public class EditorImages {
      * Deletes an image that no article has any more. The caller checked the scope of the editor.
      *
      * @param image  the id of the image.
-     * @param editor the name of the editor.
+     * @param editor the ID of the user profile of the editor; {@code null} without a profile.
      */
     void delete(final UUID image, final String editor) {
         command.delete(image, new ImageCaller(editor, true));

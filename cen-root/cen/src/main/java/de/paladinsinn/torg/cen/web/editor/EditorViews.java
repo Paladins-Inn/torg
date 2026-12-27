@@ -8,7 +8,9 @@ package de.paladinsinn.torg.cen.web.editor;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
@@ -17,6 +19,7 @@ import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.web.CenFrames;
+import de.paladinsinn.torg.cen.web.Paging;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.content.markdown.MarkdownEditorView;
@@ -34,6 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -61,13 +65,18 @@ public class EditorViews {
      * @param message   the result of the last action, or {@code null}.
      * @param errors    the errors of the form.
      * @param conflict  whether the article changed concurrently, so the page shows the stored text beside the form.
+     * @param deletion  whether the page asks before it deletes the text in the language of the form.
      * @param linkQuery the searched name of a DCIS object without JavaScript, or {@code null}.
      * @param codexLink the input of a Torg Codex link.
      */
-    record Rendering(ArticleForm form, String message, List<FieldError> errors, boolean conflict, String linkQuery,
-                     CodexLink codexLink) {
+    record Rendering(ArticleForm form, String message, List<FieldError> errors, boolean conflict, boolean deletion,
+                     String linkQuery, CodexLink codexLink) {
         static Rendering of(final ArticleForm form, final String message, final List<FieldError> errors) {
-            return new Rendering(form, message, errors, false, null, CodexLink.EMPTY);
+            return new Rendering(form, message, errors, false, false, null, CodexLink.EMPTY);
+        }
+
+        static Rendering deletion(final ArticleForm form) {
+            return new Rendering(form, null, List.of(), false, true, null, CodexLink.EMPTY);
         }
     }
 
@@ -75,11 +84,12 @@ public class EditorViews {
      * @param frame    the page frame.
      * @param factions the factions of the editor.
      * @param filter   the filter.
-     * @param shown    the articles that pass the filter.
+     * @param found    the page of the work list.
+     * @param urlOf    the address of a page of the list with the filter.
      * @return the model of the work list.
      */
     WorkListPage workList(final EditorFrame frame, final List<String> factions,
-                          final EditorWorkListController.Filter filter, final List<EditorArticleSummary> shown) {
+                          final ArticleFilter filter, final WorkList found, final IntFunction<String> urlOf) {
         MessageLocalizer t = frame.page().t();
         List<WorkListPage.Choice> factionChoices = factions.stream().map(slug -> new WorkListPage.Choice(slug,
                 t.label(CenFrames.FACTION, slug), slug.equals(frame.page().faction()))).toList();
@@ -90,17 +100,25 @@ public class EditorViews {
         List<WorkListPage.Choice> kinds = Stream.concat(Stream.of(all), Arrays.stream(SourceKind.values())
                 .map(kind -> new WorkListPage.Choice(kind.area(), t.text("kind." + kind.area()),
                         kind == filter.kind()))).toList();
+        List<WorkListPage.Jump> jumps = new ArrayList<>();
         List<WorkListPage.Group> groups = new ArrayList<>();
         for (ArticleState state : ArticleState.values()) {
-            List<WorkListPage.Entry> entries = shown.stream().filter(article -> article.state() == state)
+            String id = "cen-state-" + state.name().toLowerCase(Locale.ROOT);
+            String title = t.text("editor.group." + state.name()) + " (" + found.count(state) + ")";
+            int start = found.pageOf(state);
+            if (found.pages() > 1 && found.count(state) > 0) {
+                jumps.add(new WorkListPage.Jump(urlOf.apply(start) + "#" + id, title));
+            }
+            List<WorkListPage.Entry> entries = found.articles().stream().filter(article -> article.state() == state)
                     .map(article -> entry(frame, article)).toList();
             if (!entries.isEmpty()) {
-                groups.add(new WorkListPage.Group("cen-state-" + state.name().toLowerCase(Locale.ROOT),
-                        t.text("editor.group." + state.name()) + " (" + entries.size() + ")", entries));
+                groups.add(new WorkListPage.Group(id,
+                        start < found.page() ? t.text("editor.work-list.continued", title) : title, entries));
             }
         }
         return new WorkListPage(frame, factionChoices, states, kinds, filter.notice(),
-                t.text("editor.work-list.count", shown.size()), groups);
+                t.text("editor.work-list.count", found.total()), jumps, groups,
+                Paging.of(found.page(), found.pages(), urlOf));
     }
 
     private WorkListPage.Entry entry(final EditorFrame frame, final EditorArticleSummary article) {
@@ -173,7 +191,17 @@ public class EditorViews {
                 rendering.conflict(),
                 rendering.conflict() && stored != null && !form.hasTextOf(stored) ? storedText(stored) : null,
                 ArticleLanguage.DEFAULT.equals(form.language()) || english == null ? null : storedText(english),
-                facts(t, view));
+                deletion(t, stored, rendering.deletion()), facts(t, view));
+    }
+
+    /** The deletion of the stored text in the language of the form; {@code null} if there is none. */
+    private static EditArticlePage.Deletion deletion(final MessageLocalizer t, final ArticleVariant stored,
+                                                     final boolean asked) {
+        if (stored == null) {
+            return null;
+        }
+        String language = t.languageName(Locale.forLanguageTag(stored.language()));
+        return new EditArticlePage.Deletion(t.text("editor.delete-variant.question", language), asked);
     }
 
     private static EditArticlePage.StoredText storedText(final ArticleVariant variant) {

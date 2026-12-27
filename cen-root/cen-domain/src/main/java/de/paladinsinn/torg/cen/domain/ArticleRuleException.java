@@ -20,6 +20,12 @@ public class ArticleRuleException extends RuntimeException {
     public static final String STATE = "state";
     /** A release needs a variant with title, teaser, and text. */
     public static final String INCOMPLETE = "incomplete";
+    /** The article has no variant in the language. */
+    public static final String NO_VARIANT = "no-variant";
+    /** An article keeps at least one variant. */
+    public static final String LAST_VARIANT = "last-variant";
+    /** A released article keeps at least one complete variant. */
+    public static final String LAST_COMPLETE = "last-complete";
     /** The title image must be one of the images of the article. */
     public static final String IMAGE_NOT_ATTACHED = "image-not-attached";
 

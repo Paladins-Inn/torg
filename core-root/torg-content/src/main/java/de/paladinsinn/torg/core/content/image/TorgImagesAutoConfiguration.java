@@ -70,8 +70,10 @@ public class TorgImagesAutoConfiguration {
     static class WebConfiguration {
         @Bean
         @ConditionalOnMissingBean
-        ImageController torgImageController(ImageService service, TorgImagesProperties properties) {
-            return new ImageController(service, service, properties);
+        ImageController torgImageController(ImageService service, TorgImagesProperties properties,
+                                            ObjectProvider<ImageCallerResolver> callers) {
+            return new ImageController(service, service, properties,
+                    callers.getIfAvailable(() -> ImageCallerResolver.PRINCIPAL_NAME));
         }
     }
 }

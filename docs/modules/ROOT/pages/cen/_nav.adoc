@@ -2,6 +2,8 @@
 *** xref:cen/readers/news.adoc[]
 ** Editors
 *** xref:cen/editors/articles.adoc[]
+*** xref:cen/editors/user-profile.adoc[]
 ** Administrators
 *** xref:cen/administrators/setup.adoc[]
 *** xref:cen/administrators/system-information.adoc[]
+*** xref:cen/administrators/user-profiles.adoc[]

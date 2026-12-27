@@ -66,6 +66,12 @@ class CenOidcLoginIT {
         mvc.perform(post("/logout").with(csrf())).andExpect(redirectedUrl("/"));
     }
 
+    @Test
+    void theProfilePagesStartTheLogin() throws Exception {
+        mvc.perform(get("/user-profile/me")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+    }
+
     /** The client registration of the test. */
     @TestConfiguration(proxyBeanMethods = false)
     static class Registration {

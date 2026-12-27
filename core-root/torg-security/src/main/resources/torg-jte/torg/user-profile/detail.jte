@@ -139,7 +139,7 @@
                                         </fieldset>
                                     @endif
                                     @for(var family : view.roleForm().families())
-                                        <fieldset class="mb-3" aria-describedby="torg-up-${family.fieldName()}-hint">
+                                        <fieldset class="mb-3" aria-describedby="${family.fieldName() == null ? null : "torg-up-" + family.fieldName() + "-hint"}">
                                             <legend class="form-label fs-6">${family.label()}</legend>
                                             @for(var choice : family.roles())
                                                 <div class="form-check">
@@ -148,10 +148,13 @@
                                                     <label class="form-check-label" for="torg-up-role-${choice.value()}">${choice.label()}</label>
                                                 </div>
                                             @endfor
-                                            <label class="form-label mt-2" for="torg-up-${family.fieldName()}">${t.text("user-profile.roles.add", family.label())}</label>
-                                            <input class="form-control" id="torg-up-${family.fieldName()}" name="${family.fieldName()}" type="text"
-                                                   maxlength="200" autocomplete="off">
-                                            <div class="form-text" id="torg-up-${family.fieldName()}-hint">${t.text("user-profile.roles.add.hint")}</div>
+                                            <%-- A family with a closed list of scopes shows the whole list as choices. --%>
+                                            @if(family.fieldName() != null)
+                                                <label class="form-label mt-2" for="torg-up-${family.fieldName()}">${t.text("user-profile.roles.add", family.label())}</label>
+                                                <input class="form-control" id="torg-up-${family.fieldName()}" name="${family.fieldName()}" type="text"
+                                                       maxlength="200" autocomplete="off">
+                                                <div class="form-text" id="torg-up-${family.fieldName()}-hint">${t.text("user-profile.roles.add.hint")}</div>
+                                            @endif
                                         </fieldset>
                                     @endfor
                                     <div class="form-text mb-2">${t.text("user-profile.roles.hint")}</div>

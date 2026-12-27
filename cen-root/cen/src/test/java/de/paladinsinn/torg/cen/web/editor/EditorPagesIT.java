@@ -7,14 +7,17 @@ package de.paladinsinn.torg.cen.web.editor;
 
 import de.paladinsinn.torg.cen.EditorNewsData;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -58,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EditorPagesIT {
     private static final RequestPostProcessor EDITOR = user(EditorNewsData.EDITOR)
             .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
-                    "ROLE_EDITOR_synthetic-faction"));
+                    "ROLE_EDITOR_synthetic-faction"), new UserProfileAuthority(EditorNewsData.EDITOR_PROFILE));
     private static final RequestPostProcessor FOREIGN = user("syn-foreign")
             .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                     "ROLE_EDITOR_other-faction"));
@@ -83,6 +87,7 @@ class EditorPagesIT {
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         EditorNewsData.remove(jdbc);
+        EditorNewsData.profile(jdbc);
         draft = new EditorNewsData(sources, articles).draft(SourceKind.MISSION, "SYN-ED Mission");
     }
 
@@ -163,11 +168,64 @@ class EditorPagesIT {
         assertThat(page("/editor")).contains("Articles: Synthetic Faction");
         assertThat(point.state()).isEqualTo(ArticleState.DRAFT);
 
-        assertThat(page("/editor?state=RELEASED")).contains("SYN-ED Report", "Articles shown: 1.",
+        assertThat(page("/editor?state=RELEASED")).contains("SYN-ED Report", "Articles found: 1.",
                 "<option value=\"RELEASED\" selected>").doesNotContain("SYN-ED Mission");
         assertThat(page("/editor?kind=decision-point")).contains("SYN-ED Point").doesNotContain("SYN-ED Report");
         assertThat(page("/editor?notice=true")).contains("SYN-ED Report").doesNotContain("SYN-ED Point");
         assertThat(page("/editor?state=unknown&kind=unknown")).contains("SYN-ED Report", "SYN-ED Point");
+    }
+
+    /**
+     * Drafts and a released article on two pages: the first page is full of drafts, and the second one has the rest.
+     *
+     * @return the number of articles by state, with those that other tests left.
+     */
+    private Map<ArticleState, Long> twoPages() {
+        EditorNewsData data = new EditorNewsData(sources, articles);
+        data.fillDrafts(SourceKind.MISSION, WorkList.PAGE_SIZE + 1);
+        articles.save(data.draft(SourceKind.REPORT, "SYN-ED Report").release(Instant.now()));
+        return articles.countByState(new ArticleFilter(EditorNewsData.FACTION, null, null, false));
+    }
+
+    @Test
+    void theWorkListHasPagesThatKeepTheFilterAndTheCounts() throws Exception {
+        assertThat(page("/editor")).doesNotContain("cen-pager", "cen-work-jumps");
+        Map<ArticleState, Long> counts = twoPages();
+        long total = counts.values().stream().mapToLong(Long::longValue).sum();
+        String found = "Articles found: " + total + ".";
+        String drafts = ">Drafts (" + counts.get(ArticleState.DRAFT) + ")";
+        String released = "Released articles (" + counts.get(ArticleState.RELEASED) + ")";
+
+        String first = page("/editor");
+        assertThat(count(first, "<li class=\"cen-work-entry\">")).isEqualTo(WorkList.PAGE_SIZE);
+        assertThat(first).contains(found, "Page 1 of 2", drafts + "</h2>",
+                "href=\"/editor?faction=synthetic-faction&amp;page=2#cen-state-released\">" + released + "</a>",
+                "href=\"/editor?faction=synthetic-faction&amp;page=2\"",
+                "href=\"/editor?faction=synthetic-faction&amp;page=1&amp;lang=de\"")
+                .doesNotContain("SYN-ED Report");
+
+        String second = page("/editor?page=2");
+        assertThat(count(second, "<li class=\"cen-work-entry\">")).isEqualTo((int) total - WorkList.PAGE_SIZE);
+        assertThat(second).contains(found, "Page 2 of 2", drafts + ", continued</h2>",
+                ">" + released + "</h2>", "SYN-ED Report", "aria-current=\"page\"");
+        for (String outside : new String[] {"99", "99999999999"}) {
+            assertThat(page("/editor?page=" + outside)).contains("99".equals(outside) ? "Page 2 of 2" : "Page 1 of 2");
+        }
+        assertThat(page("/editor?page=-1")).contains("Page 1 of 2");
+
+        String filtered = page("/editor?faction=synthetic-faction&state=DRAFT&kind=mission&page=2");
+        assertThat(filtered).contains("Articles found: 26.",
+                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;page=1\"",
+                "href=\"/editor?faction=synthetic-faction&amp;state=DRAFT&amp;kind=mission&amp;page=2&amp;lang=de\"")
+                .doesNotContain("Released articles");
+        assertThat(count(filtered, "<li class=\"cen-work-entry\">")).isEqualTo(1);
+
+        for (int number = 0; number <= WorkList.PAGE_SIZE; number++) {
+            articles.save(new EditorNewsData(sources, articles).draft(SourceKind.REPORT, "SYN-ED Noticed")
+                    .noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
+        }
+        assertThat(page("/editor?notice=true")).contains("Page 1 of 2", "SYN-ED Noticed",
+                "href=\"/editor?faction=synthetic-faction&amp;notice=true&amp;page=2\"");
     }
 
     @Test
@@ -193,7 +251,7 @@ class EditorPagesIT {
                 "SYN-ED summary of SYN-ED Mission", "24 Dec 2026", "Synthetic Faction",
                 "href=\"https://dcis.example.org/missions/", "id=\"cen-live\"", "id=\"cen-release\"",
                 "name=\"newImageUrl\"", "/editor/articles/" + draft.id() + "?language=en&amp;lang=de")
-                .doesNotContain("id=\"cen-withdraw\"", "cen-error-summary", "id=\"cen-conflict\"", "id=\"cen-message\"",
+                .doesNotContain("id=\"cen-withdraw\"", "cen-error-summary", "id=\"cen-conflict\"", "data-torg-message",
                         "data-cen-unsaved=", "aria-invalid", "id=\"cen-original-text\"");
         assertThat(count(html, "aria-live=")).isEqualTo(1);
         assertThat(count(html, "<h1[ >]")).isEqualTo(1);
@@ -234,7 +292,8 @@ class EditorPagesIT {
 
     @ParameterizedTest
     @ValueSource(strings = {"/save", "/release", "/withdraw", "/acknowledge", "/images", "/images/inline",
-        "/images/00000000-0000-4000-8000-000000000001/remove", "/links", "/preview"})
+        "/images/00000000-0000-4000-8000-000000000001/remove", "/links", "/preview", "/delete-variant",
+        "/delete-variant?deletion=confirm", "/delete-variant?deletion=cancel"})
     void everyActionNeedsTheScopeOfTheArticleAndTheCsrfToken(final String action) throws Exception {
         String path = "/editor/articles/" + draft.id() + action;
         MockMultipartHttpServletRequestBuilder foreign = multipart(HttpMethod.POST, path);
@@ -254,7 +313,7 @@ class EditorPagesIT {
         MockMultipartHttpServletRequestBuilder reader = multipart(HttpMethod.POST, path);
         mvc.perform(reader.with(csrf()).with(user("syn-reader").roles("READER"))).andExpect(status().isForbidden());
         assertThat(stored()).isEqualTo(draft);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = 'syn-foreign'",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = '[deleted]'",
                 Integer.class)).isZero();
     }
 
@@ -280,7 +339,7 @@ class EditorPagesIT {
         assertThat(stored().variants().get("fr").text()).isEqualTo("a\nb");
         String html = mvc.perform(get("/editor/articles/" + draft.id() + "?language=fr").session(session).with(EDITOR)
                 .header("Accept-Language", "en-GB")).andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("id=\"cen-message\"", "The article is saved.", "SYN Titre");
+        assertThat(html).contains("data-torg-message=\"success\">The article is saved.<", "SYN Titre");
     }
 
     @Test
@@ -390,6 +449,121 @@ class EditorPagesIT {
         assertThat(stored().notice()).isNull();
     }
 
+    // Deleting the text in one language
+
+    /** Saves a German text, so the article has two languages. */
+    private void translated() {
+        draft = articles.save(draft.withVariant(new ArticleVariant("de", "SYN Titel", "SYN Anreisser", "SYN Text"),
+                Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)));
+    }
+
+    private MockMultipartHttpServletRequestBuilder deletion(final String language, final String answer,
+                                                            final int version, final RequestPostProcessor user) {
+        MockMultipartHttpServletRequestBuilder form =
+                multipart(HttpMethod.POST, "/editor/articles/" + draft.id() + "/delete-variant");
+        form.with(user).header("Accept-Language", "en-GB").param("version", "" + version).param("language", language)
+                .param("deletion", answer).param("title", "SYN Titel").param("teaser", "SYN Anreisser")
+                .param("text", UNSAVED);
+        return form;
+    }
+
+    private MockMultipartHttpServletRequestBuilder deletion(final String language, final String answer) {
+        MockMultipartHttpServletRequestBuilder form = deletion(language, answer, draft.version(), EDITOR);
+        form.with(csrf());
+        return form;
+    }
+
+    @Test
+    void nobodyDeletesATextWithoutTheScopeTheTokenOrTheVersion() throws Exception {
+        translated();
+        for (String answer : new String[] {"", "confirm", "cancel"}) {
+            MockMultipartHttpServletRequestBuilder foreign = deletion("de", answer, 1, FOREIGN);
+            foreign.with(csrf());
+            assertThat(answer(foreign, 404)).as(answer).contains(UNSAVED).doesNotContain("SYN Text<");
+            MockMultipartHttpServletRequestBuilder reader = deletion("de", answer, 1, user("syn-reader").roles("READER"));
+            reader.with(csrf());
+            mvc.perform(reader).andExpect(status().isForbidden());
+            MockMultipartHttpServletRequestBuilder administrator =
+                    deletion("de", answer, 1, user("syn-admin").roles("ADMIN"));
+            administrator.with(csrf());
+            mvc.perform(administrator).andExpect(status().isForbidden());
+            mvc.perform(deletion("de", answer, 1, EDITOR)).andExpect(status().isForbidden());
+            MockMultipartHttpServletRequestBuilder stale = deletion("de", answer, 0, EDITOR);
+            stale.with(csrf());
+            assertThat(answer(stale, 409)).as(answer).contains("The article changed while you edited it", UNSAVED,
+                    "SYN Text</textarea>");
+        }
+        assertThat(stored()).isEqualTo(draft);
+    }
+
+    @Test
+    void theDeletionAsksFirstAndKeepsTheUnsavedText() throws Exception {
+        translated();
+        assertThat(page("/editor/articles/" + draft.id() + "?language=de")).contains("id=\"cen-delete-variant\"");
+        assertThat(page("/editor/articles/" + draft.id() + "?language=fr"))
+                .doesNotContain("id=\"cen-delete-variant\"");
+
+        String question = answer(deletion("de", ""), 200);
+
+        assertThat(question).contains("Delete the text in this language (Deutsch)?", UNSAVED,
+                "name=\"deletion\" value=\"confirm\"", "name=\"deletion\" value=\"cancel\"",
+                "data-cen-unsaved=\"true\"").doesNotContain("The English text came from the source.",
+                "id=\"cen-delete-variant\"");
+        assertThat(count(question, "data-cen-focus")).isEqualTo(1);
+        assertThat(answer(deletion("en", ""), 200)).contains("The English text came from the source.");
+        assertThat(answer(deletion("de", "cancel"), 200)).contains("The text is not deleted.", UNSAVED,
+                "id=\"cen-delete-variant\"");
+        assertThat(stored()).isEqualTo(draft);
+    }
+
+    @Test
+    void aConfirmedDeletionRemovesTheTextAndLeavesTheLanguageUnwritten() throws Exception {
+        translated();
+        MockHttpSession session = new MockHttpSession();
+
+        redirected((MockMultipartHttpServletRequestBuilder) deletion("de", "confirm").session(session), "de");
+
+        assertThat(stored().variants()).containsOnlyKeys("en");
+        assertThat(stored().version()).isEqualTo(2);
+        String html = mvc.perform(get("/editor/articles/" + draft.id() + "?language=de").session(session).with(EDITOR)
+                .header("Accept-Language", "en-GB")).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("data-torg-message=\"success\"", "The text in this language is deleted.")
+                .doesNotContain(UNSAVED, "SYN Titel", "id=\"cen-delete-variant\"", "data-cen-unsaved=");
+        assertThat(count(html, "not yet written")).isEqualTo(3);
+    }
+
+    @Test
+    void anUnsavedTitleImageSurvivesTheDeletion() throws Exception {
+        UUID image = upload(0);
+        draft = stored();
+        translated();
+
+        String html = answer((MockMultipartHttpServletRequestBuilder) deletion("de", "confirm")
+                .param("titleImage", image.toString()), 200);
+
+        assertThat(html).contains("The text in this language is deleted. Your text in the form is not saved yet.",
+                "data-cen-unsaved=\"true\"").doesNotContain(UNSAVED);
+        assertThat(stored().variants()).containsOnlyKeys("en");
+        assertThat(stored().titleImage()).isNull();
+    }
+
+    @Test
+    void theLastTextAndTheLastCompleteTextStayWithAReason() throws Exception {
+        for (String answer : new String[] {"", "confirm"}) {
+            assertThat(answer(deletion("en", answer), 422)).contains("id=\"cen-error-summary\"",
+                    "This is the only text of the article", UNSAVED, "href=\"#cen-article-state\"");
+            assertThat(answer(deletion("fr", answer), 422)).contains("There is no stored text in this language.");
+        }
+        draft = articles.save(draft.withVariant(new ArticleVariant("de", "SYN Titel", "", ""), Instant.now())
+                .release(Instant.now()));
+        for (String answer : new String[] {"", "confirm"}) {
+            assertThat(answer(deletion("en", answer), 422)).contains(
+                    "This is the only complete text of a released article.", UNSAVED);
+        }
+        assertThat(stored().variants()).containsOnlyKeys("de", "en");
+        assertThat(page("/news/" + draft.id())).contains("SYN-ED text.");
+    }
+
     // Images
 
     private UUID upload(final int version) throws Exception {
@@ -469,7 +643,7 @@ class EditorPagesIT {
         stale.file(file(PNG));
         answer(stale, 409);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_image WHERE owner_name = ?", Integer.class,
-                EditorNewsData.EDITOR)).isEqualTo(1);
+                EditorNewsData.EDITOR_PROFILE.toString())).isEqualTo(1);
 
         MockMultipartHttpServletRequestBuilder foreignTitle = unsaved("/save", stored().version());
         foreignTitle.param("titleImage", UUID.randomUUID().toString());
@@ -573,6 +747,7 @@ class EditorPagesIT {
         Matcher matcher = Pattern.compile("<article class=\"" + cssClass + ".*?</article>", Pattern.DOTALL)
                 .matcher(html);
         assertThat(matcher.find()).as(cssClass).isTrue();
-        return matcher.group().replaceAll("\\s+", " ");
+        // the preview and the release happen at different seconds
+        return matcher.group().replaceAll("\\s+", " ").replaceAll("datetime=\"[^\"]+\"", "datetime");
     }
 }

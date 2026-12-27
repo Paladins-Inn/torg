@@ -8,11 +8,13 @@ package de.paladinsinn.torg.cen.ui;
 import com.microsoft.playwright.Dialog;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.FilePayload;
 import com.microsoft.playwright.options.LoadState;
 import de.paladinsinn.torg.cen.EditorNewsData;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -57,6 +59,8 @@ class ArticleEditorUiIT extends CenUiTestSupport {
             + " dt.items.add(new File([bytes], name, {type})); return dt; }";
     private static final byte[] PNG = EditorNewsData.png(320, 320);
     private static final int REFLOW_WIDTH = 320;
+    /** The smallest side of a target in pixels (WCAG 2.2, 2.5.8). */
+    private static final double MIN_TARGET = 24;
 
     @Autowired
     private SourcePersistencePort sources;
@@ -163,6 +167,37 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator(".cen-language-bar [title], .cen-language-tabs [title]")).hasCount(0);
     }
 
+    /** The pager and the links to the states lead through the work list with the keyboard and without a script. */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void theWorkListHasPages(final UiDevice device) {
+        data.fillDrafts(SourceKind.MISSION, WorkList.PAGE_SIZE + 1);
+        articles.save(data.draft(SourceKind.MISSION, "SYN-ED Released").release(Instant.now()));
+        Page page = signIn(EDITOR, device, "/editor?kind=mission");
+        Locator entries = page.locator(".cen-work-entry");
+        Locator pager = page.getByRole(AriaRole.NAVIGATION, new Page.GetByRoleOptions().setName("Pages"));
+
+        assertThat(entries).hasCount(WorkList.PAGE_SIZE);
+        LayoutRules.assertNoHorizontalOverflow(page);
+        for (Locator link : pager.locator("a").all()) {
+            BoundingBox box = link.boundingBox();
+            assertThat(Math.min(box.width, box.height)).isGreaterThanOrEqualTo(MIN_TARGET);
+            LayoutRules.assertInsideViewport(link);
+        }
+        pager.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName("Next").setExact(true)).focus();
+        page.keyboard().press("Enter");
+
+        assertThat(entries).hasCount(2);
+        assertThat(page.locator("#cen-state-draft")).hasText("Drafts (26), continued");
+        assertThat(page.locator("#cen-state-released")).hasText("Released articles (1)");
+        assertThat(page.locator("#cen-filter-kind")).hasValue("mission");
+        assertThat(pager.locator("[aria-current='page']")).hasText("2");
+        page.locator(".cen-work-jumps a").first().click();
+        assertThat(entries).hasCount(WorkList.PAGE_SIZE);
+        page.locator(".cen-work-jumps a").last().click();
+        assertThat(page.locator("#cen-state-released")).isInViewport();
+    }
+
     @ParameterizedTest
     @EnumSource(UiDevice.class)
     void anArticleGoesFromTheDraftToTheMainPage(final UiDevice device) {
@@ -181,7 +216,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         drop(page, "drop.png", "image/png", PNG);
 
         // the cursor waits at the place of the alternative text
-        assertThat(page.locator(LIVE)).hasText("The image is inserted. Type its alternative text now.");
+        assertThat(toast(page, "success", "The image is inserted. Type its alternative text now.")).isVisible();
         page.keyboard().insertText("SYN-ED dropped");
         // on touch devices, CodeMirror reads the typed text a moment later
         page.waitForFunction("s => /^SYN-ED new text\\. !\\[SYN-ED dropped]\\(image:[0-9a-f-]{36}\\)$/"
@@ -211,9 +246,11 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.locator("#cen-codex-insert").click();
         page.waitForFunction("s => document.querySelector(s).CodeMirror.getValue()"
                 + ".endsWith('[SYN spell](https://codex.example.org/spells/syn)')", TEXT_EDITOR);
-        assertThat(page.locator(LIVE)).hasText("The link is inserted.");
+        assertThat(toast(page, "success", "The link is inserted.").first()).isVisible();
         LayoutRules.assertNoHorizontalOverflow(page);
         page.evaluate("() => { document.activeElement.blur(); window.scrollTo({top: 0, behavior: 'instant'}); }");
+        // the screenshot shows the page without the toasts of the last seconds
+        page.locator("#cen-toasts .toast").evaluateAll("toasts => toasts.forEach(toast => toast.remove())");
         // the bar sticks to the lower edge of the screen; in the picture of the whole page it stands at the end
         Locator bar = page.locator(".cen-action-bar");
         bar.evaluate("e => { e.style.position = 'static'; }");
@@ -233,8 +270,8 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(articles.findById(draft.id()).orElseThrow().state()).isEqualTo(ArticleState.IN_EDIT);
 
         page.locator("#cen-release").click();
-        assertThat(page.locator("#cen-message")).hasText("The article is released and appears on the main page.");
-        assertThat(page.locator("#cen-message")).isFocused();
+        assertThat(toast(page, "success", "The article is released and appears on the main page.")).isVisible();
+        assertThat(page.locator(LIVE)).containsText("The article is released and appears on the main page.");
         page.locator("#cen-article-state a").click();
         assertThat(page.locator("h1")).hasText("SYN-ED Headline");
         assertThat(page.locator(".cen-article-image img")).hasAttribute("style", previewStyle);
@@ -279,7 +316,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.keyboard().type("syn-ed");
         page.keyboard().press("Enter");
         assertThat(page.locator("#cen-link-results li")).hasCount(1);
-        assertThat(page.locator("#cen-message")).hasCount(0);
+        assertThat(toast(page, "success", "The article is saved.")).hasCount(0);
         page.keyboard().press("Tab");
         page.keyboard().press("Tab");
         assertThat(page.locator("#cen-link-results button")).isFocused();
@@ -289,17 +326,17 @@ class ArticleEditorUiIT extends CenUiTestSupport {
 
         page.locator("#cen-save").focus();
         page.keyboard().press("Enter");
-        assertThat(page.locator("#cen-message")).isFocused();
+        assertThat(toast(page, "success", "The article is saved.")).isVisible();
         assertThat(page.locator("#f-title")).hasValue("SYN-ED Keys");
         assertThat(articles.findById(draft.id()).orElseThrow().variants().get("en").teaser())
                 .startsWith("SYN-ED typed[");
 
         // the image file is chosen with its native input; the Enter key in the alternative text inserts the image
         page.locator("#f-new-image-file").setInputFiles(new FilePayload("keys.png", "image/png", PNG));
-        assertThat(page.locator(LIVE)).hasText("Image chosen: keys.png");
+        assertThat(page.locator(LIVE)).containsText("Image chosen: keys.png");
         page.locator("button[formaction$='/images']").focus();
         page.keyboard().press("Enter");
-        assertThat(page.locator("#cen-message")).hasText("The image is added.");
+        assertThat(toast(page, "success", "The image is added.")).isVisible();
         page.locator("#f-image-1-insert-alt").focus();
         page.keyboard().type("SYN-ED [keys]");
         page.keyboard().press("Enter");
@@ -349,6 +386,72 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator("#f-codex-url")).hasAttribute("aria-describedby", "f-codex-url-error");
     }
 
+    /** The deletion of a translation asks first, takes the focus, and works with the keyboard alone. */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void aTranslationIsDeletedAfterAQuestion(final UiDevice device) {
+        articles.save(draft.withVariant(new ArticleVariant("de", "SYN-ED Titel", "SYN Anreisser", "SYN-ED Worte"),
+                Instant.now()));
+        Page page = signIn(EDITOR, device, "/editor/articles/" + draft.id() + "?language=de");
+        write(page, TEXT_EDITOR, "SYN-ED unsaved words");
+
+        page.locator("#cen-delete-variant").focus();
+        page.keyboard().press("Enter");
+        Locator question = page.locator("#cen-delete-variant-question");
+        assertThat(question).isFocused();
+        assertThat(question).hasAccessibleName("Delete the text in this language (Deutsch)?");
+        LayoutRules.assertNoHorizontalOverflow(page);
+        for (String button : List.of("#cen-delete-variant-confirm", "#cen-delete-variant-cancel")) {
+            BoundingBox box = page.locator(button).boundingBox();
+            assertThat(Math.min(box.width, box.height)).isGreaterThanOrEqualTo(MIN_TARGET);
+        }
+        page.keyboard().press("Tab");
+        assertThat(page.locator("#cen-delete-variant-confirm")).isFocused();
+        page.keyboard().press("Tab");
+        page.keyboard().press("Enter");
+        assertThat(toast(page, "warning", "The text is not deleted.")).isVisible();
+        assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved words");
+
+        page.locator("#cen-delete-variant").click();
+        page.locator("#cen-delete-variant-confirm").click();
+        assertThat(toast(page, "success", "The text in this language is deleted.")).isVisible();
+        Locator german = page.locator(".cen-language-tab[href$='language=de']");
+        assertThat(german).hasText("not yet written");
+        assertThat(german).hasAttribute("aria-current", "page");
+        assertThat(value(page, TEXT_EDITOR)).isEmpty();
+        assertThat(page.locator("#cen-delete-variant")).hasCount(0);
+        assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
+
+        // the last text of the article stays, and the reason takes the focus
+        page.locator(".cen-language-tab[href$='language=en']").click();
+        page.locator("#cen-delete-variant").click();
+        assertThat(page.locator("#cen-error-summary")).isFocused();
+        assertThat(page.locator("#cen-error-summary")).containsText("This is the only text of the article");
+    }
+
+    /** Without JavaScript, the question and both answers are plain buttons of the form. */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void aTranslationIsDeletedWithoutJavaScript(final UiDevice device) {
+        articles.save(draft.withVariant(new ArticleVariant("de", "SYN-ED Titel", "SYN Anreisser", "SYN-ED Worte"),
+                Instant.now()));
+        Page page = signIn(EDITOR, device, "/editor");
+        page.route("**/*.js", Route::abort);
+        page.navigate(url("/editor/articles/" + draft.id() + "?language=de"));
+        assertThat(page.locator(".CodeMirror")).hasCount(0);
+        page.locator("#f-text").fill("SYN-ED unsaved words");
+
+        page.locator("#cen-delete-variant").click();
+        page.locator("#cen-delete-variant-cancel").click();
+        assertThat(page.locator("#f-text")).hasValue("SYN-ED unsaved words");
+        page.locator("#cen-delete-variant").click();
+        page.locator("#cen-delete-variant-confirm").click();
+
+        assertThat(page.locator("[data-torg-message='success']")).hasText("The text in this language is deleted.");
+        assertThat(page.locator(".cen-language-tab[href$='language=de']")).hasText("not yet written");
+        assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
+    }
+
     @ParameterizedTest
     @EnumSource(UiDevice.class)
     void aConcurrentChangeNeverLosesTheText(final UiDevice device) {
@@ -363,11 +466,15 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.locator("#cen-save").click();
 
         assertThat(page.locator("#cen-conflict")).isFocused();
+        Locator conflict = toast(page, "warning", "Nothing was saved.");
+        assertThat(conflict).containsText("The article changed while you edited it");
+        conflict.locator(".btn-close").click();
+        assertThat(conflict).hasCount(0);
         assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED my own words");
         assertThat(page.locator("#cen-stored-text")).hasValue("SYN-ED words of another editor");
         LayoutRules.assertNoHorizontalOverflow(page);
         page.locator("#cen-save").click();
-        assertThat(page.locator("#cen-message")).hasText("The article is saved.");
+        assertThat(toast(page, "success", "The article is saved.")).isVisible();
         assertThat(articles.findById(draft.id()).orElseThrow().variants().get("en").text())
                 .isEqualTo("SYN-ED my own words");
     }
@@ -394,7 +501,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved");
         page.offDialog(Dialog::dismiss);
         page.locator("#cen-save").click();
-        assertThat(page.locator("#cen-message")).hasText("The article is saved.");
+        assertThat(toast(page, "success", "The article is saved.")).isVisible();
         page.locator(".cen-language-tab[href$='language=de']").click();
         assertThat(page.locator("input[name='language']")).hasValue("de");
         assertThat(page.locator(TEXT_EDITOR)).hasAttribute("lang", "de");

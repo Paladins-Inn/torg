@@ -30,6 +30,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -98,6 +99,18 @@ class ImageControllerTest {
         var caller = ArgumentCaptor.forClass(ImageCaller.class);
         verify(command).upload(any(), caller.capture());
         assertThat(caller.getValue()).isEqualTo(new ImageCaller("jane", false));
+    }
+
+    @Test
+    void theApplicationNamesTheCallerWithItsOwnResolver() throws Exception {
+        when(command.upload(any(), any())).thenReturn(Image.builder().id(id).build());
+        var own = MockMvcBuilders.standaloneSetup(new ImageController(command, query, new TorgImagesProperties(),
+                (authentication, privileged) -> new ImageCaller("profile-of-" + authentication.getName(),
+                        privileged))).build();
+
+        own.perform(multipart("/api/images").file(file()).principal(user("ROLE_ORGA"))).andExpect(status().isCreated());
+
+        verify(command).upload(any(), eq(new ImageCaller("profile-of-jane", true)));
     }
 
     @Test

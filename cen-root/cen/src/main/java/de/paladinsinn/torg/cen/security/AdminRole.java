@@ -11,8 +11,8 @@ import org.springframework.security.core.Authentication;
 /**
  * The role of the administrators of Core Earth News (ADR-059, ADR-065): the group {@code /<parent>/admin} grants the
  * fixed role {@value #ROLE} of the role catalogue of {@code torg-security} with the authority {@value #AUTHORITY}. An
- * administrator maintains the system information and edits no article; the editor roles are separate. A user profile
- * with an inactive profile authority administrates nothing, even if the authority is left.
+ * administrator maintains the system information and the user profiles and edits no article; the editor roles are
+ * separate. A user profile with an inactive profile authority administrates nothing, even if the authority is left.
  */
 public final class AdminRole {
     /** The fixed role in the role catalogue of {@code torg-security}. */

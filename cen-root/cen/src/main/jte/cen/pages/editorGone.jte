@@ -8,6 +8,8 @@
 !{var form = page.form();}
 @template.cen.layout.page(frame = page.frame(), content = @`
     <h1 class="cen-page-title">${page.frame().title()}</h1>
+    <%-- The text also explains the page, so it stays there beside the toast (ADR-024). --%>
+    <div hidden data-torg-message="error" data-torg-message-title="${page.frame().title()}">${t.text("editor.gone.text")}</div>
     <p class="cen-alert">${t.text("editor.gone.text")}</p>
     @template.cen.fragments.storedText(t = t, prefix = "cen-sent",
         stored = new de.paladinsinn.torg.cen.web.editor.EditArticlePage.StoredText(form.language(), form.title(), form.teaser(), form.text()))

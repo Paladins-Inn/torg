@@ -163,12 +163,16 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * The DCIS runs the purge as a scheduled job, one profile at a time: `dcis.profile-purge.enabled` (on by default)
     and `dcis.profile-purge.cron` (default daily at 03:30 UTC). Several replicas MAY run it at the same time; the lock
     lets one of them purge a profile. Its log names a profile by its ID and a failure by the class of the exception.
+  * The run of the DCIS also deletes the expired link codes through `AccountLifecycle.purgeExpiredLinkCodes()`. The
+    Torg Codex deletes them with its `editorial-account-purge` job, which calls `AccountLifecycle.purge()`. The deletion
+    is a condition on the expiry, so replicas that run it at the same time do no harm.
   * Core Earth News runs the same job (`cen.profile-purge.enabled` and `cen.profile-purge.cron`). Its hook replaces the
-    user name of the profile as the owner of images ({adr-042}, {adr-065}).
+    profile as the owner of images ({adr-042}, {adr-065}).
   * The hook of the DCIS pseudonymizes the operatives of the profile ({adr-041}) and rewrites the history entries that
     the profile wrote or that belong to it ({adr-053}). The profile is removed from the briefings and reports as
     commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
-    become empty. Its parties and arbitration-blocklist entries are removed.
+    become empty. Its parties and arbitration-blocklist entries are removed. The portraits of the operatives are
+    deleted, and the owner of every other image that the profile uploaded becomes `[deleted]` ({adr-042}).
 . **The DriveThruRPG key in the profile.** A user MAY store the own DriveThruRPG API key in the profile. After an OIDC
   login, the application handles the key exactly like a sign-in with the key ({adr-019}, {adr-023}). The key is
   stored only encrypted. It never reaches a log, a cache, or the session in plain text.
@@ -248,7 +252,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **Closed scopes.** A scoped group accepts every scope without slash and white space, unless the application closes
   its list of scopes. A closed list comes from `torg.security.roles.scopes.<family>` or from a bean `RoleScopeSource`
   of the application, at most one list for each family. A scope outside the list is no role: its group grants nothing,
-  and a stored role with it counts as unknown.
+  and a stored role with it counts as unknown. The role form offers every scope of a closed list as a choice; only an
+  open family has a text field for a new scope.
 . **Fixed role and scoped group of the same name.** A fixed group and a scoped group MAY have the same name if the
   authority prefix of the scoped group is the authority of the fixed group followed by `_`. Core Earth News has the
   fixed groups `admin` (`/cen/admin`, `ROLE_ADMIN`) and `editor` (`/cen/editor`, `ROLE_EDITOR`) and the scoped group `editor` with the prefix `ROLE_EDITOR_`,
@@ -396,7 +401,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   like its other lists. The default `false` keeps the list of the Torg Codex as it is.
 . **Sections of the pages.** The switch `torg.security.web.discord-link.enabled` shows the Discord link, and the
   switch `torg.security.profile.drivethru-key.enabled` shows the DriveThruRPG key of the profile. The Torg Codex shows
-  both. The DCIS shows the Discord link and hides the DriveThruRPG key, which it does not use.
+  both. The DCIS shows the Discord link and hides the DriveThruRPG key, which it does not use. The switch
+  `torg.security.web.api-keys.enabled` (default `true`) shows the API keys. Without them, the tab is missing, and the
+  pages of the keys do not exist. Core Earth News has no REST API and hides all three ({adr-065}).
 . **REST contract.** `torg-security` provides the REST contract `/api/user-profile` with an OpenAPI specification and
   header versioning ({adr-006}, {adr-008}). In the Torg Codex, it follows the access rules of the admin API.
 . **Removal of the editor endpoints (exception of constitution III).** The pages `/admin/editors` and the REST API
@@ -514,8 +521,18 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-27
+| The role form offers the scopes of a closed list as choices instead of a text field. An application MAY hide the API
+  keys on the profile pages (`torg.security.web.api-keys.enabled`). Core Earth News uses the shared profile pages
+  ({adr-065}).
+| 2026-12-27
+| The user profile owns its uploaded images by its ID. The purge hook of the DCIS removes the profile as the owner of the
+  images that stay, like the one of Core Earth News ({adr-042}).
+| 2026-12-27
 | Core Earth News has the fixed role `admin` and purges the closed profiles like the DCIS; its hook releases the images
   of the profile ({adr-065}).
+| 2026-12-27
+| The DCIS deletes the expired link codes in its scheduled purge through `AccountLifecycle.purgeExpiredLinkCodes()`,
+  as the Torg Codex does with its purge job.
 | 2026-12-27
 | The purge deletes each due profile in a transaction of its own and runs the purge hooks of the application before
   the deletion. The DCIS runs it as a scheduled job; its hook pseudonymizes the DCIS data of the profile first

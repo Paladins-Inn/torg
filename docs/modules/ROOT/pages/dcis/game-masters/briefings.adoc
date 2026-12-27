@@ -75,7 +75,7 @@ deleted entry is open to managers only.
 == Briefings and Reports of a Commander
 
 The tabs *Missions* and *Reports* of a user profile list the briefings and the reports of the commander in the
-selected faction as tiles, newest first. Open your own profile with *Signed in as* in the sidebar. You see the tabs on
+selected faction as tiles, newest first. Open your own profile with the button with your name in the sidebar. You see the tabs on
 your own profile; managers see them on every profile with the role `COMMANDER`. *Include deleted* lists your deleted
 entries with a *Restore* button.
 

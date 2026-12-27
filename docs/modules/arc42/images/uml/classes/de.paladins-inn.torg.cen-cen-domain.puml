@@ -16,6 +16,7 @@ class Article {
 	{method}  {static} +builder () : ArticleBuilder
 	{method} +completeVariants () : List
 	{method} +created () : Instant
+	{method} +deletionProblem ( language : String ) : Optional
 	{method} +detachImage ( image : UUID , now : Instant ) : Article
 	{method}  {static} +draft ( id : UUID , faction : String , source : SourceRef , variant : ArticleVariant , now : Instant ) : Article
 	{method} -edit ( now : Instant ) : ArticleBuilder
@@ -51,6 +52,7 @@ class Article {
 	{method} +withdraw ( now : Instant ) : Article
 	{method} +withdrawn () : Instant
 	{method} -withoutAlts () : Map
+	{method} +withoutVariant ( language : String , now : Instant ) : Article
 }
 
 
@@ -84,6 +86,19 @@ class ArticleBuilder {
 }
 
 
+class ArticleFilter {
+	{field} -faction : String
+	{field} -notice : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +kind () : SourceKind
+	{method} +notice () : boolean
+	{method} +state () : ArticleState
+	{method} +toString () : String
+}
+
+
 enum ArticleLanguage {
 	{field} +DE
 	{field} +EN
@@ -96,6 +111,9 @@ class ArticleRuleException {
 	{field} {static} +IMAGE_NOT_ATTACHED : String
 	{field} {static} +INCOMPLETE : String
 	{field} {static} +LANGUAGE : String
+	{field} {static} +LAST_COMPLETE : String
+	{field} {static} +LAST_VARIANT : String
+	{field} {static} +NO_VARIANT : String
 	{field} {static} +STATE : String
 	{field} {static} +TOO_LONG : String
 	{field} -code : String
@@ -314,6 +332,8 @@ ArticleBuilder "1" o-- "0..*"  ArticleVariant : variants
 ArticleBuilder -->  ArticleState : state
 ArticleBuilder -->  SourceNotice : notice
 ArticleBuilder -->  SourceRef : source
+ArticleFilter *--  ArticleState : state
+ArticleFilter *--  SourceKind : kind
 ResolvedVariant *--  ArticleVariant : variant
 SourceObject *--  SourceRef : ref
 SourceObjectBuilder -->  SourceRef : ref

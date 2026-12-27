@@ -158,7 +158,7 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
 
             browser.eval(EDITOR + ".value(" + quoted(formatted) + ")");
             browser.eval("document.getElementById('editorial-save').click()");
-            browser.await("document.getElementById('editorial-saved') && " + EDITOR);
+            browser.await("document.querySelector('.torg-toast-success') && " + EDITOR);
             assertThat(text(3)).isEqualTo(formatted);
             assertThat(spells.findById(spell(3)).orElseThrow().getCastingTime()).isEqualTo("Edited casting");
 
@@ -198,7 +198,9 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
             assertThat(browser.eval("document.getElementById('field-text').value")).endsWith("Native save.");
             assertThat(text(3)).isEqualTo(formatted);
             browser.eval("document.getElementById('editorial-save').click()");
-            browser.await("document.readyState === 'complete' && document.getElementById('editorial-saved')");
+            // Without JavaScript the message stays in the page (ADR-024).
+            browser.await("document.readyState === 'complete'"
+                    + " && document.querySelector('[data-torg-message=\"success\"]')");
             assertThat(text(3)).isEqualTo(formatted + "\n\nNative save.");
         }
     }
@@ -290,7 +292,7 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
             assertThat(readerView(7, A).getContentAsString()).contains("Alternative.").doesNotContain("read this.");
 
             browser.eval("document.getElementById('editorial-save').click()");
-            browser.await("document.getElementById('editorial-saved') && " + EDITOR);
+            browser.await("document.querySelector('.torg-toast-success') && " + EDITOR);
             assertThat(text(7)).isEqualTo(source);
             assertThat(browser.eval(EDITOR + ".value()")).isEqualTo(source);
             preview(browser);
@@ -439,7 +441,7 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
                     .isEqualTo("false");
 
             browser.eval("document.getElementById('editorial-save').click()");
-            browser.await("document.readyState === 'complete' && document.getElementById('editorial-saved')"
+            browser.await("document.readyState === 'complete' && document.querySelector('.torg-toast-success')"
                     + " && document.getElementById('field-tags') && " + tags);
             assertThat(browser.eval("[...document.getElementById('field-tags').selectedOptions]"
                     + ".map(o => o.textContent).join(',')")).isEqualTo("browser Tagged");

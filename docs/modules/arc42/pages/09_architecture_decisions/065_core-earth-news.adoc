@@ -159,6 +159,11 @@ and write the text, the teaser, and the images. Readers do not sign in.
 The transitions are: a change by an editor turns `DRAFT` and `WITHDRAWN` into `IN_EDIT` and sets `edited`; a change
 keeps `IN_EDIT` and `RELEASED`. Releasing turns `DRAFT` or `IN_EDIT` into `RELEASED` and needs a variant with title,
 teaser, and text. A released article MUST keep such a complete variant. Withdrawing turns `RELEASED` into `WITHDRAWN`. Nothing else changes the state.
+. **Deletion of a variant.** An editor of the faction MAY delete a language variant with its alternative text of the
+  title image. It is a change by an editor with the same version check and the same change of the state; the images and
+  the notice stay. An article MUST keep at least one variant, and a released article a complete one. The deletion never
+  touches the generated text of an unedited draft, because this text is the only variant there. CEN never generates a
+  deleted text again.
 . **Incomplete translations.** Readers get complete variants only. A variant without title, teaser, or text counts as
   missing on the public pages, so an editor MAY work on a translation of a released article.
 . **Changes of the source.** An event that changes a source object updates every article of it as follows: a draft
@@ -212,8 +217,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   aspect ratio 16:9 with its focal point or frame ({adr-042}) and the alternative text of the shown variant.
 . **Page frame.** Every page has the bar of the system information (see System Information) and a banner with the site
   name, the language bar ({adr-044}), and the faction navigation, which marks the main page of the current faction
-  with `aria-current`. For a signed-in editor or administrator, the banner of every page also links the pages of the
-  own roles and offers the sign-out. A reader who is not signed in sees no such link and no sign-in. The links of the language bar keep
+  with `aria-current`. For a signed-in user, the banner of every page also links the pages of the
+  own roles and the own profile, with the name of the profile, and offers the sign-out. A reader who is not signed in
+  sees no such link and no sign-in. The links of the language bar keep
   the faction. The footer links the article `about`, the imprint, the shared legal articles, and the changelog at
   `/articles/<slug>`. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
   status `404`.
@@ -235,9 +241,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   `editor` with the authority prefix `ROLE_EDITOR_` ({adr-064}). The fixed role maps `/cen/editor` to `ROLE_EDITOR`.
   The scoped group maps `/cen/editor/<faction-slug>` to `ROLE_EDITOR_<faction-slug>`; its closed list of scopes is the
   faction catalogue `cen.factions`, which CEN gives `torg-security` as a bean `RoleScopeSource`. A locked or closed
-  user profile gets no editor authority. CEN grants no roles and synchronises none to Keycloak.
+  user profile gets no editor authority.
 . **Administrators.** The role catalogue also holds the fixed role `admin`: the group `/cen/admin` grants
-  `ROLE_ADMIN`. An administrator maintains the system information and nothing else.
+  `ROLE_ADMIN`. An administrator maintains the system information and the user profiles (see Profile Pages) and nothing
+  else.
 . **Separate roles.** The role `admin` is no editor role, and no editor role is an administrator, as in the Torg Codex
   ({adr-064}). A user with both tasks gets both groups.
 . **Profile state of the sessions.** The filter chain of CEN runs the check of the profile state of `torg-security`
@@ -246,27 +253,72 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   authority edits no faction either.
 . **Editor scope.** An editor sees the drafts and articles of the factions of the role only. The use cases check the
   scope on every command and query of the editor.
-. **CSRF and API keys.** The editor and admin pages use CSRF protection. CEN has no REST API and no API keys.
+. **CSRF and API keys.** The editor, admin, and profile pages use CSRF protection. CEN has no REST API and no API keys.
 . **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
   in each transaction, like the job of the DCIS ({adr-064}): `cen.profile-purge.enabled` (on by default) and
-  `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user name of the
-  owner of an uploaded image and the author of a system information. The purge hook of CEN replaces the owner of the
+  `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user profile that
+  owns an uploaded image ({adr-042}) and the author of a system information. The purge hook of CEN replaces the owner of the
   images with `[deleted]`; the images stay, because they belong to their articles. The author of a system information
   stays ({adr-059}).
 . **Sessions.** With the profile `redis`, the sessions of the editors live in Redis ({adr-027}), so several replicas
   work and a restart signs nobody out. Without it, they live in the memory of the application. While the editing page
   holds unsaved text, it sends a request every ten minutes, so the session does not end while an editor writes.
 
+=== Profile Pages
+
+. **Shared pages.** CEN uses the shared profile pages of `torg-security` ({adr-064}) at `/user-profile` in its page
+  frame. They need a login with a user profile. A user without a role of CEN reaches the own profile only, and an
+  anonymous reader reaches no profile page.
+. **Own profile.** Every user edits the own profile. Its name is the name that CEN shows for the user, and its time
+  zone applies to the dates of the pages ({adr-044}). A user name of the login never replaces the name of the profile
+  on the pages.
+. **Closed account.** The owner closes the own account; an administrator does not close the own account ({adr-064}).
+  Closing the own account ends the session at CEN and at Keycloak. Only an administrator restores a closed account
+  before its purge.
+. **Administration.** The role `admin` lists all profiles, locks, closes, and restores the profiles of other users, and
+  sets the retention hold. A profile that the user may not see answers like a missing one.
+. **Grant of the roles.** The role `admin` grants and revokes the roles of the closed list: `admin`, `editor`, and
+  `editor/<faction-slug>` for each faction of the catalogue. The change goes to Keycloak first ({adr-064}). Nobody
+  removes the own role `admin`, and the editor roles grant nothing.
+. **Hidden parts.** The pages show no DriveThruRPG key, no Discord link, and no API keys. The filter chain denies the
+  pages of the API keys and the REST API of the profiles to everyone. CEN has no extension fields.
+
+=== Messages
+
+. **Toasts.** Every message about a result or a state is a toast of the shared messages of `torg-content` ({adr-024}):
+  the results of the actions of the editing page and of the admin pages, a concurrent change, a notice about the
+  source, and an inserted link or image. A toast takes no focus; the one live region of the page announces it.
+. **Messages in the page.** An error stands at its field and in the linked summary, which takes the focus. The stored
+  text of a concurrent change, the sent text of a deleted article, the button that acknowledges a notice, an empty
+  state, and the bar of the system information stay in the page.
+. **Without JavaScript.** The messages stand in the page as text.
+. **History of the tab.** The bell lists the last messages of the browser tab for every user with a user profile. The
+  history belongs to the profile of the login, and the next user of the tab does not see it ({adr-024}). A reader has
+  no bell.
+. **Banner.** The profile button with the name of the profile and the bell stand directly side by side in the banner
+  of every page. Together, they have the width of one of the other buttons.
+. **Place.** The toasts stand at the top of the screen, below the bar of the system information.
+
 === Editor Pages
 
 . **Work list.** `/editor` lists the articles of one faction by state, with the kind and the date of the source, the
   languages, the notice, and the expiry. Filters for the state, the kind, and the notices are query parameters.
+. **Paging of the work list.** The work list has pages of 25 articles with the shared pager of `torg-content`
+  ({adr-054}). The database filters, sorts, counts, and cuts the list: by the state in the order `DRAFT`, `IN_EDIT`,
+  `RELEASED`, and `WITHDRAWN`, then the latest change first, then by the id. So a group may span several pages. The
+  heading of a group shows the number of articles on all pages and says whether the group is continued. Links lead to
+  the first page of each group. The pager, these links, and the language bar keep the filters.
 . **Editing page.** `/editor/articles/<id>?language=<code>` edits one language variant beside the facts of the source.
   The page is one form with one action per button, and every button sends the whole form. Saving and releasing store
   it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
+. **Question before a deletion.** The deletion of a variant needs two requests of the same form: the first one shows the
+  question on the page, and the second one deletes. Until then, no unsaved text is lost.
 . **Concurrent changes.** Every action sends the version that the editor saw. After a concurrent change, nothing is
   saved. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
   beside it; saving again replaces the stored text. If the article is gone, the answer gives the text back.
+. **Version check in the persistence.** The persistence adapter compares the version of every changed article with the
+  stored one, so the check does not depend on the transaction of the caller. The expiry job deletes a draft only in the
+  version that it read, so a draft that an editor saves at the same moment stays.
 . **Without JavaScript.** The pages work as plain forms and links. The script of the page adds the Markdown editor, the
   drop of images into the text, the insertion at the cursor, and the search while typing. It uses plain requests of the
   browser instead of htmx ({adr-021}), because it inserts most answers into the Markdown editor and not into the page.
@@ -282,7 +334,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   the editors, and the admin pages. The tables of the function live in the schema `cen`.
 . **Admin pages.** An administrator maintains the messages below `/admin/system-information`, with the routes and the
   shared fragments of the DCIS. Every other user gets the status `403`, editors included. The result of an action
-  stands above the content and takes the focus, like on the editing page.
+  is a toast (see Messages).
 . **No REST API.** CEN enables the function but not its REST API: the filter chain denies the path of the API to
   everyone, administrators included.
 . **Place.** The bar stands above the banner, behind the skip link, and stays at the top of the screen while the page
@@ -334,8 +386,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Editors only.** Drafts, edited articles, notices, and source copies are visible to editors only.
 . **No personal data from the events.** CEN stores no contact data, no credentials, and no names of user profiles from
   the events. The names of operatives are names of game characters.
-. **Deletion.** A closed user profile is deleted after its retention, and its user name leaves the images (see Editors
-  and Security).
+. **Deletion.** A closed user profile is deleted after its retention, and the images lose it as their owner (see
+  Editors and Security).
 
 == Consequences
 
@@ -356,9 +408,26 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-27
+| The persistence adapter checks the version of an article at every change and at the deletion of an expired draft.
+| 2026-12-27
+| The work list has pages of 25 articles, sorted, counted, and cut by the database, with the number of articles of each
+  state on all pages.
+| 2026-12-27
+| An editor may delete a language variant after a question on the page; an article keeps at least one variant, and a
+  released article a complete one.
+| 2026-12-27
+| Every message about a result or a state is a toast of the shared messages, with the history of the tab behind the
+  bell beside the profile button. This replaces the result of an action above the content that took the focus.
+| 2026-12-27
+| CEN uses the shared profile pages of `torg-security`. The banner shows the name of the profile. Closing the own
+  account ends the session. The role `admin` maintains the user profiles and grants the roles of the closed list; this
+  replaces the decision that CEN grants no roles.
+| 2026-12-27
 | CEN shows the system information, and the new role `admin` (group `/cen/admin`), separate from the editors, maintains
   it below `/admin/system-information`. This replaces the decision against the bar. The banner links the pages of the
   own roles on every page. A scheduled job purges the closed user profiles after their retention.
+| 2026-12-27
+| The user profile of the editor owns an uploaded image instead of the user name ({adr-042}).
 | 2026-12-27
 | The editor pages: one form that never loses unsaved text, the preview with the templates of the readers, and the
   sessions in Redis. Each language variant holds the alternative text of the title image, so the title image is no

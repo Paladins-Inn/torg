@@ -15,9 +15,11 @@ import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeExcept
 import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
@@ -31,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +92,12 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
+    public Article deleteVariant(final EditorCaller caller, final UUID article, final int version,
+                                 final String language) {
+        return change(caller, article, version, (current, now) -> current.withoutVariant(language, now));
+    }
+
+    @Override
     public Article attachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
         Objects.requireNonNull(image, "image");
         return change(caller, article, version, (current, now) -> current.attachImage(image, now));
@@ -128,17 +135,17 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     }
 
     @Override
-    public List<EditorArticleSummary> articles(final EditorCaller caller, final String faction) {
-        if (!factions.contains(faction) || !caller.mayEdit(faction)) {
-            return List.of();
+    public WorkList articles(final EditorCaller caller, final ArticleFilter filter, final int page) {
+        if (!factions.contains(filter.faction()) || !caller.mayEdit(filter.faction())) {
+            return WorkList.EMPTY;
         }
-        List<Article> found = articles.findByFaction(faction);
+        Map<ArticleState, Long> counts = articles.countByState(filter);
+        int shown = Math.clamp(page, 1, WorkList.pages(counts));
+        List<Article> found = articles.findPage(filter, shown, WorkList.PAGE_SIZE);
         Map<SourceRef, SourceObject> known = sources.findAll(found.stream().map(Article::source).toList()).stream()
                 .collect(Collectors.toMap(SourceObject::ref, Function.identity()));
-        return found.stream()
-                .sorted(Comparator.comparing(Article::modified, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(article -> summary(article, known.get(article.source())))
-                .toList();
+        return new WorkList(found.stream().map(article -> summary(article, known.get(article.source()))).toList(),
+                shown, counts);
     }
 
     @Override

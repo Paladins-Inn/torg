@@ -44,6 +44,18 @@ public interface ArticleEditorCommand {
     Article saveContent(EditorCaller caller, UUID article, int version, ArticleVariant variant, UUID titleImage);
 
     /**
+     * Deletes the variant of a language. The last variant of an article and the last complete variant of a released
+     * article stay.
+     *
+     * @param caller   the editor.
+     * @param article  the id of the article.
+     * @param version  the version the editor saw.
+     * @param language the language code of the variant.
+     * @return the changed article.
+     */
+    Article deleteVariant(EditorCaller caller, UUID article, int version, String language);
+
+    /**
      * Attaches an image of the shared image function (ADR-042).
      *
      * @param caller  the editor.

@@ -50,8 +50,8 @@ public class ExpiryService implements ExpiryCommand {
         Instant now = clock.instant();
         int drafts = 0;
         for (Article article : articles.findUneditedDrafts()) {
-            if (article.isExpired(now, expiry)) {
-                articles.delete(article.id());
+            // An editor may have saved the draft since it was read: only the unchanged version goes.
+            if (article.isExpired(now, expiry) && articles.delete(article.id(), article.version())) {
                 drafts++;
             }
         }

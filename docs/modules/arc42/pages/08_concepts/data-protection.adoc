@@ -38,14 +38,17 @@ section <<codex-user-profiles>> apply to it as well, with the differences below.
 * A closed profile gets the deletion deadline three years after its closing. A scheduled job of the DCIS deletes it
   after the deadline unless a retention hold applies ({adr-064}). Before the deletion, the DCIS pseudonymizes the
   operatives of the profile, rewrites the history entries that it wrote or that belong to it, and removes it from the
-  briefings, reports, and arbitrations ({adr-041}, {adr-053}, {adr-056}).
+  briefings, reports, and arbitrations ({adr-041}, {adr-053}, {adr-056}). It deletes the
+  portraits of the operatives and replaces the profile as the owner of its other images with `[deleted]` ({adr-042}).
 * The former tables `dcis_user_profile`, `dcis_user_profile_role`, `dcis_api_key`, and `dcis_api_key_role` keep a copy
   of the data until their contract release. They follow the same rules, and the contract release deletes them.
 * API keys of the first version, stored as a plain SHA-256 hash without a key id, were not copied into `torg-security`.
   They are deleted with the former tables.
 * The blacklist and the commander factions of a profile stay tables of the DCIS and reference the profile in
   `torg_user_profile`.
-* Operatives, briefings, reports, and history entries reference the ID of the user profile, never the user name.
+* Operatives, briefings, reports, history entries, and uploaded images reference the ID of the user profile, never the
+  user name. For one release after the change of the owner of the images, an image MAY still hold a user name
+  ({adr-042}); the purge removes it as well.
   An empty reference means that the data object belongs to the organisation.
 
 === Notifications of Arbitrations
@@ -99,7 +102,8 @@ earlier releases became user profiles with the same UUID; their display name bec
 * **History.** The history of a profile records role changes, API keys, locks, and Discord links, with the profile
   that made the change. It never contains a secret.
 * **Link codes.** A Discord link code lives ten minutes. The database holds only its keyed digest, and the code is
-  deleted when it is used or expires.
+  deleted when it is used or expires. The scheduled purge of each application also deletes the codes that expired
+  without use.
 * **API keys.** The database holds only the prefix and a keyed digest of the secret of an API key, never the key
   itself and never a reversible form of it.
 * **Visibility.** The owner sees and changes the own profile. In the Torg Codex, only `admin` sees the profiles of
@@ -254,6 +258,20 @@ target UUID. This is intentional: once the identity row is deleted the UUID is n
 and deleting the rows would remove part of the chief editor's own audit trail. They are deleted with the chief
 editor's account.
 
+[[cen-user-profiles, User Profiles of Core Earth News]]
+=== User Profiles of Core Earth News
+
+Core Earth News keeps a user profile of `torg-security` for every user who signs in: editors, administrators, and users
+without a role ({adr-064}, {adr-065}). Readers need no login and have no profile. The rules of the section
+<<codex-user-profiles>> apply, with the following differences.
+
+* **No further credentials.** Core Earth News stores no DriveThruRPG API key, no Discord ID, and no API key.
+* **Visibility.** The owner and the role `admin` see a profile. Every other user gets the same answer as for a missing
+  profile. The banner shows the name of the profile only to its owner.
+* **Closing.** The owner closes the own account on the profile page. The session ends at once, and the profile loses its
+  roles in every other session within one minute. Only the role `admin` restores the account.
+* **Deletion.** A daily job deletes a closed profile three years after its closing, unless a retention hold applies.
+
 == Public Data
 
 All data entered into the system is to be considered public data.
@@ -388,9 +406,9 @@ into its logs.
 The article images (`faction:` and `image:` references, {adr-054}) follow the same rule: an article shows only images of
 the image function, never an image of another website.
 
-**Images of the articles (Core Earth News, {adr-065}):** an uploaded image stores the user name of the editor as its
-owner. Before the purge of a closed user profile, Core Earth News replaces this name with `[deleted]` ({adr-064}). The
-images stay, because they belong to the articles.
+**Images of the articles (Core Earth News, {adr-065}):** an uploaded image stores the ID of the user profile of the
+editor as its owner ({adr-042}). Before the purge of a closed user profile, Core Earth News replaces this ID with
+`[deleted]` ({adr-064}). The images stay, because they belong to the articles.
 
 [[section-concepts-test-data]]
 == Test Data

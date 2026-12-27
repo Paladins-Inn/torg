@@ -9,7 +9,9 @@ import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
+import de.paladinsinn.torg.cen.application.port.in.WorkList;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
@@ -107,6 +109,28 @@ class ArticleEditorServiceTest {
     }
 
     @Test
+    void aVariantIsDeletedByAnEditorOfTheFactionOnly() {
+        Article translated = service.saveVariant(SYNTHETIC, draft.id(), 0,
+                new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text"));
+
+        assertThatThrownBy(() -> service.deleteVariant(new EditorCaller(null, false, Set.of("delphi-council")),
+                draft.id(), 1, "de")).isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.deleteVariant(NOBODY, draft.id(), 1, "de"))
+                .isInstanceOf(ArticleNotFoundException.class);
+        assertThatThrownBy(() -> service.deleteVariant(SYNTHETIC, draft.id(), 0, "de"))
+                .isInstanceOf(ConcurrentArticleChangeException.class);
+        assertThatThrownBy(() -> service.deleteVariant(SYNTHETIC, draft.id(), 1, "fr"))
+                .isInstanceOf(ArticleRuleException.class);
+        assertThat(articles.findById(draft.id())).contains(translated);
+
+        assertThat(service.deleteVariant(SYNTHETIC, draft.id(), 1, "de")).satisfies(changed -> {
+            assertThat(changed.variants()).containsOnlyKeys("en");
+            assertThat(changed.version()).isEqualTo(2);
+            assertThat(changed.modified()).isEqualTo(NOW);
+        });
+    }
+
+    @Test
     void theListsShowOnlyTheFactionsOfTheEditor() {
         Article newer = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction",
                 new SourceRef(SourceKind.REPORT, new UUID(0, 2)), EN, NOW));
@@ -116,17 +140,57 @@ class ArticleEditorServiceTest {
 
         assertThat(service.editableFactions(ALL)).containsExactly("delphi-council", "synthetic-faction");
         assertThat(service.editableFactions(SYNTHETIC)).containsExactly("synthetic-faction");
-        assertThat(service.articles(SYNTHETIC, "synthetic-faction")).extracting(EditorArticleSummary::id)
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles())
+                .extracting(EditorArticleSummary::id)
                 .containsExactly(newer.id(), draft.id(), untitled.id());
-        assertThat(service.articles(SYNTHETIC, "synthetic-faction")).filteredOn(s -> s.id().equals(untitled.id()))
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles())
+                .filteredOn(s -> s.id().equals(untitled.id()))
                 .singleElement().extracting(EditorArticleSummary::title).isEqualTo("");
-        assertThat(service.articles(SYNTHETIC, "synthetic-faction").getFirst()).satisfies(summary -> {
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 1).articles().getFirst()).satisfies(summary -> {
             assertThat(summary.title()).isEqualTo("SYN Title");
             assertThat(summary.kind()).isEqualTo(SourceKind.REPORT);
             assertThat(summary.state()).isEqualTo(ArticleState.DRAFT);
         });
-        assertThat(service.articles(SYNTHETIC, "delphi-council")).isEmpty();
-        assertThat(service.articles(ALL, "unknown-faction")).isEmpty();
+        assertThat(service.articles(SYNTHETIC, all("delphi-council"), 1)).isEqualTo(WorkList.EMPTY);
+        assertThat(service.articles(ALL, all("unknown-faction"), 1)).isEqualTo(WorkList.EMPTY);
+    }
+
+    private static ArticleFilter all(final String faction) {
+        return new ArticleFilter(faction, null, null, false);
+    }
+
+    private Article another(final ArticleState state) {
+        return draft.toBuilder().id(UUID.randomUUID()).source(new SourceRef(SourceKind.REPORT, UUID.randomUUID()))
+                .state(state).build();
+    }
+
+    @Test
+    void theWorkListHasPagesWithTheCountsOfAllPages() {
+        for (int number = 0; number < WorkList.PAGE_SIZE; number++) {
+            articles.put(another(ArticleState.DRAFT));
+            articles.put(another(ArticleState.RELEASED));
+        }
+
+        WorkList second = service.articles(SYNTHETIC, all("synthetic-faction"), 2);
+
+        assertThat(second.page()).isEqualTo(2);
+        assertThat(second.pages()).isEqualTo(3);
+        assertThat(second.total()).isEqualTo(51);
+        assertThat(second.count(ArticleState.DRAFT)).isEqualTo(26);
+        assertThat(second.count(ArticleState.WITHDRAWN)).isZero();
+        assertThat(second.pageOf(ArticleState.DRAFT)).isEqualTo(1);
+        assertThat(second.pageOf(ArticleState.RELEASED)).isEqualTo(2);
+        assertThat(second.articles()).hasSize(WorkList.PAGE_SIZE);
+        assertThat(second.articles().getFirst().state()).isEqualTo(ArticleState.DRAFT);
+        assertThat(second.articles().getLast().state()).isEqualTo(ArticleState.RELEASED);
+        // a page outside the list is the first or the last one
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 0).page()).isEqualTo(1);
+        assertThat(service.articles(SYNTHETIC, all("synthetic-faction"), 99)).satisfies(last -> {
+            assertThat(last.page()).isEqualTo(3);
+            assertThat(last.articles()).hasSize(1);
+        });
+        assertThat(service.articles(SYNTHETIC, new ArticleFilter("synthetic-faction", ArticleState.WITHDRAWN, null,
+                false), 4)).isEqualTo(WorkList.EMPTY);
     }
 
     @Test

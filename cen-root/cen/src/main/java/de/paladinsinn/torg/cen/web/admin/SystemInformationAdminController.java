@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.application.systeminformation.SystemInformationC
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationConflictException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
+import de.paladinsinn.torg.core.content.message.ToastSeverity;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationForm;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationTexts;
@@ -53,7 +54,7 @@ import java.util.function.Function;
  * one message, and the forms to create and change a message, with the routes of the DCIS. The shared fragments of
  * {@code torg-content} render the content. The filter chain opens the pages to the role {@code admin} only, and the
  * use cases check the role again. Every change is a form with CSRF token that redirects after success; an invalid form
- * is shown again with its errors. Dates count in the time zone of the browser (ADR-044).
+ * is shown again with its errors. Dates count in the time zone of the user profile (ADR-044).
  */
 @Controller
 @RequestMapping(AccountMenus.SYSTEM_INFORMATION)
@@ -69,6 +70,7 @@ public class SystemInformationAdminController {
     private static final String RESULT = "systemInformationResult";
     private static final String DELETE = BASE + "/delete";
     private static final String EDIT = "/edit";
+    private static final String CONFLICT = "system-information.notice.conflict";
     private static final String BY_ID =
             "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
 
@@ -107,7 +109,7 @@ public class SystemInformationAdminController {
         var rows = found.content().stream()
                 .map(message -> views.row(message, time::dateTime, url(frame, message), url(frame, message) + EDIT))
                 .toList();
-        model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, null, rows,
+        model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, null, null, rows,
                 Paging.of(found.page() + 1, found.totalPages(),
                         number -> frame.ctx() + Tab.HISTORY.path() + "?page=" + number)));
         return VIEW;
@@ -209,7 +211,7 @@ public class SystemInformationAdminController {
             } catch (InvalidSystemInformationException invalid) {
                 violations = invalid.violations();
             } catch (SystemInformationConflictException conflict) {
-                return redirect(redirect, "system-information.notice.conflict", target);
+                return redirect(redirect, CONFLICT, target);
             }
         }
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
@@ -263,7 +265,8 @@ public class SystemInformationAdminController {
         Function<String, String> texts = texts();
         String result = (String) model.getAttribute(RESULT);
         model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab,
-                result == null ? null : texts.apply(result), detail, null, null, null));
+                result == null ? null : texts.apply(result),
+                CONFLICT.equals(result) ? ToastSeverity.WARNING : ToastSeverity.SUCCESS, detail, null, null, null));
         return VIEW;
     }
 
@@ -271,7 +274,7 @@ public class SystemInformationAdminController {
                         final String cancel, final SystemInformationForm form,
                         final List<SystemInformationViolation> violations) {
         Function<String, String> texts = texts();
-        model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab, null, null,
+        model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab, null, null, null,
                 views.formView(form, frame.ctx() + action, frame.ctx() + cancel, violations, texts,
                         frame.account().csrfName(), frame.account().csrfToken()), null, null));
         return VIEW;

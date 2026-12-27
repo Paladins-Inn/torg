@@ -5,10 +5,11 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort;
+import de.paladinsinn.torg.dcis.support.ImageCallers;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,20 +31,21 @@ public class ImageBackedFactionImageStore implements FactionImageStorePort {
     private final ImageQuery query;
 
     @Override
-    public UUID store(final byte[] data, final String uploader) {
-        UUID id = images.upload(data, new ImageCaller(uploader, true)).getId();
-        log.debug("Faction image stored. image={}, uploader={}", id, uploader);
+    public UUID store(final byte[] data, final OperativeCaller uploader) {
+        UUID id = images.upload(data, ImageCallers.of(uploader, true)).getId();
+        log.debug("Faction image stored. image={}, uploader={}", id, uploader.logId());
         return id;
     }
 
     @Override
-    public Optional<StoredImage> find(final UUID id) {
-        return query.findById(id).map(image -> new StoredImage(image.getOwner(), image.getData()));
+    public Optional<StoredImage> find(final UUID id, final OperativeCaller caller) {
+        return query.findById(id).map(image -> new StoredImage(ImageCallers.of(caller, false)
+                .owns(image.getOwner()), image.getData()));
     }
 
     @Override
-    public void delete(final UUID id, final String caller) {
-        images.delete(id, new ImageCaller(caller, true));
-        log.debug("Faction image deleted. image={}, caller={}", id, caller);
+    public void delete(final UUID id, final OperativeCaller caller) {
+        images.delete(id, ImageCallers.of(caller, true));
+        log.debug("Faction image deleted. image={}, caller={}", id, caller.logId());
     }
 }

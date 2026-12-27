@@ -24,6 +24,7 @@ import java.util.UUID;
 @EqualsAndHashCode(of = "id")
 public class Image {
     private final UUID id;
+    /** The ID of the user profile that uploaded the image as text, or a marker for an image that nobody owns. */
     private final String owner;
     private final String contentType;
     private final long size;

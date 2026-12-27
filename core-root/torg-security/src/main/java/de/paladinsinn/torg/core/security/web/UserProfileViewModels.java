@@ -147,8 +147,10 @@ public final class UserProfileViewModels {
      *
      * @param family    the family, for example {@code editors}.
      * @param label     the label of the family.
-     * @param roles     the roles of the family that the profile holds.
-     * @param fieldName the name of the text field of a new scope, for example {@code scope-editors}.
+     * @param roles     the roles of the family that the profile holds; for a family with a closed list of scopes, every
+     *                  role of the list.
+     * @param fieldName the name of the text field of a new scope, for example {@code scope-editors}; {@code null} for a
+     *                  family with a closed list of scopes, which needs no text field.
      */
     public record FamilyChoice(String family, String label, List<RoleChoice> roles, String fieldName) {
     }

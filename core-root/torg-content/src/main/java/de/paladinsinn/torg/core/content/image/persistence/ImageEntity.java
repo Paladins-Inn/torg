@@ -35,6 +35,7 @@ public class ImageEntity {
     @EqualsAndHashCode.Include
     private UUID id;
 
+    /** The owner: the ID of a user profile as text (ADR-042). The column keeps its name from the time of the user names. */
     @Column(name = "owner_name", nullable = false)
     private String owner;
 

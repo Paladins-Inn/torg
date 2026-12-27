@@ -74,13 +74,10 @@
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
-            <div class="d-flex align-items-center justify-content-between gap-2">
+            <div>
                 <span class="badge rounded-pill text-bg-secondary">
                     <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1"></i>${nav.authStatusTag()}
                 </span>
-                @if(nav.signedIn())
-                    @template.codex.fragments.notificationBell(inSidebar = true)
-                @endif
             </div>
             @if(nav.signedIn())
                 <%-- A DriveThruRPG library: the sign-in with the key, or OpenID Connect with the key of the profile (ADR-064). --%>
@@ -98,13 +95,11 @@
                     </button>
                 </form>
             @endif
-            @if(menu.userName() != null && menu.ownProfile() != null)
-                <%-- OpenID Connect sign-in with a user profile (ADR-064). --%>
-                <a class="btn btn-sm btn-outline-light w-100 text-truncate" id="codex-own-profile" href="${menu.ownProfile()}">
-                    <i class="bi bi-person-circle me-1" aria-hidden="true"></i>My profile (${menu.userName()})
-                </a>
-            @endif
             @if(nav.signedIn() || menu.userName() != null)
+                <%-- The own profile of an OpenID Connect sign-in (ADR-064) and the bell, as wide as Sign Out (ADR-024). A
+                     visitor signed in only with the DriveThruRPG key has no profile: the bell fills the row. --%>
+                @template.torg.messages.profileRow(name = menu.ownProfile() != null ? menu.userName() : null, href = menu.ownProfile(),
+                    id = "codex-own-profile", text = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK))
                 <%-- One Sign Out ends the whole session: the DriveThruRPG library and the OpenID Connect sign-in. --%>
                 <a class="btn btn-sm btn-outline-light w-100" href="/logout">
                     <i class="bi bi-box-arrow-right me-1"></i>Sign Out

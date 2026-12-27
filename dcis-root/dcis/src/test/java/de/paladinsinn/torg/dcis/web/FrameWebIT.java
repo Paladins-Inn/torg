@@ -81,7 +81,7 @@ class FrameWebIT {
         String sidebar = sidebar(html);
 
         assertThat(sidebar).contains("href=\"/user-profile/me\"><i class=\"bi bi-person-circle me-1\""
-                        + " aria-hidden=\"true\"></i>Signed in as frame-player")
+                        + " aria-hidden=\"true\"></i><span class=\"torg-profile-name\">frame-player</span>")
                 .contains("href=\"/operative?q=syn+a&amp;page=1&amp;lang=de\"")
                 .contains("hreflang=\"fr\"").contains("src=\"/torg/flags/es.svg\"")
                 .doesNotContain("List User Profiles").doesNotContain("id=\"dcis-language\"");

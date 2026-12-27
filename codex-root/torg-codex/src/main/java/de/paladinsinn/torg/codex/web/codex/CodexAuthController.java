@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.web.codex;
 
 import de.paladinsinn.security.ApiKeySessionAuthentication;
 import de.paladinsinn.security.DriveThruLibrarySynchronizer;
+import de.paladinsinn.torg.core.security.web.MessageHistoryOwner;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import de.paladinsinn.torg.codex.web.codex.model.AuthPageViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel;
@@ -96,6 +97,8 @@ public class CodexAuthController {
 
         try {
             sessionAuthentication.authenticateInteractive(apiKey, null, request, response);
+            // The session survives a second sign-in with another key; its notification history does not (ADR-024).
+            MessageHistoryOwner.renew(request.getSession());
             if (notificationSupport != null) {
                 notificationSupport.getOrCreateChannelId(request, true);
             }

@@ -164,6 +164,43 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     }
 
     /**
+     * Checks whether the variant of a language can be deleted. An article keeps at least one variant, so the generated
+     * English text of an unedited draft, which has no other variant, always stays; a released article keeps a complete
+     * variant.
+     *
+     * @param language the language code.
+     * @return the code of the violated rule of {@link ArticleRuleException}; empty if the variant can be deleted.
+     */
+    public Optional<String> deletionProblem(final String language) {
+        if (!variants.containsKey(language)) {
+            return Optional.of(ArticleRuleException.NO_VARIANT);
+        }
+        if (variants.size() == 1) {
+            return Optional.of(ArticleRuleException.LAST_VARIANT);
+        }
+        return state == ArticleState.RELEASED
+                && completeVariants().stream().allMatch(variant -> variant.language().equals(language))
+                ? Optional.of(ArticleRuleException.LAST_COMPLETE) : Optional.empty();
+    }
+
+    /**
+     * Deletes the variant of a language with its alternative text of the title image. The images and the notice stay.
+     *
+     * @param language the language code.
+     * @param now      the current time.
+     * @return the changed article.
+     * @throws ArticleRuleException if a rule of {@link #deletionProblem(String)} forbids it.
+     */
+    public Article withoutVariant(final String language, final Instant now) {
+        deletionProblem(language).ifPresent(code -> {
+            throw new ArticleRuleException(code);
+        });
+        Map<String, ArticleVariant> changed = new TreeMap<>(variants);
+        changed.remove(language);
+        return edit(now).variants(changed).build();
+    }
+
+    /**
      * Attaches an image; an image that is already attached stays where it is.
      *
      * @param image the id of an image of the shared image function.

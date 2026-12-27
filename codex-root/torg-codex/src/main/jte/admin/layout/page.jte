@@ -11,6 +11,7 @@
 @param gg.jte.Content scripts = null
 
 !{var effectiveRegion = toastRegion != null ? toastRegion : de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel.empty();}
+!{var texts = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK);}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,6 +27,7 @@
     <link rel="icon" href="/themes/codex/img/favicon.ico" sizes="48x48 32x32">
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/torg/css/messages.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
     <link rel="stylesheet" href="/themes/admin/admin.css">
     @if(head != null)
@@ -36,8 +38,8 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#admin-main">Skip to main content</a>
-<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by notifications.js, which
-     announces each toast and each failed request once through it. --%>
+<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by the shared messages.js,
+     which announces each toast and each failed request once through it. --%>
 <div id="codex-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 @if(navigation)
     <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
@@ -45,7 +47,7 @@
             <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
         </a>
         <div class="d-flex align-items-center gap-2">
-            @template.codex.fragments.notificationBell()
+            @template.torg.messages.bell(text = texts)
             <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
                     data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Toggle navigation">
                 <i class="bi bi-list fs-4"></i>
@@ -58,15 +60,13 @@
         @template.admin.layout.sidebar(areas = areas, editor = editor)
     @endif
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
-        <div id="admin-toast-container"
-             class="toast-container position-fixed p-3 admin-toast-region"
-             data-notification-history="true"
-             data-stream-url="${effectiveRegion.streamEndpoint()}"
-             data-ack-url="${effectiveRegion.ackEndpoint()}">
-            @if(!effectiveRegion.initialToasts().isEmpty())
-                @template.admin.fragments.toasts(toasts = effectiveRegion.initialToasts())
-            @endif
-        </div>
+        <%-- The shared toasts of torg-content (ADR-024). The hidden element names the live stream of the notification
+             channel of the session for notifications.js. --%>
+        @template.torg.messages.toastRegion(id = "admin-toast-container", storageKey = "torg.codex",
+            history = true, owner = de.paladinsinn.torg.codex.api.security.CodexAdministration.historyOwner(), text = texts, live = "codex-live", main = "admin-main", toasts = @`
+            <span hidden data-notification-channel data-stream-url="${effectiveRegion.streamEndpoint()}" data-ack-url="${effectiveRegion.ackEndpoint()}"></span>
+            @template.admin.fragments.toasts(toasts = effectiveRegion.initialToasts())
+        `)
         @template.torg.system-information.bar(bar = de.paladinsinn.torg.codex.systeminformation.CodexSystemInformation.bar())
         <main id="admin-main" class="codex-main container-fluid py-4" tabindex="-1">
             <div class="card codex-admin-surface">
@@ -81,6 +81,7 @@
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/torg/js/time-zone.js" defer></script>
 <script src="/js/csrf.js"></script>
+<script src="/torg/js/messages.js"></script>
 <script src="/js/notifications.js"></script>
 @if(scripts != null)
     ${scripts}

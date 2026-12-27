@@ -132,6 +132,11 @@ class ImageArticleImageResolver {
 }
 
 
+interface ImageCallerResolver {
+	{method}  {abstract} +resolve ( authentication : Authentication , privileged : boolean ) : ImageCaller
+}
+
+
 class ImageController {
 	{field} {static} -CACHE_DAYS : long
 	{field} {static} +FRAMING_MEDIA_TYPE : String
@@ -476,6 +481,12 @@ class MarkdownEditorViewBuilder {
 	{method} +rows ( rows : Integer ) : MarkdownEditorViewBuilder
 	{method} +toString () : String
 	{method} +value ( value : String ) : MarkdownEditorViewBuilder
+}
+
+
+class MessageTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
 }
 
 
@@ -904,6 +915,72 @@ class SystemInformationWriteDto {
 }
 
 
+class ToastAction {
+	{field} -href : String
+	{field} -icon : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +icon () : String
+	{method} +label () : String
+	{method}  {static} +reload ( label : String ) : ToastAction
+	{method} +toString () : String
+}
+
+
+enum ToastSeverity {
+	{field} +ERROR
+	{field} +INFO
+	{field} +SUCCESS
+	{field} +WARNING
+}
+
+
+class ToastView {
+	{field} -code : String
+	{field} -id : String
+	{field} -notificationId : String
+	{field} -text : String
+	{field} -title : String
+	{field} -visible : boolean
+	{method} +action () : ToastAction
+	{method} +autoHide () : boolean
+	{method}  {static} +builder () : ToastViewBuilder
+	{method} +code () : String
+	{method} +delayMs () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +notificationId () : String
+	{method} +severity () : ToastSeverity
+	{method} +text () : String
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +visible () : boolean
+}
+
+
+class ToastViewBuilder {
+	{field} -code : String
+	{field} -id : String
+	{field} -notificationId : String
+	{field} -text : String
+	{field} -title : String
+	{field} -visible : boolean
+	{method} +action ( action : ToastAction ) : ToastViewBuilder
+	{method} +build () : ToastView
+	{method} +code ( code : String ) : ToastViewBuilder
+	{method} +id ( id : String ) : ToastViewBuilder
+	{method} +notificationId ( notificationId : String ) : ToastViewBuilder
+	{method} +severity ( severity : ToastSeverity ) : ToastViewBuilder
+	{method} +text ( text : String ) : ToastViewBuilder
+	{method} +title ( title : String ) : ToastViewBuilder
+	{method} +toString () : String
+	{method} +visible ( visible : boolean ) : ToastViewBuilder
+}
+
+
 class TorgArticlesAutoConfiguration {
 	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
 	{method} ~articleRenderer ( resolvers : ObjectProvider ) : ArticleRenderer
@@ -990,6 +1067,8 @@ DateOnlySystemInformationFormTimes ..|>  SystemInformationFormTimes
 DefaultSystemInformationAuthorResolver ..|>  SystemInformationAuthorResolver
 HostResolver *--  HostResolver : SYSTEM
 ImageArticleImageResolver ..|>  ArticleImageResolver
+ImageCallerResolver *--  ImageCallerResolver : PRINCIPAL_NAME
+ImageController *--  ImageCallerResolver : callers
 ImageEntityMapperImpl ..|>  ImageEntityMapper
 JpaImagePersistenceAdapter *--  ImageEntityMapper : mapper
 JpaImagePersistenceAdapter *--  ImageEntityRepository : repository
@@ -1007,6 +1086,10 @@ SystemInformationFormView "1" o-- "0..*"  SystemInformationTextField : texts
 SystemInformationPageDto "1" o-- "0..*"  SystemInformationSummaryDto : content
 SystemInformationViews *--  ArticleRenderer : renderer
 SystemInformationViews *--  SystemInformationFormTimes : times
+ToastView *--  ToastAction : action
+ToastView *--  ToastSeverity : severity
+ToastViewBuilder -->  ToastAction : action
+ToastViewBuilder -->  ToastSeverity : severity
 
 hide methods
 

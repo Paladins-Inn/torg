@@ -6,7 +6,7 @@
     <div class="row justify-content-center my-4">
         <div class="col-12 col-md-8 col-lg-5">
             @if(model.signedOutBanner())
-                <div class="alert alert-info d-flex align-items-center" role="status">
+                <div class="alert alert-info d-flex align-items-center" data-torg-message="info" data-torg-message-title="Signed out">
                     <i class="bi bi-info-circle-fill me-2"></i>
                     <div>You have signed out. You are now browsing free-tier Core Rulebook content.</div>
                 </div>

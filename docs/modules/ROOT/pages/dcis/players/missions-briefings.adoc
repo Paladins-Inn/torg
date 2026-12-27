@@ -15,8 +15,9 @@ The sidebar lists, in this order: *Notes to Operatives*, *Missions*, *Briefings*
 *User Profiles*. Everybody sees the missions, the operatives, the factions, and the user profile list. *Notes to
 Operatives* and *Briefings* need a login. The logo at the top leads to the home page.
 
-Below the entries follow, from top to bottom, the faction selection, the login area (*Log in*, or *Signed in as* with
-your user name and *Log out*), and the flags of the languages. The text *Signed in as* opens your own user profile.
+Below the entries follow, from top to bottom, the faction selection, the login area (*Log in*, or the button
+with your name, the bell, and *Log out*), and the flags of the languages. The button with your name opens your own user
+profile.
 The flags are described in xref:dcis/players/operatives.adoc[Operatives for Players].
 
 The sidebar has no entries for debriefs and reports, and none for creating objects. You reach a debrief from its

@@ -19,8 +19,8 @@ import java.util.UUID;
 public interface ProfilePurgeCommand {
     /**
      * Pseudonymizes the operatives that the profile owns, rewrites the history entries that the profile wrote or that
-     * belong to it, and removes the profile from the briefings, reports, and arbitrations; joins the transaction of the
-     * caller.
+     * belong to it, removes the profile from the briefings, reports, and arbitrations, and removes it as owner of the
+     * uploaded images that stay (ADR-042); joins the transaction of the caller.
      *
      * @param profileId the id of the closed profile that the purge deletes next.
      * @return what the DCIS changed, as counts only.

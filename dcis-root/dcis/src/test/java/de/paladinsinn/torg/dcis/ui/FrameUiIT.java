@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The frame of the DCIS pages in a real browser (ADR-020, ADR-024, ADR-044, ADR-058, concept
- * {@code accessability.adoc}): the language bar of flags, the own profile on "Signed in as", the faction selection
+ * {@code accessability.adoc}): the language bar of flags, the own profile on the button with the name, the faction selection
  * above the user block, the one live region that announces a swapped list, and the tile of a deleted briefing that
  * its commander may not open: it stays on the list and shows the toast not-found in the brand colour with an error
  * mark at the tile.
@@ -60,10 +60,10 @@ class FrameUiIT extends DcisUiTestSupport {
     }
 
     @Test
-    void theOwnProfileIsTheLinkOnTheNameAndTheFactionStandsAboveIt() {
+    void theOwnProfileIsTheButtonWithTheNameAndTheFactionStandsAboveIt() {
         Page page = open(DcisPersonas.COMMANDER, DESKTOP, "/operative");
-        Locator user = page.locator(".dcis-user-link");
-        assertThat(user).containsText(DcisPersonas.COMMANDER.userName());
+        Locator user = page.locator("#dcis-own-profile");
+        assertThat(user).containsText(DcisPersonas.COMMANDER.displayName());
 
         double faction = page.locator(FACTION_SELECT).boundingBox().y;
         assertThat(faction).isLessThan(user.boundingBox().y);

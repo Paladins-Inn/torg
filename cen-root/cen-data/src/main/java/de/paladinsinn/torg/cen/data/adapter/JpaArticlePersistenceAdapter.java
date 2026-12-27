@@ -10,14 +10,22 @@ import de.paladinsinn.torg.cen.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
 import de.paladinsinn.torg.cen.data.repository.CenArticleRepository;
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
+import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * JPA adapter of the articles (ADR-065). A save flushes, so the returned article carries the new version for the next
@@ -49,8 +57,23 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     }
 
     @Override
-    public List<Article> findByFaction(final String faction) {
-        return repository.findByFaction(faction).stream().map(mapper::toDomain).toList();
+    public List<Article> findPage(final ArticleFilter filter, final int page, final int size) {
+        return repository.findPage(filter.faction(), names(filter.state(), ArticleState.values()),
+                names(filter.kind(), SourceKind.values()), filter.notice(), PageRequest.of(page - 1, size)).stream()
+                .map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public Map<ArticleState, Long> countByState(final ArticleFilter filter) {
+        return repository.countByState(filter.faction(), names(filter.state(), ArticleState.values()),
+                names(filter.kind(), SourceKind.values()), filter.notice()).stream()
+                .collect(Collectors.toMap(found -> ArticleState.valueOf(found.getState()),
+                        CenArticleRepository.StateCount::getArticles));
+    }
+
+    /** The name of the chosen value, or the names of all values without a choice. */
+    private static <E extends Enum<E>> List<String> names(final E chosen, final E[] all) {
+        return (chosen == null ? Arrays.stream(all) : Stream.of(chosen)).map(Enum::name).toList();
     }
 
     @Override
@@ -67,22 +90,36 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     @Override
     @Transactional
     public Article save(final Article article) {
-        ArticleEntity entity = repository.findById(article.id()).orElseGet(() -> {
-            ArticleEntity created = new ArticleEntity();
-            created.setId(article.id());
-            created.setFaction(article.faction());
-            created.setSourceKind(article.source().kind().name());
-            created.setSourceId(article.source().id());
-            created.setCreated(article.created());
-            return created;
-        });
+        ArticleEntity entity = repository.findById(article.id()).map(stored -> unchanged(stored, article))
+                .orElseGet(() -> created(article));
         mapper.transfer(article, entity);
         return mapper.toDomain(repository.saveAndFlush(entity));
     }
 
     @Override
     @Transactional
-    public void delete(final UUID id) {
-        repository.deleteById(id);
+    public boolean delete(final UUID id, final int version) {
+        return repository.deleteVersion(id, version) > 0;
+    }
+
+    /**
+     * The entity is loaded again here, so its {@code @Version} protects only a caller that read the article in the same
+     * transaction. The comparison protects every caller.
+     */
+    private static ArticleEntity unchanged(final ArticleEntity stored, final Article article) {
+        if (stored.getVersion() != article.version()) {
+            throw new ObjectOptimisticLockingFailureException(ArticleEntity.class, article.id());
+        }
+        return stored;
+    }
+
+    private static ArticleEntity created(final Article article) {
+        ArticleEntity created = new ArticleEntity();
+        created.setId(article.id());
+        created.setFaction(article.faction());
+        created.setSourceKind(article.source().kind().name());
+        created.setSourceId(article.source().id());
+        created.setCreated(article.created());
+        return created;
     }
 }

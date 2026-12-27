@@ -1,0 +1,263 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
+ * The shared toasts, the notification history behind the bell, and the row of the profile button and the bell
+ * (ADR-024). It needs Bootstrap 5.3 and Bootstrap Icons. An application sets its colours with the custom properties
+ * below on its theme class or on :root; every pair of a background and a text colour MUST reach 4.5:1 (WCAG 1.4.3).
+ *
+ *   --torg-sidebar-width                 width of the desktop sidebar; the toasts are centred in the rest
+ *   --torg-toast-top                     distance of the toasts from the top below 992 px (height of the top bar)
+ *   --torg-toast-<severity>-bg, -fg      background and text of a toast
+ *   --torg-toast-<severity>-shade        shade of the toast header
+ *   --torg-toast-<severity>-rule         separator lines in the toast
+ *   --torg-toast-<severity>-close        filter of the dark close button of Bootstrap; "none" keeps it dark
+ *   --torg-toast-edge                    thin edge around every toast
+ *   --torg-messages-bg, -fg, -link, -link-hover, -rule   colours of the opened history
+ *
+ * The defaults: INFO white on #1b2432 (about 15:1), SUCCESS white on #146c43 (6.4:1), WARNING #212529 on #ffc107
+ * (9.5:1), ERROR white on #b02a37 (6.5:1).
+ */
+.torg-toast-region {
+    z-index: 1085;
+    top: var(--torg-toast-top, 3.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(28rem, calc(100vw - 1rem));
+}
+
+@media (min-width: 992px) {
+    .torg-toast-region {
+        top: 0;
+        left: calc(var(--torg-sidebar-width, 0rem) + (100vw - var(--torg-sidebar-width, 0rem)) / 2);
+    }
+}
+
+.toast.torg-toast {
+    --torg-toast-light: invert(1) grayscale(100%) brightness(200%);
+    --torg-toast-bg: var(--torg-toast-info-bg, #1b2432);
+    --torg-toast-fg: var(--torg-toast-info-fg, #ffffff);
+    --torg-toast-shade: var(--torg-toast-info-shade, rgba(0, 0, 0, 0.14));
+    --torg-toast-rule: var(--torg-toast-info-rule, rgba(255, 255, 255, 0.3));
+    --torg-toast-close: var(--torg-toast-info-close, var(--torg-toast-light));
+    --bs-toast-max-width: 100%;
+    --bs-toast-font-size: 0.95rem;
+    --bs-toast-color: var(--torg-toast-fg);
+    --bs-toast-header-bg: var(--torg-toast-shade);
+    --bs-toast-header-color: var(--torg-toast-fg);
+    --bs-toast-header-border-color: var(--torg-toast-rule);
+    width: 100%;
+    border: 0;
+    border-radius: 0.5rem;
+    background-color: var(--torg-toast-bg);
+    background-image: none;
+    color: var(--torg-toast-fg);
+    /* The light edge separates a dark toast from a dark sidebar or backdrop. */
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px var(--torg-toast-edge, rgba(255, 255, 255, 0.35));
+}
+
+.toast.torg-toast-success {
+    --torg-toast-bg: var(--torg-toast-success-bg, #146c43);
+    --torg-toast-fg: var(--torg-toast-success-fg, #ffffff);
+    --torg-toast-shade: var(--torg-toast-success-shade, rgba(0, 0, 0, 0.14));
+    --torg-toast-rule: var(--torg-toast-success-rule, rgba(255, 255, 255, 0.3));
+    --torg-toast-close: var(--torg-toast-success-close, var(--torg-toast-light));
+}
+
+.toast.torg-toast-warning {
+    --torg-toast-bg: var(--torg-toast-warning-bg, #ffc107);
+    --torg-toast-fg: var(--torg-toast-warning-fg, #212529);
+    --torg-toast-shade: var(--torg-toast-warning-shade, rgba(0, 0, 0, 0.08));
+    --torg-toast-rule: var(--torg-toast-warning-rule, rgba(0, 0, 0, 0.18));
+    --torg-toast-close: var(--torg-toast-warning-close, none);
+}
+
+.toast.torg-toast-error {
+    --torg-toast-bg: var(--torg-toast-error-bg, #b02a37);
+    --torg-toast-fg: var(--torg-toast-error-fg, #ffffff);
+    --torg-toast-shade: var(--torg-toast-error-shade, rgba(0, 0, 0, 0.14));
+    --torg-toast-rule: var(--torg-toast-error-rule, rgba(255, 255, 255, 0.3));
+    --torg-toast-close: var(--torg-toast-error-close, var(--torg-toast-light));
+}
+
+.torg-toast .toast-header {
+    font-size: 1rem;
+}
+
+.torg-toast .toast-header .bi {
+    font-size: 1.25rem;
+}
+
+.torg-toast .toast-body .border-top {
+    border-color: var(--torg-toast-rule) !important;
+}
+
+.torg-toast .torg-toast-text {
+    overflow-wrap: anywhere;
+}
+
+.torg-toast .torg-toast-close {
+    --bs-btn-close-opacity: 0.85;
+    filter: var(--torg-toast-close);
+    /* A target of at least 24 px (WCAG 2.5.8). */
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+
+@keyframes torg-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.75rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.torg-toast.show {
+    animation: torg-toast-in 0.28s ease-out;
+}
+
+/*
+ * The row of the profile button and the bell. Without a gap between them, the sum of both widths is the width of the
+ * row and so of every other full-width button of the block.
+ */
+.torg-profile-row {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+}
+
+.torg-profile-button {
+    display: flex;
+    position: relative;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 1.5rem;
+}
+
+.torg-profile-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.torg-bell {
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.torg-bell-button {
+    position: relative;
+    min-width: 2.25rem;
+    min-height: 1.5rem;
+}
+
+.btn.torg-profile-button:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.btn.torg-profile-button + .torg-bell > .torg-bell-button {
+    border-inline-start-width: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+/* The focus ring of one button paints above the other one. */
+.torg-profile-row .btn:focus-visible {
+    z-index: 2;
+}
+
+.torg-bell-labelled,
+.torg-bell-labelled > .torg-bell-button {
+    flex: 1 1 100%;
+}
+
+/* Two classes: Bootstrap places a badge in a button with ".btn .badge" beside the icon. */
+.torg-bell-button .torg-bell-unread {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    transform: translate(35%, -35%);
+}
+
+.torg-bell-menu {
+    /* Above the toast region (1085): an opened list must not hide behind live toasts. */
+    z-index: 1090;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    border: 1px solid var(--torg-messages-rule, var(--bs-border-color));
+    background-color: var(--torg-messages-bg, var(--bs-body-bg));
+    color: var(--torg-messages-fg, var(--bs-body-color));
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+/* A sticky sidebar is a stacking context of its own: it is raised above the content and the toasts, but only while
+   the list is open, so it never covers a modal otherwise. */
+.torg-bell-raised {
+    z-index: 1090 !important;
+}
+
+.torg-bell-menu .btn-link {
+    color: var(--torg-messages-link, var(--bs-link-color));
+    font-weight: 600;
+}
+
+.torg-bell-menu .btn-link:hover,
+.torg-bell-menu .btn-link:focus-visible {
+    color: var(--torg-messages-link-hover, var(--bs-link-hover-color));
+}
+
+.torg-bell-head {
+    border-bottom: 1px solid var(--torg-messages-rule, var(--bs-border-color));
+}
+
+.torg-bell-list > li + li {
+    border-top: 1px solid var(--torg-messages-rule, var(--bs-border-color));
+}
+
+.torg-bell-item {
+    border-left: 4px solid var(--torg-toast-info-bg, #1b2432);
+    overflow-wrap: anywhere;
+}
+
+.torg-bell-item-success {
+    border-left-color: var(--torg-toast-success-bg, #146c43);
+}
+
+.torg-bell-item-warning {
+    border-left-color: var(--torg-toast-warning-bg, #ffc107);
+}
+
+.torg-bell-item-error {
+    border-left-color: var(--torg-toast-error-bg, #b02a37);
+}
+
+@keyframes torg-bell-ring {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(14deg); }
+    40% { transform: rotate(-12deg); }
+    60% { transform: rotate(8deg); }
+    80% { transform: rotate(-4deg); }
+}
+
+.torg-bell-ringing .bi-bell-fill {
+    display: inline-block;
+    animation: torg-bell-ring 0.9s ease-in-out 2;
+    transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .torg-toast.show,
+    .torg-bell-ringing .bi-bell-fill {
+        animation: none;
+    }
+}

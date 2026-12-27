@@ -44,8 +44,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * The editing page of an article (ADR-065). The page is one form, and every button sends all of it, so no action loses
@@ -59,6 +61,9 @@ import java.util.function.Function;
  *       beside it; saving again replaces the stored text.</li>
  *   <li>If the article is gone, the answer (404) gives the text back.</li>
  * </ul>
+ *
+ * <p>The deletion of the text in one language asks for a confirmation on the page itself, so it needs no JavaScript. It
+ * discards the text of the form with the stored one; until the confirmation, nothing is lost.</p>
  */
 @Controller
 @RequestMapping("/editor/articles/{id}")
@@ -77,6 +82,12 @@ public class EditorArticleController {
 
     private static final String PAGE = "page";
     private static final String LANGUAGE = "language";
+    /** The answers to the question before the deletion of a text. */
+    private static final String CONFIRM = "confirm";
+    private static final String CANCEL = "cancel";
+    /** The codes of {@link ArticleRuleException} with a text of their own below {@code editor.error}. */
+    private static final Set<String> DELETION_RULES = Set.of(ArticleRuleException.NO_VARIANT,
+            ArticleRuleException.LAST_VARIANT, ArticleRuleException.LAST_COMPLETE);
     private static final String IMAGE_ADDED = "editor.message.image-added";
     private static final MediaType TEXT = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
 
@@ -101,7 +112,7 @@ public class EditorArticleController {
      *
      * @param id      the id of the article.
      * @param caller  the editor.
-     * @param owner   the name of the editor, the owner of new images.
+     * @param owner   the ID of the user profile of the editor, the owner of new images; {@code null} without a profile.
      * @param view    the stored article; {@code null} if it is missing or outside the scope of the editor.
      * @param form    the form.
      * @param request the request.
@@ -117,7 +128,7 @@ public class EditorArticleController {
         EditorArticleView view = articles.article(caller, id).orElse(null);
         ArticleForm form = ArticleForm.read(request::getParameter, language(request.getParameter(LANGUAGE)),
                 view == null ? List.of() : view.article().images());
-        return new Submission(id, caller, authentication.getName(), view, form, request, locale);
+        return new Submission(id, caller, Objects.toString(caller.profileId(), null), view, form, request, locale);
     }
 
     private static String language(final String code) {
@@ -271,6 +282,8 @@ public class EditorArticleController {
             missing(errors, t, FieldError.TEXT, form.text());
         } else if (ArticleRuleException.IMAGE_NOT_ATTACHED.equals(rule.getCode())) {
             errors.add(new FieldError(FieldError.TITLE_IMAGE, t.text("editor.error.title-image")));
+        } else if (DELETION_RULES.contains(rule.getCode())) {
+            errors.add(new FieldError(FieldError.PAGE, t.text("editor.error." + rule.getCode())));
         } else {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.state")));
         }
@@ -315,6 +328,44 @@ public class EditorArticleController {
                                     final HttpServletRequest request, final Locale locale) {
         return run(submission(id, authentication, request, locale), sent -> change(sent, "editor.message.acknowledged",
                 () -> editor.acknowledgeNotice(sent.caller(), id, sent.form().version())));
+    }
+
+    /**
+     * Deletes the text in the language of the form in two steps. The first request only asks: the page shows the
+     * question with the form and its unsaved text. The answer {@code confirm} deletes the text, {@code cancel} keeps
+     * it.
+     *
+     * @param id             the id of the article.
+     * @param answer         the answer to the question; empty for the first request.
+     * @param authentication the authentication of the editor.
+     * @param request        the request.
+     * @param locale         the language of the page.
+     * @return the editing page.
+     */
+    @PostMapping("/delete-variant")
+    public ModelAndView deleteVariant(@PathVariable("id") final UUID id,
+                                      @RequestParam(name = "deletion", defaultValue = "") final String answer,
+                                      final Authentication authentication, final HttpServletRequest request,
+                                      final Locale locale) {
+        return run(submission(id, authentication, request, locale), sent -> {
+            ArticleForm form = sent.form();
+            if (CONFIRM.equals(answer)) {
+                return change(sent, "editor.message.variant-deleted",
+                        () -> editor.deleteVariant(sent.caller(), id, form.version(), form.language()),
+                        ArticleForm::withoutText);
+            }
+            Article stored = sent.view().article();
+            if (form.version() != stored.version()) {
+                return conflict(sent);
+            }
+            if (CANCEL.equals(answer)) {
+                return page(sent, sent.view(), EditorViews.Rendering.of(form,
+                        frame(sent).page().t().text("editor.message.variant-kept"), List.of()), HttpStatus.OK);
+            }
+            return stored.deletionProblem(form.language())
+                    .map(code -> refused(sent, form.version(), new ArticleRuleException(code)))
+                    .orElseGet(() -> page(sent, sent.view(), EditorViews.Rendering.deletion(form), HttpStatus.OK));
+        });
     }
 
     /**
@@ -366,6 +417,12 @@ public class EditorArticleController {
     }
 
     private ModelAndView change(final Submission sent, final String message, final Command command) {
+        return change(sent, message, command, UnaryOperator.identity());
+    }
+
+    /** Runs the command; {@code left} is what the command leaves of the form. */
+    private ModelAndView change(final Submission sent, final String message, final Command command,
+                                final UnaryOperator<ArticleForm> left) {
         Article changed;
         try {
             changed = command.run();
@@ -377,7 +434,7 @@ public class EditorArticleController {
                     List.of(new FieldError(refused.getField(), t.text(refused.getKey())))),
                     HttpStatus.UNPROCESSABLE_CONTENT);
         }
-        ArticleForm form = sent.form().rebased(changed);
+        ArticleForm form = left.apply(sent.form()).rebased(changed);
         if (form.matches(changed) && !images.anyChanged(form.framings())) {
             return redirect(sent, message);
         }
@@ -445,7 +502,8 @@ public class EditorArticleController {
             List<FieldError> errors = valid || codexUrl.isBlank() ? List.of() : List.of(new FieldError(
                     FieldError.CODEX_URL, frame(sent).page().t().text("editor.error.codex-link")));
             CodexLink codex = new CodexLink(codexUrl, codexText, valid ? MarkdownLinks.link(codexText, codexUrl) : null);
-            return page(sent, sent.view(), new EditorViews.Rendering(sent.form(), null, errors, false, linkQuery, codex),
+            return page(sent, sent.view(), new EditorViews.Rendering(sent.form(), null, errors, false, false,
+                            linkQuery, codex),
                     errors.isEmpty() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT);
         });
     }
@@ -513,7 +571,7 @@ public class EditorArticleController {
             return gone(sent);
         }
         return page(sent, view, new EditorViews.Rendering(sent.form().rebased(view.article()), null, List.of(), true,
-                null, CodexLink.EMPTY), HttpStatus.CONFLICT);
+                false, null, CodexLink.EMPTY), HttpStatus.CONFLICT);
     }
 
     private ModelAndView gone(final Submission sent) {

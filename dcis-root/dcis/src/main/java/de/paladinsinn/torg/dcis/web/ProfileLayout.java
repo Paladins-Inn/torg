@@ -5,9 +5,12 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.core.security.web.MessageHistoryOwner;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -23,6 +26,20 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 public final class ProfileLayout {
     // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private ProfileLayout() {
+    }
+
+    /**
+     * The opaque owner of the notification history of the tab (ADR-024), from the user profile of the sign-in in the
+     * security context.
+     *
+     * @return the owner; {@code null} without a profile, so the history stays off.
+     */
+    public static String historyOwner() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? null : authentication.getAuthorities().stream()
+                .filter(UserProfileAuthority.class::isInstance).map(UserProfileAuthority.class::cast)
+                .map(profile -> MessageHistoryOwner.ofProfile("torg.dcis", profile.profileId()))
+                .findFirst().orElse(null);
     }
 
     /**

@@ -53,8 +53,8 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
 * **The admin interface (`/admin/**`) uses the same theme and the same left sidebar pattern.**
   `admin/layout/page.jte` loads `codex.css`, renders `<body class="codex-reader-theme codex-admin-theme">`
   without Bootstrap's dark color mode, and leads through `admin/layout/sidebar.jte` (same `offcanvas-lg`
-  markup and `codex-sidebar` styling) listing every editable catalog category, the editor's display name
-  and a link back to the reader. The admin content sits on one parchment card (`codex-admin-surface`) so
+  markup and `codex-sidebar` styling) listing every editable catalog category, the profile button
+  with the bell ({adr-024}), and a link back to the reader. The admin content sits on one parchment card (`codex-admin-surface`) so
   the dense editor forms keep the dark-ink palette. `themes/admin/admin.css` is reduced to an
   admin-only supplement (EasyMDE, Tom Select, preview and action-bar styling) on top of `codex.css`.
   The detached preview window keeps the themed shell without the sidebar.
@@ -96,6 +96,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The administration sidebar has the profile button with the bell instead of the display name of the editor.
 | 2026-12-27
 | Added the control border token `--codex-control-border`, the error colour `--codex-error`, and the dark links of the
 system information bar.

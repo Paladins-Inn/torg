@@ -36,7 +36,9 @@ DriveThruRPG library: sign in with the key, or store the key in your profile.
 == Your Profile
 
 {codex} creates your profile at your first sign-in through the single sign-on; there is no form to create it.
-Your own profile is at `https://<codex-host>/user-profile/me`.
+Your own profile is at `https://<codex-host>/user-profile/me`. The button with your name in the sidebar opens it. The
+button shows the name of your profile, so a new name appears on the next page. The bell next to the button lists the last
+20 notifications of the browser tab; it is empty after you sign out.
 
 The profile contains:
 
@@ -91,7 +93,7 @@ After the sign-in, {codex} loads your library as at a sign-in with the key:
   loading starts and when it ends, and publications become available while it runs.
 * If DriveThruRPG rejects the key or is not available, you are still signed in, but without your purchased
   publications. A message tells you so. Check the key in your profile, or sign in again later.
-* The sidebar shows **Reload Library** next to **My profile**. Use it to load the library again, for example after a
+* The sidebar shows **Reload Library** above the button of your profile. Use it to load the library again, for example after a
   new purchase.
 
 The session holds only a fingerprint of the key and the session data of DriveThruRPG, never the key itself.

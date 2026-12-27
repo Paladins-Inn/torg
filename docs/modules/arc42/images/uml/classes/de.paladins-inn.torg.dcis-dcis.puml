@@ -1788,6 +1788,7 @@ class DcisViewMapper {
 	{field} {static} +PAGE_SIZE : int
 	{field} -factionQuery : FactionQuery
 	{field} -history : HistoryQuery
+	{field} -ownProfiles : OwnProfiles
 	{field} -systemInformation : ObjectProvider
 	{field} -t : MessageLocalizer
 	{method} +assignOwner ( frame : Frame , operative : Operative , candidates : List , selected : String , historyEntry : String , errors : List , ownerError : String ) : AssignOwnerView
@@ -1805,11 +1806,13 @@ class DcisViewMapper {
 	{method} +list ( frame : Frame , filter : OperativeFilter , page : Page ) : ListView
 	{method} -ownerOf ( operative : Operative ) : String
 	{method} -pageUrl ( frame : Frame , filter : OperativeFilter , page : int ) : String
+	{method} ~setUserProfiles ( profiles : UserProfileQuery ) : void
 	{method} -status ( operative : Operative ) : String
 	{method}  {static} -stored ( operative : Operative ) : OperativeFormInput
 	{method} -systemInformationBar () : SystemInformationBarView
 	{method} -tile ( frame : Frame , operative : Operative ) : Tile
 	{method} -typeLabel ( type : HistoryType ) : String
+	{method} -userName ( request : HttpServletRequest , caller : OperativeCaller ) : String
 	{method}  {static} -versionOf ( operative : Operative ) : String
 	{method} -xp ( operative : Operative ) : String
 }
@@ -3155,6 +3158,7 @@ class FactionImageApiController {
 class FactionImageConfiguration {
 	{method} +factionImageService ( persistence : FactionPersistencePort , store : FactionImageStorePort , remote : RemoteImagePort , references : ImageReferencePort , imagePolicy : ImagePolicy , events : DcisEventPort , dcisClock : Clock ) : FactionImageService
 	{method} +factionImageStorePort ( images : ImageCommand , query : ImageQuery ) : FactionImageStorePort
+	{method} +imageCallerResolver ( callers : OperativeCallerFactory ) : ImageCallerResolver
 	{method}  {static} +legacyImageImportProperties ( environment : Environment ) : LegacyImageImportProperties
 	{method} +remoteImagePort ( remote : ObjectProvider ) : SharedRemoteImagePort
 }
@@ -3860,9 +3864,9 @@ class ImageBackedFactionImageStore {
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
 	{field} -query : ImageQuery
-	{method} +delete ( id : UUID , caller : String ) : void
-	{method} +find ( id : UUID ) : Optional
-	{method} +store ( data : byte[] , uploader : String ) : UUID
+	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method} +find ( id : UUID , caller : OperativeCaller ) : Optional
+	{method} +store ( data : byte[] , uploader : OperativeCaller ) : UUID
 }
 
 
@@ -3873,6 +3877,14 @@ class ImageBackedPortraitAdapter {
 	{field} -query : ImageQuery
 	{method} +delete ( url : String , owner : UUID ) : void
 	{method} +isUploadedBy ( url : String , owner : UUID ) : boolean
+	{method} +releaseOwner ( owner : UUID ) : int
+	{method} -userOf ( owner : UUID ) : Optional
+}
+
+
+class ImageCallers {
+	{method}  {static} +of ( caller : OperativeCaller ) : ImageCaller
+	{method}  {static} +of ( caller : OperativeCaller , privileged : boolean ) : ImageCaller
 }
 
 
@@ -3895,7 +3907,6 @@ class ImageFields {
 	{field} -t : MessageLocalizer
 	{method}  {static} -currentParameters () : Optional
 	{method} +discard ( image : Image , caller : OperativeCaller ) : void
-	{method}  {static} -imageCaller ( caller : OperativeCaller ) : ImageCaller
 	{method} +resolve ( url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
 	{method} +resolve ( field : String , url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
 }
@@ -5691,6 +5702,7 @@ class ProfileCommanderFactionsView {
 
 class ProfileLayout {
 	{method}  {static} +frame () : Frame
+	{method}  {static} +historyOwner () : String
 }
 
 
@@ -5707,6 +5719,8 @@ class ProfilePurgeJob {
 	{field} -accounts : AccountLifecycle
 	{field} {static} -log : Logger
 	{method} +purge () : Result
+	{method} -purgeExpiredLinkCodes () : void
+	{method} -purgeProfiles () : Result
 	{method} +run () : void
 }
 
@@ -5736,8 +5750,7 @@ class ProfileSystemInformationAuthorResolver {
 
 class ProfileTimeZoneProvider {
 	{field} -callers : OperativeCallerFactory
-	{field} {static} -log : Logger
-	{field} -profiles : UserProfileQuery
+	{field} -own : OwnProfiles
 	{method} +timeZoneId ( request : HttpServletRequest ) : Optional
 }
 

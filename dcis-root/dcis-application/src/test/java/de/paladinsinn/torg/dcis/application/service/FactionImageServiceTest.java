@@ -149,7 +149,7 @@ class FactionImageServiceTest {
     @Test
     void anUploadIsStoredAndBecomesTheImageWithOneHistoryEntry() {
         stored(faction());
-        when(store.store(SQUARE_PNG, "test-orga")).thenReturn(NEW);
+        when(store.store(SQUARE_PNG, ORGA)).thenReturn(NEW);
 
         Faction result = service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.upload(FactionImageKind.LOGO, SQUARE_PNG, " SYN logo ")), "SYN text", ORGA);
@@ -193,7 +193,7 @@ class FactionImageServiceTest {
     void anImportDownloadsOnceBeforeTheFactionIsReadAndKeepsTheSourceUrl() {
         stored(faction());
         when(remote.fetch(URL)).thenReturn(JPEG);
-        when(store.store(JPEG, "test-orga")).thenReturn(NEW);
+        when(store.store(JPEG, ORGA)).thenReturn(NEW);
 
         Faction result = service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.importFrom(FactionImageKind.SYMBOL, URL, "SYN symbol")), null, ORGA);
@@ -202,7 +202,7 @@ class FactionImageServiceTest {
         InOrder order = inOrder(remote, persistence, store);
         order.verify(remote).fetch(URL);
         order.verify(persistence).findBySlug("invented-order");
-        order.verify(store).store(JPEG, "test-orga");
+        order.verify(store).store(JPEG, ORGA);
     }
 
     @Test
@@ -261,7 +261,7 @@ class FactionImageServiceTest {
     @Test
     void theFaviconIsASquarePng() {
         stored(faction());
-        when(store.store(SQUARE_PNG, "test-orga")).thenReturn(NEW);
+        when(store.store(SQUARE_PNG, ORGA)).thenReturn(NEW);
 
         assertThatThrownBy(() -> service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.upload(FactionImageKind.FAVICON, WIDE_PNG, null)), null, ORGA))
@@ -275,7 +275,7 @@ class FactionImageServiceTest {
                 List.of(FactionImageChange.upload(FactionImageKind.FAVICON, SQUARE_PNG, null)), null, ORGA)
                 .getFavicon().imageId()).isEqualTo(NEW);
         // A wide PNG is a fine logo.
-        when(store.store(WIDE_PNG, "test-orga")).thenReturn(OLD);
+        when(store.store(WIDE_PNG, ORGA)).thenReturn(OLD);
         assertThat(service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.upload(FactionImageKind.LOGO, WIDE_PNG, null)), null, ORGA)
                 .getLogo().imageId()).isEqualTo(OLD);
@@ -298,9 +298,9 @@ class FactionImageServiceTest {
         stored(faction());
         UUID foreign = UUID.randomUUID();
         UUID missing = UUID.randomUUID();
-        when(store.find(NEW)).thenReturn(Optional.of(new StoredImage("test-orga", SQUARE_PNG)));
-        when(store.find(foreign)).thenReturn(Optional.of(new StoredImage("test-other", SQUARE_PNG)));
-        when(store.find(missing)).thenReturn(Optional.empty());
+        when(store.find(NEW, ORGA)).thenReturn(Optional.of(new StoredImage(true, SQUARE_PNG)));
+        when(store.find(foreign, ORGA)).thenReturn(Optional.of(new StoredImage(false, SQUARE_PNG)));
+        when(store.find(missing, ORGA)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.changeImagesBySlug("invented-order", List.of(
                 FactionImageChange.attach(FactionImageKind.LOGO, foreign, null),
@@ -329,7 +329,7 @@ class FactionImageServiceTest {
 
         assertThat(result.getLogo()).isEqualTo(new FactionImage(OLD, URL, "SYN new alt"));
         assertThat(result.getSymbol()).isNull();
-        verify(store).delete(NEW, "test-orga");
+        verify(store).delete(NEW, ORGA);
         verify(store, never()).delete(eq(OLD), any());
     }
 
@@ -338,7 +338,7 @@ class FactionImageServiceTest {
         stored(faction().withImage(FactionImageKind.LOGO, new FactionImage(OLD, null, null), CLOCK)
                 .withImage(FactionImageKind.FAVICON, new FactionImage(NEW, null, null), CLOCK));
         UUID another = UUID.randomUUID();
-        when(store.store(SQUARE_PNG, "test-orga")).thenReturn(another);
+        when(store.store(SQUARE_PNG, ORGA)).thenReturn(another);
         when(references.isReferenced("/images/" + OLD)).thenReturn(true);
 
         service.changeImagesBySlug("invented-order", List.of(
@@ -385,15 +385,15 @@ class FactionImageServiceTest {
 
     @Test
     void aStoredImageComparesItsContent() {
-        StoredImage image = new StoredImage("test-orga", new byte[]{1});
+        StoredImage image = new StoredImage(true, new byte[]{1});
 
-        assertThat(image).isEqualTo(new StoredImage("test-orga", new byte[]{1}))
-                .hasSameHashCodeAs(new StoredImage("test-orga", new byte[]{1}))
-                .isNotEqualTo(new StoredImage("test-other", new byte[]{1}))
-                .isNotEqualTo(new StoredImage("test-orga", new byte[]{2}))
+        assertThat(image).isEqualTo(new StoredImage(true, new byte[]{1}))
+                .hasSameHashCodeAs(new StoredImage(true, new byte[]{1}))
+                .isNotEqualTo(new StoredImage(false, new byte[]{1}))
+                .isNotEqualTo(new StoredImage(true, new byte[]{2}))
                 .isNotEqualTo("image");
-        assertThat(image.toString()).isEqualTo("StoredImage(owner=test-orga, size=1)");
-        assertThat(new StoredImage(null, null).toString()).contains("size=0");
+        assertThat(image.toString()).isEqualTo("StoredImage(own=true, size=1)");
+        assertThat(new StoredImage(false, null).toString()).contains("size=0");
     }
 
     @Test
@@ -411,7 +411,7 @@ class FactionImageServiceTest {
         stored(faction());
         String signed = "https://images.example.org/symbol.png?token=SECRET#part";
         when(remote.fetch(signed)).thenReturn(JPEG);
-        when(store.store(JPEG, "test-orga")).thenReturn(NEW);
+        when(store.store(JPEG, ORGA)).thenReturn(NEW);
 
         Faction result = service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.importFrom(FactionImageKind.SYMBOL, signed, null)), null, ORGA);
@@ -446,7 +446,7 @@ class FactionImageServiceTest {
     @Test
     void changeImagesBySlugPublishesAnUpdatedEventWithTheStateAfterTheChange() {
         stored(faction());
-        when(store.store(SQUARE_PNG, "test-orga")).thenReturn(NEW);
+        when(store.store(SQUARE_PNG, ORGA)).thenReturn(NEW);
 
         Faction result = service.changeImagesBySlug("invented-order",
                 List.of(FactionImageChange.upload(FactionImageKind.LOGO, SQUARE_PNG, "SYN logo")), " SYN text ", ORGA);

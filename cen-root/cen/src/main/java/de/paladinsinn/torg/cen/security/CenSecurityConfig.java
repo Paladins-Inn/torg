@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.core.security.autoconfigure.RoleScopeSource;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,13 +26,17 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.authentication.logout.SimpleUrlLogoutSuccessHandler;
 
 import java.util.Map;
 
 /**
  * Security of Core Earth News (ADR-007, ADR-064, ADR-065): one filter chain for the web UI. The pages of the readers
  * are public and need no session. The editor pages below {@code /editor} need an OpenID Connect login with an editor
- * role, the admin pages below {@code /admin} one with the role {@code admin} (ADR-059); both have CSRF protection.
+ * role, the admin pages below {@code /admin} one with the role {@code admin} (ADR-059). The profile pages of
+ * {@code torg-security} below {@code /user-profile} need a login with a user profile, with or without a role; the use
+ * cases decide what the user sees there. All of them have CSRF protection.
  *
  * <p>The login mapper of {@code torg-security} creates the user profile and maps the group {@code /<parent>/editor} to
  * the fixed role {@code editor}, the group {@code /<parent>/admin} to the fixed role {@code admin}, and the groups
@@ -67,6 +72,12 @@ public class CenSecurityConfig {
     /** The pages of the administrators: the system information (ADR-059). */
     static final String ADMIN_PAGES = "/admin/**";
 
+    /** The pages of the user profiles (ADR-064). */
+    static final String[] PROFILE_PAGES = {"/user-profile", "/user-profile/**"};
+
+    /** The pages of the API keys of the profiles: CEN has no REST API and no API keys. */
+    static final String[] API_KEY_PAGES = {"/user-profile/*/api-keys", "/user-profile/*/api-keys/**"};
+
     /** The profile of the single sign-on (ADR-027, ADR-064). */
     static final String SSO_PROFILE = "sso";
 
@@ -90,11 +101,30 @@ public class CenSecurityConfig {
     }
 
     /**
-     * The web UI: public pages, editor and admin pages with OIDC login and CSRF protection.
+     * @param registrations the OIDC client registrations, if configured.
+     * @return the end of a sign-out: with an identity provider, its session ends too; the browser returns to the main
+     *         page.
+     */
+    @Bean
+    public LogoutSuccessHandler cenLogoutSuccessHandler(
+            final ObjectProvider<ClientRegistrationRepository> registrations) {
+        ClientRegistrationRepository repository = registrations.getIfAvailable();
+        if (repository == null) {
+            return new SimpleUrlLogoutSuccessHandler();
+        }
+        OidcClientInitiatedLogoutSuccessHandler handler = new OidcClientInitiatedLogoutSuccessHandler(repository);
+        handler.setPostLogoutRedirectUri("{baseUrl}/");
+        handler.setDefaultTargetUrl("/");
+        return handler;
+    }
+
+    /**
+     * The web UI: public pages, editor, admin, and profile pages with OIDC login and CSRF protection.
      *
      * @param http          the security builder.
      * @param registrations the OIDC client registrations, if configured.
      * @param login         the login mapper of {@code torg-security}.
+     * @param signedOut     the end of a sign-out.
      * @param callers       the factory of the editors.
      * @param environment   the environment, for the fail-fast check of the profile {@code sso}.
      * @param sessionStates the check of the profile state of web sessions, if {@code torg.security.session-state} is
@@ -102,9 +132,11 @@ public class CenSecurityConfig {
      * @return the security filter chain.
      */
     @Bean
+    @SuppressWarnings("java:S107") // the chain combines the login, the roles, and the state of the profile
     public SecurityFilterChain cenSecurityFilterChain(final HttpSecurity http,
                                                       final ObjectProvider<ClientRegistrationRepository> registrations,
                                                       final UserProfileLoginAuthoritiesMapper login,
+                                                      final LogoutSuccessHandler signedOut,
                                                       final EditorCallerFactory callers,
                                                       final Environment environment,
                                                       final ObjectProvider<ProfileSessionState> sessionStates) {
@@ -113,6 +145,8 @@ public class CenSecurityConfig {
                 .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                 .requestMatchers(EDITOR_PAGES).access(editorsOnly(callers))
                 .requestMatchers(ADMIN_PAGES).access(adminsOnly())
+                .requestMatchers(API_KEY_PAGES).denyAll()
+                .requestMatchers(PROFILE_PAGES).access(profilesOnly())
                 .anyRequest().denyAll());
 
         // The state of the profile of the session is read again on each request, before the authorization.
@@ -123,7 +157,7 @@ public class CenSecurityConfig {
         if (oidcLogin(repository, environment)) {
             http.oauth2Login(oauth -> oauth.userInfoEndpoint(userInfo ->
                             userInfo.userAuthoritiesMapper(login)))
-                    .logout(logout -> logout.logoutSuccessHandler(logoutSuccess(repository)));
+                    .logout(logout -> logout.logoutSuccessHandler(signedOut));
         }
         return http.build();
     }
@@ -163,10 +197,12 @@ public class CenSecurityConfig {
         return (authentication, context) -> new AuthorizationDecision(AdminRole.isHeldBy(authentication.get()));
     }
 
-    private static OidcClientInitiatedLogoutSuccessHandler logoutSuccess(final ClientRegistrationRepository repository) {
-        OidcClientInitiatedLogoutSuccessHandler handler = new OidcClientInitiatedLogoutSuccessHandler(repository);
-        handler.setPostLogoutRedirectUri("{baseUrl}/");
-        handler.setDefaultTargetUrl("/");
-        return handler;
+    /**
+     * @return the decision that grants the profile pages to every signed-in user with a user profile, also to one
+     *         without a role of CEN and to one whose profile is locked or closed, like in the other applications.
+     */
+    static AuthorizationManager<RequestAuthorizationContext> profilesOnly() {
+        return (authentication, context) -> new AuthorizationDecision(authentication.get().getAuthorities().stream()
+                .anyMatch(UserProfileAuthority.class::isInstance));
     }
 }

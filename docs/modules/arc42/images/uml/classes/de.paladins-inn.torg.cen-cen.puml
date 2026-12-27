@@ -3,20 +3,28 @@
 class AccountMenu {
 	{field} -csrfName : String
 	{field} -csrfToken : String
+	{field} -historyOwner : String
 	{field} -logoutUrl : String
 	{method} +csrfName () : String
 	{method} +csrfToken () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +historyOwner () : String
 	{method} +links () : List
 	{method} +logoutUrl () : String
+	{method} +profile () : Link
 	{method} +toString () : String
 }
 
 
 class AccountMenus {
+	{field} {static} +MESSAGES : String
+	{field} {static} +OWN_PROFILE : String
 	{field} {static} +SYSTEM_INFORMATION : String
+	{field} {static} +USER_PROFILES : String
 	{field} {static} +WORK_LIST : String
+	{field} -profiles : OwnProfiles
+	{method}  {static} -historyOwner ( user : Authentication ) : String
 	{method} ~of ( request : HttpServletRequest , t : MessageLocalizer , faction : String ) : AccountMenu
 }
 
@@ -72,6 +80,7 @@ class ArticleForm {
 	{method} +version () : int
 	{method}  {static} -version ( value : String ) : int
 	{method} ~withVersion ( newVersion : int ) : ArticleForm
+	{method} ~withoutText () : ArticleForm
 }
 
 
@@ -162,8 +171,13 @@ class CenFrames {
 }
 
 
+class CenImageConfiguration {
+	{method} +cenImageCallerResolver () : ImageCallerResolver
+}
+
+
 class CenProfilePurgeConfiguration {
-	{method} +cenProfilePurgeHook ( profiles : UserProfilePersistencePort , images : ImageCommand ) : CenProfilePurgeHook
+	{method} +cenProfilePurgeHook ( images : ImageCommand ) : CenProfilePurgeHook
 	{method} +cenProfilePurgeJob ( accounts : AccountLifecycle ) : ProfilePurgeJob
 }
 
@@ -172,8 +186,14 @@ class CenProfilePurgeHook {
 	{field} {static} ~DELETED_OWNER : String
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
-	{field} -profiles : UserProfilePersistencePort
 	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
+class CenProfileWebConfiguration {
+	{method} +cenLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
+	{method} +cenOwnAccountClosed ( signedOut : LogoutSuccessHandler ) : WebMvcConfigurer
+	{method} +cenProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
 }
 
 
@@ -190,7 +210,9 @@ class CenProperties {
 
 class CenSecurityConfig {
 	{field} {static} ~ADMIN_PAGES : String
+	{field} {static} ~API_KEY_PAGES : String[]
 	{field} {static} ~EDITOR_PAGES : String
+	{field} {static} ~PROFILE_PAGES : String[]
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
 	{field} {static} ~SSO_PROFILE : String
@@ -198,10 +220,11 @@ class CenSecurityConfig {
 	{method}  {static} ~adminsOnly () : AuthorizationManager
 	{method} +cenEditorCallerFactory ( factions : FactionCatalogue ) : EditorCallerFactory
 	{method} +cenEditorScopes ( factions : FactionCatalogue ) : RoleScopeSource
-	{method} +cenSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , login : UserProfileLoginAuthoritiesMapper , callers : EditorCallerFactory , environment : Environment , sessionStates : ObjectProvider ) : SecurityFilterChain
+	{method} +cenLogoutSuccessHandler ( registrations : ObjectProvider ) : LogoutSuccessHandler
+	{method} +cenSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , login : UserProfileLoginAuthoritiesMapper , signedOut : LogoutSuccessHandler , callers : EditorCallerFactory , environment : Environment , sessionStates : ObjectProvider ) : SecurityFilterChain
 	{method}  {static} ~editorsOnly ( callers : EditorCallerFactory ) : AuthorizationManager
-	{method}  {static} -logoutSuccess ( repository : ClientRegistrationRepository ) : OidcClientInitiatedLogoutSuccessHandler
 	{method}  {static} ~oidcLogin ( repository : ClientRegistrationRepository , environment : Environment ) : boolean
+	{method}  {static} ~profilesOnly () : AuthorizationManager
 }
 
 
@@ -315,6 +338,17 @@ class DecisionPointUpdatedV1 {
 }
 
 
+class Deletion {
+	{field} -asked : boolean
+	{field} -question : String
+	{method} +asked () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +question () : String
+	{method} +toString () : String
+}
+
+
 class Drafts {
 	{field} +expiry : Duration
 	{field} +expiryCron : String
@@ -337,6 +371,7 @@ class EditArticlePage {
 	{method} +actions () : Actions
 	{method} +codexLink () : CodexLink
 	{method} +conflict () : boolean
+	{method} +deletion () : Deletion
 	{method} +describedBy ( hint : String , field : String ) : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +error ( field : String ) : String
@@ -367,6 +402,9 @@ class EditArticlePage {
 
 
 class EditorArticleController {
+	{field} {static} -CANCEL : String
+	{field} {static} -CONFIRM : String
+	{field} {static} -DELETION_RULES : Set
 	{field} {static} ~GONE : String
 	{field} {static} ~IMAGE : String
 	{field} {static} -IMAGE_ADDED : String
@@ -382,7 +420,9 @@ class EditorArticleController {
 	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -attach ( sent : Submission , version : int , image : UUID ) : Article
 	{method} -change ( sent : Submission , message : String , command : Command ) : ModelAndView
+	{method} -change ( sent : Submission , message : String , command : Command , left : UnaryOperator ) : ModelAndView
 	{method} -conflict ( sent : Submission ) : ModelAndView
+	{method} +deleteVariant ( id : UUID , answer : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +edit ( id : UUID , language : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} -error ( status : HttpStatus , sent : Submission , key : String ) : ResponseEntity
 	{method} -frame ( sent : Submission ) : EditorFrame
@@ -474,6 +514,7 @@ class EditorViews {
 	{field} -time : UserTime
 	{method} ~article ( caller : EditorCaller , frame : EditorFrame , view : EditorArticleView , rendering : Rendering , imageUrl : String ) : EditArticlePage
 	{method} -date ( value : Instant ) : String
+	{method}  {static} -deletion ( t : MessageLocalizer , stored : ArticleVariant , asked : boolean ) : Deletion
 	{method} -entry ( frame : EditorFrame , article : EditorArticleSummary ) : Entry
 	{method}  {static} -error ( errors : List , field : String ) : String
 	{method}  {static} -fact ( facts : List , t : MessageLocalizer , key : String , value : String ) : void
@@ -487,16 +528,20 @@ class EditorViews {
 	{method}  {static} -storedText ( variant : ArticleVariant ) : StoredText
 	{method}  {static} -teaser ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
 	{method}  {static} -text ( t : MessageLocalizer , form : ArticleForm , errors : List ) : MarkdownEditorView
-	{method} ~workList ( frame : EditorFrame , factions : List , filter : Filter , shown : List ) : WorkListPage
+	{method} ~workList ( frame : EditorFrame , factions : List , filter : ArticleFilter , found : WorkList , urlOf : IntFunction ) : WorkListPage
 }
 
 
 class EditorWorkListController {
+	{field} {static} ~PAGE : String
 	{field} {static} ~PATH : String
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
+	{method}  {static} -filter ( faction : String , state : String , kind : String , notice : boolean ) : ArticleFilter
+	{method}  {static} -number ( page : String ) : int
+	{method}  {static} -query ( filter : ArticleFilter ) : Map
 	{method} +session () : ResponseEntity
-	{method} +workList ( faction : String , state : String , kind : String , notice : boolean , authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method} +workList ( faction : String , state : String , kind : String , notice : boolean , page : String , authentication : Authentication , locale : Locale , request : HttpServletRequest , model : Model ) : String
 }
 
 
@@ -657,6 +702,17 @@ class InfoArticlePage {
 	{method} +language () : String
 	{method} +languages () : List
 	{method} +notice () : String
+	{method} +toString () : String
+}
+
+
+class Jump {
+	{field} -href : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
 	{method} +toString () : String
 }
 
@@ -878,6 +934,15 @@ class Option {
 }
 
 
+class OwnAccountClosedInterceptor {
+	{field} {static} +CLOSE : String
+	{field} {static} -log : Logger
+	{field} -signedOut : LogoutSuccessHandler
+	{method}  {static} -closedOwn ( request : HttpServletRequest , user : Authentication ) : boolean
+	{method} +postHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object , view : ModelAndView ) : void
+}
+
+
 class Paging {
 	{field} {static} ~WINDOW : int
 	{field} -firstUrl : String
@@ -907,6 +972,13 @@ class PreviewPage {
 	{method} +hashCode () : int
 	{method} +teaser () : TeaserView
 	{method} +toString () : String
+}
+
+
+class ProfileLayout {
+	{field} {static} -EDIT : String
+	{method}  {static} -formPage ( action : String ) : String
+	{method}  {static} +frame ( page : UserProfilePage ) : CenFrame
 }
 
 
@@ -1006,6 +1078,7 @@ class StoredText {
 class SystemInformationAdminController {
 	{field} {static} -BASE : String
 	{field} {static} -BY_ID : String
+	{field} {static} -CONFLICT : String
 	{field} {static} -DELETE : String
 	{field} {static} -EDIT : String
 	{field} {static} -PAGE : String
@@ -1044,6 +1117,7 @@ class SystemInformationPage {
 	{field} -form : SystemInformationFormView
 	{field} -message : String
 	{field} -rows : List
+	{field} -severity : ToastSeverity
 	{field} -text : Function
 	{method} +detail () : SystemInformationDetailView
 	{method} +equals ( o : Object ) : boolean
@@ -1053,6 +1127,7 @@ class SystemInformationPage {
 	{method} +message () : String
 	{method} +paging () : Paging
 	{method} +rows () : List
+	{method} +severity () : ToastSeverity
 	{method} +tab () : Tab
 	{method} +text () : Function
 	{method} +toString () : String
@@ -1128,8 +1203,10 @@ class WorkListPage {
 	{method} +frame () : EditorFrame
 	{method} +groups () : List
 	{method} +hashCode () : int
+	{method} +jumps () : List
 	{method} +kinds () : List
 	{method} +notice () : boolean
+	{method} +paging () : Paging
 	{method} +states () : List
 	{method} +toString () : String
 }
@@ -1138,6 +1215,7 @@ class WorkListPage {
 
 
 AccountMenu "1" o-- "0..*"  Link : links
+AccountMenu *--  Link : profile
 AccountMenus *--  EditorCallerFactory : editors
 ArticlePage *--  CenFrame : frame
 ArticlePage *--  NewsArticleView : article
@@ -1168,6 +1246,7 @@ EditArticlePage "1" o-- "0..*"  LanguageTab : languages
 EditArticlePage *--  Actions : actions
 EditArticlePage *--  ArticleForm : form
 EditArticlePage *--  CodexLink : codexLink
+EditArticlePage *--  Deletion : deletion
 EditArticlePage *--  EditorFrame : frame
 EditArticlePage *--  LinkResults : links
 EditArticlePage *--  SourceFacts : source
@@ -1232,7 +1311,9 @@ WorkListPage "1" o-- "0..*"  Choice : factions
 WorkListPage "1" o-- "0..*"  Choice : kinds
 WorkListPage "1" o-- "0..*"  Choice : states
 WorkListPage "1" o-- "0..*"  Group : groups
+WorkListPage "1" o-- "0..*"  Jump : jumps
 WorkListPage *--  EditorFrame : frame
+WorkListPage *--  Paging : paging
 
 hide methods
 

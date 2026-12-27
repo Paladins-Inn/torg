@@ -51,17 +51,9 @@
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
-            <div class="d-flex align-items-center gap-2">
-                @if(editor != null && menu.ownProfile() != null)
-                    <a class="btn btn-sm btn-outline-light flex-grow-1 text-truncate" id="admin-editor" href="${menu.ownProfile()}"
-                       title="My profile"><i class="bi bi-person-circle me-1"></i>${editor}</a>
-                @elseif(editor != null)
-                    <span class="flex-grow-1 text-truncate small" id="admin-editor"><i class="bi bi-person-circle me-1"></i>${editor}</span>
-                @else
-                    <span class="flex-grow-1"></span>
-                @endif
-                @template.codex.fragments.notificationBell(inSidebar = true)
-            </div>
+            <%-- The own profile and the bell, together as wide as the other buttons (ADR-024). --%>
+            @template.torg.messages.profileRow(name = editor, href = menu.ownProfile(), id = "admin-editor",
+                text = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(java.util.Locale.UK))
             <a class="btn btn-sm btn-warning w-100" href="/">
                 <i class="bi bi-book me-1"></i>Open the codex
             </a>

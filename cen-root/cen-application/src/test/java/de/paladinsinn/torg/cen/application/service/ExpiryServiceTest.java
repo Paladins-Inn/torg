@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,5 +51,24 @@ class ExpiryServiceTest {
         assertThat(articles.articles).doesNotContainKey(expired.id())
                 .containsKeys(point.id(), fresh.id(), edited.id());
         assertThat(sources.retentionEnd).isEqualTo(NOW.minus(RETENTION));
+    }
+
+    @Test
+    void aDraftThatAnEditorSavesDuringTheRunStays() {
+        InMemoryStores.Articles articles = new InMemoryStores.Articles() {
+            @Override
+            public List<Article> findUneditedDrafts() {
+                List<Article> read = super.findUneditedDrafts();
+                read.forEach(draft -> save(draft.withVariant(EN, NOW)));
+                return read;
+            }
+        };
+        Article expired = articles.put(draft(SourceKind.MISSION, NOW.minus(EXPIRY)));
+
+        ExpiryResult result = new ExpiryService(articles, new InMemoryStores.Sources(),
+                Clock.fixed(NOW, ZoneOffset.UTC), EXPIRY, RETENTION).expire();
+
+        assertThat(result.drafts()).isZero();
+        assertThat(articles.findById(expired.id())).get().extracting(Article::edited).isEqualTo(true);
     }
 }

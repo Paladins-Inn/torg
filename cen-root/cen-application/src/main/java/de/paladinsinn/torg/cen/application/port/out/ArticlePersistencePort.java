@@ -6,10 +6,12 @@
 package de.paladinsinn.torg.cen.application.port.out;
 
 import de.paladinsinn.torg.cen.domain.Article;
+import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.SourceRef;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,10 +32,21 @@ public interface ArticlePersistencePort {
     List<Article> findBySource(SourceRef source);
 
     /**
-     * @param faction the slug of a faction.
-     * @return every article of the faction.
+     * Finds a page of the work list, sorted by the state in the order of {@link ArticleState}, then the latest change
+     * first, then by the id.
+     *
+     * @param filter the filter.
+     * @param page   the page, starting at 1.
+     * @param size   the number of articles of a page.
+     * @return the articles of the page.
      */
-    List<Article> findByFaction(String faction);
+    List<Article> findPage(ArticleFilter filter, int page, int size);
+
+    /**
+     * @param filter the filter.
+     * @return the number of articles that pass the filter, by state; a state without articles is missing.
+     */
+    Map<ArticleState, Long> countByState(ArticleFilter filter);
 
     /**
      * @param faction the slug of a faction.
@@ -48,15 +61,20 @@ public interface ArticlePersistencePort {
     List<Article> findUneditedDrafts();
 
     /**
-     * Creates or changes an article.
+     * Creates or changes an article. A change is refused with an exception for a failed optimistic lock if the stored
+     * article has another version than the given one, whatever transaction the caller read it in.
      *
-     * @param article the article.
+     * @param article the article with the version that the caller read.
      * @return the stored article with its new version.
      */
     Article save(Article article);
 
     /**
-     * @param id the id of the article to delete.
+     * Deletes an article unless it changed since the caller read it.
+     *
+     * @param id      the id of the article to delete.
+     * @param version the version that the caller read.
+     * @return whether the article was deleted; {@code false} if it has another version or is gone.
      */
-    void delete(UUID id);
+    boolean delete(UUID id, int version);
 }

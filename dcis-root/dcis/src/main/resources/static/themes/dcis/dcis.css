@@ -943,12 +943,20 @@ body.dcis-theme.dcis-cosm-tharkold,
 }
 
 /*
- * Notification toasts (ADR-020, ADR-024, ADR-043): the presentation of the Torg Codex toasts. They sit at the top
- * centre of the content column (right of the desktop sidebar, below the mobile top bar) on a solid severity colour
- * instead of the parchment, so they stand out from the page content. INFO uses the dark brand colour of the sidebar
- * and the top bar (--dcis-brand-bg, #1b2432): white text reaches about 15:1, and the red stays free for errors.
- * WARNING carries dark text on amber. All text colours meet WCAG AA (4.5:1).
+ * The colours of the opened notification history and the width of the sidebar for the shared toasts of torg-content
+ * (/torg/css/messages.css, ADR-024). The toasts keep the shared colours: INFO is the dark brand colour of the sidebar
+ * and the top bar (--dcis-brand-bg, #1b2432) with white text (about 15:1), and the red stays free for errors.
  */
+.dcis-theme {
+    --torg-sidebar-width: var(--dcis-sidebar-width);
+    --torg-toast-info-bg: var(--dcis-brand-bg);
+    --torg-messages-bg: var(--dcis-parchment);
+    --torg-messages-fg: var(--dcis-ink);
+    --torg-messages-link: var(--dcis-link);
+    --torg-messages-link-hover: var(--dcis-link-hover);
+    --torg-messages-rule: var(--dcis-rule);
+}
+
 /* Links in the system information bar (ADR-059): the bar has the warning background outside the parchment, where the
  * bright link colour of the marble reaches only about 1.4:1. A dark link instead: about 9.5:1 on #ffc107 (A11Y-35). */
 .dcis-theme .torg-system-information {
@@ -956,96 +964,6 @@ body.dcis-theme.dcis-cosm-tharkold,
     --bs-link-color-rgb: 33, 37, 41;
     --bs-link-hover-color: #000000;
     --bs-link-hover-color-rgb: 0, 0, 0;
-}
-
-.dcis-toast-region {
-    z-index: 1085;
-    top: 3.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(28rem, calc(100vw - 1rem));
-}
-
-@media (min-width: 992px) {
-    .dcis-toast-region {
-        top: 0;
-        left: calc(var(--dcis-sidebar-width) + (100vw - var(--dcis-sidebar-width)) / 2);
-    }
-}
-
-.dcis-theme .dcis-toast {
-    --dcis-toast-bg: var(--dcis-brand-bg);
-    --dcis-toast-fg: #ffffff;
-    --bs-toast-max-width: 100%;
-    --bs-toast-font-size: 0.95rem;
-    --bs-toast-color: var(--dcis-toast-fg);
-    --bs-toast-header-bg: rgba(0, 0, 0, 0.14);
-    --bs-toast-header-color: var(--dcis-toast-fg);
-    --bs-toast-header-border-color: rgba(255, 255, 255, 0.22);
-    width: 100%;
-    background-color: var(--dcis-toast-bg);
-    background-image: none;
-    color: var(--dcis-toast-fg);
-    border: 0;
-    border-radius: 0.5rem;
-    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
-}
-
-.dcis-theme .dcis-toast-info {
-    --dcis-toast-bg: var(--dcis-brand-bg);
-    /* The brand colour is the colour of the sidebar too: a light edge separates the toast from it on narrow screens. */
-    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-.dcis-theme .dcis-toast-warning {
-    --dcis-toast-bg: #ffc107;
-    --dcis-toast-fg: #212529;
-    --bs-toast-header-bg: rgba(0, 0, 0, 0.08);
-    --bs-toast-header-border-color: rgba(0, 0, 0, 0.18);
-}
-
-.dcis-toast .toast-header {
-    font-size: 1rem;
-}
-
-.dcis-toast .toast-header .bi {
-    color: inherit !important;
-    font-size: 1.25rem;
-}
-
-.dcis-toast .toast-body .border-top {
-    border-color: rgba(255, 255, 255, 0.3) !important;
-}
-
-.dcis-toast-warning .toast-body .border-top {
-    border-color: rgba(0, 0, 0, 0.18) !important;
-}
-
-/* Light close button on the dark INFO surface; WARNING keeps Bootstrap's dark one. */
-.dcis-toast-info .dcis-toast-close {
-    --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
-    --bs-btn-close-opacity: 0.85;
-}
-
-@keyframes dcis-toast-in {
-    from {
-        opacity: 0;
-        transform: translateY(-0.75rem) scale(0.98);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-.dcis-toast.show {
-    animation: dcis-toast-in 0.28s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .dcis-toast.show {
-        animation: none;
-    }
 }
 
 /*
@@ -1086,12 +1004,6 @@ body.dcis-theme.dcis-cosm-tharkold,
 .dcis-language-flag.active {
     border-color: var(--dcis-accent-bright);
     box-shadow: inset 0 -3px 0 var(--dcis-accent-bright);
-}
-
-/* The name of the signed-in user is the link to the own user profile. */
-.dcis-sidebar .dcis-user-link {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 /*

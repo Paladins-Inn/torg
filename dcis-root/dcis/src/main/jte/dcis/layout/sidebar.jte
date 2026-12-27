@@ -26,7 +26,7 @@
             @endif
             <a class="nav-link fw-semibold py-2" href="${frame.listUrl()}"><i class="bi bi-person me-2" aria-hidden="true"></i>${t.text("nav.operators")}</a>
             <a class="nav-link fw-semibold py-2" href="${frame.factionListUrl()}"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("nav.factions")}</a>
-            <%-- User profiles (ADR-056): the list is public; the own profile is the link on "Signed in as" below. --%>
+            <%-- User profiles (ADR-056): the list is public; the own profile is the button with the name below. --%>
             <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.USER_PROFILES)}"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>${t.text("nav.userProfiles")}</a>
             @if(frame.signedIn())
             <%-- Arbitrations (ADR-060): every signed-in user sees the arbitrations of which the user is a party or which
@@ -46,7 +46,7 @@
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-3">
             <%-- The faction selection is public and needs no CSRF token, so anonymous viewing creates no session. It
-                 stands above the user block (login, logout, "Signed in as"). --%>
+                 stands above the user block (login, own profile, bell, logout). --%>
             <form method="post" action="${frame.factionUrl()}" class="d-flex flex-column gap-1">
                 @if(frame.currentUrl() != null)
                     <input type="hidden" name="returnTo" value="${frame.currentUrl()}">
@@ -66,8 +66,9 @@
 
             <div class="dcis-user-block d-flex flex-column gap-2">
                 @if(frame.signedIn())
-                    <%-- The own user profile is the link on the name; the hidden text names the target of the link. --%>
-                    <a class="nav-link dcis-user-link small px-0 py-1" href="${frame.url(Frame.OWN_USER_PROFILE)}"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>${t.text("nav.user", frame.userName())}<span class="visually-hidden"> (${t.text("nav.userProfiles.me")})</span></a>
+                    <%-- The own user profile and the bell, together as wide as Log out (ADR-024). --%>
+                    @template.torg.messages.profileRow(name = frame.userName(), href = frame.url(Frame.OWN_USER_PROFILE),
+                        id = "dcis-own-profile", text = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(t.locale()))
                     <form method="post" action="${frame.ctx()}/logout">
                         @if(frame.csrf() != null)
                             <input type="hidden" name="${frame.csrf().parameterName()}" value="${frame.csrf().token()}">

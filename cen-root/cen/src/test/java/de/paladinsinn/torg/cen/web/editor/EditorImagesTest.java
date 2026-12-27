@@ -87,6 +87,16 @@ class EditorImagesTest {
         verify(command).frame(ID, STORED, new ImageCaller("syn", false));
     }
 
+    @Test
+    void anEditorWithoutAProfileFramesTheOwnUpload() {
+        when(command.upload(any(), any())).thenReturn(Image.builder().id(ID).build());
+
+        images(null, address -> new byte[] {1}).store(url(STORED), null);
+
+        verify(command).upload(new byte[] {1}, new ImageCaller(null, false));
+        verify(command).frame(ID, STORED, new ImageCaller(null, true));
+    }
+
     @ParameterizedTest
     @CsvSource({"FORBIDDEN, editor.error.image-url-forbidden", "FAILED, editor.error.image-url-failed",
         "TOO_LARGE, editor.error.image-invalid"})

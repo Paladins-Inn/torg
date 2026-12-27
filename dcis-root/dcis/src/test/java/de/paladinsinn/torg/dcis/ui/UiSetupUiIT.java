@@ -33,7 +33,7 @@ class UiSetupUiIT extends DcisUiTestSupport {
         Page page = open(DcisPersonas.HANDLER_A, DESKTOP, "/operative");
 
         assertThat(page.locator(LOGOUT_FORM).count()).isEqualTo(1);
-        assertThat(page.locator("aside").textContent()).contains(DcisPersonas.HANDLER_A.userName());
+        assertThat(page.locator("aside").textContent()).contains(DcisPersonas.HANDLER_A.displayName());
         assertThat(page.locator(FACTION_SELECT).inputValue()).isEqualTo(DcisUiData.FACTION_SLUG);
         assertThat(page.locator(".dcis-tile .card-title").allTextContents())
                 .filteredOn(name -> name.strip().startsWith(DcisUiData.HANDLER_A_OPERATIVE_PREFIX))

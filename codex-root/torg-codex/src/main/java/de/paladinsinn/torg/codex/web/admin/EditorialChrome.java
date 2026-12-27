@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
+import de.paladinsinn.torg.codex.api.security.CodexAdministration;
 import de.paladinsinn.torg.codex.api.security.CodexSignIns;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
@@ -59,9 +60,10 @@ class EditorialChrome {
                         area.slug().equals(current))).toList();
     }
 
-    /** The user name of the OIDC sign-in (ADR-064), or {@code null} without one. */
+    /** The name of the user profile of the OIDC sign-in (ADR-064), or {@code null} without one. */
     static String editor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return CodexSignIns.browserSso(authentication) ? CodexSignIns.userName(authentication) : null;
+        return CodexSignIns.browserSso(authentication)
+                ? CodexAdministration.profileName(CodexSignIns.userName(authentication)) : null;
     }
 }

@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The admin pages of the system information (ADR-059, ADR-065): the sub menu and one of the shared fragments of
-     torg-content (detail, form, history). Only the role admin reaches them. The result of an action takes the focus.
+     torg-content (detail, form, history). Only the role admin reaches them. The result of an action is a toast.
      The confirmation dialog of the deletion is the modal of Bootstrap. --%>
 @param de.paladinsinn.torg.cen.web.admin.SystemInformationPage page
 
@@ -11,7 +11,7 @@
 @template.cen.layout.page(frame = frame, content = @`
     <h1 class="cen-page-title">${frame.title()}</h1>
     @if(page.message() != null)
-        <p class="cen-info" id="cen-message" tabindex="-1" autofocus>${page.message()}</p>
+        <p class="cen-info" data-torg-message="${page.severity().key()}">${page.message()}</p>
     @endif
     <nav aria-label="${frame.title()}">
         <ul class="cen-language-tabs">
@@ -39,4 +39,4 @@
             <p>${text.apply("system-information.empty.current")}</p>
         @endif
     </div>
-`, scripts = @`<script src="${frame.ctx()}/webjars/bootstrap/dist/js/bootstrap.bundle.min.js" defer></script>`)
+`)

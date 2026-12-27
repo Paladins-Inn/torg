@@ -725,9 +725,9 @@ class FactionImageService {
 
 
 interface FactionImageStorePort {
-	{method}  {abstract} +delete ( id : UUID , caller : String ) : void
-	{method}  {abstract} +find ( id : UUID ) : Optional
-	{method}  {abstract} +store ( data : byte[] , uploader : String ) : UUID
+	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +find ( id : UUID , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +store ( data : byte[] , uploader : OperativeCaller ) : UUID
 }
 
 
@@ -1338,6 +1338,7 @@ interface OperativePersistencePort {
 interface OperativePortraitPort {
 	{method}  {abstract} +delete ( url : String , owner : UUID ) : void
 	{method}  {abstract} +isUploadedBy ( url : String , owner : UUID ) : boolean
+	{method}  {abstract} +releaseOwner ( owner : UUID ) : int
 }
 
 
@@ -1774,11 +1775,11 @@ class ReportVisibility {
 
 class StoredImage {
 	{field} -data : byte[]
-	{field} -owner : String
+	{field} -own : boolean
 	{method} +data () : byte[]
 	{method} +equals ( other : Object ) : boolean
 	{method} +hashCode () : int
-	{method} +owner () : String
+	{method} +own () : boolean
 	{method} +toString () : String
 }
 
@@ -1787,6 +1788,7 @@ class TitleImages {
 	{field} {static} ~UPLOADED : String
 	{field} {static} -log : Logger
 	{method} +dropReplaced ( imageBefore : String , imageAfter : String , owners : UUID[] ) : void
+	{method} +releaseOwner ( owner : UUID ) : int
 	{method} +violationsOfAttached ( imageBefore : String , imageAfter : String , owners : UUID[] ) : List
 }
 

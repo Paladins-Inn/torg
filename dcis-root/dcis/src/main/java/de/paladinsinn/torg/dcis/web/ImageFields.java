@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
-import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.application.image.InvalidImageException;
@@ -14,6 +13,7 @@ import de.paladinsinn.torg.core.content.image.web.ImageFramingForm;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.support.ImageCallers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -69,7 +69,7 @@ public class ImageFields {
             return new Image(chosen, null);
         }
         try {
-            UUID uploaded = images.upload(file.getBytes(), imageCaller(caller)).getId();
+            UUID uploaded = images.upload(file.getBytes(), ImageCallers.of(caller)).getId();
             log.debug("Image uploaded for a form. image={}, caller={}", uploaded, caller.logId());
             return new Image(ImageUrls.urlOf(uploaded), uploaded);
         } catch (InvalidImageException | IOException invalid) {
@@ -103,7 +103,8 @@ public class ImageFields {
                 .flatMap(parameters -> ImageFramingForm.read(parameters, field + "Framing"));
         if (target.isPresent() && framing.isPresent()) {
             try {
-                images.frame(target.get(), framing.get(), imageCaller(caller));
+                images.frame(target.get(), framing.get(), image.uploaded() == null ? ImageCallers.of(caller)
+                        : ImageCallers.of(caller).forOwnUpload());
                 log.debug("Image framed. image={}, mode={}, caller={}", target.get(), framing.get().mode(),
                         caller.logId());
             } catch (ImageAccessDeniedException foreign) {
@@ -127,12 +128,8 @@ public class ImageFields {
      */
     public void discard(final Image image, final OperativeCaller caller) {
         if (image.uploaded() != null) {
-            images.delete(image.uploaded(), imageCaller(caller));
+            images.delete(image.uploaded(), ImageCallers.of(caller).forOwnUpload());
             log.debug("Image of a rejected form deleted. image={}, caller={}", image.uploaded(), caller.logId());
         }
-    }
-
-    private static ImageCaller imageCaller(final OperativeCaller caller) {
-        return new ImageCaller(caller.name(), caller.isPrivileged());
     }
 }

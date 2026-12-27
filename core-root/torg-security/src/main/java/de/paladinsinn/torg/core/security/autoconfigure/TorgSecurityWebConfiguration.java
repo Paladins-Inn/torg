@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
+import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.core.security.web.UserProfileApiKeyPagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesExceptionHandler;
@@ -49,7 +50,8 @@ public class TorgSecurityWebConfiguration {
         return new UserProfileWebSettings(properties.getBasePath(), properties.getLayoutView(),
                 properties.getLoginPath(), properties.getApiKeyHeader(), properties.getDiscordLinkCommand(),
                 properties.getPageSize(), properties.getDiscordLink().isEnabled(),
-                security.getProfile().getDrivethruKey().isEnabled(), properties.getViewSwitch().isEnabled());
+                security.getProfile().getDrivethruKey().isEnabled(), properties.getViewSwitch().isEnabled(),
+                properties.getApiKeys().isEnabled());
     }
 
     @Bean
@@ -73,6 +75,8 @@ public class TorgSecurityWebConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(prefix = TorgSecurityWebProperties.PREFIX, name = "api-keys.enabled", havingValue = "true",
+            matchIfMissing = true)
     @SuppressWarnings("java:S107") // the controller uses the ports of the keys and the profiles
     UserProfileApiKeyPagesController torgUserProfileApiKeyPagesController(
             final ApiKeyQuery query, final ApiKeyCommand command, final UserProfileQuery profiles,
@@ -84,5 +88,14 @@ public class TorgSecurityWebConfiguration {
     @Bean
     UserProfilePagesExceptionHandler torgUserProfilePagesExceptionHandler(final UserProfileWebSettings settings) {
         return new UserProfilePagesExceptionHandler(settings);
+    }
+
+    /**
+     * The own profile of the signed-in user in the current request, for example for the name on the profile button of
+     * the layout; it is read at most once per request.
+     */
+    @Bean
+    OwnProfiles torgOwnProfiles(final SecurityCallerFactory callers, final UserProfileQuery query) {
+        return new OwnProfiles(callers, query);
     }
 }
