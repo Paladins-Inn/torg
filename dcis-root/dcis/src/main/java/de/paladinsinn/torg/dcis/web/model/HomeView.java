@@ -20,6 +20,8 @@ import java.util.List;
  * @param calendar     the briefings with open places as calendar of one month; {@code null} if they are shown as
  *                     list.
  * @param decisionPoints the rated decision points of the faction as tiles (ADR-062), below the article.
+ * @param articleLanguage the language tag of the shown variant of the article, the {@code lang} of its title and text;
+ *                       {@code null} if there is no such article.
  */
 public record HomeView(
         Frame frame,
@@ -28,7 +30,8 @@ public record HomeView(
         List<NoteTile> notes,
         HomeBriefingsView briefings,
         CalendarSectionView calendar,
-        List<DecisionPointTileView> decisionPoints
+        List<DecisionPointTileView> decisionPoints,
+        String articleLanguage
 ) {
     /**
      * Without decision points.
@@ -43,6 +46,6 @@ public record HomeView(
     // Explicit constructor: it keeps the signature from before the decision points (ADR-062).
     public HomeView(final Frame frame, final String articleTitle, final String articleHtml, final List<NoteTile> notes,
                     final HomeBriefingsView briefings, final CalendarSectionView calendar) {
-        this(frame, articleTitle, articleHtml, notes, briefings, calendar, List.of());
+        this(frame, articleTitle, articleHtml, notes, briefings, calendar, List.of(), null);
     }
 }

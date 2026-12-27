@@ -399,6 +399,25 @@ named `*UiIT`.
   with `9a000000-`. Each UI test class inserts the data before its first test and removes it after its last test.
   The PostgreSQL container is shared with the other integration tests, which expect the known base data.
 
+=== The Torg Codex
+
+The UI tests of the Torg Codex live in `codex-root/torg-codex/src/test/java/de/paladinsinn/torg/codex/ui/` and are
+Failsafe tests named `*UiIT`, like those of the DCIS.
+
+* `CodexUiTestSupport` is the one base class. All UI tests share one Spring context ({adr-050}) with the profile
+  `sso`, so the Torg Codex uses the real OIDC sign-in of its admin surface against the stand-in. Its method
+  `open(persona, device, path)` opens a new browser context on the device, signs the persona in, and opens the page.
+  The sign-in starts at `/admin/oauth2/authorization/sso`.
+* `CodexPersonas` builds the personas. A persona carries its editorial roles as full group paths below
+  `/torg-codex/`, for example `/torg-codex/editors/<codex-id>` ({adr-025}, {adr-056}).
+* A UI test class of the admin surface inserts its records with the editorial fixture scripts below
+  `src/test/resources/sql/` and its own suite name, and removes them after its last test.
+* `EditorialEditorKeyboardUiIT` operates the Markdown editor with real key presses on `phone`, `tablet`, and
+  `desktop`: the way out of the editor, the toolbar, and the link picker.
+
+The older browser tests of the Torg Codex that drive a local Chrome through the Chrome DevTools Protocol stay as they
+are until a separate decision moves them ({adr-058}).
+
 === Devices
 
 Each test names the device on which it opens a page. The role matrices run on `desktop`. The layout test of the DCIS

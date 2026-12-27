@@ -4,4 +4,4 @@
      torg.security.web.layout-view = codex/layout/userProfile. --%>
 @param de.paladinsinn.torg.core.security.web.UserProfilePage page
 
-@template.codex.layout.page(title = page.title(), nav = de.paladinsinn.torg.codex.web.profile.ProfileLayout.nav(), content = @`@template.torg.user-profile.page(page = page)`)
+@template.codex.layout.page(title = page.title(), nav = de.paladinsinn.torg.codex.web.profile.ProfileLayout.nav(), lang = page.t().locale().toLanguageTag(), content = @`@template.torg.user-profile.page(page = page)`)

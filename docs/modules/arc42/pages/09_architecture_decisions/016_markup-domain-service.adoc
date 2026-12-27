@@ -52,6 +52,14 @@ configuration lives in the `codex-application` Maven artifact but outside the ch
 `de.paladinsinn.torg.codex.application.*` sub-tree, so `ApplicationPurityArchitectureTest`
 remains satisfied.
 
+The last stage of `TorgMarkupService` sanitizes the HTML with the OWASP Java HTML Sanitizer. Its policy lives in
+`TorgMarkupService` and names every allowed element and attribute. It keeps the attribute `lang` on `span`, `div`,
+`p`, `blockquote`, and `q` when the value is a language tag after BCP 47, so that raw HTML can mark a change of
+language (WCAG 3.1.2). A language tag here has a language of two or three letters, up to eight subtags of two to eight
+letters or digits, and at most 35 characters. The policy checks the length first and matches with bounded, possessive
+quantifiers, so a long value cannot exhaust the stack. It keeps `role` with the value `img` and `aria-label` on
+`span`, so that a game token carries the name of the token as its text alternative (WCAG 1.1.1).
+
 The `org.commonmark:commonmark` dependency belongs to `codex-domain` (compile scope), since the
 Markdown renderer is consumed exclusively by the domain markup classes. The markup unit tests live
 in `codex-domain` and instantiate the classes directly, without a Spring context.
@@ -79,6 +87,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The sanitizer keeps a valid BCP 47 `lang` on `span`, `div`, `p`, `blockquote`, and `q`, and `role="img"` and
+`aria-label` on `span` for the text alternative of game tokens.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

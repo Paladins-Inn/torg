@@ -42,8 +42,9 @@ different factions must be separated, but a single user may act in several facti
   * **Lists, searches, and creation (API):** the query parameter `faction=<slug>`. Without it, the default faction
     `dcis.catalog.default-faction` applies. An unknown slug answers 404.
   * **UI:** the faction that the user selected in the sidebar select box. The DCIS keeps it in the HTTP session; the
-    first request uses `dcis.catalog.default-faction`. The select box sends the selection with `POST /faction` and
-    returns to the list. The tenant does not appear in filters or tiles. The one exception is the form that
+    first request uses `dcis.catalog.default-faction`. The user chooses the faction in the select box and sends it
+    with the button **Switch** next to it (`POST /faction`); the select box never sends itself on change (WCAG 3.2.2).
+    The form works without JavaScript and returns to the list. The tenant does not appear in filters or tiles. The one exception is the form that
     creates an operative: it carries the displayed faction as a hidden field, and the server answers 400 if the
     field is missing or differs from the faction of the session.
 . **`POST /faction` is public and protected in other ways.** Anonymous visitors may switch the faction, so this one
@@ -148,6 +149,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The faction is sent with the button **Switch** next to the select box instead of on change of the select box.
 | 2026-12-25
 | The audience of the bearer tokens is the client id of the DCIS instead of a separate API audience, and only access
 tokens (claim `typ` `Bearer`) pass, because the ID tokens carry the client id as well.

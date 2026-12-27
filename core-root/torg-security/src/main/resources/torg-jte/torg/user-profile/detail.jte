@@ -27,7 +27,7 @@
             <button class="nav-link${tab.active() ? " active" : ""}" id="torg-up-tab-${tab.id()}" data-bs-toggle="tab"
                     data-bs-target="#torg-up-pane-${tab.id()}" type="button" role="tab" aria-controls="torg-up-pane-${tab.id()}"
                     aria-selected="${tab.active() ? "true" : "false"}"
-                    hx-get="${tab.url()}" hx-trigger="${tab.url() == null ? null : (tab.active() ? "load" : "click once")}"
+                    hx-get="${tab.url()}" hx-trigger="${tab.url() == null ? null : (tab.active() ? "load" : "shown.bs.tab once")}"
                     hx-target="${tab.url() == null ? null : "#torg-up-slot-" + tab.id()}" hx-swap="${tab.url() == null ? null : "innerHTML"}">${tab.label()}</button>
         </li>
     @endfor

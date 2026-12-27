@@ -17,7 +17,8 @@ import java.util.List;
  * @param content the censored and sanitized article body
  * @param languages the languages of the article for the language selection
  * @param notice    the note that the article is not available in the requested language, {@code null} if it is
+ * @param language  the language tag of the shown article variant, the {@code lang} of the page and of the article
  */
 public record ArticleViewModel(NavContextViewModel nav, String title, SanitizedHtml content,
-                               List<ArticleLanguage> languages, String notice) {
+                               List<ArticleLanguage> languages, String notice, String language) {
 }

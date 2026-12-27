@@ -87,12 +87,14 @@ class ArticleSummaryDto {
 
 
 class ArticleViewModel {
+	{field} -language : String
 	{field} -languages : List
 	{field} -notice : String
 	{field} -title : String
 	{method} +content () : SanitizedHtml
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +language () : String
 	{method} +languages () : List
 	{method} +nav () : NavContextViewModel
 	{method} +notice () : String

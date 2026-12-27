@@ -18,13 +18,13 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-reports" data-bs-toggle="tab" data-bs-target="#dcis-pane-reports"
                     type="button" role="tab" aria-controls="dcis-pane-reports" aria-selected="false"
-                    hx-get="${view.reportsUrl()}" hx-trigger="click once" hx-target="#dcis-reports-slot"
+                    hx-get="${view.reportsUrl()}" hx-trigger="shown.bs.tab once" hx-target="#dcis-reports-slot"
                     hx-swap="innerHTML">${t.text("nto.tab.reports")}</button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
-                    hx-get="${view.historyUrl()}" hx-trigger="click once" hx-target="#dcis-history-slot"
+                    hx-get="${view.historyUrl()}" hx-trigger="shown.bs.tab once" hx-target="#dcis-history-slot"
                     hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
         </li>
     </ul>

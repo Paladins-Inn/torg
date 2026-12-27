@@ -65,6 +65,11 @@ drift apart, and so would the templates that show an article.
   as the last two stages of that pipeline ({adr-010}): flexmark-java with the CommonMark emulation profile, then the
   OWASP HTML sanitizer. It has no game tokens, entity references, and censoring. The Torg Codex passes the result of
   its own pipeline and its censoring ({adr-019}) to the shared fragment.
+  * The sanitizer keeps the attribute `lang` on `span`, `div`, `p`, `blockquote`, and `q` when the value is a language
+    tag after BCP 47, so that an article can mark a change of language (WCAG 3.1.2). A language tag here has a
+    language of two or three letters, up to eight subtags of two to eight letters or digits, and at most 35
+    characters. The sanitizer removes any other value and `lang` on every other element. It checks the length first
+    and matches with bounded, possessive quantifiers, so a long value cannot exhaust the stack.
 . **Image references.** An article shows images with the standard Markdown image syntax and a URL scheme of its own,
   for example `![Map](image:<uuid>)`. The renderer of `torg-content` asks the beans of the service provider interface
   `ArticleImageResolver` for a scheme in bean order; the first answer wins. A resolver answers with an image of the
@@ -80,7 +85,8 @@ drift apart, and so would the templates that show an article.
   * The rendering depends on the context, so the renderer keeps no cache of rendered HTML; only the parsed article
     files are cached. A cache of rendered articles MUST include the context in its key.
 . **One template for the article.** The fragment `torg/articles/article.jte` shows breadcrumb, title, and the already
-  sanitized content. Each application keeps its own page that includes the fragment in its layout, because the layouts
+  sanitized content. The page passes the language of the shown variant, and the fragment sets it as `lang` of the
+  title and the content, also when the article is shown in a fallback language (WCAG 3.1.2). Each application keeps its own page that includes the fragment in its layout, because the layouts
   differ. The template source lives in `torg-content` below `src/main/resources/torg-jte/`. Each application
   copies it into a JTE source directory in the phase `initialize` and generates its templates from there ({adr-020}).
   JTE compiles a template call against a template source, so a compiled class in a library is not enough. The build
@@ -137,6 +143,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The sanitizer of the article renderer keeps a valid BCP 47 `lang` on `span`, `div`, `p`, `blockquote`, and `q`.
+| 2026-12-27
+| The article fragment sets the language of the shown variant as `lang` of the title and the content.
 | 2026-12-24
 | Articles reference images with own URL schemes, resolved through the service provider interface
 `ArticleImageResolver` to images of the shared image function; an unresolved reference keeps its alternative text.

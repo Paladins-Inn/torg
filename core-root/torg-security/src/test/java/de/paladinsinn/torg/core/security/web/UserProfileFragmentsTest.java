@@ -136,7 +136,7 @@ class UserProfileFragmentsTest {
         var html = page(UserProfilePage.Kind.DETAIL, detail(roles, discord, drive, admin, null, CSRF));
 
         assertThat(html).contains("Jane &lt;b&gt;", "<code>jane</code>", "None", "Name is required.",
-                "hx-get=\"/up/1/api-keys\"", "hx-trigger=\"click once\"", "id=\"torg-up-slot-history\"",
+                "hx-get=\"/up/1/api-keys\"", "hx-trigger=\"shown.bs.tab once\"", "id=\"torg-up-slot-history\"",
                 "name=\"_csrf\" value=\"token-1\"", "name=\"version\" value=\"4\"", "value=\"editors/A\"",
                 "name=\"scope-editors\"", "Grant a new role of Editors", "/up/1/roles/reload",
                 "Linked to the Discord account 123456789012345678.", "<code class=\"fs-5\">CODE1234</code>",
@@ -183,6 +183,29 @@ class UserProfileFragmentsTest {
         var html = page(UserProfilePage.Kind.DETAIL, view);
 
         assertThat(html).contains("hx-trigger=\"load\"", "None").doesNotContain("All profiles", "Edit", "Roles</h2>");
+    }
+
+    @Test
+    void theTabsLoadWhenBootstrapShowsThemWhateverTheKeyOrThePointerDid() {
+        var html = page(UserProfilePage.Kind.DETAIL, detail(null, null, null, null, null, CSRF));
+
+        // Bootstrap shows a tab on a click and on the keys (arrows, Home, End) and then dispatches shown.bs.tab; a
+        // click trigger would leave the panel empty after a key (WCAG 2.1.1, A11Y-13).
+        assertThat(html).contains("hx-get=\"/up/1/api-keys\" hx-trigger=\"shown.bs.tab once\"",
+                "hx-get=\"/up/1/history\" hx-trigger=\"shown.bs.tab once\"").doesNotContain("click once");
+    }
+
+    @Test
+    void aTabThatIsSelectedAtTheLoadOfThePageLoadsAtOnce() {
+        var view = new DetailView("id-1", "Jane", 1L, List.of(), List.of(),
+                List.of(new Tab("details", "Details", null, false), new Tab("history", "History", "/h", true),
+                        new Tab("api-keys", "API keys", "/k", false)),
+                null, null, null, null, null, null, List.of(), null, null);
+
+        var html = page(UserProfilePage.Kind.DETAIL, view);
+
+        assertThat(html).contains("hx-get=\"/h\" hx-trigger=\"load\"", "hx-get=\"/k\" hx-trigger=\"shown.bs.tab once\"")
+                .doesNotContain("click once");
     }
 
     @Test

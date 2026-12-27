@@ -7,10 +7,10 @@
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("home.title"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
-        <h1 class="h4 mb-0"><i class="bi bi-house me-2" aria-hidden="true"></i>${view.articleTitle() != null ? view.articleTitle() : t.text("home.heading")}</h1>
+        <h1 class="h4 mb-0" lang="${view.articleLanguage()}"><i class="bi bi-house me-2" aria-hidden="true"></i>${view.articleTitle() != null ? view.articleTitle() : t.text("home.heading")}</h1>
     </div>
     @if(view.articleHtml() != null)
-        <article class="dcis-article dcis-home-article card border-0 shadow-sm mb-4">
+        <article class="dcis-article dcis-home-article card border-0 shadow-sm mb-4" lang="${view.articleLanguage()}">
             <div class="card-body p-4 dcis-text">$unsafe{view.articleHtml()}</div>
         </article>
     @endif

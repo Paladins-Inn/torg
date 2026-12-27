@@ -137,6 +137,8 @@ impossible by construction rather than by a depth guard.
 _File:_ `src/main/java/.../markup/GameTokenProcessor.java`
 
 Converts `[tokenname]` patterns to `<span>` elements with CSS classes for icon rendering.
+Each element carries `role="img"` and the name of the token as `aria-label` and `title`, so the icon has a text
+alternative.
 Lookup is case-insensitive via `GameTokenRegistry`.
 
 === GameTokenRegistry

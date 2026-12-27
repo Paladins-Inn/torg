@@ -2,4 +2,4 @@
 title: "Credits"
 id: 64e12c96-cd8f-41b4-8c90-b047428f0dba
 ---
-* [HTML:<img class="icon" src="/static/icons/move_fly.svg">] by [HTML:<a href="https://delapouite.com/">Delapouite</a>] under [HTML:<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>]
+* [HTML:<img class="icon" src="/static/icons/move_fly.svg" alt="">] by [HTML:<a href="https://delapouite.com/">Delapouite</a>] under [HTML:<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>]

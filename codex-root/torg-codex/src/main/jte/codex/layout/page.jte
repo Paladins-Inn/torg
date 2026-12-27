@@ -6,11 +6,12 @@
 @param de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel toastRegion = null
 @param gg.jte.Content content
 @param gg.jte.Content head = null
+@param String lang = "en"
 
 !{var effectiveCsrf = csrf != null ? csrf : (nav != null ? nav.csrf() : null);}
 !{var effectiveRegion = toastRegion != null ? toastRegion : (nav != null && nav.toastRegion() != null ? nav.toastRegion() : de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel.empty());}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

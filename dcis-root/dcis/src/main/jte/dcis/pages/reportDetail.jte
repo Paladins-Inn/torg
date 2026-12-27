@@ -26,7 +26,7 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
-                    hx-get="${view.historyUrl()}" hx-trigger="click once" hx-target="#dcis-history-slot"
+                    hx-get="${view.historyUrl()}" hx-trigger="shown.bs.tab once" hx-target="#dcis-history-slot"
                     hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
         </li>
     </ul>

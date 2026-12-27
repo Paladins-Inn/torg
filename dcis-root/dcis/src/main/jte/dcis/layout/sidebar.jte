@@ -52,12 +52,16 @@
                     <input type="hidden" name="returnTo" value="${frame.currentUrl()}">
                 @endif
                 <label class="form-label small mb-0" for="dcis-faction">${t.text("nav.faction")}</label>
-                <select class="form-select form-select-sm" id="dcis-faction" name="faction" data-autosubmit>
-                    @for(var option : frame.factions())
-                        <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
-                    @endfor
-                </select>
-                <noscript><button type="submit" class="btn btn-sm btn-outline-light">${t.text("nav.switch")}</button></noscript>
+                <%-- The change of the faction needs the button: a select box that sends its form on change would
+                     reload the page on the first arrow key (WCAG 3.2.2). The form works without JavaScript. --%>
+                <div class="d-flex gap-2">
+                    <select class="form-select form-select-sm dcis-faction-select" id="dcis-faction" name="faction">
+                        @for(var option : frame.factions())
+                            <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                        @endfor
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-light flex-shrink-0" id="dcis-faction-switch">${t.text("nav.switch")}</button>
+                </div>
             </form>
 
             <div class="dcis-user-block d-flex flex-column gap-2">

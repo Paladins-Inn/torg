@@ -75,7 +75,7 @@ The following tools were considered:
   directory of the application names explicitly. No build writes screenshots by default: locally they need
   `-Pui-screenshots`, and in CI a manual run of the workflow "SonarQube Cloud" with the input `screenshots`.
 . **Existing browser tests.** The CDP-based browser tests of the Torg Codex stay until a separate decision moves them
-  to Playwright.
+  to Playwright. New browser tests of the Torg Codex are UI tests with Playwright, like those of the DCIS.
 
 == Consequences
 
@@ -112,6 +112,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Screenshots: the desktop shows the full page, phone and tablet show the viewport, every screenshot is reduced to a
   palette, and Git ignores generated screenshots unless a `.gitignore` names them. CI writes screenshots only in a
   manual run with the input `screenshots`.
+| 2026-12-27
+| The Torg Codex has UI tests with Playwright as well. New browser tests of the Torg Codex use them; the CDP-based
+  browser tests stay.
 |===
 
 <<<

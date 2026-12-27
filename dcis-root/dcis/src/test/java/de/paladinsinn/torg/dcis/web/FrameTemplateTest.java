@@ -92,6 +92,16 @@ class FrameTemplateTest {
     }
 
     @Test
+    void theFactionFormHasAVisibleSwitchButtonAndNoAutomaticSubmission() {
+        String sidebar = sidebar(page(frame(false, null, false)));
+        String form = sidebar.substring(sidebar.indexOf("id=\"dcis-faction\""), sidebar.indexOf("dcis-user-block"));
+
+        assertThat(form).contains("<button type=\"submit\" class=\"btn btn-sm btn-outline-light flex-shrink-0\""
+                + " id=\"dcis-faction-switch\">Switch</button>");
+        assertThat(sidebar).doesNotContain("data-autosubmit", "<noscript>");
+    }
+
+    @Test
     void theOwnProfileIsTheLinkOnSignedInAsAndTheUserProfilesAreOneLink() {
         String sidebar = sidebar(page(frame(true, null, false)));
 

@@ -155,7 +155,8 @@ public class HomePagesController {
                 article.map(found -> renderer.render(found.text(),
                         FactionArticleImages.context(request, faction))).orElse(null),
                 mapper.notes(frame, board.activeNotes(faction, null)), list, calendar,
-                decisionPoints == null ? List.of() : decisionPoints.tiles(frame, faction)));
+                decisionPoints == null ? List.of() : decisionPoints.tiles(frame, faction),
+                article.map(found -> found.language().toLanguageTag()).orElse(null)));
         return VIEW;
     }
 }

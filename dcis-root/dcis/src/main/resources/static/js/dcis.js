@@ -6,8 +6,6 @@
 /*
  * Progressive enhancement of every DCIS page (concept accessability.adoc, ADR-021, ADR-024):
  *
- * - Select boxes marked with data-autosubmit submit their form on change. Without JavaScript the form keeps its
- *   submit button (noscript).
  * - The parameter "notice" of a redirect is removed from the address once the page shows the notification, so that a
  *   reload does not show it again.
  * - dcis.announce(text) puts a short status message into the one global live region #dcis-live of the layout. After an
@@ -211,13 +209,5 @@
         }
         var source = event.target && event.target.nodeType === 1 ? event.target : null;
         markError(source, source ? requestTargets.get(source) : null, code);
-    });
-
-    document.querySelectorAll('select[data-autosubmit]').forEach(function (select) {
-        select.addEventListener('change', function () {
-            if (select.form) {
-                select.form.submit();
-            }
-        });
     });
 })();

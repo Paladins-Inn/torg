@@ -31,6 +31,18 @@ The text of the article in Markdown.
 
 The DCIS removes scripts, event handlers, and every HTML element that is not allowed, so an article cannot run code.
 
+[[article-language-change, Language Change in an Article]]
+== Language Change in an Article
+
+Mark a passage in another language with the attribute `lang`, so that a screen reader reads it with the rules of that
+language. The DCIS keeps `lang` on `span`, `div`, `p`, `blockquote`, and `q`. The value MUST be a language tag such as
+`de` or `en-GB`; the DCIS removes any other value and `lang` on every other element.
+
+[source,markdown]
+----
+The Delphi Council greets its operatives with <q lang="de">Willkommen</q>.
+----
+
 == Images in an Article
 
 An article shows images with the standard Markdown image syntax `![Alternative text](<reference>)`. A reference is no

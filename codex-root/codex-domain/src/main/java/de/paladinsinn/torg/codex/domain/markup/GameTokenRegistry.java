@@ -41,6 +41,11 @@ public final class GameTokenRegistry {
 
     private static final Set<String> KNOWN_TOKENS = TOKEN_CSS_CLASSES.keySet();
 
+    /** Names of tokens whose name is not their capitalised token name; the key is the lower-case token name. */
+    private static final Map<String, String> DISPLAY_NAMES = Map.of(
+            "stymied2", "Very stymied",
+            "vulnerable2", "Very vulnerable");
+
     // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private GameTokenRegistry() {
     }
@@ -54,6 +59,19 @@ public final class GameTokenRegistry {
     public static String cssClassFor(String tokenName) {
         String normalized = tokenName.toLowerCase();
         return TOKEN_CSS_CLASSES.getOrDefault(normalized, "game-token-unknown");
+    }
+
+    /**
+     * Resolves the readable name of a game token, its accessible name and tooltip (A11Y-24).
+     *
+     * @param tokenName the token name
+     * @return the name of the token, for example {@code Very stymied} for {@code stymied2}, otherwise the token name
+     *         with a capital first letter and the rest in lower case
+     */
+    public static String displayNameFor(String tokenName) {
+        String normalized = tokenName.toLowerCase();
+        String name = DISPLAY_NAMES.get(normalized);
+        return name != null ? name : normalized.substring(0, 1).toUpperCase() + normalized.substring(1);
     }
 
     /**

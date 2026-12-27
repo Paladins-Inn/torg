@@ -1,7 +1,11 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- Shared article fragment (ADR-054): breadcrumb, title, and the already sanitised content. The application page
-     supplies its layout, the labels, and the content, because layouts and rendering differ. --%>
+     supplies its layout, the labels, and the content, because layouts and rendering differ.
+
+     contentLanguage  the language tag of the shown article variant, for example de; it becomes the lang of the title
+                      and of the content, so a variant in a fallback language is read with the rules of its own language
+                      (WCAG 3.1.2). null leaves the language of the page in force. --%>
 @param String title
 @param String homeLabel
 @param String homeHref
@@ -11,6 +15,7 @@
 @param String languageLabel = "Language"
 @param String flagBase = "/torg/flags"
 @param String notice = null
+@param String contentLanguage = null
 
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb small mb-0">
@@ -22,7 +27,7 @@
 <article class="${articleClass} card border-0 shadow-sm mb-4">
     <div class="card-body p-4">
         <header class="pb-3 mb-4 border-bottom d-flex align-items-start justify-content-between gap-3">
-            <h1 class="h2 mb-0">${title}</h1>
+            <div class="torg-article-title" lang="${contentLanguage}"><h1 class="h2 mb-0">${title}</h1></div>
             @if(languages.size() > 1)
                 <nav class="d-flex align-items-center gap-2 flex-shrink-0" aria-label="${languageLabel}">
                     @for(var language : languages)
@@ -45,6 +50,8 @@
                 <span>${notice}</span>
             </div>
         @endif
-        ${content}
+        <div class="torg-article-content" lang="${contentLanguage}">
+            ${content}
+        </div>
     </div>
 </article>

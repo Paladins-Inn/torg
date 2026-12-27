@@ -173,6 +173,10 @@ static assets, the REST API (`/api/**`), the Discord interactions (`/discord/**`
 responses get neither a language cookie nor the language headers. The list includes `/torg/js/**`, the scripts of
 `torg-i18n`.
 
+The layouts of the Torg Codex set `<html lang>` to the language of the main content (WCAG 3.1.1): `en` for the English
+UI, the language of the shown variant on an article page, and the language of the texts on the shared profile pages.
+The shown variant can differ from the language of the request when the article has no variant in that language.
+
 The Torg Codex shows times in the time zone of the browser. Its layouts include `/torg/js/time-zone.js`, which stores
 the zone in the cookie `TORG_TZ`. The Torg Codex has no user profile and supplies no `UserTimeZoneProvider`, so a
 visitor without the cookie sees UTC. The web UI of the Torg Codex shows no timestamps from its data at present; the

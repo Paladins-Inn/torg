@@ -407,7 +407,8 @@ public class CodexViewMapper {
                         + ". It is shown in " + article.language().getDisplayLanguage(Locale.ENGLISH) + " instead."
                 : null;
         return new ArticleViewModel(toNavContext(null, authentication), article.title(),
-                new SanitizedHtml(censorFactory.create().apply(article.text())), languages, notice);
+                new SanitizedHtml(censorFactory.create().apply(article.text())), languages, notice,
+                article.language().toLanguageTag());
     }
 
     public NotFoundViewModel toNotFoundViewModel(

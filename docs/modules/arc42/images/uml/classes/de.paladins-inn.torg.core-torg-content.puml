@@ -72,11 +72,14 @@ class ArticleRenderContext {
 
 class ArticleRenderer {
 	{field} {static} -BULLET_POINT : Pattern
+	{field} {static} -LANGUAGE_TAG : Pattern
+	{field} {static} -LANGUAGE_TAG_MAX_LENGTH : int
 	{field} {static} -LOCAL_IMAGE : Pattern
 	{field} {static} -POLICY : PolicyFactory
 	{field} {static} -log : Logger
 	{field} -parser : Parser
 	{field} -renderer : HtmlRenderer
+	{method}  {static} -languageTag ( element : String , attribute : String , value : String ) : String
 	{method} +render ( markdown : String ) : String
 	{method} +render ( markdown : String , context : ArticleRenderContext ) : String
 	{method} -resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional

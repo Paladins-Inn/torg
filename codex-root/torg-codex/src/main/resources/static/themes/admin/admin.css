@@ -61,6 +61,16 @@
     background-color: rgba(60, 45, 25, 0.12);
     border-color: var(--codex-rule);
 }
+/*
+ * CodeMirror types into a hidden text area, so the global focus ring of A11Y-08 (white outline, dark halo) is drawn
+ * on the visible editor while it has the focus (A11Y-31).
+ */
+.codex-admin-theme .EasyMDEContainer .CodeMirror.CodeMirror-focused {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85);
+    border-radius: 0.2rem;
+}
 
 /* Administrative toasts share the prominent toast styling in codex.css (ADR-024 decision 5). */
 

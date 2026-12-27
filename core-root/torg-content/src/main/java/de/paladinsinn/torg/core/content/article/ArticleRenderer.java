@@ -47,15 +47,26 @@ public class ArticleRenderer {
     /** The URL of an image of the shared image function below an optional context path. */
     private static final Pattern LOCAL_IMAGE = Pattern.compile(
             "(?:/[A-Za-z0-9._~-]+)*/images/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    /**
+     * A language tag after BCP 47 for the attribute {@code lang}: a language of two or three letters and up to eight
+     * subtags of two to eight letters or digits, for example {@code de}, {@code en-GB}, or {@code sr-Latn}. The
+     * quantifiers are bounded and possessive, so the matcher neither backtracks nor recurses per subtag. The same rule
+     * lives in {@code TorgMarkupService of codex-domain}; the module rules forbid a shared constant, so both copies MUST stay identical.
+     */
+    private static final Pattern LANGUAGE_TAG = Pattern.compile("[A-Za-z]{2,3}+(?:-[A-Za-z0-9]{2,8}+){0,8}+");
+    /** The longest accepted language tag; a longer value is dropped before the pattern sees it (BCP 47, 4.4.1). */
+    private static final int LANGUAGE_TAG_MAX_LENGTH = 35;
     private static final PolicyFactory POLICY = new HtmlPolicyBuilder()
             .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "strong", "b", "em",
-                    "i", "u", "s", "del", "sub", "sup", "pre", "code", "blockquote", "a", "span", "table", "thead",
-                    "tbody", "tr", "td", "th")
+                    "i", "u", "s", "del", "sub", "sup", "pre", "code", "blockquote", "q", "div", "a", "span", "table",
+                    "thead", "tbody", "tr", "td", "th")
             .allowUrlProtocols("https", "http", "mailto")
             .allowAttributes("href").onElements("a")
             .allowAttributes("title").onElements("a", "span")
             .allowAttributes("start").matching(Pattern.compile("[0-9]+")).onElements("ol")
             .allowAttributes("colspan").matching(Pattern.compile("[0-9]+")).onElements("td", "th")
+            // A change of language inside the article (WCAG 3.1.2), for example <span lang="de">Danke</span>.
+            .allowAttributes("lang").matching(ArticleRenderer::languageTag).onElements("span", "div", "p", "blockquote", "q")
             // Images only from the shared image function; an img without such a source is dropped entirely.
             .allowAttributes("src").matching(LOCAL_IMAGE).onElements("img")
             .allowAttributes("alt").onElements("img")
@@ -148,5 +159,18 @@ public class ArticleRenderer {
             child = next;
         }
         image.unlink();
+    }
+
+    /**
+     * Keeps a valid language tag of the attribute {@code lang}.
+     *
+     * @param element   the element name
+     * @param attribute the attribute name
+     * @param value     the attribute value
+     * @return the value if it is a language tag of at most {@value #LANGUAGE_TAG_MAX_LENGTH} characters, else
+     *         {@code null}, which drops the attribute
+     */
+    private static String languageTag(final String element, final String attribute, final String value) {
+        return value.length() <= LANGUAGE_TAG_MAX_LENGTH && LANGUAGE_TAG.matcher(value).matches() ? value : null;
     }
 }

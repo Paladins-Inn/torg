@@ -168,6 +168,8 @@ An automated scan finds only a part of the WCAG failures. A page without violati
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). Lazy tabs load on `shown.bs.tab once`; `LazyTabsUiIT` selects them with ArrowRight,
+ArrowLeft, Home, and End.
 |WCAG |2.1.1 Keyboard (A); 4.1.2 Name, Role, Value (A)
 |Evidence |*Live* (DCIS `/factions/delphi-council`)
 |Affected source |`hx-trigger="click once"` on the tabs **History**, **Briefings**, and **Reports** in
@@ -191,6 +193,8 @@ UI test ({adr-058}) that selects each lazy tab with ArrowRight, Home, and End. T
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). The Torg Codex sets `<html lang>` from the language of the main content; the shared
+article fragment sets `lang` on the title and the content of the shown variant.
 |WCAG |3.1.1 Language of Page (A); 3.1.2 Language of Parts (AA)
 |Evidence |*Live* (Torg Codex `/articles/imprint?lang=de`); *Source* (fallback articles of both applications)
 |Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/page.jte:13` and `admin/layout/page.jte`
@@ -414,6 +418,8 @@ from the resource bundles. Wrap the brand and the top bar in a `header`. Add `ar
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). Headings and text inside `.codex-banner` use the light colour of the banner;
+`CodexBannerContrastTest` guards it.
 |WCAG |1.4.3 Contrast (Minimum) (AA)
 |Evidence |*Live* (axe-core `color-contrast`, serious; screenshot)
 |Affected source |`codex-root/torg-codex/src/main/jte/codex/pages/login.jte:23-24`; `codex.css` (`.codex-banner`)
@@ -431,6 +437,8 @@ checks the computed colour of the banner heading.
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). Game tokens carry `role="img"` and `aria-label`; tokens without an icon show their
+name as text.
 |WCAG |1.1.1 Non-text Content (A)
 |Evidence |*Live* (`/races/elf`, `/spells/bullet`)
 |Affected source |`codex-root/codex-domain/…/markup/GameTokenProcessor.java`; `codex.css` (`.game-token-*`);
@@ -452,6 +460,8 @@ and the markup concept first.
 [cols="1,3"]
 |===
 |Priority |Medium
+|Status |*Addressed* (2026-12-27). The icon has `alt=""`; `ArticleImageAltTextTest` rejects an `img` without `alt` in
+the open articles.
 |WCAG |1.1.1 Non-text Content (A)
 |Evidence |*Live* (axe-core `image-alt`, critical)
 |Affected source |`torg-data/codex-data-open/src/main/resources/articles/credits.md:5`
@@ -542,6 +552,8 @@ the administrative UI was performed.
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). Escape then Tab or Shift+Tab leaves the editor; the toolbar has a roving tabindex;
+the link picker works with the keyboard. `EditorialEditorKeyboardUiIT` covers it on all devices.
 |WCAG |2.1.1 Keyboard (A); 2.1.2 No Keyboard Trap (A)
 |Evidence |*Source* (EasyMDE `2.21.0`); *Runtime* for the behaviour
 |Affected source |`jte/admin/fragments/markdownEditor.jte`; `static/themes/admin/editorial-editor.js`
@@ -561,6 +573,8 @@ reachable with a roving tabindex. Offer the link picker and the conditions also 
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). The CodeMirror input has `aria-labelledby` and the descriptions of the field; the
+editor shows the global focus ring.
 |WCAG |4.1.2 Name, Role, Value (A); 3.3.2 Labels or Instructions (A); 2.4.7 Focus Visible (AA)
 |Evidence |*Runtime*
 |Affected source |`jte/admin/fragments/markdownEditor.jte`; `static/themes/admin/editorial-editor.js`
@@ -615,6 +629,8 @@ items a visible label.
 [cols="1,3"]
 |===
 |Priority |High
+|Status |*Addressed* (2026-12-27). The select box no longer sends itself; the button **Switch** sends the faction.
+`FactionSwitchUiIT` covers it.
 |WCAG |3.2.2 On Input (A)
 |Evidence |*Live*
 |Affected source |`dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte:55` (`data-autosubmit`);

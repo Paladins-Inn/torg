@@ -58,6 +58,8 @@ public abstract class DcisUiTestSupport {
     protected static final String LOGOUT_FORM = "form[action$='/logout']";
     /** The faction select box of the sidebar. */
     protected static final String FACTION_SELECT = "#dcis-faction";
+    /** The button of the sidebar that switches to the chosen faction; the select box alone changes nothing. */
+    protected static final String FACTION_SWITCH = "#dcis-faction-switch";
     /** The home page with the notification that a page needs a login ({@code web-home.adoc}). */
     protected static final String LOGIN_REQUIRED_HOME = "/?notice=login-required";
     /** The toast of the home page that a page needs a login; it offers a login button. */
@@ -203,12 +205,16 @@ public abstract class DcisUiTestSupport {
     }
 
     private void selectFaction(final Page page) {
-        // The select box of the sidebar submits its form on change. On a phone and a tablet the sidebar is collapsed,
-        // so the option is chosen without the visibility check; the change event still sends the form.
+        // The select box of the sidebar changes nothing by itself (WCAG 3.2.2); the switch button sends the form. On a
+        // phone and a tablet the sidebar is collapsed, so the option is chosen and the button is clicked without the
+        // visibility check.
         page.waitForResponse(response -> response.url().equals(url(FACTION_PATH))
                         && "POST".equals(response.request().method()),
-                () -> page.locator(FACTION_SELECT)
-                        .selectOption(DcisUiData.FACTION_SLUG, new Locator.SelectOptionOptions().setForce(true)));
+                () -> {
+                    page.locator(FACTION_SELECT)
+                            .selectOption(DcisUiData.FACTION_SLUG, new Locator.SelectOptionOptions().setForce(true));
+                    page.locator(FACTION_SWITCH).dispatchEvent("click");
+                });
         page.waitForLoadState();
     }
 

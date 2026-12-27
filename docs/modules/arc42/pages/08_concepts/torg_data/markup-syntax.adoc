@@ -145,6 +145,21 @@ The data is authored by the project owner, not user-generated.
 The raw HTML is trusted and not sanitised at this stage.
 ====
 
+[[markup-language-change, Language Change]]
+=== Language Change
+
+Raw HTML marks a passage in another language with the attribute `lang`, so that a screen reader reads it with the
+rules of that language (WCAG 3.1.2). The sanitizer of stage 6 keeps `lang` on `span`, `div`, `p`, `blockquote`, and
+`q`. The value MUST be a language tag after BCP 47, such as `de` or `en-GB`: a language of two or three letters, up
+to eight subtags of two to eight letters or digits, and at most 35 characters. The sanitizer removes any other value
+and `lang` on every other element.
+
+[source]
+----
+The Storm Knights shout [HTML:<q lang="de">Vorwärts!</q>] and charge.
+[HTML:<span lang="fr">Bonne chance</span>]
+----
+
 
 == Entity Info Blocks (ADR-030)
 
@@ -225,13 +240,18 @@ Matching is *case-insensitive*: `[shock]`, `[Shock]`, and `[SHOCK]` all produce 
 
 === Rendered Output
 
-Tokens are rendered as `<span>` elements with CSS classes for icon display:
+Tokens are rendered as `<span>` elements with CSS classes for icon display.
+The icon is a CSS background image, so the element is an image with the name of the token as its accessible name
+(`role="img"` and `aria-label`); `title` shows the same name as a tooltip.
+The name is the token name with a capital first letter, except `[stymied2]` ("Very stymied") and `[vulnerable2]`
+("Very vulnerable"):
 
 [source,html]
 ----
-<span class="game-token game-token-shock" title="Shock"></span>
+<span class="game-token game-token-shock" role="img" aria-label="Shock" title="Shock"></span>
 ----
 
+Tokens without an icon file, and unknown tokens, show their name as visible text instead of an empty box.
 Unknown tokens receive the fallback class `game-token-unknown` and are still rendered visibly so data errors can be spotted.
 
 Tokens are only replaced in fields that run through the markup pipeline: prose sections and the attributes and table columns declared as markup in `CatalogCategoryRegistry` (`AttributeField.markup`, `ColumnDescriptor.markup`). Plain fields show the raw text. The Eternity Shard field "Possibilities" (e.g. `3 [possibilities]`) is therefore declared as markup, both as detail attribute and as overview column.

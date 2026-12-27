@@ -183,11 +183,24 @@ body.codex-reader-theme {
     border-color: var(--codex-rule);
 }
 
+/* The dark banner inside a parchment card: it re-asserts the light palette of the marble, because the card sets the
+   dark heading and body colours that Bootstrap applies to h1-h6 and .h1-.h6 (A11Y-23, WCAG 1.4.3). */
 .codex-reader-theme .codex-banner {
     background-color: var(--codex-brand-bg);
     background-image: none;
     color: var(--codex-on-dark);
     border-color: var(--codex-brand-bg);
+    --bs-body-color: var(--codex-on-dark);
+    --bs-body-color-rgb: 242, 234, 216;
+    --bs-secondary-color: rgba(242, 234, 216, 0.75);
+    --bs-emphasis-color: #ffffff;
+    --bs-heading-color: var(--codex-on-dark);
+    --bs-link-color: var(--codex-accent-bright);
+    --bs-link-color-rgb: 232, 192, 106;
+    --bs-link-hover-color: #fff3d6;
+}
+.codex-reader-theme .codex-banner :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+    color: var(--codex-on-dark);
 }
 
 .codex-reader-theme .form-control,
@@ -391,8 +404,9 @@ a.entity-ref {
 
 /*
  * Game-mechanic token icons ([shock], [possibilities], ... -- GameTokenProcessor/GameTokenRegistry).
- * Each <span class="game-token game-token-<name>"> is an empty inline box; the icon is purely a
- * background-image, so a new token only needs an entry here, never a template or Java change.
+ * Each <span class="game-token game-token-<name>" role="img" aria-label="<Name>"> is an empty inline
+ * box; the icon is purely a background-image, so a new token only needs an entry here, never a template
+ * or Java change. The aria-label is the accessible name of the icon (A11Y-24).
  */
 .game-token {
     display: inline-block;
@@ -419,10 +433,38 @@ a.entity-ref {
 .game-token-concentration { background-image: url("/icons/concentration.webp"); }
 /* No icon file yet for: reload, shotgun, small, dazing, fatigues, head. Add
    /icons/<name>.webp (or .svg) and a ".game-token-<name> { background-image: ... }"
-   rule here -- the markup side already renders these classes, nothing else to change. */
+   rule here, and remove the class from the text fallback below -- the markup side already
+   renders these classes, nothing else to change.
+   Text fallback (A11Y-24): tokens without an icon, and unknown tokens, show their name (the
+   aria-label) as visible text instead of an empty box. Screen readers read the aria-label. */
+.game-token-reload,
+.game-token-shotgun,
+.game-token-small,
+.game-token-dazing,
+.game-token-fatigues,
+.game-token-head,
 .game-token-unknown {
-    border: 1px dashed var(--codex-rule);
+    width: auto;
+    height: auto;
+    padding: 0 0.25em;
+    vertical-align: baseline;
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid currentColor;
     border-radius: 0.2rem;
+}
+.game-token-reload::before,
+.game-token-shotgun::before,
+.game-token-small::before,
+.game-token-dazing::before,
+.game-token-fatigues::before,
+.game-token-head::before,
+.game-token-unknown::before {
+    content: attr(aria-label);
+}
+.game-token-unknown {
+    border-style: dashed;
 }
 
 /* htmx loading indicator */

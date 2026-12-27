@@ -546,6 +546,12 @@ body.dcis-theme.dcis-cosm-tharkold,
     }
 }
 
+/* The select box of the faction shares its row with the switch button and shrinks to a long faction name. */
+.dcis-sidebar .dcis-faction-select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .dcis-sidebar .nav-link {
     color: var(--dcis-on-dark);
     border-left: 3px solid transparent;

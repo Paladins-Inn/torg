@@ -768,6 +768,7 @@ class ArticlePagesController {
 
 class ArticleView {
 	{field} -html : String
+	{field} -language : String
 	{field} -languages : List
 	{field} -notice : String
 	{field} -title : String
@@ -775,6 +776,7 @@ class ArticleView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +html () : String
+	{method} +language () : String
 	{method} +languages () : List
 	{method} +notice () : String
 	{method} +title () : String
@@ -3416,8 +3418,10 @@ class HomePagesController {
 
 class HomeView {
 	{field} -articleHtml : String
+	{field} -articleLanguage : String
 	{field} -articleTitle : String
 	{method} +articleHtml () : String
+	{method} +articleLanguage () : String
 	{method} +articleTitle () : String
 	{method} +briefings () : HomeBriefingsView
 	{method} +calendar () : CalendarSectionView

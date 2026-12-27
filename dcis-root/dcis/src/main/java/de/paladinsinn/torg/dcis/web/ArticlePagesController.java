@@ -66,7 +66,8 @@ public class ArticlePagesController {
                             : null;
                     model.addAttribute("view", new ArticleView(frame, article.title(), renderer.render(article.text(),
                             FactionArticleImages.context(request, faction)),
-                            ArticleLanguage.of(articles.languagesOf(slug), article.language()), notice));
+                            ArticleLanguage.of(articles.languagesOf(slug), article.language()), notice,
+                            article.language().toLanguageTag()));
                     return VIEW;
                 })
                 .orElseGet(() -> NoticeRedirects.notFound(request, response));
