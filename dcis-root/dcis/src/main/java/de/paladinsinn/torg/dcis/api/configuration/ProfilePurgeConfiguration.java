@@ -7,15 +7,18 @@ package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.dcis.api.profiles.DcisProfilePurgeHook;
+import de.paladinsinn.torg.dcis.api.profiles.FormerProfilePurgeHook;
 import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeJob;
 import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeProperties;
 import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeSchedule;
 import de.paladinsinn.torg.dcis.application.port.in.ProfilePurgeCommand;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
+import de.paladinsinn.torg.dcis.application.port.out.FormerProfilePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ProfileReferencePort;
 import de.paladinsinn.torg.dcis.application.service.ProfilePurgeService;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFormerProfileAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaProfileReferenceAdapter;
 import jakarta.persistence.EntityManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,7 +30,8 @@ import java.time.Clock;
 
 /**
  * Wires the purge of closed user profiles (ADR-064): the purge hook of the DCIS, which pseudonymizes the DCIS data of
- * a profile before {@code torg-security} deletes it (ADR-041, ADR-053), and the scheduled job that purges the due
+ * a profile before {@code torg-security} deletes it (ADR-041, ADR-053), the purge hook that deletes the copy of the
+ * profile in the former tables, and the scheduled job that purges the due
  * profiles one by one ({@code dcis.profile-purge.*}).
  *
  * @author klenkes74
@@ -72,12 +76,35 @@ public class ProfilePurgeConfiguration {
     }
 
     /**
-     * @param accounts the account lifecycle of {@code torg-security}.
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param entityManager the entity manager of the DCIS schema.
+     * @return the adapter that deletes the copies of user profiles in the former tables of the DCIS.
+     */
+    @Bean
+    public JpaFormerProfileAdapter formerProfileAdapter(final EntityManager entityManager) {
+        return new JpaFormerProfileAdapter(entityManager);
+    }
+
+    /**
+     * @param formerProfiles the former tables of the DCIS.
+     * @return the purge hook that deletes the former copy of a profile together with the profile.
+     */
+    @Bean
+    public FormerProfilePurgeHook formerProfilePurgeHook(final FormerProfilePort formerProfiles) {
+        return new FormerProfilePurgeHook(formerProfiles);
+    }
+
+    /**
+     * @param accounts       the account lifecycle of {@code torg-security}.
+     * @param formerProfiles the former tables of the DCIS.
+     * @param dcisClock      the clock.
      * @return one run of the purge.
      */
     @Bean
-    public ProfilePurgeJob profilePurgeJob(final AccountLifecycle accounts) {
-        return new ProfilePurgeJob(accounts);
+    public ProfilePurgeJob profilePurgeJob(final AccountLifecycle accounts, final FormerProfilePort formerProfiles,
+                                           final Clock dcisClock) {
+        return new ProfilePurgeJob(accounts, formerProfiles, dcisClock);
     }
 
     /**

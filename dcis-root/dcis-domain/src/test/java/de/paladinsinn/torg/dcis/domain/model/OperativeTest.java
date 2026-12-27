@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,13 +67,11 @@ class OperativeTest {
 
         Operative pseudonym = original.pseudonymize(CLOCK);
 
-        assertThat(pseudonym.getOwner()).as("the operative belongs to the organisation").isNull();
-        assertThat(pseudonym.getOwnerName()).isNull();
-        assertThat(pseudonym.isOwnedBy(OWNER)).isFalse();
+        assertThat(pseudonym.getOwner()).as("the operative stays assigned to its player").isEqualTo(OWNER);
+        assertThat(pseudonym.isOwnedBy(OWNER)).isTrue();
         assertThat(original.isOwnedBy(OWNER)).isTrue();
         assertThat(original.isOwnedBy(UUID.randomUUID())).isFalse();
         assertThat(original.isOwnedBy(null)).isFalse();
-        assertThat(pseudonym.isOwnedBy(null)).as("nobody owns an operative of the organisation").isFalse();
         assertThat(pseudonym.getName()).isEqualTo("pseudonym-" + id.toString().replace("-", ""));
         assertThat(new OperativeNamingPolicy().violationsOf(pseudonym)).isEmpty();
         assertThat(pseudonym.getDescription()).isNull();
@@ -135,20 +134,43 @@ class OperativeTest {
     }
 
     @Test
-    void onlyAPseudonymizedOperativeIsPseudonymized() {
+    void thePurgeOfTheOwnerPseudonymizesTheOperativeAndRemovesTheOwner() {
+        Operative owned = Operative.builder().id(UUID.randomUUID()).owner(OWNER).ownerName("Synthetic Handler")
+                .name("Quin").description("Secret").build();
+        Operative deletedBefore = owned.pseudonymize(Clock.offset(CLOCK, java.time.Duration.ofDays(-1)));
+
+        for (Operative before : List.of(owned, owned.retire(CLOCK), deletedBefore, deletedBefore.reactivate(CLOCK))) {
+            Operative released = before.releaseToOrganisation(CLOCK);
+
+            assertThat(released.getOwner()).as("the operative belongs to the organisation").isNull();
+            assertThat(released.getOwnerName()).isNull();
+            assertThat(released.isOwnedBy(null)).as("nobody owns an operative of the organisation").isFalse();
+            assertThat(released.isFrozen()).isTrue();
+            assertThat(released.getDescription()).isNull();
+            assertThat(released.getName()).isEqualTo(owned.pseudonymize(CLOCK).getName());
+        }
+        assertThat(deletedBefore.releaseToOrganisation(CLOCK).getDeleted()).as("keeps the time of the deletion")
+                .isEqualTo(deletedBefore.getDeleted());
+    }
+
+    @Test
+    void onlyAnOperativeWithNothingButItsPseudonymizedDataIsPseudonymized() {
         UUID id = UUID.randomUUID();
         Operative owned = Operative.builder().id(id).owner(OWNER).name("Quin").build();
         String pseudonym = "pseudonym-" + id.toString().replace("-", "");
+        Operative deleted = owned.toBuilder().description("Secret").build().pseudonymize(CLOCK);
 
-        assertThat(owned.pseudonymize(CLOCK).isPseudonymized()).isTrue();
+        assertThat(deleted.isPseudonymized()).as("with its owner").isTrue();
+        assertThat(deleted.releaseToOrganisation(CLOCK).isPseudonymized()).as("without an owner").isTrue();
         assertThat(owned.isPseudonymized()).isFalse();
         assertThat(owned.retire(CLOCK).isPseudonymized()).isFalse();
-        assertThat(owned.toBuilder().name(pseudonym).build().isPseudonymized())
-                .as("an operative with an owner is no pseudonym, whatever its name").isFalse();
         assertThat(owned.toBuilder().owner(null).build().isPseudonymized())
                 .as("an operative of the organisation with a name of its own").isFalse();
-        assertThat(owned.toBuilder().owner(null).name("pseudonym-" + UUID.randomUUID().toString().replace("-", ""))
+        assertThat(owned.toBuilder().name("pseudonym-" + UUID.randomUUID().toString().replace("-", ""))
                 .build().isPseudonymized()).as("the pseudonym of another operative").isFalse();
+        assertThat(deleted.toBuilder().description("New").build().isPseudonymized()).as("a description").isFalse();
+        assertThat(deleted.toBuilder().portraitUrl("https://example.invalid/p.png").build().isPseudonymized())
+                .as("a portrait").isFalse();
         assertThat(Operative.builder().name(pseudonym).build().isPseudonymized()).as("no id").isFalse();
     }
 
@@ -163,8 +185,10 @@ class OperativeTest {
 
         Operative reactivated = pseudonymized.reactivate(CLOCK);
         assertThat(reactivated.isFrozen()).as("reactivated: a normal operative again").isFalse();
-        assertThat(reactivated.isPseudonymized()).as("keeps pseudonym and stays without owner").isTrue();
-        assertThat(reactivated.getOwner()).isNull();
+        assertThat(reactivated.isPseudonymized()).as("keeps its pseudonym").isTrue();
+        assertThat(reactivated.getOwner()).as("stays assigned").isEqualTo(OWNER);
+        assertThat(reactivated.toBuilder().description("New").build().retire(CLOCK).isFrozen())
+                .as("retired with new data: can be deleted again").isFalse();
         assertThat(reactivated.retire(CLOCK).isFrozen()).as("retired again").isTrue();
     }
 

@@ -18,7 +18,8 @@ sign-on asks for your login. After the login, the banner of every page shows the
 **User profiles**, a button with your name, the bell with your last
 messages, and the button **Sign out**.
 
-An editor without the group `/cen/admin` gets the status `403`. The group `/cen/admin` in turn opens no editor area.
+An editor without the group `/cen/admin` gets the page **No access** with the status `403`. The group
+`/cen/admin` in turn opens no editor area.
 
 [[maintain, Maintaining the Message]]
 == Maintaining the Message

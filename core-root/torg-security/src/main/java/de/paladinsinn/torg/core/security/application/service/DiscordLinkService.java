@@ -118,7 +118,8 @@ public class DiscordLinkService implements DiscordLink {
     }
 
     @Override
-    public UserProfile unlink(final UUID profileId, final SecurityCaller caller) {
+    public UserProfile unlink(final UUID profileId, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, profileId, profiles);
         // The Discord id is contact data: the owner and an admin remove the link, a manager does not (ADR-056).
         UserProfile profile = profiles.findById(profileId)
                 .filter(found -> access.seesContactData(caller, found))

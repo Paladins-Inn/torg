@@ -38,7 +38,8 @@ articles**, and **Withdrawn articles**. The latest change comes first. Each arti
 * The last change and the languages of the article.
 * The expiry of a draft. A draft that no editor changes is deleted after 30 days. Drafts of decision points never
   expire.
-* A notice if the source changed or was deleted in the DCIS after an editor worked on the article.
+* A notice if the source changed or was deleted in the DCIS after an editor worked on the article, or if the data of a
+  person was removed.
 
 The filters above the list choose the faction, the state, the kind of the source, and only the articles with a notice.
 
@@ -148,6 +149,19 @@ released article is public at once. The following texts cannot be deleted.
 A change in the DCIS never changes an article that an editor worked on. The article gets a notice instead. Check the
 facts of the source, correct the article if necessary, and click **Acknowledge the notice**. Until then, the editing page
 shows the notice each time you open it.
+
+If a player deletes an operative in the DCIS, the DCIS replaces its name with a pseudonym and removes its description.
+Every article about this operative then gets the notice **The data of a person was removed in the DCIS**. Nobody else can
+remove the former name from your text, so check the article soon:
+
+. Tick **Only with a notice about the source** in the filters of the work list, and choose **Operative** as the kind of the
+  source.
+. Open the article, and check the title, the teaser, the text, and the images in every language.
+. Remove the former name, the description, and all other data of the person, or withdraw the article.
+. Click **Acknowledge the notice**.
+
+A draft that no editor changed is created again with the pseudonym. It needs no correction, only the acknowledgement.
+Also check other articles that name the operative, for example in a link: they get no notice.
 
 [[conflict, Changes by Another Editor]]
 == Changes by Another Editor

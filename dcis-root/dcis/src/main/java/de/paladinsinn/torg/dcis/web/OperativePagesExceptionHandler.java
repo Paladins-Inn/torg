@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
@@ -112,26 +111,6 @@ public class OperativePagesExceptionHandler {
             final Model model) {
         log.info("Operative not changed: changed by another user. operative={}", exception.getId());
         return render(HttpStatus.CONFLICT, "operatives.error.conflict.title", "operatives.error.conflict",
-                authentication, request, response, model);
-    }
-
-    /**
-     * @param exception the operative that has an owner or is retired, so it gets no new owner (ADR-041).
-     * @param authentication the user, if any.
-     * @param request the request.
-     * @param response the response.
-     * @param model the model.
-     * @return the 409 page.
-     */
-    @ExceptionHandler(OperativeNotAssignableException.class)
-    public String notAssignable(
-            final OperativeNotAssignableException exception,
-            final Authentication authentication,
-            final HttpServletRequest request,
-            final HttpServletResponse response,
-            final Model model) {
-        log.info("Operative owner not assigned: owned or retired. path={}", request.getRequestURI());
-        return render(HttpStatus.CONFLICT, "operative.owner.not-assignable.title", "operative.owner.not-assignable",
                 authentication, request, response, model);
     }
 

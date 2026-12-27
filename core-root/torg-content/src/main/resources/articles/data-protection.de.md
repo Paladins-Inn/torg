@@ -28,9 +28,10 @@ Die [Nutzungsbedingungen](/articles/terms-of-service) regeln die Nutzung der Pla
 
 Verantwortlich im Sinne von Art. 4 Nr. 7 DSGVO ist:
 
-Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Kaiserpfalz EDV-Service, Paladins Inn\
+Inhaber Roland T. Lichti\
 Darmstädter Str. 12, 64625 Bensheim, Deutschland\
-E-Mail: rlichti@kaiserpfalz-edv.de
+E-Mail: info@paladins-inn.de
 
 Einen Datenschutzbeauftragten haben wir nicht benannt, weil keine gesetzliche Pflicht dazu besteht (Art. 37 DSGVO,
 § 38 BDSG).
@@ -108,9 +109,13 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   Das Cookie entsteht nur, wenn du selbst eine Sprache auswählst.\
   **Speicherdauer:** Ein Jahr, oder bis du die Auswahl zurücksetzt.
 
-* **Daten:** Cookie `TORG_TZ` von Core Earth News mit der Zeitzone deines Browsers, zum Beispiel `Europe/Berlin`\
-  **Zweck:** Anzeige von Datum und Uhrzeit in deiner Zeitzone.
-  Ein Skript der Seite legt das Cookie beim ersten Aufruf an, auch ohne Anmeldung.\
+* **Daten:** Cookie `TORG_TZ` des DCIS, des Torg Codex und von Core Earth News, künftig auch von Torgen, mit der
+  Zeitzone deines Browsers, zum Beispiel `Europe/Berlin`\
+  **Zweck:** Anzeige von Datum und Uhrzeit in deiner Zeitzone und Vorbelegung der Zeitzone, wenn der Dienst ein neues
+  Nutzerprofil für dich anlegt.
+  Ein Skript der Seite legt das Cookie beim ersten Aufruf an, auch ohne Anmeldung, und ändert es nur, wenn sich die
+  Zeitzone deines Browsers ändert.
+  Jeder Dienst setzt sein eigenes Cookie.\
   **Speicherdauer:** Ein Jahr.
 
 * **Daten:** Liste der zuletzt angezeigten Benachrichtigungen des Torg Codex im Sitzungsspeicher deines Browsers
@@ -358,7 +363,7 @@ In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein k
 Wer was sehen kann:
 
 * Die Liste der Agenten und ihre Detailseiten sind öffentlich.
-  Den Eigentümer eines Agenten sehen nur der Eigentümer selbst, Orgas und Admins; die internen Notizen sehen nur
+  Den Eigentümer eines Agenten sehen nur der Eigentümer selbst, Orgas, Judges und Admins; die internen Notizen sehen nur
   Orgas und Admins.
 * Angemeldete Nutzer sehen die Briefings veröffentlichter Missionen.
   Den Commander eines Briefings sehen nur Orgas, Judges, Admins, der Commander selbst und die
@@ -399,23 +404,49 @@ Du kannst die Löschung von Daten über dich jederzeit verlangen (siehe „Deine
 
 ### Pseudonymisierung von Agenten
 
-Das Löschen eines Agenten pseudonymisiert ihn, statt ihn zu entfernen:
+Das Löschen eines Agenten pseudonymisiert die Daten im Agenten, statt ihn zu entfernen:
 
-* Die Verbindung zu deinem Profil wird entfernt; der Agent gehört danach der Organisation der Kampagne.
 * Der Name wird durch ein Pseudonym der Form `pseudonym-<Kennung>` ersetzt.
 * Beschreibung und Porträt werden entfernt; ein hochgeladenes Porträt wird gelöscht.
 * Der Agent wird in den Ruhestand versetzt.
-  Seine Fraktion und seine Historie bleiben erhalten.
-* Die Einträge seiner Historie, die du geschrieben hast, verlieren ihren Ersteller und erhalten den Text
-  `Removed by pseudonymization`.
+  Seine übrigen Angaben, zum Beispiel Beruf, Kosmos, Fraktion und Erfahrungspunkte, und seine Historie bleiben erhalten.
+* Der Agent bleibt deinem Nutzerprofil zugeordnet.
+  Du kannst ihn reaktivieren und ihm einen neuen Namen und eine neue Beschreibung geben.
+  Die gelöschten Daten werden dabei nicht wiederhergestellt.
+* Die Einträge seiner Historie bleiben erhalten.
+  Texte, die du dort selbst geschrieben hast, ersetzen wir durch `Removed at the deletion of the operative`; Zeitpunkt
+  und Ersteller dieser Einträge bleiben.
+  Einträge anderer bleiben unverändert.
+  Nennt einer davon noch den alten Namen, entfernen wir diese Angabe auf deinen Wunsch.
+
+Solange die Zuordnung besteht, sind auch die Daten eines gelöschten Agenten personenbezogene Daten über dich.
+Die Zuordnung sehen nur du, Orgas, Judges und Admins; alle anderen sehen nur das Pseudonym.
+Wenn du auch die Zuordnung entfernen lassen möchtest, lass dein Konto löschen (siehe „Schließen und Löschen deines
+Kontos“).
+
+Orgas, Judges und Admins können einen Agenten einem anderen Führungsoffizier zuordnen, auch einen gelöschten.
+Du hast dann keine Rechte mehr an ihm.
+
+* Die Historie des Agenten hält die Kennungen (UUID) der Nutzerprofile des bisherigen und des neuen Eigentümers fest.
+  Diesen Eintrag sehen nur Orgas, Judges, Admins und der jeweilige Eigentümer.
+* Der neue Eigentümer sieht die öffentlichen Einträge aus der Zeit davor, aber weder die privaten Einträge noch, wer die
+  Einträge geschrieben hat; ausgenommen sind Einträge, die er selbst geschrieben hat.
+* Du siehst nach der Zuordnung nur noch die öffentlichen Einträge und die privaten Einträge, die du geschrieben hast.
+* Die Historien beider Nutzerprofile erhalten einen Eintrag mit der Kennung des Agenten.
+* Ein Porträt, das du hochgeladen hast, gehört danach dem neuen Eigentümer.
 
 Briefings und Berichte nennen einen Agenten nur mit seiner Kennung.
 Nach der Pseudonymisierung erscheint dort und in der Personalakte das Pseudonym.
-Agenten im Ruhestand bleiben für alle lesbar, weil Spieler die Agenten ihrer Kampagne nachschlagen und die
-Pseudonymisierung die personenbezogenen Daten bereits entfernt hat.
+Agenten im Ruhestand bleiben für alle lesbar, weil Spieler die Agenten ihrer Kampagne nachschlagen; ein gelöschter Agent
+zeigt dabei nur sein Pseudonym und die übrigen Angaben.
 
-**Zweck:** Entfernung deiner personenbezogenen Daten bei Erhalt einer widerspruchsfreien Kampagne.\
-**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.
+**Zweck:** Entfernung von Name, Beschreibung und Porträt auf deinen Wunsch bei Erhalt einer widerspruchsfreien Kampagne;
+bei der Zuordnung zu einem anderen Führungsoffizier die Fortführung des Agenten und die Nachvollziehbarkeit des
+Wechsels.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.\
+**Speicherdauer:** Die Zuordnung bleibt, bis der Agent jemand anderem zugeordnet oder dein Konto gelöscht wird.
+Die Kennungen früherer Eigentümer in der Historie bleiben ohne feste Frist erhalten; nach der Löschung des Kontos führen
+sie zu keinem Nutzerprofil mehr.
 
 ### Schließen und Löschen deines Kontos
 
@@ -437,6 +468,10 @@ Bei der Löschung deines Kontos
 * entfernen wir die Verbindung deiner Agenten, Briefings, Debriefs, Berichte und Historieneinträge zu deinem
   Profil; diese Beiträge gehören danach der Organisation der Kampagne, und dein Name erscheint nicht mehr bei ihnen,
 * löschen wir die Bilder, die du hochgeladen hast; Agenten verlieren damit ihr hochgeladenes Porträt.
+  Ein Porträt, das mit einem Agenten an einen anderen Führungsoffizier übergegangen ist, bleibt bei diesem Agenten,
+* pseudonymisieren wir alle deine Agenten, auch bereits gelöschte, und entfernen ihre Zuordnung zu dir,
+* verlieren die Historieneinträge, die du geschrieben hast, ihren Ersteller und erhalten den Text
+  `Removed by pseudonymization`, auch bei Agenten, die inzwischen jemand anderem gehören.
 
 Die übrigen Inhalte der Kampagne bleiben erhalten: die Teilnahme von Agenten an Missionen, Briefings, Debriefs,
 Berichte, Ergebnisse und Historie.
@@ -444,8 +479,8 @@ Ohne sie würden die Geschichte der Kampagne und die Beiträge der anderen Teiln
 Nach der Löschung sind diese Inhalte mit keinem Konto mehr verbunden.
 Wenn ein Freitext, den du geschrieben hast, deinen Namen oder andere Daten über dich enthält, entfernen wir diese
 Angaben auf deinen Wunsch.
-Wenn du nicht möchtest, dass deine Agenten erhalten bleiben, lösche sie vor dem Schließen deines Kontos; das Löschen
-pseudonymisiert sie, wie oben beschrieben.
+Wenn du Name, Beschreibung und Porträt deiner Agenten schon früher entfernen möchtest, lösche die Agenten vor dem
+Schließen deines Kontos; ihre Zuordnung zu dir endet erst mit der Löschung des Kontos.
 Die Nutzungsbedingungen regeln die Rechte an deinen Beiträgen.
 
 **Rechtsgrundlage:** Für das Aufbewahren der Inhalte der Kampagne Art. 6 Abs. 1 lit. f DSGVO.
@@ -472,8 +507,7 @@ Das Nutzerprofil enthält:
 * die Anmeldekennung (Aussteller und Subject) deines Kontos beim Anmeldedienst und eine interne Kennung (UUID),
 * deinen Benutzernamen und deinen Namen, anfangs aus dem Anmeldedienst übernommen; deinen Namen kannst du ändern,
 * deine E-Mail-Adresse aus dem Anmeldedienst, verschlüsselt gespeichert (AES-256 im GCM-Modus),
-* deine Zeitzone, anfangs aus dem Cookie `TORG_TZ` übernommen, und die Einstellung, ob dein Profil öffentlich sichtbar
-  ist; ein neues Profil ist nicht öffentlich sichtbar,
+* deine Zeitzone, anfangs aus dem Cookie `TORG_TZ` übernommen,
 * deine Rollen, die aus den Gruppen deines Kontos beim Anmeldedienst stammen: Administrator, Redakteur aller Fraktionen
   oder Redakteur einer Fraktion, und den Zeitpunkt der letzten Prüfung der Rollen,
 * die Zeitpunkte der Erstellung, der letzten Änderung, einer Sperre und des Schließens sowie die Historie des Profils
@@ -529,12 +563,21 @@ Datenobjekte aller Fraktionen.
 
 Wenn du deinen Agenten im DCIS löschst (siehe „Pseudonymisierung von Agenten“), ersetzt Core Earth News in seiner Kopie
 den Namen durch das Pseudonym und entfernt Beschreibung und Porträtadresse.
-Entwürfe und Artikel ändert Core Earth News dabei nicht selbst: Sie erhalten einen Hinweis, und die Redaktion entscheidet
-über die Änderung.
+Einen Entwurf, den noch niemand bearbeitet hat, erzeugt Core Earth News sofort neu aus dieser Kopie; der frühere Name und
+die Beschreibung stehen dann nicht mehr darin.
+Bearbeitete, veröffentlichte und zurückgezogene Artikel ändert Core Earth News nicht selbst: Die Redaktion erhält den
+Hinweis, dass die Daten einer Person entfernt wurden, und prüft den Text.
 Wenn ein Artikel weiterhin Daten über dich enthält, kannst du die Löschung dieser Daten verlangen (siehe „Deine
 Rechte“).
 
 **Zweck:** Berichte über die gemeinsame Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung).
+Soweit deine Beiträge Daten anderer Personen enthalten, sicherst du nach § 5 der
+[Nutzungsbedingungen](/articles/terms-of-service) zu, dass du zu dieser Einwilligung berechtigt bist.\
+**Widerruf:** Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
+Schreib uns dafür an die Adresse im Abschnitt „Verantwortlicher“.
+Die Daten deines Agenten kannst du auch selbst entfernen, indem du ihn im DCIS löschst.
+Die Verarbeitung bis zum Widerruf bleibt rechtmäßig.\
 **Speicherdauer:** Ein Entwurf, den niemand bearbeitet, wird 30 Tage nach seiner letzten Änderung gelöscht; Entwürfe zu
 Entscheidungspunkten bleiben ohne feste Frist erhalten.
 Eine Kopie ohne Artikel wird 90 Tage nach der letzten Nachricht des DCIS gelöscht.
@@ -546,6 +589,14 @@ Redakteure können ein Bild von einer anderen Website übernehmen.
 Unser Server lädt das Bild dafür einmal herunter und speichert eine Kopie.
 Die andere Website erfährt dabei die IP-Adresse unseres Servers, nicht die des Redakteurs.
 Leser erhalten das Bild von unserem Server; ihr Browser ruft die andere Website dafür nicht auf.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung als Redakteur).
+Soweit ein Bild Daten anderer Personen enthält, sicherst du nach § 5 der
+[Nutzungsbedingungen](/articles/terms-of-service) zu, dass du zu dieser Einwilligung berechtigt bist.\
+**Widerruf:** Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
+Schreib uns dafür an die Adresse im Abschnitt „Verantwortlicher“; die Bilder eines Artikels, den du bearbeiten darfst,
+kannst du auch selbst löschen.
+Die Verarbeitung bis zum Widerruf bleibt rechtmäßig.
 
 ## Discord-Bot „Torg Codex“
 
@@ -741,7 +792,7 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
 * Benachrichtigungen des DCIS: keine Speicherung; eine fehlgeschlagene Zustellung wird nur im Arbeitsspeicher
   wiederholt.
 * Cookie `TORG_LANG`: ein Jahr.
-* Cookie `TORG_TZ` von Core Earth News: ein Jahr.
+* Cookie `TORG_TZ`: ein Jahr.
 * Technische Protokolle: 90 Tage.
 * Nutzerprofil im Torg Codex mit seinen API-Keys, seiner Historie und dem Prüfprotokoll der Redaktion: solange das
   Konto besteht; Löschung drei Jahre nach dem Schließen.
@@ -787,11 +838,13 @@ Du hast nach der DSGVO folgende Rechte:
 * **Einschränkung der Verarbeitung** (Art. 18 DSGVO),
 * **Datenübertragbarkeit** (Art. 20 DSGVO),
 * **Widerspruch** gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO aus Gründen, die sich aus deiner
-  besonderen Situation ergeben (Art. 21 DSGVO).
+  besonderen Situation ergeben (Art. 21 DSGVO),
+* **Widerruf** einer Einwilligung jederzeit mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO); auf einer Einwilligung
+  beruhen die Abschnitte „Daten aus dem DCIS“ und „Bilder von anderen Websites“ von Core Earth News.
 
 Da der Bot und der Web-Reader Daten nur kurzzeitig halten, liegen zum Zeitpunkt deiner Anfrage oft keine Daten mehr
 zu dir vor.
-Für Anfragen schreib uns an rlichti@kaiserpfalz-edv.de.
+Für Anfragen schreib uns an info@paladins-inn.de.
 
 Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in
 dem Mitgliedstaat deines Aufenthaltsorts, deines Arbeitsplatzes oder des mutmaßlichen Verstoßes.

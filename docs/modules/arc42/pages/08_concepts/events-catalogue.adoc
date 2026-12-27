@@ -86,7 +86,7 @@ routing key and `.v1`; for example, `dcis.mission.created` has the type `de.pala
 
 .3+| Operatives
 | dcis.operative.created | An operative is created.
-| dcis.operative.updated | An operative is changed, reactivated, given a new owner, or pseudonymized ({adr-041}).
+| dcis.operative.updated | An operative is changed, reactivated, assigned to another owner, or pseudonymized ({adr-041}).
 | dcis.operative.deleted | An operative is retired.
 
 .4+| Missions
@@ -174,8 +174,8 @@ common fields.
 |===
 | Field | Type | Meaning
 | faction | string | The slug of the faction.
-| owner | UUID | The user profile of the owner, or `null` for an operative of the organisation, for example a
-  pseudonymized one ({adr-041}).
+| owner | UUID | The user profile of the owner, or `null` for an operative of the organisation. A pseudonymized
+  operative keeps its owner until the user profile of the owner is purged ({adr-041}).
 | name | string | The name, or the pseudonym of a pseudonymized operative.
 | cosm | string | The slug of the cosm of origin.
 | occupation | string | The occupation, or `null`.
@@ -185,12 +185,18 @@ common fields.
 | money | integer | The money.
 | description | string | The public description, or `null`.
 | notes | string | The internal notes of the Delphi Council, or `null`.
-| pseudonymized | boolean | Whether the operative is pseudonymized ({adr-041}).
+| pseudonymized | boolean | Whether the operative carries only its pseudonymized data ({adr-041}): `true` if its name is the
+  pseudonym of its ID and it has neither a description nor a portrait, with or without an owner. It is `true` after a
+  deletion, stays `true` after an assignment and after a reactivation, and becomes `false` as soon as the operative gets
+  another name, a description, or a portrait. Core Earth News
+  removes the former data of the operative when it is `true` and the operative is retired ({adr-065}).
 |===
 
 The data of an operative names its owner only by the UUID of the user profile. It never carries the name of the owner,
-the issuer or subject of the identity, or contact data. A pseudonymized operative sends `updated` with its pseudonymized
-state: no owner, the pseudonym, no description, and no portrait. A retired operative sends `deleted` with the time of the retirement in `deleted`.
+the issuer or subject of the identity, or contact data. The former owner of an assignment and the acting user are never
+published. A pseudonymized operative sends `updated` with its pseudonymized
+state: the pseudonym, no description, and no portrait. A receiver MUST recognise it by `pseudonymized`, never by a missing
+owner. A retired operative sends `deleted` with the time of the retirement in `deleted`.
 
 .Missions (`mission`)
 [cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]

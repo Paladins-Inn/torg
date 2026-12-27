@@ -77,12 +77,24 @@ public final class UserProfileTexts {
      *         {@code user-profile.role-family.<family>} with the scope as argument, else the role itself.
      */
     public String role(final String role) {
+        return role(role, RoleScopeNames.NONE);
+    }
+
+    /**
+     * @param role  a role of the catalogue, for example {@code admin} or {@code editor/delphi-council}.
+     * @param names the names of the scopes of the application.
+     * @return its label like {@link #role(String)}; a scoped role shows the name of the scope if the application names
+     *         it, else the scope.
+     */
+    public String role(final String role, final RoleScopeNames names) {
         if (has(ROLE + role)) {
             return text(ROLE + role);
         }
         int separator = role.indexOf('/');
         if (separator > 0 && has(FAMILY + role.substring(0, separator))) {
-            return text(FAMILY + role.substring(0, separator), role.substring(separator + 1));
+            String family = role.substring(0, separator);
+            String scope = role.substring(separator + 1);
+            return text(FAMILY + family, names.nameOf(family, scope, locale).orElse(scope));
         }
         return role;
     }

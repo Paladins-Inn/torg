@@ -2,7 +2,8 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The user profiles of one page as a table or as tiles (ADR-064): part of the list page and the answer to HTMX
      requests. The list is no live region, so a search does not read the whole list; the application announces the
-     short text of data-announce, the number of profiles found, through its own live region (A11Y-20).
+     short text of data-announce, the number of profiles found, through its own live region (A11Y-20). A profile that the viewer may not open, for example after a search by the id, has no
+     link.
 
      view   the list.
      t      the texts. --%>
@@ -19,7 +20,7 @@
                 <li class="col">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h2 class="h6 card-title"><a href="${row.url()}">${row.name()}</a></h2>
+                            <h2 class="h6 card-title">@if(row.url() != null)<a href="${row.url()}">${row.name()}</a>@else${row.name()}@endif</h2>
                             <p class="card-text mb-2"><code>${row.userName()}</code></p>
                             <p class="card-text mb-0">
                                 @for(var role : row.roles())
@@ -51,7 +52,7 @@
                 <tbody>
                 @for(var row : view.rows())
                     <tr>
-                        <td><a href="${row.url()}">${row.name()}</a></td>
+                        <td>@if(row.url() != null)<a href="${row.url()}">${row.name()}</a>@else${row.name()}@endif</td>
                         <td><code>${row.userName()}</code></td>
                         <td>
                             @for(var role : row.roles())

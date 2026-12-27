@@ -239,6 +239,9 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-27
+| A deleted (pseudonymized) operative keeps the UUID of its owner in its events. Receivers recognise the
+  pseudonymization by the field `pseudonymized`, never by a missing owner ({adr-041}).
+| 2026-12-27
 | The events about operatives carry the UUID of the user profile of the owner, without its name or identity; a
   pseudonymized operative has no owner.
 | 2026-12-27

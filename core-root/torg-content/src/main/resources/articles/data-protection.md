@@ -27,9 +27,10 @@ The [Terms of Service](/articles/terms-of-service) govern the use of the platfor
 
 The controller within the meaning of Art. 4(7) GDPR is:
 
-Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Kaiserpfalz EDV-Service, Paladins Inn\
+Inhaber Roland T. Lichti\
 Darmstädter Str. 12, 64625 Bensheim, Germany\
-Email: rlichti@kaiserpfalz-edv.de
+Email: info@paladins-inn.de
 
 We have not appointed a data protection officer because there is no legal obligation to do so (Art. 37 GDPR,
 § 38 BDSG (German Federal Data Protection Act)).
@@ -102,9 +103,13 @@ The platform uses only cookies and browser storage that are technically required
   The cookie is created only when you select a language yourself.\
   **Storage period:** One year, or until you reset the selection.
 
-* **Data:** Cookie `TORG_TZ` of Core Earth News with the time zone of your browser, for example `Europe/Berlin`\
-  **Purpose:** Showing dates and times in your time zone.
-  A script of the page creates the cookie at your first visit, even without signing in.\
+* **Data:** Cookie `TORG_TZ` of the DCIS, the Torg Codex, and Core Earth News, in future also of Torgen, with the time
+  zone of your browser, for example `Europe/Berlin`\
+  **Purpose:** Showing dates and times in your time zone, and presetting the time zone when the service creates a new
+  user profile for you.
+  A script of the page creates the cookie at your first visit, even without signing in, and changes it only when the time
+  zone of your browser changes.
+  Each service sets its own cookie.\
   **Storage period:** One year.
 
 * **Data:** List of the notifications of the Torg Codex shown most recently, in the session storage of your browser
@@ -345,7 +350,7 @@ The campaign creates the following data, which can be linked to your profile:
 Who can see what:
 
 * The list of operatives and their detail pages are public.
-  Only the owner, orgas, and admins see the owner of an operative; only orgas and admins see the internal notes.
+  Only the owner, orgas, judges, and admins see the owner of an operative; only orgas and admins see the internal notes.
 * Signed-in users see the briefings of published missions.
   Only orgas, judges, admins, the commander, and the handlers of registered operatives see the commander of a
   briefing.
@@ -384,22 +389,47 @@ You can ask for the deletion of data about you at any time (see "Your rights").
 
 ### Pseudonymisation of operatives
 
-Deleting an operative pseudonymises it instead of removing it:
+Deleting an operative pseudonymises the data in the operative instead of removing it:
 
-* The link to your profile is removed; the operative then belongs to the organisation of the campaign.
 * The name is replaced by a pseudonym of the form `pseudonym-<ID>`.
 * Description and portrait are removed; an uploaded portrait is deleted.
 * The operative is retired.
-  Its faction and its history remain.
-* The entries of its history that you wrote lose their creator and get the text `Removed by pseudonymization`.
+  Its other data, for example occupation, cosm, faction, and experience points, and its history remain.
+* The operative stays assigned to your user profile.
+  You can reactivate it and give it a new name and a new description.
+  This does not restore the deleted data.
+* The entries of its history remain.
+  We replace texts that you wrote there yourself with `Removed at the deletion of the operative`; the time and the
+  creator of these entries stay.
+  Entries of others stay unchanged.
+  If one of them still names the old name, we remove this information at your request.
+
+As long as the assignment exists, the data of a deleted operative is personal data about you as well.
+Only you, orgas, judges, and admins see the assignment; everybody else sees only the pseudonym.
+If you want the assignment removed too, have your account deleted (see "Closing and deleting your account").
+
+Orgas, judges, and admins can assign an operative to another handler, also a deleted one.
+You then have no rights on it any more.
+
+* The history of the operative records the IDs (UUIDs) of the user profiles of the former and the new owner.
+  Only orgas, judges, admins, and the present owner see this entry.
+* The new owner sees the public entries from before the assignment, but neither the private entries nor who wrote the
+  entries, except for entries that they wrote themselves.
+* After the assignment, you see only the public entries and the private entries that you wrote.
+* The histories of both user profiles get an entry with the ID of the operative.
+* A portrait that you uploaded belongs to the new owner afterwards.
 
 Briefings and reports name an operative only by its ID.
 After the pseudonymisation, the pseudonym appears there and in the personnel file.
-Retired operatives stay readable for everyone, because players look up the operatives of their campaign and the
-pseudonymisation has already removed the personal data.
+Retired operatives stay readable for everyone, because players look up the operatives of their campaign; a deleted
+operative shows only its pseudonym and its other data.
 
-**Purpose:** Removing your personal data while keeping the campaign consistent.\
-**Legal basis:** Art. 6(1)(f) GDPR.
+**Purpose:** Removing the name, the description, and the portrait at your request while keeping the campaign consistent;
+for the assignment to another handler, continuing the operative and being able to trace the change.\
+**Legal basis:** Art. 6(1)(f) GDPR.\
+**Storage period:** The assignment remains until the operative is assigned to somebody else or your account is deleted.
+The IDs of former owners in the history remain without a fixed time limit; after the deletion of the account they no
+longer lead to a user profile.
 
 ### Closing and deleting your account
 
@@ -421,6 +451,10 @@ When your account is deleted, we
 * remove the link of your operatives, briefings, debriefs, reports, and history entries to your profile; these
   contributions then belong to the organisation of the campaign, and your name no longer appears with them,
 * delete the images you uploaded; operatives thereby lose their uploaded portrait.
+  A portrait that went to another handler together with an operative stays with this operative,
+* pseudonymise all your operatives, including those already deleted, and remove their assignment to you,
+* remove the creator from the history entries that you wrote and replace their text with `Removed by pseudonymization`,
+  also for operatives that belong to somebody else by now.
 
 The other content of the campaign remains: the participation of operatives in missions, briefings, debriefs, reports,
 results, and history.
@@ -428,8 +462,8 @@ Without it, the story of the campaign and the contributions of the other partici
 contradictions.
 After the deletion, this content is no longer linked to any account.
 If a free text that you wrote contains your name or other data about you, we remove this information at your request.
-If you do not want your operatives to remain, delete them before you close your account; deleting pseudonymises them,
-as described above.
+If you want the names, descriptions, and portraits of your operatives removed earlier, delete the operatives before you
+close your account; their assignment to you ends only when the account is deleted.
 The Terms of Service govern the rights in your contributions.
 
 **Legal basis:** For keeping the content of the campaign, Art. 6(1)(f) GDPR.
@@ -454,8 +488,7 @@ The user profile contains:
 * the sign-in identifier (issuer and subject) of your account at the sign-in service and an internal ID (UUID),
 * your username and your name, initially taken from the sign-in service; you can change your name,
 * your email address from the sign-in service, stored encrypted (AES-256 in GCM mode),
-* your time zone, initially taken from the cookie `TORG_TZ`, and the setting whether your profile is publicly visible; a
-  new profile is not publicly visible,
+* your time zone, initially taken from the cookie `TORG_TZ`,
 * your roles, which come from the groups of your account at the sign-in service: administrator, editor of all factions, or
   editor of one faction, and the time of the last check of the roles,
 * the times of creation, of the last change, of a lock, and of closing, and the history of the profile with the changes
@@ -509,10 +542,20 @@ all factions.
 
 When you delete your operative in the DCIS (see "Pseudonymisation of operatives"), Core Earth News replaces the name in
 its copy with the pseudonym and removes the description and the address of the portrait.
-Core Earth News does not change drafts and articles itself: they get a notice, and the editors decide on the change.
+If nobody has edited a draft yet, Core Earth News immediately generates it again from this copy; the former name and the
+description are then no longer in it.
+Core Earth News does not change edited, released, and withdrawn articles itself: the editors get the notice that the data
+of a person was removed, and they check the text.
 If an article still contains data about you, you can ask for the deletion of this data (see "Your Rights").
 
 **Purpose:** Reports on the shared campaign.\
+**Legal basis:** Art. 6(1)(a) GDPR (your consent).
+Insofar as your contributions contain data of other persons, you warrant under § 5 of the
+[Terms of Service](/articles/terms-of-service) that you are entitled to give this consent.\
+**Withdrawal:** You can withdraw your consent at any time with effect for the future (Art. 7(3) GDPR).
+To do so, write to us at the address in the section "Controller".
+You can also remove the data of your operative yourself by deleting it in the DCIS.
+The processing until the withdrawal remains lawful.\
 **Storage period:** A draft that nobody edits is deleted 30 days after its last change; drafts about decision points
 remain without a fixed time limit.
 A copy without an article is deleted 90 days after the last message of the DCIS.
@@ -524,6 +567,14 @@ Editors can take over an image from another website.
 For this, our server downloads the image once and stores a copy.
 The other website learns the IP address of our server, not that of the editor.
 Readers receive the image from our server; their browser does not call the other website for it.
+
+**Legal basis:** Art. 6(1)(a) GDPR (your consent as an editor).
+Insofar as an image contains data of other persons, you warrant under § 5 of the
+[Terms of Service](/articles/terms-of-service) that you are entitled to give this consent.\
+**Withdrawal:** You can withdraw your consent at any time with effect for the future (Art. 7(3) GDPR).
+To do so, write to us at the address in the section "Controller"; you can also delete the images of an article that you
+may edit yourself.
+The processing until the withdrawal remains lawful.
 
 ## Discord Bot "Torg Codex"
 
@@ -710,7 +761,7 @@ be in a third country, which we cannot influence.
 * Counter and name suggestions of the Bot: one minute and two minutes.
 * Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
 * Cookie `TORG_LANG`: one year.
-* Cookie `TORG_TZ` of Core Earth News: one year.
+* Cookie `TORG_TZ`: one year.
 * Technical logs: 90 days.
 * User profile in the Torg Codex, with its API keys, its history, and the editorial audit log: as long as the account
   exists; deletion three years after closing.
@@ -756,11 +807,13 @@ Under the GDPR you have the following rights:
 * **Restriction of processing** (Art. 18 GDPR),
 * **Data portability** (Art. 20 GDPR),
 * **Objection** to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation
-  (Art. 21 GDPR).
+  (Art. 21 GDPR),
+* **Withdrawal** of a consent at any time with effect for the future (Art. 7(3) GDPR); the sections "Data from the DCIS"
+  and "Images from other websites" of Core Earth News are based on a consent.
 
 Because the Bot and the web reader hold data only briefly, there is often no longer any data about you at the time of
 your request.
-For requests, write to us at rlichti@kaiserpfalz-edv.de.
+For requests, write to us at info@paladins-inn.de.
 
 You also have the right to lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), in
 particular in the Member State of your residence, your place of work, or the place of the alleged infringement.

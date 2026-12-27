@@ -521,6 +521,8 @@ class EventHistoryEntry {
 	{field} -pseudonymizedCreator : UUID
 	{field} -replaceable : boolean
 	{field} -textKey : String
+	{field} -withoutCreator : boolean
+	{method} +anonymous () : EventHistoryEntry
 	{method} +arguments () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -533,6 +535,7 @@ class EventHistoryEntry {
 	{method} +textKey () : String
 	{method} +toString () : String
 	{method} +visibility () : HistoryType
+	{method} +withoutCreator () : boolean
 }
 
 
@@ -729,6 +732,7 @@ class FactionXpEvent {
 
 
 class HistoryEntry {
+	{field} {static} +ERASED_DATA : String
 	{field} {static} +MAX_DATA_LENGTH : int
 	{field} {static} +PSEUDONYMIZED_DATA : String
 	{field} -created : OffsetDateTime
@@ -1040,6 +1044,7 @@ class Operative {
 	{field} -occupation : String
 	{field} -owner : UUID
 	{field} -ownerName : String
+	{field} -ownerSince : OffsetDateTime
 	{field} -portraitUrl : String
 	{field} -version : Integer
 	{field} -xp : long
@@ -1051,7 +1056,6 @@ class Operative {
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
 	{method} +hashCode () : int
-	{method} +isAssignable () : boolean
 	{method} +isFrozen () : boolean
 	{method} +isOwnedBy ( profile : UUID ) : boolean
 	{method} +isPseudonymized () : boolean
@@ -1061,6 +1065,7 @@ class Operative {
 	{method}  {static} -pseudonymOf ( id : UUID ) : String
 	{method} +pseudonymize ( clock : Clock ) : Operative
 	{method} +reactivate ( clock : Clock ) : Operative
+	{method} +releaseToOrganisation ( clock : Clock ) : Operative
 	{method} +retire ( clock : Clock ) : Operative
 	{method} +toBuilder () : OperativeBuilder
 	{method} +toString () : String
@@ -1083,6 +1088,7 @@ class OperativeBuilder {
 	{field} -occupation : String
 	{field} -owner : UUID
 	{field} -ownerName : String
+	{field} -ownerSince : OffsetDateTime
 	{field} -portraitUrl : String
 	{field} -version : Integer
 	{field} -xp : long
@@ -1100,6 +1106,7 @@ class OperativeBuilder {
 	{method} +occupation ( occupation : String ) : OperativeBuilder
 	{method} +owner ( owner : UUID ) : OperativeBuilder
 	{method} +ownerName ( ownerName : String ) : OperativeBuilder
+	{method} +ownerSince ( ownerSince : OffsetDateTime ) : OperativeBuilder
 	{method} +portraitUrl ( portraitUrl : String ) : OperativeBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : OperativeBuilder
@@ -1145,6 +1152,7 @@ class OperativeEvent {
 	{method} +hashCode () : int
 	{method} +history () : EventHistory
 	{method} +operative () : Operative
+	{method} +ownerChange () : OwnerChange
 	{method} +toString () : String
 }
 
@@ -1155,6 +1163,7 @@ class OperativeNamingPolicy {
 	{field} {static} +NAME_PATTERN : String
 	{field} {static} -PATTERN : Pattern
 	{method}  {static} -check ( field : String , value : String , result : List ) : void
+	{method} +reservedNameViolation ( name : String , previous : String ) : Optional
 	{method} +violations ( operative : Operative ) : List
 	{method} +violationsOf ( operative : Operative ) : List
 }
@@ -1260,6 +1269,17 @@ enum OutcomeLevel {
 	{field} +GOOD
 	{field} +OUTSTANDING
 	{field} +SUCCESS
+}
+
+
+class OwnerChange {
+	{field} -former : UUID
+	{field} -owner : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +former () : UUID
+	{method} +hashCode () : int
+	{method} +owner () : UUID
+	{method} +toString () : String
 }
 
 
@@ -1589,6 +1609,7 @@ OperativeDebriefBuilder -->  OutcomeLevel : success
 OperativeEvent *--  DcisChange : change
 OperativeEvent *--  EventHistory : history
 OperativeEvent *--  Operative : operative
+OperativeEvent *--  OwnerChange : ownerChange
 OperativeEvent ..|>  HistoryEvent
 OperativeParticipant *--  ParticipationStatus : status
 OperativeParticipantBuilder -->  ParticipationStatus : status$value

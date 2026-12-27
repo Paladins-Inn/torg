@@ -15,7 +15,7 @@ include::partial$wireframes/dcis/history-entries.adoc[]
 | Creator |
 | UserProfile
 | The user profile of the user who created the history entry ({adr-053}, {adr-056}).
-Empty if the entry belongs to the organisation, for example after the pseudonymization of an operative.
+Empty if the entry belongs to the organisation, for example after the purge of the user profile of its creator.
 
 | Type | {mand}
 | Enum: `public`, `private`, `secret`
@@ -26,6 +26,7 @@ public::
 private::
   Visible to `ADMIN`, `JUDGE`, `ORGA`, the creator of this entry, and the user who controls the data object that
   this history entry belongs to.
+  The owner of an assigned operative sees the entries from the time of the assignment on, and the own ones ({adr-053}).
 secret::
     Visible to `ADMIN`, `JUDGE` and `ORGA` only.
 
@@ -36,7 +37,8 @@ The default texts, for example `Created operative`, are English, whatever the la
 A text that the user enters is stored as written.
 Entries about the registration of operatives for briefings and reports name the operative by ID and not by name,
 for example `Registered operative <id>`.
-The pseudonymisation of an operative does not rewrite these entries.
+The assignment of an operative names the user profiles of the former and the new owner by their IDs, in a `private` entry
+without a creator, and adds an entry with the ID of the operative to the history of both user profiles ({adr-041}).
 A change of a registration also writes a `private` entry in the history of the operative, for example
 `Registered for briefing <id>`, and, if the acting user has a user profile, one in the history of that profile, for
 example `Registered operative <id> for briefing <id>`.
@@ -50,8 +52,8 @@ registration, also when the briefing or report hides its commander elsewhere.
 | Modified | {mand}
 | DateTime
 | Same as `Created`, because history entries are immutable.
-The one exception is the pseudonymization of the data object, which removes the creator and the text of the entries
-of the former owner ({adr-053}).
+The exceptions are the purge of a user profile, which removes the creator and the text of the entries that the profile
+wrote, and the deletion of an operative, which replaces the texts that its owner typed ({adr-053}).
 
 | Deleted |
 | DateTime

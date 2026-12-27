@@ -67,7 +67,7 @@ package "User Profiles" as ProfileCases {
   usecase "Browse user profile lists or tiles" as BrowseProfiles
   usecase "View operative details\nwith the owner" as Operatives
   usecase "Delete operatives by pseudonymising\nthem and reactivate retired ones" as OperativeDeletion
-  usecase "Assign a new owner to an\nactive operative without owner" as AssignOwner
+  usecase "Assign an operative to\nanother handler" as AssignOwner
   usecase "Add manual history entries,\nalso to frozen operatives" as OperativeHistory
 
   CreateProfile -[hidden]right- Profiles

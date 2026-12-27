@@ -5,21 +5,21 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
-import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent.OwnerChange;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -37,26 +37,41 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Gives an operative without owner a new owner (ADR-041): JUDGE and ADMIN assign the user profile of a handler to an
- * active operative that nobody owns, for example a pseudonymized operative after its reactivation. The change and its
- * history entry are stored together (ADR-053); the persistence compares the version of the operative when it saves it,
- * so a change of another user in between is refused (to-do 37).
+ * Assigns an operative to another owner (ADR-041): ORGA, JUDGE, and ADMIN give every operative, active, retired, or
+ * deleted, the user profile of a handler as new owner. The use case writes no history: it publishes the event of the
+ * operative with both owners, from which the history recorder derives the entries (ADR-053). The persistence compares the
+ * version of the operative when it saves it, so a change of another user in between is refused (to-do 37).
  *
  * @author klenkes74
  * @since 2.2.0
  */
 @Slf4j
 @RequiredArgsConstructor
-public class OperativeOwnerService implements OperativeOwnerCommand {
+public class OperativeOwnerService implements OperativeOwnerCommand, OperativeOwnerQuery {
     @NonNull
     private final OperativePersistencePort operatives;
     @NonNull
     private final UserProfilePersistencePort profiles;
+    /** Hands an uploaded portrait of the former owner over to the new one (ADR-042). */
+    @NonNull
+    private final TitleImages titleImages;
     /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
     private final DcisEventPort events;
     @NonNull
     private final Clock clock;
+
+    @Override
+    public List<UserProfile> candidates(final OperativeCaller caller) {
+        if (!OperativeVisibility.canAssignOwner(null, caller)) {
+            log.info("Candidates for an owner not listed: the caller assigns no operatives. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), null);
+        }
+        List<UserProfile> result = profiles.findAll(
+                new UserProfileSearch(UserRole.HANDLER, true, null, null, false));
+        log.debug("Listed the candidates for an owner. caller={}, count={}", caller.logId(), result.size());
+        return result;
+    }
 
     @Override
     public Operative assignOwner(
@@ -69,13 +84,14 @@ public class OperativeOwnerService implements OperativeOwnerCommand {
                     return new OperativeNotFoundException(faction, id);
                 });
         if (!OperativeVisibility.canAssignOwner(stored, caller)) {
-            log.info("Operative owner not assigned: the caller is neither judge nor admin. operative={}, caller={}",
+            log.info("Operative owner not assigned: the caller is neither orga, judge, nor admin. operative={}, caller={}",
                     id, caller.logId());
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
-        if (!stored.isAssignable()) {
-            log.info("Operative owner not assigned: owned or retired. operative={}, caller={}", id, caller.logId());
-            throw new OperativeNotAssignableException(faction, id);
+        if (stored.isOwnedBy(owner)) {
+            log.info("Operative owner not assigned: the profile owns it already. operative={}, caller={}", id,
+                    caller.logId());
+            return stored;
         }
 
         List<Violation> violations = new ArrayList<>(violationsOf(owner));
@@ -89,20 +105,14 @@ public class OperativeOwnerService implements OperativeOwnerCommand {
             throw InvalidOperativeException.of(violations);
         }
 
-        Operative assigned = stored.assignOwner(owner, clock);
-        Operative result = operatives.save(assigned);
-        publish(DcisChange.UPDATED, result, HistoryOwner.of(assigned), HistoryAction.OWNER_ASSIGNED, historyEntry,
-                caller);
+        String portrait = titleImages.handOver(stored.getPortraitUrl(), id, stored.getOwner(), owner);
+        Operative result = operatives.save(
+                stored.assignOwner(owner, clock).toBuilder().portraitUrl(portrait).build());
+        // The recorder derives the history entries of the operative and of both profiles from the event (ADR-053).
+        events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(), historyEntry),
+                new OwnerChange(stored.getOwner(), owner)));
         log.info("Operative owner assigned. operative={}, caller={}", id, caller.logId());
         return result;
-    }
-
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
-    private void publish(
-            final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
-            final String text, final OperativeCaller caller) {
-        events.publish(new OperativeEvent(change, changed, EventHistory.of(caller.profileId(), text,
-                HistoryEntries.change(owner, action))));
     }
 
     /**

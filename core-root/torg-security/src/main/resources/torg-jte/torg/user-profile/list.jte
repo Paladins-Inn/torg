@@ -32,7 +32,7 @@
         <input type="hidden" name="view" value="tiles">
     @endif
     <div class="col-sm-4">
-        <label class="form-label" for="torg-up-text">${t.text("user-profile.filter.text")}</label>
+        <label class="form-label" for="torg-up-text">${t.text(view.idSearch() ? "user-profile.filter.text-or-id" : "user-profile.filter.text")}</label>
         <input class="form-control" id="torg-up-text" name="text" type="search" value="${view.text()}">
     </div>
     <div class="col-sm-3">

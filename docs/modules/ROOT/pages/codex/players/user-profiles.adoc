@@ -197,8 +197,11 @@ Who may grant and revoke which role:
 not available, nothing changes, and you get an error. If the group of a publication does not exist yet, {codex}
 creates it. Every change writes an entry into the history of the profile.
 
-A change at the single sign-on reaches the profile at the next sign-in of the user. For API keys, it reaches the
-profile within 15 minutes.
+A role that you grant takes effect at the next sign-in of the user. A role that you revoke ends within one minute, also in
+a running session. A revoked admin or chief editor changes no profile from the next request on.
+
+A change that somebody makes at the single sign-on itself reaches the profile at the next sign-in of the user or when an
+admin reloads the roles. For API keys, it reaches the profile within 15 minutes.
 
 === Locking a Profile
 
@@ -208,9 +211,11 @@ request of the session. The owner still reads the own profile. The admin can unl
 
 === Closing and Deleting a Profile
 
-When a user no longer needs the profile, or when the editorial work ends, an admin closes the profile. Three years
-after closing, {codex} deletes the profile with its API keys and its history, unless a lawsuit is ongoing or
-expected, or the user agreed in writing to keep it. The catalogue content that the user edited stays.
+You close your own account with **Close my account** on your profile. An admin cannot close the own account: the profile
+shows a note instead of the button, and another admin closes it. When the editorial work of a user ends, an admin
+closes the profile. Three years after closing, {codex} deletes the profile with its API keys and its history, unless a
+lawsuit is ongoing or expected, or the user agreed in writing to keep it. The catalogue content that the user edited
+stays.
 
 == Related Pages
 

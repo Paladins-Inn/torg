@@ -148,10 +148,12 @@ class EditorialSecurityIT {
             mvc.perform(get(API).header("Authorization", "Bearer " + token("browser", role, 300, null)))
                     .andExpect(status().isForbidden());
         }
+        profileUnchangedForLong();
         // The group /torg-codex/editors/CHIEF makes an editor of the publication "CHIEF", never the chief editor.
         mvc.perform(get("/api/admin/security-grants")
                         .header("Authorization", "Bearer " + token("browser", "ROLE_EDITOR_CHIEF", 300, null)))
                 .andExpect(status().isOk()).andExpect(content().string("CHIEF"));
+        profileUnchangedForLong();
         mvc.perform(get(API).header("Authorization", "Bearer " + token("browser", "ROLE_CHIEF_EDITOR", 300, null)))
                 .andExpect(status().isNotFound()).andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
     }
@@ -473,8 +475,17 @@ class EditorialSecurityIT {
         return token("browser", persona.roles(), 300, null);
     }
 
+    /**
+     * The last change of the profile is long ago: the tokens of these tests stand for the roles that Keycloak has now, and
+     * only a token that is newer than the last change synchronizes the profile (ADR-064).
+     */
+    void profileUnchangedForLong() {
+        profiles.update("update torg_user_profile set modified = created - interval '1 day' where subject = ?", subject);
+    }
+
     org.springframework.mock.web.MockHttpServletResponse api(String method, String path, String token, String body,
                                                              String ifMatch) throws Exception {
+        profileUnchangedForLong();
         var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .request(org.springframework.http.HttpMethod.valueOf(method), path)
                 .header("Authorization", "Bearer " + token).accept(MEDIA_TYPE);

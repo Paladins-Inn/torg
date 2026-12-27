@@ -157,6 +157,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **Lifecycle.** Closing a profile sets `closed_at` and `purge_after` three years later. A profile with
   `retention_hold` is not deleted. An admin locks a profile with the soft lock: a locked profile gets no role of the
   profile at its sign-in, and its API keys are refused.
+  * The owner closes the own account. An admin MUST NOT close the own account, so that the last admin never locks the
+    system out. The own profile page of an admin shows a sentence with the reason and the way out instead of the button.
   * The purge can delete each due profile in a transaction of its own: it locks the profile, runs the purge hooks of
     the application (`UserProfilePurgeHook`), deletes the profile, and publishes `UserProfileDeleted`. A failing hook
     rolls back the purge of that profile only. A restored profile or a profile with a retention hold is not purged.
@@ -173,6 +175,16 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
     become empty. Its parties and arbitration-blocklist entries are removed. The portraits of the operatives are
     deleted, and the owner of every other image that the profile uploaded becomes `[deleted]` ({adr-042}).
+  * The purge also deletes the copy of the profile in the former tables, in the same transaction and through a purge
+    hook: the row of `dcis_user_profile` with its roles and API keys in the DCIS, and the row of
+    `torg_editorial_identity` in the Torg Codex. No data object refers to these rows, so nothing of them stays.
+  * The run also deletes the copies whose profile was purged earlier. It MUST NOT delete the copy of a living account.
+    A copy counts as purged only if the copy itself says that the account is closed, past the retention of three years,
+    and not on hold, and if no user profile has its ID or its issuer and subject. Every other copy without a profile
+    stays until the contract release.
+  * These deletions do nothing if a former table does not exist. The contract release removes them. Before a release
+    drops `torg_editorial_identity`, an earlier release MUST remove its JPA entity, because the schema validation at the
+    start needs the table.
 . **The DriveThruRPG key in the profile.** A user MAY store the own DriveThruRPG API key in the profile. After an OIDC
   login, the application handles the key exactly like a sign-in with the key ({adr-019}, {adr-023}). The key is
   stored only encrypted. It never reaches a log, a cache, or the session in plain text.
@@ -199,6 +211,16 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   list and the lean view of the profiles (name, user name, and roles, without the email address, the Discord
   ID, or the DriveThruRPG key), so that they find the profiles whose roles they change. The Torg Codex sets it to
   `chief-editor`.
+. **Search by UUID (opt-in).** The roles of `torg.security.role-policy.id-search-roles` find a profile by its complete
+  UUID in the search field of the profile list and in the parameter `text` of the REST list, in any case of the letters
+  and with surrounding spaces. The list then holds exactly this profile, whatever its state and visibility, and the
+  other filters do not count.
+  * The result is the lean view of the list with the state. It gives no right on the profile: a viewer who may not open
+    the profile gets no link and no action. The setting is separate from `profile-list-roles`, because those roles see
+    the list of all active profiles.
+  * For every other caller, a UUID is a normal search text, so the answer never tells whether a profile has it. A part of
+    a UUID is a normal search text for everybody.
+  * The DCIS sets `orga`, `judge`, and `admin`; the Torg Codex and Core Earth News set `admin`. The default is empty.
 . **Public profiles (opt-in).** With `torg.security.visibility.public-profiles` set to `true`, an active profile that
   its owner marks as publicly visible is visible to everyone, anonymous users included. The DCIS sets it, so the
   visibility of {adr-056} stays: the email address and the Discord ID are visible to the owner and to `admin`, issuer
@@ -253,7 +275,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   its list of scopes. A closed list comes from `torg.security.roles.scopes.<family>` or from a bean `RoleScopeSource`
   of the application, at most one list for each family. A scope outside the list is no role: its group grants nothing,
   and a stored role with it counts as unknown. The role form offers every scope of a closed list as a choice; only an
-  open family has a text field for a new scope.
+  open family has a text field for a new scope. The profile pages show the name of a scope if the application names it
+  with a bean `RoleScopeNames`, else the scope itself.
 . **Fixed role and scoped group of the same name.** A fixed group and a scoped group MAY have the same name if the
   authority prefix of the scoped group is the authority of the fixed group followed by `_`. Core Earth News has the
   fixed groups `admin` (`/cen/admin`, `ROLE_ADMIN`) and `editor` (`/cen/editor`, `ROLE_EDITOR`) and the scoped group `editor` with the prefix `ROLE_EDITOR_`,
@@ -264,10 +287,50 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   parent, compared case-sensitively and without trimming. A scoped group adds exactly one path segment. Every other
   group grants nothing.
 . **Keycloak leads.** Keycloak is the source of the roles, as in {adr-056}.
-  * Every OIDC login takes the roles of the token into the profile.
+  * Every OIDC login in the web UI takes the roles of the token into the profile.
+  * A change of the groups in the Keycloak admin console reaches the stored profile only at the next login of the user,
+    at a reload of the roles by an administrator, with a newer bearer token, or at the role check of an API key.
+    Keycloak notifies no application. Until then, the profile, and with it every running session, keeps the old roles.
+    An administrator who revokes a role in Keycloak therefore reloads the roles of the profile.
   * A role change goes to Keycloak first and to the profile afterwards. If the profile cannot be stored, the service
     sets the roles in Keycloak back (compensation).
   * The application creates a missing group `editors/<codex-id>` in Keycloak before it grants it.
+. **A revoked role ends in running sessions.** The roles of a request are the roles that both its credential and the
+  stored profile hold. The stored profile never adds a role: a role that is granted later needs a new login.
+  * With `torg.security.session-state.enabled`, the check of the profile state takes every role away from the requests
+    of a web session that the stored profile no longer holds. It takes effect within
+    `torg.security.session-state.max-age` (default one minute). A scoped role counts exactly. An authority that is no
+    role of the catalogue stays, such as the reader ownership `ROLE_<codex-id>`.
+  * A state that was read before the login or up to ten seconds after it takes no role of this login away; the check
+    reads the profile again. A new login therefore uses a new role at once.
+  * A change of a profile that a role authorizes counts only the roles that the profile of the caller holds at this
+    moment. This covers the details, the roles and their reload, the lock, closing and restoring, the retention hold,
+    manual history entries, the Discord link, and the API keys of other users. The use case reads the roles of the
+    caller in the transaction of the change, without the delay of the session check.
+  * The use case locks the profile of the caller and the changed profile in the order of their IDs before it reads the
+    roles. Of two administrators who revoke each other at the same time, exactly one succeeds. The other one is
+    refused before anything changes in Keycloak.
+  * A caller without a stored profile keeps the roles of the credential, for example a technical client whose token has
+    no subject. This is safe: Keycloak signed the token, its expiry limits it, and no stored role was
+    revoked from such a caller. If the credential names no profile but the identity has a stored one, the stored one
+    counts. A caller whose profile is locked, closed, or deleted has no role.
+  * A bearer token counts only with the roles that the stored profile still holds, with a delay of at most one minute.
+    It synchronises the profile only if it was issued more than one minute after the last change of the profile. The
+    minute covers different clocks. An older token changes nothing, so it cannot bring back a revoked role.
+. **An unavailable profile never adds a right (fail closed).** A failed read or synchronisation of a profile tells nothing
+  about a lock or a revoked role, so the roles of the token alone never count.
+  * The last known state of the profile counts for web sessions and bearer tokens alike. An active state counts only
+    within `torg.security.session-state.failure-grace` (default five minutes) after its last successful read. An
+    inactive state counts at any age, because it only denies.
+  * Without a state that counts, a web session has no role. A request with a bearer token answers `503` with
+    `Retry-After`, because the outage is temporary and no refusal of the user. In the Torg Codex, the body is the
+    problem `unavailable`.
+  * A replica forgets the state of a profile as soon as it stores a lock, a closing, or a change of the roles. The other
+    replicas follow within the maximum age; no message goes to them.
+  * A login in the web UI still succeeds, but its session has no role and no profile. The user signs in again after the
+    outage.
+  * An API key gives no access without its stored key and profile.
+  * A conflict with a parallel request of the same user is no outage: the sign-in is tried once more.
 . **One client.** The one SSO client of an application signs users in and, with its service account, is also the
   client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`, and
   `query-groups` of `realm-management`, and `manage-groups` only if the application has scoped role groups. The Torg
@@ -358,8 +421,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     tokens within that time.
   * With `torg.security.session-state.enabled` (opt-in), `torg-security` reads the state of the profile of a web
     session again, at most once per `torg.security.session-state.max-age` (default one minute). A profile locked or
-    closed during a session then loses its roles and its ownership for the following requests. A failed read keeps the
-    last known state, and without one the request counts as inactive (fail closed). The check changes the
+    closed during a session then loses its roles and its ownership for the following requests. A role that the profile
+    lost is gone as well (section Roles and Keycloak). After a
+    failed read, the last known state counts for a limited time (fail closed). The check changes the
     authentication of the request only, never the session, so it works without a shared session store. The
     application adds the filter of the check to its web chain.
   * The DCIS enables the check. It treats an inactive profile as a caller without profile, and the rule of all other
@@ -404,6 +468,10 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   both. The DCIS shows the Discord link and hides the DriveThruRPG key, which it does not use. The switch
   `torg.security.web.api-keys.enabled` (default `true`) shows the API keys. Without them, the tab is missing, and the
   pages of the keys do not exist. Core Earth News has no REST API and hides all three ({adr-065}).
+. **Fields without effect.** An application hides a field of the profile that has no effect in it, on the profile page
+  and in the edit form: `torg.security.web.notification-channel.enabled` (default `true`) shows the preferred
+  notification channel, and `torg.security.web.public-visibility.enabled` (default `true`) shows the public visibility.
+  A form without a field keeps the stored value and never resets it. Core Earth News hides both ({adr-065}).
 . **REST contract.** `torg-security` provides the REST contract `/api/user-profile` with an OpenAPI specification and
   header versioning ({adr-006}, {adr-008}). In the Torg Codex, it follows the access rules of the admin API.
 . **Removal of the editor endpoints (exception of constitution III).** The pages `/admin/editors` and the REST API
@@ -461,7 +529,7 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 * Every deployment of the DCIS needs a Discord application of its own for the link and the notifications.
 * The DCIS purges closed profiles after the retention. Its hook pseudonymizes the data of the profile first, so no
   DCIS data object references the deleted profile ({adr-041}, {adr-056}). The starter of an arbitration becomes
-  nullable for it. The former tables of the DCIS keep their copy of a profile until their contract release.
+  nullable for it. The purge deletes the copy in the former tables as well.
 * `torg_editorial_identity` stays until its contract release. Until then, both tables exist in the Codex schema.
 * The move of the audit foreign key is not safe for a rolling update. An instance of the old version that still runs
   after the changeset `2026-12-25-003-migrate` creates new editorial identities without a profile; their audit rows
@@ -520,6 +588,20 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The purge deletes the copy of the profile in the former tables of the DCIS and the Torg Codex, and the copies of
+  profiles that were purged earlier. The own profile page of an admin names the reason instead of the button to close
+  the account. An application MAY hide the preferred notification channel and the public visibility, and MAY name the
+  scopes of the roles.
+| 2026-12-27
+| The roles of `torg.security.role-policy.id-search-roles` find every profile by its complete UUID in the profile list.
+| 2026-12-27
+| A revoked role ends in running sessions: the check of the profile state takes the roles away that the stored profile
+  no longer holds, and a change of a profile counts only the roles that the caller holds at this moment. A bearer token
+  counts only with the roles of the stored profile, and an older one no longer changes the profile. If the profile is
+  not available, the roles of the token alone no longer count for a bearer token or a login. A change in the
+  Keycloak admin console still reaches the profile only at a login, a reload, with a newer token, or at the role check
+  of an API key.
 | 2026-12-27
 | The role form offers the scopes of a closed list as choices instead of a text field. An application MAY hide the API
   keys on the profile pages (`torg.security.web.api-keys.enabled`). Core Earth News uses the shared profile pages

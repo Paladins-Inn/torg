@@ -45,14 +45,16 @@ class OperativeVisibilityOwnerTest {
     }
 
     @Test
-    void onlyJudgesAndAdminsAssignAnOwner() {
-        Operative ownerless = OPERATIVE.pseudonymize(CLOCK).reactivate(CLOCK);
-
-        assertThat(OperativeVisibility.canAssignOwner(ownerless, JUDGE)).isTrue();
-        assertThat(OperativeVisibility.canAssignOwner(ownerless, ADMIN)).isTrue();
-        for (OperativeCaller caller : new OperativeCaller[] {OWNER, OTHER, ORGA, COMMANDER,
-                OperativeCaller.anonymous()}) {
-            assertThat(OperativeVisibility.canAssignOwner(ownerless, caller)).as(caller.logId()).isFalse();
+    void orgaJudgesAndAdminsAssignEveryOperativeAndNoPlayerDoes() {
+        for (Operative operative : new Operative[] {OPERATIVE, OPERATIVE.retire(CLOCK), OPERATIVE.pseudonymize(CLOCK),
+                OPERATIVE.releaseToOrganisation(CLOCK), OPERATIVE.releaseToOrganisation(CLOCK).reactivate(CLOCK)}) {
+            for (OperativeCaller caller : new OperativeCaller[] {ORGA, JUDGE, ADMIN}) {
+                assertThat(OperativeVisibility.canAssignOwner(operative, caller)).as(caller.name()).isTrue();
+            }
+            for (OperativeCaller caller : new OperativeCaller[] {OWNER, OTHER, COMMANDER,
+                    OperativeCaller.anonymous()}) {
+                assertThat(OperativeVisibility.canAssignOwner(operative, caller)).as(caller.name()).isFalse();
+            }
         }
     }
 

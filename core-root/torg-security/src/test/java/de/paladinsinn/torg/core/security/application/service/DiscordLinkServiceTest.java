@@ -73,6 +73,7 @@ class DiscordLinkServiceTest {
                 Set.of(), null, clock);
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile));
         when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private LinkCode issue() {

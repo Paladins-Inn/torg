@@ -119,6 +119,27 @@ public class UserProfileViews {
     private final Clock clock;
     /** The messages of the application, for the labels of the tabs of its extensions; may be {@code null}. */
     private final MessageSource messages;
+    /** The names of the scopes of the scoped roles, for example of the factions. */
+    @NonNull
+    private final RoleScopeNames scopeNames;
+
+    /**
+     * The views of an application that names no scopes.
+     *
+     * @param access     who sees and changes what.
+     * @param lifetime   the lifetimes of the API keys.
+     * @param settings   the settings of the pages.
+     * @param time       the time functions of the user.
+     * @param extensions the profile extensions of the application.
+     * @param clock      the clock.
+     * @param messages   the messages of the application; may be {@code null}.
+     */
+    public UserProfileViews(final ProfileAccess access, final ApiKeyLifetime lifetime,
+                            final UserProfileWebSettings settings, final UserTime time,
+                            final List<ProfileExtension> extensions, final Clock clock,
+                            final MessageSource messages) {
+        this(access, lifetime, settings, time, extensions, clock, messages, RoleScopeNames.NONE);
+    }
 
     /**
      * @param request the request.
@@ -169,6 +190,9 @@ public class UserProfileViews {
     public ListView list(final HttpServletRequest request, final UserProfileFilter filter,
                          final Page<UserProfile> found, final SecurityCaller caller, final UserProfileTexts t) {
         boolean admin = access.listsAll(caller);
+        // Who finds a profile by its id in every state sees the state too.
+        boolean idSearch = access.searchesById(caller);
+        boolean lean = !admin && (filter.searchedId().isEmpty() || !idSearch);
         String action = base(request);
         List<Option> roles = new ArrayList<>();
         roles.add(new Option("", t.text("user-profile.filter.all-roles"), filter.role() == null));
@@ -177,15 +201,15 @@ public class UserProfileViews {
                 .forEach(role -> roles.add(new Option(role, t.role(role), role.equals(filter.role()))));
         List<Row> rows = found.content().stream().map(profile -> new Row(profile.getId().toString(),
                 profile.getName(), profile.getUserName(), roleLabels(profile.getRoles(), t), status(profile, t),
-                profile(request, profile.getId()))).toList();
+                access.sees(caller, profile) ? profile(request, profile.getId()) : null)).toList();
         boolean tiles = settings.viewSwitch() && VIEW_TILES.equals(request.getParameter(VIEW_PARAMETER));
         IntFunction<String> pageUrl = page -> filtered(action, filter, tiles).queryParam("page", page).encode()
                 .build().toUriString();
         String listUrl = settings.viewSwitch() ? filtered(action, filter, false).encode().build().toUriString() : null;
         String tilesUrl = settings.viewSwitch() ? filtered(action, filter, true).encode().build().toUriString() : null;
         return new ListView(action, filter.text() == null ? "" : filter.text(), roles, admin,
-                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), !admin, tiles, listUrl,
-                tilesUrl);
+                filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), lean, tiles, listUrl,
+                tilesUrl, idSearch);
     }
 
     private static UriComponentsBuilder filtered(final String action, final UserProfileFilter filter,
@@ -236,13 +260,17 @@ public class UserProfileViews {
         facts.add(new Fact(t.text("user-profile.field.status"), status(profile, t), false));
         if (contact) {
             facts.add(new Fact(t.text("user-profile.field.email"), profile.getEmail(), false));
-            facts.add(new Fact(t.text("user-profile.field.preferredNotificationChannel"), channelFact(profile, t),
-                    false));
+            if (settings.notificationChannel()) {
+                facts.add(new Fact(t.text("user-profile.field.preferredNotificationChannel"),
+                        channelFact(profile, t), false));
+            }
         }
         if (manages) {
             facts.add(new Fact(t.text("user-profile.field.timeZone"), profile.getTimeZone(), false));
-            facts.add(new Fact(t.text("user-profile.field.visibility"), t.text(profile.isPubliclyVisible()
-                    ? "user-profile.visibility.public" : "user-profile.visibility.private"), false));
+            if (settings.publicVisibility()) {
+                facts.add(new Fact(t.text("user-profile.field.visibility"), t.text(profile.isPubliclyVisible()
+                        ? "user-profile.visibility.public" : "user-profile.visibility.private"), false));
+            }
             facts.add(new Fact(t.text("user-profile.field.created"), format(profile.getCreated()), false));
             facts.add(new Fact(t.text("user-profile.field.modified"), format(profile.getModified()), false));
             attributes.forEach((name, value) -> facts.add(new Fact(t.field(name), value, false)));
@@ -262,10 +290,13 @@ public class UserProfileViews {
         List<Tab> tabs = tabs(request, id, new TabAccess(discord != null || driveThru != null,
                 settings.apiKeys() && access.managesKeys(caller, id), access.readsHistory(caller, profile),
                 fragmentViewer(profile, caller)), activeTab, t);
+        boolean openOwn = owner && !profile.isClosed();
+        boolean closes = access.closes(caller, profile);
         return new DetailView(id.toString(), profile.getName(), profile.getVersion(), List.copyOf(facts),
                 roleLabels(profile.getRoles(), t), tabs, manages ? base + "/edit" : null,
                 roleForm(base, profile, caller, owner, t), discord, driveThru,
-                lifecycle(base, profile, caller, owner, admin), owner && !profile.isClosed() ? base + "/close" : null,
+                lifecycle(base, profile, caller, owner, admin), openOwn && closes ? base + "/close" : null,
+                openOwn && !closes ? t.text("user-profile.closeOwn.admin") : null,
                 List.copyOf(errors), access.listsProfiles(caller) ? base(request) : null, csrf(request));
     }
 
@@ -334,7 +365,7 @@ public class UserProfileViews {
                 .toList();
         List<RoleChoice> resign = owner ? profile.getRoles().stream()
                 .filter(role -> rolePolicy.isResignable(role) && !rolePolicy.isProtectedOwn(role))
-                .map(role -> new RoleChoice(role, t.role(role), true)).toList() : List.of();
+                .map(role -> new RoleChoice(role, t.role(role, scopeNames), true)).toList() : List.of();
         boolean reloads = access.reloadsRoles(caller);
         if (fixed.isEmpty() && families.isEmpty() && !reloads && resign.isEmpty()) {
             return null;
@@ -347,15 +378,17 @@ public class UserProfileViews {
      * A family with a closed list of scopes offers every role of the list as a choice; an open family offers the held
      * roles and a text field for a new scope.
      */
-    private static FamilyChoice familyChoice(final RoleCatalogue catalogue, final String family,
-                                             final UserProfile profile, final UserProfileTexts t) {
+    private FamilyChoice familyChoice(final RoleCatalogue catalogue, final String family, final UserProfile profile,
+                                      final UserProfileTexts t) {
         return catalogue.closedScopes(family)
                 .map(scopes -> new FamilyChoice(family, t.family(family), scopes.stream()
                         .map(scope -> catalogue.scopedRole(family, scope))
-                        .map(role -> new RoleChoice(role, t.role(role), profile.hasRole(role))).toList(), null))
+                        .map(role -> new RoleChoice(role, t.role(role, scopeNames), profile.hasRole(role))).toList(),
+                        null))
                 .orElseGet(() -> new FamilyChoice(family, t.family(family), profile.getRoles().stream()
                         .filter(role -> catalogue.familyOf(role).filter(family::equals).isPresent())
-                        .map(role -> new RoleChoice(role, t.role(role), true)).toList(), "scope-" + family));
+                        .map(role -> new RoleChoice(role, t.role(role, scopeNames), true)).toList(),
+                        "scope-" + family));
     }
 
     private DiscordView discord(final String base, final UserProfile profile, final boolean owner,
@@ -383,7 +416,7 @@ public class UserProfileViews {
     private AdminActions lifecycle(final String base, final UserProfile profile, final SecurityCaller caller,
                                    final boolean owner, final boolean admin) {
         boolean adminOnOther = admin && !owner;
-        boolean closes = adminOnOther || access.isManager(caller) && !owner;
+        boolean closes = !owner && access.closes(caller, profile);
         boolean restores = profile.isClosed() && access.restores(caller, profile)
                 && (!owner || access.policy().rules().ownerRestores());
         AdminActions result = new AdminActions(adminOnOther && !profile.isLocked() ? base + "/lock" : null,
@@ -419,7 +452,8 @@ public class UserProfileViews {
      * @param input      the values as entered; {@code null} for the stored values.
      * @param violations the violations of the last attempt.
      * @param editable   the definitions of the attributes of the profile extensions that the viewer edits.
-     * @param channel    whether the viewer changes the preferred notification channel: the owner or an admin.
+     * @param channel    whether the viewer changes the preferred notification channel: the owner or an admin. The form
+     *                   offers it only if the application shows it.
      * @return the form view.
      */
     @SuppressWarnings("java:S107") // the form combines the profile, the input, and the permissions of the viewer
@@ -441,7 +475,9 @@ public class UserProfileViews {
                 input == null ? profile.getName() : input.name(), UserProfilePolicy.NAME_MAX_LENGTH,
                 invalid.contains("name"), input == null ? profile.isPubliclyVisible() : input.publiclyVisible(),
                 zones, invalid.contains("timeZone"), attributes, messages(violations, t), csrf(request),
-                channel ? channelChoice(profile, input, invalid.contains(PREFERRED_CHANNEL), t) : null);
+                channel && settings.notificationChannel()
+                        ? channelChoice(profile, input, invalid.contains(PREFERRED_CHANNEL), t) : null,
+                settings.publicVisibility());
     }
 
     /**
@@ -598,7 +634,7 @@ public class UserProfileViews {
                                      final ApiKeyInput input, final boolean edits, final boolean limits,
                                      final FormErrors errors, final UserProfileTexts t) {
         String base = profile(request, profile.getId()) + "/" + TAB_API_KEYS;
-        List<ApiKeyRole> roles = profile.getRoles().stream().map(role -> new ApiKeyRole(role, t.role(role),
+        List<ApiKeyRole> roles = profile.getRoles().stream().map(role -> new ApiKeyRole(role, t.role(role, scopeNames),
                 input.roles().contains(role), lifetime.isPrivileged(Set.of(role)))).toList();
         return new ApiKeyFormView(key == null ? base : base + "/" + key.getId(),
                 tab(request, profile.getId(), TAB_API_KEYS), key == null ? null : key.getPrefix(), edits,
@@ -686,15 +722,15 @@ public class UserProfileViews {
         return t.text(profile.isLocked() ? "user-profile.status.locked" : "user-profile.status.active");
     }
 
-    private static List<String> roleLabels(final Collection<String> roles, final UserProfileTexts t) {
-        return roles.stream().map(t::role).toList();
+    private List<String> roleLabels(final Collection<String> roles, final UserProfileTexts t) {
+        return roles.stream().map(role -> t.role(role, scopeNames)).toList();
     }
 
-    private static String roleNames(final Collection<String> roles, final UserProfileTexts t) {
+    private String roleNames(final Collection<String> roles, final UserProfileTexts t) {
         if (roles.isEmpty()) {
             return t.text("user-profile.api-key.roles.none");
         }
-        return roles.stream().sorted().map(t::role).collect(Collectors.joining(", "));
+        return roles.stream().sorted().map(role -> t.role(role, scopeNames)).collect(Collectors.joining(", "));
     }
 
     private String format(final Instant value) {

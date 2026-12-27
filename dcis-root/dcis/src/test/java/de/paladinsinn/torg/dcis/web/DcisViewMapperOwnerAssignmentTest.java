@@ -83,17 +83,17 @@ class DcisViewMapperOwnerAssignmentTest {
     }
 
     @Test
-    void judgesSeeTheOwnerAndJudgesAndAdminsTheActionOnAnAssignableOperativeOnly() {
-        Operative ownerless = owned.pseudonymize(CLOCK).reactivate(CLOCK);
-
-        assertThat(mapper.detail(frame, owned, JUDGE).owner()).isEqualTo("Syn Player");
-        assertThat(mapper.detail(frame, owned, JUDGE).canAssignOwner()).isFalse();
-        assertThat(mapper.detail(frame, owned.pseudonymize(CLOCK), ADMIN).canAssignOwner()).isFalse();
-        assertThat(mapper.detail(frame, ownerless, JUDGE).canAssignOwner()).isTrue();
-        assertThat(mapper.detail(frame, ownerless, ADMIN).canAssignOwner()).isTrue();
-        assertThat(mapper.detail(frame, ownerless, ORGA).canAssignOwner()).isFalse();
-        assertThat(mapper.detail(frame, ownerless, JUDGE).assignOwnerUrl())
-                .isEqualTo("/ctx/operative/" + ownerless.getId() + "/owner");
+    void managersSeeTheOwnerAndTheActionOnEveryOperative() {
+        for (Operative operative : List.of(owned, owned.retire(CLOCK), owned.pseudonymize(CLOCK))) {
+            for (OperativeCaller caller : List.of(ORGA, JUDGE, ADMIN)) {
+                assertThat(mapper.detail(frame, operative, caller).owner()).isEqualTo("Syn Player");
+                assertThat(mapper.detail(frame, operative, caller).canAssignOwner()).isTrue();
+            }
+            assertThat(mapper.detail(frame, operative, HANDLER).owner()).isNull();
+            assertThat(mapper.detail(frame, operative, HANDLER).canAssignOwner()).isFalse();
+        }
+        assertThat(mapper.detail(frame, owned, JUDGE).assignOwnerUrl())
+                .isEqualTo("/ctx/operative/" + owned.getId() + "/owner");
     }
 
     @Test
@@ -102,7 +102,7 @@ class DcisViewMapperOwnerAssignmentTest {
                 null, EnumSet.of(UserRole.HANDLER), CLOCK);
         UserProfile dave = UserProfile.newFor("https://sso.example.invalid", "sub-dave", "syn-dave", "SYN Dave",
                 null, EnumSet.of(UserRole.HANDLER), CLOCK);
-        Operative ownerless = owned.pseudonymize(CLOCK).reactivate(CLOCK);
+        Operative ownerless = owned.releaseToOrganisation(CLOCK).reactivate(CLOCK);
 
         AssignOwnerView fresh = mapper.assignOwner(frame, ownerless, List.of(carol, dave), null, null, List.of(),
                 null);

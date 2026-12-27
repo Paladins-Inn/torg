@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.out.ProfileHistoryPort;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -29,10 +30,13 @@ import java.util.List;
  * case that published the event, so the change and its entries commit or fail together, and the history has no gaps.
  *
  * <ul>
+ *     <li>Most events carry their entries. The event of an operative that was assigned to another owner carries the
+ *     owners, and the recorder derives the entries from them. It takes everything from the event and reads no stored
+ *     data.</li>
  *     <li>The texts are English ({@link HistoryTextPort}); the text of the user replaces the default text of the
  *     entries marked {@code replaceable}.</li>
  *     <li>The acting user profile of the event is the creator of every entry; {@code null} writes entries of the
- *     organisation.</li>
+ *     organisation, and so does an entry that asks for no creator.</li>
  *     <li>An entry of a user profile goes into the history of the shared profile of {@code torg-security}
  *     ({@link ProfileHistoryPort}, ADR-064); every other entry into the history of the DCIS. The entry of the changed
  *     profile of a {@link UserProfileDataEvent} is stored as a change of the profile, the others as notes.</li>
@@ -63,9 +67,9 @@ public class HistoryRecorder {
     public List<HistoryEntry> record(final HistoryEvent event) {
         EventHistory history = event.history();
         List<HistoryEntry> result = new ArrayList<>();
-        for (EventHistoryEntry requested : history.entries()) {
-            HistoryEntry entry = HistoryEntry.of(requested.ownerType(), requested.ownerId(), history.actor(),
-                    requested.visibility(), textOf(requested, history.text()), clock);
+        for (EventHistoryEntry requested : entriesOf(event)) {
+            HistoryEntry entry = HistoryEntry.of(requested.ownerType(), requested.ownerId(),
+                    requested.withoutCreator() ? null : history.actor(), requested.visibility(), textOf(requested, history.text()), clock);
             if (requested.pseudonymizedCreator() != null) {
                 int rewritten = persistence.pseudonymize(new HistoryPseudonymization(requested.ownerType(),
                         requested.ownerId(), requested.pseudonymizedCreator(), HistoryEntry.PSEUDONYMIZED_DATA,
@@ -79,6 +83,14 @@ public class HistoryRecorder {
         log.debug("Recorded history of a domain event. event={}, change={}, entries={}",
                 event.getClass().getSimpleName(), event.change(), result.size());
         return result;
+    }
+
+    private static List<EventHistoryEntry> entriesOf(final HistoryEvent event) {
+        List<EventHistoryEntry> entries = new ArrayList<>(event.history().entries());
+        if (event instanceof OperativeEvent changed && changed.ownerChange() != null) {
+            entries.addAll(HistoryEntries.ownerAssigned(changed.operative().getId(), changed.ownerChange()));
+        }
+        return entries;
     }
 
     /** The entry of the changed profile of a {@link UserProfileDataEvent} is a change of the profile; others notes. */

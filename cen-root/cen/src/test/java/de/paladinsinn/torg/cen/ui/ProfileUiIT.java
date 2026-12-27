@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.ui;
 
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
@@ -29,8 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The profile pages of CEN in the browser on every device (ADR-058, ADR-064, ADR-065, concept
  * {@code accessability.adoc}): the way from the banner to the own profile, the new name in the banner, the tabs, the
- * readable colours, the reflow at 320 CSS px, the closing of the own account, and the profile of another user as an
- * administrator sees it.
+ * readable colours, the reflow at 320 CSS px, the closing of the own account, the hint for an administrator, who does not
+ * close the own account, the page of a refused request, and the profile of another user as an administrator sees it.
  */
 class ProfileUiIT extends CenUiTestSupport {
     private static final String NAME = "SYN-UP Editor";
@@ -38,7 +39,10 @@ class ProfileUiIT extends CenUiTestSupport {
             List.of("/cen/editor/" + CenNewsData.FACTION));
     private static final Persona ADMIN = new Persona("syn-up-admin", "syn-up-admin", "SYN-UP Administrator",
             List.of("/cen/admin"));
+    private static final Persona GUEST = new Persona("syn-up-guest", "syn-up-guest", "SYN-UP Guest", List.of());
     private static final String HOME = "/?faction=" + CenNewsData.FACTION;
+    /** The name of the faction {@link CenNewsData#FACTION} in the bundles of CEN. */
+    private static final String FACTION_NAME = "Delphi Council";
     private static final int REFLOW_WIDTH = 320;
     /** The contrast of the text of an element to the first opaque background behind it (WCAG 2.1, 1.4.3). */
     private static final String CONTRAST = "e => { const c = s => s.match(/[0-9.]+/g).map(Number);"
@@ -91,7 +95,7 @@ class ProfileUiIT extends CenUiTestSupport {
         LayoutRules.assertInsideViewport(profileLink(page));
         profileLink(page).click();
         assertThat(page.locator("h1")).containsText(NAME);
-        assertThat(page.locator(".torg-user-profile")).containsText("Editor of the faction " + CenNewsData.FACTION);
+        assertThat(page.locator(".torg-user-profile")).containsText("Editor of the faction " + FACTION_NAME);
         LayoutRules.assertAbsent(page.locator("#torg-up-tab-api-keys, #torg-up-tab-connections"));
         LayoutRules.assertNoHorizontalOverflow(page);
         assertReadable(page, "h1", "dt", "dd", ".badge", ".btn", ".nav-link", "code", ".text-body-secondary");
@@ -121,6 +125,41 @@ class ProfileUiIT extends CenUiTestSupport {
         LayoutRules.assertInsideViewport(profileLink(page));
         LayoutRules.assertNoHorizontalOverflow(page);
         LayoutRules.assertAbsent(profileLink(open(device, HOME)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void aUserWithoutARoleGetsAPageWithTheReasonAndTheWayOn(final UiDevice device) {
+        Page page = signIn(GUEST, device, HOME);
+        for (String path : List.of("/editor", "/admin/system-information")) {
+            assertThat(page.navigate(url(path)).status()).isEqualTo(403);
+            assertThat(page.locator("h1")).hasText("No access");
+            assertThat(page.locator("#cen-main")).containsText("your account does not have the role");
+            LayoutRules.assertNoHorizontalOverflow(page);
+        }
+        // a form without its CSRF token, for example after the end of the session
+        APIResponse form = page.request().post(url("/editor/articles"));
+        assertThat(form.status()).isEqualTo(403);
+        assertThat(form.text()).contains("No access", "SYN-UP Guest");
+        page.navigate(url("/editor?lang=de"));
+        assertThat(page.locator("h1")).hasText("Kein Zugriff");
+        page.locator(".cen-language-link[lang=en]").click();
+        assertThat(page.locator("h1")).hasText("No access");
+        reflow(page);
+
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Open your profile").setExact(true)).click();
+        assertThat(page.locator("h1")).containsText("SYN-UP Guest");
+    }
+
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void anAdministratorReadsWhyTheOwnAccountStaysOpen(final UiDevice device) {
+        Page page = signIn(ADMIN, device, "/user-profile/me");
+
+        assertThat(page.locator("#torg-up-close-own-hint")).containsText("ask another administrator to close yours");
+        LayoutRules.assertAbsent(page.locator("[data-bs-target='#torg-up-close-own-modal']"));
+        assertReadable(page, "#torg-up-close-own-hint");
+        LayoutRules.assertNoHorizontalOverflow(page);
     }
 
     @ParameterizedTest
@@ -155,7 +194,7 @@ class ProfileUiIT extends CenUiTestSupport {
         assertReadable(page, "td a", "td code", "th", ".form-check-label", ".btn");
 
         page.locator("#torg-up-results tbody a").click();
-        assertThat(page.getByLabel("Editor of the faction " + CenNewsData.FACTION)).isChecked();
+        assertThat(page.getByLabel("Editor of the faction " + FACTION_NAME)).isChecked();
         assertThat(page.getByLabel("Editor of the faction other-faction")).not().isChecked();
         LayoutRules.assertAbsent(page.locator("[name^='scope-']"));
         LayoutRules.assertNoHorizontalOverflow(page);

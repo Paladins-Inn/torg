@@ -74,12 +74,11 @@ class DcisApplicationIT {
         Operative retired = command.retire(created, player);
 
         assertThat(query.findActiveById(retired.getId())).isEmpty();
-        // Deleting an operative pseudonymizes it (ADR-041): the record stays, the player is gone, and the operative
-        // belongs to the organisation (no owner).
+        // Deleting an operative pseudonymizes it (ADR-041): the record stays and so does the assignment to the player.
         command.delete(retired, player);
         assertThat(query.findById(retired.getId())).get()
                 .extracting(Operative::getOwner, Operative::getName)
-                .containsExactly(null,
+                .containsExactly(TestUserProfiles.PLAYER_A,
                         Operative.PSEUDONYM_PREFIX + retired.getId().toString().replace("-", ""));
     }
 

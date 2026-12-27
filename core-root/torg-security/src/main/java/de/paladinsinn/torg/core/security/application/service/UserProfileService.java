@@ -39,12 +39,14 @@ import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileLocked;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -64,7 +66,8 @@ import java.util.stream.Collectors;
  *
  * <p>The identity provider (Keycloak) leads the roles: the login copies the roles of the token into the profile, and a
  * change of the roles goes to the identity provider first and to the profile afterwards, with a compensation if the
- * profile cannot be stored. Every change writes its history event in the transaction of the change. Logs carry ids and
+ * profile cannot be stored. A change of a profile counts only the roles that the caller still holds
+ * ({@link CurrentCaller}). Every change writes its history event in the transaction of the change. Logs carry ids and
  * role names only, never names, email addresses, credentials, or the OpenID Connect identity (ADR-022).</p>
  *
  * <p>The extensions of the role policy ({@code RolePolicy.Rules}) add the self-service and the resignation of the owner,
@@ -77,6 +80,8 @@ import java.util.stream.Collectors;
 public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     private static final String NONE = "none";
     private static final String FIELD_ROLE = "role";
+    /** The clock skew between the identity provider and the application, as at the validation of the tokens. */
+    private static final Duration CLOCK_SKEW = Duration.ofMinutes(1);
     private static final String PREFERRED_CHANNEL = "preferredNotificationChannel";
     /** The values of the preferred notification channel, for the violation. */
     private static final String CHANNEL_VALUES = String.join(", ", NotificationChannelPreference.DISCORD.value(),
@@ -162,6 +167,10 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     @Override
     public Page<UserProfile> list(final UserProfileFilter filter, final PageRequest request,
                                   final SecurityCaller caller) {
+        Optional<UUID> searchedId = filter.searchedId();
+        if (searchedId.isPresent() && access.searchesById(caller)) {
+            return findBySearchedId(searchedId.get(), request, caller);
+        }
         UserProfileFilter effective;
         if (access.listsAll(caller)) {
             effective = filter;
@@ -182,6 +191,14 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         log.debug("Loaded page of user profiles. caller={}, page={}, total={}", caller.logId(), result.page(),
                 result.totalElements());
         return result;
+    }
+
+    /** The one profile of the id as a page of the list, whatever its state and visibility; an empty page for none. */
+    private Page<UserProfile> findBySearchedId(final UUID id, final PageRequest request, final SecurityCaller caller) {
+        List<UserProfile> found = persistence.findById(id).stream().toList();
+        log.debug("Searched a user profile by its id. caller={}, profile={}, found={}", caller.logId(), id,
+                !found.isEmpty());
+        return new Page<>(request.page() == 0 ? found : List.of(), request.page(), request.size(), found.size());
     }
 
     @Override
@@ -241,7 +258,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     // ---- commands ----
 
     @Override
-    public UserProfile update(final UUID id, final UserProfileChanges changes, final SecurityCaller caller) {
+    public UserProfile update(final UUID id, final UserProfileChanges changes, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         UserProfile stored = requireManaged(id, caller);
         checkVersion(stored, changes.version());
         boolean owner = access.owns(caller, stored);
@@ -315,7 +333,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
-    public UserProfile lock(final UUID id, final SecurityCaller caller) {
+    public UserProfile lock(final UUID id, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         UserProfile stored = requireAdminOn(id, caller);
         if (access.owns(caller, stored)) {
             log.info("User profile lock denied: an admin does not lock the own profile. profile={}", id);
@@ -325,12 +344,14 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             return stored;
         }
         UserProfile result = persistence.save(stored.lock(clock), event(id, caller, ProfileHistoryType.LOCKED, null));
+        events.publish(new UserProfileLocked(id, caller.profileId(), clock.instant()));
         log.info("User profile locked. profile={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
-    public UserProfile unlock(final UUID id, final SecurityCaller caller) {
+    public UserProfile unlock(final UUID id, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         UserProfile stored = requireAdminOn(id, caller);
         if (!stored.isLocked()) {
             return stored;
@@ -342,7 +363,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
-    public UserProfile restore(final UUID id, final SecurityCaller caller) {
+    public UserProfile restore(final UUID id, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         if (!access.restoresAny(caller)) {
             log.info("User profile restore denied: the caller restores no profile. profile={}, caller={}", id,
                     caller.logId());
@@ -366,6 +388,12 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     @Override
     public UserProfile changeRoles(final UUID id, final Set<String> roles, final Long version,
                                    final SecurityCaller caller) {
+        return changeRolesNow(id, roles, version, CurrentCaller.of(caller, id, persistence));
+    }
+
+    /** Changes the roles for a caller whose roles count now ({@link CurrentCaller}). */
+    private UserProfile changeRolesNow(final UUID id, final Set<String> roles, final Long version,
+                                       final SecurityCaller caller) {
         UserProfile stored = requireVisible(id, caller);
         RolePolicy rolePolicy = access.policy();
         if (roles == null) {
@@ -456,21 +484,24 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
-    public UserProfile grantRole(final UUID id, final String role, final SecurityCaller caller) {
+    public UserProfile grantRole(final UUID id, final String role, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         Set<String> roles = new TreeSet<>(requireVisible(id, caller).getRoles());
         roles.add(Objects.requireNonNull(role, "role"));
-        return changeRoles(id, roles, null, caller);
+        return changeRolesNow(id, roles, null, caller);
     }
 
     @Override
-    public UserProfile revokeRole(final UUID id, final String role, final SecurityCaller caller) {
+    public UserProfile revokeRole(final UUID id, final String role, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         Set<String> roles = new TreeSet<>(requireVisible(id, caller).getRoles());
         roles.remove(Objects.requireNonNull(role, "role"));
-        return changeRoles(id, roles, null, caller);
+        return changeRolesNow(id, roles, null, caller);
     }
 
     @Override
-    public UserProfile reloadRoles(final UUID id, final SecurityCaller caller) {
+    public UserProfile reloadRoles(final UUID id, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         if (!access.reloadsRoles(caller)) {
             log.info("Role reload denied: the caller is neither admin nor manager. profile={}, caller={}", id,
                     caller.logId());
@@ -516,7 +547,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
 
     @Override
     public ProfileHistoryEvent addHistoryEntry(final UUID id, final HistoryVisibility visibility, final String data,
-                                               final SecurityCaller caller) {
+                                               final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         UserProfile profile = requireHistoryReader(id, caller);
         Set<HistoryVisibility> allowed = access.manualHistoryVisibilities(caller);
         if (allowed.isEmpty() || visibility != null && !allowed.contains(visibility)) {
@@ -556,7 +588,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     /**
      * The profile takes exactly the known roles of the login (ADR-056); a login without role groups creates a profile
      * without roles. A closed account changes nothing and signs in inactive. The web login records the role check of
-     * the API keys (ADR-061).
+     * the API keys (ADR-061). A bearer token that is not newer than the last change of the profile changes nothing,
+     * because it must not bring back a role that was revoked after its issue; only the roles that the profile still
+     * holds count (ADR-064).
      */
     private SignedIn signIn(final LoginIdentity identity, final boolean web) {
         RoleCatalogue catalogue = access.policy().catalogue();
@@ -587,13 +621,29 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         } else {
             profileId = stored.get().getId();
             active = stored.get().isActive();
-            synchronize(stored.get(), userName, roles);
+            if (web || isNewer(identity, stored.get())) {
+                synchronize(stored.get(), userName, roles);
+            } else {
+                roles = common(roles, stored.get().getRoles());
+                log.debug("The bearer token is not newer than the last change of the profile; it changes nothing. "
+                        + "profile={}, roles={}", profileId, roles);
+            }
         }
         if (web) {
             // Recorded after the role sync, because a change of the roles clears the time of the check (ADR-061).
             persistence.recordRolesVerified(profileId, clock.instant());
         }
         return new SignedIn(profileId, active ? roles : Set.of(), active);
+    }
+
+    /**
+     * The profile is stored after the identity provider changed its roles, so a token issued after the last change of
+     * the profile carries this change. The clocks may differ as much as at the check of the expiry of a token. A token
+     * without time of issue is never newer.
+     */
+    private static boolean isNewer(final LoginIdentity identity, final UserProfile stored) {
+        return identity.issuedAt() != null
+                && identity.issuedAt().isAfter(stored.getModified().plus(CLOCK_SKEW));
     }
 
     /**
@@ -751,6 +801,12 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     private static Set<String> difference(final Set<String> minuend, final Set<String> subtrahend) {
         Set<String> result = new TreeSet<>(minuend);
         result.removeAll(subtrahend);
+        return result;
+    }
+
+    private static Set<String> common(final Set<String> first, final Set<String> second) {
+        Set<String> result = new TreeSet<>(first);
+        result.retainAll(second);
         return result;
     }
 

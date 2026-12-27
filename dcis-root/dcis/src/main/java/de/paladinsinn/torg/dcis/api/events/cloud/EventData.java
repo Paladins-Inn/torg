@@ -86,7 +86,8 @@ public final class EventData {
     /**
      * The data of an operative ({@code operative}): its public state, its game data, and the id of the user profile of
      * its owner. The name, the identity (issuer and subject), and the contact data of the owner are never part of it; a
-     * pseudonymized operative carries its pseudonymized state without an owner (ADR-041).
+     * deleted operative carries its pseudonymized state and keeps its owner, so only {@code pseudonymized} tells the
+     * pseudonymization, never a missing owner (ADR-041).
      *
      * @param id            the id of the operative; also {@code ce-subject}.
      * @param version       the version for optimistic locking.
@@ -95,7 +96,7 @@ public final class EventData {
      * @param deleted       the time of the retirement, or {@code null}.
      * @param faction       the slug of the faction.
      * @param owner         the id of the user profile of the owner, or {@code null} for an operative of the
-     *                      organisation, for example a pseudonymized one.
+     *                      organisation, for example after the purge of the profile of its owner.
      * @param name          the name, or the pseudonym of a pseudonymized operative.
      * @param cosm          the slug of the cosm of origin.
      * @param occupation    the occupation, or {@code null}.

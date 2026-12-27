@@ -16,13 +16,13 @@ The following blocks implement the operative.
 | `Operative` and its policies `OperativeNamingPolicy`, `OperativeProfilePolicy`, and `OperativeClearance`.
 
 | Ports
-| Driving ports `OperativeQuery`, `OperativeCommand`, and `OperativeOwnerCommand` (owner assignment), the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
+| Driving ports `OperativeQuery`, `OperativeCommand`, `OperativeOwnerCommand`, and `OperativeOwnerQuery` (owner assignment), the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
 
 | Service
-| `OperativeService` checks the ownership and the uniqueness of the name among the operatives of the owner (rule violation `violation.name-taken`, shown at the name field of the form and answered with `422` by the API). It retires, reactivates, and pseudonymizes operatives and writes their
-history entries ({adr-053}). It compares the version of an edit form with the stored one (`ConcurrentChangeException`)
+| `OperativeService` checks the ownership and the uniqueness of the name among the operatives of the owner (rule violation `violation.name-taken`, shown at the name field of the form and answered with `422` by the API). It retires, reactivates, and pseudonymizes operatives and publishes the
+events from which their history entries come ({adr-053}). It compares the version of an edit form with the stored one (`ConcurrentChangeException`)
 and adds the manual history entries of a frozen operative for `ADMIN`, `JUDGE`, and `ORGA` only (`addHistory`).
-`OperativeOwnerService` gives an active operative without owner a new owner ({adr-041}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
+`OperativeOwnerService` assigns an operative to another handler and lists the candidates ({adr-041}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
 
 | Adapter
 | `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
@@ -94,7 +94,7 @@ include::attachment$bdd/dcis/operative-create.feature[lines=43..46,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-create.feature[lines=48..53,indent=0]
+include::attachment$bdd/dcis/operative-create.feature[lines=49..53,indent=0]
 ----
 
 === Retiring and deleting an operative
@@ -109,7 +109,8 @@ ____
 The owner, `ORGA`, and `ADMIN` retire an operative; the owner, `JUDGE`, and `ADMIN` delete it ({adr-041}).
 A pseudonymized operative that is still retired is frozen: every change of it except the reactivation is refused.
 Only the manual history entries of `ADMIN`, `JUDGE`, and `ORGA` are still accepted; the history tab offers its form to
-nobody else.
+nobody else. A deleted operative stays assigned to the user profile of its handler. Only the deletion of the whole user
+profile removes the assignment.
 
 xref:attachment$bdd/dcis/operative-delete.feature[Feature File]
 
@@ -138,49 +139,70 @@ include::attachment$bdd/dcis/operative-delete.feature[lines=26..33,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=36..44,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=36..45,indent=0]
+----
+
+==== The handler finds the own deleted operative again
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=48..52,indent=0]
+----
+
+==== Nobody else learns whose operative was deleted
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=55..57,indent=0]
 ----
 
 ==== Retiring an operative fails due to insufficient permissions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=47..51,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=60..64,indent=0]
 ----
 
 ==== Deleting an operative fails due to insufficient permissions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=54..59,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=67..72,indent=0]
 ----
 
 ==== Retiring or deleting an operative without a login
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=62..65,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=75..78,indent=0]
 ----
 
 ==== Deleting an operative fails due to a system error
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=68..72,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=81..85,indent=0]
 ----
 
 ==== Deleting an operative fails due to the operative not existing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=75..79,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=88..92,indent=0]
 ----
 
 ==== Changing a pseudonymized operative that is still retired is refused
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=82..89,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=95..102,indent=0]
+----
+
+==== The deletion removes the texts of the owner from the history
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=105..115,indent=0]
 ----
 
 === Editing the detail data of an operative
@@ -261,14 +283,21 @@ include::attachment$bdd/dcis/operative-edit.feature[lines=75..81,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-edit.feature[lines=83..89,indent=0]
+include::attachment$bdd/dcis/operative-edit.feature[lines=84..89,indent=0]
 ----
 
 ==== Saving an operative with its unchanged name is no conflict
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-edit.feature[lines=91..95,indent=0]
+include::attachment$bdd/dcis/operative-edit.feature[lines=92..95,indent=0]
+----
+
+==== Editing or creating an operative fails because the name is reserved for deleted operatives
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=98..103,indent=0]
 ----
 
 === List the operatives of a faction
@@ -341,8 +370,8 @@ So that the operative is active again and can be used for new operations
 ____
 
 The reactivation removes the retirement time and writes the history entry `Restored operative` ({adr-053}).
-A pseudonymized operative becomes a normal operative again, still without an owner and with its pseudonym; the
-removed data is not restored ({adr-041}).
+A pseudonymized operative becomes a normal operative of its handler again, with its pseudonym as its name. The removed
+data is not restored; the handler enters a new name and a new description ({adr-041}).
 
 xref:attachment$bdd/dcis/operative-undelete.feature[Feature File]
 
@@ -381,18 +410,39 @@ include::attachment$bdd/dcis/operative-undelete.feature[lines=34..39,indent=0]
 include::attachment$bdd/dcis/operative-undelete.feature[lines=42..46,indent=0]
 ----
 
+==== Undeleting the own pseudonymized operative as handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=49..55,indent=0]
+----
+
+==== Giving the own operative a new name and description after the reactivation
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=58..61,indent=0]
+----
+
+==== Undeleting the pseudonymized operative of another handler is refused
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=64..69,indent=0]
+----
+
 ==== Undeleting a pseudonymized operative as judge or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=49..60,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=72..84,indent=0]
 ----
 
 ==== Undeleting an active operative changes nothing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=63..67,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=87..91,indent=0]
 ----
 
 === Viewing the detail data of an operative
@@ -483,62 +533,149 @@ include::attachment$bdd/dcis/operative-view.feature[lines=70..75,indent=0]
 include::attachment$bdd/dcis/operative-view.feature[lines=78..85,indent=0]
 ----
 
-=== Assigning a new owner to an operative without owner
+=== Assigning an operative to another handler
 
 [quote]
 ____
-As a judge or an admin
-I want to give an active operative without owner the user profile of a handler as new owner
-So that a pseudonymized operative that was reactivated can be played again
+As an orga, a judge, or an admin
+I want to assign an operative to the user profile of another handler
+So that the campaign decides who plays an operative, and no player can take one over
 ____
 
-`JUDGE` and `ADMIN` open the page **Assign a new owner** from the detail page of an active operative without owner
+`ORGA`, `JUDGE`, and `ADMIN` open the page **Assign a new owner** from the detail page of any operative: active, retired,
+or deleted, with or without an owner. No other role assigns an operative, and a player cannot take one over
 (`OperativeOwnerPagesController`, `/operative/<id>/owner`; REST: `PUT /api/operative/<id>/owner`). The use case
 `OperativeOwnerService` (driving port `OperativeOwnerCommand`) checks the role, the state of the operative, and the new
 owner: an active user profile with the role `HANDLER` that owns no other operative of the same name. It writes the
-history entry `Assigned operative to a new owner` or the text of the user; the entry does not name the owner
-({adr-041}, {adr-053}).
+public history entry `Assigned operative to a new owner` or the text of the user, which names no owner, and a `private`
+history entry with the UUIDs of the user profiles of the former and the new owner. `ADMIN`, `JUDGE`, `ORGA`, and the
+owner see the private entry, the same users who see the owner of an operative ({adr-041}, {adr-053}). The histories
+of both user profiles get an entry as well, with the UUID of the operative and without the other handler ({adr-064}).
 
 xref:attachment$bdd/dcis/operative-assign-owner.feature[Feature File]
 
-==== Assigning a new owner as judge or admin successfully
+==== Assigning a new owner successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=7..19,indent=0]
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=7..26,indent=0]
 ----
 
-==== Assigning a new owner fails due to insufficient permissions
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=22..27,indent=0]
-----
-
-==== Assigning a new owner fails because the operative has an owner or is retired
+==== Reading who owned the operative before and after an assignment
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=30..35,indent=0]
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=29..42,indent=0]
+----
+
+==== The assignment appears in the history of both user profiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=45..50,indent=0]
+----
+
+==== Taking over an operative without an owner
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=53..56,indent=0]
+----
+
+==== A refused assignment leaves no trace in the histories
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=59..61,indent=0]
+----
+
+==== The UUID of an owner in the history leads to the user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=64..68,indent=0]
+----
+
+==== The new owner continues with a deleted operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=71..75,indent=0]
+----
+
+==== The former owner has no rights after the assignment
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=78..81,indent=0]
+----
+
+==== A player cannot take over an operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=84..88,indent=0]
+----
+
+==== The owner cannot pass on the own operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=91..95,indent=0]
+----
+
+==== Assigning a new owner without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=98..101,indent=0]
+----
+
+==== Assigning the present owner again changes nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=104..106,indent=0]
 ----
 
 ==== Assigning a new owner fails because the chosen profile is no active handler
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=38..43,indent=0]
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=109..113,indent=0]
 ----
 
 ==== Assigning a new owner fails because the new owner has an operative of the same name
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=46..50,indent=0]
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=116..120,indent=0]
 ----
 
 ==== Assigning a new owner fails due to the operative not existing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-assign-owner.feature[lines=53..56,indent=0]
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=123..126,indent=0]
+----
+
+==== The new owner gets a copy of a portrait that somebody else still uses
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=129..133,indent=0]
+----
+
+==== Reading the private history from before an assignment
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=136..149,indent=0]
+----
+
+==== The same handler gets an operative back
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-assign-owner.feature[lines=152..155,indent=0]
 ----

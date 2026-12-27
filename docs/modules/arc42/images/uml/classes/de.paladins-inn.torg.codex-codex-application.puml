@@ -1176,6 +1176,12 @@ class Field {
 }
 
 
+interface FormerIdentityPort {
+	{method}  {abstract} +delete ( profile : UUID ) : int
+	{method}  {abstract} +deleteExpired ( now : Instant ) : int
+}
+
+
 class FoundryDeckDescriptor {
 	{field} {static} -SDF_VERSION : String
 	{field} {static} -UNSAFE_CODE_CHARACTERS : Pattern

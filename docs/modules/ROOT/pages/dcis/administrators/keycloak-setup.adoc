@@ -240,7 +240,10 @@ NOTE: The DCIS ignores a group named `handler`, `commander`, `orga`, `judge`, or
 example `/some-team/admin`. Such a group grants no role ({adr-056}).
 
 After the first login, change the roles of a user in the DCIS: an admin opens the user profile and changes its roles.
-A change in the Keycloak admin console also works, but the DCIS takes it over only at the next login of the user.
+A role that you remove there ends in the running session of the user within one minute; a new role takes effect at the
+next login.
+A change in the Keycloak admin console also works, but the DCIS takes it over only at the next login of the user or when
+a judge or an admin reloads the roles of the profile.
 
 [[legal]]
 == Step 5: Require the Terms of Service and the Privacy Policy

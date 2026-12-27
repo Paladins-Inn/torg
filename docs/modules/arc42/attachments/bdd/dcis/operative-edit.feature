@@ -93,3 +93,11 @@ Feature: Editing the detail data of an operative
     And the user is the handler of the operative, an orga, or an admin
     When The user saves the detail data of an operative and keeps its name
     Then The detail data of the operative is updated successfully
+
+  Scenario: Editing or creating an operative fails because the name is reserved for deleted operatives
+    Given A user is logged in
+    And the user is the handler of the operative, an orga, or an admin
+    When The user saves a new name that starts with "pseudonym-", in any case of the letters
+    Then The form is shown again with the entered values and an error at the name field
+    And The REST API answers 422
+    And the operative is not changed

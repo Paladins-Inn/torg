@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen;
 
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.core.test.i18n.ResourceBundleCompleteness;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +70,14 @@ class I18nBundlesTest {
         for (SourceKind kind : SourceKind.values()) {
             assertThat(drafts).containsKeys("draft." + kind.area() + ".title", "draft." + kind.area() + ".teaser",
                     "draft." + kind.area() + ".text");
+        }
+    }
+
+    @Test
+    void everyNoticeHasAText() throws IOException {
+        Properties messages = load("messages");
+        for (SourceNotice notice : SourceNotice.values()) {
+            assertThat(messages).containsKey("editor.notice." + notice.name());
         }
     }
 }

@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: Torg User Profiles API
-  version: 1.3.0
+  version: 1.4.0
   description: >-
     The user profiles of a Torg system (ADR-064). A user profile is the account of a user who signs in with OpenID
     Connect; the login creates it, so there is no request that creates one. The application mounts the resource below
@@ -40,13 +40,20 @@ paths:
       tags: [user-profiles]
       summary: >-
         Lists the user profiles, ordered by name. Only the admin and the roles of the profile list of the role policy
-        may list them; the others get 403. Locked and closed profiles are listed for the admin only.
+        may list them; the others get 403. Locked and closed profiles are listed for the admin only. A complete id in the
+        parameter text is the search by id: the roles of the search by id of the role policy (for example orga, judge,
+        and admin of the DCIS) get exactly the profile of this id, whatever its state and visibility, or an empty page.
       parameters:
         - $ref: '#/components/parameters/AcceptLanguage'
         - name: text
           in: query
           required: false
-          description: Only profiles whose name or user name contains the text.
+          description: >-
+            Only profiles whose name or user name contains the text. For the roles of the search by id, a complete
+            UUID (any case, surrounding spaces ignored) finds exactly the profile of this id, also a locked, closed, or
+            not publicly visible one, and the parameters role, includeLocked, and includeClosed do not count. For every
+            other caller, a UUID is a normal search text, so the answer does not tell whether a profile has it. A part
+            of a UUID is a normal search text for everybody.
           schema: {type: string}
         - name: role
           in: query

@@ -435,20 +435,24 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
                 .isEqualTo("Agent pseudonymisiert");
         call(bearer(post(url + "/retirement"), orga, "orga"), 409);
         call(bearer(delete(url), bob, "judge"), 409);
-        // ORGA and the former owner may not reactivate it either; nobody owns it.
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(body("Renamed-Again")), 409);
+        // ORGA and other players may not reactivate it.
         call(bearer(delete(url + "/retirement"), orga, "orga"), 403);
-        call(bearer(delete(url + "/retirement"), alice, "player"), 403);
+        call(bearer(delete(url + "/retirement"), "other" + alice, "player"), 403);
         assertThat((String) JsonPath.read(call(get(url), 200).getContentAsString(), "$.name")).isEqualTo(pseudonym);
 
         call(bearer(delete(url + "/retirement"), bob, "judge"), 204);
         assertThat(historyOf(id, null)).first().isEqualTo("Restored operative");
 
-        // Afterwards it is a normal operative without owner and with its pseudonym, changed under the normal rules.
+        // Afterwards it is a normal operative of its owner with its pseudonym, changed under the normal rules.
         String changed = call(bearer(put(url), orga, "orga").contentType(MEDIA_TYPE).content(body(pseudonym)), 200)
                 .getContentAsString();
         assertThat((Boolean) JsonPath.read(changed, "$.retired")).isFalse();
         assertThat((String) JsonPath.read(changed, "$.occupation")).isEqualTo("Realm Runner");
-        assertThat(changed).doesNotContain("\"owner\"");
+        assertThat((String) JsonPath.read(changed, "$.owner")).isEqualTo(profileId(alice));
+        String renamed = call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE)
+                .content(body("Again-" + id.substring(0, 6))), 200).getContentAsString();
+        assertThat((String) JsonPath.read(renamed, "$.name")).isEqualTo("Again-" + id.substring(0, 6));
     }
 
     @Test
@@ -460,12 +464,19 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
 
         String privileged = call(bearer(get(url), orga, "orga"), 200).getContentAsString();
         assertThat((String) JsonPath.read(privileged, "$.name")).isEqualTo("pseudonym-" + id.replace("-", ""));
-        // The pseudonymized operative belongs to the organisation: it has no owner (ADR-041, ADR-056).
-        assertThat(privileged).doesNotContain("\"owner\"").doesNotContain("\"ownerName\"");
+        // The pseudonymized operative stays assigned to its player (ADR-041).
+        assertThat((String) JsonPath.read(privileged, "$.owner")).isEqualTo(profileId(alice));
         assertThat((Boolean) JsonPath.read(privileged, "$.retired")).isTrue();
         assertThat(privileged).doesNotContain("\"description\"").doesNotContain("\"portraitUrl\"");
-        // the former owner has no access any more
-        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(body("Back-Again")), 403);
+        // Neither the detail nor the list tells anybody else whose operative was deleted.
+        for (String other : new String[] {call(get(url), 200).getContentAsString(),
+                call(bearer(get(url), "other" + alice, "player"), 200).getContentAsString(),
+                call(get(BASE).queryParam("includeDeleted", "true").queryParam("q", id.replace("-", "")), 200)
+                        .getContentAsString()}) {
+            assertThat(other).contains("pseudonym-").doesNotContain("\"owner\"", "\"ownerName\"", profileId(alice));
+        }
+        // The owner changes it only after the reactivation.
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(body("Back-Again")), 409);
     }
 
     @Test
@@ -616,7 +627,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     }
 
     @Test
-    void thePseudonymizationRemovesTheFormerOwnerFromTheHistory() throws Exception {
+    void theDeletionErasesOnlyTheTextsThatTheOwnerTyped() throws Exception {
         String id = create(alice, uniqueName());
         String url = BASE + "/" + id;
         call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(
@@ -628,14 +639,13 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
 
         MockHttpServletResponse history = call(get(url + "/history").header(HttpHeaders.AUTHORIZATION,
                 auth("orga_orga")), 200);
-        assertThat(history.getContentAsString()).doesNotContain(alice);
         assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].data")).containsExactly(
-                "Deleted operative", "judge-secret", "Removed by pseudonymization", "Removed by pseudonymization");
-        // The entries of the former owner and the deletion belong to the organisation: no creator (ADR-053, ADR-056).
+                "Deleted operative", "judge-secret", "Removed at the deletion of the operative", "Created operative");
+        // The entries keep their creator, whom only the owner, the managers, and the creator see (ADR-053).
         assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creatorName"))
-                .containsExactly("judge");
-        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creator"))
-                .containsExactly(profileId("judge"));
+                .containsExactly(alice, "judge", alice, alice);
+        assertThat(call(get(url + "/history"), 200).getContentAsString())
+                .doesNotContain("\"creator\":\"", profileId(alice));
     }
 
     @Test

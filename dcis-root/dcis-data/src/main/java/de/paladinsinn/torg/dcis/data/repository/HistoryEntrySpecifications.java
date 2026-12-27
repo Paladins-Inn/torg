@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -40,6 +41,26 @@ public final class HistoryEntrySpecifications {
             final Set<HistoryType> types,
             final UUID privateCreator,
             final boolean includeDeleted) {
+        return visible(ownerType, ownerId, types, privateCreator, null, includeDeleted);
+    }
+
+    /**
+     * @param ownerType      the kind of the data object.
+     * @param ownerId        the id of the data object.
+     * @param types          the types whose entries are all returned; may be empty.
+     * @param privateCreator additionally the {@code private} entries of this creator; {@code null} for none.
+     * @param privateSince   additionally the {@code private} entries of everybody from this time on; {@code null} for
+     *                       none.
+     * @param includeDeleted whether deleted entries are returned too.
+     * @return the specification; it matches nothing if neither types nor a creator nor a time are given.
+     */
+    public static Specification<HistoryEntry> visible(
+            final HistoryOwnerType ownerType,
+            final UUID ownerId,
+            final Set<HistoryType> types,
+            final UUID privateCreator,
+            final OffsetDateTime privateSince,
+            final boolean includeDeleted) {
         return (root, query, cb) -> {
             List<Predicate> readable = new ArrayList<>();
             if (!types.isEmpty()) {
@@ -48,6 +69,10 @@ public final class HistoryEntrySpecifications {
             if (privateCreator != null) {
                 readable.add(cb.and(cb.equal(root.get("type"), HistoryType.PRIVATE),
                         cb.equal(root.get("creator"), privateCreator)));
+            }
+            if (privateSince != null) {
+                readable.add(cb.and(cb.equal(root.get("type"), HistoryType.PRIVATE),
+                        cb.greaterThanOrEqualTo(root.get("created"), privateSince)));
             }
 
             List<Predicate> all = new ArrayList<>(List.of(

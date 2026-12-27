@@ -87,11 +87,12 @@ You lose the role at once; only a new appointment gives it back. When a judge re
 judge gets another judge who has no conflict with its parties; the judge who has gone longest without a case comes
 first. If no judge is free, an admin assigns one by hand. Every change of your roles appears in the history of your profile.
 
-The single sign-on assigns your roles. At every login the DCIS copies them into your profile. If an admin changes your
-roles, the change takes effect at your next login. Log out and log in again to use a new role at once.
+The single sign-on assigns your roles. At every login the DCIS copies them into your profile. If an admin gives you a new
+role, it takes effect at your next login. Log out and log in again to use it at once. If an admin removes a role, you
+lose it within one minute.
 
-The REST API uses only the roles of your access token. A request with a new token that carries other roles updates
-your profile as well. The REST API never changes your roles at the single sign-on.
+The REST API uses only the roles of your access token that your profile still has. A request with a new token that carries
+other roles updates your profile as well. A token from before the last change of your profile changes nothing. The REST API never changes your roles at the single sign-on.
 
 == Editing Your Profile
 
@@ -148,6 +149,8 @@ change with the page **Changed meanwhile**. Open the profile again and make your
 
 Click **Close my account** on your profile and confirm to close it. A closed account is hidden from the list and is not
 available for new gaming sessions. Your operatives stay.
+
+An admin cannot close the own account. The profile shows a note instead of the button: ask another admin to close it.
 
 A closed account is visible only to you, judges, and admins. Click **Restore account** on the profile to activate it
 again. While your account is closed, or locked by an admin, you may read in the DCIS, but you change nothing there: no

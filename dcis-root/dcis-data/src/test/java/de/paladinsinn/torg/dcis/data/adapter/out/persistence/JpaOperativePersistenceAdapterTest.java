@@ -76,7 +76,7 @@ class JpaOperativePersistenceAdapterTest {
         Operative saved = adapter.save(domain(id));
 
         assertThat(saved.getId()).isEqualTo(id);
-        // The history recorder pseudonymizes the entries and writes the entry of the deletion (ADR-053).
+        // The history recorder writes the entry of the deletion (ADR-053).
         verifyNoInteractions(history);
     }
 

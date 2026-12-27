@@ -67,3 +67,16 @@ Feature: Maintain the user profiles of the Torg Codex
     When the user signs in again or sends a request with one of the profile API keys
     Then the profile gets no role at the sign-in
     And the API keys of the profile are refused
+
+  Scenario: Revoking a role during a session
+    Given a signed-in user has the role "admin" and the grants of two publications, and owns a publication as a reader
+    When another admin revokes the role "admin" and one of the grants
+    Then the next attempt of the user to change a profile is refused, and the role "admin" does not come back
+    And at the latest one minute later the user reaches neither the administration nor the revoked publication
+    And the user keeps the other publication and the reader ownership
+
+  Scenario: Granting a role during a session
+    Given a user is signed in
+    When an admin grants the user a role
+    Then the running session does not get the role
+    And the user has the role after the next sign-in

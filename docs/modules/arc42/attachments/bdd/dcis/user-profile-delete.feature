@@ -52,6 +52,14 @@ Feature: Closing a user profile account
     When the deletion runs
     Then the DCIS pseudonymises the data of the profile first, and then deletes the profile
 
+  Scenario: Deleting a closed account removes the assignment of the operatives
+    Given the user owns an active operative and an operative that was deleted by pseudonymizing it
+    And the retention period of the closed account is over and no retention hold applies
+    When the deletion runs
+    Then both operatives are pseudonymized and retired and belong to the organisation without an owner
+    And the history entries that the user wrote lose their creator and read "Removed by pseudonymization", also those of operatives that belong to another handler now
+    And an orga, a judge, or an admin can assign the operatives to another handler
+
   Scenario: Closing a user profile without permission
     Given a user is logged in
     And the user does not own the user profile and is neither a judge nor an admin

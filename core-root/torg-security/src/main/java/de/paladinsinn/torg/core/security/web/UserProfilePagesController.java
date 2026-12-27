@@ -70,6 +70,8 @@ public class UserProfilePagesController {
     private static final String VIEW_RESULTS = "torg/user-profile/results";
     private static final String VIEW_HISTORY = "torg/user-profile/history";
     private static final String ATTRIBUTE = "attribute.";
+    /** The marker of the check box of the public visibility in the edit form. */
+    private static final String VISIBILITY_OFFERED = "_publiclyVisible";
 
     private final UserProfileQuery query;
     private final UserProfileCommand command;
@@ -179,9 +181,12 @@ public class UserProfilePagesController {
      * @param id             the id of the profile.
      * @param version        the version the user opened.
      * @param name           the name.
-     * @param publiclyVisible whether everyone may see the profile.
+     * @param publiclyVisible whether everyone may see the profile; a browser sends nothing for an unchecked box.
+     * @param visibilityOffered the marker of the check box: present if the form offered it. Without the box and the
+     *                       marker, and if the application hides the visibility, the stored value stays.
      * @param timeZone       the time zone of the web UI.
-     * @param preferredNotificationChannel the preferred notification channel; absent keeps the stored one.
+     * @param preferredNotificationChannel the preferred notification channel; absent keeps the stored one, like an
+     *                       application that hides it.
      * @param parameters     all form fields; {@code attribute.<name>} carries an attribute.
      * @param authentication the owner or an admin.
      * @param request        the request.
@@ -195,7 +200,8 @@ public class UserProfilePagesController {
             @PathVariable final UUID id,
             @RequestParam(required = false) final Long version,
             @RequestParam(defaultValue = "") final String name,
-            @RequestParam(defaultValue = "false") final boolean publiclyVisible,
+            @RequestParam(required = false) final Boolean publiclyVisible,
+            @RequestParam(name = VISIBILITY_OFFERED, required = false) final String visibilityOffered,
             @RequestParam(required = false) final String timeZone,
             @RequestParam(required = false) final String preferredNotificationChannel,
             @RequestParam final Map<String, String> parameters,
@@ -212,17 +218,17 @@ public class UserProfilePagesController {
             }
         });
         String zone = timeZone == null || timeZone.isBlank() ? null : timeZone;
+        boolean visible = visibility(profile, publiclyVisible, visibilityOffered != null);
+        String channel = settings.notificationChannel() ? preferredNotificationChannel : null;
         try {
-            command.update(id, new UserProfileChanges(version, name, publiclyVisible, zone, attributes,
-                    preferredNotificationChannel), caller);
+            command.update(id, new UserProfileChanges(version, name, visible, zone, attributes, channel), caller);
             return redirect(request, path(id));
         } catch (InvalidProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             UserProfileTexts t = texts();
             return page(model, t.text("user-profile.form.title"), UserProfilePage.Kind.FORM,
                     views.form(request, profile, t,
-                            new ProfileFormInput(version, name, publiclyVisible, zone, attributes,
-                                    preferredNotificationChannel),
+                            new ProfileFormInput(version, name, visible, zone, attributes, channel),
                             invalid.getViolations(), query.editableAttributes(id, caller),
                             access.seesContactData(caller, profile)), t);
         }
@@ -574,6 +580,14 @@ public class UserProfilePagesController {
         return page(model, profile.getName(), UserProfilePage.Kind.DETAIL,
                 views.detail(request, profile, caller, t, tab, errors, code,
                         query.visibleAttributes(profile, caller)), t);
+    }
+
+    /** The visibility of the sent form; the stored one if the form did not offer it or the application hides it. */
+    private boolean visibility(final UserProfile stored, final Boolean sent, final boolean offered) {
+        if (!settings.publicVisibility() || sent == null && !offered) {
+            return stored.isPubliclyVisible();
+        }
+        return Boolean.TRUE.equals(sent);
     }
 
     /** A switched off Discord link answers like a missing page. */

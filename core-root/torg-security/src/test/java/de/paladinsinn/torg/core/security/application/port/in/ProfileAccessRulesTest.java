@@ -70,6 +70,20 @@ class ProfileAccessRulesTest {
     }
 
     @Test
+    void everybodyClosesTheOwnAccountExceptAnAdminAndManagersCloseTheAccountsOfOthers() {
+        UserProfile own = profile(true, false);
+        UserProfile admins = own.toBuilder().subject("sub-admin").build();
+
+        assertThat(dcis.closes(OWNER, own)).isTrue();
+        assertThat(dcis.closes(JUDGE, own)).isTrue();
+        assertThat(dcis.closes(ADMIN, own)).isTrue();
+        assertThat(dcis.closes(ADMIN, admins)).as("the last admin never locks the system out").isFalse();
+        assertThat(dcis.closes(HANDLER, own)).isFalse();
+        assertThat(dcis.closes(ANONYMOUS, own)).isFalse();
+        assertThat(codex.closes(JUDGE, own)).isFalse();
+    }
+
+    @Test
     void managersManageEveryProfileButSeeNoContactData() {
         UserProfile closed = profile(false, true);
         assertThat(dcis.isManager(JUDGE)).isTrue();

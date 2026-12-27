@@ -154,4 +154,17 @@ class ArticleTest {
         assertThat(withoutEnglish.variantFor("es")).get().isEqualTo(new Article.ResolvedVariant(de, true));
         assertThat(withoutEnglish.toBuilder().variants(null).build().variantFor("en")).isEmpty();
     }
+
+    @Test
+    void theNoticeAboutARemovedPersonStaysUntilItIsAcknowledged() {
+        Article noticed = draft(SourceKind.OPERATIVE).withVariant(EN, NOW)
+                .noticed(SourceNotice.SOURCE_DELETED, NOW).noticed(SourceNotice.SOURCE_PSEUDONYMIZED, NOW);
+        assertThat(noticed.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+
+        Article later = noticed.noticed(SourceNotice.SOURCE_CHANGED, LATER);
+        assertThat(later.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        assertThat(later.modified()).isEqualTo(LATER);
+        assertThat(later.acknowledgeNotice(LATER).noticed(SourceNotice.SOURCE_CHANGED, LATER).notice())
+                .isEqualTo(SourceNotice.SOURCE_CHANGED);
+    }
 }

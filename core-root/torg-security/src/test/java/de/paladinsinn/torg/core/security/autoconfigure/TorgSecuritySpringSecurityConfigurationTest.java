@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRo
 import de.paladinsinn.torg.core.security.application.service.ApiKeyRateLimiter;
 import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
 import de.paladinsinn.torg.core.security.domain.RoleGroupMapping;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileLocked;
 import de.paladinsinn.torg.core.security.keycloak.KeycloakAdminRoleAdapter;
 import de.paladinsinn.torg.core.security.keycloak.UnconfiguredRoleAdapter;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
@@ -51,6 +52,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -117,6 +119,27 @@ class TorgSecuritySpringSecurityConfigurationTest {
                 .withPropertyValues("torg.security.session-state.enabled=true",
                         "torg.security.session-state.max-age=PT30S")
                 .run(context -> assertThat(context).hasSingleBean(ProfileSessionState.class));
+    }
+
+    @Test
+    void aChangeOfAProfileForgetsItsStateAndTheGraceIsConfigurable() {
+        UserProfileQuery query = mock(UserProfileQuery.class);
+        LoginIdentity identity = new LoginIdentity("https://sso.example.invalid/realms/syn", "sub-syn", "syn", null,
+                null, Set.of(Fixtures.ADMIN), null);
+        runner().withBean(UserProfileQuery.class, () -> query)
+                .withPropertyValues("torg.security.session-state.enabled=true",
+                        "torg.security.session-state.failure-grace=PT0S")
+                .run(context -> {
+                    when(login.signInWithBearerToken(identity)).thenReturn(new SignedIn(PROFILE, Set.of(), true));
+                    BearerTokenProfileResolver resolver = context.getBean(BearerTokenProfileResolver.class);
+                    resolver.resolve(identity);
+                    resolver.resolve(identity);
+                    verify(login).signInWithBearerToken(identity);
+
+                    context.publishEvent(new UserProfileLocked(PROFILE, null, Instant.EPOCH));
+                    resolver.resolve(identity);
+                    verify(login, times(2)).signInWithBearerToken(identity);
+                });
     }
 
     @Test

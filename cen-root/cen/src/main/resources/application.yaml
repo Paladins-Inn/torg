@@ -194,6 +194,8 @@ torg:
         admin: [admin, editor, "editor/*"]
       # Nobody removes the own admin role.
       protected-own: [admin]
+      # The administrators find a profile by its complete UUID in the profile list (ADR-064).
+      id-search-roles: [admin]
     profile:
       drivethru-key:
         enabled: false
@@ -204,13 +206,18 @@ torg:
       enabled: true
     web:
       # The shared profile pages in the frame of CEN (src/main/jte/cen/layout/userProfile.jte), without the parts that CEN
-      # does not use: the Discord link and the API keys.
+      # does not use: the Discord link, the API keys, the preferred notification channel (CEN sends no notifications),
+      # and the public visibility (no profile is public).
       enabled: true
       base-path: /user-profile
       layout-view: cen/layout/userProfile
       discord-link:
         enabled: false
       api-keys:
+        enabled: false
+      notification-channel:
+        enabled: false
+      public-visibility:
         enabled: false
     api:
       enabled: false

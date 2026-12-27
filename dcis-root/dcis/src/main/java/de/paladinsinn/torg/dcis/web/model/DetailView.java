@@ -31,8 +31,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param canDelete     whether the viewer may delete (pseudonymize) the operative; never for a pseudonymized, retired
  *                      operative.
  * @param deleteUrl     the action that deletes (pseudonymizes) the operative.
- * @param canAssignOwner whether the viewer may give the operative a new owner: JUDGE or ADMIN, for an active
- *                       operative without owner (ADR-041).
+ * @param canAssignOwner whether the viewer may assign the operative to another owner: ORGA, JUDGE, or ADMIN
+ *                       (ADR-041).
  * @param assignOwnerUrl the page that assigns the new owner.
  */
 public record DetailView(

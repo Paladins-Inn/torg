@@ -91,17 +91,19 @@ how a change reaches the other one.
     synchronises the profile of a known user. The session carries the ID of the profile.
   * A request to the REST API with a bearer token creates the profile at the first use of the API. Issuer and subject
     of the token identify the profile. A later request synchronises the profile with the same rules as the login of
-    the web UI (decision 5). A user name that belongs to the profile of another identity is refused with the OAuth2
+    the web UI (decision 5), unless the token is older than the last change of the profile ({adr-064}). A user name that belongs to the profile of another identity is refused with the OAuth2
     error `user_name_taken`, and the request answers `401`.
   * The REST API never writes roles to Keycloak, not even the group `handler`. The roles of an API request with a
-    bearer token come only from its token, with the exact group paths of decision 3. A request with an API key has
+    bearer token come only from its token, with the exact group paths of decision 3, as far as the profile still holds
+    them ({adr-064}). A request with an API key has
     the roles stored in the profile, which the DCIS checks at Keycloak again after the role check interval
     ({adr-061}).
   * The DCIS remembers the ID of the profile for each token identity: issuer, subject, user name, name, email address,
     and roles. The memory is a bounded in-memory cache with 1024 entries by default; it removes the least recently
     used entry first. A request with an unchanged identity therefore neither reads nor writes the database. A request
     with a changed identity synchronises the profile again.
-  * If the DCIS cannot store the profile for an API request, the request runs without a profile and owns nothing.
+  * If the DCIS cannot read or store the profile for an API request, the last known state and roles of the profile count
+    for a limited time. Afterwards, the request answers `503` ({adr-064}).
 . **Keycloak leads the roles.** Keycloak is the source of the identity and of the roles.
   * At every login, the profile takes exactly the DCIS roles of the token. The user name
     follows the token as well. Name, email address, visibility, time zone, and blacklist stay. A deactivated profile
@@ -123,7 +125,7 @@ how a change reaches the other one.
     it again in the self-service.
   * Apart from this exception, the login of the web UI writes no role to Keycloak.
   * If the DCIS cannot store the profile at the login for another reason than a taken user name, the login still
-    succeeds. The session then gets the roles of the token only, and no ID of a profile, so it owns nothing. The next
+    succeeds. The session then has no role and no ID of a profile, so it owns nothing ({adr-064}). The next
     login synchronises the profile.
   * A change of the groups in Keycloak reaches a running session only at the next login.
 . **Who changes which role.** The role policy of `torg-security` decides who grants and removes which role, according
@@ -132,8 +134,8 @@ how a change reaches the other one.
   `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
   * `ADMIN` grants and removes every role of every profile.
   * `ORGA` appoints judges: it grants and removes the role `JUDGE` of the profiles of other users. It never grants or
-    removes `ORGA` or `ADMIN`, and it never changes its own profile this way. Apart from this, `ORGA` has no rights on
-    the profiles of other users.
+    removes `ORGA` or `ADMIN`, and it never changes its own profile this way. Apart from this and from the two
+    exceptions below **Visibility and management**, `ORGA` has no rights on the profiles of other users.
   * The owner sets the roles `HANDLER` and `COMMANDER` of the own profile (self-service). Nobody gives themselves
     `JUDGE`, `ORGA`, or `ADMIN`.
   * Only the holder resigns the role `JUDGE` or `ORGA` of the own profile; an admin may remove it as well. The
@@ -200,6 +202,9 @@ how a change reaches the other one.
   * The blacklist never reveals a profile that the reader may not see. It shows the name of a blocked profile only if
     the reader may see that profile, and the ID otherwise. A change of the blacklist accepts the profiles that the
     editor may see and the profiles that are blocked already. It rejects any other ID like an unknown one.
+  * `ORGA` gets the name and the user name of a hidden profile in two places. The page **Assign a new owner** of an
+    operative lists every active handler ({adr-041}). The search of the profile list finds every profile by its complete
+    UUID, whatever its state, with name, user name, roles, and status ({adr-064}). Neither gives a right on the profile.
   * A profile that the caller may not see answers like a missing one, in the UI and in the REST API: a read, a change,
     and each sub-resource answer `404`, and a deletion answers like the deletion of a missing profile. A change that
     the caller may not make on a visible profile answers `403`.
@@ -355,6 +360,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| `ORGA` finds every profile by its complete UUID in the profile list, in the lean view, and every active handler as the
+  new owner of an operative ({adr-041}, {adr-064}).
+| 2026-12-27
+| A role that the profile lost no longer counts for a bearer token, and a token that is older than the last change of the
+  profile no longer synchronises it. If the profile is not available, the roles of the token alone no longer count
+  ({adr-064}).
 | 2026-12-27
 | The DCIS purges closed profiles after their deadline; a hook pseudonymizes their data objects first ({adr-064}).
 | 2026-12-26

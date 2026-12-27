@@ -1,5 +1,23 @@
 @startuml
 
+class AccessDeniedController {
+	{field} {static} -HOME : String
+	{field} {static} ~VIEW : String
+	{method} +accessDenied ( locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -refusedPage ( request : HttpServletRequest ) : String
+}
+
+
+class AccessDeniedPage {
+	{field} -profileUrl : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +profileUrl () : String
+	{method} +toString () : String
+}
+
+
 class AccountMenu {
 	{field} -csrfName : String
 	{field} -csrfToken : String
@@ -191,6 +209,7 @@ class CenProfilePurgeHook {
 
 
 class CenProfileWebConfiguration {
+	{method} +cenFactionNames ( messages : MessageSource ) : RoleScopeNames
 	{method} +cenLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
 	{method} +cenOwnAccountClosed ( signedOut : LogoutSuccessHandler ) : WebMvcConfigurer
 	{method} +cenProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
@@ -209,6 +228,7 @@ class CenProperties {
 
 
 class CenSecurityConfig {
+	{field} {static} +ACCESS_DENIED : String
 	{field} {static} ~ADMIN_PAGES : String
 	{field} {static} ~API_KEY_PAGES : String[]
 	{field} {static} ~EDITOR_PAGES : String
@@ -225,6 +245,7 @@ class CenSecurityConfig {
 	{method}  {static} ~editorsOnly ( callers : EditorCallerFactory ) : AuthorizationManager
 	{method}  {static} ~oidcLogin ( repository : ClientRegistrationRepository , environment : Environment ) : boolean
 	{method}  {static} ~profilesOnly () : AuthorizationManager
+	{method}  {static} ~showsRefusal ( request : HttpServletRequest ) : boolean
 }
 
 
@@ -270,7 +291,10 @@ class CodexLink {
 
 
 class DcisEventListener {
+	{field} {static} ~MAX_ATTEMPTS : int
 	{field} -ingestion : SourceEventCommand
+	{field} {static} -log : Logger
+	{method} -ingest ( source : SourceObject ) : void
 	{method} +on ( event : BriefingEvent ) : void
 	{method} +on ( event : DecisionPointEvent ) : void
 	{method} +on ( event : MissionEvent ) : void
@@ -911,6 +935,7 @@ abstract class OperativeEvent {
 	{field} +faction : String
 	{field} +name : String
 	{field} +portraitUrl : String
+	{field} +pseudonymized : boolean
 	{field} +xp : Integer
 }
 
@@ -1214,6 +1239,8 @@ class WorkListPage {
 
 
 
+AccessDeniedController *--  CenFrames : frames
+AccessDeniedPage *--  CenFrame : frame
 AccountMenu "1" o-- "0..*"  Link : links
 AccountMenu *--  Link : profile
 AccountMenus *--  EditorCallerFactory : editors

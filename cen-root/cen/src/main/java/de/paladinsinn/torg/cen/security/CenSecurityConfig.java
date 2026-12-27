@@ -11,6 +11,8 @@ import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +26,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
@@ -65,6 +68,12 @@ public class CenSecurityConfig {
         "/", "/news/*", "/articles/*", "/images/**", "/css/**", "/js/**", "/webjars/**", "/torg/**", "/brand/**",
         "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error"
     };
+
+    /**
+     * The page that answers a refused request of a signed-in user (HTTP 403). The filter chain forwards to it; nobody
+     * opens it directly.
+     */
+    public static final String ACCESS_DENIED = "/access-denied";
 
     /** The editor area. */
     static final String EDITOR_PAGES = "/editor/**";
@@ -146,8 +155,14 @@ public class CenSecurityConfig {
                 .requestMatchers(EDITOR_PAGES).access(editorsOnly(callers))
                 .requestMatchers(ADMIN_PAGES).access(adminsOnly())
                 .requestMatchers(API_KEY_PAGES).denyAll()
+                .requestMatchers(CenSecurityConfig::showsRefusal).permitAll()
                 .requestMatchers(PROFILE_PAGES).access(profilesOnly())
                 .anyRequest().denyAll());
+
+        // A refused request gets the page of CEN with the status 403 instead of the bare page of the server.
+        AccessDeniedHandlerImpl refused = new AccessDeniedHandlerImpl();
+        refused.setErrorPage(ACCESS_DENIED);
+        http.exceptionHandling(exceptions -> exceptions.accessDeniedHandler(refused));
 
         // The state of the profile of the session is read again on each request, before the authorization.
         sessionStates.ifAvailable(sessionState ->
@@ -160,6 +175,18 @@ public class CenSecurityConfig {
                     .logout(logout -> logout.logoutSuccessHandler(signedOut));
         }
         return http.build();
+    }
+
+    /**
+     * The filter chain also checks a forward, so the page of a refused request is open to the forward and to nothing
+     * else.
+     *
+     * @param request the request.
+     * @return {@code true} for the forward of a refused request to {@link #ACCESS_DENIED}.
+     */
+    static boolean showsRefusal(final HttpServletRequest request) {
+        return request.getDispatcherType() == DispatcherType.FORWARD
+                && (request.getContextPath() + ACCESS_DENIED).equals(request.getRequestURI());
     }
 
     /**

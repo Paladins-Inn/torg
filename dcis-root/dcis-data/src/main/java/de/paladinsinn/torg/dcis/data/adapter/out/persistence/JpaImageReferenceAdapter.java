@@ -102,7 +102,23 @@ public class JpaImageReferenceAdapter implements ImageReferencePort {
         }
         // Compare the canonical form, and ignore the case for rows that hold another spelling of the same image.
         String canonical = ImageUrlPolicy.canonical(url);
-        return operatives.existsByPortraitUrlIgnoreCase(canonical) || missions.existsByImageUrlIgnoreCase(canonical)
+        return operatives.existsByPortraitUrlIgnoreCase(canonical) || isReferencedByOthers(canonical);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isReferencedElsewhere(final String url, final UUID operative) {
+        if (url == null) {
+            return false;
+        }
+        String canonical = ImageUrlPolicy.canonical(url);
+        return operatives.existsByPortraitUrlIgnoreCaseAndIdNot(canonical, operative)
+                || isReferencedByOthers(canonical);
+    }
+
+    /** Whether a data object other than an operative uses the image. */
+    private boolean isReferencedByOthers(final String canonical) {
+        return missions.existsByImageUrlIgnoreCase(canonical)
                 || reports.existsByImageUrlIgnoreCase(canonical) || notes.existsByImageUrlIgnoreCase(canonical)
                 || factions != null && imageId(canonical).map(factions::usesImage).orElse(false)
                 || decisionPoints != null && imageId(canonical).map(decisionPoints::existsByImage).orElse(false);

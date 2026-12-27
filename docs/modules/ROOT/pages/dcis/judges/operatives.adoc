@@ -1,25 +1,37 @@
 = Operatives for Judges
 include::partial$config.adoc[]
-:description: How judges and admins assign a new owner to an operative in the Delphi Council Information System (DCIS).
+:description: How orgas, judges, and admins assign an operative to another handler in the Delphi Council Information System (DCIS).
 
-Judges and admins look after operatives that have no owner. This page describes how they assign a new owner.
-xref:dcis/players/operatives.adoc[] describes the operatives, and how judges and admins reactivate and pseudonymize
-them.
-Technical background: {adr-041}, {adr-043}.
+The organisation (ORGA), judges, and administrators decide who plays an operative. This page describes how they assign an
+operative to another handler. xref:dcis/players/operatives.adoc[] describes the operatives, and how judges and admins
+reactivate and pseudonymize them.
+Technical background: {adr-041}, {adr-043}, {adr-053}.
 
 == Assign a New Owner
 
-An active operative without owner, for example a pseudonymized operative after its reactivation, can get a new owner.
-Judges and administrators see the button *Assign owner* on its detail page.
+You can assign every operative: an active, a retired, or a pseudonymized one, with or without an owner. The detail page
+of the operative has the button *Assign owner*.
 
 . Click *Assign owner*. The page **Assign a new owner** opens.
 . Choose the new owner in **New owner**. The list holds the active user profiles with the role handler; with more than
   20 entries you can search it.
 . Change the text of **History entry** if you want. Leave it as it is for the default text
-  `Assigned operative to a new owner`.
+  `Assigned operative to a new owner`. Everybody can read this entry, so do not write names into it.
 . Click *Assign owner*.
 
-The operative then belongs to the chosen player and keeps its name until the player changes it. The history entry
-does not name the new owner. The DCIS refuses the assignment if the player already has an operative of the same name,
-and it never assigns a new owner to an operative that has an owner or is retired. The organisation (ORGA) and the
-former player cannot assign an owner.
+The operative then belongs to the chosen player, and the former player has no rights on it any more. Name, description,
+portrait, and status stay. A pseudonymized operative stays pseudonymized and retired; its new owner can reactivate it and
+give it a new name and a new description. In its history, the new owner sees neither the private entries
+from before the assignment nor who wrote the older entries.
+
+The DCIS refuses the assignment if the player already has an operative of the same name. Choosing the present owner
+changes nothing. Players can neither take over an operative nor pass on their own one.
+
+== Find Former Owners
+
+The **History** tab of the operative shows a private entry with the UUIDs of the user profiles of the former and the new
+owner. Only the organisation, judges, administrators, and the present owner see it. Click a UUID to find the user profile
+in the list, or enter the complete UUID in the search field of the list. The list then shows this profile, also if it is
+hidden, locked, or closed. An empty list means that the profile no longer exists.
+
+The histories of both user profiles record the assignment as well, with the ID of the operative.

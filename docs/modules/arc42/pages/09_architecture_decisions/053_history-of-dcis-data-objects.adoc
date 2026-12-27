@@ -80,25 +80,42 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * An arbitration writes `Concluded arbitration` for its first judgment, and entries of its own for the judge
     assignment and the arbitration-blocklist; the entries of the automatic judge assignment have no creator
     ({adr-060}).
-  * Giving an operative without an owner a new owner writes `Assigned operative to a new owner` ({adr-041}). The entry
-    does not name the new owner, because the owner of an operative is not visible to everyone.
+  * Assigning an operative to another owner ({adr-041}) writes four entries. The event of the operative carries the
+    former and the new owner, and the recorder derives the entries from it:
+    ** the `public` entry of the operative, `Assigned operative to a new owner` or the text of the user, which names no
+       owner;
+    ** the `private` entry of the operative, `Changed owner: from <id> to <id>`, with the IDs of both user profiles, or
+       `none` for a missing former owner. It has no creator, so the user who assigned the operative does not keep reading
+       it after losing the role. Its readers are `ADMIN`, `JUDGE`, `ORGA`, and the present owner: the users who see the
+       owner of an operative. The UI links the IDs to the search of the profile list for `ADMIN`, `JUDGE`, and `ORGA`
+       ({adr-064});
+    ** the `private` entry `Handed over an operative: <id>` of the user profile of the former owner, if there is one;
+    ** the `private` entry `Took over an operative: <id>` of the user profile of the new owner. The entries of the user
+       profiles name the operative by its ID and never the other user profile.
   * A change of the team of a briefing or a report writes an entry of the briefing or report: `Registered operative
     <id>`, `Approved operative <id>`, `Confirmed operative <id>`, `Declined operative <id>`, `Unregistered operative
     <id>`, `Added operative <id>`, or `Debriefed operative <id>`. The entry names the operative by its id, because the
-    pseudonymization of the operative rewrites only the history of the operative itself ({adr-041}).
+    name of an operative may be personal data that its deletion removes ({adr-041}).
   * Every registration, consent, confirmation, decline, removal, and addition of a registration also writes one or two
     `private` entries: one in the history of the operative, for example `Registered for briefing <id>`, and, if the
     acting user has a user profile, one in the history of that profile, for example `Registered operative <id> for
     briefing <id>`. The entries name the objects by their ids and the acting user profile as their creator. The
     history of an operative therefore shows the profile that acted on a registration to the owner of the operative,
     also when the briefing or report hides its commander elsewhere.
-. **Pseudonymization changes entries once.** History entries are immutable, with one exception. When a data object is
-  pseudonymized ({adr-041}), the same transaction changes every entry of that object whose creator is the profile of
-  the former owner: it removes the `creator`, sets the `data` to `Removed by pseudonymization`, and sets `modified` to
-  the time of the change. An entry without a creator belongs to the organisation. The `DELETED` entry of a
-  pseudonymization by the owner has no creator either. A test proves that no entry of the object references the
-  profile of the former owner afterwards. The purge of a user profile ({adr-064}) makes the same change to every
-  entry that the profile wrote, of any data object, and to every entry that belongs to the profile.
+. **Two erasures of personal data change entries.** History entries are immutable, with two exceptions: the deletion of
+  an operative and the purge of a user profile. Both are erasures and no history entries, so each runs in the transaction
+  of its use case, never through an event, and is never lost.
+  * The deletion of an operative ({adr-041}) replaces the `data` of the entries of this operative that its present owner
+    created and typed with `Removed at the deletion of the operative`, and sets `modified` to the time of the change.
+    The creator, the type, and `created` stay. The stored data does not tell a typed text from a default text, and not the
+    action of a typed text either. So the DCIS replaces every text of the owner that differs from the known default
+    texts, always with this one text.
+  * An entry that is kept as legal evidence, such as granting or withdrawing a consent, MUST NOT be replaced.
+. **The purge of a user profile rewrites the entries of the user.** The transaction of the purge of a user profile
+  ({adr-064}) changes every entry that the profile wrote, of any data object, and every entry that belongs to the profile: it removes the `creator`, sets the `data` to `Removed by
+  pseudonymization`, and sets `modified` to the time of the change. An entry without a creator belongs to the
+  organisation. The entry `Deleted operative` that the purge writes has no creator either. A test proves that no entry
+  has the profile as its creator afterwards. The ID of a purged profile stays in the `private` entry of an assignment, where it leads to nothing.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
   * `dcis-application`: the driving ports `HistoryQuery` and `HistoryCommand`, the driven ports
@@ -117,6 +134,20 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * `private`: `ADMIN`, `JUDGE`, `ORGA`, the creator of the entry, and the user who controls the operative that the
     entry belongs to.
   * `secret`: `ADMIN`, `JUDGE`, and `ORGA` only.
+  * The owner of an operative that was assigned to them ({adr-041}) controls its history only from the time of their last
+    assignment on. They read the `private` entries from this time on, the entries of the assignment included, and the
+    `private` entries that they created. They read every `public` entry, but the services show them the creators of the
+    entries from before this time no more than any other reader. The former owner is a reader like every other user and
+    keeps only the entries that they created. `ADMIN`, `JUDGE`, and `ORGA` read everything.
+  * The operative stores since when its owner owns it (`owner_since`): the time of its creation or of its last
+    assignment. The history is no source for this access rule: its entries are texts, a user may write the text of an
+    assignment, and an entry may be missing.
+  * Without a value the time is unknown, for example for a row that an older version wrote. The owner then controls the
+    history only if it shows that they are the first owner: they created its oldest entry, and no entry without a creator
+    shows a former owner. Otherwise they read like every other user. The creation of an operative always writes the oldest
+    entry with its owner as the creator, so the rule never hides the history of a normal first owner.
+  * The migration of the existing operatives uses the same test. It sets the time of the creation for a first owner, the
+    time of the last entry with the default text of an assignment for the others, and its own time if there is none.
   * The creator and the controlling user are user profiles. The services compare the ID of the profile of the caller
     with them, never a name ({adr-056}).
   * The creator of an entry is personal data ({adr-041}). The services show the creator only to `ADMIN`, `JUDGE`, and
@@ -175,6 +206,15 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The deletion of an operative replaces the texts that its owner typed in the entries of the operative.
+| 2026-12-27
+| The owner of an assigned operative reads `private` entries and sees creators only from the time of the assignment on,
+  apart from the own entries.
+| 2026-12-27
+| Only the purge of a user profile rewrites entries; the deletion of an operative keeps them. An assignment of an
+  operative writes a `private` entry with the IDs of both owners and an entry in the history of each of the two user
+  profiles. The recorder derives them from the event of the operative.
 | 2026-12-27
 | The purge of a user profile rewrites every entry that the profile wrote and every entry of the profile like a
   pseudonymization ({adr-064}).

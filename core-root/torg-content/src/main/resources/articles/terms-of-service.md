@@ -11,9 +11,10 @@ As of: 27 December 2026
 
 (1) The provider of the Torg Platform (hereinafter "Platform") is:
 
-Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Kaiserpfalz EDV-Service, Paladins Inn\
+Inhaber Roland T. Lichti\
 Darmstädter Str. 12, 64625 Bensheim, Germany\
-Email: rlichti@kaiserpfalz-edv.de
+Email: info@paladins-inn.de
 
 (2) These terms of service apply to all services of the Platform:
 
@@ -105,22 +106,37 @@ Paragraphs 2 and 3 apply to these roles accordingly.
 ## § 5 Content of the Users
 
 (1) You are responsible for the content you post on the Platform, for example names, descriptions, and portraits of
-operatives, briefings, debriefs, reports, and entries in histories (hereinafter "Contributions").
+operatives, briefings, debriefs, reports, and entries in histories, and, as an editor, the texts and images of the
+articles in Core Earth News (hereinafter "Contributions").
 
 (2) Your Contributions must not infringe applicable law or the rights of third parties.
-In particular, you may upload or link only images for which you hold the necessary rights, and you must not publish
-personal data of other persons without their permission.
+In particular, you may post only texts, and upload, link, or take over from another website only images, for which you
+hold the necessary rights, and you must not publish personal data of other persons without their permission.
 
 (3) We may block, mark as deleted, or remove Contributions that breach these terms of service.
 
 (4) You declare and warrant that you hold the rights to all your Contributions that you need to publish them on the
 Platform and to grant the right of use under § 6, and that your Contributions do not infringe the rights of third
 parties.
+This also applies to texts, images, and data of third parties in your Contributions: you warrant that you hold the
+necessary rights to them and may consent to their processing, insofar as the
+[Privacy Policy](/articles/data-protection) names the consent as the legal basis.
 
 (5) If third parties assert claims against us because of a Contribution, you indemnify us against these claims to the
 extent that you are responsible for the infringement.
 If such an infringement causes us a loss, we will take recourse against you: you compensate us for the loss,
 including the reasonable costs of the legal defence, to the extent that you are responsible for the infringement.
+
+(6) As an editor of Core Earth News, you are responsible for the texts that you write, change, translate, or release, and
+for the images that you upload or take over from another website.
+The following applies:
+
+1. Before you take over an image or a text of someone else, check whether you may publish it.
+   It is not enough that an image is freely accessible on the internet.
+1. Name the author, the source, and the licence in the article if the law or the licence requires it.
+1. Also check a draft that Core Earth News generated from the DCIS before you release it.
+1. If Core Earth News notifies you that the data of a person was removed, check the article in all languages without undue
+   delay and remove this data.
 
 ## § 6 Shared Campaign and Right of Use in Your Contributions
 
@@ -139,7 +155,8 @@ The right of use includes the right
    Platform make them visible to others,
 1. to refer to them in one's own Contributions to the campaign and to use them in gaming sessions of the campaign,
 1. to edit them insofar as this is necessary for the technical presentation, the translation of the user interface,
-   or the protection of personal data, in particular to remove names or to replace them with pseudonyms.
+   or the protection of personal data, in particular to remove names or to replace them with pseudonyms,
+1. to use and edit them in Core Earth News as described in paragraphs 7 and 9.
 
 The right of use applies only to the purposes of the shared campaign on the Platform.
 It does not include any commercial exploitation of your Contributions.
@@ -163,6 +180,36 @@ the extent of paragraphs 2 to 4.
 
 (6) If you do not want your operatives to remain, delete them before you close your account.
 Deleting an operative pseudonymises it.
+
+(7) Core Earth News reports on the shared campaign and uses information from Contributions in the DCIS for this.
+Besides the factions involved and the times, this is:
+
+1. of notes to operatives, missions, and decision points, the name and the descriptions,
+1. of reports, the name and the result,
+1. of operatives, the name, the description, and the experience points.
+
+Of a briefing, Core Earth News uses only the faction and the times.
+Images from the DCIS are not included; only editors see their address.
+The editors of the factions may select, shorten, rephrase, and translate this information and publish it in articles.
+**All readers see the released articles, even without an account.**
+This also applies if the DCIS shows the underlying Contribution only to certain users, for example a report.
+
+(8) If you delete an operative in the DCIS, Core Earth News removes its name and its description from the copy of the data
+and from drafts that nobody has edited yet.
+Edited, released, and withdrawn articles stay unchanged at first; the editors get a notice and check them.
+If another Contribution is deleted in the DCIS, the editors also get a notice and decide whether they change or withdraw
+the article.
+At your request, we remove personal data about you that is still in an article after that.
+
+(9) The right of use under paragraph 2 applies to the texts and images that you post as an editor in Core Earth News, with
+the following additions:
+
+1. The other editors of the same faction may change, translate, release, withdraw, and delete your texts, and crop,
+   replace, and remove your images.
+1. Core Earth News names no author. You agree that your articles appear without your name.
+1. For texts and images of third parties, it is enough that their licence permits this use.
+1. Articles and their images remain when your work as an editor ends or your account is deleted; after the deletion, they
+   are no longer linked to any account.
 
 ## § 7 Rights in the Game Content
 

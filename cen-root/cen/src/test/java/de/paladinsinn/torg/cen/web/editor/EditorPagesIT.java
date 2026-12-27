@@ -750,4 +750,19 @@ class EditorPagesIT {
         // the preview and the release happen at different seconds
         return matcher.group().replaceAll("\\s+", " ").replaceAll("datetime=\"[^\"]+\"", "datetime");
     }
+
+    // The pseudonymisation of an operative
+
+    @Test
+    void theNoticeAboutARemovedPersonIsFoundInTheWorkListAndAtAConflict() throws Exception {
+        String notice = "The data of a person was removed in the DCIS. Check the title and the text in every language";
+        articles.save(draft.regenerated(new ArticleVariant("en", "SYN-ED Pseudonym", "SYN-ED", "SYN-ED"), Instant.now())
+                .noticed(SourceNotice.SOURCE_PSEUDONYMIZED, Instant.now()));
+
+        assertThat(page("/editor?notice=true")).contains("SYN-ED Pseudonym", notice);
+        assertThat(page("/editor/articles/" + draft.id())).contains(notice, "Acknowledge the notice");
+        // an editor who had the former draft open keeps the text and reads the notice beside it
+        assertThat(answer(unsaved("/save", 0), 409)).contains(UNSAVED, notice, "SYN-ED Pseudonym");
+        assertThat(stored().variants().get("en").title()).isEqualTo("SYN-ED Pseudonym");
+    }
 }

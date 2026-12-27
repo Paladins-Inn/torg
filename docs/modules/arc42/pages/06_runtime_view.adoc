@@ -439,8 +439,8 @@ the browser returns to the saved request: the page of origin of the link, or els
 login without either lands on the home page, also for an administrator.
 
 If the profile cannot be stored for another reason than a taken user name, the mapper logs a warning, and the login
-succeeds with the authorities of the token plus `ROLE_HANDLER`. The session then carries no ID of a user profile and
-owns nothing.
+succeeds. The session then has no role and no ID of a user profile, and it owns nothing ({adr-064}). The user signs in
+again after the failure.
 
 [[runtime-dcis-api-profile]]
 == DCIS User Profile of a REST API Request
@@ -452,15 +452,16 @@ these steps:
 
 . It builds the identity of the token: issuer, subject, user name, name, email address, and roles. The roles come only
   from the token, and only the role groups at their exact path count.
-. It creates or synchronises the shared profile with the rules of the login of the web UI.
+. It creates or synchronises the shared profile with the rules of the login of the web UI. A token that is older than the
+  last change of the profile changes nothing. Its request has only the roles that the profile still holds.
 . It puts the ID of the profile into the authentication of the request.
 
 An API key carries the roles of the key that the owner still holds; the filter checks them at Keycloak again when the
 last check is older than the role check interval.
 
 The REST API writes no role to Keycloak, not even the group `handler`. A user name that belongs to the profile of
-another identity answers `401` with the OAuth2 error `user_name_taken`. If the profile cannot be stored, the request
-runs without a profile and owns nothing.
+another identity answers `401` with the OAuth2 error `user_name_taken`. If the profile is not available, the last known
+state and roles of the user count for a limited time. Afterwards, the request answers `503` ({adr-064}).
 
 [[runtime-dcis-role-change]]
 == Role Change by an Admin
@@ -513,7 +514,8 @@ end
 @enduml
 ----
 
-The changed user gets the new roles in the session at the next login. A reload of the roles by a judge or an admin
+The service counts only the roles that the admin still holds at the change. The changed user gets a granted role in the
+session at the next login and loses a revoked role in the running session within one minute ({adr-064}). A reload of the roles by a judge or an admin
 (`POST /user-profile/<id>/roles/reload`) reads the roles with `roles(subject)` and changes only the profile.
 
 [[runtime-dcis-discord-link]]

@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Operatives API
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     REST API of the Delphi Council Information System. The faction (tenant) is never part of the path. Lists,
     searches, and creation take the optional query parameter faction; without it, the configured default faction
@@ -193,9 +193,10 @@ paths:
       operationId: pseudonymizeOperative
       tags: [operatives]
       summary: >-
-        Pseudonymizes the operative: it loses its owner and belongs to the organisation, the name is replaced,
-        description and portrait are deleted, the operative is retired. The owner, JUDGE, and ADMIN may delete an
-        operative. Needs a bearer token.
+        Pseudonymizes the operative: the name is replaced, description and portrait are deleted, and the operative is
+        retired. The operative stays assigned to its owner. Its history stays, but the texts that the owner wrote in it
+        read "Removed at the deletion of the operative". The owner, JUDGE, and ADMIN
+        may delete an operative. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -233,9 +234,9 @@ paths:
       tags: [operatives]
       summary: >-
         Reactivates a retired operative, so it can be registered for briefings and reports again, and writes the history
-        entry "Restored operative". A pseudonymized operative becomes a normal operative again, still without owner and
-        with its pseudonym. The owner, JUDGE, and ADMIN may reactivate an operative. An active operative stays as it is,
-        without an entry. Needs a bearer token.
+        entry "Restored operative". A pseudonymized operative becomes a normal operative of its owner again, with its
+        pseudonym; the deleted data is not restored. The owner, JUDGE, and ADMIN may reactivate an operative. An active
+        operative stays as it is, without an entry. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -252,9 +253,13 @@ paths:
       operationId: assignOperativeOwner
       tags: [operatives]
       summary: >-
-        Gives an active operative without owner, for example a pseudonymized operative after its reactivation, a new
-        owner: the user profile of a handler. Writes the history entry "Assigned operative to a new owner" or the text
-        of the request; the entry does not name the owner. JUDGE and ADMIN only. Needs a bearer token.
+        Assigns the operative, active, retired, or pseudonymized, with or without a present owner, to the user profile
+        of a handler. The data and the state of the operative stay: a pseudonymized operative stays retired until its
+        new owner reactivates it. Writes the public history entry "Assigned operative to a new owner" or the text of the
+        request, which names no owner, a private entry with the ids of the user profiles of the former and the new
+        owner, and a private entry in the history of each of the two user profiles. The present owner as new owner
+        changes nothing and writes no entry. ORGA, JUDGE, and ADMIN only; no owner and no other player assigns an
+        operative. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -266,7 +271,7 @@ paths:
             schema: {$ref: '#/components/schemas/OperativeOwnerWrite'}
       responses:
         '200':
-          description: The operative with its new owner.
+          description: The operative with its owner.
           content:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/OperativeDetail'}
@@ -274,7 +279,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/NotAssignable'}
+        '409': {$ref: '#/components/responses/ChangedMeanwhile'}
         '422': {$ref: '#/components/responses/Unprocessable'}
   /api/operative/{id}/history:
     get:
@@ -390,7 +395,7 @@ components:
     Forbidden:
       description: >-
         The caller may not change this operative. The owner, ORGA, and ADMIN edit and retire operatives; the owner,
-        JUDGE, and ADMIN delete and reactivate them; JUDGE and ADMIN assign a new owner.
+        JUDGE, and ADMIN delete and reactivate them; ORGA, JUDGE, and ADMIN assign another owner.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -406,10 +411,8 @@ components:
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
-    NotAssignable:
-      description: >-
-        The operative has an owner or is retired, so it gets no new owner (operative-not-assignable), or another user
-        changed it while the owner was assigned (concurrent-change).
+    ChangedMeanwhile:
+      description: Another user changed the operative while the owner was assigned (concurrent-change).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -485,8 +488,8 @@ components:
           type: string
           format: uuid
           description: >-
-            The id of the user profile owning the operative. Only for the owner, ORGA, JUDGE, and ADMIN, and absent
-            for an operative of the organisation.
+            The id of the user profile owning the operative, also of a pseudonymized one. Only for the owner, ORGA,
+            JUDGE, and ADMIN, and absent for an operative of the organisation.
         ownerName:
           type: string
           description: >-
@@ -511,7 +514,11 @@ components:
       additionalProperties: false
       required: [name]
       properties:
-        name: {type: string}
+        name:
+          type: string
+          description: >-
+            A new name must not start with "pseudonym-", in any case of the letters: these names belong to
+            pseudonymized operatives (violation.reserved). An unchanged name is accepted.
         cosm: {type: string, description: Cosm slug. Keeps its value when absent.}
         occupation: {type: string}
         portraitUrl: {type: string, description: An uploaded image (/images/<uuid>) or an https URL.}
@@ -552,7 +559,9 @@ components:
           format: uuid
           description: >-
             The id of the user profile of the user who wrote the entry. Only present for ADMIN, JUDGE, ORGA, the player
-            of the operative, and the creator of the entry, and absent for an entry of the organisation.
+            of the operative, and the creator of the entry, and absent for an entry of the organisation. A player who got
+            the operative by an assignment sees neither the creators nor the private entries from before it, except the
+            own ones.
         creatorName:
           type: string
           description: The name of the user profile of the creator, with the same visibility as creator.
@@ -561,7 +570,7 @@ components:
         modified:
           type: string
           format: date-time
-          description: Equal to created, unless the pseudonymization of the operative rewrote the entry.
+          description: Equal to created, unless the deletion of the operative or of the user profile of its creator changed the text.
         deleted: {type: string, format: date-time, description: Only present for deleted entries.}
     HistoryPage:
       type: object

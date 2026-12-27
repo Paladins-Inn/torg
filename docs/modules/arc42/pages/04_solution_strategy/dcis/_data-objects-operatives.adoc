@@ -26,14 +26,23 @@ the REST API, the use case compares the state it reads, and the persistence comp
 It is unique among the operatives of its owner, retired ones included. The comparison is exact (case sensitive, no
 trimming), like the unique constraint of the database. The use case checks the name before it saves, and the
 persistence adapter translates a violation of the constraint into the same rule violation `violation.name-taken`.
+A new name must not start with `pseudonym-`, in any case of the letters (`violation.reserved`, {adr-041}).
 
 | Owner |
 | UserProfile
 | The user profile of the handler of the operative ({adr-056}).
-Empty if the operative belongs to the organisation, for example after a pseudonymization ({adr-041}).
+Empty if the operative belongs to the organisation, for example after the purge of the user profile of its handler ({adr-041}).
+Deleting an operative keeps the owner.
 The owner is visible only to the owner, `ORGA`, `JUDGE`, and `ADMIN`.
-`JUDGE` and `ADMIN` give an active operative without owner a new owner: an active user profile with the role
+`ORGA`, `JUDGE`, and `ADMIN` assign every operative to another owner: an active user profile with the role
 `HANDLER` that owns no other operative of the same name ({adr-041}).
+
+| Owner Since |
+| DateTime
+| The time since which the owner owns the operative: its creation or its last assignment.
+Empty if nobody owns the operative or if the time is unknown.
+The owner reads the private history of the operative from this time on ({adr-053}).
+The UI, the REST API, and the published events do not show it.
 
 | Cosm | {mand}
 | cosm-slug
@@ -70,7 +79,7 @@ The system does not calculate the points from debriefs.
 | Enum: `active`, `retired`
 | Status of the operative.
 Retiring sets the deletion date, and reactivating removes it again.
-A pseudonymized operative stays `retired` and frozen until a judge or an admin reactivates it ({adr-041}).
+A pseudonymized operative stays `retired` and frozen until its owner, a judge, or an admin reactivates it ({adr-041}).
 A frozen operative takes manual history entries of `ADMIN`, `JUDGE`, and `ORGA` only.
 
 | Creation Date | {mand}
@@ -118,7 +127,8 @@ The personnel file has no entries of its own.
 The system adds the first entry, with the default text `Created operative`, when it creates the operative.
 Every change of a registration of the operative adds a `private` entry, for example
 `Confirmed the registration for briefing <id>`, with the acting user profile as its creator.
-The owner assignment adds the entry `Assigned operative to a new owner` without the name of the new owner.
+The owner assignment adds the `public` entry `Assigned operative to a new owner`, which names no owner, and a `private`
+entry with the IDs of the user profiles of the former and the new owner.
 The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

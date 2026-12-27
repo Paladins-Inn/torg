@@ -23,7 +23,6 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
@@ -127,16 +126,6 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> pseudonymized(final OperativePseudonymizedException exception) {
         log.info("API operative pseudonymized. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.CONFLICT, "operative-pseudonymized"));
-    }
-
-    /**
-     * @param exception the operative that has an owner or is retired, so it gets no new owner (ADR-041).
-     * @return 409.
-     */
-    @ExceptionHandler(OperativeNotAssignableException.class)
-    public ResponseEntity<ProblemDetail> notAssignable(final OperativeNotAssignableException exception) {
-        log.info("API operative not assignable. reason={}", exception.getMessage());
-        return respond(problem(HttpStatus.CONFLICT, "operative-not-assignable"));
     }
 
     /**

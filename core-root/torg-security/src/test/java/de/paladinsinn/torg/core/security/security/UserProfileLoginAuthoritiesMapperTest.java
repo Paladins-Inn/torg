@@ -188,14 +188,14 @@ class UserProfileLoginAuthoritiesMapperTest {
     }
 
     @Test
-    void aFailedSynchronizationKeepsTheLoginWithTheTokenRolesOnly() {
+    void aFailedSynchronizationKeepsTheLoginWithoutAnyRole() {
         when(login.signIn(any())).thenThrow(new IllegalStateException("database down"));
         OidcUserAuthority authority = new OidcUserAuthority(token(Map.of("preferred_username", "syn-user",
                 "groups", List.of("/syn-codex/admin"))));
 
         Collection<? extends GrantedAuthority> result = mapper().mapAuthorities(List.of(authority));
 
-        assertThat(names(result)).containsExactlyInAnyOrder("OIDC_USER", "ROLE_ADMIN");
+        assertThat(names(result)).containsExactly("OIDC_USER");
         assertThat(result).as("a session without profile owns nothing")
                 .noneMatch(UserProfileAuthority.class::isInstance);
     }

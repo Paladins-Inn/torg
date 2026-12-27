@@ -54,6 +54,7 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .containsExactly("db/changelog/2026-12-27-001-expand.yaml",
                             "db/changelog/2026-12-27-002-expand.yaml",
+                            "db/changelog/2026-12-27-003-expand.yaml",
                             "db/changelog/cen-data-schema-version.yaml", "db/changelog/cen-data-open-version.yaml");
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL ORDER BY orderexecuted"))
                     .hasSize(2).allMatch(tag -> tag.matches("cen-data-(schema|open)-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"));

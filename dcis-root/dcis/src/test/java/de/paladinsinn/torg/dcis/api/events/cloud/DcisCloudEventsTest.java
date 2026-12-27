@@ -200,7 +200,7 @@ class DcisCloudEventsTest {
     @Test
     void theOperativeCarriesItsGameDataAndOnlyTheIdOfItsOwner() {
         JsonNode operative = json(new OperativeEvent(DcisChange.CREATED, operative(), HISTORY));
-        Operative pseudonymized = operative().toBuilder().owner(null).build()
+        Operative pseudonymized = operative()
                 .pseudonymize(java.time.Clock.fixed(NOW.toInstant(), ZoneOffset.UTC));
         JsonNode updated = json(new OperativeEvent(DcisChange.UPDATED, pseudonymized, HISTORY));
 
@@ -212,10 +212,52 @@ class DcisCloudEventsTest {
         assertThat(operative.get("owner").asString()).isEqualTo(PROFILE_A.toString());
         assertThat(operative.has("ownerName")).isFalse();
         assertThat(operative.toString()).doesNotContain("SYN Owner");
-        assertThat(updated.get("owner").isNull()).isTrue();
+        assertThat(updated.get("owner").asString()).as("the deletion keeps the owner").isEqualTo(PROFILE_A.toString());
         assertThat(updated.get("pseudonymized").asBoolean()).isTrue();
         assertThat(updated.get("name").asString()).startsWith(Operative.PSEUDONYM_PREFIX);
         assertThat(updated.get("description").isNull()).isTrue();
+    }
+
+    /** Receivers remove the data of a deleted operative by the flag {@code pseudonymized} (ADR-041, ADR-065). */
+    @Test
+    void theFlagPseudonymizedFollowsTheDataAndNotTheOwner() {
+        java.time.Clock clock = java.time.Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
+        Operative deleted = operative().pseudonymize(clock);
+        Operative reactivated = deleted.reactivate(clock);
+        UUID other = UUID.randomUUID();
+
+        assertPublished(deleted, true, PROFILE_A, "deleted with its owner");
+        assertPublished(operative().releaseToOrganisation(clock), true, null, "deleted without an owner");
+        assertPublished(deleted.assignOwner(other, clock), true, other, "assigned while deleted");
+        assertPublished(reactivated, true, PROFILE_A, "reactivated and unchanged");
+        assertPublished(reactivated.toBuilder().name("Syn Reborn").build(), false, PROFILE_A, "renamed");
+        assertPublished(reactivated.toBuilder().description("New").build(), false, PROFILE_A, "described again");
+        assertPublished(reactivated.toBuilder().portraitUrl("https://example.invalid/p.png").build(), false, PROFILE_A,
+                "with a new portrait");
+        assertPublished(operative(), false, PROFILE_A, "never deleted");
+        assertPublished(operative().toBuilder().owner(null).build(), false, null, "no owner, but not deleted");
+    }
+
+    private static void assertPublished(final Operative operative, final boolean pseudonymized, final UUID owner,
+                                        final String state) {
+        JsonNode published = json(new OperativeEvent(DcisChange.UPDATED, operative, HISTORY));
+        assertThat(published.get("pseudonymized").asBoolean()).as(state).isEqualTo(pseudonymized);
+        if (owner == null) {
+            assertThat(published.get("owner").isNull()).as(state).isTrue();
+        } else {
+            assertThat(published.get("owner").asString()).as(state).isEqualTo(owner.toString());
+        }
+    }
+
+    @Test
+    void anAssignmentPublishesTheOperativeWithItsPresentOwnerOnly() {
+        UUID former = UUID.randomUUID();
+        JsonNode assigned = json(new OperativeEvent(DcisChange.UPDATED, operative(), HISTORY,
+                new OperativeEvent.OwnerChange(former, PROFILE_A)));
+
+        assertThat(assigned.get("owner").asString()).isEqualTo(PROFILE_A.toString());
+        assertThat(assigned.toString()).doesNotContain(former.toString(), ACTOR.toString(), "Synthetic history text",
+                "ownerChange");
     }
 
     @Test

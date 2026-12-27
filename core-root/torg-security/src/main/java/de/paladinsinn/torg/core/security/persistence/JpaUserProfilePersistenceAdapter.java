@@ -27,11 +27,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -84,6 +86,15 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
             return Optional.empty();
         }
         return repository.findFirstByDiscordIdDigestIn(digests).map(this::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public Set<String> lockAndReadRoles(final UUID callerId, final UUID profileId) {
+        // Two statements: the second one starts after the locks are held and sees what the transactions before stored.
+        List<UUID> locked = repository.lockByIds(new HashSet<>(List.of(callerId, profileId)));
+        log.trace("Locked user profiles for a change. count={}", locked.size());
+        return Set.copyOf(repository.findRolesOfActive(callerId));
     }
 
     @Override

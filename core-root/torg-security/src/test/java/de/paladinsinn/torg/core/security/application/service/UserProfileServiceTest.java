@@ -91,6 +91,7 @@ class UserProfileServiceTest {
                 new ProfileAccess(Fixtures.policy(Fixtures.CHIEF)), List.of(extension), clock, UUID::randomUUID);
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(extension.violationsOf(any(), any(), anyString())).thenReturn(List.of());
+        when(persistence.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private UserProfile own(final String... roles) {

@@ -21,11 +21,14 @@ import java.util.UUID;
  * <ul>
  *     <li>The owner sees and edits the own profile, its contact data, credentials, API keys, and history.</li>
  *     <li>The admin sees, edits, locks, unlocks, and restores every profile and sees its identity.</li>
+ *     <li>The owner closes the own account, except an admin: the last admin could lock the system out.</li>
  *     <li>The manager roles of the role policy see and manage every profile, closed ones included, but see neither its
  *     contact data nor its identity; without manager roles, the profiles of others are visible to the admin only, and
  *     the roles of the profile list see the lean view of the active profiles.</li>
  *     <li>With public profiles, an active, publicly visible profile is visible to everyone, anonymous users
  *     included.</li>
+ *     <li>The roles of the search by id find every profile by its complete id in the profile list, whatever its state
+ *     and visibility. They get the lean view of the list and no right on the profile.</li>
  *     <li>{@link RolePolicy} decides who grants and revokes which role.</li>
  *     <li>The history follows the visibility of its entries (ADR-053): {@code public} for every reader of the history,
  *     {@code private} for the roles that read every entry, the creator, and the owner, {@code secret} for the roles
@@ -112,6 +115,14 @@ public final class ProfileAccess {
     }
 
     /**
+     * @param caller the caller.
+     * @return {@code true} if the caller finds every profile by its complete id in the profile list.
+     */
+    public boolean searchesById(final SecurityCaller caller) {
+        return !caller.isAnonymous() && policy.searchesById(caller.roles());
+    }
+
+    /**
      * @return {@code true} if active, publicly visible profiles are visible to everyone.
      */
     public boolean publicProfiles() {
@@ -139,6 +150,16 @@ public final class ProfileAccess {
     public boolean managesKeys(final SecurityCaller caller, final UUID profileId) {
         return caller.owns(profileId) || isAdmin(caller)
                 || !caller.isAnonymous() && policy.isKeyViewer(caller.roles());
+    }
+
+    /**
+     * @param caller  the caller.
+     * @param profile the profile.
+     * @return {@code true} if the caller closes the account: whoever manages the profile, but no admin the own account,
+     *         so that the last admin never locks the system out.
+     */
+    public boolean closes(final SecurityCaller caller, final UserProfile profile) {
+        return manages(caller, profile) && !(owns(caller, profile) && isAdmin(caller));
     }
 
     /**

@@ -59,6 +59,26 @@ class HistoryEventTest {
     }
 
     @Test
+    void anEntryCanHaveNoCreator() {
+        assertThat(ENTRY.withoutCreator()).isFalse();
+        assertThat(ENTRY.anonymous().withoutCreator()).isTrue();
+        assertThat(ENTRY.anonymous().pseudonymizing(ACTOR).withoutCreator()).isTrue();
+        assertThat(ENTRY.anonymous()).usingRecursiveComparison().ignoringFields("withoutCreator").isEqualTo(ENTRY);
+    }
+
+    @Test
+    void theEventOfAnAssignmentCarriesBothOwnersByTheirIds() {
+        Operative operative = Operative.builder().id(OWNER).build();
+        OperativeEvent assigned = new OperativeEvent(DcisChange.UPDATED, operative, HISTORY,
+                new OperativeEvent.OwnerChange(null, ACTOR));
+
+        assertThat(assigned.ownerChange().former()).as("nobody owned it").isNull();
+        assertThat(assigned.ownerChange().owner()).isEqualTo(ACTOR);
+        assertThat(new OperativeEvent(DcisChange.UPDATED, operative, HISTORY).ownerChange()).isNull();
+        assertThatNullPointerException().isThrownBy(() -> new OperativeEvent.OwnerChange(OWNER, null));
+    }
+
+    @Test
     void theEntryNeedsItsOwnerVisibilityKeyAndArguments() {
         List<Executable> invalid = List.of(
                 () -> EventHistoryEntry.of(null, OWNER, HistoryType.PUBLIC, "key", false),

@@ -39,14 +39,19 @@ image::cen/administrators/user-profile-admin-desktop.png[The profile of an edito
 | Edits the articles of all factions.
 
 | **Editor of the faction …**
-| Edits the articles of this faction. The list shows every faction of the setting `cen.factions`.
+| Edits the articles of this faction. The list shows every faction of the setting `cen.factions` with its name, or with
+  its slug if Core Earth News has no name for it.
 |===
 
 Core Earth News changes the groups in Keycloak first. If Keycloak is unavailable, the page shows an error, and the roles
-stay unchanged. The user gets the new roles at the next login. You cannot remove the role **Administrator** from your
-own profile.
+stay unchanged. You cannot remove the role **Administrator** from your own profile.
 
-**Reload roles from the identity provider** takes over a change that somebody made in the Keycloak admin console.
+* The user gets a new role at the next login.
+* The user loses a removed role within one minute, also without a new login. A removed administrator can change no user
+  profile from the next request on.
+
+**Reload roles from the identity provider** takes over a change that somebody made in the Keycloak admin console. Without
+the reload, such a change takes effect only at the next login of the user.
 
 [[lifecycle, Locking and Closing Profiles]]
 == Locking and Closing Profiles

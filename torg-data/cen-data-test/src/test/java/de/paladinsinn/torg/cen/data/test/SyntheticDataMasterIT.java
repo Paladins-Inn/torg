@@ -54,6 +54,7 @@ class SyntheticDataMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .containsExactly("db/changelog/2026-12-27-001-expand.yaml",
                             "db/changelog/2026-12-27-002-expand.yaml",
+                            "db/changelog/2026-12-27-003-expand.yaml",
                             "db/changelog/cen-data-schema-version.yaml", "db/load/cen-test-news.yaml",
                             "db/changelog/cen-data-test-version.yaml");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-27-001-test-data'"))

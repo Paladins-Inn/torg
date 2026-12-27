@@ -66,7 +66,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     private final OperativeNamingPolicy namingPolicy;
     @NonNull
     private final OperativeProfilePolicy profilePolicy;
-    /** The reads and the manual entries of the history (ADR-053). */
+    /** The manual entries of the history and the erasure of the texts of the owner (ADR-053). */
     @NonNull
     private final HistoryService history;
     /** The domain events of the changes; their listener writes the history (ADR-053). */
@@ -223,6 +223,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         Operative toSave = built.toBuilder().portraitUrl(ImageUrlPolicy.canonical(built.getPortraitUrl())).build();
 
         List<Violation> violations = new ArrayList<>(namingPolicy.violationsOf(toSave));
+        namingPolicy.reservedNameViolation(toSave.getName(), stored.map(Operative::getName).orElse(null))
+                .ifPresent(violations::add);
         violations.addAll(profilePolicy.violationsOf(toSave));
         if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())) {
             violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, toSave.getCosm()));
@@ -281,6 +283,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
                 .version(stored.getVersion())
                 .faction(stored.getFaction())
                 .owner(stored.getOwner())
+                .ownerSince(stored.getOwnerSince())
                 .created(stored.getCreated())
                 .deleted(stored.getDeleted())
                 .build();
@@ -305,7 +308,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     private static Operative createFor(
             final String faction, final Operative operative, final OperativeCaller caller) {
         // A new operative has no stored version yet.
-        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction).version(null);
+        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction).version(null)
+                .ownerSince(operative.getOwner() == null ? null : operative.getCreated());
         if (caller.isPrivileged()) {
             return builder.build();
         }
@@ -313,6 +317,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         log.debug("Player creates a new operative. operative={}", operative.getId());
         return builder
                 .owner(caller.profileId())
+                .ownerSince(operative.getCreated())
                 .xp(0)
                 .money(0)
                 .notes(null)
@@ -357,7 +362,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         }
 
         // A retired operative is a deleted entry, so its reactivation writes the entry of a restore (ADR-053). A
-        // pseudonymized operative becomes a normal operative again, still without owner and with its pseudonym.
+        // pseudonymized operative becomes a normal operative of its owner again, with its pseudonym (ADR-041).
         Operative result = persistence.save(stored.reactivate(clock));
         publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         log.info("Operative reactivated. operative={}, caller={}", result.getId(), caller.logId());
@@ -387,13 +392,12 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         authorize(target, caller, OperativeVisibility::canDelete);
         refuseFrozen(target, caller);
 
-        // The entries of the former owner lose their creator in the same transaction (ADR-053).
-        // The pseudonymization by the former owner writes an entry of the organisation, which never names them.
+        // Only the data of the operative is pseudonymized: the owner and the history entries stay (ADR-041, ADR-053).
         Operative result = persistence.save(target.pseudonymize(clock));
-        UUID actor = caller.owns(target.getOwner()) ? null : caller.profileId();
+        // The texts that the owner typed may name the old data. Their erasure belongs to this transaction: no event.
+        history.eraseTypedTexts(HistoryOwner.of(target));
         // A pseudonymized operative is published as updated with its pseudonymized state (ADR-041, event catalogue).
-        events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(actor, null,
-                HistoryEntries.pseudonymization(HistoryOwner.of(target)))));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(result), HistoryAction.DELETED, null, caller);
         titleImages.dropReplaced(target.getPortraitUrl(), null, target.getOwner());
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
@@ -453,7 +457,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
 
     /**
      * A frozen operative (pseudonymized and retired) accepts no change but its reactivation and the manual history
-     * entries of ADMIN, JUDGE, and ORGA, so its name stays the pseudonym and {@link Operative#isFrozen()} stays reliable
+     * entries of ADMIN, JUDGE, and ORGA, so its data stays pseudonymized and {@link Operative#isFrozen()} stays reliable
      * (ADR-041).
      */
     private static void refuseFrozen(final Operative stored, final OperativeCaller caller) {

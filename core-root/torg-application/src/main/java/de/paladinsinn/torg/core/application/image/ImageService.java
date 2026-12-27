@@ -73,6 +73,13 @@ public class ImageService implements ImageCommand, ImageQuery {
     }
 
     @Override
+    public boolean handOver(final UUID id, final ImageCaller owner, final String newOwner) {
+        Optional<Image> owned = persistence.findById(id).filter(image -> owner.owns(image.getOwner()));
+        owned.ifPresent(image -> persistence.save(image.toBuilder().owner(newOwner).build()));
+        return owned.isPresent();
+    }
+
+    @Override
     public Optional<Image> findById(UUID id) {
         return persistence.findById(id);
     }

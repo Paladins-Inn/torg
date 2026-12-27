@@ -10,13 +10,13 @@ Read-only page::
   page. **Retire** is on the edit page.
 * The action **Reactivate** appears for the owner, `JUDGE`, and `ADMIN`, only on a retired operative ({adr-041}). It
   sends the form at once, without a confirmation, and leads back to the page, which shows the status Active.
-* The action **Pseudonymize** appears for the owner, `JUDGE`, and `ADMIN` and asks for confirmation. It removes the
-  owner, so that the operative belongs to the organisation. It replaces the name with a pseudonym, deletes the
-  description and the portrait (an uploaded image is removed), and retires the operative ({adr-041}).
+* The action **Pseudonymize** appears for the owner, `JUDGE`, and `ADMIN` and asks for confirmation. It replaces
+  the name with a pseudonym, deletes the description and the portrait (an uploaded image is removed), and retires the
+  operative. The operative stays assigned to its owner ({adr-041}).
 * A pseudonymized operative that is still retired is frozen: the page shows neither **Edit** nor **Pseudonymize**,
   only **Reactivate**. Its tab **History** offers the form for a manual entry to `ADMIN`, `JUDGE`, and `ORGA` only.
-* The action **Assign owner** appears for `JUDGE` and `ADMIN` on an active operative without owner, for example a
-  pseudonymized operative after its reactivation. It leads to the page **Assign a new owner** with the select box
+* The action **Assign owner** appears for `ORGA`, `JUDGE`, and `ADMIN` on every operative, also on a retired or
+  pseudonymized one. It leads to the page **Assign a new owner** with the select box
   **New owner** (the active user profiles with the role handler, searchable with more than 20 entries), the input
   **History entry**, and the button **Assign owner** ({adr-041}).
 * ID is the UUID of the entity.

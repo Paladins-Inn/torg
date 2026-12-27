@@ -35,6 +35,7 @@ public interface DcisEventMapper {
     @Mapping(target = "xp", ignore = true)
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
     SourceObject toSource(NoteToOperativesEvent event);
 
     /**
@@ -50,6 +51,7 @@ public interface DcisEventMapper {
     @Mapping(target = "outcome", ignore = true)
     @Mapping(target = "xp", ignore = true)
     @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
     SourceObject toSource(MissionEvent event);
 
     /**
@@ -64,6 +66,7 @@ public interface DcisEventMapper {
     @Mapping(target = "outcome", ignore = true)
     @Mapping(target = "xp", ignore = true)
     @Mapping(target = "dcisPublished", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
     SourceObject toSource(DecisionPointEvent event);
 
     /**
@@ -82,6 +85,7 @@ public interface DcisEventMapper {
     @Mapping(target = "xp", ignore = true)
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
     SourceObject toSource(BriefingEvent event);
 
     /**
@@ -98,6 +102,7 @@ public interface DcisEventMapper {
     @Mapping(target = "xp", ignore = true)
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "pseudonymized", ignore = true)
     SourceObject toSource(ReportEvent event);
 
     /**

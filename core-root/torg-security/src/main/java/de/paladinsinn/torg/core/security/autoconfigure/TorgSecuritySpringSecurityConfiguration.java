@@ -18,6 +18,7 @@ import de.paladinsinn.torg.core.security.security.AccessTokenValidators;
 import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFactory;
 import de.paladinsinn.torg.core.security.security.BearerTokenProfileResolver;
 import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
+import de.paladinsinn.torg.core.security.security.ProfileChangeListener;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.RoleGroupAuthorities;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
@@ -39,6 +40,7 @@ import org.springframework.web.client.RestClient;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -103,8 +105,25 @@ public class TorgSecuritySpringSecurityConfiguration {
     @Bean
     @ConditionalOnMissingBean
     BearerTokenProfileResolver torgBearerTokenProfileResolver(final UserProfileLogin login,
+                                                              final Environment environment,
                                                               final ObjectProvider<Clock> clock) {
-        return new BearerTokenProfileResolver(login, clock.getIfAvailable(Clock::systemUTC));
+        return new BearerTokenProfileResolver(login, BearerTokenProfileResolver.DEFAULT_CAPACITY,
+                BearerTokenProfileResolver.DEFAULT_MAX_AGE, failureGrace(environment),
+                clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** The grace counts for web sessions and bearer tokens, also without the check of the web sessions. */
+    private static Duration failureGrace(final Environment environment) {
+        String grace = environment.getProperty(SESSION_STATE + ".failure-grace");
+        return grace == null ? ProfileSessionState.DEFAULT_FAILURE_GRACE : Duration.parse(grace);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ProfileChangeListener torgProfileChangeListener(final BearerTokenProfileResolver tokens,
+                                                    final ObjectProvider<ProfileSessionState> sessions) {
+        return new ProfileChangeListener(List.of(tokens::forget,
+                profileId -> sessions.ifAvailable(state -> state.forget(profileId))));
     }
 
     @Bean
@@ -137,8 +156,9 @@ public class TorgSecuritySpringSecurityConfiguration {
 
     /**
      * The check of the profile state of web sessions (opt-in with {@code torg.security.session-state.enabled}): a
-     * profile locked or closed during a session loses its roles and its ownership within
-     * {@code torg.security.session-state.max-age} (default one minute). The application adds the
+     * profile locked or closed during a session loses its roles and its ownership, and a session loses each role that its
+     * profile no longer holds, within {@code torg.security.session-state.max-age} (default one minute). The application
+     * adds the
      * {@link de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter} to its web chain.
      */
     @Bean
@@ -150,6 +170,6 @@ public class TorgSecuritySpringSecurityConfiguration {
         String maxAge = environment.getProperty(SESSION_STATE + ".max-age");
         return new ProfileSessionState(query, callers, catalogue,
                 maxAge == null ? ProfileSessionState.DEFAULT_MAX_AGE : Duration.parse(maxAge),
-                clock.getIfAvailable(Clock::systemUTC));
+                failureGrace(environment), clock.getIfAvailable(Clock::systemUTC));
     }
 }

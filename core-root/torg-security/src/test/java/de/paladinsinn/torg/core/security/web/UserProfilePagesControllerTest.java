@@ -386,7 +386,7 @@ class UserProfilePagesControllerTest {
                 Violation.of("pronouns", Violation.LENGTH, 0, 40))));
 
         var result = mvc.perform(post(BASE + "/" + OWNER_ID + "/edit").param("name", "")
-                .param("attribute.pronouns", "x".repeat(50)).principal(WebFixtures.ownerUser())).andReturn();
+                .param("_publiclyVisible", "on").param("attribute.pronouns", "x".repeat(50)).principal(WebFixtures.ownerUser())).andReturn();
 
         assertThat(result.getResponse().getStatus()).isEqualTo(422);
         FormView view = page(result).form();

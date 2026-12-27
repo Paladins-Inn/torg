@@ -19,8 +19,12 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,6 +63,25 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
     }
 
     @Override
+    public List<HistoryEntry> findByCreator(final HistoryOwnerType ownerType, final UUID ownerId, final UUID creator) {
+        return repository.findByOwnerTypeAndOwnerIdAndCreator(ownerType, ownerId, creator).stream()
+                .map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public boolean isFirstController(final HistoryOwnerType ownerType, final UUID ownerId, final UUID controller) {
+        return repository.findFirstByOwnerTypeAndOwnerIdOrderByCreatedAscIdAsc(ownerType, ownerId)
+                .filter(oldest -> controller.equals(oldest.getCreator())).isPresent()
+                && repository.countSignsOfAFormerOwner(ownerType, ownerId) == 0;
+    }
+
+    @Override
+    @Transactional
+    public int replaceTexts(final Collection<UUID> entries, final String data, final OffsetDateTime modified) {
+        return repository.replaceTexts(entries, data, modified);
+    }
+
+    @Override
     public Page<HistoryEntry> find(
             final HistoryOwnerType ownerType,
             final UUID ownerId,
@@ -66,8 +89,26 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
             final UUID privateCreator,
             final boolean includeDeleted,
             final PageRequest request) {
-        var page = repository.findAll(
-                HistoryEntrySpecifications.visible(ownerType, ownerId, types, privateCreator, includeDeleted),
+        return page(HistoryEntrySpecifications.visible(ownerType, ownerId, types, privateCreator, includeDeleted),
+                request);
+    }
+
+    @Override
+    public Page<HistoryEntry> findForController(
+            final HistoryOwnerType ownerType,
+            final UUID ownerId,
+            final Set<HistoryType> types,
+            final UUID controller,
+            final OffsetDateTime privateSince,
+            final boolean includeDeleted,
+            final PageRequest request) {
+        return page(HistoryEntrySpecifications.visible(ownerType, ownerId, types, controller, privateSince,
+                includeDeleted), request);
+    }
+
+    private Page<HistoryEntry> page(
+            final Specification<de.paladinsinn.torg.dcis.data.model.HistoryEntry> visible, final PageRequest request) {
+        var page = repository.findAll(visible,
                 org.springframework.data.domain.PageRequest.of(request.page(), request.size(), NEWEST_FIRST));
         return new Page<>(page.getContent().stream().map(mapper::toDomain).toList(),
                 request.page(), request.size(), page.getTotalElements());

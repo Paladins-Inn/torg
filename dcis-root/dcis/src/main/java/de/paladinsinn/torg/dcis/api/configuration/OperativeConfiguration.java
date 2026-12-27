@@ -140,15 +140,17 @@ public class OperativeConfiguration {
     /**
      * @param operatives the persistence of the operatives.
      * @param profiles   the persistence of the user profiles, for the new owner.
+     * @param titleImages the rules of the portraits, for the hand-over to the new owner (ADR-042).
      * @param events    the publisher of the domain events; its listeners write the history.
      * @param dcisClock  the clock.
-     * @return the use case that gives an operative without owner a new owner ({@code OperativeOwnerCommand}, ADR-041).
+     * @return the use case that assigns an operative to another owner ({@code OperativeOwnerCommand},
+     *         {@code OperativeOwnerQuery}, ADR-041).
      */
     @Bean
     public OperativeOwnerService operativeOwnerService(
             final OperativePersistencePort operatives, final UserProfilePersistencePort profiles,
-            final DcisEventPort events, final Clock dcisClock) {
-        return new OperativeOwnerService(operatives, profiles, events, dcisClock);
+            final TitleImages titleImages, final DcisEventPort events, final Clock dcisClock) {
+        return new OperativeOwnerService(operatives, profiles, titleImages, events, dcisClock);
     }
 
     /**

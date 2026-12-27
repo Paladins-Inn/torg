@@ -26,22 +26,35 @@ Feature: Retiring and deleting an operative
     Given A user is logged in
     And the user is the handler of the operative
     When The user pseudonymizes the operative on its detail page and confirms it
-    Then The operative belongs to the organisation and no longer to the user
-    And The operative has the name "pseudonym-<id>" and neither a description nor a portrait
+    Then The operative has the name "pseudonym-<id>" and neither a description nor a portrait
     And An uploaded portrait is deleted
     And The operative is retired
-    And The history entries of the former handler lose their creator and read "Removed by pseudonymization"
+    And The operative stays assigned to the user profile of the user
+    And The history entries stay, but the texts that the user wrote read "Removed at the deletion of the operative"
 
   Scenario Outline: Deleting an operative as judge or admin by pseudonymizing it
     Given A user is logged in with the role <role>
     And the user is not the handler of the operative
     When The user pseudonymizes the operative on its detail page and confirms it
-    Then The operative belongs to the organisation, has a pseudonym as its name, and is retired
+    Then The operative has a pseudonym as its name and neither a description nor a portrait, and is retired
+    And The operative stays assigned to the user profile of its handler
 
     Examples:
       | role  |
       | judge |
       | admin |
+
+  Scenario: The handler finds the own deleted operative again
+    Given A user is logged in
+    And the user has deleted an own operative by pseudonymizing it
+    When The user opens the detail page of the operative
+    Then The page shows the pseudonym, the status "Retired", and the user as the player
+    And The page offers the button "Reactivate"
+
+  Scenario: Nobody else learns whose operative was deleted
+    Given The operative is pseudonymized and retired and still has its handler
+    When A user who is neither its handler, an orga, a judge, nor an admin views the operative, logged in or not
+    Then The detail page, the list, and the REST API show the pseudonym and no player
 
   Scenario: Retiring an operative fails due to insufficient permissions
     Given A user is logged in
@@ -83,7 +96,20 @@ Feature: Retiring and deleting an operative
     And the user may change the operative under the rules above
     And the operative is pseudonymized and retired
     When The user attempts to edit, retire, or pseudonymize the operative
-    Then The detail page offers neither the button "Edit" nor the button "Pseudonymize"
+    Then The detail page offers neither the button "Edit" nor the button "Pseudonymize", also to the handler of the operative
     And The user receives the page "Operative pseudonymized", which says that the operative must be reactivated first
     And The REST API answers 409
     And The operative remains unchanged
+
+  Scenario Outline: The deletion removes the texts of the owner from the history
+    Given The history of the operative has an entry <entry>
+    When The owner, a judge, or an admin deletes the operative by pseudonymizing it
+    Then The entry keeps its creator, its type, and its time
+    And The text of the entry <text>
+
+    Examples:
+      | entry                                         | text                                            |
+      | with a text that the present owner wrote      | reads "Removed at the deletion of the operative" |
+      | of the present owner with a default text      | stays                                           |
+      | with a text that a former owner wrote         | stays                                           |
+      | with a text that an orga or a judge wrote     | stays                                           |

@@ -66,4 +66,12 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
      *         so that an older spelling of an uploaded image counts as well (ADR-042).
      */
     boolean existsByPortraitUrlIgnoreCase(String url);
+
+    /**
+     * @param url an image url.
+     * @param id  the id of the operative that does not count.
+     * @return {@code true} if another stored operative, deleted or not, uses the url as its portrait, in any case of the
+     *         letters (ADR-042).
+     */
+    boolean existsByPortraitUrlIgnoreCaseAndIdNot(String url, UUID id);
 }

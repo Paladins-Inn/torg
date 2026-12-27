@@ -101,7 +101,7 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
 
     /**
      * Ownership is decided by the id of the user profile, never by a name (ADR-056). Nobody owns the data of the
-     * organisation ({@code null}), for example a pseudonymized operative (ADR-041).
+     * organisation ({@code null}), for example an operative after the purge of the profile of its owner (ADR-041).
      *
      * @param profile the id of the user profile that owns or controls a data object; {@code null} for the
      *                organisation.

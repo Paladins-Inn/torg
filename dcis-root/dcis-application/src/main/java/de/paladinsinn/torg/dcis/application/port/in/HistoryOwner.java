@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
+import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -25,14 +26,21 @@ import java.util.UUID;
  * @param id         the id of the data object.
  * @param controller the id of the user profile that controls the data object (for an operative: its owner); may see
  *                   its private entries. {@code null} if nobody controls it.
+ * @param controllerSince the time since which the user controls the data object: the user reads private entries only
+ *                   from then on and sees no creator of older entries. {@code null} without such a limit.
+ * @param sinceUnknown whether the limit exists but its time is unknown, so the user controls the history only if the
+ *                   history shows that nobody controlled the data object before (ADR-053).
  */
-public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller) {
+public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller, OffsetDateTime controllerSince,
+                           boolean sinceUnknown) {
     /**
      * Validates the owner.
      *
      * @param type       the kind of the data object.
      * @param id         the id of the data object.
      * @param controller the user who controls the data object.
+     * @param controllerSince the time since which the user controls it.
+     * @param sinceUnknown    whether this time is unknown.
      */
     public HistoryOwner {
         Objects.requireNonNull(type, "type");
@@ -40,11 +48,25 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller) {
     }
 
     /**
+     * A data object whose controlling user reads its whole history.
+     *
+     * @param type       the kind of the data object.
+     * @param id         the id of the data object.
+     * @param controller the user who controls the data object; {@code null} if nobody controls it.
+     */
+    // Explicit constructor: it is a record overload that fills the omitted component.
+    public HistoryOwner(final HistoryOwnerType type, final UUID id, final UUID controller) {
+        this(type, id, controller, null, false);
+    }
+
+    /**
      * @param operative the operative.
-     * @return the operative as owner of its history; the user profile that owns the operative controls it.
+     * @return the operative as owner of its history; the user profile that owns the operative controls it only
+     *         from the time on since which it owns the operative (ADR-041).
      */
     public static HistoryOwner of(final Operative operative) {
-        return new HistoryOwner(HistoryOwnerType.OPERATIVE, operative.getId(), operative.getOwner());
+        return new HistoryOwner(HistoryOwnerType.OPERATIVE, operative.getId(), operative.getOwner(),
+                operative.getOwnerSince(), operative.getOwner() != null && operative.getOwnerSince() == null);
     }
 
     /**

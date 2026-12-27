@@ -33,8 +33,8 @@ import java.util.Set;
  * <p>The identity provider leads: the profile takes the roles of the token, and the session gets the roles of the
  * profile. A locked or closed profile signs in without any role, but with its profile, so the user sees the own
  * profile. A login whose user name belongs to the profile of another identity fails with the OAuth2 error
- * {@value #USER_NAME_TAKEN}. If the profile cannot be stored for another reason, the login still succeeds with the roles
- * of the token only and owns nothing; the next login synchronizes the profile.</p>
+ * {@value #USER_NAME_TAKEN}. If the profile is not available for another reason, the login still succeeds, but the session
+ * has no role and owns nothing, because the profile may be locked; the next login synchronizes the profile.</p>
  *
  * <p>Spring Security uses a bean of this type for {@code oauth2Login()} without further wiring. The mapper runs once per
  * login, in the thread of the login request; it starts no asynchronous work, so no security context has to be
@@ -91,7 +91,8 @@ public class UserProfileLoginAuthoritiesMapper implements GrantedAuthoritiesMapp
         }
 
         try {
-            SignedIn signedIn = login.signIn(identity(oidc.get(), tokenRoles));
+            LoginIdentity identity = identity(oidc.get(), tokenRoles);
+            SignedIn signedIn = SignInAttempts.signIn(() -> login.signIn(identity));
             // The id of the profile decides the ownership of the profile in this session (ADR-056).
             result.add(new UserProfileAuthority(signedIn.profileId(), signedIn.active()));
             if (signedIn.active()) {
@@ -104,9 +105,9 @@ public class UserProfileLoginAuthoritiesMapper implements GrantedAuthoritiesMapp
             // The user name is unique: a second identity never takes it over (ADR-056).
             throw userNameTaken(taken);
         } catch (RuntimeException failure) {
-            log.warn("User profile not synchronized at login; the session uses the roles of the token and owns "
-                    + "nothing. reason={}", failure.getMessage());
-            result.addAll(groups.authoritiesOf(tokenRoles));
+            // Fail closed: the profile may be locked, and the session would keep the roles until its end (ADR-064).
+            log.warn("User profile not synchronized at login; the session has no role and owns nothing until the next "
+                    + "login. exceptionClass={}", failure.getClass().getName());
         }
         return Set.copyOf(result);
     }

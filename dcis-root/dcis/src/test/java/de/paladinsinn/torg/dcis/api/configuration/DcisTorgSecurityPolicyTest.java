@@ -67,6 +67,7 @@ class DcisTorgSecurityPolicyTest {
         assertThat(policy.getManagerRoles()).containsExactly("judge");
         assertThat(policy.getKeyViewerRoles()).containsExactly("judge");
         assertThat(policy.getRestoreRoles()).containsExactly("judge");
+        assertThat(policy.getIdSearchRoles()).containsExactlyInAnyOrder("orga", "judge", "admin");
         assertThat(policy.isOwnerRestores()).isTrue();
         assertThat(policy.getProfileListRoles()).isEmpty();
         assertThat(properties.getVisibility().isPublicProfiles()).isTrue();

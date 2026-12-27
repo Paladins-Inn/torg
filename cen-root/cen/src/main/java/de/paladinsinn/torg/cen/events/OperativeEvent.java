@@ -11,9 +11,9 @@ import lombok.Setter;
 /**
  * The data of the events of an operative (area {@code operative} of the event catalogue, ADR-065): the common fields
  * and the publishable fields name, public description, portrait, XP, and faction. The data never names the owner of
- * an operative; CEN does not declare the internal notes, the money, the cosm, the occupation, the clearance, or the
- * pseudonymisation flag, so they are never read. A pseudonymised operative sends its pseudonym as name and neither
- * description nor portrait.
+ * an operative; CEN does not declare the internal notes, the money, the cosm, the occupation, or the clearance, so
+ * they are never read. A pseudonymised operative sends its pseudonym as name, and its flag tells the ingestion to remove
+ * the former data.
  */
 @Getter
 @Setter
@@ -28,4 +28,6 @@ public abstract class OperativeEvent extends DcisObjectEvent {
     private Integer xp;
     /** The slug of the faction. */
     private String faction;
+    /** Whether the DCIS marks the operative as pseudonymised (ADR-041). */
+    private boolean pseudonymized;
 }

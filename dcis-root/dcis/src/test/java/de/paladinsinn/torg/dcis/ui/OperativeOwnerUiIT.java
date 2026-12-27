@@ -8,9 +8,12 @@ package de.paladinsinn.torg.dcis.ui;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import de.paladinsinn.torg.core.test.ui.LayoutRules;
+import de.paladinsinn.torg.core.test.ui.UiDevice;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -21,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The owner of an operative in the browser (ADR-041, ADR-058): a judge sees the player of an operative, and a judge
- * gives an active operative without owner the profile of a handler on the page "Assign a new owner"; ORGA gets no such
- * action. The operative without owner is inserted by this class with an id of the UI data, so the clean-up of the UI
+ * and an orga assign an operative to a handler on the page "Assign a new owner"; a handler gets no such action. The
+ * owner deletes, reactivates, and renames the own operative on every device. The operative without owner is inserted by this class with an id of the UI data, so the clean-up of the UI
  * data removes it as well.
  */
 class OperativeOwnerUiIT extends DcisUiTestSupport {
@@ -74,17 +77,69 @@ class OperativeOwnerUiIT extends DcisUiTestSupport {
         page.waitForURL(url -> url.endsWith(OPERATIVE + OWNERLESS));
 
         LayoutRules.assertVisible(page.locator(FACTS).getByText(DcisPersonas.HANDLER_B.displayName()));
-        LayoutRules.assertAbsent(page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/owner']"));
+        LayoutRules.assertVisible(page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/owner']"));
         assertThat(jdbc.queryForObject("SELECT owner_profile_id FROM dcis_operative WHERE id = ?", UUID.class,
                 OWNERLESS)).isEqualTo(DcisUiData.PROFILE_HANDLER_B);
     }
 
     @Test
-    void orgaGetsNoActionToAssignAnOwner() {
-        Page page = open(DcisPersonas.ORGA, DESKTOP, OPERATIVE + OWNERLESS);
+    void anOrgaAssignsAndFindsTheOwnerByTheUuidOfTheHistory() {
+        Page page = open(DcisPersonas.ORGA, DESKTOP, OPERATIVE + OWNERLESS + "/owner");
+        page.evaluate("id => { document.querySelector('#f-owner').value = id; }",
+                DcisUiData.PROFILE_HANDLER_B.toString());
+        page.locator("#dcis-main form button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(OPERATIVE + OWNERLESS));
+
+        page.locator("#dcis-tab-history").click();
+        Locator link = page.locator("#dcis-history a[href$='?text=" + DcisUiData.PROFILE_HANDLER_B + "']");
+        LayoutRules.assertVisible(link);
+        link.click();
+
+        // The profile of handler B is not publicly visible: the orga finds it, but gets no link to it.
+        Locator rows = page.locator("#torg-up-results tbody tr");
+        LayoutRules.assertVisible(rows.getByText(DcisPersonas.HANDLER_B.displayName()));
+        assertThat(rows.count()).isOne();
+        LayoutRules.assertAbsent(page.locator("#torg-up-results a[href$='" + DcisUiData.PROFILE_HANDLER_B + "']"));
+    }
+
+    @Test
+    void aHandlerGetsNoActionToAssignAnOwner() {
+        Page page = open(DcisPersonas.HANDLER_A, DESKTOP, OPERATIVE + OWNERLESS);
 
         LayoutRules.assertVisible(page.locator(FACTS).getByText(OWNERLESS_NAME));
-        Locator assign = page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/owner']");
-        LayoutRules.assertAbsent(assign);
+        LayoutRules.assertAbsent(page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/owner']"));
+    }
+
+    @ParameterizedTest(name = "{0}: the owner deletes, reactivates, and renames")
+    @EnumSource(UiDevice.class)
+    void theOwnerDeletesReactivatesAndRenamesTheOwnOperative(final UiDevice device) {
+        jdbc.update("UPDATE dcis_operative SET owner_profile_id = ?, description = 'SYN-UI secret' WHERE id = ?",
+                DcisUiData.PROFILE_HANDLER_A, OWNERLESS);
+        String pseudonym = "pseudonym-" + OWNERLESS.toString().replace("-", "");
+        Page page = open(DcisPersonas.HANDLER_A, device, OPERATIVE + OWNERLESS);
+
+        page.locator("[data-bs-target='#dcis-pseudonymize-modal']").click();
+        Locator confirm = page.locator("#dcis-pseudonymize-modal button[type=submit]");
+        LayoutRules.assertVisible(confirm);
+        page.waitForNavigation(confirm::click);
+        LayoutRules.assertVisible(page.locator(FACTS).getByText(pseudonym));
+        LayoutRules.assertVisible(page.locator(FACTS).getByText(DcisPersonas.HANDLER_A.displayName()));
+        LayoutRules.assertAbsent(page.getByText("SYN-UI secret"));
+        LayoutRules.assertAbsent(page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/edit']"));
+        LayoutRules.assertNoHorizontalOverflow(page);
+
+        page.waitForNavigation(() -> page.locator("form[action$='/reactivate'] button").click());
+        page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/edit']").click();
+        page.waitForURL(url -> url.endsWith("/edit"));
+        page.locator("#f-name").fill("Syn-Ui-Reborn");
+        page.locator("#f-description").fill("SYN-UI a new life");
+        page.waitForNavigation(() -> page.locator("#dcis-main form[enctype='multipart/form-data'] button[type=submit]")
+                .first().click());
+
+        LayoutRules.assertVisible(page.locator(FACTS).getByText("Syn-Ui-Reborn"));
+        LayoutRules.assertVisible(page.getByText("SYN-UI a new life"));
+        LayoutRules.assertNoHorizontalOverflow(page);
+        assertThat(jdbc.queryForObject("SELECT owner_profile_id FROM dcis_operative WHERE id = ?", UUID.class,
+                OWNERLESS)).isEqualTo(DcisUiData.PROFILE_HANDLER_A);
     }
 }

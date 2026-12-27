@@ -172,7 +172,7 @@ class OperativeServiceVersionAndHistoryTest {
         Operative frozen = stored.pseudonymize(CLOCK);
         when(persistence.findById(frozen.getId())).thenReturn(Optional.of(frozen));
 
-        // The former owner is a handler like every other one: nobody owns the frozen operative (ADR-041).
+        // The owner is no exception: a frozen operative takes entries of ADMIN, JUDGE, and ORGA only (ADR-041).
         assertThatThrownBy(() -> service.addHistory(frozen, HistoryType.PUBLIC, "Syn note", OWNER))
                 .isInstanceOf(OperativePseudonymizedException.class);
         // Without any manual type the history refuses the entry, whatever the state is (ADR-053).

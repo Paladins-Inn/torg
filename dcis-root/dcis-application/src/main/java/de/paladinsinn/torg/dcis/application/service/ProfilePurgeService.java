@@ -25,8 +25,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Prepares the DCIS for the purge of a closed user profile (ADR-064): it pseudonymizes the operatives of the profile
- * like a deletion does (ADR-041), it removes every other reference to the profile (ADR-053), and it removes the profile
+ * Prepares the DCIS for the purge of a closed user profile (ADR-064): it pseudonymizes the operatives of the profile,
+ * deleted ones included, and removes their owner (ADR-041), it removes every other reference to the profile (ADR-053), and it removes the profile
  * as owner from the images that stay (ADR-042). The system acts, so the history entries of the pseudonymization have no
  * creator. Every step joins the transaction of the purge of the profile; a failure rolls the purge of that profile back.
  *
@@ -53,8 +53,8 @@ public class ProfilePurgeService implements ProfilePurgeCommand {
     public PurgedProfile pseudonymizeForPurge(final UUID profileId) {
         List<Operative> owned = operatives.findByOwner(profileId);
         for (Operative operative : owned) {
-            // The same change as a deletion (ADR-041); the entries of the former owner lose their creator (ADR-053).
-            Operative result = operatives.save(operative.pseudonymize(clock));
+            // Only here the operative loses its owner (ADR-041) and the entries of the owner their creator (ADR-053).
+            Operative result = operatives.save(operative.releaseToOrganisation(clock));
             events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(null, null,
                     HistoryEntries.pseudonymization(HistoryOwner.of(operative)))));
             titleImages.dropReplaced(operative.getPortraitUrl(), null, operative.getOwner());

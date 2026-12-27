@@ -128,6 +128,17 @@ class DcisArchitectureTest {
     }
 
     @Test
+    void onlyTheHistoryRecorderAndTheManualEntriesWriteTheHistory() {
+        // The use cases publish domain events; HistoryService reads the history and stores the manual entries (ADR-053).
+        noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.application.service..")
+                .and().doNotHaveSimpleName("HistoryRecorder").and().doNotHaveSimpleName("HistoryService")
+                .should().dependOnClassesThat().haveSimpleName("HistoryPersistencePort")
+                .orShould().dependOnClassesThat().haveSimpleName("ProfileHistoryPort")
+                .orShould().dependOnClassesThat().haveSimpleName("HistoryRecorder")
+                .check(CLASSES);
+    }
+
+    @Test
     void torgCoreDoesNotDependOnTheSelfContainedSystems() {
         noClasses().that().resideInAPackage("de.paladinsinn.torg.core..")
                 .should().dependOnClassesThat().resideInAnyPackage(

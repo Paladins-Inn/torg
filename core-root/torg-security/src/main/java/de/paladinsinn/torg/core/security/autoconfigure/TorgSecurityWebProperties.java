@@ -55,6 +55,34 @@ public class TorgSecurityWebProperties {
     /** The API keys on the profile pages. */
     private ApiKeys apiKeys = new ApiKeys();
 
+    /** The preferred notification channel on the profile pages. */
+    private NotificationChannel notificationChannel = new NotificationChannel();
+
+    /** The public visibility on the profile pages. */
+    private PublicVisibility publicVisibility = new PublicVisibility();
+
+    /** The preferred notification channel on the profile pages (ADR-055, ADR-064). */
+    @Getter
+    @Setter
+    public static class NotificationChannel {
+        /**
+         * Whether the profile pages show the preferred notification channel; on by default. An application that sends
+         * no notifications switches it off; the pages then keep the stored value.
+         */
+        private boolean enabled = true;
+    }
+
+    /** The public visibility on the profile pages (ADR-064). */
+    @Getter
+    @Setter
+    public static class PublicVisibility {
+        /**
+         * Whether the profile pages show the public visibility; on by default. An application without public profiles
+         * switches it off; the pages then keep the stored value.
+         */
+        private boolean enabled = true;
+    }
+
     /** The API keys on the profile pages (ADR-064). */
     @Getter
     @Setter

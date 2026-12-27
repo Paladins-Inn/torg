@@ -82,6 +82,9 @@ public class SourceEntity {
     @Column(name = "xp")
     private Integer xp;
 
+    @Column(name = "pseudonymized")
+    private Boolean pseudonymized;
+
     @Column(name = "dcis_published")
     private Boolean dcisPublished;
 

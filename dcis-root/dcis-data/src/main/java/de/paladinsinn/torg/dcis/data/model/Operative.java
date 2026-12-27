@@ -10,6 +10,7 @@ import lombok.*;
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -34,6 +35,10 @@ public class Operative extends DcisEntity {
     @Column(name = "owner_profile_id")
     @ToString.Include
     private UUID owner;
+
+    /** The time since which the owner owns the operative (ADR-041); {@code null} if it is unknown or nobody owns it. */
+    @Column(name = "owner_since")
+    private OffsetDateTime ownerSince;
 
     /**
      * The name of the owning user profile, if it is active; read-only and never stored. The profile is

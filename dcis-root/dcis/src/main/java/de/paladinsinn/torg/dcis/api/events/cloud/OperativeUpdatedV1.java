@@ -12,7 +12,7 @@ import de.paladinsinn.torg.dcis.api.events.cloud.EventData.OperativeData;
 
 /**
  * The published event {@code dcis.operative.updated} (ADR-003, event catalogue). Sent when: An operative is changed,
- * reactivated, given a new owner, or pseudonymized.
+ * reactivated, given another owner, or pseudonymized.
  * The data is the full state of an operative after the change.
  *
  * @param data the state of an operative; written as the fields of the JSON data.

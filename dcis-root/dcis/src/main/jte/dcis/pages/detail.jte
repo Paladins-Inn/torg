@@ -70,7 +70,7 @@
                     </form>
                 @endif
                 @if(view.canAssignOwner())
-                    <%-- JUDGE and ADMIN give an active operative without owner a new owner (ADR-041). --%>
+                    <%-- ORGA, JUDGE, and ADMIN assign every operative to another owner (ADR-041). --%>
                     <a class="btn btn-outline-primary" href="${view.assignOwnerUrl()}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>${t.text("operative.owner.assign")}</a>
                 @endif
                 @if(view.canDelete())

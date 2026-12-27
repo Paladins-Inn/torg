@@ -274,42 +274,42 @@ include::attachment$bdd/dcis/frame.feature[lines=14..17,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=19..22,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=45..48,indent=0]
 ----
 
 ==== Finding the faction selection in the sidebar
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=24..26,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=50..52,indent=0]
 ----
 
 ==== Hearing the result of a list that changed in place
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=28..32,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=54..58,indent=0]
 ----
 
 ==== Hearing a toast once
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=60..63,indent=0]
 ----
 
 ==== Showing an information toast in the brand colour
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=39..41,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=65..67,indent=0]
 ----
 
 ==== Following the tile of a deleted entry that the user may not open
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/frame.feature[lines=43..50,indent=0]
+include::attachment$bdd/dcis/frame.feature[lines=69..76,indent=0]
 ----
 
 === Maintaining the system information
@@ -548,19 +548,19 @@ include::attachment$bdd/dcis/home.feature[lines=112..117,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=119..124,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=119..126,indent=0]
 ----
 
 ==== Keeping the answers of the REST API
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=126..129,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=134..137,indent=0]
 ----
 
 ==== Reading a notification with an unknown code
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=131..133,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=139..141,indent=0]
 ----

@@ -443,6 +443,34 @@ include::attachment$bdd/dcis/user-profile-list.feature[lines=95..99,indent=0]
 include::attachment$bdd/dcis/user-profile-list.feature[lines=102..105,indent=0]
 ----
 
+==== Searching a user profile by its UUID
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=108..121,indent=0]
+----
+
+==== The search by the UUID gives an orga no further rights
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=124..127,indent=0]
+----
+
+==== Searching by a UUID without permission reveals nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=130..132,indent=0]
+----
+
+==== Searching by a part of a UUID or an unknown UUID
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=135..137,indent=0]
+----
+
 === Editing a user profile
 
 [quote]
@@ -774,32 +802,39 @@ include::attachment$bdd/dcis/user-profile-delete.feature[lines=43..48,indent=0]
 include::attachment$bdd/dcis/user-profile-delete.feature[lines=51..53,indent=0]
 ----
 
+==== Deleting a closed account removes the assignment of the operatives
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=56..61,indent=0]
+----
+
 ==== Closing a user profile without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=56..60,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=64..68,indent=0]
 ----
 
 ==== Closing a user profile without logging in
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=63..66,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=71..74,indent=0]
 ----
 
 ==== Closing a user profile that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=69..73,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=77..81,indent=0]
 ----
 
 ==== Closing an account when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=76..79,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=84..87,indent=0]
 ----
 
 === Restoring a user profile account

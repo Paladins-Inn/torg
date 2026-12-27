@@ -36,8 +36,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The DCIS data of a user profile before its purge (ADR-064): its operatives are pseudonymized like at a deletion
- * (ADR-041), and every other reference is released (ADR-053). All data is synthetic.
+ * The DCIS data of a user profile before its purge (ADR-064): its operatives, deleted ones included, are pseudonymized
+ * and lose their owner (ADR-041), and every other reference is released (ADR-053). All data is synthetic.
  */
 class ProfilePurgeServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-27T03:30:00Z");
@@ -60,15 +60,18 @@ class ProfilePurgeServiceTest {
                 .name("Syn Active").description("Synthetic description").portraitUrl("/images/" + uploaded).build();
         Operative retired = Operative.builder().id(UUID.randomUUID()).version(3).faction("syn-alpha").owner(PROFILE)
                 .name("Syn Retired").deleted(OffsetDateTime.parse("2026-01-01T00:00:00Z")).build();
-        when(operatives.findByOwner(PROFILE)).thenReturn(List.of(active, retired));
+        // Deleted before its owner closed the account: it still has the owner (ADR-041).
+        Operative deleted = active.toBuilder().id(UUID.randomUUID()).build()
+                .pseudonymize(Clock.offset(CLOCK, java.time.Duration.ofDays(-30)));
+        when(operatives.findByOwner(PROFILE)).thenReturn(List.of(active, retired, deleted));
         when(operatives.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(references.release(PROFILE, HistoryEntry.PSEUDONYMIZED_DATA, OffsetDateTime.now(CLOCK)))
                 .thenReturn(RELEASED);
 
         PurgedProfile result = service.pseudonymizeForPurge(PROFILE);
 
-        assertThat(result).isEqualTo(new PurgedProfile(2, RELEASED));
-        assertThat(events).hasSize(2).allSatisfy(event -> {
+        assertThat(result).isEqualTo(new PurgedProfile(3, RELEASED));
+        assertThat(events).hasSize(3).allSatisfy(event -> {
             OperativeEvent changed = (OperativeEvent) event;
             assertThat(changed.change()).isEqualTo(DcisChange.UPDATED);
             assertThat(changed.operative().getOwner()).isNull();
@@ -83,6 +86,8 @@ class ProfilePurgeServiceTest {
         });
         assertThat(((OperativeEvent) events.get(1)).operative().getDeleted())
                 .as("a retired operative keeps its retirement").isEqualTo(retired.getDeleted());
+        assertThat(((OperativeEvent) events.get(2)).operative().getDeleted())
+                .as("a deleted operative keeps the time of its deletion").isEqualTo(deleted.getDeleted());
         verify(portraits).delete("/images/" + uploaded, PROFILE);
     }
 

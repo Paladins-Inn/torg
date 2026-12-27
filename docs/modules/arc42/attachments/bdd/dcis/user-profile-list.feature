@@ -103,3 +103,35 @@ Feature: Listing user profiles
     When the user chooses the other view in the title bar of the list
     Then the page shows the list as tiles or as a table
     And the filter and the pager keep the chosen view
+
+  Scenario Outline: Searching a user profile by its UUID
+    Given a user is logged in with the role <role>
+    When the user enters the complete UUID of a user profile in the search field of the list and starts the search
+    Then the list contains exactly this user profile, also if it is <state>
+    And the entry shows its name and its status Active, Locked, or Closed
+
+    Examples:
+      | role  | state                |
+      | orga  | not publicly visible |
+      | judge | not publicly visible |
+      | admin | not publicly visible |
+      | orga  | locked               |
+      | judge | locked               |
+      | admin | closed               |
+      | orga  | closed               |
+
+  Scenario: The search by the UUID gives an orga no further rights
+    Given a user is logged in with the role orga and neither with the role judge nor admin
+    And the user has found the user profile of another user by its UUID
+    Then the entry shows no email address, no Discord ID, no issuer, no subject, and no blacklist
+    And the user gets no action to edit, lock, close, or restore the user profile
+
+  Scenario: Searching by a UUID without permission reveals nothing
+    Given a user is not logged in, or is neither an orga, a judge, nor an admin
+    When the user searches the user profile list for the UUID of a user profile that the list does not show to the user
+    Then the list is empty, exactly as for a UUID that no user profile has
+
+  Scenario: Searching by a part of a UUID or an unknown UUID
+    Given a user is logged in with the role orga, judge, or admin
+    When the user searches the user profile list for a part of a UUID or for a UUID that no user profile has
+    Then the list contains no user profile because of this UUID, and a part of a UUID counts as a normal search text

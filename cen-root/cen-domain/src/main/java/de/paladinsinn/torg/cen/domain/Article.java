@@ -295,14 +295,16 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     }
 
     /**
-     * Gives the article a notice about its source object.
+     * Gives the article a notice about its source object. The notice that the data of a person was removed stays until
+     * an editor acknowledges it; no later notice replaces it.
      *
      * @param notice the notice.
      * @param now    the current time.
      * @return the article with the notice.
      */
     public Article noticed(final SourceNotice notice, final Instant now) {
-        return toBuilder().notice(notice).modified(now).build();
+        return toBuilder().notice(this.notice == SourceNotice.SOURCE_PSEUDONYMIZED ? this.notice : notice)
+                .modified(now).build();
     }
 
     /**

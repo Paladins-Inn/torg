@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,6 +31,11 @@ import java.util.List;
 public abstract class BearerTokenApiTestSupport {
     /** The issuer of a token {@code <user>_<group>_<realm>} is this prefix plus the realm (ADR-056). */
     public static final String ISSUER_PREFIX = "https://sso.test.invalid/realms/";
+    /**
+     * The time of issue of every token, after every change of the tests: a token stands for the roles that Keycloak has
+     * now, and only a token that is newer than the last change synchronizes the profile (ADR-064).
+     */
+    private static final Instant ISSUED_AT = Instant.now().plus(Duration.ofDays(1));
 
     /** Bearer tokens have the form {@code <user>_<group>}; the decoder validates them without an identity provider. */
     @TestConfiguration(proxyBeanMethods = false)
@@ -42,6 +49,7 @@ public abstract class BearerTokenApiTestSupport {
                 }
                 // Several groups are joined with "+", for example <user>_handler+commander_<realm>.
                 Jwt.Builder jwt = Jwt.withTokenValue(token).header("alg", "none").subject("sub-" + parts[0])
+                        .issuedAt(ISSUED_AT)
                         .claim("preferred_username", parts[0]).claim("groups",
                                 Arrays.stream(parts[1].split("\\+")).map(group -> "/" + group).toList());
                 // User profiles (ADR-056): a token <user>_<group>_<realm> also carries the issuer ISSUER_PREFIX +

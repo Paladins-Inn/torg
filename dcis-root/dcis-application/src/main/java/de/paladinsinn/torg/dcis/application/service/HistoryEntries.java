@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.application.service;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent.OwnerChange;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 
@@ -26,6 +27,15 @@ import java.util.UUID;
 public final class HistoryEntries {
     /** The message key of the change of the commander factions; arguments: the added and the removed factions. */
     static final String COMMANDER_FACTIONS_CHANGED = "history.profile.commander_factions_changed";
+
+    /** The message key of the owners of an operative before and after an assignment; arguments: both ids. */
+    static final String OPERATIVE_OWNER_CHANGED = "history.operative.owner_changed";
+    /** The message key of the entry of the former owner; argument: the id of the operative. */
+    static final String OPERATIVE_HANDED_OVER = "history.profile.operative_handed_over";
+    /** The message key of the entry of the new owner; argument: the id of the operative. */
+    static final String OPERATIVE_TAKEN_OVER = "history.profile.operative_taken_over";
+    /** The text for a missing owner. */
+    private static final String NO_OWNER = "none";
 
     private HistoryEntries() {
     }
@@ -58,8 +68,42 @@ public final class HistoryEntries {
     }
 
     /**
-     * The entry of the deletion of a data object that pseudonymizes the entries of its former owner (ADR-041): the
-     * entries of the former owner lose their creator and text before the entry {@code Deleted <type>} is written.
+     * The entries of the assignment of an operative to another owner (ADR-041, ADR-053):
+     * <ul>
+     *     <li>the {@code public} entry of the operative, {@code Assigned operative to a new owner} or the text of the
+     *     user, which names no owner;</li>
+     *     <li>the {@code private} entry of the operative with the ids of the user profiles of the former and the new
+     *     owner. It has no creator: otherwise the user who assigned the operative would keep reading the new owner after
+     *     losing the role. So {@code ADMIN}, {@code JUDGE}, {@code ORGA}, and the owner of the operative read it, the
+     *     users who see the owner of an operative;</li>
+     *     <li>the {@code private} entries of the user profiles of the former owner, if there is one, and of the new
+     *     owner. They name the operative by its id and never the other user profile.</li>
+     * </ul>
+     *
+     * @param operative the id of the operative.
+     * @param change    the owners before and after the assignment.
+     * @return the entries in this order.
+     */
+    static List<EventHistoryEntry> ownerAssigned(final UUID operative, final OwnerChange change) {
+        List<EventHistoryEntry> result = new ArrayList<>();
+        result.add(change(new HistoryOwner(HistoryOwnerType.OPERATIVE, operative, change.owner()),
+                HistoryAction.OWNER_ASSIGNED));
+        result.add(EventHistoryEntry.of(HistoryOwnerType.OPERATIVE, operative, HistoryType.PRIVATE,
+                OPERATIVE_OWNER_CHANGED, false, change.former() == null ? NO_OWNER : change.former(),
+                change.owner()).anonymous());
+        if (change.former() != null) {
+            result.add(EventHistoryEntry.of(HistoryOwnerType.USER_PROFILE, change.former(), HistoryType.PRIVATE,
+                    OPERATIVE_HANDED_OVER, false, operative));
+        }
+        result.add(EventHistoryEntry.of(HistoryOwnerType.USER_PROFILE, change.owner(), HistoryType.PRIVATE,
+                OPERATIVE_TAKEN_OVER, false, operative));
+        return List.copyOf(result);
+    }
+
+    /**
+     * The entry of the pseudonymization of a data object before the purge of the profile of its owner (ADR-041,
+     * ADR-064): the entries of the former owner lose their creator and text before the entry {@code Deleted <type>} is
+     * written. The deletion of an operative by a user keeps the entries as they are.
      *
      * @param owner the data object before the pseudonymization; its controller is the former owner.
      * @return the entry.

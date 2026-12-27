@@ -11,7 +11,7 @@ package "Campaign Records" as RecordCases {
   usecase "Manage debriefs" as Debriefs
   usecase "Manage reports without ownership" as Reports
   usecase "Schedule briefing sessions and\nremove operative registrations" as Sessions
-  usecase "Edit and retire operatives,\nbut neither delete, reactivate,\nnor assign a new owner" as Operatives
+  usecase "Edit and retire operatives and\nassign them to another handler,\nbut neither delete nor reactivate them" as Operatives
   usecase "Add manual history entries,\nalso to frozen operatives" as OperativeHistory
 
   Missions -[hidden]down- Notes

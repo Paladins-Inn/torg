@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Turns a validated bearer token into the authentication of a REST API (ADR-007, ADR-064). The Keycloak groups of the
@@ -25,9 +26,11 @@ import java.util.Set;
  * name is the {@code preferred_username} of the token (fallback: the subject).
  *
  * <p>With a {@link BearerTokenProfileResolver}, the converter also resolves the user profile of the token (ADR-056) and
- * adds its id as {@link UserProfileAuthority}. The roles of the request come from the token only. A locked or closed
- * profile gets no role. A token without issuer or subject, or a profile that cannot be stored, leaves the request
- * without a profile: it owns nothing. An application sets the converter with
+ * adds its id as {@link UserProfileAuthority}. The roles of the request come from the token only, as far
+ * as the profile still holds them (ADR-064). A locked or closed profile gets no role. A token without issuer or
+ * subject leaves the request without a profile: it has the roles of the token and owns nothing. If the profile is not
+ * available and its state is unknown, the request is refused ({@link ProfileUnavailableException}). An application sets
+ * the converter with
  * {@code oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))}.</p>
  */
 public class RoleGroupJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
@@ -58,13 +61,19 @@ public class RoleGroupJwtAuthenticationConverter implements Converter<Jwt, Abstr
         String name = claimed == null || claimed.isBlank() ? Objects.requireNonNull(jwt.getSubject()) : claimed;
 
         List<GrantedAuthority> authorities = new ArrayList<>();
-        // A lambda, not a method reference: without resolver, the reference would fail on the null receiver.
-        Optional<SignedIn> profile = identity(jwt, name, roles).flatMap(identity -> profiles.resolve(identity));
-        if (profile.isPresent()) {
-            authorities.add(new UserProfileAuthority(profile.get().profileId(), profile.get().active()));
-        }
-        if (profile.map(SignedIn::active).orElse(true)) {
+        Optional<LoginIdentity> identity = identity(jwt, name, roles);
+        if (identity.isEmpty()) {
+            // A technical client without user profile: only the signed token decides.
             authorities.addAll(groups.authoritiesOf(roles));
+        } else {
+            SignedIn profile = profiles.resolve(identity.get());
+            authorities.add(new UserProfileAuthority(profile.profileId(), profile.active()));
+            if (profile.active()) {
+                // The profile never adds a role, and a role that it lost after the issue of the token counts no more.
+                Set<String> effective = new TreeSet<>(roles);
+                effective.retainAll(profile.roles());
+                authorities.addAll(groups.authoritiesOf(effective));
+            }
         }
         return new JwtAuthenticationToken(jwt, List.copyOf(authorities), name);
     }
@@ -80,6 +89,6 @@ public class RoleGroupJwtAuthenticationConverter implements Converter<Jwt, Abstr
             return Optional.empty();
         }
         return Optional.of(new LoginIdentity(issuer, subject, userName, jwt.getClaimAsString(NAME_CLAIM),
-                jwt.getClaimAsString(EMAIL_CLAIM), roles, null));
+                jwt.getClaimAsString(EMAIL_CLAIM), roles, null, jwt.getIssuedAt()));
     }
 }

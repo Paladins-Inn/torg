@@ -91,6 +91,24 @@ class TorgSecurityWebAndApiConfigurationTest {
     }
 
     @Test
+    void anApplicationHidesTheNotificationChannelAndThePublicVisibility() {
+        runner.withPropertyValues("torg.security.web.enabled=true").run(context -> {
+            assertThat(context.getBean(UserProfileWebSettings.class).notificationChannel()).isTrue();
+            assertThat(context.getBean(UserProfileWebSettings.class).publicVisibility()).isTrue();
+        });
+        runner.withPropertyValues("torg.security.web.enabled=true",
+                "torg.security.web.notification-channel.enabled=false").run(context -> {
+                    assertThat(context.getBean(UserProfileWebSettings.class).notificationChannel()).isFalse();
+                    assertThat(context.getBean(UserProfileWebSettings.class).publicVisibility()).isTrue();
+                });
+        runner.withPropertyValues("torg.security.web.enabled=true",
+                "torg.security.web.public-visibility.enabled=false").run(context -> {
+                    assertThat(context.getBean(UserProfileWebSettings.class).notificationChannel()).isTrue();
+                    assertThat(context.getBean(UserProfileWebSettings.class).publicVisibility()).isFalse();
+                });
+    }
+
+    @Test
     void theApiIsRegistered() {
         runner.withPropertyValues("torg.security.api.enabled=true")
                 .run(context -> {

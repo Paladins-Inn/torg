@@ -45,4 +45,17 @@ public interface ImageCommand {
      * @return the number of changed images.
      */
     int replaceOwner(String owner, String replacement);
+
+    /**
+     * Gives one image another owner if the given user owns it, for example the portrait of a data object that gets
+     * another owner (ADR-042). An image of another user and a missing image stay as they are; a privileged role does
+     * not count. The method checks no permission: only the application itself calls it, never for a request of a user
+     * for an image.
+     *
+     * @param id       the image.
+     * @param owner    the user who must own the image.
+     * @param newOwner the ID of the user profile of the new owner as text.
+     * @return whether the image has the new owner now.
+     */
+    boolean handOver(UUID id, ImageCaller owner, String newOwner);
 }

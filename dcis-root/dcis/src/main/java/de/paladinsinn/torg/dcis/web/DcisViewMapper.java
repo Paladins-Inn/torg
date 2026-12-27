@@ -239,8 +239,8 @@ public class DcisViewMapper {
                 base + "/history",
                 operative.isRetired() && OperativeVisibility.canReactivate(operative, caller), base + "/reactivate",
                 !operative.isFrozen() && OperativeVisibility.canDelete(operative, caller), base + "/pseudonymize",
-                // Only an active operative without owner gets a new owner, from JUDGE or ADMIN (ADR-041).
-                operative.isAssignable() && OperativeVisibility.canAssignOwner(operative, caller), base + "/owner");
+                // Every operative may get another owner, but only from ORGA, JUDGE, or ADMIN (ADR-041).
+                OperativeVisibility.canAssignOwner(operative, caller), base + "/owner");
     }
 
     /**
@@ -294,9 +294,8 @@ public class DcisViewMapper {
     }
 
     /**
-     * The page that gives an active operative without owner a new owner (ADR-041). The candidates are shown by the
-     * name and the user name of their profile; JUDGE and ADMIN, the only users of the page, manage every profile
-     * (ADR-056).
+     * The page that assigns an operative to another owner (ADR-041). The candidates are shown by the name and the user
+     * name of their profile to ORGA, JUDGE, and ADMIN, the only users of the page (ADR-056).
      *
      * @param frame        the layout data.
      * @param operative    the operative.
@@ -366,10 +365,13 @@ public class DcisViewMapper {
         types.add(new Option("", t.text("history.filter.all"), filter == null));
         Arrays.stream(HistoryType.values())
                 .forEach(type -> types.add(new Option(type.getSlug(), typeLabel(type), type == filter)));
+        // ORGA, JUDGE, and ADMIN find a user profile by its UUID in the profile list (ADR-064).
+        String profileSearch = OperativeVisibility.canAssignOwner(null, caller)
+                ? request.getContextPath() + Frame.USER_PROFILES + "?text=" : null;
         List<HistoryRow> rows = entries.content().stream()
                 .map(entry -> new HistoryRow(t.date(entry.getCreated()), typeLabel(entry.getType()),
                         entry.getCreatorName() == null ? NO_CREATOR : entry.getCreatorName(), entry.getData(),
-                        entry.getDeleted() != null))
+                        entry.getDeleted() != null, OwnerChangeText.partsOf(entry, profileSearch)))
                 .toList();
         return new HistoryView(t, url, caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request), types,
                 includeDeleted, DeletedEntries.mayInclude(caller), rows,

@@ -8,8 +8,8 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class OperativeOwnerPagesControllerOwnerIdTest {
         when(callers.from(auth)).thenReturn(caller);
         when(operatives.findByIdForRequest(ID, null)).thenReturn(Optional.of(operative));
         OperativeOwnerPagesController controller = new OperativeOwnerPagesController(operatives, owners,
-                mock(UserProfileQuery.class), callers, mock(DcisViewMapper.class), mock(MessageLocalizer.class));
+                mock(OperativeOwnerQuery.class), callers, mock(DcisViewMapper.class), mock(MessageLocalizer.class));
 
         for (String owner : new String[]{null, " ", "no-id", " " + OWNER + " "}) {
             controller.assign(ID, null, owner, null, auth, new MockHttpServletRequest(),

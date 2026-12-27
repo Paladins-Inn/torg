@@ -131,6 +131,7 @@ public class TorgSecurityAutoConfiguration {
                 .managerRoles(Set.copyOf(policy.getManagerRoles()))
                 .keyViewerRoles(Set.copyOf(policy.getKeyViewerRoles()))
                 .restoreRoles(Set.copyOf(policy.getRestoreRoles()))
+                .idSearchRoles(Set.copyOf(policy.getIdSearchRoles()))
                 .ownerRestores(policy.isOwnerRestores())
                 .baseRole(properties.getRoles().getBaseRole())
                 .publicProfiles(properties.getVisibility().isPublicProfiles())

@@ -383,12 +383,17 @@ class HistoryEntryEntityMapperImpl {
 
 
 interface HistoryEntryRepository {
+	{method}  {abstract} +countSignsOfAFormerOwner ( ownerType : HistoryOwnerType , ownerId : UUID ) : long
+	{method}  {abstract} +findByOwnerTypeAndOwnerIdAndCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
+	{method}  {abstract} +findFirstByOwnerTypeAndOwnerIdOrderByCreatedAscIdAsc ( ownerType : HistoryOwnerType , ownerId : UUID ) : Optional
 	{method}  {abstract} +pseudonymize ( ownerType : HistoryOwnerType , ownerId : UUID , formerCreator : UUID , data : String , modified : OffsetDateTime ) : int
+	{method}  {abstract} +replaceTexts ( ids : Collection , data : String , modified : OffsetDateTime ) : int
 }
 
 
 class HistoryEntrySpecifications {
 	{method}  {static} +visible ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean ) : Specification
+	{method}  {static} +visible ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , privateSince : OffsetDateTime , includeDeleted : boolean ) : Specification
 }
 
 
@@ -491,12 +496,27 @@ class JpaFactionXpPersistenceAdapter {
 }
 
 
+class JpaFormerProfileAdapter {
+	{field} {static} -FORMER : String
+	{field} {static} -PROFILES : String
+	{field} -entityManager : EntityManager
+	{method} +delete ( profileId : UUID ) : int
+	{method} +deleteExpired ( now : Instant ) : int
+	{method} -exists ( table : String ) : boolean
+}
+
+
 class JpaHistoryPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
 	{field} {static} -log : Logger
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
+	{method} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
+	{method} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
+	{method} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
+	{method} -page ( visible : Specification , request : PageRequest ) : Page
 	{method} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
+	{method} +replaceTexts ( entries : Collection , data : String , modified : OffsetDateTime ) : int
 }
 
 
@@ -504,6 +524,8 @@ class JpaImageReferenceAdapter {
 	{field} {static} -UPLOADED : String
 	{method}  {static} -imageId ( canonical : String ) : Optional
 	{method} +isReferenced ( url : String ) : boolean
+	{method} -isReferencedByOthers ( canonical : String ) : boolean
+	{method} +isReferencedElsewhere ( url : String , operative : UUID ) : boolean
 }
 
 
@@ -680,6 +702,7 @@ class Operative {
 	{field} +occupation : String
 	{field} +owner : UUID
 	{field} -ownerName : String
+	{field} +ownerSince : OffsetDateTime
 	{field} +portraitUrl : String
 	{field} +xp : long
 	{method} #canEqual ( other : Object ) : boolean
@@ -719,6 +742,7 @@ interface OperativeRepository {
 	{method}  {abstract} +existsByOwnerAndName ( owner : UUID , name : String ) : boolean
 	{method}  {abstract} +existsByOwnerAndNameAndIdNot ( owner : UUID , name : String , id : UUID ) : boolean
 	{method}  {abstract} +existsByPortraitUrlIgnoreCase ( url : String ) : boolean
+	{method}  {abstract} +existsByPortraitUrlIgnoreCaseAndIdNot ( url : String , id : UUID ) : boolean
 	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page

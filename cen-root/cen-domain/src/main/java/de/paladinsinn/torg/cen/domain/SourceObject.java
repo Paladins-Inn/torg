@@ -34,6 +34,7 @@ import java.util.UUID;
  * @param imageId       the image id of the DCIS image function, or {@code null}; for the editor only.
  * @param outcome       the outcome of a report, or {@code null}.
  * @param xp            the XP of an operative, or {@code null}.
+ * @param pseudonymized whether the DCIS marks an operative as pseudonymised, or {@code null} for other kinds.
  * @param dcisPublished whether a mission is published in the DCIS, or {@code null} for other kinds.
  * @param rated         the rating time of a decision point, or {@code null}.
  * @param created       the creation time in the DCIS.
@@ -43,8 +44,8 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
                            Set<String> factions, Instant happened, String imageUrl, UUID imageId, String outcome,
-                           Integer xp, Boolean dcisPublished, Instant rated, Instant created, Instant modified,
-                           Instant deleted) {
+                           Integer xp, Boolean pseudonymized, Boolean dcisPublished, Instant rated, Instant created,
+                           Instant modified, Instant deleted) {
     private static final String FINGERPRINT_ALGORITHM = "SHA-256";
     private static final char SEPARATOR = '\u001f';
 
@@ -61,6 +62,14 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
      */
     public boolean isDeleted() {
         return deleted != null;
+    }
+
+    /**
+     * @return {@code true} if the object is a pseudonymised and retired operative (ADR-041): the DCIS removed the data
+     *         of a person.
+     */
+    public boolean isPersonRemoved() {
+        return Boolean.TRUE.equals(pseudonymized) && isDeleted();
     }
 
     /**
@@ -107,8 +116,8 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
     public String fingerprint() {
         StringBuilder canonical = new StringBuilder();
         for (Object value : new Object[]{ref.kind(), ref.id(), version, name, summary, longText,
-                String.join(",", new TreeSet<>(factions)), happened, imageUrl, imageId, outcome, xp, dcisPublished,
-                rated, created, modified, deleted}) {
+                String.join(",", new TreeSet<>(factions)), happened, imageUrl, imageId, outcome, xp, pseudonymized,
+                dcisPublished, rated, created, modified, deleted}) {
             canonical.append(value).append(SEPARATOR);
         }
         return HexFormat.of().formatHex(digest(FINGERPRINT_ALGORITHM)

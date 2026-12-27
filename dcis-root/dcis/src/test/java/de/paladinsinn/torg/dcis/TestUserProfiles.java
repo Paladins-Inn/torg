@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis;
 
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.in.SignedIn;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
@@ -20,14 +21,17 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
@@ -64,9 +68,28 @@ public final class TestUserProfiles {
         // The name of the profile is the user name, so the pages show the user name where they show the profile.
         Set<String> groups = Arrays.stream(roles).map(role -> role.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
-        UUID id = login.signIn(new LoginIdentity(ISSUER, subject, userName, userName, null, groups, null))
-                .profileId();
-        return new TestUser(userName, subject, id);
+        SignedIn signedIn = login.signIn(new LoginIdentity(ISSUER, subject, userName, userName, null, groups, null));
+        return new TestUser(userName, subject, signedIn.profileId(),
+                rolesAtLogin(login, userName, subject, signedIn.roles()));
+    }
+
+    /**
+     * A login stores its roles in the profile, and the session counts only the roles that the profile holds (ADR-064).
+     *
+     * @param login    the use case of the sign-in.
+     * @param userName the user name.
+     * @param subject  the OIDC subject.
+     * @param roles    the roles that the profile holds, in lower case.
+     * @return adds the roles of a login to the roles of the profile.
+     */
+    private static Consumer<Set<String>> rolesAtLogin(final UserProfileLogin login, final String userName,
+                                                      final String subject, final Set<String> roles) {
+        Set<String> held = new HashSet<>(roles);
+        return added -> {
+            if (held.addAll(added)) {
+                login.signIn(new LoginIdentity(ISSUER, subject, userName, userName, null, Set.copyOf(held), null));
+            }
+        };
     }
 
     /**
@@ -96,10 +119,13 @@ public final class TestUserProfiles {
          */
         public Users(final UserProfileLogin login) {
             this.login = login;
-            known.put("test-player-a", new TestUser("test-player-a", "a0000000-0000-4000-8000-000000000001", PLAYER_A));
-            known.put("test-player-b", new TestUser("test-player-b", "a0000000-0000-4000-8000-000000000002", PLAYER_B));
-            known.put("test-commander", new TestUser("test-commander", "a0000000-0000-4000-8000-000000000003",
-                    COMMANDER));
+            known("test-player-a", "a0000000-0000-4000-8000-000000000001", PLAYER_A, Set.of("handler"));
+            known("test-player-b", "a0000000-0000-4000-8000-000000000002", PLAYER_B, Set.of("handler"));
+            known("test-commander", "a0000000-0000-4000-8000-000000000003", COMMANDER, Set.of("handler", "commander"));
+        }
+
+        private void known(final String userName, final String subject, final UUID id, final Set<String> roles) {
+            known.put(userName, new TestUser(userName, subject, id, rolesAtLogin(login, userName, subject, roles)));
         }
 
         /**
@@ -131,8 +157,11 @@ public final class TestUserProfiles {
      * @param userName  the user name.
      * @param subject   the OIDC subject.
      * @param profileId the id of the user profile.
+     * @param stored    stores the roles of a login in the user profile.
      */
-    public record TestUser(String userName, String subject, UUID profileId) {
+    public record TestUser(String userName, String subject, UUID profileId, Consumer<Set<String>> stored) {
+        private static final Set<String> ROLES = Set.of("handler", "commander", "orga", "judge", "admin");
+
         /**
          * @param roles the roles without {@code ROLE_} prefix.
          * @return the caller of a use case.
@@ -154,11 +183,14 @@ public final class TestUserProfiles {
          * @return the web login with the roles and the profile of the user, like the login mapper sets them.
          */
         public RequestPostProcessor login(final String... roles) {
+            stored.accept(Arrays.stream(roles).map(role -> role.toLowerCase(Locale.ROOT)).filter(ROLES::contains)
+                    .collect(Collectors.toSet()));
             List<GrantedAuthority> authorities = new ArrayList<>(Arrays.stream(roles)
                     .<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList());
             authorities.add(new UserProfileAuthority(profileId));
             // The principal name is the user name, like the login with the registration of the DCIS (ADR-056).
             OidcIdToken token = OidcIdToken.withTokenValue("id-token").subject(subject).issuer(ISSUER)
+                    .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(600))
                     .claim("preferred_username", userName).build();
             return oidcLogin().oidcUser(new DefaultOidcUser(authorities, token, "preferred_username"));
         }

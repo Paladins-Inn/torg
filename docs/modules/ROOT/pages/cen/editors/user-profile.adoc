@@ -14,7 +14,8 @@ with your name. The button opens your profile at `https://<cen-host>/user-profil
 last xref:cen/editors/articles.adoc#messages[messages].
 
 You get a profile even if you have no role in Core Earth News. An administrator can then find you and grant you a role;
-see xref:cen/administrators/user-profiles.adoc[].
+see xref:cen/administrators/user-profiles.adoc[]. If you open a page for which you have no role, Core Earth News shows
+the page **No access** with a link to your profile.
 
 .Own profile of an editor
 image::cen/editor/own-profile-editor-desktop.png[The own profile with the roles, the data of the profile, and the buttons Edit and Close my account, and the button with the name in the banner, on a desktop screen, as seen by an editor]
@@ -41,15 +42,11 @@ Only you and the administrators see your profile. For everyone else, it does not
 | The name that Core Earth News shows for you. It starts with your name at the single sign-on, and a later login does
   not change it back.
 
-| **Publicly visible**
-| This field has no effect in Core Earth News. No profile is public.
-
 | **Time zone**
 | The pages show dates and times in this time zone. A new profile takes the time zone of your browser.
-
-| **Preferred notification channel**
-| This field has no effect in Core Earth News, which sends no notifications.
 |===
+
+Core Earth News shows no profile publicly and sends no notifications, so there are no settings for them.
 
 Your user name, your email address, and your roles come from the single sign-on.
 
@@ -62,4 +59,5 @@ Your user name, your email address, and your roles come from the single sign-on.
 You are signed out at once, and your roles are gone. Your profile is deleted after three years. Until then, only an
 administrator can restore it. Your articles and images stay, because they belong to the factions.
 
-An administrator cannot close the own account. Another administrator closes it.
+An administrator cannot close the own account. The profile shows a note instead of the button: ask another
+administrator to close it.

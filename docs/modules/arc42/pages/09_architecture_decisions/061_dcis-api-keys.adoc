@@ -126,7 +126,8 @@ header, and the documentation in Swagger UI.
   owner lost is never used. It has the ID of the profile as `UserProfileAuthority`. Its principal offers the issuer and the subject of the profile
   as claims, so the use cases see the same caller as after a login of the user ({adr-056}, decision 2). The use cases
   decide the permissions exactly as for the web UI and for a bearer token. A request with a bearer token keeps the
-  roles of its token ({adr-056}, decision 4).
+  roles of its token that the profile still holds ({adr-056}, decision 4; {adr-064}). If the key or the profile cannot be
+  read, the request fails, and the key gives no role.
 . **Role check (stale authorization).** The profile stores when the DCIS last checked its roles and its account at
   Keycloak for an API key (`roles_verified`). A key works with the stored roles only while this check is more recent
   than the role check interval: property `torg.security.api-keys.role-check-interval`, default `PT15M`. Otherwise the
@@ -240,6 +241,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| A request with a bearer token keeps only the roles of its token that the profile still holds ({adr-064}). The rules of
+  the API keys do not change.
 | 2026-12-24
 | Decision accepted.
 | 2026-12-24

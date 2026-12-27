@@ -72,6 +72,7 @@ class ProfileEventsAndRulesTest {
                 Set.of(Fixtures.JUDGE, Fixtures.HANDLER), null, clock).toBuilder().version(1L).build();
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile));
         when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private UserProfileEvent published() {

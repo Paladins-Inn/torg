@@ -6,20 +6,15 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.Frame;
@@ -41,21 +36,20 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The page that gives an active operative without owner a new owner (ADR-041): JUDGE and ADMIN choose the user profile
- * of a handler. The page is offered on the details page of such an operative only; the use case checks role and state
- * again when the form is sent. The operative decides the faction; a request that names another faction gets 404.
+ * The page that assigns an operative to another owner (ADR-041): ORGA, JUDGE, and ADMIN choose the user profile of a
+ * handler, whatever the state of the operative and with or without a present owner. The use case checks the role again
+ * when the form is sent. The operative decides the faction; a request that names another faction gets 404.
  */
 @Controller
 @RequiredArgsConstructor
 public class OperativeOwnerPagesController {
-    /** The most handler profiles the select box offers; a searchable picker helps above 20 (ADR-034). */
-    static final int MAX_CANDIDATES = 1000;
     private static final String OWNER = Frame.OPERATIVES + "/{id:[0-9a-fA-F-]{36}}/owner";
     private static final String VIEW = "dcis/pages/assignOwner";
 
     private final OperativeQuery operatives;
     private final OperativeOwnerCommand owners;
-    private final UserProfileQuery profiles;
+    /** The handlers of the select box; a searchable picker helps above 20 (ADR-034). */
+    private final OperativeOwnerQuery handlers;
     private final OperativeCallerFactory callers;
     private final DcisViewMapper views;
     private final MessageLocalizer t;
@@ -80,11 +74,8 @@ public class OperativeOwnerPagesController {
         if (!OperativeVisibility.canAssignOwner(operative, caller)) {
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
-        if (!operative.isAssignable()) {
-            throw new OperativeNotAssignableException(operative.getFaction(), id);
-        }
         model.addAttribute("view", views.assignOwner(views.frame(request, caller, operative.getFaction()), operative,
-                candidates(caller), null, null, List.of(), null));
+                handlers.candidates(caller), null, null, List.of(), null));
         return VIEW;
     }
 
@@ -127,16 +118,10 @@ public class OperativeOwnerPagesController {
             });
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", views.assignOwner(views.frame(request, caller, operative.getFaction()),
-                    operative, candidates(caller), owner, historyEntry, errors,
+                    operative, handlers.candidates(caller), owner, historyEntry, errors,
                     ownerErrors.isEmpty() ? null : String.join(" ", ownerErrors)));
             return VIEW;
         }
-    }
-
-    /** The active profiles with the role HANDLER; JUDGE and ADMIN see every profile (ADR-056). */
-    private List<UserProfile> candidates(final OperativeCaller caller) {
-        return profiles.list(new UserProfileFilter(UserRole.HANDLER, false), new PageRequest(0, MAX_CANDIDATES),
-                caller).content();
     }
 
     private Operative require(final UUID id, final String faction) {

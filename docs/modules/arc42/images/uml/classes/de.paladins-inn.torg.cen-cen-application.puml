@@ -306,7 +306,7 @@ class SourceIngestionService {
 	{field} -ids : Supplier
 	{field} {static} -log : Logger
 	{method} +ingest ( source : SourceObject ) : IngestionResult
-	{method} -updated ( article : Article , source : SourceObject , now : Instant ) : Article
+	{method} -updated ( article : Article , previous : SourceObject , source : SourceObject , now : Instant ) : Article
 }
 
 

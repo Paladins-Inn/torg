@@ -644,8 +644,19 @@ class OperativeWebIT {
         mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(orga, "ORGA")))
                 .andExpect(content().string(containsString("pseudonym-" + pseudonymized.getId().toString()
                         .replace("-", ""))))
-                .andExpect(content().string(containsString("Organisation")))
-                .andExpect(content().string(not(containsString(alice))));
+                .andExpect(content().string(containsString(alice)));
+        // The owner finds the own deleted operative and may reactivate it; nobody else learns whose it was.
+        mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("Retired")))
+                .andExpect(content().string(containsString("/reactivate\"")));
+        for (RequestPostProcessor other : List.of(login(bob, "PLAYER"), login(bob, "COMMANDER"),
+                org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                        .anonymous())) {
+            mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(other))
+                    .andExpect(content().string(containsString("pseudonym-")))
+                    .andExpect(content().string(not(containsString(alice))))
+                    .andExpect(content().string(not(containsString("/reactivate\""))));
+        }
     }
 
     @Test
@@ -731,7 +742,7 @@ class OperativeWebIT {
                 caller(alice, "PLAYER"));
         String url = OPERATIVE + operative.getId();
 
-        // Frozen: no edit or delete controls, only the reactivation for JUDGE and ADMIN.
+        // Frozen: no edit or delete controls, only the reactivation for the owner, JUDGE, and ADMIN.
         mvc.perform(get(url).with(login(orga, "ORGA")))
                 .andExpect(content().string(not(containsString("href=\"" + url + "/edit\""))))
                 .andExpect(content().string(not(containsString("action=\"" + url + "/reactivate\""))));
@@ -755,9 +766,9 @@ class OperativeWebIT {
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
         Operative active = query.findById(operative.getId()).orElseThrow();
         assertThat(active.isRetired()).isFalse();
-        assertThat(active.getOwner()).isNull();
+        assertThat(active.getOwner()).isEqualTo(operative.getOwner()).isNotNull();
 
-        // Afterwards it is a normal operative without owner: ORGA edits it under the normal rules.
+        // Afterwards it is a normal operative of its owner: ORGA edits it under the normal rules.
         mvc.perform(get(url + "/edit").with(login(orga, "ORGA"))).andExpect(status().isOk());
         mvc.perform(post(url + "/edit").with(login(orga, "ORGA")).with(csrf())
                         .param("name", operative.getName()).param("occupation", "Pilot"))

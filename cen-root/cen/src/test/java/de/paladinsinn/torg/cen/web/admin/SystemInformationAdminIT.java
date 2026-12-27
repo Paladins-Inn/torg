@@ -262,6 +262,7 @@ class SystemInformationAdminIT {
             jdbc.update("INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name,"
                     + " name, publicly_visible) VALUES (?, 0, now(), now(), ?, ?, ?, ?, false)", id, ISSUER,
                     "sub-" + id, "user-" + id, name);
+            jdbc.update("INSERT INTO torg_user_profile_role (user_profile_id, role) VALUES (?, 'admin')", id);
         }
         try {
             for (UUID id : profiles) {

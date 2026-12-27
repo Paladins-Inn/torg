@@ -93,6 +93,7 @@ class ApiKeyServiceTest {
         when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(persistence.create(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(persistence.update(any(), any())).thenAnswer(call -> Optional.of(call.getArgument(0)));
+        when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private static Instant days(final int days) {

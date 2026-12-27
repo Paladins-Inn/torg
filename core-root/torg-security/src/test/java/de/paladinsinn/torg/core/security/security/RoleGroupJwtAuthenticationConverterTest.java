@@ -19,6 +19,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -127,6 +128,20 @@ class RoleGroupJwtAuthenticationConverterTest {
     }
 
     @Test
+    void aRoleThatTheProfileLostAfterTheIssueOfTheTokenDoesNotCount() {
+        Instant issuedAt = Instant.parse("2026-12-24T09:59:00Z");
+        when(login.signInWithBearerToken(any())).thenReturn(new SignedIn(PROFILE, Set.of(Fixtures.EDITOR_A), true));
+
+        AbstractAuthenticationToken token = withProfiles.convert(jwt().issuer(ISSUER).issuedAt(issuedAt)
+                .claim("groups", List.of("/admin", "/editors/SYN-A", "/editors/SYN-B")).build());
+
+        assertThat(token.getAuthorities()).containsExactlyInAnyOrder(
+                new SimpleGrantedAuthority("ROLE_EDITOR_SYN-A"), new UserProfileAuthority(PROFILE));
+        verify(login).signInWithBearerToken(new LoginIdentity(ISSUER, "subject-id", "subject-id", null, null,
+                Set.of(Fixtures.ADMIN, Fixtures.EDITOR_A, Fixtures.EDITOR_B), null, issuedAt));
+    }
+
+    @Test
     void anInactiveProfileGetsNoRole() {
         when(login.signInWithBearerToken(any())).thenReturn(new SignedIn(PROFILE, Set.of(Fixtures.ADMIN), false));
 
@@ -168,13 +183,12 @@ class RoleGroupJwtAuthenticationConverterTest {
     }
 
     @Test
-    void aProfileThatCannotBeStoredLeavesTheRequestWithoutProfile() {
+    void aProfileThatIsNotAvailableRefusesTheRequest() {
         when(login.signInWithBearerToken(any())).thenThrow(new IllegalStateException("synthetic failure"));
 
-        AbstractAuthenticationToken token = withProfiles.convert(jwt().issuer(ISSUER)
-                .claim("groups", List.of("/admin")).build());
+        Jwt jwt = jwt().issuer(ISSUER).claim("groups", List.of("/admin")).build();
 
-        assertThat(token.getAuthorities()).containsExactly(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        assertThatThrownBy(() -> withProfiles.convert(jwt)).isInstanceOf(ProfileUnavailableException.class);
     }
 
     @Test

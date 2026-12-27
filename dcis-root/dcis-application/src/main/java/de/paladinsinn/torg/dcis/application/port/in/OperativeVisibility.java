@@ -12,9 +12,9 @@ import java.util.Set;
 /**
  * What a caller may see and change of an operative (ADR-041). Each action has a rule of its own: the owner, ORGA, and
  * ADMIN create, edit, and retire operatives; the owner, JUDGE, and ADMIN delete (pseudonymize) and reactivate them;
- * JUDGE and ADMIN give an operative without owner a new owner. The owner, ORGA, JUDGE, and ADMIN see the owner. The
- * rules decide by the caller only; the state of the operative (retired, pseudonymized, owned) is checked by the use
- * cases, except for the manual history entries of a frozen operative.
+ * ORGA, JUDGE, and ADMIN assign every operative to another owner. The owner, ORGA, JUDGE, and ADMIN see the owner. The
+ * rules decide by the caller only; the state of the operative (retired, pseudonymized) is checked by the use cases,
+ * except for the manual history entries of a frozen operative.
  *
  * @author klenkes74
  * @since 1.0.0
@@ -22,8 +22,8 @@ import java.util.Set;
 public final class OperativeVisibility {
     /** The roles that delete (pseudonymize) and reactivate every operative (ADR-041). */
     public static final Set<String> DELETE_AND_REACTIVATE_ROLES = Set.of("JUDGE", "ADMIN");
-    /** The roles that give an operative without owner a new owner (ADR-041). */
-    public static final Set<String> ASSIGN_OWNER_ROLES = Set.of("JUDGE", "ADMIN");
+    /** The roles that assign every operative to another owner (ADR-041); no player ever takes over an operative. */
+    public static final Set<String> ASSIGN_OWNER_ROLES = Set.of("ORGA", "JUDGE", "ADMIN");
     /** The roles that see the owner of every operative, besides the owner (ADR-041). */
     public static final Set<String> SEE_OWNER_ROLES = Set.of("ORGA", "JUDGE", "ADMIN");
     /** The roles that add manual history entries to a frozen (pseudonymized and retired) operative (ADR-041). */
@@ -74,12 +74,12 @@ public final class OperativeVisibility {
     }
 
     /**
-     * Whether the caller gives an operative a new owner. The use case checks the state: only an active operative
-     * without owner gets one ({@link Operative#isAssignable()}).
+     * Whether the caller assigns the operative to another owner, whatever its state and with or without a present
+     * owner.
      *
      * @param operative the operative.
      * @param caller    the caller.
-     * @return {@code true} for JUDGE and ADMIN; neither ORGA nor a former owner assigns an owner.
+     * @return {@code true} for ORGA, JUDGE, and ADMIN; neither the owner nor another player assigns an owner.
      */
     public static boolean canAssignOwner(final Operative operative, final OperativeCaller caller) {
         return hasAny(caller, ASSIGN_OWNER_ROLES);

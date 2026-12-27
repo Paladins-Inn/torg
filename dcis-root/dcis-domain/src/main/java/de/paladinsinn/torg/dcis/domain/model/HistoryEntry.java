@@ -38,6 +38,11 @@ public class HistoryEntry {
      * English like every text of an entry, which is never translated later.
      */
     public static final String PSEUDONYMIZED_DATA = "Removed by pseudonymization";
+    /**
+     * The text of an entry whose creator typed a text of their own, after the deletion of their operative (ADR-041,
+     * ADR-053). The creator, the type, and the time of the entry stay.
+     */
+    public static final String ERASED_DATA = "Removed at the deletion of the operative";
 
     @Builder.Default
     private final UUID id = UUID.randomUUID();

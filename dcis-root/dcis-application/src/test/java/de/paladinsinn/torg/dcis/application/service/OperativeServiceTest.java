@@ -16,7 +16,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedExcept
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
@@ -263,7 +262,7 @@ class OperativeServiceTest {
     void nobodyOwnsAPseudonymizedOperative() {
         OperativeCaller withoutProfile = new OperativeCaller("tester42", Set.of("PLAYER"));
         OperativeCaller sameNameOtherProfile = new OperativeCaller("tester42", Set.of("PLAYER"), SOMEONE_ID);
-        Operative pseudonymized = existing().pseudonymize(CLOCK);
+        Operative pseudonymized = existing().releaseToOrganisation(CLOCK);
         when(persistence.findById(pseudonymized.getId())).thenReturn(Optional.of(pseudonymized));
         Operative fresh = service.newOperative((UUID) null).toBuilder().name("Quin").build();
 
@@ -386,8 +385,7 @@ class OperativeServiceTest {
 
         ArgumentCaptor<Operative> saved = ArgumentCaptor.forClass(Operative.class);
         verify(persistence).save(saved.capture());
-        assertThat(saved.getValue().getOwner()).isNull();
-        assertThat(saved.getValue().getOwnerName()).isNull();
+        assertThat(saved.getValue().getOwner()).as("stays assigned to its player").isEqualTo(PLAYER_ID);
         assertThat(saved.getValue().isRetired()).isTrue();
         verify(portraits).delete(operative.getPortraitUrl(), PLAYER_ID);
         verify(persistence, never()).deleteById(any());
@@ -682,8 +680,7 @@ class OperativeServiceTest {
 
         Operative result = service.pseudonymize(FACTION, stored.getId(), PLAYER);
 
-        assertThat(result.getOwner()).isNull();
-        assertThat(result.getOwnerName()).isNull();
+        assertThat(result.getOwner()).isEqualTo(PLAYER_ID);
         assertThat(result.getName()).isEqualTo("pseudonym-" + stored.getId().toString().replace("-", ""));
         assertThat(result.getPortraitUrl()).isNull();
         assertThat(result.getDescription()).isNull();
@@ -872,12 +869,9 @@ class OperativeServiceTest {
         assertThat(retired.getData()).isEqualTo("Retired operative");
         assertThat(retired.getCreator()).isEqualTo(PLAYER_ID);
         HistoryEntry deleted = written.getAllValues().get(1);
-        ArgumentCaptor<HistoryPseudonymization> rewrite = ArgumentCaptor.forClass(HistoryPseudonymization.class);
-        verify(historyPersistence).pseudonymize(rewrite.capture());
+        verify(historyPersistence, never()).pseudonymize(any());
         assertThat(deleted.getData()).isEqualTo("Deleted operative");
         assertThat(deleted.getCreator()).isEqualTo(JUDGE_ID);
-        assertThat(rewrite.getValue()).isEqualTo(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE,
-                stored.getId(), PLAYER_ID, "Removed by pseudonymization", NOW));
     }
 
     @Test
@@ -952,7 +946,7 @@ class OperativeServiceTest {
 
             assertThat(active.isRetired()).isFalse();
             assertThat(active.isFrozen()).isFalse();
-            assertThat(active.getOwner()).as("stays without owner").isNull();
+            assertThat(active.getOwner()).as("stays with its owner").isEqualTo(PLAYER_ID);
             assertThat(active.getName()).isEqualTo(stored.getName());
         }
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
@@ -963,8 +957,28 @@ class OperativeServiceTest {
     }
 
     @Test
-    void orgaAndTheFormerOwnerMayNotReactivateAPseudonymizedOperative() {
+    void theOwnerReactivatesTheOwnPseudonymizedOperativeAndGivesItNewData() {
         Operative stored = existing().pseudonymize(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative active = service.reactivate(FACTION, stored.getId(), PLAYER);
+
+        assertThat(active.isRetired()).isFalse();
+        assertThat(active.getOwner()).isEqualTo(PLAYER_ID);
+        assertThat(active.getName()).isEqualTo(stored.getName());
+        assertThat(active.getDescription()).as("not restored").isNull();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(active));
+        Operative renamed = service.save(FACTION, active.toBuilder().name("Quin-Again").description("New").build(),
+                PLAYER);
+        assertThat(renamed.getName()).isEqualTo("Quin-Again");
+        assertThat(renamed.getDescription()).isEqualTo("New");
+        assertThat(renamed.isPseudonymized()).isFalse();
+    }
+
+    @Test
+    void anOwnerlessPseudonymizedOperativeIsReactivatedByNeitherOrgaNorPlayers() {
+        Operative stored = existing().releaseToOrganisation(CLOCK);
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
 
         // Its former owner owns nothing anymore and gets the answer of every other player.
@@ -975,13 +989,71 @@ class OperativeServiceTest {
         verify(persistence, never()).save(any());
     }
 
+    /** The time of the assignment limits what the owner reads in the history (ADR-053), so nobody changes it. */
+    @Test
+    void savingNeverChangesTheTimeOfTheAssignment() {
+        Operative stored = existing().toBuilder().ownerSince(NOW.minusDays(2)).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (OperativeCaller caller : List.of(PLAYER, ORGA)) {
+            assertThat(service.save(FACTION, stored.toBuilder().ownerSince(null).build(), caller).getOwnerSince())
+                    .isEqualTo(NOW.minusDays(2));
+        }
+        Operative fresh = service.newOperative(FACTION, PLAYER_ID).toBuilder().name("Quin-Fresh")
+                .ownerSince(NOW.minusDays(9)).build();
+        for (OperativeCaller caller : List.of(PLAYER, new OperativeCaller("orga", Set.of("ORGA"), PLAYER_ID))) {
+            assertThat(service.save(FACTION, fresh, caller).getOwnerSince()).as("the time of the creation")
+                    .isEqualTo(fresh.getCreated());
+        }
+        Operative organisation = service.newOperative(FACTION, null).toBuilder().name("Quin-Nobody").ownerSince(NOW)
+                .build();
+        assertThat(service.save(FACTION, organisation, ORGA).getOwnerSince()).as("nobody owns it").isNull();
+    }
+
+    /** The erasure belongs to the deletion, whoever deletes; it concerns the present owner only (ADR-041). */
+    @Test
+    void theDeletionErasesTheTextsOfTheOwnerItselfAndPublishesNoEventForIt() {
+        for (OperativeCaller caller : List.of(PLAYER, JUDGE, ADMIN)) {
+            Operative stored = existing();
+            UUID typed = UUID.randomUUID();
+            when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+            when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+            when(historyPersistence.findByCreator(any(), eq(stored.getId()), eq(PLAYER_ID))).thenReturn(List.of(
+                    HistoryEntry.builder().id(typed).data("Renamed from Old Name").build()));
+            int before = events.all.size();
+
+            service.pseudonymize(FACTION, stored.getId(), caller);
+
+            verify(historyPersistence).replaceTexts(List.of(typed), HistoryEntry.ERASED_DATA, NOW);
+            assertThat(events.all).hasSize(before + 1);
+        }
+    }
+
+    @Test
+    void nobodyGivesAnOperativeAPseudonymAsName() {
+        Operative stored = existing();
+        String pseudonym = stored.pseudonymize(CLOCK).getName();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+        for (OperativeCaller caller : List.of(PLAYER, ORGA, ADMIN)) {
+            assertThatThrownBy(() -> service.save(FACTION, stored.toBuilder().name(pseudonym).build(), caller))
+                    .isInstanceOfSatisfying(InvalidOperativeException.class, invalid -> assertThat(
+                            invalid.violationCodes()).containsExactly(
+                            Violation.of("name", Violation.RESERVED, "pseudonym-")));
+        }
+        Operative fresh = service.newOperative(FACTION, PLAYER_ID).toBuilder().name("Pseudonym-Quin").build();
+        assertThatThrownBy(() -> service.save(FACTION, fresh, PLAYER)).isInstanceOf(InvalidOperativeException.class);
+        verify(persistence, never()).save(any());
+    }
+
     @Test
     void aFrozenOperativeRefusesEveryChangeButTheReactivation() {
         Operative stored = existing().pseudonymize(CLOCK);
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         Operative renamed = stored.toBuilder().name("Renamed").build();
 
-        for (OperativeCaller caller : List.of(ORGA, ADMIN)) {
+        for (OperativeCaller caller : List.of(PLAYER, ORGA, ADMIN)) {
             assertThatThrownBy(() -> service.save(FACTION, renamed, caller))
                     .isInstanceOf(OperativePseudonymizedException.class);
             assertThatThrownBy(() -> service.save(FACTION, renamed, "Synthetic rename", caller))
@@ -994,7 +1066,7 @@ class OperativeServiceTest {
                     .isInstanceOf(OperativePseudonymizedException.class)
                     .hasMessageContaining(stored.getId().toString());
         }
-        for (OperativeCaller caller : List.of(JUDGE, ADMIN)) {
+        for (OperativeCaller caller : List.of(PLAYER, JUDGE, ADMIN)) {
             assertThatThrownBy(() -> service.pseudonymize(FACTION, stored.getId(), caller))
                     .isInstanceOf(OperativePseudonymizedException.class);
             assertThatThrownBy(() -> service.delete(stored, caller))
@@ -1039,7 +1111,7 @@ class OperativeServiceTest {
     }
 
     @Test
-    void theEntryOfAnOwnersPseudonymizationNeverNamesTheOwner() {
+    void theEntryOfAnOwnersPseudonymizationNamesItsCreatorByTheIdOnly() {
         Operative stored = existing();
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -1049,7 +1121,7 @@ class OperativeServiceTest {
         ArgumentCaptor<HistoryEntry> deleted = ArgumentCaptor.forClass(HistoryEntry.class);
         verify(persistence).save(any());
         verify(historyPersistence).append(deleted.capture());
-        assertThat(deleted.getValue().getCreator()).isNull();
+        assertThat(deleted.getValue().getCreator()).isEqualTo(PLAYER_ID);
         assertThat(deleted.getValue().getData()).doesNotContain("tester42");
     }
 
@@ -1113,7 +1185,7 @@ class OperativeServiceTest {
     }
 
     @Test
-    void thePseudonymizationByTheOwnerPublishesAnUpdatedEventOfTheOrganisation() {
+    void thePseudonymizationByTheOwnerPublishesAnUpdatedEventThatKeepsTheOwner() {
         Operative stored = existing();
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -1121,13 +1193,11 @@ class OperativeServiceTest {
         service.pseudonymize(FACTION, stored.getId(), PLAYER);
 
         OperativeEvent event = EventAsserts.assertEvent(events.single(OperativeEvent.class), DcisChange.UPDATED,
-                null, null, HistoryEntries.pseudonymization(HistoryOwner.of(stored)));
-        assertThat(event.history().entries().getFirst().pseudonymizedCreator()).isEqualTo(PLAYER_ID);
-        assertThat(event.operative().getOwner()).isNull();
+                PLAYER_ID, null, HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.DELETED));
+        assertThat(event.operative().getOwner()).isEqualTo(PLAYER_ID);
+        assertThat(event.operative().isPseudonymized()).isTrue();
         assertThat(event.operative().isRetired()).isTrue();
-        // The recorder rewrites the entries of the former owner before it writes the entry of the organisation.
-        verify(historyPersistence).pseudonymize(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE,
-                stored.getId(), PLAYER_ID, "Removed by pseudonymization", NOW));
+        verify(historyPersistence, never()).pseudonymize(any());
     }
 
     @Test
@@ -1139,7 +1209,7 @@ class OperativeServiceTest {
         service.pseudonymize(FACTION, stored.getId(), JUDGE);
 
         EventAsserts.assertEvent(events.single(OperativeEvent.class), DcisChange.UPDATED, JUDGE_ID, null,
-                HistoryEntries.pseudonymization(HistoryOwner.of(stored)));
+                HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.DELETED));
     }
 
     @Test

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.security;
 
 import de.paladinsinn.torg.core.security.MovingClock;
+import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.core.security.application.port.in.SignedIn;
 import de.paladinsinn.torg.core.security.application.port.in.UserNameTakenException;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
 import java.time.Duration;
@@ -69,6 +71,8 @@ class BearerTokenProfileResolverTest {
                 Duration.ZERO, clock));
         assertThatIllegalArgumentException().isThrownBy(() -> new BearerTokenProfileResolver(login, 1,
                 Duration.ofSeconds(-1), clock));
+        assertThatIllegalArgumentException().isThrownBy(() -> new BearerTokenProfileResolver(login, 1, minute,
+                Duration.ofSeconds(-1), clock));
         assertThat(BearerTokenProfileResolver.DEFAULT_CAPACITY).isPositive();
     }
 
@@ -77,8 +81,8 @@ class BearerTokenProfileResolverTest {
         when(login.signInWithBearerToken(A)).thenReturn(signedIn(PROFILE_A));
         BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
 
-        assertThat(resolver.resolve(A)).contains(signedIn(PROFILE_A));
-        assertThat(resolver.resolve(A)).contains(signedIn(PROFILE_A));
+        assertThat(resolver.resolve(A)).isEqualTo(signedIn(PROFILE_A));
+        assertThat(resolver.resolve(A)).isEqualTo(signedIn(PROFILE_A));
 
         verify(login, times(1)).signInWithBearerToken(A);
         verify(login, never()).signIn(any());
@@ -92,9 +96,9 @@ class BearerTokenProfileResolverTest {
 
         resolver.resolve(A);
         clock.advance(BearerTokenProfileResolver.DEFAULT_MAX_AGE.minusSeconds(1));
-        assertThat(resolver.resolve(A)).map(SignedIn::active).contains(true);
+        assertThat(resolver.resolve(A).active()).isTrue();
         clock.advance(Duration.ofSeconds(1));
-        assertThat(resolver.resolve(A)).as("a lock takes effect").map(SignedIn::active).contains(false);
+        assertThat(resolver.resolve(A).active()).as("a lock takes effect").isFalse();
 
         verify(login, times(2)).signInWithBearerToken(A);
     }
@@ -110,8 +114,8 @@ class BearerTokenProfileResolverTest {
         resolver.resolve(B);
         resolver.resolve(A); // A is the most recently used now
         resolver.resolve(C); // forgets B
-        assertThat(resolver.resolve(A)).map(SignedIn::profileId).contains(PROFILE_A);
-        assertThat(resolver.resolve(B)).map(SignedIn::profileId).contains(PROFILE_B);
+        assertThat(resolver.resolve(A).profileId()).isEqualTo(PROFILE_A);
+        assertThat(resolver.resolve(B).profileId()).isEqualTo(PROFILE_B);
 
         verify(login, times(1)).signInWithBearerToken(A);
         verify(login, times(2)).signInWithBearerToken(B);
@@ -136,12 +140,90 @@ class BearerTokenProfileResolverTest {
     }
 
     @Test
-    void anyOtherFailureRunsTheRequestWithoutAProfileAndIsNotRemembered() {
+    void anyOtherFailureWithoutAKnownResultRefusesTheRequestAndIsNotRemembered() {
         when(login.signInWithBearerToken(A)).thenThrow(new IllegalStateException("database down"))
                 .thenReturn(signedIn(PROFILE_A));
         BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
 
-        assertThat(resolver.resolve(A)).isEmpty();
-        assertThat(resolver.resolve(A)).map(SignedIn::profileId).contains(PROFILE_A);
+        assertThatThrownBy(() -> resolver.resolve(A)).isInstanceOf(ProfileUnavailableException.class)
+                .hasMessageNotContaining("database");
+        assertThat(resolver.resolve(A).profileId()).isEqualTo(PROFILE_A);
+    }
+
+    @Test
+    void aFailureUsesAnActiveResultWithinTheGraceOnlyAndNeverMoreThanTheToken() {
+        LoginIdentity first = new LoginIdentity(ISSUER, "sub-a", "syn-a", null, null, Set.of("admin", "chief-editor"),
+                null, MovingClock.START);
+        LoginIdentity later = new LoginIdentity(ISSUER, "sub-a", "syn-a", null, null, Set.of("chief-editor", "handler"),
+                null, MovingClock.START.plusSeconds(300));
+        when(login.signInWithBearerToken(any())).thenReturn(new SignedIn(PROFILE_A, Set.of("chief-editor"), true))
+                .thenThrow(new IllegalStateException("database down"));
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
+        resolver.resolve(first);
+
+        clock.advance(BearerTokenProfileResolver.DEFAULT_FAILURE_GRACE.minusMillis(1));
+        assertThat(resolver.resolve(first)).as("a revoked role stays revoked")
+                .isEqualTo(new SignedIn(PROFILE_A, Set.of("chief-editor"), true));
+        assertThat(resolver.resolve(later)).as("another token of the user")
+                .isEqualTo(new SignedIn(PROFILE_A, Set.of("chief-editor"), true));
+        verify(login, times(2)).signInWithBearerToken(first);
+
+        clock.advance(Duration.ofMillis(1));
+        assertThatThrownBy(() -> resolver.resolve(first)).as("after the grace, although the reads failed since")
+                .isInstanceOf(ProfileUnavailableException.class);
+    }
+
+    @Test
+    void aForgottenProfileIsReadAgainAndCountsForNoFailure() {
+        when(login.signInWithBearerToken(A)).thenReturn(signedIn(PROFILE_A)).thenReturn(signedIn(PROFILE_A))
+                .thenThrow(new IllegalStateException("database down"));
+        when(login.signInWithBearerToken(B)).thenReturn(signedIn(PROFILE_B));
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
+        resolver.resolve(A);
+        resolver.resolve(B);
+
+        resolver.forget(PROFILE_A);
+        resolver.resolve(A);
+        resolver.resolve(B);
+        verify(login, times(2)).signInWithBearerToken(A);
+        verify(login, times(1)).signInWithBearerToken(B);
+
+        resolver.forget(PROFILE_A);
+        assertThatThrownBy(() -> resolver.resolve(A)).isInstanceOf(ProfileUnavailableException.class);
+    }
+
+    @Test
+    void aLockedProfileStaysLockedDuringAFailure() {
+        when(login.signInWithBearerToken(A)).thenReturn(new SignedIn(PROFILE_A, Set.of(), false))
+                .thenThrow(new IllegalStateException("database down"));
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
+        resolver.resolve(A);
+
+        clock.advance(Duration.ofDays(30));
+        assertThat(resolver.resolve(A)).isEqualTo(new SignedIn(PROFILE_A, Set.of(), false));
+    }
+
+    @Test
+    void theKnownResultsForAFailureStayWithinTheCapacity() {
+        when(login.signInWithBearerToken(A)).thenReturn(signedIn(PROFILE_A))
+                .thenThrow(new IllegalStateException("database down"));
+        when(login.signInWithBearerToken(B)).thenReturn(signedIn(PROFILE_B));
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, 1, Duration.ofMinutes(1), clock);
+        resolver.resolve(A);
+        resolver.resolve(B);
+
+        assertThatThrownBy(() -> resolver.resolve(A)).isInstanceOf(ProfileUnavailableException.class);
+    }
+
+    @Test
+    void aConcurrentChangeIsTriedOnceMore() {
+        when(login.signInWithBearerToken(A)).thenThrow(new DataIntegrityViolationException("syn"))
+                .thenReturn(signedIn(PROFILE_A));
+        when(login.signInWithBearerToken(B)).thenThrow(new ConcurrentChangeException(PROFILE_B, 1L, 2L));
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
+
+        assertThat(resolver.resolve(A)).isEqualTo(signedIn(PROFILE_A));
+        assertThatThrownBy(() -> resolver.resolve(B)).isInstanceOf(ProfileUnavailableException.class);
+        verify(login, times(2)).signInWithBearerToken(B);
     }
 }

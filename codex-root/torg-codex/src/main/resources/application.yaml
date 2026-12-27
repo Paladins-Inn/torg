@@ -204,6 +204,8 @@ torg:
         chief-editor: ["editors/*"]
       # Nobody removes the own admin role.
       protected-own: [admin]
+      # The administrators find a profile by its complete UUID in the profile list (ADR-064).
+      id-search-roles: [admin]
       # The lean profile list (name, user name, editor grants) for other roles than admin; the profile "sso" below
       # gives it to chief editors (ADR-064).
       profile-list-roles: []
@@ -361,7 +363,8 @@ torg:
     role-policy:
       # Chief editors see the lean profile list, so that they can find the editors to grant publications (ADR-064).
       profile-list-roles: [chief-editor]
-    # A profile locked or closed during a web session loses its roles and its ownership within one minute (ADR-064).
+    # A profile locked or closed during a web session loses its roles and its ownership within one minute, and a role that
+    # the profile lost ends in the running session (ADR-064).
     session-state:
       enabled: true
     web:

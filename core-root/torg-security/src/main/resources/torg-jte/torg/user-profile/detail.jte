@@ -116,6 +116,10 @@
                     </div>
                 @endif
 
+                @if(view.closeOwnHint() != null)
+                    <p class="form-text mb-4" id="torg-up-close-own-hint">${view.closeOwnHint()}</p>
+                @endif
+
                 @if(view.roleForm() != null)
                     <section class="card mb-4" aria-labelledby="torg-up-roles-heading">
                         <div class="card-body">

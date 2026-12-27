@@ -18,6 +18,8 @@ import de.paladinsinn.torg.dcis.application.port.in.FactionImageChange;
 import de.paladinsinn.torg.dcis.application.port.in.FactionImageCommand;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
@@ -73,6 +75,10 @@ class DcisImageOwnerIT {
     @Autowired
     private OperativePersistencePort operatives;
     @Autowired
+    private OperativeCommand command;
+    @Autowired
+    private OperativeOwnerCommand owners;
+    @Autowired
     private JdbcTemplate jdbc;
 
     private final String run = UUID.randomUUID().toString();
@@ -118,6 +124,56 @@ class DcisImageOwnerIT {
         assertThat(owner(unused)).isEqualTo(ImageCaller.NOBODY);
         assertThat(owner(written)).as("an older instance stored the user name").isEqualTo(ImageCaller.NOBODY);
         assertThat(owner(foreign)).isEqualTo(other.toString());
+    }
+
+    @Test
+    void thePortraitOfAnAssignedOperativeBelongsToTheNewOwnerWhoDeletesItWithTheOperative() {
+        UUID former = signIn("former", oldName);
+        UUID owner = signIn("owner", newName);
+        UUID portrait = upload(caller(oldName, former));
+        Operative operative = operatives.save(Operative.builder().faction(FACTION).owner(former)
+                .name("Syn Assigned Operative " + run).cosm("core-earth").portraitUrl(url(portrait))
+                .created(OffsetDateTime.now(ZoneOffset.UTC)).build());
+        operativeIds.add(operative.getId());
+
+        owners.assignOwner(FACTION, operative.getId(), owner, null,
+                new OperativeCaller("syn-orga", Set.of("ORGA"), former));
+        assertThat(owner(portrait)).isEqualTo(owner.toString());
+        refused(portrait, caller(oldName, former));
+
+        command.pseudonymize(FACTION, operative.getId(), new OperativeCaller(newName, Set.of("HANDLER"), owner));
+        assertThat(stored.findById(portrait)).as("deleted with the data of the operative").isEmpty();
+    }
+
+    /** The new owner never owns, and so never deletes, an image that somebody else still shows (ADR-042). */
+    @Test
+    void aSharedPortraitIsCopiedForTheNewOwnerAndSurvivesTheDeletionOfTheOperative() {
+        UUID former = signIn("former", oldName);
+        UUID owner = signIn("owner", newName);
+        UUID shared = upload(caller(oldName, former));
+        List<UUID> ids = new ArrayList<>();
+        for (String name : List.of("Assigned", "Kept")) {
+            ids.add(operatives.save(Operative.builder().faction(FACTION).owner(former).name("Syn " + name + " " + run)
+                    .cosm("core-earth").portraitUrl(url(shared)).created(OffsetDateTime.now(ZoneOffset.UTC)).build())
+                    .getId());
+        }
+        operativeIds.addAll(ids);
+
+        String portrait = owners.assignOwner(FACTION, ids.getFirst(), owner, null,
+                new OperativeCaller("syn-orga", Set.of("ORGA"), former)).getPortraitUrl();
+        UUID copy = UUID.fromString(portrait.substring("/images/".length()));
+        imageIds.add(copy);
+
+        assertThat(copy).isNotEqualTo(shared);
+        assertThat(owner(copy)).isEqualTo(owner.toString());
+        assertThat(stored.findById(copy).orElseThrow().getData()).isEqualTo(PNG);
+        assertThat(owner(shared)).as("the shared image stays with its owner").isEqualTo(former.toString());
+        refused(shared, caller(newName, owner));
+
+        command.pseudonymize(FACTION, ids.getFirst(), new OperativeCaller(newName, Set.of("HANDLER"), owner));
+        assertThat(stored.findById(copy)).isEmpty();
+        assertThat(stored.findById(shared)).as("the other operative still shows it").isPresent();
+        assertThat(operatives.findById(ids.getLast()).orElseThrow().getPortraitUrl()).isEqualTo(url(shared));
     }
 
     @Test

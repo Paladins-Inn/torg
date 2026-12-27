@@ -8,6 +8,9 @@ package de.paladinsinn.torg.dcis;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeJob;
 import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeSchedule;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
@@ -30,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -55,6 +60,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DcisProfilePurgeIT {
     private static final Clock CLOCK = Clock.systemUTC();
     private static final String FACTION = "delphi-council";
+    private static final String FORMER_COPIES = "SELECT count(*) FROM dcis_user_profile WHERE id = ?";
 
     @Autowired
     private AccountLifecycle lifecycle;
@@ -69,11 +75,17 @@ class DcisProfilePurgeIT {
     @Autowired
     private OperativePersistencePort operatives;
     @Autowired
+    private OperativeCommand command;
+    @Autowired
+    private OperativeOwnerCommand owners;
+    @Autowired
     private ArbitrationPersistencePort arbitrations;
     @Autowired
     private HistoryPersistencePort history;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     private final List<UUID> profileIds = new ArrayList<>();
     private final List<UUID> operativeIds = new ArrayList<>();
@@ -97,6 +109,7 @@ class DcisProfilePurgeIT {
         for (UUID profile : profileIds) {
             jdbc.update("DELETE FROM history_entry WHERE owner_id = ? OR creator_profile_id = ?", profile, profile);
             jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", profile);
+            jdbc.update("DELETE FROM dcis_user_profile WHERE id = ?", profile);
         }
     }
 
@@ -172,6 +185,99 @@ class DcisProfilePurgeIT {
             assertThat(Set.of(block.first(), block.second())).containsExactlyInAnyOrder(other.getId(), held.getId());
         });
         assertThat(lifecycle.purge(purged.getId())).as("a second purge finds nothing").isFalse();
+    }
+
+    @Test
+    void theFormerCopyOfAProfileGoesInTheTransactionOfItsPurge() {
+        UserProfile purged = profile("former", EnumSet.of(UserRole.HANDLER));
+        formerCopy(purged.getId(), null);
+        due(purged.getId(), false);
+
+        new TransactionTemplate(transactions).executeWithoutResult(transaction -> {
+            transaction.setRollbackOnly();
+            assertThat(lifecycle.purge(purged.getId())).isTrue();
+        });
+        assertThat(count(FORMER_COPIES, purged.getId())).as("a failed purge keeps the copy").isOne();
+        assertThat(count("SELECT count(*) FROM torg_user_profile WHERE id = ?", purged.getId())).isOne();
+
+        assertThat(lifecycle.purge(purged.getId())).isTrue();
+        assertThat(count(FORMER_COPIES, purged.getId())).isZero();
+    }
+
+    @Test
+    void theJobDeletesTheCopiesOfProfilesThatWerePurgedEarlier() {
+        UUID purgedEarlier = UUID.randomUUID();
+        UUID withoutClosing = UUID.randomUUID();
+        UserProfile living = profile("living", EnumSet.of(UserRole.HANDLER));
+        profileIds.addAll(List.of(purgedEarlier, withoutClosing));
+        formerCopy(purgedEarlier, OffsetDateTime.now(CLOCK).minusYears(4));
+        formerCopy(withoutClosing, null);
+        formerCopy(living.getId(), OffsetDateTime.now(CLOCK).minusYears(4));
+
+        job.purge();
+
+        assertThat(count(FORMER_COPIES, purgedEarlier)).isZero();
+        assertThat(count(FORMER_COPIES, withoutClosing)).as("nothing proves that this account is gone").isOne();
+        assertThat(count(FORMER_COPIES, living.getId())).as("the restored account lives").isOne();
+    }
+
+    private void formerCopy(final UUID id, final OffsetDateTime closed) {
+        jdbc.update("INSERT INTO dcis_user_profile (id, version, created, deleted, issuer, subject, user_name, name)"
+                + " VALUES (?, 0, now(), ?, 'https://sso.example.invalid/realms/syn', ?, ?, 'SYN Former')", id, closed,
+                "sub-former-" + id, "u-former-" + id);
+    }
+
+    /** Deleted before the closing, and assigned to another handler before the closing (ADR-041). */
+    @Test
+    void thePurgeIsCompleteAfterADeletionAndAfterAnAssignment() {
+        UserProfile purged = profile("purged", EnumSet.of(UserRole.HANDLER));
+        UserProfile other = profile("other", EnumSet.of(UserRole.HANDLER));
+        OperativeCaller owner = new OperativeCaller("syn-purged", Set.of("HANDLER"), purged.getId());
+        OperativeCaller judge = new OperativeCaller("syn-judge", Set.of("JUDGE"), other.getId());
+        Operative active = operative(owner);
+        Operative deleted = operative(owner);
+        Operative assigned = operative(owner);
+        command.pseudonymize(FACTION, deleted.getId(), owner);
+        owners.assignOwner(FACTION, assigned.getId(), other.getId(), null, judge);
+        due(purged.getId(), false);
+
+        assertThat(lifecycle.purge(purged.getId())).isTrue();
+
+        for (Operative own : List.of(active, deleted)) {
+            Operative released = operatives.findById(own.getId()).orElseThrow();
+            assertThat(released.getOwner()).isNull();
+            assertThat(released.isFrozen()).isTrue();
+        }
+        Operative kept = operatives.findById(assigned.getId()).orElseThrow();
+        assertThat(kept.getOwner()).isEqualTo(other.getId());
+        assertThat(kept.getName()).as("the operative of the other handler stays").isEqualTo(assigned.getName());
+        assertThat(kept.isRetired()).isFalse();
+        assertThat(count("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?", purged.getId())).isZero();
+        for (Operative written : List.of(active, deleted, assigned)) {
+            assertThat(texts(written)).as("the entries of the purged user, also on the operative of another handler")
+                    .contains(HistoryEntry.PSEUDONYMIZED_DATA).doesNotContain("Note of the purged user");
+        }
+        // The UUID of the former owner stays and leads to nothing; the entry of the new owner names nobody.
+        assertThat(texts(assigned)).contains("Changed owner: from " + purged.getId() + " to " + other.getId());
+        assertThat(sharedProfiles.findById(purged.getId())).isEmpty();
+        assertThat(jdbc.queryForList("SELECT data FROM torg_user_profile_history WHERE user_profile_id = ?", String.class,
+                other.getId())).contains("Took over an operative: " + assigned.getId())
+                .noneMatch(text -> text != null && text.contains(purged.getId().toString()));
+        // Operatives without an owner are assigned again.
+        assertThat(owners.assignOwner(FACTION, deleted.getId(), other.getId(), null, judge).getOwner())
+                .isEqualTo(other.getId());
+    }
+
+    private Operative operative(final OperativeCaller owner) {
+        Operative created = command.save(FACTION, Operative.newFor(FACTION, owner.profileId(), CLOCK).toBuilder()
+                .name("Syn-" + UUID.randomUUID().toString().substring(0, 8)).description("Synthetic description")
+                .build(), "Note of the purged user", owner);
+        operativeIds.add(created.getId());
+        return created;
+    }
+
+    private List<String> texts(final Operative operative) {
+        return jdbc.queryForList("SELECT data FROM history_entry WHERE owner_id = ?", String.class, operative.getId());
     }
 
     private UserProfile profile(final String name, final Set<UserRole> roles) {

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.security.security.LandingPageSuccessHandler;
 import de.paladinsinn.torg.core.security.security.LoginReturnToFilter;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
 import de.paladinsinn.torg.core.security.security.ProfileSessionStateFilter;
+import de.paladinsinn.torg.core.security.security.ProfileUnavailableFilter;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
 import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -202,7 +203,9 @@ public class DcisSecurityConfig {
                         // A locked or closed profile writes nothing (ADR-064).
                         .anyRequest().access(new InactiveProfileWrites()))
                 // API keys of the user profiles (ADR-061): checked before the bearer token, only in this chain.
-                .addFilterBefore(apiKeys.create(), BearerTokenAuthenticationFilter.class);
+                .addFilterBefore(apiKeys.create(), BearerTokenAuthenticationFilter.class)
+                // A valid token whose user profile is not available answers 503: a temporary failure (ADR-064).
+                .addFilterBefore(new ProfileUnavailableFilter(), BearerTokenAuthenticationFilter.class);
 
         if (decoders.getIfAvailable() != null) {
             log.info("Bearer token validation enabled for the REST API.");

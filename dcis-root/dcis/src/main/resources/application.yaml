@@ -270,6 +270,8 @@ torg:
       manager-roles: [judge]
       key-viewer-roles: [judge]
       restore-roles: [judge]
+      # orga, judge, and admin find every profile by its complete UUID in the profile list; orga gets the lean data only.
+      id-search-roles: [orga, judge, admin]
       owner-restores: true
     visibility:
       # Active, publicly visible profiles are visible to everyone, anonymous users included (ADR-056).
@@ -296,7 +298,8 @@ torg:
       max-lifetime-standard: P2Y
       max-lifetime-privileged: P3M
       role-check-interval: PT15M
-    # A profile locked or closed during a web session loses its roles and its ownership within one minute.
+    # A profile locked or closed during a web session loses its roles and its ownership within one minute, and a role that
+    # the profile lost ends in the running session (ADR-064).
     session-state:
       enabled: true
     web:

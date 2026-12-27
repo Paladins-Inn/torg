@@ -67,8 +67,9 @@ other group grants nothing.
   `delphi-council`.
 |===
 
-A user with several tasks gets several groups. A change of the groups takes effect at the next login. Add the first
-administrator in Keycloak; every further role can be granted on the profile pages.
+A user with several tasks gets several groups. A change of the groups in Keycloak takes effect at the next login of the
+user or when an administrator xref:cen/administrators/user-profiles.adoc[reloads the roles] of the profile. Add the
+first administrator in Keycloak; every further role can be granted on the profile pages.
 
 [[settings, Settings of the User Profiles]]
 == Settings of the User Profiles

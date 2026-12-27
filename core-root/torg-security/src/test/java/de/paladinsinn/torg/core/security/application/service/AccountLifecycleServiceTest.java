@@ -58,6 +58,7 @@ class AccountLifecycleServiceTest {
     void setUp() {
         profile = UserProfile.newFor(ID, new UserProfile.Identity("i", "s"), "u", null, null, Set.of(), null, clock);
         when(profiles.findById(ID)).thenReturn(Optional.of(profile));
+        when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     @Test

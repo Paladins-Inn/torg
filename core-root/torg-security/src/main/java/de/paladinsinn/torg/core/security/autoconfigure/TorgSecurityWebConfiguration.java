@@ -17,6 +17,7 @@ import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.OwnProfiles;
+import de.paladinsinn.torg.core.security.web.RoleScopeNames;
 import de.paladinsinn.torg.core.security.web.UserProfileApiKeyPagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesExceptionHandler;
@@ -51,7 +52,8 @@ public class TorgSecurityWebConfiguration {
                 properties.getLoginPath(), properties.getApiKeyHeader(), properties.getDiscordLinkCommand(),
                 properties.getPageSize(), properties.getDiscordLink().isEnabled(),
                 security.getProfile().getDrivethruKey().isEnabled(), properties.getViewSwitch().isEnabled(),
-                properties.getApiKeys().isEnabled());
+                properties.getApiKeys().isEnabled(), properties.getNotificationChannel().isEnabled(),
+                properties.getPublicVisibility().isEnabled());
     }
 
     @Bean
@@ -60,9 +62,11 @@ public class TorgSecurityWebConfiguration {
                                           final UserProfileWebSettings settings, final UserTime time,
                                           final ObjectProvider<ProfileExtension> extensions,
                                           final ObjectProvider<Clock> clock,
-                                          final ObjectProvider<MessageSource> messages) {
+                                          final ObjectProvider<MessageSource> messages,
+                                          final ObjectProvider<RoleScopeNames> scopeNames) {
         return new UserProfileViews(access, lifetime, settings, time, extensions.orderedStream().toList(),
-                clock.getIfAvailable(Clock::systemUTC), messages.getIfAvailable());
+                clock.getIfAvailable(Clock::systemUTC), messages.getIfAvailable(),
+                scopeNames.getIfAvailable(() -> RoleScopeNames.NONE));
     }
 
     @Bean

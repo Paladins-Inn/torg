@@ -98,8 +98,8 @@ The DCIS uses the same option of the Helm chart (xref:dcis/administrators/keyclo
   The issuer in the tokens must be exactly the issuer of the Helm values, here `https://sso.example.org/realms/torg`.
 . Open *Realm settings* > *Tokens* and set *Access Token Lifespan* to `5 minutes`.
   A short access token lifetime limits how long a removed editor can keep working with the admin API.
-  A browser session keeps the roles of its login until the session ends; its timeout follows the defaults of Spring
-  Boot.
+  A browser session does not depend on this lifetime; its timeout follows the defaults of Spring Boot.
+  Step 8 describes when a removed role ends.
 
 TIP: The Keycloak theme `torganized-play` gives the login pages and the emails of the realm the design of {codex}
 and DCIS.
@@ -592,16 +592,18 @@ A publication editor gets only the entries of the publications of its groups; a 
   group or a change that names a publication outside the editor's groups.
 | `404` | The requested area or entry does not exist or is outside the editorial scope; both answers look the same.
 | `422` | The submitted entry is invalid; the response names the offending fields.
-| `503` | The eligibility check failed with an unexpected error, for example because the database is unreachable;
-  {codex} fails closed.
+| `503` | The eligibility check failed with an unexpected error, or the user profile of the token is not available, for
+  example because the database is unreachable; {codex} fails closed. Try again later.
 |===
 
 == Step 8: Operations
 
 * *Removing an editor*: revoke the publications on the profile page, or remove the user from the groups or disable
   the user in Keycloak.
-  Because access tokens are short-lived (Step 1), the removal takes effect at the admin API within minutes; a running
-  browser session keeps its roles until it ends.
+  A removal on the profile page ends in the running browser session of the user and at the admin API within one minute.
+  A removal in Keycloak reaches the admin API within minutes, because access tokens are short-lived (Step 1).
+  It reaches a browser session only at the next sign-in or when an admin reloads the roles of the profile, so reload
+  them after a removal in Keycloak.
   An admin can lock the profile, which refuses its API keys at once.
   Close the account in {codex} when the person leaves.
 * *Account jobs*: closing, holding, releasing, and purging accounts are one-off jobs

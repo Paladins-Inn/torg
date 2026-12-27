@@ -22,6 +22,7 @@ import de.paladinsinn.torg.core.security.security.ApiKeyAuthenticationFilterFact
 import de.paladinsinn.torg.core.security.security.LandingPageSuccessHandler;
 import de.paladinsinn.torg.core.security.security.LoginReturnToFilter;
 import de.paladinsinn.torg.core.security.security.ProfileSessionState;
+import de.paladinsinn.torg.core.security.security.ProfileUnavailableFilter;
 import de.paladinsinn.torg.core.security.security.RoleGroupJwtAuthenticationConverter;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.security.UserProfileLoginAuthoritiesMapper;
@@ -171,6 +172,9 @@ public class CodexAdminSecurityConfig {
                             }))
                     // Profile API keys are valid only here (ADR-064); the reader API keeps Authorization: ApiKey.
                     .addFilterBefore(apiKeys.create(), BearerTokenAuthenticationFilter.class)
+                    // A valid token whose user profile is not available: a temporary failure, no refusal (ADR-064).
+                    .addFilterBefore(new ProfileUnavailableFilter((req, res, ex) ->
+                            problem(res, SC_SERVICE_UNAVAILABLE, "unavailable")), BearerTokenAuthenticationFilter.class)
                     .addFilterBefore(new UnavailableFilter(true), AuthorizationFilter.class)
                     .authorizeHttpRequests(a -> a
                             .requestMatchers(API_SYSTEM_INFORMATION, API_SYSTEM_INFORMATION + "/**")

@@ -79,6 +79,7 @@ The following roles are defined:
 | Every user with a user profile
 | This is the role of every new user profile (role `HANDLER`); the owner may remove it and add it again.
 A handler owns operatives and registers them for briefings and reports.
+A handler deletes, reactivates, and changes the own operatives, but never takes over or passes on an operative ({adr-041}).
 A handler confirms or declines the registration of an own operative that the commander or a third party registered: every registration needs the consent of the handler and of the commander (mutual approval).
 Access is granted to all public data.
 A handler sees briefings, debriefs, and reports in which an operative of the handler is registered, including the commander.
@@ -108,6 +109,8 @@ It manages the storyline and handles the mission data.
 Only `ORGA` and `ADMIN` create missions, assign factions to notes to operatives, and change the notes.
 A person with orga access has the ability to see almost any data and block/unblock most data.
 An orga never confirms or declines a registration of an operative.
+`ORGA`, `JUDGE`, and `ADMIN` assign every operative to another handler, also a retired or deleted one ({adr-041}).
+`ORGA` retires operatives but neither deletes nor reactivates them; `JUDGE` and `ADMIN` do both.
 
 | Judge
 | Torganized Play Organization
@@ -143,11 +146,14 @@ profile stores them in lower case and grants the authorities `ROLE_HANDLER` to `
   ** the owner sets `handler` and `commander` of the own profile (`self-service`);
   ** only the holder resigns `judge` or `orga` (`resignable`);
   ** `judge` sees and manages every profile but grants nothing (`manager-roles`), and lists and revokes the API keys of
-     other users (`key-viewer-roles`).
+     other users (`key-viewer-roles`);
+  ** `orga`, `judge`, and `admin` find every profile by its complete UUID in the profile list (`id-search-roles`); `orga`
+     gets the lean data only.
 * The DCIS changes the group memberships in Keycloak first, through the Keycloak Admin REST API with the service
   account of its SSO client, and stores the roles in the profile afterwards.
 * `judge` and `admin` may reload the roles of a profile from Keycloak.
-* A changed role takes effect in the session of the user at the next login.
+* A granted role takes effect in the session of the user at the next login. A revoked role ends in the running session
+  within one minute, and it authorizes no change of a user profile from the next request on ({adr-064}).
 * An API key of the DCIS has the prefix `dcis_` and is valid for the REST API `/api/**`. A key with `judge`, `admin`, or
   `orga` is privileged and lives at most three months ({adr-061}).
 
@@ -182,8 +188,8 @@ user profile and sees and changes the own profile, also without a role.
 |===
 
 The three group paths are a closed list, compared exactly ({adr-056}). A user who needs the administration and the
-editor area gets both groups. A role change goes to Keycloak first and takes effect in the session of the user at the
-next login. Nobody removes the own role `admin`.
+editor area gets both groups. A role change goes to Keycloak first. A granted role takes effect at the next login of the
+user, and a revoked role ends in the running session within one minute ({adr-064}). Nobody removes the own role `admin`.
 
 [[catalog-editorial-credentials, Catalog editorial credentials]]
 == Catalog editorial credentials
@@ -326,8 +332,13 @@ The profile pages of `torg-security` change the roles of a user ({adr-064}). Key
   membership in Keycloak back.
 
 A group membership that an administrator changes in the Keycloak admin console counts as well. Every OIDC login takes
-the roles of the token into the profile. A changed role takes effect in the browser at the next login and at the
-REST API with the next token or, for an API key, after the next role check.
+the roles of the token into the profile. Until the login, or until an admin reloads the roles of the profile, the
+application does not know such a change.
+
+* A granted role takes effect in the browser at the next login and at the REST API with the next token or, for an API
+  key, after the next role check.
+* A role that the stored profile lost ends in a running browser session and for a bearer token within one minute.
+  It authorizes no change of a profile from the next request on ({adr-064}).
 
 === API Keys of the Profiles
 
@@ -343,12 +354,23 @@ A user with a profile creates API keys on the profile pages; the REST API has no
 === Session lifetime and role changes
 
 The session timeouts follow the defaults of Spring Boot for an OIDC sign-in. A sign-in with the DriveThruRPG key lasts
-at most 12 hours. The roles of an OIDC sign-in stay in the session until it ends; the session is not bound to the
-expiry of the tokens. One exception holds in an application that enables `torg.security.session-state` (the Torg
-Codex and the DCIS do): it reads the state of the profile again at most once a minute, and a profile that was locked or
-closed during the session then loses its roles and its ownership ({adr-064}). The API rejects expired credentials and uses only the claims of the presented token. Keep
-access-token lifetimes short (for example 5 minutes), so that removed roles end promptly at the API. A closed or
-locked profile is denied on both surfaces regardless of its claims.
+at most 12 hours. The session of an OIDC sign-in is not bound to the expiry of the tokens. It never gets a role that the
+sign-in did not have.
+
+The Torg Codex, the DCIS, and Core Earth News enable `torg.security.session-state`. They read the state of the profile
+again at most once a minute ({adr-064}):
+
+* A session loses every role that the stored profile no longer holds. The reader ownership `ROLE_<codex-id>` is no role
+  and stays.
+* The session of a profile that was locked or closed loses all roles and its ownership.
+
+A change of a profile does not wait for this minute. The use case reads the roles of the caller in its transaction, so an
+administrator who lost the role grants it to nobody anymore.
+
+The API rejects expired credentials. It uses only the roles of the presented token that the stored profile still holds.
+If the profile is not available, its last known roles count for five minutes at most; then the API answers `503`.
+Keep access-token lifetimes short (for example 5 minutes), so that roles that are removed in the Keycloak admin console
+end promptly at the API. A closed or locked profile is denied on both surfaces regardless of its claims.
 
 === Admin API Outcomes
 

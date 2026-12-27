@@ -11,7 +11,8 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * The one change of history entries that ADR-053 allows: when a data object is pseudonymized (ADR-041), every entry of
+ * The one change of history entries that ADR-053 allows: before the profile of the owner of a data object is purged
+ * (ADR-041, ADR-064), every entry of
  * the object that the former owner wrote loses its creator, so it belongs to the organisation, and gets a neutral
  * text.
  *

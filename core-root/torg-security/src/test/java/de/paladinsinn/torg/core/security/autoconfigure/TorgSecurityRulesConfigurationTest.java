@@ -55,6 +55,7 @@ class TorgSecurityRulesConfigurationTest {
         policy.setManagerRoles(List.of(Fixtures.JUDGE));
         policy.setKeyViewerRoles(List.of(Fixtures.JUDGE));
         policy.setRestoreRoles(List.of(Fixtures.JUDGE));
+        policy.setIdSearchRoles(List.of(Fixtures.ORGA, Fixtures.JUDGE));
         policy.setOwnerRestores(true);
         properties.getVisibility().setPublicProfiles(true);
         properties.getProfile().getHistory().setReadAllRoles(List.of(Fixtures.JUDGE, Fixtures.ORGA));
@@ -74,6 +75,7 @@ class TorgSecurityRulesConfigurationTest {
         assertThat(rules.managerRoles()).containsExactly(Fixtures.JUDGE);
         assertThat(rules.keyViewerRoles()).containsExactly(Fixtures.JUDGE);
         assertThat(rules.restoreRoles()).containsExactly(Fixtures.JUDGE);
+        assertThat(rules.idSearchRoles()).containsExactlyInAnyOrder(Fixtures.ORGA, Fixtures.JUDGE);
         assertThat(rules.ownerRestores()).isTrue();
         assertThat(rules.baseRole()).isEqualTo(Fixtures.HANDLER);
         assertThat(rules.publicProfiles()).isTrue();

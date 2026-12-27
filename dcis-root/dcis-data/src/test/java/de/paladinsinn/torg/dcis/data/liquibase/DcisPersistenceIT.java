@@ -425,6 +425,71 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
     }
 
     @Test
+    void theHistoryShowsTheFirstOwner() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        UUID id = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-First").build()).getId();
+        assertThat(history.isFirstController(HistoryOwnerType.OPERATIVE, id, PLAYER_A)).as("no entry").isFalse();
+        history.append(entry(id, PLAYER_A, HistoryType.PUBLIC, "Created operative", now.minusMinutes(5)));
+        history.append(entry(id, PLAYER_B, HistoryType.PUBLIC, "Changed owner: from none", now.minusMinutes(4)));
+
+        assertThat(history.isFirstController(HistoryOwnerType.OPERATIVE, id, PLAYER_A)).isTrue();
+        assertThat(history.isFirstController(HistoryOwnerType.OPERATIVE, id, PLAYER_B)).isFalse();
+
+        // Only the DCIS writes an entry without creator, so only such an entry shows a former owner.
+        history.append(entry(id, null, HistoryType.PRIVATE, "Changed owner: from somebody", now));
+        assertThat(history.isFirstController(HistoryOwnerType.OPERATIVE, id, PLAYER_A)).isFalse();
+        UUID rewritten = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Second").build()).getId();
+        history.append(entry(rewritten, PLAYER_A, HistoryType.PUBLIC, "Created operative", now.minusMinutes(5)));
+        history.append(entry(rewritten, null, HistoryType.PUBLIC, HistoryEntry.PSEUDONYMIZED_DATA, now));
+        assertThat(history.isFirstController(HistoryOwnerType.OPERATIVE, rewritten, PLAYER_A)).isFalse();
+    }
+
+    @Test
+    void replacingATextKeepsTheCreatorTheTypeAndTheTime() {
+        UUID id = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Erase").build()).getId();
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        history.append(entry(id, PLAYER_A, HistoryType.PRIVATE, "typed", now.minusMinutes(2)));
+        history.append(entry(id, PLAYER_B, HistoryType.PUBLIC, "of somebody else", now.minusMinutes(1)));
+        List<HistoryEntry> mine = history.findByCreator(HistoryOwnerType.OPERATIVE, id, PLAYER_A);
+        assertThat(mine).extracting(HistoryEntry::getData).containsExactly("typed");
+
+        assertThat(history.replaceTexts(List.of(mine.getFirst().getId()), HistoryEntry.ERASED_DATA, now)).isOne();
+
+        assertThat(history.findByCreator(HistoryOwnerType.OPERATIVE, id, PLAYER_A)).singleElement().satisfies(erased -> {
+            assertThat(erased.getData()).isEqualTo("Removed at the deletion of the operative");
+            assertThat(erased.getType()).isEqualTo(HistoryType.PRIVATE);
+            assertThat(erased.getCreated()).isEqualTo(now.minusMinutes(2));
+            assertThat(erased.getModified()).isEqualTo(now);
+        });
+        assertThat(texts(id, EnumSet.allOf(HistoryType.class), null, true)).contains("of somebody else");
+    }
+
+    /** Several assignments one after another, the same handler twice: the last assignment counts (ADR-041). */
+    @Test
+    void theControllerFindsPrivateEntriesSinceTheAssignmentAndTheOwnOnes() {
+        Operative operative = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Since").build());
+        assertThat(operative.getOwnerSince()).isEqualTo(operative.getCreated());
+        Operative back = adapter.save(adapter.save(operative.assignOwner(PLAYER_B, CLOCK)).assignOwner(PLAYER_A, CLOCK));
+        OffsetDateTime since = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        UUID id = back.getId();
+        adapter.save(back.toBuilder().ownerSince(since).build());
+        assertThat(adapter.findById(id).orElseThrow().getOwnerSince()).isEqualTo(since);
+        history.append(entry(id, PLAYER_A, HistoryType.PRIVATE, "own of the first time", since.minusMinutes(4)));
+        history.append(entry(id, PLAYER_B, HistoryType.PRIVATE, "of the former owner", since.minusMinutes(3)));
+        history.append(entry(id, PLAYER_B, HistoryType.PUBLIC, "public", since.minusMinutes(2)));
+        history.append(entry(id, null, HistoryType.PRIVATE, "assignment", since));
+        history.append(entry(id, ORGA, HistoryType.PRIVATE, "later", since.plusMinutes(1)));
+        history.append(entry(id, ORGA, HistoryType.SECRET, "secret", since.plusMinutes(2)));
+
+        assertThat(history.findForController(HistoryOwnerType.OPERATIVE, id, EnumSet.of(HistoryType.PUBLIC), PLAYER_A,
+                since, false, new PageRequest(0, 50)).content()).extracting(HistoryEntry::getData)
+                .containsExactly("later", "assignment", "public", "own of the first time");
+        assertThat(history.findForController(HistoryOwnerType.OPERATIVE, id, EnumSet.noneOf(HistoryType.class),
+                PLAYER_A, since, false, new PageRequest(0, 50)).content()).extracting(HistoryEntry::getData)
+                .containsExactly("later", "assignment", "own of the first time");
+    }
+
+    @Test
     void entriesArePagedNewestFirstByTypeCreatorAndDeletion() {
         Operative operative = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Log").build());
         UUID id = operative.getId();
@@ -497,9 +562,9 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 Integer.class, PLAYER_C)).isEqualTo(1);
     }
 
-    /** The steps of the pseudonymization: the use case stores the operative, the history recorder writes the history. */
+    /** The steps before the purge of the owner: the use case stores the operative, the recorder writes the history. */
     private void pseudonymize(final Operative stored, final HistoryPseudonymization rewrite, final HistoryEntry entry) {
-        adapter.save(stored.pseudonymize(CLOCK));
+        adapter.save(stored.releaseToOrganisation(CLOCK));
         history.pseudonymize(rewrite);
         history.append(entry);
     }

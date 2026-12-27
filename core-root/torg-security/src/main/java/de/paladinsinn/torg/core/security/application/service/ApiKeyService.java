@@ -147,10 +147,11 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
 
     @Override
     public ApiKey update(final UUID profileId, final UUID keyId, final ApiKeyChange change,
-                         final SecurityCaller caller) {
+                         final SecurityCaller requester) {
         if (change == null || change.isEmpty()) {
             throw new IllegalArgumentException("The change of an API key changes nothing.");
         }
+        SecurityCaller caller = CurrentCaller.of(requester, profileId, profiles);
         if (change.details() != null) {
             requireOwner(profileId, caller);
         }
@@ -191,7 +192,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
     }
 
     @Override
-    public void revoke(final UUID profileId, final UUID keyId, final SecurityCaller caller) {
+    public void revoke(final UUID profileId, final UUID keyId, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, profileId, profiles);
         requireManager(profileId, caller);
         ApiKey key = keyOf(profileId, keyId);
         persistence.delete(key, event(profileId, caller.profileId(), ProfileHistoryType.API_KEY_REVOKED,

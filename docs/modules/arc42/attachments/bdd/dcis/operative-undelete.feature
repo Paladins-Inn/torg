@@ -45,11 +45,35 @@ Feature: Undeleting an operative
     Then The user is led to the home page with the notice that the page does not exist
     And The REST API answers 404
 
+  Scenario: Undeleting the own pseudonymized operative as handler
+    Given A user is logged in
+    And the user is the handler of the operative
+    And the operative is pseudonymized and retired
+    When The user reactivates the operative on its detail page
+    Then The operative is a normal active operative of the user again, with its pseudonym as its name
+    And The removed description and portrait are not restored
+    And The history of the operative has the entry "Restored operative"
+
+  Scenario: Giving the own operative a new name and description after the reactivation
+    Given A user is logged in
+    And the user has reactivated the own pseudonymized operative
+    When The user enters a name and a description on the edit page and saves
+    Then The operative has the new name and the new description
+
+  Scenario: Undeleting the pseudonymized operative of another handler is refused
+    Given A user is logged in as a handler without the role judge or admin
+    And the operative is pseudonymized and retired and belongs to another handler
+    When The user attempts to reactivate the operative
+    Then The detail page offers no button "Reactivate"
+    And The user receives the page "Access denied" and the REST API answers 403
+    And The operative stays pseudonymized, retired, and assigned to its handler
+
   Scenario Outline: Undeleting a pseudonymized operative as judge or admin
     Given A user is logged in with the role <role>
     And the operative is pseudonymized and retired
     When The user reactivates the operative on its detail page
-    Then The operative is a normal active operative again, still without an owner and with its pseudonym
+    Then The operative is a normal active operative again, with its pseudonym as its name
+    And The operative stays assigned to its handler, or stays without an owner if it had none
     And The removed description and portrait are not restored
     And The history of the operative has the entry "Restored operative"
     And The operative can be changed under the normal rules again

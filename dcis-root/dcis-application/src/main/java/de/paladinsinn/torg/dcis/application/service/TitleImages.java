@@ -91,6 +91,33 @@ public class TitleImages {
     }
 
     /**
+     * Gives an operative that is assigned to a new owner a portrait of that owner, so that the new owner replaces and
+     * deletes it like an own upload. If only this operative uses the uploaded image of the former owner, the image goes
+     * to the new owner. If another data object uses it as well, the former owner keeps it, and the operative gets a copy
+     * that belongs to the new owner: the owner of an image may delete it, whoever else shows it. An external image and
+     * an image of somebody else than the former owner stay as they are.
+     *
+     * @param url       the portrait of the operative; {@code null} for none.
+     * @param operative the id of the operative.
+     * @param former    the user profile of the former owner; {@code null} for none.
+     * @param owner     the user profile of the new owner.
+     * @return the portrait of the operative afterwards.
+     */
+    public String handOver(final String url, final UUID operative, final UUID former, final UUID owner) {
+        String image = ImageUrlPolicy.canonical(url);
+        if (image == null || !image.startsWith(UPLOADED) || former == null) {
+            return url;
+        }
+        if (references.isReferencedElsewhere(image, operative)) {
+            log.info("Portrait of the assigned operative copied: another data object uses it. image={}, operative={}",
+                    image, operative);
+            return images.copy(image, former, owner).orElse(url);
+        }
+        images.handOver(image, former, owner);
+        return url;
+    }
+
+    /**
      * Removes a user profile from its remaining images before its purge (ADR-064); the images stay.
      *
      * @param owner the id of the user profile.

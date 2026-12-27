@@ -21,7 +21,7 @@ package "Operatives" as OperativeCases {
   usecase "View and edit operative details" as Operatives
   usecase "Retire or reactivate operatives" as OperativeState
   usecase "Delete operatives\nby pseudonymising them" as DeleteOperatives
-  usecase "Assign a new owner to an\nactive operative without owner" as AssignOwner
+  usecase "Assign an operative to\nanother handler" as AssignOwner
   usecase "Add manual history entries,\nalso to frozen operatives" as OperativeHistory
 
   CreateOperative -[hidden]down- Operatives

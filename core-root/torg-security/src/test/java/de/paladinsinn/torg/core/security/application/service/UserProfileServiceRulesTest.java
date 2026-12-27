@@ -93,6 +93,7 @@ class UserProfileServiceRulesTest {
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(history.append(any())).thenAnswer(call -> call.getArgument(0));
         when(idp.replaceRoles(anyString(), any())).thenReturn(Set.of());
+        when(persistence.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private UserProfile own(final boolean visible, final String... roles) {

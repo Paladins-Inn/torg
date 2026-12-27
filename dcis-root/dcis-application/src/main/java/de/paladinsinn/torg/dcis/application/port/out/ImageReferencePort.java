@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.out;
 
+import java.util.UUID;
+
 /**
  * Driven port: which data objects use an image url (ADR-042). A replaced title image is deleted only if no data object
  * uses it anymore, so a change of one object never deletes the portrait of an operative or the title image of another
@@ -18,4 +20,11 @@ public interface ImageReferencePort {
      *         restored.
      */
     boolean isReferenced(String url);
+
+    /**
+     * @param url       the image url, for example {@code /images/<uuid>}.
+     * @param operative the id of the operative whose portrait does not count.
+     * @return {@code true} if any other data object uses the url, as in {@link #isReferenced(String)}.
+     */
+    boolean isReferencedElsewhere(String url, UUID operative);
 }

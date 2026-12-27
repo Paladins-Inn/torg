@@ -121,7 +121,6 @@ class ApiExceptionHandler {
 	{method} +invalidMission ( exception : InvalidMissionException ) : ResponseEntity
 	{method} +invalidUserProfile ( exception : InvalidUserProfileException ) : ResponseEntity
 	{method} +missionNotFound ( exception : MissionNotFoundException ) : ResponseEntity
-	{method} +notAssignable ( exception : OperativeNotAssignableException ) : ResponseEntity
 	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
 	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
 	{method} +pseudonymized ( exception : OperativePseudonymizedException ) : ResponseEntity
@@ -3584,6 +3583,13 @@ class FormView {
 }
 
 
+class FormerProfilePurgeHook {
+	{field} -formerProfiles : FormerProfilePort
+	{field} {static} -log : Logger
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
 class Frame {
 	{field} {static} +ADMIN_USER_PROFILES : String
 	{field} {static} +ARBITRATIONS : String
@@ -3749,6 +3755,7 @@ class HistoryRow {
 	{method} +deleted () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +parts () : List
 	{method} +toString () : String
 	{method} +type () : String
 }
@@ -3875,7 +3882,10 @@ class ImageBackedPortraitAdapter {
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{field} -query : ImageQuery
+	{method} +copy ( url : String , former : UUID , owner : UUID ) : Optional
+	{method} -copyOf ( image : Image , owner : ImageCaller ) : String
 	{method} +delete ( url : String , owner : UUID ) : void
+	{method} +handOver ( url : String , former : UUID , owner : UUID ) : void
 	{method} +isUploadedBy ( url : String , owner : UUID ) : boolean
 	{method} +releaseOwner ( owner : UUID ) : int
 	{method} -userOf ( owner : UUID ) : Optional
@@ -4975,7 +4985,7 @@ class OperativeConfiguration {
 	{method} +factionService ( persistence : FactionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : FactionService
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
-	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock ) : OperativeOwnerService
+	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , titleImages : TitleImages , events : DcisEventPort , dcisClock : Clock ) : OperativeOwnerService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
 	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , titleImages : TitleImages , history : HistoryService , events : DcisEventPort , dcisClock : Clock ) : OperativeService
@@ -5132,16 +5142,14 @@ class OperativeHistoryPagesController {
 
 
 class OperativeOwnerPagesController {
-	{field} {static} ~MAX_CANDIDATES : int
 	{field} {static} -OWNER : String
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
+	{field} -handlers : OperativeOwnerQuery
 	{field} -operatives : OperativeQuery
 	{field} -owners : OperativeOwnerCommand
-	{field} -profiles : UserProfileQuery
 	{field} -t : MessageLocalizer
 	{method} +assign ( id : UUID , faction : String , owner : String , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} -candidates ( caller : OperativeCaller ) : List
 	{method} +form ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method}  {static} -profileId ( owner : String ) : UUID
 	{method} -require ( id : UUID , faction : String ) : Operative
@@ -5212,7 +5220,6 @@ class OperativePagesExceptionHandler {
 	{field} {static} -log : Logger
 	{method} +concurrentChange ( exception : ConcurrentChangeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +notAssignable ( exception : OperativeNotAssignableException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +pseudonymized ( exception : OperativePseudonymizedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +rejected ( exception : RejectedFormException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -5488,6 +5495,17 @@ class Paging {
 }
 
 
+class Part {
+	{field} -text : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
 class ParticipantView {
 	{field} -clearance : String
 	{field} -crossFaction : boolean
@@ -5708,7 +5726,9 @@ class ProfileLayout {
 
 class ProfilePurgeConfiguration {
 	{method} +dcisProfilePurgeHook ( command : ProfilePurgeCommand ) : DcisProfilePurgeHook
-	{method} +profilePurgeJob ( accounts : AccountLifecycle ) : ProfilePurgeJob
+	{method} +formerProfileAdapter ( entityManager : EntityManager ) : JpaFormerProfileAdapter
+	{method} +formerProfilePurgeHook ( formerProfiles : FormerProfilePort ) : FormerProfilePurgeHook
+	{method} +profilePurgeJob ( accounts : AccountLifecycle , formerProfiles : FormerProfilePort , dcisClock : Clock ) : ProfilePurgeJob
 	{method} +profilePurgeSchedule ( job : ProfilePurgeJob , properties : ProfilePurgeProperties ) : ProfilePurgeSchedule
 	{method} +profilePurgeService ( operatives : OperativePersistencePort , titleImages : TitleImages , events : DcisEventPort , references : ProfileReferencePort , dcisClock : Clock ) : ProfilePurgeService
 	{method} +profileReferenceAdapter ( entityManager : EntityManager ) : JpaProfileReferenceAdapter
@@ -5717,9 +5737,12 @@ class ProfilePurgeConfiguration {
 
 class ProfilePurgeJob {
 	{field} -accounts : AccountLifecycle
+	{field} -clock : Clock
+	{field} -formerProfiles : FormerProfilePort
 	{field} {static} -log : Logger
 	{method} +purge () : Result
 	{method} -purgeExpiredLinkCodes () : void
+	{method} -purgeFormerCopies () : void
 	{method} -purgeProfiles () : Result
 	{method} +run () : void
 }
@@ -7150,6 +7173,7 @@ HandlerPagesController *--  DcisViewMapper : views
 HandlerPagesController *--  FactionSelection : selection
 HistoryApiMapperImpl ..|>  HistoryApiMapper
 HistoryPageDto "1" o-- "0..*"  HistoryEntryDto : content
+HistoryRow "1" o-- "0..*"  Part : parts
 HistoryView "1" o-- "0..*"  HistoryRow : rows
 HistoryView "1" o-- "0..*"  Option : addTypes
 HistoryView "1" o-- "0..*"  Option : types

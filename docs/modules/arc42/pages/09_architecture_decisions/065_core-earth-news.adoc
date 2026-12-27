@@ -51,9 +51,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
   CloudEvent type of these areas. Events of other areas and unknown types are skipped by `torg-events`.
 . **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
   `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
-  Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`, and
-  `faction`. They do not declare the internal notes, the money, the cosm, the occupation, the clearance, and the flag
-  `pseudonymized`. The event names no owner of the operative.
+  Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`,
+  `faction`, and `pseudonymized`. They do not declare the internal notes, the money, the cosm, the occupation, the
+  clearance, and the owner.
 
 === Modules
 
@@ -103,8 +103,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
   kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, and `OPERATIVE`. The copy holds
   only the fields that a news text may use: name, summary (description or short description), long text of a decision
   point, factions, the time of the happening, the title image URL (the portrait of an operative) or image id of the
-  DCIS, the outcome of a report, the XP of an operative, whether a mission is published, the rating time of a decision
-  point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
+  DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised, whether a mission is
+  published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
   internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
   awards.
 . **Articles.** An article (table `cen_article`) belongs to one source object and one faction; a source object has at
@@ -171,6 +171,27 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   notice `SOURCE_CHANGED`. A deletion gives every article the notice `SOURCE_DELETED`, and an unedited draft keeps its
   text. CEN never withdraws or deletes an article because of a source change. An editor acknowledges a notice, which
   removes it.
+. **Pseudonymised operatives.** The DCIS pseudonymises an operative when its owner deletes it or when the user profile of
+  its owner is purged ({adr-041}). The event removes the data of a person, so it has stricter rules than other changes:
+** The rules apply when an operative becomes pseudonymised and retired, that is, when the former copy was not both. The
+   flag `pseudonymized` of the event decides. CEN never derives the state from the owner or from the form of the name.
+** An unedited draft is rendered again from the pseudonymised copy in the transaction of the event. Neither the former
+   name nor the description stays in the draft.
+** An edited, released, or withdrawn article keeps its state and its text, because only an editor can decide what the
+   text says without the person.
+** Every article of the operative gets the notice `SOURCE_PSEUDONYMIZED`, whatever the former copy held, because an
+   article can quote an older state. The notice says that the data of a person was removed and that the editor MUST check
+   the texts in every language. The draft gets it too, so an editor who still has the former text open sees it at the
+   conflict.
+** A repeated event changes nothing. A second pseudonymisation after a reactivation applies the rules again.
+** No later notice replaces this one: it stays until an editor acknowledges it or until CEN renders an unedited draft
+   again.
+. **Event beside an editor.** An event and an editor can change the same article at the same moment. The version check of
+  the persistence lets only one of them win:
+** If the editor wins, the listener hands the event over again in a new transaction, at most three times in all. The new
+   transaction reads the article of the editor, keeps its text, and gives it the notice.
+** If the event wins, the editor gets the page of a concurrent change with the own text in the form.
+** If the last attempt fails too, the message goes to the dead letter queue like after every other failure ({adr-003}).
 . **Expiry.** A draft that no editor changed expires after `cen.drafts.expiry` (default `P30D`) since its last change
   and is deleted by a daily job. Drafts of decision points never expire. A source object whose drafts expired gets no
   new draft from later events.
@@ -223,6 +244,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   the faction. The footer links the article `about`, the imprint, the shared legal articles, and the changelog at
   `/articles/<slug>`. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
   status `404`.
+. **Refused requests.** A request that a signed-in user may not make shows a page in the same frame with the status `403`:
+  the reason, who grants the roles, and links to the main page and to the own profile. The filter chain answers before
+  a page looks for its object, so the answer MUST NOT tell whether an object exists.
 . **Headings.** A main page has one visually hidden `h1` with the faction, because the banner shows the site and the
   faction. The ticker, the row, the lead article, and each section have an `h2`, and each teaser has an `h3`. A detail
   page has the headline as its `h1`.
@@ -249,7 +273,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   ({adr-064}). A user with both tasks gets both groups.
 . **Profile state of the sessions.** The filter chain of CEN runs the check of the profile state of `torg-security`
   (`torg.security.session-state`) before the authorization. A profile that is locked or closed during a session loses
-  its roles on the next request, the faction editor authorities included. A session with an inactive profile
+  its roles on the next request, the faction editor authorities included. A role that the profile lost during a session
+  is gone in the same way, for a faction editor exactly the revoked faction ({adr-064}). A session with an inactive profile
   authority edits no faction either.
 . **Editor scope.** An editor sees the drafts and articles of the factions of the role only. The use cases check the
   scope on every command and query of the editor.
@@ -278,10 +303,13 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Administration.** The role `admin` lists all profiles, locks, closes, and restores the profiles of other users, and
   sets the retention hold. A profile that the user may not see answers like a missing one.
 . **Grant of the roles.** The role `admin` grants and revokes the roles of the closed list: `admin`, `editor`, and
-  `editor/<faction-slug>` for each faction of the catalogue. The change goes to Keycloak first ({adr-064}). Nobody
+  `editor/<faction-slug>` for each faction of the catalogue. The pages show the name of the faction, the text of the
+  faction navigation, or the slug of a faction without a text. The change goes to Keycloak first ({adr-064}). Nobody
   removes the own role `admin`, and the editor roles grant nothing.
-. **Hidden parts.** The pages show no DriveThruRPG key, no Discord link, and no API keys. The filter chain denies the
-  pages of the API keys and the REST API of the profiles to everyone. CEN has no extension fields.
+. **Hidden parts.** The pages show no DriveThruRPG key, no Discord link, and no API keys. They also hide the preferred
+  notification channel and the public visibility, because CEN sends no notifications and shows no profile publicly
+  ({adr-064}). The filter chain denies the pages of the API keys and the REST API of the profiles to everyone. CEN has
+  no extension fields.
 
 === Messages
 
@@ -302,7 +330,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 === Editor Pages
 
 . **Work list.** `/editor` lists the articles of one faction by state, with the kind and the date of the source, the
-  languages, the notice, and the expiry. Filters for the state, the kind, and the notices are query parameters.
+  languages, the notice, and the expiry. Filters for the state, the kind, and the notices are query parameters. With the
+  filters for the notices and for operatives, an editor finds the articles whose text needs a check after a
+  pseudonymisation.
 . **Paging of the work list.** The work list has pages of 25 articles with the shared pager of `torg-content`
   ({adr-054}). The database filters, sorts, counts, and cuts the list: by the state in the order `DRAFT`, `IN_EDIT`,
   `RELEASED`, and `WITHDRAWN`, then the latest change first, then by the id. So a group may span several pages. The
@@ -386,6 +416,10 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Editors only.** Drafts, edited articles, notices, and source copies are visible to editors only.
 . **No personal data from the events.** CEN stores no contact data, no credentials, and no names of user profiles from
   the events. The names of operatives are names of game characters.
+. **Pseudonymised operatives.** After the pseudonymisation of an operative, its former name and description stay only in
+  texts that an editor wrote or released (see Drafts and Publication). The source copy, the unedited drafts, the ticker,
+  and the search of the link picker do not hold them, and no log ever does. CEN cannot find the name in an article about
+  another object, for example in the text of a link; an editor removes it there.
 . **Deletion.** A closed user profile is deleted after its retention, and the images lose it as their owner (see
   Editors and Security).
 
@@ -396,6 +430,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   of CEN.
 * The faction catalogue is configured twice, in the DCIS (table `dcis_faction`) and in CEN (`cen.factions`). A new
   faction of the DCIS needs a change of the configuration of CEN.
+* A pseudonymised operative needs the work of an editor: until an editor changes the text, a released article still shows
+  the former name.
 * The idempotency by state instead of by `ce-id` repeats the processing of a repeated event with changed content only
   when the DCIS really changed the object, so the result is the same.
 
@@ -407,6 +443,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The pseudonymisation of an operative renders unedited drafts again, also for a retired operative, and gives every
+  article the notice `SOURCE_PSEUDONYMIZED`. The listener repeats an event that meets a parallel change of an editor.
+| 2026-12-27
+| A refused request shows a page in the frame of CEN with the status `403`. The profile pages hide the preferred
+  notification channel and the public visibility, and they name the factions of the roles.
 | 2026-12-27
 | The persistence adapter checks the version of an article at every change and at the deletion of an expired draft.
 | 2026-12-27

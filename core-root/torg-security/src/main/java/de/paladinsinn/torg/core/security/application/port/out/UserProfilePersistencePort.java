@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -47,6 +48,18 @@ public interface UserProfilePersistencePort {
      * @return the profile whose stored digest is one of them, if it exists.
      */
     Optional<UserProfile> findByDiscordIdDigest(Collection<String> digests);
+
+    /**
+     * Locks the profile of a caller and the profile that the caller changes until the end of the transaction, in the
+     * order of their ids, and then reads the roles that the caller holds now. A concurrent change of either profile
+     * waits, so two administrators who revoke each other run one after the other (ADR-064). The roles come from the
+     * database, also if the transaction read the profile before.
+     *
+     * @param callerId  the id of the profile of the caller.
+     * @param profileId the id of the profile to change; may be the profile of the caller or no stored profile.
+     * @return the stored roles of the caller; empty if the profile of the caller is missing, locked, or closed.
+     */
+    Set<String> lockAndReadRoles(UUID callerId, UUID profileId);
 
     /**
      * @param filter  the filter.

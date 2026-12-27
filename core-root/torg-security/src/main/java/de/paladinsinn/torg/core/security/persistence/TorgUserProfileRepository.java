@@ -42,6 +42,28 @@ public interface TorgUserProfileRepository extends JpaRepository<TorgUserProfile
     Optional<TorgUserProfileEntity> findFirstByDiscordIdDigestIn(Collection<String> digests);
 
     /**
+     * Locks the profiles in the order of their ids until the end of the transaction, so transactions that lock the same
+     * profiles never wait for each other in a circle. The lock is the one of an update of the row: rows that refer to
+     * the profile, such as history entries, can still be written.
+     *
+     * @param ids the ids of the profiles; not empty.
+     * @return the ids of the stored profiles, all locked.
+     */
+    @Query(value = "SELECT id FROM torg_user_profile WHERE id IN (:ids) ORDER BY id FOR NO KEY UPDATE",
+            nativeQuery = true)
+    List<UUID> lockByIds(@Param("ids") Collection<UUID> ids);
+
+    /**
+     * Reads the roles from the database and not from a profile that the transaction already holds.
+     *
+     * @param id the id of the profile.
+     * @return the roles of the profile; empty if it is missing, locked, or closed.
+     */
+    @Query("select r from TorgUserProfileEntity p join p.roles r"
+            + " where p.id = :id and p.locked is null and p.closedAt is null")
+    List<String> findRolesOfActive(@Param("id") UUID id);
+
+    /**
      * Records the last role check with one update statement; the version and the time of the last change stay.
      *
      * @param id       the id of the profile.

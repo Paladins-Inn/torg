@@ -19,3 +19,20 @@ roles at the single sign-on first and stores them in the profile afterwards.
 
 An admin cannot remove `ADMIN` from their own profile. If the
 single sign-on is unavailable, the DCIS shows an error, and the roles stay unchanged.
+
+A new role takes effect at the next login of the user. A removed role ends within one minute, also in a running session.
+
+== Finding a Profile by Its UUID
+
+An orga, a judge, and an admin find every user profile by its UUID, for example from the history of an operative:
+
+. Open **User Profiles**.
+. Enter the complete UUID in **Name, user name, or complete UUID**.
+. Click **Filter**.
+
+The list shows exactly this profile, also if it is hidden, locked, or closed. An orga sees its name, user name, roles, and
+status, but cannot open a hidden profile. An empty list means that no profile has this UUID.
+
+== Assigning Operatives
+
+xref:dcis/judges/operatives.adoc[] describes how an orga, a judge, or an admin assigns an operative to another handler.

@@ -822,6 +822,12 @@ class FactionXpService {
 }
 
 
+interface FormerProfilePort {
+	{method}  {abstract} +delete ( profileId : UUID ) : int
+	{method}  {abstract} +deleteExpired ( now : Instant ) : int
+}
+
+
 enum HistoryAction {
 	{field} +ADDED
 	{field} +APPROVED
@@ -854,10 +860,15 @@ interface HistoryCommand {
 
 class HistoryEntries {
 	{field} {static} ~COMMANDER_FACTIONS_CHANGED : String
+	{field} {static} -NO_OWNER : String
+	{field} {static} ~OPERATIVE_HANDED_OVER : String
+	{field} {static} ~OPERATIVE_OWNER_CHANGED : String
+	{field} {static} ~OPERATIVE_TAKEN_OVER : String
 	{method}  {static} +action ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} -actionOf ( owner : HistoryOwner , action : HistoryAction , type : HistoryType , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} +change ( owner : HistoryOwner , action : HistoryAction ) : EventHistoryEntry
 	{method}  {static} +commanderFactions ( profile : UUID , added : Set , removed : Set ) : EventHistoryEntry
+	{method}  {static} ~ownerAssigned ( operative : UUID , change : OwnerChange ) : List
 	{method}  {static} +participation ( activity : HistoryOwner , action : HistoryAction , operative : UUID ) : EventHistoryEntry
 	{method}  {static} +privateAction ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} +pseudonymization ( owner : HistoryOwner ) : EventHistoryEntry
@@ -868,9 +879,12 @@ class HistoryEntries {
 
 class HistoryOwner {
 	{field} -controller : UUID
+	{field} -controllerSince : OffsetDateTime
 	{field} -id : UUID
+	{field} -sinceUnknown : boolean
 	{field} -type : HistoryOwnerType
 	{method} +controller () : UUID
+	{method} +controllerSince () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
@@ -882,6 +896,7 @@ class HistoryOwner {
 	{method}  {static} +of ( operative : Operative ) : HistoryOwner
 	{method}  {static} +of ( report : Report ) : HistoryOwner
 	{method}  {static} +of ( debrief : Debrief , briefing : Briefing ) : HistoryOwner
+	{method} +sinceUnknown () : boolean
 	{method} +toString () : String
 	{method} +type () : HistoryOwnerType
 }
@@ -890,7 +905,11 @@ class HistoryOwner {
 interface HistoryPersistencePort {
 	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method}  {abstract} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
+	{method}  {abstract} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
+	{method}  {abstract} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
+	{method}  {abstract} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
 	{method}  {abstract} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
+	{method}  {abstract} +replaceTexts ( entries : Collection , data : String , modified : OffsetDateTime ) : int
 }
 
 
@@ -922,22 +941,31 @@ class HistoryRecorder {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{method} -appendToProfile ( event : HistoryEvent , entry : HistoryEntry ) : HistoryEntry
+	{method}  {static} -entriesOf ( event : HistoryEvent ) : List
 	{method} +record ( event : HistoryEvent ) : List
 	{method} -textOf ( entry : EventHistoryEntry , text : String ) : String
 }
 
 
 class HistoryService {
+	{field} {static} -ID_MARK : String
+	{field} {static} -ID_PATTERN : String
 	{field} {static} -MANUAL_TYPES : Map
 	{field} {static} +READ_ALL_ROLES : Set
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +allowedTypes ( caller : OperativeCaller ) : Set
+	{method} -controls ( owner : HistoryOwner , caller : OperativeCaller ) : boolean
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
+	{method} -defaultTexts () : Predicate
+	{method} ~eraseTypedTexts ( operative : HistoryOwner ) : int
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -historySince ( owner : HistoryOwner , type : HistoryType , deleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
+	{method}  {static} -isErasable ( entry : HistoryEntry ) : boolean
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
+	{method} -registrationText ( action : HistoryAction , type : HistoryOwnerType ) : Pattern
 }
 
 
@@ -948,6 +976,7 @@ interface HistoryTextPort {
 
 interface ImageReferencePort {
 	{method}  {abstract} +isReferenced ( url : String ) : boolean
+	{method}  {abstract} +isReferencedElsewhere ( url : String , operative : UUID ) : boolean
 }
 
 
@@ -1297,11 +1326,6 @@ class OperativeFilter {
 }
 
 
-class OperativeNotAssignableException {
-	{field} {static} -serialVersionUID : long
-}
-
-
 class OperativeNotFoundException {
 	{field} {static} -serialVersionUID : long
 }
@@ -1312,11 +1336,16 @@ interface OperativeOwnerCommand {
 }
 
 
+interface OperativeOwnerQuery {
+	{method}  {abstract} +candidates ( caller : OperativeCaller ) : List
+}
+
+
 class OperativeOwnerService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{method} +assignOwner ( faction : String , id : UUID , owner : UUID , historyEntry : String , caller : OperativeCaller ) : Operative
-	{method} -publish ( change : DcisChange , changed : Operative , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
+	{method} +candidates ( caller : OperativeCaller ) : List
 	{method} -violationsOf ( owner : UUID ) : List
 }
 
@@ -1336,7 +1365,9 @@ interface OperativePersistencePort {
 
 
 interface OperativePortraitPort {
+	{method}  {abstract} +copy ( url : String , former : UUID , owner : UUID ) : Optional
 	{method}  {abstract} +delete ( url : String , owner : UUID ) : void
+	{method}  {abstract} +handOver ( url : String , former : UUID , owner : UUID ) : void
 	{method}  {abstract} +isUploadedBy ( url : String , owner : UUID ) : boolean
 	{method}  {abstract} +releaseOwner ( owner : UUID ) : int
 }
@@ -1788,6 +1819,7 @@ class TitleImages {
 	{field} {static} ~UPLOADED : String
 	{field} {static} -log : Logger
 	{method} +dropReplaced ( imageBefore : String , imageAfter : String , owners : UUID[] ) : void
+	{method} +handOver ( url : String , operative : UUID , former : UUID , owner : UUID ) : String
 	{method} +releaseOwner ( owner : UUID ) : int
 	{method} +violationsOfAttached ( imageBefore : String , imageAfter : String , owners : UUID[] ) : List
 }
@@ -1985,6 +2017,8 @@ FactionXpService ..|>  FactionXpQuery
 HistoryRecorder *--  HistoryPersistencePort : persistence
 HistoryRecorder *--  HistoryTextPort : texts
 HistoryRecorder *--  ProfileHistoryPort : profiles
+HistoryService "1" o-- "0..*"  HistoryAction : OPERATIVE_ACTIONS
+HistoryService "1" o-- "0..*"  HistoryAction : REGISTRATION_ACTIONS
 HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand
@@ -2013,8 +2047,10 @@ NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
 OperativeOwnerService *--  DcisEventPort : events
 OperativeOwnerService *--  OperativePersistencePort : operatives
+OperativeOwnerService *--  TitleImages : titleImages
 OperativeOwnerService *--  UserProfilePersistencePort : profiles
 OperativeOwnerService ..|>  OperativeOwnerCommand
+OperativeOwnerService ..|>  OperativeOwnerQuery
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  DcisEventPort : events
 OperativeService *--  HistoryService : history

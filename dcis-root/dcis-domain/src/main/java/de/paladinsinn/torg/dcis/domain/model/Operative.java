@@ -55,9 +55,17 @@ public class Operative {
     private final String faction = DEFAULT_FACTION;
     /**
      * The id of the user profile of the handler (player) who owns the operative; {@code null} if the operative belongs
-     * to the organisation, for example after its pseudonymization (ADR-041).
+     * to the organisation, for example after the purge of the profile of its handler (ADR-041, ADR-064). The deletion
+     * of an operative keeps the owner.
      */
     private final UUID owner;
+    /**
+     * The time since which the owner owns the operative: its creation or its last assignment. {@code null} if nobody owns
+     * it, or if the DCIS does not know the time; an unknown time never gives the owner more to read. The owner
+     * reads the {@code private} entries of the history only from this time on, and sees the creators of older entries no
+     * more than any other reader (ADR-041, ADR-053). It never leaves the DCIS.
+     */
+    private final OffsetDateTime ownerSince;
     /**
      * The name of the user profile that owns the operative, for display only; filled when the operative is read and
      * never stored with the operative. {@code null} if nobody owns the operative or the name is unknown.
@@ -108,6 +116,7 @@ public class Operative {
                 .id(UUID.randomUUID())
                 .faction(faction)
                 .owner(owner)
+                .ownerSince(owner == null ? null : now)
                 .created(now)
                 .modified(now)
                 .build();
@@ -144,7 +153,7 @@ public class Operative {
     /**
      * Reactivates a retired operative: the retirement time is removed, so the operative can be registered for
      * briefings and reports again. Everything else stays as it is; a pseudonymized operative keeps its pseudonym and
-     * stays without owner, and the removed data is not restored.
+     * its owner, if it has one, and the removed data is not restored.
      *
      * @param clock the clock to read the time of the change from.
      * @return an active copy of this operative.
@@ -157,16 +166,21 @@ public class Operative {
     }
 
     /**
-     * @return {@code true} if the operative has been pseudonymized (ADR-041): nobody owns it, and its name is the
-     *         pseudonym that {@link #pseudonymize(Clock)} gives it.
+     * An operative is pseudonymized as long as it carries nothing but its pseudonymized data (ADR-041): its name is the
+     * pseudonym of its id that {@link #pseudonymize(Clock)} gives it, and it has neither a description nor a portrait.
+     * The owner does not count, because the deletion keeps the assignment. {@link OperativeNamingPolicy} reserves the
+     * pseudonyms, so nobody gives such a name to an operative.
+     *
+     * @return {@code true} if the operative has been pseudonymized and got no data since.
      */
     public boolean isPseudonymized() {
-        return owner == null && id != null && pseudonymOf(id).equals(name);
+        return id != null && pseudonymOf(id).equals(name) && description == null && portraitUrl == null;
     }
 
     /**
-     * A pseudonymized operative that is still retired is frozen (ADR-041): nothing of it may change until it is
-     * reactivated. Because its name can not change in this state, the check by the name stays reliable.
+     * A pseudonymized operative that is still retired is frozen (ADR-041): nothing of its data may change until it is
+     * reactivated. Because no data can change in this state, the check by the data stays reliable; only the owner
+     * changes, by an assignment or by the purge of the profile of the owner.
      *
      * @return {@code true} if the operative is pseudonymized and retired.
      */
@@ -187,33 +201,28 @@ public class Operative {
     }
 
     /**
-     * @return {@code true} if the operative may get a new owner: it is active and nobody owns it, for example a
-     *         pseudonymized operative after its reactivation (ADR-041).
-     */
-    public boolean isAssignable() {
-        return owner == null && !isRetired();
-    }
-
-    /**
-     * Gives the operative a new owner (ADR-041). Everything else stays as it is; a pseudonymized operative keeps its
-     * pseudonym until the new owner renames it. The caller checks that the operative is {@link #isAssignable()}.
+     * Gives the operative a new owner (ADR-041). Everything else stays as it is: a retired operative stays retired,
+     * and a pseudonymized one keeps its pseudonym until the new owner reactivates and renames it.
      *
      * @param newOwner the id of the user profile of the new owner.
      * @param clock    the clock to read the time of the change from.
      * @return the copy of this operative with the new owner.
      */
     public Operative assignOwner(final UUID newOwner, final Clock clock) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
         return toBuilder()
                 .owner(newOwner)
+                .ownerSince(now)
                 .ownerName(null)
-                .modified(OffsetDateTime.now(clock))
+                .modified(now)
                 .build();
     }
 
     /**
-     * Pseudonymizes (and retires) the operative: the owner is removed, so the operative belongs to the organisation,
-     * the name is replaced, description and portrait are dropped (ADR-041). Faction, cosm, occupation, XP, money, and
-     * notes are kept, and so are its registrations for briefings and reports, which refer to the operative by its id.
+     * Pseudonymizes (and retires) the operative: the name is replaced, description and portrait are dropped (ADR-041).
+     * The owner is kept, so the operative stays assigned to its player, who may reactivate it. Faction, cosm,
+     * occupation, XP, money, and notes are kept, and so are its registrations for briefings and reports, which refer to
+     * the operative by its id.
      *
      * @param clock the clock to read the time from.
      * @return the pseudonymized copy of this operative.
@@ -221,13 +230,26 @@ public class Operative {
     public Operative pseudonymize(final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return toBuilder()
-                .owner(null)
-                .ownerName(null)
                 .name(pseudonymOf(id))
                 .description(null)
                 .portraitUrl(null)
                 .deleted(deleted == null ? now : deleted)
                 .modified(now)
+                .build();
+    }
+
+    /**
+     * Pseudonymizes (and retires) the operative and removes its owner, so it belongs to the organisation: the change
+     * before the purge of the user profile of the owner (ADR-041, ADR-064).
+     *
+     * @param clock the clock to read the time from.
+     * @return the pseudonymized copy of this operative without an owner.
+     */
+    public Operative releaseToOrganisation(final Clock clock) {
+        return pseudonymize(clock).toBuilder()
+                .owner(null)
+                .ownerSince(null)
+                .ownerName(null)
                 .build();
     }
 }

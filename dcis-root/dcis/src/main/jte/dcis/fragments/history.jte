@@ -85,7 +85,7 @@
                         <td class="dcis-col-date" data-label="${t.text("history.column.date")}">${row.date()}</td>
                         <td class="dcis-col-type" data-label="${t.text("history.column.type")}">${row.type()}@if(row.deleted()) <span class="badge text-bg-secondary">${t.text("history.deleted")}</span>@endif</td>
                         <td class="dcis-col-creator" data-label="${t.text("history.column.creator")}" title="${row.creator()}">${row.creator()}</td>
-                        <td class="dcis-text" data-label="${t.text("history.column.data")}">${row.data()}</td>
+                        <td class="dcis-text" data-label="${t.text("history.column.data")}">@for(var part : row.parts())@if(part.url() != null)<a href="${part.url()}">${part.text()}</a>@else${part.text()}@endif@endfor</td>
                     </tr>
                 @endfor
                 </tbody>

@@ -158,7 +158,8 @@ The field is not mandatory, because the system writes the entry after the user p
   A request with an API key takes the roles stored in the profile ({adr-061}).
 * The user profile is outside the tenant: it is global, like the roles ({adr-043}).
 * An active, publicly visible user profile is visible to everyone. The owner, `JUDGE`, and `ADMIN` see and manage
-  every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.
+  every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users,
+  apart from the lean data of a profile that it finds by its complete UUID or as a new owner of an operative ({adr-056}).
 * Only `JUDGE` and `ADMIN` may list deactivated user profiles. This is an exception to {adr-007}, which {adr-056}
   explains.
 * The profile and its roles live in the shared tables `torg_user_profile` and `torg_user_profile_role` of

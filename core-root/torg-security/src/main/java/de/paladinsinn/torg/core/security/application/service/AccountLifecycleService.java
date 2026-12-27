@@ -129,10 +129,11 @@ public class AccountLifecycleService implements AccountLifecycle {
     }
 
     @Override
-    public UserProfile close(final UUID id, final SecurityCaller caller) {
+    public UserProfile close(final UUID id, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, profiles);
         UserProfile stored = profiles.findById(id).filter(found -> access.manages(caller, found))
                 .orElseThrow(() -> new ProfileNotFoundException(id));
-        if (access.owns(caller, stored) && access.isAdmin(caller)) {
+        if (!access.closes(caller, stored)) {
             log.info("Account not closed: an admin does not close the own account. profile={}", id);
             throw new ProfileAccessDeniedException(caller.logId(), id);
         }
@@ -148,7 +149,8 @@ public class AccountLifecycleService implements AccountLifecycle {
     }
 
     @Override
-    public UserProfile setRetentionHold(final UUID id, final boolean held, final SecurityCaller caller) {
+    public UserProfile setRetentionHold(final UUID id, final boolean held, final SecurityCaller requester) {
+        SecurityCaller caller = CurrentCaller.of(requester, id, profiles);
         if (!access.isAdmin(caller)) {
             log.info("Retention hold denied: the caller is no admin. profile={}, caller={}", id, caller.logId());
             throw new ProfileAccessDeniedException(caller.logId(), id);

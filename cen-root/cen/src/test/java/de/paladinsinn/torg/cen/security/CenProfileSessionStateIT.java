@@ -60,6 +60,8 @@ class CenProfileSessionStateIT {
         jdbc.update("INSERT INTO torg_user_profile (id, version, created, modified, issuer, subject, user_name, name,"
                 + " publicly_visible) VALUES (?, 0, now(), now(), ?, ?, ?, 'SYN Editor', false)",
                 id, ISSUER, "sub-" + id, "user-" + id);
+        // The roles of the login below, which the check of the session compares with the profile (ADR-064).
+        jdbc.update("INSERT INTO torg_user_profile_role (user_profile_id, role) VALUES (?, 'editor')", id);
         if (closed) {
             jdbc.update("UPDATE torg_user_profile SET closed_at = now(), purge_after = now() + interval '3 years'"
                     + " WHERE id = ?", id);

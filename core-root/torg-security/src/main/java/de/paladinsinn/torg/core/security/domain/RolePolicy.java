@@ -35,6 +35,8 @@ import java.util.TreeSet;
  *     roles, but grant nothing by this;</li>
  *     <li>{@code keyViewerRoles}: the roles that list and revoke the API keys of every profile;</li>
  *     <li>{@code restoreRoles} and {@code ownerRestores}: who opens a closed account again besides the admin;</li>
+ *     <li>{@code idSearchRoles}: the roles that find every profile by its complete id in the profile list, whatever
+ *     its state and visibility, in the lean view only;</li>
  *     <li>{@code baseRole}: the role of a new profile at its first web login;</li>
  *     <li>{@code publicProfiles}: active, publicly visible profiles are visible to everyone, anonymous users
  *     included;</li>
@@ -108,6 +110,7 @@ public final class RolePolicy {
         known(this.rules.managerRoles());
         known(this.rules.keyViewerRoles());
         known(this.rules.restoreRoles());
+        known(this.rules.idSearchRoles());
         known(this.rules.historyReadAllRoles());
         known(this.rules.manualHistory().keySet());
         if (this.rules.baseRole() != null && !catalogue.fixedRoles().contains(this.rules.baseRole())) {
@@ -306,6 +309,14 @@ public final class RolePolicy {
 
     /**
      * @param callerRoles the roles of the caller.
+     * @return {@code true} if the caller finds every profile by its complete id: a role of {@code idSearchRoles}.
+     */
+    public boolean searchesById(final Collection<String> callerRoles) {
+        return anyOf(callerRoles, rules.idSearchRoles());
+    }
+
+    /**
+     * @param callerRoles the roles of the caller.
      * @return {@code true} if the caller reads every history entry: the admin or a role of
      *         {@code historyReadAllRoles}.
      */
@@ -341,6 +352,7 @@ public final class RolePolicy {
      *                            roles; they grant nothing by this.
      * @param keyViewerRoles      the roles that list and revoke the API keys of every profile.
      * @param restoreRoles        the roles that open closed accounts again besides the admin.
+     * @param idSearchRoles       the roles that find every profile by its complete id in the profile list.
      * @param ownerRestores       whether the owner opens the own closed account again.
      * @param baseRole            the fixed role of a new profile at its first web login; {@code null} for none.
      * @param publicProfiles      whether active, publicly visible profiles are visible to everyone.
@@ -351,7 +363,7 @@ public final class RolePolicy {
     @SuppressWarnings("java:S107") // the parts of the extensions of a policy
     public record Rules(Set<String> selfService, Set<String> resignable, Set<String> notOnOwn,
                         Set<String> managerRoles, Set<String> keyViewerRoles, Set<String> restoreRoles,
-                        boolean ownerRestores, String baseRole, boolean publicProfiles,
+                        Set<String> idSearchRoles, boolean ownerRestores, String baseRole, boolean publicProfiles,
                         Set<String> historyReadAllRoles, Map<String, Set<HistoryVisibility>> manualHistory) {
         /** No extension. */
         public static final Rules NONE = Rules.builder().build();
@@ -366,6 +378,7 @@ public final class RolePolicy {
             managerRoles = copy(managerRoles);
             keyViewerRoles = copy(keyViewerRoles);
             restoreRoles = copy(restoreRoles);
+            idSearchRoles = copy(idSearchRoles);
             historyReadAllRoles = copy(historyReadAllRoles);
             baseRole = baseRole == null || baseRole.isBlank() ? null : baseRole;
             Map<String, Set<HistoryVisibility>> manual = new LinkedHashMap<>();

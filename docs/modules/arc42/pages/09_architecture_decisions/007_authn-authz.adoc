@@ -89,7 +89,8 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - **One token path:** APIs accept plain access tokens. Clients need no ticket exchange.
 - **Token size:** Each group membership adds a path to the tokens. Many fine-grained groups make the tokens larger.
 - **Role changes:** A changed group membership takes effect with the next login in the browser and with the next
-  token at the REST API. A browser session keeps the roles of its login until it ends ({adr-056}, {adr-064}).
+  token at the REST API. A role that the stored user profile lost ends in running browser sessions within one minute
+  ({adr-056}, {adr-064}).
 - **Testing:** Tests use signed tokens with group claims; they need no Keycloak Authorization Services.
 - **Observability:** Logs and audit capture the subject and the decision, never the token.
 
@@ -147,6 +148,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| A role that the stored user profile lost ends in running browser sessions within one minute ({adr-064}).
 | 2026-12-26
 | The logout of an OpenID Connect session also ends the session at Keycloak (RP-initiated logout).
 | 2026-12-25

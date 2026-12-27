@@ -25,6 +25,8 @@ import java.util.UUID;
  * @param replaceable          whether the text of the user replaces the default text.
  * @param pseudonymizedCreator the former owner whose entries of this data object are pseudonymized before the entry
  *                             is written (ADR-041); {@code null} for none.
+ * @param withoutCreator       whether the entry has no creator although the event has an actor, so that the creator gets
+ *                             no reading right on it.
  * @author klenkes74
  * @since 4.1.0
  */
@@ -35,7 +37,8 @@ public record EventHistoryEntry(
         String textKey,
         List<Object> arguments,
         boolean replaceable,
-        UUID pseudonymizedCreator) {
+        UUID pseudonymizedCreator,
+        boolean withoutCreator) {
     /**
      * Validates the entry and copies the arguments.
      *
@@ -46,6 +49,7 @@ public record EventHistoryEntry(
      * @param arguments            the arguments of the default text.
      * @param replaceable          whether the text of the user replaces the default text.
      * @param pseudonymizedCreator the former owner whose entries are pseudonymized.
+     * @param withoutCreator       whether the entry has no creator.
      */
     public EventHistoryEntry {
         Objects.requireNonNull(ownerType, "ownerType");
@@ -53,6 +57,25 @@ public record EventHistoryEntry(
         Objects.requireNonNull(visibility, "visibility");
         Objects.requireNonNull(textKey, "textKey");
         arguments = List.copyOf(Objects.requireNonNull(arguments, "arguments"));
+    }
+
+    /**
+     * An entry whose creator is the actor of the event.
+     *
+     * @param ownerType            the kind of the data object.
+     * @param ownerId              the id of the data object.
+     * @param visibility           the type of the entry.
+     * @param textKey              the message key of the default text.
+     * @param arguments            the arguments of the default text.
+     * @param replaceable          whether the text of the user replaces the default text.
+     * @param pseudonymizedCreator the former owner whose entries are pseudonymized.
+     */
+    // Explicit constructor: it is a record overload that fills the omitted component.
+    @SuppressWarnings("java:S107") // the parts of an entry
+    public EventHistoryEntry(final HistoryOwnerType ownerType, final UUID ownerId, final HistoryType visibility,
+                             final String textKey, final List<Object> arguments, final boolean replaceable,
+                             final UUID pseudonymizedCreator) {
+        this(ownerType, ownerId, visibility, textKey, arguments, replaceable, pseudonymizedCreator, false);
     }
 
     /**
@@ -75,6 +98,15 @@ public record EventHistoryEntry(
      * @return a copy that pseudonymizes the entries of the former owner first.
      */
     public EventHistoryEntry pseudonymizing(final UUID formerCreator) {
-        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable, formerCreator);
+        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable, formerCreator,
+                withoutCreator);
+    }
+
+    /**
+     * @return a copy that is stored without a creator: the acting user of the event gets no reading right on it.
+     */
+    public EventHistoryEntry anonymous() {
+        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable,
+                pseudonymizedCreator, true);
     }
 }

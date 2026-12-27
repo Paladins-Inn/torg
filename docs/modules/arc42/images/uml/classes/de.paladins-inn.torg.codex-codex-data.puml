@@ -375,6 +375,16 @@ class JpaEntryTagAdapter {
 }
 
 
+class JpaFormerIdentityAdapter {
+	{field} {static} -FORMER : String
+	{field} {static} -PROFILES : String
+	{field} -entities : EntityManager
+	{method} +delete ( profile : UUID ) : int
+	{method} +deleteExpired ( now : Instant ) : int
+	{method} -exists ( table : String ) : boolean
+}
+
+
 class JpaItemPersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List

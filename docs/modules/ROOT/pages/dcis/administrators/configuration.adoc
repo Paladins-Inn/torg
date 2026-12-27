@@ -142,8 +142,11 @@ You normally change none of them; the table shows what the DCIS sets.
 | `true`: the profile page shows the Discord link with the command `/link`.
 
 | session-state.enabled
-| `true`: a profile locked or closed during a web session loses its roles and its ownership within one minute
-  (`session-state.max-age`, default `PT1M`).
+| `true`: a profile locked or closed during a web session loses its roles and its ownership within one minute, and a
+  role that the profile lost ends in the running session (`session-state.max-age`, default `PT1M`).
+
+| session-state.failure-grace
+| The time in which the last known roles of an active profile count while the profile cannot be read (default `PT5M`).
 
 | web.view-switch.enabled
 | `true`: the profile list offers the switch between a table and tiles.
@@ -160,7 +163,7 @@ The DCIS deletes a closed user profile three years after its closing, unless an 
 
 . The job lists the closed profiles whose purge time has come and that are not on hold.
 . For each profile, one transaction locks the profile and checks that it is still due.
-. The DCIS pseudonymizes the operatives of the profile, as at a deletion ({adr-041}).
+. The DCIS pseudonymizes the operatives of the profile, deleted ones included, and removes their owner ({adr-041}).
 . The DCIS rewrites the history entries that the profile wrote or that belong to it: they lose their creator and get
   the text `Removed by pseudonymization` ({adr-053}).
 . The DCIS removes the profile from the briefings and reports as commander and from the arbitrations as judge,

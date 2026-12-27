@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The edit form of a user profile (ADR-064): name, visibility, time zone, the preferred notification channel (owner
-     and admin only, ADR-055), and the fields of the profile extensions that the viewer edits. The roles, the Discord link, and the DriveThruRPG key change on the detail page.
+<%-- The edit form of a user profile (ADR-064): name, the visibility and the preferred notification channel (owner and
+     admin only, ADR-055) if the application shows them, time zone, and the fields of the profile extensions that the viewer edits. The roles, the Discord link, and the DriveThruRPG key change on the detail page.
 
      view   the form.
      t      the texts. --%>
@@ -23,12 +23,16 @@
         <input class="form-control${view.nameInvalid() ? " is-invalid" : ""}" id="torg-up-name" name="name" type="text"
                value="${view.name()}" maxlength="${view.nameMaxLength()}" required aria-invalid="${view.nameInvalid() ? "true" : "false"}">
     </div>
-    <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" id="torg-up-visible" name="publiclyVisible" value="true"
-               checked="${view.publiclyVisible()}" aria-describedby="torg-up-visible-hint">
-        <label class="form-check-label" for="torg-up-visible">${t.text("user-profile.visibility.public")}</label>
-        <div class="form-text" id="torg-up-visible-hint">${t.text("user-profile.visibility.hint")}</div>
-    </div>
+    @if(view.visibilityShown())
+        <div class="form-check mb-3">
+            <%-- A browser sends nothing for an unchecked box; the marker tells it from a form without the box. --%>
+            <input type="hidden" name="_publiclyVisible" value="on">
+            <input class="form-check-input" type="checkbox" id="torg-up-visible" name="publiclyVisible" value="true"
+                   checked="${view.publiclyVisible()}" aria-describedby="torg-up-visible-hint">
+            <label class="form-check-label" for="torg-up-visible">${t.text("user-profile.visibility.public")}</label>
+            <div class="form-text" id="torg-up-visible-hint">${t.text("user-profile.visibility.hint")}</div>
+        </div>
+    @endif
     <div class="mb-3">
         <label class="form-label" for="torg-up-time-zone">${t.text("user-profile.field.timeZone")}
             <span class="text-body-secondary" aria-hidden="true">(${t.text("user-profile.field.required")})</span></label>

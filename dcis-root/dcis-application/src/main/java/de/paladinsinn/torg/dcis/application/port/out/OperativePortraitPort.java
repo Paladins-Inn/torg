@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.out;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -34,6 +35,27 @@ public interface OperativePortraitPort {
      *         the profile uploaded; {@code false} otherwise, also for an external url.
      */
     boolean isUploadedBy(String url, UUID owner);
+
+    /**
+     * Gives an uploaded image another owner if the former owner uploaded it, in the transaction of the caller, when its
+     * data object gets another owner (ADR-041, ADR-042). An image of another user stays as it is.
+     *
+     * @param url    the image url.
+     * @param former the id of the user profile that must own the image.
+     * @param owner  the id of the user profile that owns it afterwards.
+     */
+    void handOver(String url, UUID former, UUID owner);
+
+    /**
+     * Copies an uploaded image, its framing included, for another owner if the former owner uploaded it, in the
+     * transaction of the caller. The image itself and its owner stay as they are (ADR-041, ADR-042).
+     *
+     * @param url    the image url.
+     * @param former the id of the user profile that must own the image.
+     * @param owner  the id of the user profile that owns the copy.
+     * @return the url of the copy; empty if the image does not exist or belongs to another user.
+     */
+    Optional<String> copy(String url, UUID former, UUID owner);
 
     /**
      * Removes a user profile from every image that it uploaded, in the transaction of the caller, before the profile is

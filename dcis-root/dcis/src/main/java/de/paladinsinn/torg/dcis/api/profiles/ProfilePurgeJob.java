@@ -6,10 +6,12 @@
 package de.paladinsinn.torg.dcis.api.profiles;
 
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.dcis.application.port.out.FormerProfilePort;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,6 +27,9 @@ import java.util.UUID;
  * {@code /link}, ADR-038). The deletion is a condition on the expiry, so replicas that run it at the same time do no
  * harm, and a failure of one part does not stop the other.</p>
  *
+ * <p>At last, the run deletes the copies in the former tables whose profile was purged before the purge deleted the copy
+ * too ({@link FormerProfilePort#deleteExpired}); after the first run, it finds nothing.</p>
+ *
  * @author klenkes74
  * @since 4.1.0
  */
@@ -33,6 +38,11 @@ import java.util.UUID;
 public class ProfilePurgeJob implements Runnable {
     @NonNull
     private final AccountLifecycle accounts;
+    /** The former tables of the DCIS; the release that drops them removes this step. */
+    @NonNull
+    private final FormerProfilePort formerProfiles;
+    @NonNull
+    private final Clock clock;
 
     @Override
     public void run() {
@@ -40,13 +50,14 @@ public class ProfilePurgeJob implements Runnable {
     }
 
     /**
-     * Purges every due profile and deletes the expired link codes.
+     * Purges every due profile and deletes the expired link codes and the former copies of purged profiles.
      *
-     * @return the counts of the run; the link codes are only logged.
+     * @return the counts of the run; the link codes and the former copies are only logged.
      */
     public Result purge() {
         Result result = purgeProfiles();
         purgeExpiredLinkCodes();
+        purgeFormerCopies();
         return result;
     }
 
@@ -81,6 +92,16 @@ public class ProfilePurgeJob implements Runnable {
             log.info("Purge of expired link codes finished. expired={}", expired);
         } catch (RuntimeException e) {
             log.warn("Expired link codes not purged; the next run tries again. error={}", e.getClass().getName());
+        }
+    }
+
+    private void purgeFormerCopies() {
+        try {
+            int deleted = formerProfiles.deleteExpired(clock.instant());
+            log.info("Purge of former copies of purged user profiles finished. deleted={}", deleted);
+        } catch (RuntimeException e) {
+            log.warn("Former copies of purged user profiles not deleted; the next run tries again. error={}",
+                    e.getClass().getName());
         }
     }
 

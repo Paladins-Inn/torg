@@ -100,4 +100,16 @@ class SourceObjectTest {
         assertThat(SourceKind.values()).filteredOn(SourceKind::isCampaignWide)
                 .containsExactly(SourceKind.DECISION_POINT);
     }
+
+    @Test
+    void thePersonIsRemovedFromAPseudonymisedAndRetiredOperativeOnly() {
+        SourceObject operative = of(SourceKind.OPERATIVE);
+
+        assertThat(operative.isPersonRemoved()).isFalse();
+        assertThat(operative.toBuilder().pseudonymized(false).deleted(NOW).build().isPersonRemoved()).isFalse();
+        assertThat(operative.toBuilder().pseudonymized(true).build().isPersonRemoved()).isFalse();
+        assertThat(operative.toBuilder().pseudonymized(true).deleted(NOW).build().isPersonRemoved()).isTrue();
+        assertThat(operative.toBuilder().pseudonymized(true).build().fingerprint())
+                .isNotEqualTo(operative.fingerprint());
+    }
 }

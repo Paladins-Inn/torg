@@ -132,6 +132,13 @@ public class TorgSecurityProperties {
         /** The roles that list and revoke the API keys of every profile, for example the DCIS {@code judge}. */
         private List<String> keyViewerRoles = new ArrayList<>();
 
+        /**
+         * The roles that find every profile by its complete id in the search field of the profile list, whatever its
+         * state and visibility, for example the DCIS {@code orga}, {@code judge}, and {@code admin}. The list shows
+         * them name, user name, roles, and state; the roles give no right on the profile. Empty by default: nobody.
+         */
+        private List<String> idSearchRoles = new ArrayList<>();
+
         /** The roles that open closed accounts again besides the admin, for example the DCIS {@code judge}. */
         private List<String> restoreRoles = new ArrayList<>();
 

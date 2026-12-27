@@ -1607,6 +1607,13 @@ class Form {
 }
 
 
+class FormerIdentityPurgeHook {
+	{field} -formerIdentities : FormerIdentityPort
+	{field} {static} -log : Logger
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
 class GalleryImageViewModel {
 	{field} -altText : String
 	{field} -sourceLabel : String

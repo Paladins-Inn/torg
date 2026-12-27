@@ -41,7 +41,7 @@ class OperativeVisibilityTest {
     void ownersJudgesAndAdminsDeleteAndReactivateButOrgaDoesNot() {
         OperativeCaller admin = new OperativeCaller("admin", Set.of("ADMIN"));
         OperativeCaller judge = new OperativeCaller("judge", Set.of("JUDGE"));
-        Operative ownerless = OPERATIVE.toBuilder().id(UUID.randomUUID()).build().pseudonymize(CLOCK);
+        Operative ownerless = OPERATIVE.toBuilder().id(UUID.randomUUID()).build().releaseToOrganisation(CLOCK);
 
         for (OperativeCaller caller : new OperativeCaller[] {OWNER, judge, admin}) {
             assertThat(OperativeVisibility.canDelete(OPERATIVE, caller)).isTrue();
@@ -51,7 +51,9 @@ class OperativeVisibilityTest {
             assertThat(OperativeVisibility.canDelete(OPERATIVE, caller)).isFalse();
             assertThat(OperativeVisibility.canReactivate(OPERATIVE, caller)).isFalse();
         }
-        // Nobody owns a pseudonymized operative: only JUDGE and ADMIN.
+        // The owner of a deleted operative keeps the right; nobody owns one of the organisation: only JUDGE and ADMIN.
+        assertThat(OperativeVisibility.canReactivate(
+                OPERATIVE.toBuilder().id(UUID.randomUUID()).build().pseudonymize(CLOCK), OWNER)).isTrue();
         assertThat(OperativeVisibility.canReactivate(ownerless, judge)).isTrue();
         assertThat(OperativeVisibility.canReactivate(ownerless, OWNER)).isFalse();
         assertThat(OperativeVisibility.canDelete(ownerless, ORGA)).isFalse();

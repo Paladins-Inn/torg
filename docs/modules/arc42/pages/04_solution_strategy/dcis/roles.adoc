@@ -466,12 +466,14 @@ a|
 
 a|
 * View and edit operative details
-* Retire operatives, but neither delete nor reactivate them, nor assign a new owner
+* Retire operatives, but neither delete nor reactivate them
 * Add manual history entries, also to frozen operatives
+* Assign an operative to another handler, also a deleted one
 |
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Retire Operative]
+* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign an Operative to Another Handler]
 
 a|
 * Manage briefings and remove their registrations, without approving or declining a registration
@@ -570,13 +572,13 @@ a|
 * View operative details with the owner
 * Delete operatives by pseudonymising them
 * Reactivate retired operatives, pseudonymized ones included
-* Assign a new owner to an active operative without owner
+* Assign an operative to another handler, also a deleted one
 * Add manual history entries, also to frozen operatives
 |
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
-* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign a New Owner to an Operative]
+* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign an Operative to Another Handler]
 
 a|
 * List or browse tiles of all active and deleted arbitrations
@@ -719,7 +721,7 @@ a|
 * View and edit operative details
 * Retire or reactivate operatives
 * Delete operatives by pseudonymising them
-* Assign a new owner to an active operative without owner
+* Assign an operative to another handler, also a deleted one
 * Add manual history entries, also to frozen operatives
 |
 * xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
@@ -727,7 +729,7 @@ a|
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
-* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign a New Owner to an Operative]
+* xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign an Operative to Another Handler]
 
 a|
 * Manage notes to operatives

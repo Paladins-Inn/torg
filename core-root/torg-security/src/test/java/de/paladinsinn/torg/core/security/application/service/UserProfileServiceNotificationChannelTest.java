@@ -65,6 +65,7 @@ class UserProfileServiceNotificationChannelTest {
         stored = UserProfile.newFor(OWN_ID, new UserProfile.Identity(ISSUER, "sub-own"), "syn-own", "Syn Own",
                 null, Set.of(Fixtures.HANDLER), null, clock).toBuilder().version(1L).build();
         when(persistence.findById(OWN_ID)).thenAnswer(call -> Optional.of(stored));
+        when(persistence.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
     private UserProfileChanges changes(final String channel) {

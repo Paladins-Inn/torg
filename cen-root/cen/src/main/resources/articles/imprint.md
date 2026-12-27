@@ -5,7 +5,7 @@ id: b05cd0f5-2184-482e-b048-e368d0bcf032
 
 ## Information conforming § 5 DDG
 
-Paladins Inn\
+Kaiserpfalz EDV-Service, Paladins Inn\
 Roland T. Lichti\
 Darmstädter Straße 12\
 64625 Bensheim\

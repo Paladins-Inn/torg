@@ -59,6 +59,10 @@ public final class Fixtures {
     /** The DCIS manager role. */
     public static final String JUDGE = "judge";
 
+    /** Every role of the tests: the stored roles of a caller who lost no role since the sign-in (ADR-064). */
+    public static final Set<String> EVERY_ROLE = Set.of(ADMIN, CHIEF, EDITOR_A, EDITOR_B, HANDLER, COMMANDER, ORGA,
+            JUDGE);
+
     /**
      * @return the role catalogue of the DCIS.
      */
@@ -75,6 +79,7 @@ public final class Fixtures {
                 ORGA, List.of(JUDGE)), List.of(ADMIN), ADMIN, List.of(), RolePolicy.Rules.builder()
                 .selfService(Set.of(HANDLER, COMMANDER)).resignable(Set.of(JUDGE, ORGA)).notOnOwn(Set.of(ORGA))
                 .managerRoles(Set.of(JUDGE)).keyViewerRoles(Set.of(JUDGE)).restoreRoles(Set.of(JUDGE))
+                .idSearchRoles(Set.of(ORGA, JUDGE, ADMIN))
                 .ownerRestores(true).baseRole(HANDLER).publicProfiles(publicProfiles)
                 .historyReadAllRoles(Set.of(JUDGE, ORGA))
                 .manualHistory(Map.of(ADMIN, EnumSet.allOf(HistoryVisibility.class),

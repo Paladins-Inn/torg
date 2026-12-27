@@ -8,39 +8,36 @@ package de.paladinsinn.torg.dcis.application.service;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent.OwnerChange;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
-import de.paladinsinn.torg.dcis.domain.event.DcisChange;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
-import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
@@ -48,11 +45,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Giving an operative without owner a new owner (ADR-041): who may do it, which operatives and profiles qualify, and
- * the history entry of the change (ADR-053). All data is synthetic.
+ * Assigning an operative to another owner (ADR-041): who may do it, that every state qualifies, which profiles qualify,
+ * and the one event of the change; the use case itself writes no history (ADR-053). All data is synthetic.
  */
 @ExtendWith(MockitoExtension.class)
 class OperativeOwnerServiceTest {
@@ -63,19 +61,24 @@ class OperativeOwnerServiceTest {
             UUID.fromString("00000000-0000-4000-8000-0000000000c1"));
     private static final OperativeCaller ADMIN = new OperativeCaller("syn-admin", Set.of("ADMIN"),
             UUID.fromString("00000000-0000-4000-8000-0000000000c2"));
+    private static final UUID FORMER = UUID.fromString("00000000-0000-4000-8000-0000000000c4");
+    private static final OperativeCaller PLAYER = new OperativeCaller("syn-player", Set.of("HANDLER"),
+            UUID.fromString("00000000-0000-4000-8000-0000000000c5"));
+    private static final OperativeCaller COMMANDER = new OperativeCaller("syn-commander", Set.of("COMMANDER"),
+            UUID.fromString("00000000-0000-4000-8000-0000000000c6"));
     private static final OperativeCaller ORGA = new OperativeCaller("syn-orga", Set.of("ORGA"),
             UUID.fromString("00000000-0000-4000-8000-0000000000c3"));
-    private static final HistoryTextPortStub TEXTS = new HistoryTextPortStub(Map.of(
-            "history.owner.operative", "operative",
-            "history.default.owner_assigned", "Assigned {0} to a new owner"));
 
     @Mock
     private OperativePersistencePort operatives;
     @Mock
     private UserProfilePersistencePort profiles;
     @Mock
-    private HistoryPersistencePort historyPersistence;
+    private OperativePortraitPort portraits;
+    @Mock
+    private ImageReferencePort references;
 
+    private TitleImages images;
     private ArbitrationFixtures.RecordingEvents events;
     private OperativeOwnerService service;
     private Operative ownerless;
@@ -83,76 +86,139 @@ class OperativeOwnerServiceTest {
 
     @BeforeEach
     void setUp() {
-        events = new ArbitrationFixtures.RecordingEvents(
-                new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
-        service = new OperativeOwnerService(operatives, profiles, events, CLOCK);
+        events = new ArbitrationFixtures.RecordingEvents();
+        images = new TitleImages(portraits, references);
+        service = new OperativeOwnerService(operatives, profiles, images, events, CLOCK);
         ownerless = Operative.newFor(FACTION, UUID.randomUUID(), CLOCK).toBuilder().name("Syn Runner").version(5)
-                .build().pseudonymize(CLOCK).reactivate(CLOCK);
+                .build().releaseToOrganisation(CLOCK).reactivate(CLOCK);
         handler = UserProfile.newFor(ISSUER, "sub-syn-handler", "syn-handler", "SYN Handler", null,
                 EnumSet.of(UserRole.HANDLER), CLOCK);
     }
 
     @Test
     void requiresAllCollaborators() {
-        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(null, profiles, events, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(operatives, null, events, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(operatives, profiles, null, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeOwnerService(operatives, profiles, events, null));
+                () -> new OperativeOwnerService(null, profiles, images, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeOwnerService(operatives, null, images, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeOwnerService(operatives, profiles, null, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeOwnerService(operatives, profiles, images, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeOwnerService(operatives, profiles, images, events, null));
+    }
+
+    /** Every state with and without an owner, for ORGA, JUDGE, and ADMIN. */
+    private static List<Operative> everyState() {
+        Operative owned = Operative.newFor(FACTION, FORMER, CLOCK).toBuilder().name("Syn Runner").version(5)
+                .description("Syn text").build();
+        Operative ownerless = owned.toBuilder().owner(null).build();
+        return List.of(owned, owned.retire(CLOCK), owned.pseudonymize(CLOCK), ownerless, ownerless.retire(CLOCK),
+                ownerless.pseudonymize(CLOCK));
     }
 
     @Test
-    void judgesAndAdminsGiveAnOperativeWithoutOwnerTheProfileOfAHandler() {
-        for (OperativeCaller caller : new OperativeCaller[] {JUDGE, ADMIN}) {
-            when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
-            when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
-            when(operatives.save(any(Operative.class)))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
+    void orgaJudgesAndAdminsAssignEveryOperativeAndItsStateStays() {
+        when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
+        when(operatives.save(any(Operative.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        for (OperativeCaller caller : new OperativeCaller[] {ORGA, JUDGE, ADMIN}) {
+            for (Operative stored : everyState()) {
+                when(operatives.findById(stored.getId())).thenReturn(Optional.of(stored));
 
-            Operative result = service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, caller);
+                Operative result = service.assignOwner(FACTION, stored.getId(), handler.getId(), null, caller);
 
-            assertThat(result.getOwner()).isEqualTo(handler.getId());
-            assertThat(result.getName()).isEqualTo(ownerless.getName());
-            assertThat(result.getVersion()).as("compared again by the persistence").isEqualTo(5);
-            assertThat(result.getModified()).isEqualTo(OffsetDateTime.now(CLOCK));
+                assertThat(result.getOwner()).isEqualTo(handler.getId());
+                assertThat(result.getName()).isEqualTo(stored.getName());
+                assertThat(result.getDescription()).isEqualTo(stored.getDescription());
+                assertThat(result.getDeleted()).as("not reactivated").isEqualTo(stored.getDeleted());
+                assertThat(result.getVersion()).as("compared again by the persistence").isEqualTo(5);
+                assertThat(result.getModified()).isEqualTo(OffsetDateTime.now(CLOCK));
+                assertThat(events.all.getLast()).isEqualTo(new OperativeEvent(DcisChange.UPDATED, result,
+                        EventHistory.of(caller.profileId(), null),
+                        new OwnerChange(stored.getOwner(), handler.getId())));
+            }
         }
-        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(operatives, org.mockito.Mockito.times(2)).save(any(Operative.class));
-        verify(historyPersistence, org.mockito.Mockito.times(2)).append(entry.capture());
-        assertThat(entry.getValue().getData()).isEqualTo("Assigned operative to a new owner");
-        assertThat(entry.getValue().getType()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(entry.getValue().getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
-        assertThat(entry.getValue().getOwnerId()).isEqualTo(ownerless.getId());
-        assertThat(entry.getValue().getCreator()).isEqualTo(ADMIN.profileId());
-        assertThat(entry.getValue().getData()).doesNotContain(handler.getId().toString())
-                .doesNotContain(handler.getName());
+        assertThat(events.all).as("one event per assignment").hasSize(3 * everyState().size());
+        verifyNoInteractions(portraits);
     }
 
     @Test
-    void theTextOfTheUserReplacesTheDefaultText() {
+    void theEventCarriesTheTextOfTheUserAsItIs() {
         when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
         when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
         when(operatives.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.assignOwner(FACTION, ownerless.getId(), handler.getId(), "  Back to its player ", JUDGE);
+        Operative result = service.assignOwner(FACTION, ownerless.getId(), handler.getId(), "  Back to its player ",
+                JUDGE);
 
-        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
         verify(operatives).save(any(Operative.class));
-        verify(historyPersistence).append(entry.capture());
-        assertThat(entry.getValue().getData()).isEqualTo("Back to its player");
+        assertThat(events.all).containsExactly(
+                new OperativeEvent(DcisChange.UPDATED, result,
+                EventHistory.of(JUDGE.profileId(), "  Back to its player "), new OwnerChange(null, handler.getId())));
     }
 
     @Test
-    void orgaTheFormerOwnerAndOthersAreDenied() {
-        when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
-        for (OperativeCaller caller : new OperativeCaller[] {ORGA,
-                new OperativeCaller("syn-player", Set.of("HANDLER"), UUID.randomUUID()),
-                OperativeCaller.anonymous()}) {
-            assertThatThrownBy(() -> service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, caller))
-                    .isInstanceOf(OperativeAccessDeniedException.class);
+    void anUploadedPortraitGoesToTheNewOwner() {
+        String portrait = "/images/" + UUID.randomUUID();
+        Operative owned = everyState().getFirst().toBuilder().portraitUrl(portrait).build();
+        when(operatives.findById(owned.getId())).thenReturn(Optional.of(owned));
+        when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
+        when(operatives.save(any(Operative.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.assignOwner(FACTION, owned.getId(), handler.getId(), null, ORGA).getPortraitUrl())
+                .isEqualTo(portrait);
+
+        verify(portraits).handOver(portrait, FORMER, handler.getId());
+
+        // Another data object uses the image: the operative gets a copy.
+        String copy = "/images/" + UUID.randomUUID();
+        when(references.isReferencedElsewhere(portrait, owned.getId())).thenReturn(true);
+        when(portraits.copy(portrait, FORMER, handler.getId())).thenReturn(Optional.of(copy));
+        assertThat(service.assignOwner(FACTION, owned.getId(), handler.getId(), null, ORGA).getPortraitUrl())
+                .isEqualTo(copy);
+    }
+
+    @Test
+    void assigningThePresentOwnerAgainChangesNothing() {
+        for (Operative stored : everyState().subList(0, 3)) {
+            when(operatives.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+            assertThat(service.assignOwner(FACTION, stored.getId(), FORMER, "Syn text", ORGA)).isSameAs(stored);
         }
         verify(operatives, never()).save(any(Operative.class));
+        verifyNoInteractions(profiles);
+        assertThat(events.all).isEmpty();
+    }
+
+    @Test
+    void theCandidatesAreAllActiveHandlersForWhoeverAssignsOperatives() {
+        when(profiles.findAll(new UserProfileSearch(UserRole.HANDLER, true, null, null, false)))
+                .thenReturn(List.of(handler));
+
+        for (OperativeCaller caller : new OperativeCaller[] {ORGA, JUDGE, ADMIN}) {
+            assertThat(service.candidates(caller)).containsExactly(handler);
+        }
+        for (OperativeCaller caller : new OperativeCaller[] {PLAYER, COMMANDER, OperativeCaller.anonymous()}) {
+            assertThatThrownBy(() -> service.candidates(caller)).isInstanceOf(OperativeAccessDeniedException.class);
+        }
+    }
+
+    @Test
+    void noPlayerEverAssignsAnOperative() {
+        OperativeCaller owner = new OperativeCaller("syn-former", Set.of("HANDLER"), FORMER);
+        OperativeCaller target = new OperativeCaller("syn-handler", Set.of("HANDLER"), handler.getId());
+        for (Operative stored : everyState()) {
+            when(operatives.findById(stored.getId())).thenReturn(Optional.of(stored));
+            for (OperativeCaller caller : new OperativeCaller[] {owner, target, PLAYER, COMMANDER,
+                    OperativeCaller.anonymous()}) {
+                assertThatThrownBy(() -> service.assignOwner(FACTION, stored.getId(), handler.getId(), null, caller))
+                        .isInstanceOf(OperativeAccessDeniedException.class);
+            }
+        }
+        verify(operatives, never()).save(any(Operative.class));
+        assertThat(events.all).isEmpty();
     }
 
     @Test
@@ -165,20 +231,6 @@ class OperativeOwnerServiceTest {
                 .isInstanceOf(OperativeNotFoundException.class);
         assertThatThrownBy(() -> service.assignOwner(FACTION, missing, handler.getId(), null, JUDGE))
                 .isInstanceOf(OperativeNotFoundException.class);
-    }
-
-    @Test
-    void anOwnedRetiredOrFrozenOperativeGetsNoNewOwner() {
-        Operative owned = ownerless.toBuilder().owner(UUID.randomUUID()).build();
-        Operative frozen = ownerless.retire(CLOCK);
-        for (Operative operative : new Operative[] {owned, frozen, owned.retire(CLOCK)}) {
-            when(operatives.findById(operative.getId())).thenReturn(Optional.of(operative));
-
-            assertThatThrownBy(() -> service.assignOwner(FACTION, operative.getId(), handler.getId(), null, JUDGE))
-                    .isInstanceOf(OperativeNotAssignableException.class)
-                    .hasMessageContaining(operative.getId().toString());
-        }
-        verify(operatives, never()).save(any(Operative.class));
     }
 
     @Test
@@ -219,29 +271,11 @@ class OperativeOwnerServiceTest {
         verify(operatives, never()).save(any(Operative.class));
     }
 
-    // ---- domain events (ADR-053): no use case skips its event ----
-
-    @Test
-    void assigningAnOwnerPublishesAnUpdatedEvent() {
-        when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
-        when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
-        when(operatives.save(any(Operative.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Operative result = service.assignOwner(FACTION, ownerless.getId(), handler.getId(), " Back to its player ",
-                JUDGE);
-
-        OperativeEvent event = EventAsserts.assertEvent(events.single(OperativeEvent.class), DcisChange.UPDATED,
-                JUDGE.profileId(), " Back to its player ",
-                HistoryEntries.change(HistoryOwner.of(result), HistoryAction.OWNER_ASSIGNED));
-        assertThat(event.operative()).isEqualTo(result);
-        assertThat(event.operative().getOwner()).isEqualTo(handler.getId());
-    }
-
     @Test
     void aRefusedAssignmentPublishesNoEvent() {
         when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
 
-        assertThatThrownBy(() -> service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, ORGA))
+        assertThatThrownBy(() -> service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, PLAYER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
 
         assertThat(events.all).isEmpty();
@@ -254,14 +288,5 @@ class OperativeOwnerServiceTest {
             return invalid.violationCodes();
         }
         throw new AssertionError("no violation for " + owner);
-    }
-
-    /** The English texts of the history; {@code {0}} is the type of the data object. */
-    private record HistoryTextPortStub(Map<String, String> bundle)
-            implements de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort {
-        @Override
-        public String text(final String key, final Object... arguments) {
-            return java.text.MessageFormat.format(bundle.get(key), arguments);
-        }
     }
 }

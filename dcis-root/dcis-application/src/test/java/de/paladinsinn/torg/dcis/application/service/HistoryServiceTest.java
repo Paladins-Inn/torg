@@ -92,7 +92,7 @@ class HistoryServiceTest {
     @BeforeEach
     void setUp() {
         service = new HistoryService(persistence, TEXTS, CLOCK);
-        owner = HistoryOwner.of(Operative.newFor(OWNER_ID, CLOCK));
+        owner = new HistoryOwner(HistoryOwnerType.OPERATIVE, UUID.randomUUID(), OWNER_ID);
     }
 
     @Test
@@ -129,6 +129,128 @@ class HistoryServiceTest {
         expectFind(EnumSet.of(HistoryType.PUBLIC, HistoryType.PRIVATE), null, false);
 
         assertThat(service.history(owner, null, false, PAGE, OWNER).totalElements()).isZero();
+    }
+
+    /** After an assignment: private entries since then and the own ones; older creators stay hidden (ADR-041). */
+    @Test
+    void aNewOwnerReadsPrivateEntriesOnlySinceTheAssignment() {
+        OffsetDateTime since = OffsetDateTime.now(CLOCK);
+        HistoryOwner assigned = new HistoryOwner(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID, since, false);
+        HistoryEntry older = entry(OTHER_ID, since.minusNanos(1000));
+        HistoryEntry own = entry(OWNER_ID, since.minusDays(1));
+        HistoryEntry first = entry(OTHER_ID, since);
+        HistoryEntry later = entry(ORGA_ID, since.plusDays(1));
+        when(persistence.findForController(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC),
+                OWNER_ID, since, false, PAGE)).thenReturn(new Page<>(List.of(later, first, older, own), 0, 20, 4));
+
+        Page<HistoryEntry> result = service.history(assigned, null, false, PAGE, OWNER);
+
+        assertThat(result.content()).extracting(HistoryEntry::getCreator)
+                .containsExactly(ORGA_ID, OTHER_ID, null, OWNER_ID);
+        assertThat(result.content()).extracting(HistoryEntry::getData).as("the text stays").containsOnly("Syn entry");
+        assertThat(result.totalElements()).isEqualTo(4);
+    }
+
+    @Test
+    void theTypeFilterKeepsTheLimitOfTheAssignment() {
+        OffsetDateTime since = OffsetDateTime.now(CLOCK);
+        HistoryOwner assigned = new HistoryOwner(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID, since, false);
+        Page<HistoryEntry> older = new Page<>(List.of(entry(OTHER_ID, since.minusDays(1))), 0, 20, 1);
+        when(persistence.findForController(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.noneOf(HistoryType.class),
+                OWNER_ID, since, false, PAGE)).thenReturn(new Page<>(List.of(), 0, 20, 0));
+        expectFind(EnumSet.noneOf(HistoryType.class), null, false);
+        when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC), null, false, PAGE))
+                .thenReturn(older);
+
+        assertThat(service.history(assigned, HistoryType.PRIVATE, false, PAGE, OWNER).content()).isEmpty();
+        assertThat(service.history(assigned, HistoryType.SECRET, false, PAGE, OWNER).content()).isEmpty();
+        assertThat(service.history(assigned, HistoryType.PUBLIC, false, PAGE, OWNER).content())
+                .extracting(HistoryEntry::getCreator).containsOnlyNulls();
+    }
+
+    /** The time is unknown: the history has to show that nobody owned the operative before (ADR-053). */
+    @Test
+    void anOwnerSinceAnUnknownTimeReadsPrivateEntriesOnlyAsTheFirstOwner() {
+        Operative operative = Operative.newFor(OWNER_ID, CLOCK);
+        HistoryOwner unknown = HistoryOwner.of(operative.toBuilder().id(owner.id()).ownerSince(null).build());
+        HistoryEntry foreign = entry(OTHER_ID, OffsetDateTime.now(CLOCK));
+        when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC), OWNER_ID, false,
+                PAGE)).thenReturn(new Page<>(List.of(foreign), 0, 20, 1));
+        when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC,
+                HistoryType.PRIVATE), null, false, PAGE)).thenReturn(new Page<>(List.of(foreign), 0, 20, 1));
+
+        assertThat(service.history(unknown, null, false, PAGE, OWNER).content())
+                .extracting(HistoryEntry::getCreator).as("like every other reader").containsOnlyNulls();
+
+        when(persistence.isFirstController(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID)).thenReturn(true);
+        assertThat(service.history(unknown, null, false, PAGE, OWNER).content())
+                .extracting(HistoryEntry::getCreator).as("the whole history").containsExactly(OTHER_ID);
+        assertThat(HistoryOwner.of(operative).controllerSince()).isEqualTo(operative.getCreated());
+        assertThat(HistoryOwner.of(operative).sinceUnknown()).isFalse();
+        assertThat(HistoryOwner.of(Operative.newFor(null, CLOCK)).sinceUnknown()).as("nobody owns it").isFalse();
+    }
+
+    @Test
+    void anAssignmentLimitsNeitherTheManagersNorTheOwnEntriesOfTheFormerOwner() {
+        HistoryOwner assigned = new HistoryOwner(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID,
+                OffsetDateTime.now(CLOCK), false);
+        OperativeCaller orgaAsOwner = new OperativeCaller("orga", Set.of("ORGA"), OWNER_ID);
+        expectFind(EnumSet.allOf(HistoryType.class), null, false);
+        expectFind(EnumSet.of(HistoryType.PUBLIC), OTHER_ID, false);
+
+        for (OperativeCaller caller : List.of(ORGA, JUDGE, ADMIN, orgaAsOwner)) {
+            assertThat(service.history(assigned, null, false, PAGE, caller).totalElements()).isZero();
+        }
+        // The former owner is any other reader: public entries and the private ones it created.
+        assertThat(service.history(assigned, null, false, PAGE, OTHER).totalElements()).isZero();
+        verify(persistence, never()).findForController(any(), any(), any(), any(), any(), anyBoolean(), any());
+    }
+
+    private HistoryEntry entry(final UUID creator, final OffsetDateTime created) {
+        return HistoryEntry.builder().id(UUID.randomUUID()).ownerType(HistoryOwnerType.OPERATIVE).ownerId(owner.id())
+                .creator(creator).type(HistoryType.PUBLIC).data("Syn entry").created(created).build();
+    }
+
+    // ---- erasure at the deletion of an operative ----
+
+    private static final HistoryTextPort ENGLISH = (key, arguments) -> switch (key) {
+        case "history.owner.operative" -> "operative";
+        case "history.owner.briefing" -> "briefing";
+        case "history.owner.report" -> "report";
+        default -> key.startsWith("history.operative.") ? key.substring(18) + " for " + arguments[0] + " (" + arguments[1]
+                + ")" : key.substring(16) + " " + arguments[0];
+    };
+
+    @Test
+    void theTypedTextsOfTheOwnerAreErasedAndTheDefaultTextsStay() {
+        HistoryService english = new HistoryService(persistence, ENGLISH, CLOCK);
+        HistoryEntry typed = text("Renamed from Old Name");
+        HistoryEntry imitation = text("registered for briefing (Old Name)");
+        when(persistence.findByCreator(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID)).thenReturn(List.of(typed,
+                text("created operative"), text("modified operative"), text("deleted operative"),
+                text("retired operative"), text("restored operative"), text("owner_assigned operative"),
+                text("registered for briefing (" + UUID.randomUUID() + ")"),
+                text("declined for report (" + UUID.randomUUID() + ")"), text(HistoryEntry.ERASED_DATA), imitation));
+        when(persistence.replaceTexts(List.of(typed.getId(), imitation.getId()), HistoryEntry.ERASED_DATA,
+                OffsetDateTime.now(CLOCK))).thenReturn(2);
+
+        assertThat(english.eraseTypedTexts(owner)).isEqualTo(2);
+    }
+
+    @Test
+    void withoutTypedTextsOrWithoutAnOwnerNothingIsErased() {
+        HistoryService english = new HistoryService(persistence, ENGLISH, CLOCK);
+        when(persistence.findByCreator(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID))
+                .thenReturn(List.of(text("created operative")));
+
+        assertThat(english.eraseTypedTexts(owner)).isZero();
+        assertThat(english.eraseTypedTexts(new HistoryOwner(HistoryOwnerType.OPERATIVE, UUID.randomUUID(), null)))
+                .isZero();
+        verify(persistence, never()).replaceTexts(any(), any(), any());
+    }
+
+    private static HistoryEntry text(final String data) {
+        return HistoryEntry.builder().id(UUID.randomUUID()).data(data).build();
     }
 
     @Test

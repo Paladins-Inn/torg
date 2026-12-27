@@ -123,6 +123,11 @@ as a service or a shared table.
   * The deletion runs on behalf of the users who may own the image: the owner of the operative; the commander of the
     report and the caller; or the caller for a mission or a note, because these have no owner. The image function
     refuses to delete the image of another user, so a foreign image stays.
+  * When an operative gets another owner ({adr-041}), its uploaded portrait gets the new owner as well, if the former
+    owner owned the image and no other data object uses it. The new owner then replaces and deletes it like an own
+    upload. If another data object uses the image, the former owner keeps it, and the operative gets a copy with the same
+    framing that belongs to the new owner, because the owner of an image may delete it. An image of a third user stays as
+    it is.
 . **Images of the factions.** A faction of the DCIS has three optional images: a logo, a favicon, and a large symbol
   image. Only `ORGA` and `ADMIN` change them, like the other fields of a faction ({adr-043}).
   * Each image is a copy in the image function, never a link: the faction stores the image id, the source URL, and an
@@ -165,6 +170,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The portrait of an assigned operative that another data object uses is copied for the new owner instead of handed over.
+| 2026-12-27
+| An uploaded portrait goes to the new owner of its operative (`ImageCommand.handOver`, {adr-041}).
 | 2026-12-27
 | The application can replace the owner of all images of a user before the purge of the user profile ({adr-064}).
 | 2026-12-27

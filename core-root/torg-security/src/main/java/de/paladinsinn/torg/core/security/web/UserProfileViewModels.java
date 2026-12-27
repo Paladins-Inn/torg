@@ -77,7 +77,8 @@ public final class UserProfileViewModels {
      * @param userName the user name.
      * @param roles    the labels of the roles.
      * @param status   the label of the state: active, locked, or closed.
-     * @param url      the URL of the detail page.
+     * @param url      the URL of the detail page; {@code null} if the viewer may not open the profile, for example
+     *                 after a search by the id.
      */
     public record Row(String id, String name, String userName, List<String> roles, String status, String url) {
     }
@@ -94,15 +95,41 @@ public final class UserProfileViewModels {
      * @param includeClosed   whether closed profiles are listed.
      * @param rows            the profiles of the page.
      * @param paging          the pager.
-     * @param lean            whether this is the lean list.
+     * @param lean            whether this is the lean list, which shows no state.
      * @param tiles           whether the profiles show as tiles instead of a table.
      * @param listUrl         the URL of the list as table with the same filter; {@code null} without view switch.
      * @param tilesUrl        the URL of the list as tiles with the same filter; {@code null} without view switch.
+     * @param idSearch        whether the viewer finds every profile by its complete id in the search field.
      */
     @SuppressWarnings("java:S107") // the list combines the filter, the rows, and the view switch
     public record ListView(String action, String text, List<Option> roles, boolean mayFilterState,
                            boolean includeLocked, boolean includeClosed, List<Row> rows, Paging paging,
-                           boolean lean, boolean tiles, String listUrl, String tilesUrl) {
+                           boolean lean, boolean tiles, String listUrl, String tilesUrl, boolean idSearch) {
+        /**
+         * A list for a viewer who does not search by id.
+         *
+         * @param action         the URL of the filter form and of the HTMX requests.
+         * @param text           the search text.
+         * @param roles          the options of the role filter; the first is "all roles".
+         * @param mayFilterState whether the viewer may list locked and closed profiles (admin only).
+         * @param includeLocked  whether locked profiles are listed.
+         * @param includeClosed  whether closed profiles are listed.
+         * @param rows           the profiles of the page.
+         * @param paging         the pager.
+         * @param lean           whether this is the lean list.
+         * @param tiles          whether the profiles show as tiles instead of a table.
+         * @param listUrl        the URL of the list as table; {@code null} without view switch.
+         * @param tilesUrl       the URL of the list as tiles; {@code null} without view switch.
+         */
+        @SuppressWarnings("java:S107") // the list combines the filter, the rows, and the view switch
+        public ListView(final String action, final String text, final List<Option> roles,
+                        final boolean mayFilterState, final boolean includeLocked, final boolean includeClosed,
+                        final List<Row> rows, final Paging paging, final boolean lean, final boolean tiles,
+                        final String listUrl, final String tilesUrl) {
+            this(action, text, roles, mayFilterState, includeLocked, includeClosed, rows, paging, lean, tiles, listUrl,
+                    tilesUrl, false);
+        }
+
         /**
          * A list as table without view switch.
          *
@@ -257,16 +284,47 @@ public final class UserProfileViewModels {
      * @param discord   the Discord link; {@code null} if the viewer does not manage the profile.
      * @param driveThru the DriveThruRPG key; {@code null} if the viewer does not manage the profile.
      * @param admin     the lifecycle actions; {@code null} for non-admins or the own profile.
-     * @param closeOwn  the URL that closes the own account; {@code null} if the viewer is not the owner or the account
-     *                  is closed already.
+     * @param closeOwn  the URL that closes the own account; {@code null} if the viewer is not the owner, may not close
+     *                  the account, or the account is closed already.
+     * @param closeOwnHint why the owner of an open account may not close it and what to do; {@code null} if the page
+     *                  offers the closing or the viewer is not the owner.
      * @param errors    the error messages of the last form.
      * @param listUrl   the URL of the profile list; {@code null} if the viewer sees no list.
      * @param csrf      the CSRF token; {@code null} if none.
      */
     public record DetailView(String id, String name, Long version, List<Fact> facts, List<String> roles,
                              List<Tab> tabs, String editUrl, RoleForm roleForm, DiscordView discord,
-                             DriveThruView driveThru, AdminActions admin, String closeOwn, List<String> errors,
-                             String listUrl, Csrf csrf) {
+                             DriveThruView driveThru, AdminActions admin, String closeOwn, String closeOwnHint,
+                             List<String> errors, String listUrl, Csrf csrf) {
+        /**
+         * The detail page without a hint about the closing of the own account.
+         *
+         * @param id        the id of the profile.
+         * @param name      the name.
+         * @param version   the version, for the forms.
+         * @param facts     the labelled values that the viewer may see.
+         * @param roles     the labels of the roles.
+         * @param tabs      the tabs; the first is the details.
+         * @param editUrl   the URL of the edit form.
+         * @param roleForm  the role form.
+         * @param discord   the Discord link.
+         * @param driveThru the DriveThruRPG key.
+         * @param admin     the lifecycle actions.
+         * @param closeOwn  the URL that closes the own account.
+         * @param errors    the error messages of the last form.
+         * @param listUrl   the URL of the profile list.
+         * @param csrf      the CSRF token; {@code null} if none.
+         */
+        @SuppressWarnings("java:S107") // the parts of the page
+        public DetailView(final String id, final String name, final Long version, final List<Fact> facts,
+                          final List<String> roles, final List<Tab> tabs, final String editUrl,
+                          final RoleForm roleForm, final DiscordView discord, final DriveThruView driveThru,
+                          final AdminActions admin, final String closeOwn, final List<String> errors,
+                          final String listUrl, final Csrf csrf) {
+            this(id, name, version, facts, roles, tabs, editUrl, roleForm, discord, driveThru, admin, closeOwn, null,
+                    errors, listUrl, csrf);
+        }
+
         /**
          * @param tab the id of a tab.
          * @return {@code true} if the tab is shown first.
@@ -314,13 +372,15 @@ public final class UserProfileViewModels {
      * @param errors          the error messages.
      * @param csrf            the CSRF token; {@code null} if none.
      * @param channel         the choice of the preferred notification channel; {@code null} if the viewer may not
-     *                        change it (only the owner and an admin do).
+     *                        change it (only the owner and an admin do) or the application hides it.
+     * @param visibilityShown whether the form offers the public visibility.
      */
     public record FormView(String id, String action, String cancelUrl, Long version, String name, int nameMaxLength,
                            boolean nameInvalid, boolean publiclyVisible, List<Option> zones, boolean zoneInvalid,
-                           List<AttributeField> attributes, List<String> errors, Csrf csrf, ChannelChoice channel) {
+                           List<AttributeField> attributes, List<String> errors, Csrf csrf, ChannelChoice channel,
+                           boolean visibilityShown) {
         /**
-         * The edit form without the choice of the preferred notification channel.
+         * The edit form with the public visibility and without the choice of the preferred notification channel.
          *
          * @param id              the id of the profile.
          * @param action          the URL of the form.
@@ -342,7 +402,7 @@ public final class UserProfileViewModels {
                         final boolean publiclyVisible, final List<Option> zones, final boolean zoneInvalid,
                         final List<AttributeField> attributes, final List<String> errors, final Csrf csrf) {
             this(id, action, cancelUrl, version, name, nameMaxLength, nameInvalid, publiclyVisible, zones,
-                    zoneInvalid, attributes, errors, csrf, null);
+                    zoneInvalid, attributes, errors, csrf, null, true);
         }
     }
 

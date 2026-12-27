@@ -324,9 +324,10 @@ public final class DcisUiData {
 
     private static void insertOperative(final JdbcTemplate jdbc, final UUID id, final UUID owner, final String name,
                                         final String occupation, final long xp) {
-        jdbc.update("INSERT INTO dcis_operative (id, version, created, owner_profile_id, name, faction_slug, cosm_slug,"
-                        + " occupation, xp, money, description) VALUES (?, 0, ?::timestamptz, ?, ?, ?, ?, ?, ?, ?, ?)",
-                id, CREATED, owner, name, FACTION_SLUG, CORE_EARTH, occupation, xp, 0L,
+        jdbc.update("INSERT INTO dcis_operative (id, version, created, owner_profile_id, owner_since, name,"
+                        + " faction_slug, cosm_slug, occupation, xp, money, description)"
+                        + " VALUES (?, 0, ?::timestamptz, ?, ?::timestamptz, ?, ?, ?, ?, ?, ?, ?)",
+                id, CREATED, owner, CREATED, name, FACTION_SLUG, CORE_EARTH, occupation, xp, 0L,
                 "Invented operative of the UI tests.");
     }
 

@@ -5,19 +5,22 @@
 
 package de.paladinsinn.torg.codex.operations;
 
+import de.paladinsinn.torg.codex.data.adapter.out.account.JpaFormerIdentityAdapter;
 import de.paladinsinn.torg.core.security.autoconfigure.TorgSecurityAutoConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
+import org.springframework.context.annotation.Import;
 
 /**
  * The persistence of the account jobs (ADR-064): the data source, JPA, the transactions, and the user profiles of
- * torg-security with its field encryption. The job runs with the configuration of the application, so
+ * torg-security with its field encryption, and the former editorial identities. The job runs with the configuration of the application, so
  * {@code torg.security.enabled} and the keys of {@code torg.encryption} come from the profiles {@code sso} and
  * {@code encryption}; without them the job does not start.
  */
 @ImportAutoConfiguration({DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class,
         TransactionAutoConfiguration.class, TorgSecurityAutoConfiguration.class})
+@Import(JpaFormerIdentityAdapter.class)
 class ProfileJobPersistence {
 }

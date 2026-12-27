@@ -22,6 +22,8 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -38,6 +40,7 @@ import java.util.UUID;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.CLOCK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -129,6 +132,46 @@ class HistoryRecorderTest {
             assertThat(result).extracting(HistoryEntry::getData)
                     .as("text <%s>", text).containsExactly("history.default.modified[]");
         }
+    }
+
+    private static OperativeEvent assigned(final UUID operative, final UUID former, final String text) {
+        return new OperativeEvent(DcisChange.UPDATED, Operative.builder().id(operative).owner(PROFILE_ID)
+                .ownerName("Syn Owner").name("Syn Runner").build(), EventHistory.of(ACTOR, text),
+                new OperativeEvent.OwnerChange(former, PROFILE_ID));
+    }
+
+    @Test
+    void anAssignmentWritesTwoEntriesOfTheOperativeAndOneOfEachUserProfile() {
+        UUID operative = UUID.randomUUID();
+
+        List<HistoryEntry> result = recorder.record(assigned(operative, FORMER, " SYN text "));
+
+        assertThat(result).extracting(HistoryEntry::getOwnerType, HistoryEntry::getOwnerId, HistoryEntry::getType,
+                HistoryEntry::getCreator, HistoryEntry::getData).containsExactly(
+                tuple(HistoryOwnerType.OPERATIVE, operative, HistoryType.PUBLIC, ACTOR, "SYN text"),
+                tuple(HistoryOwnerType.OPERATIVE, operative, HistoryType.PRIVATE, null,
+                        "history.operative.owner_changed[" + FORMER + ", " + PROFILE_ID + "]"),
+                tuple(HistoryOwnerType.USER_PROFILE, FORMER, HistoryType.PRIVATE, ACTOR,
+                        "history.profile.operative_handed_over[" + operative + "]"),
+                tuple(HistoryOwnerType.USER_PROFILE, PROFILE_ID, HistoryType.PRIVATE, ACTOR,
+                        "history.profile.operative_taken_over[" + operative + "]"));
+        assertThat(result).allSatisfy(entry -> assertThat(entry.getData()).doesNotContain("Syn Owner", "Syn Runner"));
+        verify(persistence).append(result.get(0));
+        verify(persistence).append(result.get(1));
+        verify(profiles).append(result.get(2));
+        verify(profiles).append(result.get(3));
+        verify(persistence, never()).pseudonymize(any());
+    }
+
+    @Test
+    void anAssignmentWithoutFormerOwnerWritesNoEntryForOne() {
+        UUID operative = UUID.randomUUID();
+
+        List<HistoryEntry> result = recorder.record(assigned(operative, null, null));
+
+        assertThat(result).extracting(HistoryEntry::getOwnerId).containsExactly(operative, operative, PROFILE_ID);
+        assertThat(result.get(0).getData()).isEqualTo("history.default.owner_assigned[history.owner.operative[]]");
+        assertThat(result.get(1).getData()).isEqualTo("history.operative.owner_changed[none, " + PROFILE_ID + "]");
     }
 
     @Test

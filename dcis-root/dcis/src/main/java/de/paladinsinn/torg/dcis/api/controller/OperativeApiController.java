@@ -195,7 +195,7 @@ public class OperativeApiController {
     }
 
     /**
-     * Gives an active operative without owner a new owner (ADR-041); JUDGE and ADMIN only.
+     * Assigns an operative, active, retired, or deleted, to another owner (ADR-041); ORGA, JUDGE, and ADMIN only.
      *
      * @param id             the operative id.
      * @param faction        the faction named by the request, if any; it must be the faction of the operative.

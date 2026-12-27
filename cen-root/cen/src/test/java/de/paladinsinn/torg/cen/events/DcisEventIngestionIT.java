@@ -7,6 +7,8 @@ package de.paladinsinn.torg.cen.events;
 
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
+import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
+import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -24,6 +26,8 @@ import de.paladinsinn.torg.core.events.registry.CloudEventTypeRegistry;
 import de.paladinsinn.torg.core.events.registry.EventTypeDescriptor;
 import de.paladinsinn.torg.core.events.registry.RoutingKeyPattern;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,16 +39,25 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -56,8 +69,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * message passes the consumer of the subscription {@code dcis-events} with the type registry and the JSON mapping of
  * the application, the listener stores the source copy, and the drafts follow per faction. The tests cover the
  * fan-out of decision points, idempotency, updates of unedited drafts, notices of edited and released articles, the
- * expiry with the exception of decision points, and that internal fields of the events never reach the database or a
- * public page. The data is generated in the test.
+ * expiry with the exception of decision points, that internal fields of the events never reach the database or a
+ * public page, and the pseudonymisation of an operative in every state of its article and beside a parallel edit. The data is generated in the test.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -65,6 +78,12 @@ class DcisEventIngestionIT {
     private static final String INTERNAL = "SYN-INTERNAL-NOTE-NEVER-PUBLIC";
     private static final List<String> FACTIONS = List.of("delphi-council", "synthetic-faction", "other-faction");
     private static final EditorCaller EDITOR = new EditorCaller(null, true, Set.of());
+    private static final String HERO = "SYN Hero of the Test";
+    private static final String BRAVE = "SYN brave description";
+    private static final ArticleVariant EDITED =
+            new ArticleVariant("en", HERO + " wins", "SYN teaser", "SYN text of an editor");
+
+    private final List<UUID> heroes = new ArrayList<>();
 
     @Autowired
     private CloudEventTypeRegistry registry;
@@ -80,6 +99,12 @@ class DcisEventIngestionIT {
 
     @Autowired
     private ArticleEditorCommand editor;
+
+    @Autowired
+    private ArticleEditorQuery editorPages;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     @Autowired
     private ExpiryCommand expiry;
@@ -99,6 +124,15 @@ class DcisEventIngestionIT {
                 List.of("dcis.note-to-operatives.#", "dcis.mission.#", "dcis.decision-point.#", "dcis.report.#",
                         "dcis.briefing.#", "dcis.operative.#").stream().map(RoutingKeyPattern::new).toList(),
                 mapper, registry, List.of(), List.of(), publisher, new SimpleMeterRegistry());
+    }
+
+    /** The work list of other tests counts the articles of the faction. */
+    @AfterEach
+    void removeHeroes() {
+        heroes.forEach(id -> {
+            jdbc.update("DELETE FROM cen_article WHERE source_id = ?", id);
+            jdbc.update("DELETE FROM cen_source WHERE source_id = ?", id);
+        });
     }
 
     private void send(final String routingKey, final UUID subject, final String data) {
@@ -266,5 +300,237 @@ class DcisEventIngestionIT {
             assertThat(descriptor.javaType().getDeclaredConstructor().newInstance())
                     .isInstanceOf(DcisObjectEvent.class);
         }
+    }
+
+    private static String operative(final UUID id, final int version, final boolean pseudonymised) {
+        return """
+                {"id":"%s","version":%d,"created":"2026-12-01T10:00:00Z","deleted":%s,"name":"%s","description":%s,
+                 "portraitUrl":%s,"xp":42,"faction":"synthetic-faction","pseudonymized":%s}
+                """.formatted(id, version, pseudonymised ? "\"2026-12-20T10:00:00Z\"" : "null",
+                pseudonymised ? pseudonym(id) : HERO, pseudonymised ? "null" : "\"" + BRAVE + "\"",
+                pseudonymised ? "null" : "\"https://dcis.example.org/images/hero\"", pseudonymised);
+    }
+
+    private static String pseudonym(final UUID id) {
+        return "pseudonym-" + id.toString().replace("-", "");
+    }
+
+    /** Creates an operative with its draft. */
+    private Article heroDraft(final UUID id) {
+        heroes.add(id);
+        send("dcis.operative.created", id, operative(id, 1, false));
+        return hero(id);
+    }
+
+    private Article hero(final UUID id) {
+        return articlesOf(SourceKind.OPERATIVE, id).getFirst();
+    }
+
+    private void pseudonymise(final UUID id) {
+        send("dcis.operative.updated", id, operative(id, 2, true));
+    }
+
+    private int rowsWith(final String table, final String columns, final String key, final UUID id, final String text) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE " + key + " = ? AND concat(" + columns
+                + ") LIKE ?", Integer.class, id, "%" + text + "%");
+    }
+
+    @Test
+    void thePseudonymisationOfAnOperativeRemovesItsDataFromTheUneditedDraft() {
+        UUID id = UUID.randomUUID();
+        Article draft = heroDraft(id);
+        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", draft.id(), HERO)).isOne();
+        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", draft.id(), BRAVE)).isOne();
+
+        pseudonymise(id);
+
+        Article after = hero(id);
+        assertThat(after.id()).isEqualTo(draft.id());
+        assertThat(after.isUneditedDraft()).isTrue();
+        assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        assertThat(after.variants()).containsOnlyKeys("en");
+        assertThat(after.variants().get("en").title()).contains(pseudonym(id));
+        for (String removed : List.of(HERO, BRAVE, "images/hero")) {
+            assertThat(rowsWith("cen_article_variant", "title, teaser, text, title_image_alt", "article_id", draft.id(),
+                    removed)).isZero();
+            assertThat(rowsWith("cen_source", "name, summary, long_text, image_url", "source_id", id, removed)).isZero();
+        }
+        // the picker of the links finds the reactivated operative by its pseudonym only
+        send("dcis.operative.updated", id, operative(id, 3, true).replace("\"2026-12-20T10:00:00Z\"", "null"));
+        assertThat(editorPages.dcisLinks(EDITOR, HERO, 50)).noneMatch(option -> option.id().equals(id));
+        assertThat(editorPages.dcisLinks(EDITOR, pseudonym(id), 50)).singleElement()
+                .satisfies(option -> assertThat(option.id()).isEqualTo(id));
+    }
+
+    @Test
+    void thePseudonymisationOfAnOperativeKeepsTheOtherArticlesAndNoticesThem() {
+        UUID inEdit = UUID.randomUUID();
+        UUID released = UUID.randomUUID();
+        UUID untouched = UUID.randomUUID();
+        UUID withdrawn = UUID.randomUUID();
+        editor.saveVariant(EDITOR, heroDraft(inEdit).id(), 0, EDITED);
+        editor.saveVariant(EDITOR, heroDraft(released).id(), 0, EDITED);
+        editor.release(EDITOR, hero(released).id(), 1);
+        editor.release(EDITOR, heroDraft(untouched).id(), 0);
+        editor.saveVariant(EDITOR, heroDraft(withdrawn).id(), 0, EDITED);
+        editor.release(EDITOR, hero(withdrawn).id(), 1);
+        editor.withdraw(EDITOR, hero(withdrawn).id(), 2);
+
+        for (UUID id : List.of(inEdit, released, untouched, withdrawn)) {
+            Article before = hero(id);
+            pseudonymise(id);
+            Article after = hero(id);
+            assertThat(after.state()).isEqualTo(before.state());
+            assertThat(after.variants()).isEqualTo(before.variants());
+            assertThat(after.edited()).isEqualTo(before.edited());
+            assertThat(after.released()).isEqualTo(before.released());
+            assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        }
+        assertThat(List.of(hero(inEdit).state(), hero(released).state(), hero(untouched).state(),
+                hero(withdrawn).state())).containsExactly(ArticleState.IN_EDIT, ArticleState.RELEASED,
+                ArticleState.RELEASED, ArticleState.WITHDRAWN);
+    }
+
+    /** The event has read the draft and waits for its row while the editor saves: the text of the editor wins. */
+    @Test
+    void anEditorWhoSavesDuringThePseudonymisationKeepsTheTextAndGetsTheNotice() throws Exception {
+        UUID id = UUID.randomUUID();
+        Article draft = heroDraft(id);
+        try (ExecutorService broker = Executors.newSingleThreadExecutor()) {
+            Future<?> event = new TransactionTemplate(transactions).execute(editing -> {
+                jdbc.queryForList("SELECT id FROM cen_article WHERE id = ? FOR UPDATE", draft.id());
+                Future<?> started = broker.submit(() -> pseudonymise(id));
+                Awaitility.await().atMost(Duration.ofSeconds(60)).until(() -> jdbc.queryForObject(
+                        "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ?",
+                        Integer.class, "update%cen_article%") == 1);
+                editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED);
+                return started;
+            });
+            event.get(60, TimeUnit.SECONDS);
+        }
+
+        Article after = hero(id);
+        assertThat(after.state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(after.variants()).containsOnlyKeys("en").containsValue(EDITED);
+        assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        assertThat(rowsWith("cen_source", "name, summary, image_url", "source_id", id, HERO)).isZero();
+    }
+
+    @Test
+    void anEditorWhoSavesAfterThePseudonymisationGetsAConflict() {
+        UUID id = UUID.randomUUID();
+        Article draft = heroDraft(id);
+        pseudonymise(id);
+
+        assertThatThrownBy(() -> editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED))
+                .isInstanceOf(ConcurrentArticleChangeException.class);
+        assertThat(hero(id).variants().get("en").title()).contains(pseudonym(id));
+
+        // saving again with the version of the conflict page keeps the text of the editor and the notice
+        editor.saveVariant(EDITOR, draft.id(), hero(id).version(), EDITED);
+        assertThat(hero(id).variants()).containsValue(EDITED);
+        assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+    }
+
+    /** The state after a take-over (ADR-041): active, with an owner and new data, but still with the pseudonym. */
+    private static String takenOver(final UUID id, final int version, final String deleted) {
+        return """
+                {"id":"%s","version":%d,"created":"2026-12-01T10:00:00Z","deleted":%s,"name":"%s","description":"%s",
+                 "portraitUrl":"https://dcis.example.org/images/hero","xp":42,"faction":"synthetic-faction",
+                 "owner":"5e0e0000-0002-4000-8000-000000000009","pseudonymized":false}
+                """.formatted(id, version, deleted, pseudonym(id), BRAVE);
+    }
+
+    @Test
+    void aSecondPseudonymisationRemovesTheDataThatCameUnderThePseudonym() {
+        UUID draft = UUID.randomUUID();
+        UUID inEdit = UUID.randomUUID();
+        UUID released = UUID.randomUUID();
+        for (UUID id : List.of(draft, inEdit, released)) {
+            heroDraft(id);
+            pseudonymise(id);
+            send("dcis.operative.updated", id, operative(id, 3, true).replace("\"2026-12-20T10:00:00Z\"", "null"));
+            send("dcis.operative.updated", id, takenOver(id, 4, "null"));
+            assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
+            assertThat(hero(id).notice()).isNull();
+        }
+        editor.saveVariant(EDITOR, hero(inEdit).id(), hero(inEdit).version(), EDITED);
+        editor.release(EDITOR, hero(released).id(), hero(released).version());
+
+        for (UUID id : List.of(draft, inEdit, released)) {
+            Article before = hero(id);
+            send("dcis.operative.updated", id, operative(id, 5, true));
+            Article after = hero(id);
+            assertThat(after.state()).isEqualTo(before.state());
+            assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+            assertThat(after.variants().equals(before.variants())).isEqualTo(!id.equals(draft));
+            assertThat(rowsWith("cen_source", "name, summary, image_url", "source_id", id, BRAVE)).isZero();
+
+            send("dcis.operative.updated", id, operative(id, 5, true));
+            assertThat(hero(id)).isEqualTo(after);
+        }
+        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", hero(draft).id(), BRAVE))
+                .isZero();
+    }
+
+    @Test
+    void anOperativeWithAnOwnerKeepsItsTextUnderANameLikeAPseudonym() {
+        UUID id = UUID.randomUUID();
+        heroes.add(id);
+        send("dcis.operative.created", id, takenOver(id, 1, "null"));
+        send("dcis.operative.deleted", id, takenOver(id, 2, "\"2026-12-20T10:00:00Z\""));
+
+        assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
+        assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_DELETED);
+    }
+
+    /**
+     * The same player keeps the operative, reactivates it, writes a new description, and deletes it again. The events
+     * name the owner all the time, and the flag stays set: neither decides about the clean-up alone.
+     */
+    @Test
+    void aPlayerWhoKeepsTheOperativeAndDeletesItAgainLeavesNoData() {
+        UUID draft = UUID.randomUUID();
+        UUID released = UUID.randomUUID();
+        for (UUID id : List.of(draft, released)) {
+            heroDraft(id);
+            send("dcis.operative.updated", id, owned(operative(id, 2, true)));
+            send("dcis.operative.updated", id, flagged(takenOver(id, 3, "null")));
+            assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
+        }
+        editor.release(EDITOR, hero(released).id(), hero(released).version());
+
+        for (UUID id : List.of(draft, released)) {
+            Article before = hero(id);
+            send("dcis.operative.updated", id, owned(operative(id, 4, true)));
+            assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+            assertThat(hero(id).variants().equals(before.variants())).isEqualTo(id.equals(released));
+        }
+        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", hero(draft).id(), BRAVE))
+                .isZero();
+    }
+
+    private static String owned(final String event) {
+        return event.replace("\"xp\":42", "\"xp\":42,\"owner\":\"5e0e0000-0002-4000-8000-000000000009\"");
+    }
+
+    private static String flagged(final String event) {
+        return event.replace("\"pseudonymized\":false", "\"pseudonymized\":true");
+    }
+
+    @Test
+    void aReleasedArticleThatQuotesAnEmptiedDescriptionGetsTheNotice() {
+        UUID id = UUID.randomUUID();
+        editor.release(EDITOR, heroDraft(id).id(), 0);
+        send("dcis.operative.updated", id, operative(id, 2, false).replace("\"" + BRAVE + "\"", "null"));
+        editor.acknowledgeNotice(EDITOR, hero(id).id(), hero(id).version());
+
+        send("dcis.operative.updated", id, operative(id, 3, true));
+
+        assertThat(hero(id).variants().get("en").text()).contains(BRAVE);
+        assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        editor.acknowledgeNotice(EDITOR, hero(id).id(), hero(id).version());
+        send("dcis.operative.updated", id, operative(id, 3, true));
+        assertThat(hero(id).notice()).isNull();
     }
 }

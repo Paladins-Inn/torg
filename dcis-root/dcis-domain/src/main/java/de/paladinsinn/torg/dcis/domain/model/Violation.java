@@ -36,7 +36,7 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String LENGTH = "violation.length";
     /** The value does not match a pattern (args pattern). */
     public static final String PATTERN = "violation.pattern";
-    /** The value is a reserved word, such as the slug {@code new} (args the reserved value). */
+    /** The value is a reserved word, such as the slug {@code new} (args the reserved value), or starts with one. */
     public static final String RESERVED = "violation.reserved";
     /** The value is no slug. */
     public static final String SLUG = "violation.slug";

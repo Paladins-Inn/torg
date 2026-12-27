@@ -63,6 +63,7 @@ class ImageCaller {
 interface ImageCommand {
 	{method}  {abstract} +delete ( id : UUID , caller : ImageCaller ) : void
 	{method}  {abstract} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
+	{method}  {abstract} +handOver ( id : UUID , owner : ImageCaller , newOwner : String ) : boolean
 	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
 	{method}  {abstract} +upload ( data : byte[] , caller : ImageCaller ) : Image
 }
@@ -91,6 +92,7 @@ class ImageService {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findDetails ( id : UUID ) : Optional
 	{method} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
+	{method} +handOver ( id : UUID , owner : ImageCaller , newOwner : String ) : boolean
 	{method} +replaceOwner ( owner : String , replacement : String ) : int
 	{method}  {static} ~sha256 ( data : byte[] ) : String
 	{method} +upload ( data : byte[] , caller : ImageCaller ) : Image

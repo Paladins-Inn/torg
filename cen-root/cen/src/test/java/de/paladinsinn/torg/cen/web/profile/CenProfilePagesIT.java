@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.cen.web.profile;
 
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.AfterEach;
@@ -63,6 +64,8 @@ class CenProfilePagesIT {
     private WebApplicationContext context;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private RoleCatalogue catalogue;
 
     private final List<UUID> created = new ArrayList<>();
     private MockMvc mvc;
@@ -86,13 +89,15 @@ class CenProfilePagesIT {
         return id;
     }
 
-    /** The authentication of a login that the profile was active at. */
-    private static RequestPostProcessor login(final UUID profile, final String... roles) {
+    /** The authentication of a login that the profile was active at; like a login, it stores the roles (ADR-064). */
+    private RequestPostProcessor login(final UUID profile, final String... roles) {
         OidcIdToken token = new OidcIdToken("syn-token", Instant.now(), Instant.now().plusSeconds(600),
                 Map.of("iss", ISSUER, "sub", "sub-" + profile));
         List<GrantedAuthority> authorities = new ArrayList<>(List.of(new UserProfileAuthority(profile, true)));
         for (String role : roles) {
             authorities.add(new SimpleGrantedAuthority(role));
+            jdbc.update("INSERT INTO torg_user_profile_role (user_profile_id, role) VALUES (?, ?)"
+                    + " ON CONFLICT DO NOTHING", profile, catalogue.roleOfAuthority(role).orElseThrow());
         }
         return authentication(new OAuth2AuthenticationToken(new DefaultOidcUser(authorities, token), authorities, "sso"));
     }
@@ -240,6 +245,24 @@ class CenProfilePagesIT {
         assertThat(closed(own)).isTrue();
     }
 
+    @Test
+    void theFieldsWithoutEffectInCenAreMissingAndKeepTheirStoredValues() throws Exception {
+        UUID own = profile("SYN Editor");
+        jdbc.update("UPDATE torg_user_profile SET preferred_notification_channel = 'EMAIL' WHERE id = ?", own);
+        RequestPostProcessor editor = login(own, EDITOR);
+
+        assertThat(main(page(get(BASE + "/" + own).with(editor), 200))).contains("Time zone")
+                .doesNotContain("Visibility", "Publicly visible", "Preferred notification channel");
+        assertThat(main(page(get(BASE + "/" + own + "/edit").with(editor), 200))).contains("name=\"timeZone\"")
+                .doesNotContain("publiclyVisible", "preferredNotificationChannel");
+        mvc.perform(post(BASE + "/" + own + "/edit").with(editor).with(csrf()).param("version", "0")
+                .param("name", "SYN Renamed").param("preferredNotificationChannel", "none")
+                .param("_publiclyVisible", "on")).andExpect(redirectedUrl(BASE + "/" + own));
+
+        assertThat(jdbc.queryForObject("SELECT name || '|' || publicly_visible || '|' || preferred_notification_channel"
+                + " FROM torg_user_profile WHERE id = ?", String.class, own)).isEqualTo("SYN Renamed|true|EMAIL");
+    }
+
     // The administration
 
     @Test
@@ -253,7 +276,8 @@ class CenProfilePagesIT {
                 "data-announce=");
         assertThat(main(page(get(BASE + "/" + other).with(admin), 200))).contains("/lock", "/close",
                 "value=\"admin\"", "value=\"editor\"", "value=\"editor/delphi-council\"",
-                "value=\"editor/synthetic-faction\"", "value=\"editor/other-faction\"")
+                "value=\"editor/synthetic-faction\"", "value=\"editor/other-faction\"",
+                "Editor of the faction Delphi Council", "Editor of the faction other-faction")
                 .doesNotContain("scope-editor");
 
         mvc.perform(post(BASE + "/" + other + "/lock").with(admin).with(csrf()))
@@ -284,6 +308,8 @@ class CenProfilePagesIT {
         UUID own = profile("SYN Admin");
         MockHttpSession session = new MockHttpSession();
 
+        assertThat(main(page(get(BASE + "/" + own).with(login(own, ADMIN)), 200)))
+                .contains("ask another administrator to close yours").doesNotContain("Close my account");
         page(post(BASE + "/" + own + "/close").session(session).with(login(own, ADMIN)).with(csrf()), 403);
 
         assertThat(closed(own)).isFalse();

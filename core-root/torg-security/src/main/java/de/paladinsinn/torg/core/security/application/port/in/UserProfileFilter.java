@@ -5,14 +5,17 @@
 
 package de.paladinsinn.torg.core.security.application.port.in;
 
+import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * The filter of the list of the profiles.
  *
  * @param role          only profiles with this role; {@code null} for all.
  * @param text          only profiles whose user name or name contains the text, ignoring the case; {@code null} or
- *                      blank for all.
+ *                      blank for all. A complete id finds exactly its profile for the callers of
+ *                      {@link ProfileAccess#searchesById}.
  * @param includeLocked whether locked profiles are listed.
  * @param includeClosed whether closed accounts are listed.
  * @param publicOnly    whether only publicly visible profiles are listed, besides the own profile (ADR-056).
@@ -23,6 +26,9 @@ public record UserProfileFilter(String role, String text, boolean includeLocked,
                                 boolean publicOnly, UUID ownProfileId) {
     /** Every active profile. */
     public static final UserProfileFilter ACTIVE = new UserProfileFilter(null, null, false, false);
+
+    private static final Pattern ID = Pattern.compile(
+            "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     /**
      * Normalizes the text.
@@ -43,6 +49,14 @@ public record UserProfileFilter(String role, String text, boolean includeLocked,
     public UserProfileFilter(final String role, final String text, final boolean includeLocked,
                              final boolean includeClosed) {
         this(role, text, includeLocked, includeClosed, false, null);
+    }
+
+    /**
+     * @return the id if the text is a complete id of a profile, in any case of the letters; empty for every other text,
+     *         a part of an id included.
+     */
+    public Optional<UUID> searchedId() {
+        return Optional.ofNullable(text).filter(value -> ID.matcher(value).matches()).map(UUID::fromString);
     }
 
     /**

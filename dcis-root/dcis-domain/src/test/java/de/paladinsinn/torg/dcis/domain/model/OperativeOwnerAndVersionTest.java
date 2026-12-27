@@ -16,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The owner assignment of an operative without owner (ADR-041) and the version of operatives and factions for the
+ * The assignment of an operative to another owner (ADR-041) and the version of operatives and factions for the
  * optimistic locking (to-do 37).
  */
 class OperativeOwnerAndVersionTest {
@@ -26,17 +26,26 @@ class OperativeOwnerAndVersionTest {
     private static final UUID NEW_OWNER = UUID.fromString("90000000-0000-4000-8000-000000000002");
 
     @Test
-    void onlyAnActiveOperativeWithoutOwnerIsAssignable() {
-        Operative owned = Operative.newFor(OWNER, CREATED);
-        Operative pseudonymized = owned.pseudonymize(CREATED);
-        Operative reactivated = pseudonymized.reactivate(LATER);
+    void anAssignmentKeepsTheStateOfActiveRetiredAndDeletedOperatives() {
+        Operative active = Operative.newFor(OWNER, CREATED).toBuilder().name("Syn Runner").description("Syn text")
+                .portraitUrl("https://example.invalid/syn.png").build();
+        Operative ownerless = active.toBuilder().owner(null).build();
 
-        assertThat(owned.isAssignable()).as("owned").isFalse();
-        assertThat(pseudonymized.isAssignable()).as("frozen").isFalse();
-        assertThat(reactivated.isAssignable()).as("reactivated without owner").isTrue();
-        assertThat(owned.retire(LATER).isAssignable()).as("retired with owner").isFalse();
-        assertThat(owned.toBuilder().owner(null).build().retire(LATER).isAssignable())
-                .as("retired without owner").isFalse();
+        assertThat(Operative.newFor(null, CREATED).getOwnerSince()).as("nobody owns it").isNull();
+        for (Operative before : new Operative[] {active, active.retire(CREATED), active.pseudonymize(CREATED),
+                ownerless, ownerless.retire(CREATED), ownerless.pseudonymize(CREATED)}) {
+            Operative after = before.assignOwner(NEW_OWNER, LATER);
+
+            assertThat(after.getOwner()).isEqualTo(NEW_OWNER);
+            assertThat(before.getOwnerSince()).as("since the creation").isEqualTo(OffsetDateTime.now(CREATED));
+            assertThat(after.getOwnerSince()).isEqualTo(OffsetDateTime.now(LATER));
+            assertThat(after.releaseToOrganisation(LATER).getOwnerSince()).isNull();
+            assertThat(after.getDeleted()).as("the status stays").isEqualTo(before.getDeleted());
+            assertThat(after.isFrozen()).isEqualTo(before.isFrozen());
+            assertThat(after.getName()).isEqualTo(before.getName());
+            assertThat(after.getDescription()).isEqualTo(before.getDescription());
+            assertThat(after.getPortraitUrl()).isEqualTo(before.getPortraitUrl());
+        }
     }
 
     @Test
@@ -54,7 +63,7 @@ class OperativeOwnerAndVersionTest {
         assertThat(assigned.getVersion()).isEqualTo(4);
         assertThat(assigned.getCreated()).isEqualTo(reactivated.getCreated());
         assertThat(assigned.isRetired()).isFalse();
-        assertThat(assigned.isPseudonymized()).as("an owner ends the pseudonymization").isFalse();
+        assertThat(assigned.isPseudonymized()).as("the data decides, not the owner").isTrue();
         assertThat(assigned.isOwnedBy(NEW_OWNER)).isTrue();
     }
 

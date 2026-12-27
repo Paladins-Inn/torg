@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
+import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import lombok.NonNull;
@@ -64,6 +65,32 @@ public class ImageBackedPortraitAdapter implements OperativePortraitPort {
                 log.info("Image not deleted: it belongs to another user. image={}, owner={}", id, owner);
             }
         });
+    }
+
+    @Override
+    public void handOver(final String url, final UUID former, final UUID owner) {
+        ImageUrls.idOf(url).ifPresent(id -> userOf(former).ifPresent(user -> {
+            boolean handedOver = images.handOver(id, user, owner.toString());
+            log.debug("Handed an uploaded image over. image={}, former={}, owner={}, changed={}", id, former, owner,
+                    handedOver);
+        }));
+    }
+
+    @Override
+    public Optional<String> copy(final String url, final UUID former, final UUID owner) {
+        Optional<ImageCaller> user = userOf(former);
+        return ImageUrls.idOf(url).flatMap(query::findById)
+                .filter(image -> user.isPresent() && user.get().owns(image.getOwner()))
+                .map(image -> copyOf(image, new ImageCaller(owner.toString(), false)));
+    }
+
+    private String copyOf(final Image image, final ImageCaller owner) {
+        UUID copy = images.upload(image.getData(), owner).getId();
+        if (image.getFraming() != null) {
+            images.frame(copy, image.getFraming(), owner);
+        }
+        log.debug("Copied an uploaded image. image={}, copy={}, owner={}", image.getId(), copy, owner.ownerId());
+        return ImageUrls.urlOf(copy);
     }
 
     @Override

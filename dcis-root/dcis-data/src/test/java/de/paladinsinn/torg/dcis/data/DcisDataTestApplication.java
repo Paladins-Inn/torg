@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaArbitrationPersi
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFormerProfileAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
@@ -121,5 +122,10 @@ public class DcisDataTestApplication {
     @Bean
     JpaProfileReferenceAdapter profileReferenceAdapter(final EntityManager entityManager) {
         return new JpaProfileReferenceAdapter(entityManager);
+    }
+
+    @Bean
+    JpaFormerProfileAdapter formerProfileAdapter(final EntityManager entityManager) {
+        return new JpaFormerProfileAdapter(entityManager);
     }
 }

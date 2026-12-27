@@ -23,7 +23,7 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 | `GET /api/operative/+{id}+` | anonymous
 | Detail with description and hired/modified/retired. `owner` (the ID of the user profile) and `ownerName` (its name)
   only for the owner, `ORGA`, `JUDGE`, and `ADMIN`, `notes` only for ORGA/ADMIN, never `money`. A pseudonymized
-  operative has no owner.
+  operative keeps its owner until the user profile of the owner is purged.
 
 | `POST /api/operative?faction` | login | Create; `201` with `Location`
 | `PUT /api/operative/+{id}+` | login | Update by the owner, `ORGA`, or `ADMIN`; `409` while the operative is frozen
@@ -32,21 +32,25 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 | `DELETE /api/operative/+{id}+/retirement` | login
 | Reactivate a retired operative; `204` without a body, and the history entry `Restored operative`. The owner,
   `JUDGE`, and `ADMIN` may reactivate an operative; other users, `ORGA` included, get `403`. An active operative stays
-  as it is, without an entry, and answers `204` as well. A pseudonymized operative becomes a normal operative again,
-  still without an owner and with its pseudonym.
+  as it is, without an entry, and answers `204` as well. A pseudonymized operative becomes a normal operative of its
+  owner again, with its pseudonym.
 | `DELETE /api/operative/+{id}+` | login
-| Pseudonymize by the owner, `JUDGE`, or `ADMIN`; `204`. `ORGA` gets `403`. `409` while the operative is frozen
-| `PUT /api/operative/+{id}+/owner` | `Judge`, `Admin`
-| Give an active operative without owner a new owner from `owner` (the ID of an active user profile with the role
-  `HANDLER`) and the optional `historyEntry`; `200` with the detail. The history entry `Assigned operative to a new
-  owner` does not name the owner. Other users get `403`. An operative with an owner or a retired one answers `409`
-  (`Operative not assignable`). A missing, unknown, or deactivated profile, a profile without `HANDLER`, or a profile
-  that owns an operative of the same name answers `422`.
+| Pseudonymize by the owner, `JUDGE`, or `ADMIN`; `204`. The operative stays assigned to its owner. The
+  texts that the owner wrote in its history are replaced. `ORGA` gets `403`. `409` while the operative is frozen
+| `PUT /api/operative/+{id}+/owner` | `ORGA`, `JUDGE`, `ADMIN`
+| Assign an active, retired, or pseudonymized operative to another `owner` (the ID of an active user profile with the
+  role `HANDLER`) with the optional `historyEntry`; `200` with the detail. Its data and its status stay. The public
+  history entry `Assigned operative to a new owner` names no owner; a private entry names the IDs of both owners. The
+  present owner changes nothing and answers `200` as well. Other users, the owner included, get `403`. A missing,
+  unknown, or deactivated profile, a profile without `HANDLER`, or a profile that owns an operative of the same name
+  answers `422`.
 
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to
   the roles of {adr-053}. The `creator` (the ID of the user profile) and `creatorName` (its name) are shown only to
   `ADMIN`, `JUDGE`, `ORGA`, the owner, and the creator of the entry. An entry of the organisation has no creator.
+  An owner who got the operative by an assignment sees neither the creators nor the `private` entries from before it,
+  apart from the own ones.
   `includeDeleted=true` answers `403` for all other callers ({adr-007}).
 
 | `POST /api/operative/+{id}+/history` | login
@@ -57,7 +61,10 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 
 A pseudonymized operative that is still retired is frozen ({adr-041}). Every change of it answers `409` with the
 problem `Operative pseudonymized`, except its reactivation and the history entries of `ADMIN`, `JUDGE`, and `ORGA`.
-Reactivate it first.
+Reactivate it first. `PUT /api/operative/+{id}+/owner` is allowed.
+
+A name that starts with `pseudonym-`, in any case of the letters, belongs to a pseudonymized operative. A new or changed
+name like this answers `422` with the code `violation.reserved`.
 
 * The API carries no version of an operative or a faction. A change that another user saves at the same moment answers
   `409` with the problem `Changed concurrently` (`concurrent-change`); read the data again and repeat the change.
@@ -145,7 +152,9 @@ change.
 
 | `GET /api/user-profile?text&role&includeLocked&includeClosed&page&size` | anonymous
 | Page of the profiles that the caller may see, ordered by name; at most 100 per page. Locked and closed profiles only
-  for `admin` (`includeLocked`, `includeClosed`). Managers (`judge`) see every active profile.
+  for `admin` (`includeLocked`, `includeClosed`). Managers (`judge`) see every active profile. For `orga`, `judge`, and
+  `admin`, a complete UUID in `text` finds exactly this profile, whatever its state and visibility; for everybody else it
+  is a normal search text.
 | `GET /api/user-profile/me` | login | The own profile, also if it is locked or closed; `404` without a profile
 | `GET /api/user-profile/+{id}+` | anonymous
 | The profile with the fields that the caller may see. The owner and `admin` see the contact data (`email`,
@@ -195,6 +204,8 @@ The DCIS adds these sub-resources, which are not part of the shared contract:
   removes `admin` from their own profile). An unknown role answers `400`.
 * A change that another user saves at the same moment answers `409`.
 * A change or a reload of roles answers `503` if Keycloak fails, for example because the service account lacks its roles.
+* Every request with a valid bearer token answers `503` with `Retry-After` if the user profile of the token is not
+  available, for example because the database is unreachable. Try again later.
   Nothing changes then. A change that keeps the roles does not call Keycloak.
 * `orga` has no rights on the profiles of other users, except appointing and removing judges.
 * A locked or closed profile changes nothing in the DCIS: every request of it that is no read answers `403`, in all

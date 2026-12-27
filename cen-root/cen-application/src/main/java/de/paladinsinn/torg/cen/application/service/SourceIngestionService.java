@@ -34,6 +34,10 @@ import java.util.function.Supplier;
  *     <li>A later event replaces the copy. An unedited draft is rendered again; every other article gets the notice
  *     {@code SOURCE_CHANGED}. A deletion gives every article the notice {@code SOURCE_DELETED}. Nothing is withdrawn.
  *     </li>
+ *     <li>When an operative becomes pseudonymised and retired (ADR-041), the DCIS removed the data of a person: an
+ *     unedited draft is rendered again, and every article gets the notice {@code SOURCE_PSEUDONYMIZED}, whatever the
+ *     former copy held, because an article can quote an older state. A second pseudonymisation after a reactivation
+ *     does the same again.</li>
  * </ol>
  *
  * <p>Logs name the kind, the id, and the version of the object, never its texts.</p>
@@ -93,20 +97,26 @@ public class SourceIngestionService implements SourceEventCommand {
         }
         sources.save(new SourceRecord(source, now));
         for (Article article : articles.findBySource(source.ref())) {
-            articles.save(updated(article, source, now));
+            articles.save(updated(article, previous, source, now));
         }
         log.info("Source changed. kind={} id={} version={} deleted={}", source.ref().kind(), source.ref().id(),
                 source.version(), source.isDeleted());
         return IngestionResult.UPDATED;
     }
 
-    private Article updated(final Article article, final SourceObject source, final Instant now) {
+    private Article updated(final Article article, final SourceObject previous, final SourceObject source,
+                            final Instant now) {
+        boolean unedited = article.isUneditedDraft();
+        // The copy of a retired object keeps the text of its draft, but not if the object is pseudonymised.
+        Article current = unedited && (!source.isDeleted() || source.isPersonRemoved())
+                ? article.regenerated(templates.render(source), now) : article;
+        if (source.isPersonRemoved() && !previous.isPersonRemoved()) {
+            // The draft gets the notice too: an editor who has the former text open sees it at the conflict.
+            return current.noticed(SourceNotice.SOURCE_PSEUDONYMIZED, now);
+        }
         if (source.isDeleted()) {
-            return article.noticed(SourceNotice.SOURCE_DELETED, now);
+            return current.noticed(SourceNotice.SOURCE_DELETED, now);
         }
-        if (article.isUneditedDraft()) {
-            return article.regenerated(templates.render(source), now);
-        }
-        return article.noticed(SourceNotice.SOURCE_CHANGED, now);
+        return unedited ? current : current.noticed(SourceNotice.SOURCE_CHANGED, now);
     }
 }

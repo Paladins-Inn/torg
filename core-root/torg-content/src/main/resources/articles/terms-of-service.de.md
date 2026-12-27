@@ -11,9 +11,10 @@ Stand: 27. Dezember 2026
 
 (1) Anbieter der Torg-Plattform (im Folgenden „Plattform“) ist:
 
-Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Kaiserpfalz EDV-Service, Paladins Inn\
+Inhaber Roland T. Lichti\
 Darmstädter Str. 12, 64625 Bensheim, Deutschland\
-E-Mail: rlichti@kaiserpfalz-edv.de
+E-Mail: info@paladins-inn.de
 
 (2) Diese Nutzungsbedingungen gelten für alle Dienste der Plattform:
 
@@ -107,11 +108,13 @@ Die Absätze 2 und 3 gelten für diese Rollen entsprechend.
 ## § 5 Inhalte der Nutzer
 
 (1) Du bist für die Inhalte verantwortlich, die du auf der Plattform einstellst, zum Beispiel Namen, Beschreibungen
-und Porträts von Agenten, Briefings, Debriefs, Berichte und Einträge in Historien (im Folgenden „Beiträge“).
+und Porträts von Agenten, Briefings, Debriefs, Berichte und Einträge in Historien sowie als Redakteur die Texte und
+Bilder der Artikel in Core Earth News (im Folgenden „Beiträge“).
 
 (2) Deine Beiträge dürfen nicht gegen geltendes Recht oder die Rechte Dritter verstoßen.
-Insbesondere darfst du nur Bilder hochladen oder verlinken, an denen du die nötigen Rechte hast, und keine
-personenbezogenen Daten anderer Personen ohne deren Erlaubnis veröffentlichen.
+Insbesondere darfst du nur Texte einstellen und Bilder hochladen, verlinken oder von einer anderen Website übernehmen, an
+denen du die nötigen Rechte hast, und keine personenbezogenen Daten anderer Personen ohne deren Erlaubnis
+veröffentlichen.
 
 (3) Wir dürfen Beiträge, die gegen diese Nutzungsbedingungen verstoßen, sperren, als gelöscht markieren oder
 entfernen.
@@ -119,11 +122,25 @@ entfernen.
 (4) Du erklärst und sicherst zu, dass du an allen deinen Beiträgen die Rechte hast, die du für die Veröffentlichung
 auf der Plattform und für die Einräumung des Nutzungsrechts nach § 6 brauchst, und dass deine Beiträge keine Rechte
 Dritter verletzen.
+Das gilt auch für Texte, Bilder und Daten Dritter in deinen Beiträgen: Du sicherst zu, dass du die nötigen Rechte an
+ihnen hast und in ihre Verarbeitung einwilligen darfst, soweit die [Datenschutzerklärung](/articles/data-protection) die
+Einwilligung als Rechtsgrundlage nennt.
 
 (5) Machen Dritte wegen eines Beitrags Ansprüche gegen uns geltend, stellst du uns von diesen Ansprüchen frei,
 soweit du den Rechtsverstoß zu vertreten hast.
 Entsteht uns durch einen solchen Verstoß ein Schaden, nehmen wir dich in Regress: Du ersetzt uns den Schaden,
 einschließlich der angemessenen Kosten der Rechtsverteidigung, soweit du den Verstoß zu vertreten hast.
+
+(6) Als Redakteur von Core Earth News bist du für die Texte verantwortlich, die du schreibst, änderst, übersetzt oder
+veröffentlichst, und für die Bilder, die du hochlädst oder von einer anderen Website übernimmst.
+Dabei gilt:
+
+1. Prüfe vor der Übernahme eines Bildes oder eines fremden Textes, ob du es veröffentlichen darfst.
+   Dass ein Bild im Internet frei abrufbar ist, genügt nicht.
+1. Nenne im Artikel den Urheber, die Quelle und die Lizenz, wenn das Gesetz oder die Lizenz es verlangt.
+1. Prüfe auch einen Entwurf, den Core Earth News aus dem DCIS erzeugt hat, bevor du ihn veröffentlichst.
+1. Wenn Core Earth News dich darauf hinweist, dass die Daten einer Person entfernt wurden, prüfe den Artikel unverzüglich
+   in allen Sprachen und entferne diese Daten.
 
 ## § 6 Gemeinsame Kampagne und Nutzungsrecht an deinen Beiträgen
 
@@ -142,7 +159,8 @@ Das Nutzungsrecht umfasst das Recht,
    für andere sichtbar machen,
 1. in eigenen Beiträgen zur Kampagne auf sie Bezug zu nehmen und sie in Spielrunden der Kampagne zu verwenden,
 1. sie zu bearbeiten, soweit das für die technische Darstellung, die Übersetzung der Oberfläche oder den Schutz
-   personenbezogener Daten nötig ist, insbesondere um Namen zu entfernen oder durch Pseudonyme zu ersetzen.
+   personenbezogener Daten nötig ist, insbesondere um Namen zu entfernen oder durch Pseudonyme zu ersetzen,
+1. sie in Core Earth News zu verwenden und zu bearbeiten, wie es die Absätze 7 und 9 beschreiben.
 
 Das Nutzungsrecht gilt nur für die Zwecke der gemeinsamen Kampagne auf der Plattform.
 Eine kommerzielle Verwertung deiner Beiträge ist davon nicht umfasst.
@@ -166,6 +184,39 @@ Nutzung im Umfang der Absätze 2 bis 4.
 
 (6) Wenn du nicht möchtest, dass deine Agenten erhalten bleiben, lösche sie vor dem Schließen deines Kontos.
 Das Löschen eines Agenten pseudonymisiert ihn.
+
+(7) Core Earth News berichtet über die gemeinsame Kampagne und verwendet dafür Angaben aus Beiträgen im DCIS.
+Das sind neben den beteiligten Fraktionen und den Zeitpunkten:
+
+1. von Notizen an Agenten, Missionen und Entscheidungspunkten der Name und die Beschreibungen,
+1. von Berichten der Name und das Ergebnis,
+1. von Agenten der Name, die Beschreibung und die Erfahrungspunkte.
+
+Von einem Briefing verwendet Core Earth News nur die Fraktion und die Zeitpunkte.
+Bilder aus dem DCIS gehören nicht dazu; ihre Adresse sehen nur Redakteure.
+Die Redaktionen der Fraktionen dürfen diese Angaben auswählen, kürzen, umformulieren, übersetzen und in Artikeln
+veröffentlichen.
+**Alle Leser sehen die veröffentlichten Artikel, auch ohne Konto.**
+Das gilt auch dann, wenn das DCIS den zugrunde liegenden Beitrag nur bestimmten Nutzern zeigt, zum Beispiel einen
+Bericht.
+
+(8) Wenn du einen Agenten im DCIS löschst, entfernt Core Earth News seinen Namen und seine Beschreibung aus der Kopie der
+Daten und aus Entwürfen, die noch niemand bearbeitet hat.
+Bearbeitete, veröffentlichte und zurückgezogene Artikel bleiben zunächst unverändert; die Redaktion erhält einen Hinweis
+und prüft sie.
+Wird ein anderer Beitrag im DCIS gelöscht, erhält die Redaktion ebenfalls einen Hinweis und entscheidet, ob sie den
+Artikel ändert oder zurückzieht.
+Personenbezogene Daten über dich, die danach noch in einem Artikel stehen, entfernen wir auf deinen Wunsch.
+
+(9) Für die Texte und Bilder, die du als Redakteur in Core Earth News einstellst, gilt das Nutzungsrecht nach Absatz 2 mit
+folgenden Ergänzungen:
+
+1. Die anderen Redakteure derselben Fraktion dürfen deine Texte ändern, übersetzen, veröffentlichen, zurückziehen und
+   löschen und deine Bilder zuschneiden, austauschen und entfernen.
+1. Core Earth News nennt keinen Verfasser. Du bist damit einverstanden, dass deine Artikel ohne deinen Namen erscheinen.
+1. Bei Texten und Bildern Dritter genügt es, dass deren Lizenz diese Nutzung erlaubt.
+1. Artikel und ihre Bilder bleiben erhalten, wenn deine Mitarbeit endet oder dein Konto gelöscht wird; nach der Löschung
+   sind sie mit keinem Konto mehr verbunden.
 
 ## § 7 Rechte an den Spielinhalten
 

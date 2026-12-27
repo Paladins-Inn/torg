@@ -37,6 +37,11 @@ public interface UserProfileQuery {
     UserProfile get(UUID id, SecurityCaller caller);
 
     /**
+     * Lists the profiles. If the text of the filter is a complete id and the caller finds profiles by their id
+     * ({@link ProfileAccess#searchesById}), the list holds exactly this profile, whatever its state and visibility and
+     * whatever else the filter says; it is empty if no profile has the id. For every other caller, the id is a normal
+     * search text, so the answer never tells whether a profile has it.
+     *
      * @param filter  the filter.
      * @param request the requested page.
      * @param caller  an admin or a manager (every filter), a role of the profile list (active profiles), or, with

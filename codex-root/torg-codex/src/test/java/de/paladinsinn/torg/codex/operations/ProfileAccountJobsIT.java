@@ -22,6 +22,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The operational account jobs act on the user profiles of torg-security (ADR-064): they keep their names, close a
  * profile with a purge time three years later, set and release the retention hold, and purge only closed profiles
  * whose purge time has come and that are not on hold. The purge removes the audit rows of the profile with it
- * ({@code ON DELETE CASCADE}), as before with the editorial identities. It replaces the job part of the former
+ * ({@code ON DELETE CASCADE}), as before with the editorial identities, and deletes the former editorial identities. It replaces the job part of the former
  * {@code EditorialIdentityLifecycleIT}.
  */
 @Testcontainers
@@ -90,6 +91,56 @@ class ProfileAccountJobsIT {
         assertThat(exists(profile)).isFalse();
         assertThat(audits(profile)).isZero();
         assertThat(db.queryForObject("select count(*) from torg_tag where id = ?", Integer.class, tag)).isOne();
+    }
+
+    @Test
+    void thePurgeAlsoDeletesTheFormerEditorialIdentities() {
+        now = Instant.parse("2030-03-01T10:00:00Z");
+        UUID purged = profile("synthetic-former-purged");
+        identity(purged, null, false);
+        db.update("update torg_user_profile set closed_at = '2027-03-01T10:00:00Z',"
+                + " purge_after = '2030-03-01T10:00:00Z' where id = ?", purged);
+        UUID purgedEarlier = UUID.randomUUID();
+        identity(purgedEarlier, "2030-03-01T10:00:00Z", false);
+        UUID held = UUID.randomUUID();
+        identity(held, "2030-03-01T10:00:00Z", true);
+        UUID open = UUID.randomUUID();
+        identity(open, null, false);
+        UUID living = profile("synthetic-former-living");
+        identity(living, "2030-03-01T10:00:00Z", false);
+
+        assertThat(job("editorial-account-purge", null)).isZero();
+
+        assertThat(exists(purged)).isFalse();
+        assertThat(identities(purged, purgedEarlier)).isZero();
+        assertThat(identities(held, open, living)).as("nothing proves that these accounts are gone").isEqualTo(3);
+        assertThat(exists(living)).isTrue();
+    }
+
+    @Test
+    void thePurgeWorksWithoutTheFormerTable() {
+        UUID purged = profile("synthetic-former-dropped");
+        db.update("update torg_user_profile set closed_at = '2020-03-01T10:00:00Z',"
+                + " purge_after = '2023-03-01T10:00:00Z' where id = ?", purged);
+        db.execute("alter table torg_editorial_identity rename to syn_dropped");
+        try {
+            assertThat(job("editorial-account-purge", null)).isZero();
+        } finally {
+            db.execute("alter table syn_dropped rename to torg_editorial_identity");
+        }
+        assertThat(exists(purged)).isFalse();
+    }
+
+    private static void identity(final UUID id, final String purgeAfter, final boolean held) {
+        db.update("insert into torg_editorial_identity (id, issuer, subject, display_name, closed_at, purge_after,"
+                + " retention_hold) values (?, 'https://editorial.test/realms/torg', ?, ?,"
+                + " ?::timestamptz - interval '3 years', ?::timestamptz, ?)", id, "former-" + id, "SYN Former " + id,
+                purgeAfter, purgeAfter, held);
+    }
+
+    private static int identities(final UUID... ids) {
+        return Stream.of(ids).mapToInt(id -> db.queryForObject(
+                "select count(*) from torg_editorial_identity where id = ?", Integer.class, id)).sum();
     }
 
     private static UUID profile(final String subject) {

@@ -26,13 +26,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The history of the DCIS data objects (ADR-053): who reads which entries, who adds which manual entries, and the
@@ -55,6 +61,18 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
             "ORGA", EnumSet.of(HistoryType.PRIVATE, HistoryType.SECRET),
             "HANDLER", EnumSet.of(HistoryType.PUBLIC, HistoryType.PRIVATE));
 
+    /** The actions on an operative whose default text a user may have replaced (ADR-053). */
+    private static final Set<HistoryAction> OPERATIVE_ACTIONS = EnumSet.of(HistoryAction.CREATED,
+            HistoryAction.MODIFIED, HistoryAction.DELETED, HistoryAction.RETIRED, HistoryAction.RESTORED,
+            HistoryAction.OWNER_ASSIGNED);
+    /** The actions on a registration, which write an entry with an id into the history of the operative. */
+    private static final Set<HistoryAction> REGISTRATION_ACTIONS = EnumSet.of(HistoryAction.REGISTERED,
+            HistoryAction.APPROVED, HistoryAction.CONFIRMED, HistoryAction.DECLINED, HistoryAction.UNREGISTERED,
+            HistoryAction.ADDED);
+    /** Stands for the id of the briefing or report while the pattern of a default text is built. */
+    private static final String ID_MARK = "#id#";
+    private static final String ID_PATTERN = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+
     @NonNull
     private final HistoryPersistencePort persistence;
     @NonNull
@@ -70,11 +88,15 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
             final PageRequest request,
             final OperativeCaller caller) {
         boolean deleted = DeletedEntries.require(includeDeleted, caller, owner.id());
+        boolean controls = !readsAll(caller) && controls(owner, caller);
+        if (controls && owner.controllerSince() != null) {
+            return historySince(owner, type, deleted, request, caller);
+        }
         Set<HistoryType> visible = EnumSet.of(HistoryType.PUBLIC);
         UUID privateCreator = null;
         if (readsAll(caller)) {
             visible = EnumSet.allOf(HistoryType.class);
-        } else if (caller.owns(owner.controller())) {
+        } else if (controls) {
             visible.add(HistoryType.PRIVATE);
         } else if (!caller.isAnonymous() && caller.profileId() != null) {
             privateCreator = caller.profileId();
@@ -90,12 +112,43 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
                 owner, visible, privateCreator, deleted, request.page());
         Page<HistoryEntry> result = persistence.find(owner.type(), owner.id(), visible, privateCreator, deleted,
                 request);
-        if (readsAll(caller) || caller.owns(owner.controller())) {
+        if (readsAll(caller) || controls) {
             return result;
         }
         // The creator is personal data: only the creator of an entry sees it, besides the roles above (ADR-053).
         return new Page<>(result.content().stream()
                 .map(entry -> isCreator(caller, entry) ? entry : entry.withoutCreator())
+                .toList(), result.page(), result.size(), result.totalElements());
+    }
+
+    /**
+     * Whether the caller controls the data object. An owner of an operative without a known time counts only if the
+     * history shows nobody before; otherwise they read like every other user: the public entries without creators and
+     * the own private ones.
+     */
+    private boolean controls(final HistoryOwner owner, final OperativeCaller caller) {
+        return caller.owns(owner.controller()) && (!owner.sinceUnknown()
+                || persistence.isFirstController(owner.type(), owner.id(), owner.controller()));
+    }
+
+    /**
+     * The history for a user who took the data object over (ADR-041): every public entry, the private entries since then,
+     * and the own private entries. The creators of older entries stay hidden, because they name the former owners.
+     */
+    private Page<HistoryEntry> historySince(
+            final HistoryOwner owner, final HistoryType type, final boolean deleted, final PageRequest request,
+            final OperativeCaller caller) {
+        OffsetDateTime since = owner.controllerSince();
+        boolean everyPublic = type == null || type == HistoryType.PUBLIC;
+        Set<HistoryType> types = everyPublic ? EnumSet.of(HistoryType.PUBLIC) : EnumSet.noneOf(HistoryType.class);
+        log.debug("Loading history since the assignment. owner={}, type={}, page={}", owner, type, request.page());
+        Page<HistoryEntry> result = type == null || type == HistoryType.PRIVATE
+                ? persistence.findForController(owner.type(), owner.id(), types, caller.profileId(), since, deleted,
+                        request)
+                : persistence.find(owner.type(), owner.id(), types, null, deleted, request);
+        return new Page<>(result.content().stream()
+                .map(entry -> isCreator(caller, entry) || !entry.getCreated().isBefore(since) ? entry
+                        : entry.withoutCreator())
                 .toList(), result.page(), result.size(), result.totalElements());
     }
 
@@ -105,6 +158,59 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
 
     private static boolean isCreator(final OperativeCaller caller, final HistoryEntry entry) {
         return entry.getCreator() != null && caller.owns(entry.getCreator());
+    }
+
+    /**
+     * Erases the texts that the owner of an operative typed into its history, when the operative is deleted (ADR-041).
+     * This is an erasure of personal data and no history entry: the use case calls it in the transaction of the
+     * deletion, never through an event, so that it cannot be lost.
+     *
+     * <p>The stored entries do not say whether a text was typed. So every text of the owner that is no known default text
+     * becomes {@link HistoryEntry#ERASED_DATA}; the action of a typed text is unknown as well, so its default text can
+     * not be restored. The creator, the type, and the time of the entries stay, and so do the entries of others.</p>
+     *
+     * @param operative the operative as owner of its history; its controller is the owner of the operative.
+     * @return the number of erased texts.
+     */
+    int eraseTypedTexts(final HistoryOwner operative) {
+        if (operative.controller() == null) {
+            return 0;
+        }
+        Predicate<String> defaultText = defaultTexts();
+        List<UUID> typed = persistence.findByCreator(operative.type(), operative.id(), operative.controller()).stream()
+                .filter(HistoryService::isErasable)
+                .filter(entry -> !defaultText.test(entry.getData()))
+                .map(HistoryEntry::getId).toList();
+        int count = typed.isEmpty() ? 0
+                : persistence.replaceTexts(typed, HistoryEntry.ERASED_DATA, OffsetDateTime.now(clock));
+        log.info("Erased the texts of the owner in the history of a deleted operative. operative={}, count={}",
+                operative.id(), count);
+        return count;
+    }
+
+    /**
+     * Whether the deletion of an operative may erase the text of an entry. The one place for exceptions: entries that
+     * are kept as legal evidence, such as granting or withdrawing a consent, MUST be excluded here.
+     */
+    private static boolean isErasable(final HistoryEntry entry) {
+        return !HistoryEntry.ERASED_DATA.equals(entry.getData());
+    }
+
+    /** Recognises the default texts of the entries of an operative that name its owner as their creator (ADR-053). */
+    private Predicate<String> defaultTexts() {
+        Set<String> fixed = OPERATIVE_ACTIONS.stream().map(action -> defaultText(HistoryOwnerType.OPERATIVE, action))
+                .collect(Collectors.toSet());
+        List<Pattern> registrations = REGISTRATION_ACTIONS.stream()
+                .flatMap(action -> Stream.of(HistoryOwnerType.BRIEFING, HistoryOwnerType.REPORT)
+                        .map(type -> registrationText(action, type)))
+                .toList();
+        return text -> fixed.contains(text) || registrations.stream().anyMatch(known -> known.matcher(text).matches());
+    }
+
+    private Pattern registrationText(final HistoryAction action, final HistoryOwnerType type) {
+        String text = texts.text(action.operativeKey(), texts.text("history.owner." + type.getSlug()), ID_MARK);
+        return Pattern.compile(Arrays.stream(text.split(ID_MARK, -1)).map(Pattern::quote)
+                .collect(Collectors.joining(ID_PATTERN)));
     }
 
     @Override

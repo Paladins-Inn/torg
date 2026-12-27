@@ -4,20 +4,18 @@ include::partial$config.adoc[]
 :lang: en
 :toc-title: Contents
 :sectnums!:
-:operator-name: Kaiserpfalz EDV-Service
+:operator-name: Kaiserpfalz EDV-Service, Paladins Inn
 :operator-owner: Roland T. Lichti
 :operator-street: Darmstädter Str. 12
 :operator-city: 64625 Bensheim
 :operator-country: Germany
-:operator-email: rlichti@kaiserpfalz-edv.de
-:operator-phone: [enter phone number]
-:operator-vat-id: [enter VAT identification number according to § 27a UStG, or delete this line if none exists]
-:notice-date: 13 December 2026
+:operator-email: info@paladins-inn.de
+:notice-date: 27 December 2026
 
 // Maintenance note: German law (§ 5 Digitale-Dienste-Gesetz, DDG) requires this information to be easily
 // recognisable, directly accessible and permanently available. It covers the whole Torg Codex: the web reader,
-// the REST API and the Discord bot. This text does not replace legal advice; fill in the placeholders above and
-// have it reviewed before publication.
+// the REST API and the Discord bot. This text does not replace legal advice; have it reviewed
+// before publication.
 
 As of: {notice-date}
 
@@ -35,12 +33,7 @@ The business is run by a sole proprietor and is not entered in the commercial re
 
 == Contact
 
-Email: {operator-email} +
-Phone: {operator-phone}
-
-== VAT identification number
-
-VAT identification number according to § 27a of the German VAT Act (Umsatzsteuergesetz): {operator-vat-id}
+Email: {operator-email}
 
 == Responsible for the content according to § 18 (2) MStV
 

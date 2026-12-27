@@ -24,6 +24,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 
 import java.text.MessageFormat;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,6 +83,31 @@ final class DecisionPointFixtures {
 
             @Override
             public int pseudonymize(final HistoryPseudonymization pseudonymization) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public List<HistoryEntry> findByCreator(
+                    final HistoryOwnerType ownerType, final UUID ownerId, final UUID creator) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean isFirstController(
+                    final HistoryOwnerType ownerType, final UUID ownerId, final UUID controller) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public int replaceTexts(final Collection<UUID> ids, final String data, final OffsetDateTime modified) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public Page<HistoryEntry> findForController(
+                    final HistoryOwnerType ownerType, final UUID ownerId, final Set<HistoryType> types,
+                    final UUID controller, final OffsetDateTime privateSince, final boolean includeDeleted,
+                    final PageRequest request) {
                 throw new UnsupportedOperationException();
             }
 

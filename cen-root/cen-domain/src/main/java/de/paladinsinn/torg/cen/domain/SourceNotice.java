@@ -12,5 +12,10 @@ public enum SourceNotice {
     /** The source object changed after an editor changed the article. */
     SOURCE_CHANGED,
     /** The source object was deleted in the DCIS. */
-    SOURCE_DELETED
+    SOURCE_DELETED,
+    /**
+     * The DCIS removed the data of a person from the source object: the operative is pseudonymised (ADR-041). The
+     * editor checks every text for the former name and description.
+     */
+    SOURCE_PSEUDONYMIZED
 }

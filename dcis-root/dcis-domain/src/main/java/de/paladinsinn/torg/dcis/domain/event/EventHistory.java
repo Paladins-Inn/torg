@@ -15,7 +15,7 @@ import java.util.UUID;
  * entries synchronously, in the transaction of the use case. These fields are never part of a published CloudEvent.
  *
  * @param actor   the user profile that acts and becomes the creator of the entries; {@code null} for the
- *                organisation, an automatic step, or a pseudonymization by the former owner.
+ *                organisation or an automatic step.
  * @param text    the text the user entered ({@code historyEntry} of the commands); {@code null} or blank selects the
  *                default texts. It replaces only the texts of the entries marked {@code replaceable}.
  * @param entries the entries to write, in this order.
