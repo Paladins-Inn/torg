@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.remote;
+package de.paladinsinn.torg.core.content.image.remote;
 
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException;
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException.Reason;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException.Reason;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.Header;
@@ -64,7 +64,7 @@ class SafeRemoteImageFetcherInternalsTest {
     }
 
     private static SafeRemoteImageFetcher fetcher(final Duration total, final HostResolver resolver) {
-        RemoteImageProperties properties = new RemoteImageProperties();
+        RemoteImageImportProperties properties = new RemoteImageImportProperties();
         properties.setTotalTimeout(total);
         properties.setAllowedPorts(List.of(443));
         return new SafeRemoteImageFetcher(properties, 64, POLICY, resolver, null);
@@ -96,7 +96,7 @@ class SafeRemoteImageFetcherInternalsTest {
     }
 
     private static void assertReason(final Throwable thrown, final Reason reason) {
-        assertThat(thrown).isInstanceOfSatisfying(RemoteImageException.class,
+        assertThat(thrown).isInstanceOfSatisfying(RemoteImageImportException.class,
                 e -> assertThat(e.getReason()).isEqualTo(reason));
     }
 

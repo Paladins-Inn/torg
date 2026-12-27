@@ -108,12 +108,9 @@
             <legend class="form-label fs-6">${t.text("image.heading")}</legend>
             <div class="row">
                 <div class="col-12 col-lg-6">
-                    @template.dcis.fragments.imageField(id = "f-image", fileName = "imageFile", urlName = "imageUrl",
-                        removeName = "imageRemove", url = view.imageUrl(), src = view.imageSrc(),
-                        alt = t.text("image.alt", view.name()), uploadLabel = t.text("image.upload"),
-                        uploadHint = t.text("image.upload.hint"), urlLabel = t.text("image.url"),
-                        removeLabel = t.text("image.remove"),
-                        error = view.errors().contains(t.text("error.image-invalid")) ? t.text("error.image-invalid") : null)
+                    @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.titleImage(t,
+                        view.imageUrl(), view.imageSrc(), view.name(), view.errors()),
+                        text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
                 </div>
             </div>
         </fieldset>

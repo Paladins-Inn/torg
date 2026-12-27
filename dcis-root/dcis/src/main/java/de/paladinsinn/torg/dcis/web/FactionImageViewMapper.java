@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.application.image.ImageUrls;
+import de.paladinsinn.torg.core.application.image.RemoteImageImport;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
@@ -28,6 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Builds the views of the faction images (ADR-042, ADR-043): the image section of the detail page and the image form.
@@ -42,6 +44,8 @@ public class FactionImageViewMapper {
 
     private final MessageLocalizer t;
     private final HistoryQuery history;
+    /** The shared image import; empty if {@code torg.images.remote-import.enabled} is false. */
+    private final Optional<RemoteImageImport> remoteImport;
 
     /**
      * @param frame   the layout data.
@@ -85,7 +89,8 @@ public class FactionImageViewMapper {
         return new FactionImagesFormView(frame, name, base + "/images", base, fields,
                 historyEntry != null ? historyEntry
                         : history.defaultText(HistoryOwnerType.FACTION, HistoryAction.MODIFIED),
-                violations.stream().map(violation -> ViolationMessages.message(violation, t)).toList());
+                violations.stream().map(violation -> ViolationMessages.message(violation, t)).toList(),
+                remoteImport.isPresent());
     }
 
     private FactionImageField field(final Frame frame, final Faction faction, final FactionImageKind kind,

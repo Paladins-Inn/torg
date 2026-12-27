@@ -331,8 +331,8 @@ public class NotePagesController {
                 .period(period(input.period(), errors))
                 .version(version(input.version()))
                 .clearFactions().factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
-        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
-                caller, errors);
+        ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
+                input.removesImage(), caller, errors);
         builder.imageUrl(image.url());
         if (errors.isEmpty()) {
             try {

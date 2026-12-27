@@ -32,23 +32,9 @@
             <fieldset class="mb-4 dcis-faction-image-field" id="f-${field.kind()}">
                 <legend class="h5">${field.legend()}</legend>
                 <p class="form-text" id="f-${field.kind()}-hint">${field.hint()}</p>
-                @template.dcis.fragments.imageField(id = "f-" + field.kind(), fileName = field.kind() + "File",
-                    urlName = field.kind() + "Url", removeName = field.kind() + "Remove", url = field.url(),
-                    src = field.src(), alt = field.alt() == null ? t.text("factions.images.preview", field.legend()) : field.alt(),
-                    uploadLabel = t.text("factions.images.upload"), uploadHint = field.hint(),
-                    urlLabel = t.text("factions.images.url"), removeLabel = t.text("factions.images.remove"),
-                    error = field.error(), accept = field.accept(), urlHint = t.text("factions.images.url.hint"),
-                    previewClass = "dcis-image-preview dcis-faction-image-preview")
-                <div class="mb-3">
-                    <label class="form-label" for="f-${field.kind()}-alt">${t.text("factions.images.alt")}</label>
-                    <input class="form-control${field.altError() != null ? " is-invalid" : ""}" id="f-${field.kind()}-alt"
-                           name="${field.kind()}Alt" type="text" maxlength="250" value="${field.alt()}"
-                           aria-describedby="f-${field.kind()}-alt-help${field.altError() != null ? " f-" + field.kind() + "-alt-error" : ""}">
-                    <div class="form-text" id="f-${field.kind()}-alt-help">${t.text("factions.images.alt.hint")}</div>
-                    @if(field.altError() != null)
-                        <div class="invalid-feedback" id="f-${field.kind()}-alt-error">${field.altError()}</div>
-                    @endif
-                </div>
+                @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.faction(t, field,
+                    view.urlImport()),
+                    text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
             </fieldset>
         @endfor
         <div class="mb-3">

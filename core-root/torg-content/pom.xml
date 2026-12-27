@@ -90,9 +90,32 @@
       <artifactId>mapstruct</artifactId>
       <version>${mapstruct.version}</version>
     </dependency>
+    <!-- The image import from other websites (ADR-042): optional, an application that enables
+         torg.images.remote-import declares the dependency itself. The version comes from Spring Boot. -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.client5</groupId>
+      <artifactId>httpclient5</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <!-- The frame of the framing in the shared image field (ADR-042): Cropper.js 2, loaded by the browser as ES module
+         below /webjars/cropperjs/. -->
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>cropperjs</artifactId>
+      <version>2.1.0</version>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The HTTP side of the image import against a stand-in server (ADR-012); the version is that of
+         spring-boot-starter-parent. -->
+    <dependency>
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock-standalone</artifactId>
+      <version>3.13.3</version>
       <scope>test</scope>
     </dependency>
     <dependency>

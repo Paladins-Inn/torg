@@ -342,7 +342,8 @@ public class OperativePagesController {
             }
         }
 
-        ImageFields.Image portrait = imageFields.resolve(input.portraitUrl(), file, remove, caller, errors);
+        ImageFields.Image portrait = imageFields.resolve("portrait", input.portraitUrl(), file, remove, caller,
+                errors);
         builder.portraitUrl(portrait.url());
 
         if (errors.isEmpty()) {

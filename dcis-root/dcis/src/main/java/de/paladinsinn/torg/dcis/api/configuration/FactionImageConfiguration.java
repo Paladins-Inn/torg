@@ -7,12 +7,9 @@ package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
-import de.paladinsinn.torg.core.content.image.TorgImagesProperties;
+import de.paladinsinn.torg.core.application.image.RemoteImageImport;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
-import de.paladinsinn.torg.dcis.api.remote.HostResolver;
-import de.paladinsinn.torg.dcis.api.remote.PublicAddressPolicy;
-import de.paladinsinn.torg.dcis.api.remote.RemoteImageProperties;
-import de.paladinsinn.torg.dcis.api.remote.SafeRemoteImageFetcher;
+import de.paladinsinn.torg.dcis.api.remote.SharedRemoteImagePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
@@ -20,40 +17,36 @@ import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.RemoteImagePort;
 import de.paladinsinn.torg.dcis.application.service.FactionImageService;
 import de.paladinsinn.torg.dcis.domain.model.FactionImagePolicy;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 import java.time.Clock;
 
 /**
  * Wiring of the faction images (ADR-042, ADR-043): the use case, the store in the shared image function, and the
- * image import that is guarded against server-side request forgery ({@code dcis.factions.images.import}).
+ * image import over the shared import of torg-content ({@code torg.images.remote-import}).
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(RemoteImageProperties.class)
 public class FactionImageConfiguration {
     /**
-     * @param properties the limits of the import.
-     * @return the decision about public servers, with the configured networks of the cluster.
+     * @param environment the settings.
+     * @return the carry-over of the former settings {@code dcis.factions.images.import.*} to the shared import.
      */
     @Bean
-    public PublicAddressPolicy publicAddressPolicy(final RemoteImageProperties properties) {
-        return new PublicAddressPolicy(properties.getBlockedNetworks());
+    public static LegacyImageImportProperties legacyImageImportProperties(final Environment environment) {
+        return new LegacyImageImportProperties(environment);
     }
 
     /**
-     * @param properties the limits of the import.
-     * @param images     the settings of the shared image function, the source of the size limit.
-     * @param policy     the decision about public servers.
-     * @return the adapter that downloads an image once.
+     * @param remote the shared image import of torg-content; absent if {@code torg.images.remote-import.enabled} is
+     *               false.
+     * @return the image import of the faction images.
      */
-    @Bean(destroyMethod = "close")
-    public SafeRemoteImageFetcher remoteImagePort(final RemoteImageProperties properties,
-                                                  final TorgImagesProperties images,
-                                                  final PublicAddressPolicy policy) {
-        return new SafeRemoteImageFetcher(properties, images.getMaxSize().toBytes(), policy, HostResolver.SYSTEM,
-                null);
+    @Bean
+    public SharedRemoteImagePort remoteImagePort(final ObjectProvider<RemoteImageImport> remote) {
+        return new SharedRemoteImagePort(remote.getIfAvailable());
     }
 
     /**

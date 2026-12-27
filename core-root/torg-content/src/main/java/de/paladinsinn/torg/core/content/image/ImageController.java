@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.application.image.InvalidImageException;
+import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +30,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +43,8 @@ import java.util.stream.Collectors;
  */
 @RestController
 public class ImageController {
+    /** The versioned media type of the framing (ADR-008). */
+    public static final String FRAMING_MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     private static final long CACHE_DAYS = 365;
 
     private final ImageCommand command;
@@ -63,6 +67,40 @@ public class ImageController {
                         .header("X-Content-Type-Options", "nosniff")
                         .cacheControl(CacheControl.maxAge(Duration.ofDays(CACHE_DAYS)).cachePublic().immutable())
                         .body(image.getData()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * The framing of an image (ADR-042): the mode, the focal point, the frame, and the size, all relative values. An
+     * image without framing answers with the centre. The answer may change, so it is not cached.
+     *
+     * @param id the image.
+     * @return the framing; 404 for an unknown image.
+     */
+    @GetMapping(path = "/images/{id}/framing", produces = {FRAMING_MEDIA_TYPE, MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<Map<String, Object>> framing(@PathVariable UUID id) {
+        return query.findById(id)
+                .map(image -> {
+                    var framing = image.getFraming() == null ? ImageFraming.CENTRE : image.getFraming();
+                    var body = new LinkedHashMap<String, Object>();
+                    body.put("mode", framing.mode().name());
+                    body.put("focalX", framing.focalX());
+                    body.put("focalY", framing.focalY());
+                    if (framing.hasFrame()) {
+                        body.put("cropX", framing.cropX());
+                        body.put("cropY", framing.cropY());
+                        body.put("cropWidth", framing.cropWidth());
+                        body.put("cropHeight", framing.cropHeight());
+                    }
+                    if (image.getWidth() != null && image.getHeight() != null) {
+                        body.put("width", image.getWidth());
+                        body.put("height", image.getHeight());
+                    }
+                    return ResponseEntity.ok()
+                            .header("X-Content-Type-Options", "nosniff")
+                            .cacheControl(CacheControl.noCache())
+                            .body((Map<String, Object>) body);
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 

@@ -227,6 +227,15 @@ torg:
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images
+    # The image import of the faction images (ADR-042): the shared import of torg-content downloads an image given as
+    # URL once, from public https servers only. Size limit: torg.images.max-size. The limits keep the defaults of
+    # torg-content (timeouts 3s, 5s, 10s; 3 redirects; port 443). blocked-networks adds the pod and service networks of
+    # the cluster in CIDR notation, for example 10.42.0.0/16, if they are not already private networks. The former
+    # names dcis.factions.images.import.* still work (LegacyImageImportProperties): their blocked networks are added,
+    # and their other limits apply where the new name is not set.
+    remote-import:
+      enabled: true
+      blocked-networks: ${DCIS_IMAGE_IMPORT_BLOCKED_NETWORKS:}
   articles:
     # Directory with further articles besides classpath*:articles/*.md, as a Spring resource location; in the cluster
     # the mounted data image: file:/data/articles/ (ADR-047, ADR-054). It holds the article "home" of the home page.
@@ -326,18 +335,6 @@ dcis:
     enabled: false
     tenant: dcis
     base-url: ""
-  # The image import of the faction images (ADR-042): the server downloads an image given as URL once, from public
-  # https servers only. Size limit: torg.images.max-size. blocked-networks adds the pod and service networks of the
-  # cluster in CIDR notation, for example 10.42.0.0/16, if they are not already private networks.
-  factions:
-    images:
-      import:
-        connect-timeout: 3s
-        read-timeout: 5s
-        total-timeout: 10s
-        max-redirects: 3
-        allowed-ports: 443
-        blocked-networks: ${DCIS_IMAGE_IMPORT_BLOCKED_NETWORKS:}
   catalog:
     default-faction: delphi-council
     cosms:

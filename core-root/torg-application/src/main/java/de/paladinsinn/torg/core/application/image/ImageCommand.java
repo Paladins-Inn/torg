@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.application.image;
 
 import de.paladinsinn.torg.core.domain.image.Image;
+import de.paladinsinn.torg.core.domain.image.ImageFraming;
 
 import java.util.UUID;
 
@@ -24,4 +25,14 @@ public interface ImageCommand {
      * @throws ImageAccessDeniedException if the caller is neither the owner nor privileged
      */
     void delete(UUID id, ImageCaller caller);
+
+    /**
+     * Sets the framing of an image (ADR-042). The image itself stays unchanged. A missing image is a no-op.
+     *
+     * @param id      the image.
+     * @param framing the framing; {@code null} removes it, which counts as the centre.
+     * @param caller  the user.
+     * @throws ImageAccessDeniedException if the caller is neither the owner nor privileged
+     */
+    void frame(UUID id, ImageFraming framing, ImageCaller caller);
 }

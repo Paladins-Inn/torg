@@ -355,8 +355,8 @@ public class MissionPagesController {
         builder.period(input.picksPeriod() ? pickedPeriod(input, errors) : period(input.period(), errors));
         // Everyone who reaches the form may choose the factions: ORGA and ADMIN create, ORGA, JUDGE, and ADMIN change.
         builder.factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
-        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
-                caller, errors);
+        ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
+                input.removesImage(), caller, errors);
         builder.imageUrl(image.url());
 
         if (errors.isEmpty()) {

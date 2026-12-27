@@ -1,0 +1,54 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Expand phase (ADR-004, ADR-011): the nullable size and framing columns of the shared image store (ADR-042). Existing
+# rows keep NULL: no size, no framing (the centre). No migrate or contract phase is needed. Applied changesets are
+# immutable (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-content that ships the changeset.
+      labels: torg-content-3.1.2
+      # Stable logical path, like the other changesets of this changelog.
+      logicalFilePath: db/changelog/torg-images/2026-12-27-001-expand.yaml
+      comment: Adds the size of an image and its non-destructive framing (focal point or frame, relative values).
+      changes:
+        - addColumn:
+            tableName: torg_image
+            columns:
+              - column:
+                  name: width
+                  type: integer
+                  remarks: Width in pixels from the header of the image; NULL for older images.
+              - column:
+                  name: height
+                  type: integer
+                  remarks: Height in pixels from the header of the image; NULL for older images.
+              - column:
+                  name: framing_mode
+                  type: varchar(16)
+                  remarks: FOCAL_POINT or FRAME; NULL for no framing, which counts as the centre.
+              - column:
+                  name: focal_x
+                  type: double precision
+                  remarks: Focal point from the left, 0 to 1.
+              - column:
+                  name: focal_y
+                  type: double precision
+                  remarks: Focal point from the top, 0 to 1.
+              - column:
+                  name: crop_x
+                  type: double precision
+                  remarks: Left edge of the frame, 0 to 1; NULL for no frame.
+              - column:
+                  name: crop_y
+                  type: double precision
+                  remarks: Top edge of the frame, 0 to 1; NULL for no frame.
+              - column:
+                  name: crop_width
+                  type: double precision
+                  remarks: Width of the frame, 0 to 1; NULL for no frame.
+              - column:
+                  name: crop_height
+                  type: double precision
+                  remarks: Height of the frame, 0 to 1; NULL for no frame.

@@ -42,7 +42,9 @@ Only orga users and admins change the images.
 
 . Open the detail page of the faction.
 . Select **Edit images**.
-. For each image, upload a file with **Upload a file**, or enter the `https` URL of the image on another website.
+. For each image, upload a file with **Upload a file**, or enter the `https` URL of the image on another website. You
+  can also drag a file onto the image, paste a copied image, or drag an image from another browser tab, which enters
+  its URL.
 . Enter an **Alternative text** for each image. It describes the image for people who cannot see it.
 . To remove an image, select **Remove the image**.
 . Select **Save**.

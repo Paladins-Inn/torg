@@ -58,31 +58,9 @@
         </div>
         <fieldset class="mb-3">
             <legend class="form-label fs-6">${t.text("image.heading")}</legend>
-            <div class="dcis-image-field">
-                <div class="dcis-portrait dcis-image-preview mb-3">
-                    @if(view.imageSrc() != null)
-                        <img src="${view.imageSrc()}" alt="${t.text("image.alt", view.name())}">
-                    @else
-                        <i class="bi bi-image" aria-hidden="true"></i>
-                    @endif
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="f-image-file"><i class="bi bi-upload me-1" aria-hidden="true"></i>${t.text("image.upload")}</label>
-                    <input class="form-control" id="f-image-file" name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="f-image-file-hint">
-                    <div class="form-text" id="f-image-file-hint">${t.text("image.upload.hint")}</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="f-image">${t.text("decision-point.image.stored")}</label>
-                    <input class="form-control" id="f-image" name="image" type="text" value="${view.image()}" placeholder="/images/…" aria-describedby="f-image-hint">
-                    <div class="form-text" id="f-image-hint">${t.text("decision-point.image.stored.hint")}</div>
-                </div>
-                @if(view.image() != null && !view.image().isBlank())
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" id="f-image-remove" name="removeImage" type="checkbox" value="true">
-                        <label class="form-check-label" for="f-image-remove">${t.text("image.remove")}</label>
-                    </div>
-                @endif
-            </div>
+            @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.decisionPoint(t,
+                view.image(), view.imageSrc(), view.name(), view.errors()),
+                text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
         </fieldset>
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>

@@ -80,6 +80,11 @@
 <%-- The time zone of the browser for anonymous visitors and for the first login (torg-i18n, ADR-044). --%>
 <script src="${frame.ctx()}/torg/js/time-zone.js" defer></script>
 <script src="${frame.ctx()}/js/csrf.js"></script>
+<%-- Drag-and-drop, paste, and a preview for the shared image field (torg-content, ADR-042); its status messages reach
+     the live region through the event torg:announce, which dcis.js passes on. --%>
+<script src="${frame.ctx()}/torg/js/image-field.js" defer></script>
+<%-- The framing of the shared image field (focal point or frame, Cropper.js 2 from the WebJar cropperjs, ADR-042). --%>
+<script type="module" src="${frame.ctx()}/torg/js/image-framing.js"></script>
 <%-- Select boxes with more than 20 entries become searchable (ADR-034); the texts of the control come from the bundles,
      with the placeholder {0} for the number of matches and the name of a chosen entry. --%>
 <script src="${frame.ctx()}/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>

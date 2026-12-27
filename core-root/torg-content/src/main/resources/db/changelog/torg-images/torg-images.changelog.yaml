@@ -6,3 +6,6 @@ databaseChangeLog:
   - include:
       file: 2026-12-14-001-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 2026-12-27-001-expand.yaml
+      relativeToChangelogFile: true

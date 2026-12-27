@@ -96,6 +96,14 @@ The following table describes these modules.
   `JpaImagePersistenceAdapter` implements the image persistence port.
   `TorgImagesAutoConfiguration` wires the image function into an application ({adr-042}).
   Its Liquibase changelog creates `torg_image` in that application's schema.
+  The shared image field `torg/images/imageField.jte` (template source, view `ImageFieldView`, texts
+  `ImageFieldTexts` from the bundle `i18n/torg-images`) and its script `/torg/js/image-field.js` give the forms of
+  the applications an upload with drag-and-drop and paste ({adr-042}).
+  The framing of an image (focal point or frame) is stored with it; `ImageFramingForm` reads it from the form, and
+  `ImageRendition` with `torg/images/framedImage.jte` shows the region of a use as CSS ({adr-042}).
+  `SafeRemoteImageFetcher` imports an image from another website once, guarded against server-side request forgery;
+  `TorgRemoteImageImportAutoConfiguration` wires it only with `torg.images.remote-import.enabled` and Apache
+  HttpClient 5 on the class path of the application ({adr-042}).
   The article function has `ArticleFileParser`, `ClassPathArticleRepository` with language variants
   `<slug>.<lang>.md`, `ArticleRenderer`, and the shared JTE template source `torg/articles/article.jte`.
   `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).

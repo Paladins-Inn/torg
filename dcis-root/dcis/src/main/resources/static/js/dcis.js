@@ -19,6 +19,8 @@
  * - An HTMX request that the server answers with the event dcis-notice (header HX-Trigger, for example a missing
  *   object) stays on its page: dcis.notice(code) shows the toast of the notification from its template in the layout,
  *   and dcis.markError(source, target, code) puts an error mark with icon and text at the element of the request.
+ * - The DOM event torg:announce (detail.message) of the shared scripts of torg-content, such as the image field, goes
+ *   to dcis.announce.
  */
 (function () {
     'use strict';
@@ -186,6 +188,13 @@
         }
         return target && target.nodeType === 1 ? target : null;
     }
+
+    /* Shared scripts of torg-content, such as the image field, announce their status through this event. */
+    document.addEventListener('torg:announce', function (event) {
+        if (event.detail && announce(event.detail.message)) {
+            event.preventDefault();
+        }
+    });
 
     window.dcis = window.dcis || {};
     window.dcis.announce = announce;

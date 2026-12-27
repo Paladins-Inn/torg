@@ -81,10 +81,12 @@ class Image {
 	{field} -contentType : String
 	{field} -created : OffsetDateTime
 	{field} -data : byte[]
+	{field} -height : Integer
 	{field} -id : UUID
 	{field} -owner : String
 	{field} -sha256 : String
 	{field} -size : long
+	{field} -width : Integer
 	{method}  {static} +builder () : ImageBuilder
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -98,19 +100,109 @@ class ImageBuilder {
 	{field} -contentType : String
 	{field} -created : OffsetDateTime
 	{field} -data : byte[]
+	{field} -height : Integer
 	{field} -id : UUID
 	{field} -owner : String
 	{field} -sha256 : String
 	{field} -size : long
+	{field} -width : Integer
 	{method} +build () : Image
 	{method} +contentType ( contentType : String ) : ImageBuilder
 	{method} +created ( created : OffsetDateTime ) : ImageBuilder
 	{method} +data ( data : byte[] ) : ImageBuilder
+	{method} +framing ( framing : ImageFraming ) : ImageBuilder
+	{method} +height ( height : Integer ) : ImageBuilder
 	{method} +id ( id : UUID ) : ImageBuilder
 	{method} +owner ( owner : String ) : ImageBuilder
 	{method} +sha256 ( sha256 : String ) : ImageBuilder
 	{method} +size ( size : long ) : ImageBuilder
 	{method} +toString () : String
+	{method} +width ( width : Integer ) : ImageBuilder
+}
+
+
+class ImageDimensions {
+	{field} {static} -BYTE : int
+	{field} {static} -BYTE_BITS : int
+	{field} {static} -DAC : int
+	{field} {static} -DHT : int
+	{field} {static} -JPEG_FIRST_MARKER : int
+	{field} {static} -JPEG_FRAME_HEADER : int
+	{field} {static} -JPEG_FRAME_HEIGHT : int
+	{field} {static} -JPEG_FRAME_WIDTH : int
+	{field} {static} -JPEG_MARKER_LENGTH : int
+	{field} {static} -JPEG_SEGMENT_HEADER : int
+	{field} {static} -JPG : int
+	{field} {static} -MARKER : int
+	{field} {static} -PNG_CHUNK_TYPE : int
+	{field} {static} -PNG_HEADER : int
+	{field} {static} -PNG_HEIGHT : int
+	{field} {static} -PNG_WIDTH : int
+	{field} {static} -RIFF_CHUNK : int
+	{field} {static} -RIFF_DATA : int
+	{field} {static} -RST0 : int
+	{field} {static} -RST7 : int
+	{field} {static} -SHORT_BITS : int
+	{field} {static} -SHORT_LENGTH : int
+	{field} {static} -SOF0 : int
+	{field} {static} -SOF15 : int
+	{field} {static} -SOI : int
+	{field} {static} -TAG_LENGTH : int
+	{field} {static} -TEM : int
+	{field} {static} -THREE_BYTES_BITS : int
+	{field} {static} -THREE_BYTES_LENGTH : int
+	{field} {static} -VP8L_BITS : int
+	{field} {static} -VP8L_HEIGHT_SHIFT : int
+	{field} {static} -VP8L_SIGNATURE : int
+	{field} {static} -VP8X_HEIGHT : int
+	{field} {static} -VP8X_WIDTH : int
+	{field} {static} -VP8_HEIGHT : int
+	{field} {static} -VP8_SIZE_MASK : int
+	{field} {static} -VP8_START_BYTE : int
+	{field} {static} -VP8_START_CODE : int
+	{field} {static} -VP8_WIDTH : int
+	{method}  {static} -bigEndian16 ( data : byte[] , offset : int ) : int
+	{method}  {static} -bigEndian32 ( data : byte[] , offset : int ) : int
+	{method}  {static} -jpeg ( data : byte[] ) : Size
+	{method}  {static} -littleEndian16 ( data : byte[] , offset : int ) : int
+	{method}  {static} -littleEndian24 ( data : byte[] , offset : int ) : int
+	{method}  {static} -littleEndian32 ( data : byte[] , offset : int ) : int
+	{method}  {static} +of ( data : byte[] ) : Optional
+	{method}  {static} -png ( data : byte[] ) : Size
+	{method}  {static} -tag ( data : byte[] , offset : int ) : String
+	{method}  {static} -webp ( data : byte[] ) : Size
+}
+
+
+class ImageFraming {
+	{field} {static} -EPSILON : double
+	{field} -cropHeight : Double
+	{field} -cropWidth : Double
+	{field} -cropX : Double
+	{field} -cropY : Double
+	{field} -focalX : double
+	{field} -focalY : double
+	{method}  {static} -clamp ( value : double , max : double ) : double
+	{method} +cropHeight () : Double
+	{method} +cropWidth () : Double
+	{method} +cropX () : Double
+	{method} +cropY () : Double
+	{method} +equals ( o : Object ) : boolean
+	{method} +focalX () : double
+	{method} +focalY () : double
+	{method} +hasFrame () : boolean
+	{method} +hashCode () : int
+	{method} +mode () : ImageFramingMode
+	{method}  {static} +of ( mode : ImageFramingMode , focalX : double , focalY : double , cropX : Double , cropY : Double , cropWidth : Double , cropHeight : Double ) : ImageFraming
+	{method} +region ( imageAspect : double , targetAspect : double ) : ImageRegion
+	{method}  {static} -requireUnit ( name : String , value : double ) : void
+	{method} +toString () : String
+}
+
+
+enum ImageFramingMode {
+	{field} +FOCAL_POINT
+	{field} +FRAME
 }
 
 
@@ -129,8 +221,34 @@ class ImagePolicy {
 }
 
 
+class ImageRegion {
+	{field} -height : double
+	{field} -width : double
+	{field} -x : double
+	{field} -y : double
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +height () : double
+	{method} +toString () : String
+	{method} +width () : double
+	{method} +x () : double
+	{method} +y () : double
+}
+
+
 interface LookupTable {
 	{method}  {abstract} +lookup ( total : int ) : int
+}
+
+
+class Size {
+	{field} -height : int
+	{field} -width : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +height () : int
+	{method} +toString () : String
+	{method} +width () : int
 }
 
 
@@ -254,6 +372,10 @@ abstract class TorgD20Base {
 
 BD ..|>  Die
 BonusChart ..|>  LookupTable
+Image *--  ImageFraming : framing
+ImageBuilder -->  ImageFraming : framing
+ImageFraming *--  ImageFraming : CENTRE
+ImageFraming *--  ImageFramingMode : mode
 SystemInformation *--  SystemInformationStatus : status
 SystemInformationBuilder -->  SystemInformationStatus : status
 T20 --|>  TorgD20Base

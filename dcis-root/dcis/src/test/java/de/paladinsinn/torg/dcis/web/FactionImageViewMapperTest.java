@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -61,7 +62,7 @@ class FactionImageViewMapperTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.UK);
         when(history.defaultText(HistoryOwnerType.FACTION, HistoryAction.MODIFIED)).thenReturn("Modified faction");
-        mapper = new FactionImageViewMapper(t, history);
+        mapper = new FactionImageViewMapper(t, history, Optional.of(url -> new byte[0]));
         frame = new Frame(t, "/ctx", "syn-faction", new Brand("DCIS", null), List.of(), List.of(), true, true, "orga",
                 null, "/ctx/factions", List.of());
     }

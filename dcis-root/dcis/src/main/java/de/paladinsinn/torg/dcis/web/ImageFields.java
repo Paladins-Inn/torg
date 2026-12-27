@@ -5,24 +5,32 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.application.image.InvalidImageException;
+import de.paladinsinn.torg.core.content.image.web.ImageFramingForm;
+import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
- * The image field of the forms ({@code fragments/imageField.jte}): the portrait of an operative and the title image of a
- * mission, a report, and a note to operatives. A form sends an external URL, an uploaded file, or the wish to remove the
+ * The image field of the forms (the shared fragment {@code torg/images/imageField.jte}, views from
+ * {@link ImageFieldViews}): the portrait of an operative and the title image of a mission, a report, and a note to
+ * operatives. A form sends an external URL, an uploaded file, or the wish to remove the
  * image. An upload goes to the shared image function (ADR-042) and replaces the URL; the image policy of the image
  * function limits type and size. If the form is rejected afterwards, {@link #discard(Image, OperativeCaller)} deletes
  * the uploaded image again, so no orphan stays behind.
@@ -70,6 +78,45 @@ public class ImageFields {
             errors.add(t.text("error.image-invalid"));
             return new Image(chosen, null);
         }
+    }
+
+    /**
+     * Like {@link #resolve(String, MultipartFile, boolean, OperativeCaller, List)}, and stores the framing that the
+     * shared image field sent with the inputs {@code <field>Framing*} (ADR-042): for the uploaded image, else for the
+     * stored image {@code /images/<id>} the form keeps. Without framing inputs (no JavaScript) the stored framing stays.
+     * A framing of an image of another user is ignored, because the image function refuses it.
+     *
+     * @param field  the prefix of the input names, for example {@code image} or {@code portrait}.
+     * @param url    the submitted URL; blank for none.
+     * @param file   the uploaded file, if any.
+     * @param remove whether the user removes the image.
+     * @param caller the user.
+     * @param errors the errors of the form.
+     * @return the chosen image.
+     */
+    public Image resolve(final String field, final String url, final MultipartFile file, final boolean remove,
+                         final OperativeCaller caller, final List<String> errors) {
+        Image image = resolve(url, file, remove, caller, errors);
+        Optional<UUID> target = Optional.ofNullable(image.uploaded())
+                .or(() -> image.url() == null ? Optional.empty() : ImageUrls.idOf(image.url()));
+        Optional<ImageFraming> framing = currentParameters()
+                .flatMap(parameters -> ImageFramingForm.read(parameters, field + "Framing"));
+        if (target.isPresent() && framing.isPresent()) {
+            try {
+                images.frame(target.get(), framing.get(), imageCaller(caller));
+                log.debug("Image framed. image={}, mode={}, caller={}", target.get(), framing.get().mode(),
+                        caller.logId());
+            } catch (ImageAccessDeniedException foreign) {
+                log.info("Framing of a foreign image ignored. image={}, caller={}", target.get(), caller.logId());
+            }
+        }
+        return image;
+    }
+
+    /** @return the parameters of the current request; empty outside a request. */
+    private static Optional<Function<String, String>> currentParameters() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? Optional.of(attributes.getRequest()::getParameter) : Optional.empty();
     }
 
     /**

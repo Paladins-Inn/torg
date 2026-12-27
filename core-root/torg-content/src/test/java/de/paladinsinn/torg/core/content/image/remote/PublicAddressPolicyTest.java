@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.remote;
+package de.paladinsinn.torg.core.content.image.remote;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

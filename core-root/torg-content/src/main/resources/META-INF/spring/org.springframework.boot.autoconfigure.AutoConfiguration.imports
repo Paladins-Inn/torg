@@ -1,3 +1,4 @@
 de.paladinsinn.torg.core.content.image.TorgImagesAutoConfiguration
 de.paladinsinn.torg.core.content.article.TorgArticlesAutoConfiguration
 de.paladinsinn.torg.core.content.systeminformation.TorgSystemInformationAutoConfiguration
+de.paladinsinn.torg.core.content.image.remote.TorgRemoteImageImportAutoConfiguration

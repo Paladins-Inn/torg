@@ -21,7 +21,9 @@ Only **ORGA** and **ADMIN** create, change, rate, delete, and restore world hist
    the first day and ends at the end of the target day. The target time of a new world history lies in the future.
 4. Choose one faction or more.
 5. Write the story in Markdown. It may stay empty until you rate the world history.
-6. Optionally upload an image, or enter the address `/images/<id>` or the id of an image that is stored already.
+6. Optionally upload an image, or enter the address `/images/<id>` or the id of an image that is stored already. You
+   can also drag the file onto the field or paste a copied image, as for
+   xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
 7. Click **Save**.
 
 The factions of a rated world history no longer change.

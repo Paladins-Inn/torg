@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.remote;
+package de.paladinsinn.torg.core.content.image.remote;
 
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException;
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException.Reason;
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImagePort;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException.Reason;
+import de.paladinsinn.torg.core.application.image.RemoteImageImport;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -46,7 +46,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Downloads a faction image from another website once, guarded against server-side request forgery (ADR-042):
+ * Downloads an image from another website once, guarded against server-side request forgery (ADR-042):
  *
  * <ul>
  *     <li>Only {@code https} URLs without user information, on an allowed port (443 by default).</li>
@@ -68,7 +68,7 @@ import java.util.concurrent.TimeUnit;
  * <p>The type of the image is not trusted from the answer: the use case checks the magic bytes like an upload.</p>
  */
 @Slf4j
-public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
+public class SafeRemoteImageFetcher implements RemoteImageImport, Closeable {
     private static final String HTTPS = "https";
     private static final int DEFAULT_PORT = 443;
     private static final int BUFFER = 8192;
@@ -95,7 +95,7 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
      * @param resolver     the resolver of host names.
      * @param tlsStrategy  the TLS strategy; {@code null} for the trust store and hostname verification of the JDK.
      */
-    public SafeRemoteImageFetcher(final RemoteImageProperties properties, final long maxBytes,
+    public SafeRemoteImageFetcher(final RemoteImageImportProperties properties, final long maxBytes,
                                   final PublicAddressPolicy policy, final HostResolver resolver,
                                   final TlsSocketStrategy tlsStrategy) {
         this.policy = policy;
@@ -128,10 +128,10 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
                 .disableCookieManagement()
                 .disableAuthCaching()
                 .disableAutomaticRetries()
-                .setUserAgent("DCIS image import")
+                .setUserAgent("Torg image import")
                 .build();
         this.deadlines = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "dcis-image-import-deadline");
+            Thread thread = new Thread(runnable, "torg-image-import-deadline");
             thread.setDaemon(true);
             return thread;
         });
@@ -144,18 +144,18 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
         for (int hop = 0; hop <= maxRedirects; hop++) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) {
-                throw new RemoteImageException(Reason.FAILED, "Download took longer than " + totalTimeout);
+                throw new RemoteImageImportException(Reason.FAILED, "Download took longer than " + totalTimeout);
             }
             Result result = get(current, deadline, remaining);
             if (result.location() == null) {
-                log.info("Faction image downloaded. host={}, size={}, redirects={}", current.getHost(),
+                log.info("Remote image downloaded. host={}, size={}, redirects={}", current.getHost(),
                         result.data().length, hop);
                 return result.data();
             }
             current = checked(resolveLocation(current, result.location()));
             log.debug("Following a redirect of an image import. target={}", current.getHost());
         }
-        throw new RemoteImageException(Reason.FAILED, "Too many redirects: more than " + maxRedirects);
+        throw new RemoteImageImportException(Reason.FAILED, "Too many redirects: more than " + maxRedirects);
     }
 
     @Override
@@ -178,7 +178,7 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
                 discard(request, response);
             }
             return result;
-        } catch (RemoteImageException e) {
+        } catch (RemoteImageImportException e) {
             discard(request, response);
             throw e;
         } catch (IOException e) {
@@ -186,7 +186,7 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
             boolean late = request.isCancelled();
             discard(request, response);
             throw late && !(e instanceof ForbiddenHostException)
-                    ? new RemoteImageException(Reason.FAILED, "Download took longer than " + totalTimeout, e)
+                    ? new RemoteImageImportException(Reason.FAILED, "Download took longer than " + totalTimeout, e)
                     : failure(e);
         } finally {
             timer.cancel(false);
@@ -212,11 +212,11 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
         }
     }
 
-    private static RemoteImageException failure(final IOException e) {
+    private static RemoteImageImportException failure(final IOException e) {
         if (e instanceof ForbiddenHostException forbidden) {
-            return new RemoteImageException(Reason.FORBIDDEN, forbidden.getMessage(), forbidden);
+            return new RemoteImageImportException(Reason.FORBIDDEN, forbidden.getMessage(), forbidden);
         }
-        return new RemoteImageException(Reason.FAILED, "Image download failed: " + e.getClass().getSimpleName()
+        return new RemoteImageImportException(Reason.FAILED, "Image download failed: " + e.getClass().getSimpleName()
                 + ": " + e.getMessage(), e);
     }
 
@@ -225,19 +225,19 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
         if (isRedirect(status)) {
             Header location = response.getFirstHeader(HttpHeaders.LOCATION);
             if (location == null || location.getValue() == null || location.getValue().isBlank()) {
-                throw new RemoteImageException(Reason.FAILED, "Redirect without location: " + status);
+                throw new RemoteImageImportException(Reason.FAILED, "Redirect without location: " + status);
             }
             return new Result(null, location.getValue());
         }
         if (status != HttpStatus.SC_OK) {
-            throw new RemoteImageException(Reason.FAILED, "Unexpected status: " + status);
+            throw new RemoteImageImportException(Reason.FAILED, "Unexpected status: " + status);
         }
         HttpEntity entity = response.getEntity();
         if (entity == null) {
-            throw new RemoteImageException(Reason.FAILED, "Answer without body");
+            throw new RemoteImageImportException(Reason.FAILED, "Answer without body");
         }
         if (entity.getContentLength() > maxBytes) {
-            throw new RemoteImageException(Reason.TOO_LARGE, "Announced size " + entity.getContentLength()
+            throw new RemoteImageImportException(Reason.TOO_LARGE, "Announced size " + entity.getContentLength()
                     + " is larger than " + maxBytes);
         }
         return new Result(limited(entity.getContent(), deadline), null);
@@ -250,10 +250,10 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
         while ((read = in.read(buffer)) >= 0) {
             out.write(buffer, 0, read);
             if (out.size() > maxBytes) {
-                throw new RemoteImageException(Reason.TOO_LARGE, "Image is larger than " + maxBytes);
+                throw new RemoteImageImportException(Reason.TOO_LARGE, "Image is larger than " + maxBytes);
             }
             if (System.nanoTime() > deadline) {
-                throw new RemoteImageException(Reason.FAILED, "Download took longer than " + totalTimeout);
+                throw new RemoteImageImportException(Reason.FAILED, "Download took longer than " + totalTimeout);
             }
         }
         return out.toByteArray();
@@ -267,12 +267,12 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
 
     private static URI parse(final String url) {
         if (url == null) {
-            throw new RemoteImageException(Reason.FORBIDDEN, "No URL");
+            throw new RemoteImageImportException(Reason.FORBIDDEN, "No URL");
         }
         try {
             return new URI(url);
         } catch (URISyntaxException e) {
-            throw new RemoteImageException(Reason.FORBIDDEN, "No valid URL");
+            throw new RemoteImageImportException(Reason.FORBIDDEN, "No valid URL");
         }
     }
 
@@ -280,28 +280,28 @@ public class SafeRemoteImageFetcher implements RemoteImagePort, Closeable {
         try {
             return base.resolve(new URI(location));
         } catch (URISyntaxException | IllegalArgumentException e) {
-            throw new RemoteImageException(Reason.FAILED, "Redirect to an invalid location");
+            throw new RemoteImageImportException(Reason.FAILED, "Redirect to an invalid location");
         }
     }
 
     /** The checks of every URL, the first and every redirect target, before a connection is made. */
     private URI checked(final URI uri) {
         if (!uri.isAbsolute() || !HTTPS.equals(uri.getScheme().toLowerCase(Locale.ROOT))) {
-            throw new RemoteImageException(Reason.FORBIDDEN, "Not an https URL: " + uri.getScheme());
+            throw new RemoteImageImportException(Reason.FORBIDDEN, "Not an https URL: " + uri.getScheme());
         }
         if (uri.getRawUserInfo() != null || uri.getHost() == null) {
-            throw new RemoteImageException(Reason.FORBIDDEN, "URL with user information or without host");
+            throw new RemoteImageImportException(Reason.FORBIDDEN, "URL with user information or without host");
         }
         int port = uri.getPort() < 0 ? DEFAULT_PORT : uri.getPort();
         if (!allowedPorts.contains(port)) {
-            throw new RemoteImageException(Reason.FORBIDDEN, "Port not allowed: " + port);
+            throw new RemoteImageImportException(Reason.FORBIDDEN, "Port not allowed: " + port);
         }
         try {
             publicAddresses(uri.getHost());
         } catch (ForbiddenHostException e) {
-            throw new RemoteImageException(Reason.FORBIDDEN, e.getMessage(), e);
+            throw new RemoteImageImportException(Reason.FORBIDDEN, e.getMessage(), e);
         } catch (UnknownHostException e) {
-            throw new RemoteImageException(Reason.FAILED, "Unknown host", e);
+            throw new RemoteImageImportException(Reason.FAILED, "Unknown host", e);
         }
         return uri;
     }

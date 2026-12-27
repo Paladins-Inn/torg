@@ -53,6 +53,7 @@ class ImageCaller {
 
 interface ImageCommand {
 	{method}  {abstract} +delete ( id : UUID , caller : ImageCaller ) : void
+	{method}  {abstract} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
 	{method}  {abstract} +upload ( data : byte[] , caller : ImageCaller ) : Image
 }
 
@@ -75,6 +76,7 @@ class ImageService {
 	{method} +delete ( id : UUID , caller : ImageCaller ) : void
 	{method}  {static} ~digest ( algorithm : String , data : byte[] ) : String
 	{method} +findById ( id : UUID ) : Optional
+	{method} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
 	{method}  {static} ~sha256 ( data : byte[] ) : String
 	{method} +upload ( data : byte[] , caller : ImageCaller ) : Image
 }
@@ -97,6 +99,23 @@ class InvalidImageException {
 class InvalidSystemInformationException {
 	{field} -violations : List
 	{method} +violations () : List
+}
+
+
+enum Reason {
+	{field} +FAILED
+	{field} +FORBIDDEN
+	{field} +TOO_LARGE
+}
+
+
+interface RemoteImageImport {
+	{method}  {abstract} +fetch ( url : String ) : byte[]
+}
+
+
+class RemoteImageImportException {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -209,6 +228,7 @@ ArticleViewObserver *--  ArticleViewObserver : NO_OP
 ImageService *--  ImagePersistencePort : persistence
 ImageService ..|>  ImageCommand
 ImageService ..|>  ImageQuery
+RemoteImageImportException *--  Reason : reason
 SystemInformationChangeListener *--  SystemInformationChangeListener : NO_OP
 SystemInformationService *--  SystemInformationChangeListener : listener
 SystemInformationService *--  SystemInformationPersistencePort : persistence

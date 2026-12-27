@@ -338,7 +338,7 @@ arbitration, and the preceding judge and `Admin` change, conclude, and restore i
 
 Outside the tenant: `GET /api/factions` (faction list, read from the same table) and `GET /api/cosms` (cosm list) are
 anonymous; `POST /api/images` (image upload, multipart part `file`) needs a login. Images are read with
-`GET /images/+{id}+`.
+`GET /images/+{id}+`, their framing (focal point or frame, relative values) with `GET /images/+{id}+/framing`.
 
 [[system-information, System Information]]
 === System Information
@@ -449,6 +449,15 @@ page is open.
 | `torg.images.max-size` | Maximum image size (default 1MB)
 | `torg.images.upload-path` | Upload path (default `/api/images`; the Torg Codex uses `/admin/images`)
 | `torg.images.privileged-roles` | Roles that may delete foreign images (default `ORGA, ADMIN`)
+| `torg.images.remote-import.enabled` | Import of faction images given as URL of another website (the DCIS sets `true`)
+| `torg.images.remote-import.connect-timeout`, `read-timeout`, `total-timeout` | Timeouts of the import (defaults `3s`,
+  `5s`, `10s`)
+| `torg.images.remote-import.max-redirects` | Redirects that the import follows at most (default `3`)
+| `torg.images.remote-import.allowed-ports` | Ports that an import URL may use (default `443`)
+| `torg.images.remote-import.blocked-networks` | Further networks in CIDR notation that the import never contacts, for
+  example the pod and service networks (environment variable `DCIS_IMAGE_IMPORT_BLOCKED_NETWORKS`). The former names
+  `dcis.factions.images.import.*` still work in every form (also indexed keys and environment variables): their
+  blocked networks are added to the new ones, and their other limits apply where the new name is not set.
 | `torg.i18n.supported-locales` | Supported languages (default `en-GB, de, fr, es-ES`)
 | `torg.i18n.default-locale` | Fallback language (default `en-GB`)
 | `torg.i18n.time-zone` | Zone of the web UI if neither the user nor the browser supplies one (default `UTC`)

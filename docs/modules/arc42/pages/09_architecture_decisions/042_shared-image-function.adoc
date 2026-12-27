@@ -48,6 +48,47 @@ as a service or a shared table.
   application's security configuration. Deleting is allowed for the owner and for privileged roles
   (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
 . **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain).
+. **Shared image field.** `torg-content` ships the image field of the forms as template source
+  `torg/images/imageField.jte` ({adr-054}) with the view `ImageFieldView`, the texts `ImageFieldTexts` (bundle
+  `i18n/torg-images` in four languages, {adr-044}), and the script `/torg/js/image-field.js`. Every application uses
+  this field for its image uploads.
+  * The native file input and the URL input with their visible labels are the controls. They work with the keyboard
+    and without JavaScript.
+  * The script adds drag-and-drop and paste of an image file, which it hands to the file input. An image dragged from
+    another browser tab puts its address into the URL input, if the view offers it (`urlDrop`).
+  * The script shows a preview and hints on type and size at the file input, linked with `aria-describedby` and
+    marked with `aria-invalid`. The hints never replace the checks of the server.
+  * The script announces its status with the bubbling DOM event `torg:announce` (`detail.message`). Each application
+    passes the message to its own live region and calls `preventDefault()`, so the field depends on no application.
+  * The field shows a URL input for an image of another website only if the application enables the image import.
+. **Framing.** An image MAY carry a framing that tells how a use cuts it. The framing is non-destructive: the browser
+  never sends a cut image, the original stays stored unchanged, and the framing is stored with the image in
+  `torg_image` (nullable columns, expand changeset `2026-12-27-001-expand`).
+  * Two modes, switched with a radio group of the image field: the focal point (default) and the frame. Switching
+    keeps both values. All values are relative to the size of the image (`0..1`; the form sends percent).
+  * The focal point is a marker on the preview that the pointer places and the arrow keys move (Shift for larger
+    steps), with two number inputs. The frame is a selection of Cropper.js 2 (WebJar `cropperjs`, loaded as ES module
+    on first use) with presets of the aspect ratio from the application and four number inputs kept in sync both
+    ways. The keyboard control of Cropper.js is on only while the selection has the focus.
+  * Without JavaScript the framing inputs stay disabled and send nothing; the stored framing stays, and a new image
+    has none, which counts as the focal point in the centre.
+  * The upload reads the width and the height of the image from its header with Java SE (PNG, JPEG, WebP).
+  * A use with an aspect ratio shows the region of the framing: the frame widened to the aspect ratio, else the
+    largest region of the aspect ratio around the focal point, moved into the image. `torg-content` delivers it as
+    the original image with CSS (`ImageRendition`, fragment `torg/images/framedImage.jte`), because Java SE cannot
+    read WebP and a server-side rendition would need a new library. Without a known size the image covers the box
+    around the focal point or the centre of the frame, and a frame does not zoom.
+  * `GET /images/+{id}+/framing` delivers the framing anonymously, like the image (contract
+    `image-framing-api.openapi.yaml`, {adr-008}). Changing the framing needs the owner of the image or a privileged
+    role, like deleting it.
+. **Image import.** `torg-content` ships the import of an image from another website as adapter
+  `SafeRemoteImageFetcher` of the port `RemoteImageImport` (`torg-application`), with the safeguards against
+  server-side request forgery below. Each application that imports images enables it with
+  `torg.images.remote-import.enabled=true` and declares Apache HttpClient 5 itself; `torg-content` declares it as an
+  optional dependency only. Apache HttpClient 5 is used because its connection manager takes a DNS resolver of its
+  own: the adapter hands it only the checked addresses, which pins the connection against DNS rebinding. An
+  application that enables the import without the library refuses to start. The limits are
+  `torg.images.remote-import.*`.
 . **Images of the DCIS.** In the DCIS, the portrait of an operative and the title image of a mission, a report, and a
   note to operatives use the function. Each is an optional URL of at most 500 characters: an uploaded image
   `/images/<uuid>` or an external `https://` URL.
@@ -77,7 +118,7 @@ as a service or a shared table.
     (443 by default). The host name MUST NOT be a single label or a local or cluster domain. Every resolved address
     MUST be public: no unspecified, loopback, private, shared, link-local, unique-local, multicast, documentation,
     reserved, or IPv6 transition address, and no address of the configured cluster networks
-    (`dcis.factions.images.import.blocked-networks`). One address that is not public refuses the host.
+    (`torg.images.remote-import.blocked-networks`). One address that is not public refuses the host.
   * The HTTP client connects only to the checked addresses, so a second DNS answer cannot redirect it (DNS rebinding).
     The adapter follows at most three redirects itself and checks every hop like the first URL. The body of a redirect
     or of an error answer is never read.
@@ -106,6 +147,13 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The image field of the forms is a shared fragment of `torg-content` with drag-and-drop and paste of an image file
+and, where offered, of an image address from another browser tab. Status messages go through the DOM event
+`torg:announce`. The import of an image from another website moves from the DCIS to `torg-content`, opt-in with
+`torg.images.remote-import.enabled` and Apache HttpClient 5 as optional dependency; its limits move to
+`torg.images.remote-import.*`. An image carries a non-destructive framing (focal point or frame), and a use shows the
+region of the framing, delivered as the original image with CSS.
 | 2026-12-24
 | Factions of the DCIS get a logo, a favicon, and a symbol image as copies in the image function. An image given as URL
 is downloaded once with safeguards against server-side request forgery and is never linked. Faction images count as

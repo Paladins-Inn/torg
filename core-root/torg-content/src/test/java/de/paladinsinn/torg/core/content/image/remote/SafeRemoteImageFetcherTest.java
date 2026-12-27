@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.remote;
+package de.paladinsinn.torg.core.content.image.remote;
 
 import com.github.tomakehurst.wiremock.common.Notifier;
 import com.github.tomakehurst.wiremock.common.Slf4jNotifier;
 import com.github.tomakehurst.wiremock.core.Options;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException;
-import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException.Reason;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException;
+import de.paladinsinn.torg.core.application.image.RemoteImageImportException.Reason;
 import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
 import org.apache.hc.client5.http.ssl.HostnameVerificationPolicy;
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
@@ -94,7 +94,7 @@ class SafeRemoteImageFetcherTest {
 
     private SafeRemoteImageFetcher fetcher(final Duration readTimeout, final Duration totalTimeout,
                                            final int maxRedirects) {
-        RemoteImageProperties properties = new RemoteImageProperties();
+        RemoteImageImportProperties properties = new RemoteImageImportProperties();
         properties.setConnectTimeout(Duration.ofSeconds(1));
         properties.setReadTimeout(readTimeout);
         properties.setTotalTimeout(totalTimeout);
@@ -130,7 +130,7 @@ class SafeRemoteImageFetcherTest {
 
     private void assertRefused(final String url, final Reason reason, final String message) {
         assertThatThrownBy(() -> fetcher.fetch(url)).as(url)
-                .isInstanceOfSatisfying(RemoteImageException.class, e -> {
+                .isInstanceOfSatisfying(RemoteImageImportException.class, e -> {
                     assertThat(e.getReason()).isEqualTo(reason);
                     assertThat(e.getMessage()).containsIgnoringCase(message);
                 });
@@ -226,23 +226,23 @@ class SafeRemoteImageFetcherTest {
         assertRefused(url("images.test", "/slow.png"), Reason.FAILED, "failed");
         try (SafeRemoteImageFetcher patient = fetcher(Duration.ofSeconds(5), Duration.ofSeconds(1), 3)) {
             assertThatThrownBy(() -> patient.fetch(url("images.test", "/dribbled.png")))
-                    .isInstanceOfSatisfying(RemoteImageException.class, e -> assertThat(e.getReason())
+                    .isInstanceOfSatisfying(RemoteImageImportException.class, e -> assertThat(e.getReason())
                             .isEqualTo(Reason.FAILED));
         }
     }
 
     @Test
     void theProductionTlsStrategyIsTheOneOfTheJdk() throws IOException {
-        RemoteImageProperties properties = new RemoteImageProperties();
+        RemoteImageImportProperties properties = new RemoteImageImportProperties();
         properties.setAllowedPorts(List.of(443, server.getHttpsPort()));
         try (SafeRemoteImageFetcher strict = new SafeRemoteImageFetcher(properties, MAX_BYTES, TEST_POLICY, resolver,
                 null)) {
             // The self-signed certificate of WireMock is not trusted by the JDK.
             assertThatThrownBy(() -> strict.fetch(url("images.test", "/symbol.png")))
-                    .isInstanceOfSatisfying(RemoteImageException.class, e -> assertThat(e.getReason())
+                    .isInstanceOfSatisfying(RemoteImageImportException.class, e -> assertThat(e.getReason())
                             .isEqualTo(Reason.FAILED));
         }
-        assertThat(Map.of("defaults", new RemoteImageProperties().getAllowedPorts())).containsEntry("defaults",
+        assertThat(Map.of("defaults", new RemoteImageImportProperties().getAllowedPorts())).containsEntry("defaults",
                 List.of(443));
     }
 
@@ -260,7 +260,7 @@ class SafeRemoteImageFetcherTest {
         try (SafeRemoteImageFetcher patient = fetcher(Duration.ofSeconds(10), Duration.ofSeconds(1), 3)) {
             long start = System.nanoTime();
             assertThatThrownBy(() -> patient.fetch(url("images.test", "/slow-headers.png")))
-                    .isInstanceOfSatisfying(RemoteImageException.class, e -> {
+                    .isInstanceOfSatisfying(RemoteImageImportException.class, e -> {
                         assertThat(e.getReason()).isEqualTo(Reason.FAILED);
                         assertThat(e.getMessage()).contains("longer than");
                     });
@@ -272,7 +272,7 @@ class SafeRemoteImageFetcherTest {
     void noRequestStartsAfterTheDeadline() throws IOException {
         try (SafeRemoteImageFetcher hasty = fetcher(Duration.ofSeconds(1), Duration.ZERO, 3)) {
             assertThatThrownBy(() -> hasty.fetch(url("images.test", "/symbol.png")))
-                    .isInstanceOfSatisfying(RemoteImageException.class, e -> assertThat(e.getMessage())
+                    .isInstanceOfSatisfying(RemoteImageImportException.class, e -> assertThat(e.getMessage())
                             .contains("longer than"));
         }
         server.verify(0, anyRequestedFor(anyUrl()));

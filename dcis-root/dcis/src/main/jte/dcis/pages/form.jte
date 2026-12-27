@@ -93,13 +93,9 @@
         </div>
             </div>
             <div class="col-12 col-lg-5">
-                @template.dcis.fragments.imageField(id = "f-portrait", fileName = "portraitFile", urlName = "portraitUrl",
-                    removeName = "portraitRemove", url = view.portraitUrl(), src = view.portraitSrc(),
-                    alt = t.text("portrait.alt", view.name()), uploadLabel = t.text("portrait.upload"),
-                    uploadHint = t.text("portrait.upload.hint"), urlLabel = t.text("portrait.url"),
-                    removeLabel = t.text("portrait.remove"), icon = "bi-person-badge",
-                    previewClass = "dcis-portrait dcis-portrait-large",
-                    error = view.errors().contains(t.text("error.image-invalid")) ? t.text("error.image-invalid") : null)
+                @template.torg.images.imageField(view = de.paladinsinn.torg.dcis.web.ImageFieldViews.portrait(t,
+                    view.portraitUrl(), view.portraitSrc(), view.name(), view.errors()),
+                    text = de.paladinsinn.torg.dcis.web.ImageFieldViews.texts(t))
             </div>
         </div>
 

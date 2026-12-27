@@ -586,8 +586,8 @@ public class ReportPagesController {
         }
         OutcomeLevel success = ReportViewMapper.successOf(input.success());
         Report base = stored != null ? stored : Report.builder().build();
-        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
-                caller, errors);
+        ImageFields.Image image = imageFields.resolve("image", input.imageUrl(), input.imageFile(),
+                input.removesImage(), caller, errors);
         // A new report belongs to the faction selected in the sidebar, a stored one keeps its faction (ADR-043).
         Report draft = base.toBuilder().name(blankToNull(input.name())).faction(faction)
                 .note(noteOf(input.note(), errors)).date(date).success(success).imageUrl(image.url())

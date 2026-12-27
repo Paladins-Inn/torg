@@ -117,6 +117,11 @@ class DefaultSystemInformationAuthorResolver {
 }
 
 
+interface HostResolver {
+	{method}  {abstract} +resolve ( host : String ) : InetAddress[]
+}
+
+
 class ImageArticleImageResolver {
 	{field} {static} +SCHEME : String
 	{field} {static} -UUID_SHAPE : Pattern
@@ -129,9 +134,11 @@ class ImageArticleImageResolver {
 
 class ImageController {
 	{field} {static} -CACHE_DAYS : long
+	{field} {static} +FRAMING_MEDIA_TYPE : String
 	{field} -command : ImageCommand
 	{field} -privilegedAuthorities : Set
 	{field} -query : ImageQuery
+	{method} +framing ( id : UUID ) : ResponseEntity
 	{method} +get ( id : UUID ) : ResponseEntity
 	{method} +invalidImage ( exception : InvalidImageException ) : ResponseEntity
 	{method} +upload ( file : MultipartFile , authentication : Authentication ) : ResponseEntity
@@ -140,14 +147,24 @@ class ImageController {
 
 class ImageEntity {
 	{field} {static} -CONTENT_TYPE_LENGTH : int
+	{field} {static} -FRAMING_MODE_LENGTH : int
 	{field} {static} -SHA256_LENGTH : int
 	{field} +contentType : String
 	{field} +created : OffsetDateTime
+	{field} +cropHeight : Double
+	{field} +cropWidth : Double
+	{field} +cropX : Double
+	{field} +cropY : Double
 	{field} +data : byte[]
+	{field} +focalX : Double
+	{field} +focalY : Double
+	{field} +framingMode : String
+	{field} +height : Integer
 	{field} +id : UUID
 	{field} +owner : String
 	{field} +sha256 : String
 	{field} +size : long
+	{field} +width : Integer
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -155,18 +172,207 @@ class ImageEntity {
 
 
 interface ImageEntityMapper {
+	{method} +framing ( entity : ImageEntity ) : ImageFraming
 	{method}  {abstract} +toDomain ( entity : ImageEntity ) : Image
 	{method}  {abstract} +toEntity ( image : Image ) : ImageEntity
 }
 
 
 class ImageEntityMapperImpl {
+	{method} -imageFramingCropHeight ( image : Image ) : Double
+	{method} -imageFramingCropWidth ( image : Image ) : Double
+	{method} -imageFramingCropX ( image : Image ) : Double
+	{method} -imageFramingCropY ( image : Image ) : Double
+	{method} -imageFramingFocalX ( image : Image ) : Double
+	{method} -imageFramingFocalY ( image : Image ) : Double
+	{method} -imageFramingMode ( image : Image ) : ImageFramingMode
 	{method} +toDomain ( entity : ImageEntity ) : Image
 	{method} +toEntity ( image : Image ) : ImageEntity
 }
 
 
 interface ImageEntityRepository {
+}
+
+
+class ImageFieldTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class ImageFieldView {
+	{field} {static} +DEFAULT_ACCEPT : String
+	{field} {static} +DEFAULT_ALT_MAX_LENGTH : int
+	{field} {static} +DEFAULT_ICON : String
+	{field} {static} +DEFAULT_PREVIEW_CLASS : String
+	{field} {static} -PERCENT : double
+	{field} -accept : String
+	{field} -alt : String
+	{field} -altError : String
+	{field} -altHint : String
+	{field} -altLabel : String
+	{field} -altMaxLength : Integer
+	{field} -altName : String
+	{field} -altValue : String
+	{field} -aspectRatios : List
+	{field} -error : String
+	{field} -fileName : String
+	{field} -framing : ImageFraming
+	{field} -framingName : String
+	{field} -icon : String
+	{field} -id : String
+	{field} -maxSize : Long
+	{field} -previewClass : String
+	{field} -removeLabel : String
+	{field} -removeName : String
+	{field} -src : String
+	{field} -uploadHint : String
+	{field} -uploadLabel : String
+	{field} -url : String
+	{field} -urlDrop : boolean
+	{field} -urlError : String
+	{field} -urlHint : String
+	{field} -urlLabel : String
+	{field} -urlName : String
+	{field} -urlPlaceholder : String
+	{field} -urlType : String
+	{method} +accept () : String
+	{method} +alt () : String
+	{method} +altDescribedBy () : String
+	{method} +altError () : String
+	{method} +altHint () : String
+	{method} +altLabel () : String
+	{method} +altMaxLength () : Integer
+	{method} +altName () : String
+	{method} +altValue () : String
+	{method} +aspectRatios () : List
+	{method}  {static} +builder () : ImageFieldViewBuilder
+	{method}  {static} -describedBy ( prefix : String , hint : String , error : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +error () : String
+	{method} +fileDescribedBy () : String
+	{method} +fileName () : String
+	{method} +frameMode () : boolean
+	{method} +framing () : ImageFraming
+	{method} +framingName () : String
+	{method} +framingOrCentre () : ImageFraming
+	{method} +hasAlt () : boolean
+	{method} +hasFraming () : boolean
+	{method} +hasUrl () : boolean
+	{method} +hashCode () : int
+	{method} +icon () : String
+	{method} +id () : String
+	{method} +maxSize () : Long
+	{method} +percent ( unit : Double ) : String
+	{method} +previewClass () : String
+	{method} +removable () : boolean
+	{method} +removeLabel () : String
+	{method} +removeName () : String
+	{method} +src () : String
+	{method} +toBuilder () : ImageFieldViewBuilder
+	{method} +toString () : String
+	{method} +uploadHint () : String
+	{method} +uploadLabel () : String
+	{method} +url () : String
+	{method} +urlDescribedBy () : String
+	{method} +urlDrop () : boolean
+	{method} +urlError () : String
+	{method} +urlHint () : String
+	{method} +urlLabel () : String
+	{method} +urlName () : String
+	{method} +urlPlaceholder () : String
+	{method} +urlType () : String
+}
+
+
+class ImageFieldViewBuilder {
+	{field} -accept : String
+	{field} -alt : String
+	{field} -altError : String
+	{field} -altHint : String
+	{field} -altLabel : String
+	{field} -altMaxLength : Integer
+	{field} -altName : String
+	{field} -altValue : String
+	{field} -aspectRatios : List
+	{field} -error : String
+	{field} -fileName : String
+	{field} -framing : ImageFraming
+	{field} -framingName : String
+	{field} -icon : String
+	{field} -id : String
+	{field} -maxSize : Long
+	{field} -previewClass : String
+	{field} -removeLabel : String
+	{field} -removeName : String
+	{field} -src : String
+	{field} -uploadHint : String
+	{field} -uploadLabel : String
+	{field} -url : String
+	{field} -urlDrop : boolean
+	{field} -urlError : String
+	{field} -urlHint : String
+	{field} -urlLabel : String
+	{field} -urlName : String
+	{field} -urlPlaceholder : String
+	{field} -urlType : String
+	{method} +accept ( accept : String ) : ImageFieldViewBuilder
+	{method} +alt ( alt : String ) : ImageFieldViewBuilder
+	{method} +altError ( altError : String ) : ImageFieldViewBuilder
+	{method} +altHint ( altHint : String ) : ImageFieldViewBuilder
+	{method} +altLabel ( altLabel : String ) : ImageFieldViewBuilder
+	{method} +altMaxLength ( altMaxLength : Integer ) : ImageFieldViewBuilder
+	{method} +altName ( altName : String ) : ImageFieldViewBuilder
+	{method} +altValue ( altValue : String ) : ImageFieldViewBuilder
+	{method} +aspectRatios ( aspectRatios : List ) : ImageFieldViewBuilder
+	{method} +build () : ImageFieldView
+	{method} +error ( error : String ) : ImageFieldViewBuilder
+	{method} +fileName ( fileName : String ) : ImageFieldViewBuilder
+	{method} +framing ( framing : ImageFraming ) : ImageFieldViewBuilder
+	{method} +framingName ( framingName : String ) : ImageFieldViewBuilder
+	{method} +icon ( icon : String ) : ImageFieldViewBuilder
+	{method} +id ( id : String ) : ImageFieldViewBuilder
+	{method} +maxSize ( maxSize : Long ) : ImageFieldViewBuilder
+	{method} +previewClass ( previewClass : String ) : ImageFieldViewBuilder
+	{method} +removeLabel ( removeLabel : String ) : ImageFieldViewBuilder
+	{method} +removeName ( removeName : String ) : ImageFieldViewBuilder
+	{method} +src ( src : String ) : ImageFieldViewBuilder
+	{method} +toString () : String
+	{method} +uploadHint ( uploadHint : String ) : ImageFieldViewBuilder
+	{method} +uploadLabel ( uploadLabel : String ) : ImageFieldViewBuilder
+	{method} +url ( url : String ) : ImageFieldViewBuilder
+	{method} +urlDrop ( urlDrop : boolean ) : ImageFieldViewBuilder
+	{method} +urlError ( urlError : String ) : ImageFieldViewBuilder
+	{method} +urlHint ( urlHint : String ) : ImageFieldViewBuilder
+	{method} +urlLabel ( urlLabel : String ) : ImageFieldViewBuilder
+	{method} +urlName ( urlName : String ) : ImageFieldViewBuilder
+	{method} +urlPlaceholder ( urlPlaceholder : String ) : ImageFieldViewBuilder
+	{method} +urlType ( urlType : String ) : ImageFieldViewBuilder
+}
+
+
+class ImageFramingForm {
+	{field} {static} -CENTRE : double
+	{field} {static} -PERCENT : double
+	{method}  {static} -optionalUnit ( percent : String ) : Double
+	{method}  {static} +read ( parameter : Function , prefix : String ) : Optional
+	{method}  {static} -unit ( percent : String , fallback : double ) : double
+}
+
+
+class ImageRendition {
+	{field} {static} -PERCENT : double
+	{field} -boxStyle : String
+	{field} -imageStyle : String
+	{method} +boxStyle () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +imageStyle () : String
+	{method}  {static} ~number ( value : double ) : String
+	{method}  {static} +of ( image : Image , targetAspect : double ) : ImageRendition
+	{method}  {static} +of ( framing : ImageFraming , width : Integer , height : Integer , targetAspect : double ) : ImageRendition
+	{method} +toString () : String
 }
 
 
@@ -189,6 +395,61 @@ class JpaSystemInformationPersistenceAdapter {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findCurrent () : Optional
 	{method} +save ( message : SystemInformation ) : SystemInformation
+}
+
+
+class PublicAddressPolicy {
+	{field} {static} ~BLOCKED : List
+	{field} {static} -LOCAL_SUFFIXES : Set
+	{field} -blocked : List
+	{method} +isPublic ( address : InetAddress ) : boolean
+	{method} +isPublicName ( host : String ) : boolean
+}
+
+
+class RemoteImageImportProperties {
+	{field} {static} -CONNECT_SECONDS : int
+	{field} {static} -HTTPS_PORT : int
+	{field} {static} -MAX_REDIRECTS : int
+	{field} {static} -READ_SECONDS : int
+	{field} {static} -TOTAL_SECONDS : int
+	{field} +allowedPorts : List
+	{field} +blockedNetworks : List
+	{field} +connectTimeout : Duration
+	{field} +enabled : boolean
+	{field} +maxRedirects : int
+	{field} +readTimeout : Duration
+	{field} +totalTimeout : Duration
+}
+
+
+class SafeRemoteImageFetcher {
+	{field} {static} -ACCEPT : String
+	{field} {static} -BUFFER : int
+	{field} {static} -DEFAULT_PORT : int
+	{field} {static} -HTTPS : String
+	{field} {static} ~MAX_HEADER_COUNT : int
+	{field} {static} ~MAX_LINE_LENGTH : int
+	{field} -allowedPorts : Set
+	{field} -client : CloseableHttpClient
+	{field} -deadlines : ScheduledExecutorService
+	{field} {static} -log : Logger
+	{field} -maxBytes : long
+	{field} -maxRedirects : int
+	{field} -totalTimeout : Duration
+	{method} -checked ( uri : URI ) : URI
+	{method} +close () : void
+	{method}  {static} -close ( response : ClassicHttpResponse ) : void
+	{method}  {static} -discard ( request : HttpGet , response : ClassicHttpResponse ) : void
+	{method}  {static} -failure ( e : IOException ) : RemoteImageImportException
+	{method} +fetch ( url : String ) : byte[]
+	{method} -get ( uri : URI , deadline : long , remaining : long ) : Result
+	{method}  {static} -isRedirect ( status : int ) : boolean
+	{method} -limited ( in : InputStream , deadline : long ) : byte[]
+	{method}  {static} -parse ( url : String ) : URI
+	{method} -publicAddresses ( host : String ) : InetAddress[]
+	{method} -read ( response : ClassicHttpResponse , deadline : long ) : Result
+	{method}  {static} -resolveLocation ( base : URI , location : String ) : URI
 }
 
 
@@ -585,6 +846,12 @@ class TorgImagesProperties {
 }
 
 
+class TorgRemoteImageImportAutoConfiguration {
+	{field} {static} ~HTTP_CLIENT : String
+	{method} +torgPublicAddressPolicy ( properties : RemoteImageImportProperties ) : PublicAddressPolicy
+}
+
+
 class TorgSystemInformationAutoConfiguration {
 	{method} ~torgSystemInformationAuthorResolver () : SystemInformationAuthorResolver
 	{method} ~torgSystemInformationBar ( query : ObjectProvider , renderer : ObjectProvider , properties : TorgSystemInformationProperties , clock : ObjectProvider ) : SystemInformationBar
@@ -640,12 +907,15 @@ ArticleRenderContext *--  ArticleRenderContext : EMPTY
 ArticleRenderer "1" o-- "0..*"  ArticleImageResolver : resolvers
 DateOnlySystemInformationFormTimes ..|>  SystemInformationFormTimes
 DefaultSystemInformationAuthorResolver ..|>  SystemInformationAuthorResolver
+HostResolver *--  HostResolver : SYSTEM
 ImageArticleImageResolver ..|>  ArticleImageResolver
 ImageEntityMapperImpl ..|>  ImageEntityMapper
 JpaImagePersistenceAdapter *--  ImageEntityMapper : mapper
 JpaImagePersistenceAdapter *--  ImageEntityRepository : repository
 JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityMapper : mapper
 JpaSystemInformationPersistenceAdapter *--  SystemInformationEntityRepository : repository
+SafeRemoteImageFetcher *--  HostResolver : resolver
+SafeRemoteImageFetcher *--  PublicAddressPolicy : policy
 SystemInformationBar *--  ArticleRenderer : renderer
 SystemInformationController *--  SystemInformationAuthorResolver : authors
 SystemInformationController *--  SystemInformationDtoMapper : mapper

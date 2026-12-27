@@ -8,20 +8,17 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
-import de.paladinsinn.torg.core.content.image.TorgImagesProperties;
+import de.paladinsinn.torg.core.application.image.RemoteImageImport;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
-import de.paladinsinn.torg.dcis.api.remote.PublicAddressPolicy;
-import de.paladinsinn.torg.dcis.api.remote.RemoteImageProperties;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort.StoredImage;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
-import java.net.InetAddress;
 import java.time.Clock;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -71,16 +68,16 @@ class ImageBackedFactionImageStoreTest {
     }
 
     @Test
-    void theConfigurationWiresTheImportWithTheSizeLimitAndTheClusterNetworks() throws Exception {
+    @SuppressWarnings("unchecked")
+    void theConfigurationWiresTheImportWithTheSizeLimitAndTheClusterNetworks() {
+        // The size limit and the cluster networks of the import are wired and tested in torg-content
+        // (TorgRemoteImageImportAutoConfigurationTest); the DCIS wires the shared import into its port.
         FactionImageConfiguration configuration = new FactionImageConfiguration();
-        RemoteImageProperties properties = new RemoteImageProperties();
-        properties.setBlockedNetworks(List.of("11.96.0.0/12"));
+        ObjectProvider<RemoteImageImport> remote = mock(ObjectProvider.class);
+        when(remote.getIfAvailable()).thenReturn(url -> new byte[]{1}, (RemoteImageImport) null);
 
-        PublicAddressPolicy policy = configuration.publicAddressPolicy(properties);
-        assertThat(policy.isPublic(InetAddress.getByName("11.96.0.1"))).isFalse();
-        try (var fetcher = configuration.remoteImagePort(properties, new TorgImagesProperties(), policy)) {
-            assertThat(fetcher).isNotNull();
-        }
+        assertThat(configuration.remoteImagePort(remote).enabled()).isTrue();
+        assertThat(configuration.remoteImagePort(remote).enabled()).isFalse();
         assertThat(configuration.factionImageStorePort(images, query)).isInstanceOf(ImageBackedFactionImageStore.class);
         assertThat(configuration.factionImageService(mock(FactionPersistencePort.class),
                 configuration.factionImageStorePort(images, query), url -> new byte[0],

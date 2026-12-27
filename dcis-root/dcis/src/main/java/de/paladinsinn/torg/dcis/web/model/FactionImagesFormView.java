@@ -17,7 +17,10 @@ import java.util.List;
  * @param fields       the three images.
  * @param historyEntry the text of the history entry.
  * @param errors       the localized errors of the form, also those of the fields.
+ * @param urlImport    whether the images may be given as URL of another website: the shared image import is
+ *                     enabled ({@code torg.images.remote-import.enabled}).
  */
 public record FactionImagesFormView(Frame frame, String name, String action, String cancelUrl,
-                                    List<FactionImageField> fields, String historyEntry, List<String> errors) {
+                                    List<FactionImageField> fields, String historyEntry, List<String> errors,
+                                    boolean urlImport) {
 }

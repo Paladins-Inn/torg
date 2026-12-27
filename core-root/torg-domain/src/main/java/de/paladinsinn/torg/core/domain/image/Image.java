@@ -30,10 +30,17 @@ public class Image {
     private final String sha256;
     private final OffsetDateTime created;
     private final byte[] data;
+    /** The width in pixels, read from the header; {@code null} for images stored before it was read. */
+    private final Integer width;
+    /** The height in pixels, read from the header; {@code null} for images stored before it was read. */
+    private final Integer height;
+    /** The framing of the uses; {@code null} for none, which counts as {@link ImageFraming#CENTRE}. */
+    private final ImageFraming framing;
 
     @Override
     public String toString() {
         return "Image(id=" + id + ", owner=" + owner + ", contentType=" + contentType + ", size=" + size
-                + ", sha256=" + sha256 + ", created=" + created + ")";
+                + ", sha256=" + sha256 + ", created=" + created + ", width=" + width + ", height=" + height
+                + ", framing=" + framing + ")";
     }
 }

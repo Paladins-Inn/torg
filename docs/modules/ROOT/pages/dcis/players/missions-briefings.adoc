@@ -177,6 +177,20 @@ four objects have the same field **Image**: it shows a preview and offers three 
   everybody who views it.
 * Check **Remove image** to delete the image.
 
+To choose the file, select it with the file input, drag the file onto the field, or copy an image and paste it with
+Ctrl+V (Cmd+V on a Mac) while the focus is in the field. You can also drag an image from another browser tab onto the
+field: its address goes into the address input. The field shows a preview of the chosen file and warns at once if the
+file is no accepted image or too large; the DCIS checks the image again when you save.
+
+Below the preview, **Framing** sets how pages cut an uploaded image; the stored image stays unchanged.
+
+* **Focal point** (default): click the important point of the image, or move the marker with the arrow keys (with
+  Shift in larger steps). The two number inputs show the point in percent.
+* **Frame**: move and resize the frame on the image, or enter its position and size in percent of the image. The
+  buttons set the aspect ratio of the frame.
+
+The portrait of an operative has the same framing. An image given as address of another website has no framing.
+
 If the DCIS rejects the form for another reason, it deletes the file that you uploaded, so no orphan stays behind.
 
 == History

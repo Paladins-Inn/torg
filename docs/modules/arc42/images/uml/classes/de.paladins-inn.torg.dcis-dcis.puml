@@ -3148,8 +3148,8 @@ class FactionImageApiController {
 class FactionImageConfiguration {
 	{method} +factionImageService ( persistence : FactionPersistencePort , store : FactionImageStorePort , remote : RemoteImagePort , references : ImageReferencePort , imagePolicy : ImagePolicy , events : DcisEventPort , dcisClock : Clock ) : FactionImageService
 	{method} +factionImageStorePort ( images : ImageCommand , query : ImageQuery ) : FactionImageStorePort
-	{method} +publicAddressPolicy ( properties : RemoteImageProperties ) : PublicAddressPolicy
-	{method} +remoteImagePort ( properties : RemoteImageProperties , images : TorgImagesProperties , policy : PublicAddressPolicy ) : SafeRemoteImageFetcher
+	{method}  {static} +legacyImageImportProperties ( environment : Environment ) : LegacyImageImportProperties
+	{method} +remoteImagePort ( remote : ObjectProvider ) : SharedRemoteImagePort
 }
 
 
@@ -3217,6 +3217,7 @@ class FactionImageViewMapper {
 	{field} {static} ~ACCEPT_FAVICON : String
 	{field} {static} ~ACCEPT_IMAGES : String
 	{field} -history : HistoryQuery
+	{field} -remoteImport : Optional
 	{field} -t : MessageLocalizer
 	{method} -field ( frame : Frame , faction : Faction , kind : FactionImageKind , submitted : Map , violations : List ) : FactionImageField
 	{method} +form ( frame : Frame , faction : Faction , submitted : Map , historyEntry : String , invalid : InvalidFactionException , name : String ) : FactionImagesFormView
@@ -3248,6 +3249,7 @@ class FactionImagesFormView {
 	{field} -errors : List
 	{field} -historyEntry : String
 	{field} -name : String
+	{field} -urlImport : boolean
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +equals ( o : Object ) : boolean
@@ -3258,6 +3260,7 @@ class FactionImagesFormView {
 	{method} +historyEntry () : String
 	{method} +name () : String
 	{method} +toString () : String
+	{method} +urlImport () : boolean
 }
 
 
@@ -3829,11 +3832,6 @@ class HomeViewMapper {
 }
 
 
-interface HostResolver {
-	{method}  {abstract} +resolve ( host : String ) : InetAddress[]
-}
-
-
 class Image {
 	{field} -uploaded : UUID
 	{field} -url : String
@@ -3865,13 +3863,28 @@ class ImageBackedPortraitAdapter {
 }
 
 
+class ImageFieldViews {
+	{field} {static} ~PORTRAIT_ASPECTS : List
+	{field} {static} ~TITLE_ASPECTS : List
+	{field} {static} ~TITLE_PREVIEW : String
+	{method}  {static} +decisionPoint ( t : MessageLocalizer , image : String , src : String , name : String , errors : List ) : ImageFieldView
+	{method}  {static} +faction ( t : MessageLocalizer , field : FactionImageField , urlImport : boolean ) : ImageFieldView
+	{method}  {static} -invalidImage ( t : MessageLocalizer , errors : List ) : String
+	{method}  {static} +portrait ( t : MessageLocalizer , url : String , src : String , name : String , errors : List ) : ImageFieldView
+	{method}  {static} +texts ( t : MessageLocalizer ) : Function
+	{method}  {static} +titleImage ( t : MessageLocalizer , url : String , src : String , name : String , errors : List ) : ImageFieldView
+}
+
+
 class ImageFields {
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
 	{field} -t : MessageLocalizer
+	{method}  {static} -currentParameters () : Optional
 	{method} +discard ( image : Image , caller : OperativeCaller ) : void
 	{method}  {static} -imageCaller ( caller : OperativeCaller ) : ImageCaller
 	{method} +resolve ( url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
+	{method} +resolve ( field : String , url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
 }
 
 
@@ -3949,6 +3962,17 @@ class Layout {
 	{method} +ticks () : List
 	{method} +toString () : String
 	{method} +unit () : Unit
+}
+
+
+class LegacyImageImportProperties {
+	{field} {static} ~CURRENT : String
+	{field} {static} ~LEGACY : String
+	{field} -environment : Environment
+	{field} {static} -log : Logger
+	{method} -legacy ( binder : Binder , name : String , type : Bindable ) : Optional
+	{method} ~merge ( properties : RemoteImageImportProperties ) : void
+	{method} +postProcessAfterInitialization ( bean : Object , beanName : String ) : Object
 }
 
 
@@ -5656,15 +5680,6 @@ class ProfileTimeZoneProvider {
 }
 
 
-class PublicAddressPolicy {
-	{field} {static} ~BLOCKED : List
-	{field} {static} -LOCAL_SUFFIXES : Set
-	{field} -blocked : List
-	{method} +isPublic ( address : InetAddress ) : boolean
-	{method} +isPublicName ( host : String ) : boolean
-}
-
-
 class RatingRow {
 	{field} -balance : String
 	{field} -faction : String
@@ -5718,21 +5733,6 @@ class RelatedTileView {
 	{method} +note () : NoteTile
 	{method} +t () : MessageLocalizer
 	{method} +toString () : String
-}
-
-
-class RemoteImageProperties {
-	{field} {static} -CONNECT_SECONDS : int
-	{field} {static} -HTTPS_PORT : int
-	{field} {static} -MAX_REDIRECTS : int
-	{field} {static} -READ_SECONDS : int
-	{field} {static} -TOTAL_SECONDS : int
-	{field} +allowedPorts : List
-	{field} +blockedNetworks : List
-	{field} +connectTimeout : Duration
-	{field} +maxRedirects : int
-	{field} +readTimeout : Duration
-	{field} +totalTimeout : Duration
 }
 
 
@@ -6179,36 +6179,6 @@ class Row {
 }
 
 
-class SafeRemoteImageFetcher {
-	{field} {static} -ACCEPT : String
-	{field} {static} -BUFFER : int
-	{field} {static} -DEFAULT_PORT : int
-	{field} {static} -HTTPS : String
-	{field} {static} ~MAX_HEADER_COUNT : int
-	{field} {static} ~MAX_LINE_LENGTH : int
-	{field} -allowedPorts : Set
-	{field} -client : CloseableHttpClient
-	{field} -deadlines : ScheduledExecutorService
-	{field} {static} -log : Logger
-	{field} -maxBytes : long
-	{field} -maxRedirects : int
-	{field} -totalTimeout : Duration
-	{method} -checked ( uri : URI ) : URI
-	{method} +close () : void
-	{method}  {static} -close ( response : ClassicHttpResponse ) : void
-	{method}  {static} -discard ( request : HttpGet , response : ClassicHttpResponse ) : void
-	{method}  {static} -failure ( e : IOException ) : RemoteImageException
-	{method} +fetch ( url : String ) : byte[]
-	{method} -get ( uri : URI , deadline : long , remaining : long ) : Result
-	{method}  {static} -isRedirect ( status : int ) : boolean
-	{method} -limited ( in : InputStream , deadline : long ) : byte[]
-	{method}  {static} -parse ( url : String ) : URI
-	{method} -publicAddresses ( host : String ) : InetAddress[]
-	{method} -read ( response : ClassicHttpResponse , deadline : long ) : Result
-	{method}  {static} -resolveLocation ( base : URI , location : String ) : URI
-}
-
-
 enum Severity {
 	{field} +INFO
 	{field} +WARNING
@@ -6232,6 +6202,13 @@ class SharedProfileHistoryAdapter {
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method} +appendChange ( entry : HistoryEntry ) : HistoryEntry
 	{method} -store ( entry : HistoryEntry , type : ProfileHistoryType ) : HistoryEntry
+}
+
+
+class SharedRemoteImagePort {
+	{field} -remote : RemoteImageImport
+	{method} +enabled () : boolean
+	{method} +fetch ( url : String ) : byte[]
 }
 
 
@@ -7104,7 +7081,6 @@ HomeView *--  CalendarSectionView : calendar
 HomeView *--  Frame : frame
 HomeView *--  HomeBriefingsView : briefings
 HomeViewMapper *--  BriefingViewMapper : briefings
-HostResolver *--  HostResolver : SYSTEM
 InteractionResponse *--  Message : data
 Layout "1" o-- "0..*"  Placement : placements
 Layout "1" o-- "0..*"  Tick : ticks
@@ -7240,8 +7216,6 @@ ReportViewMapper *--  TileViewMapper : tileMapper
 ReportsHistoryPagesController *--  DcisViewMapper : views
 ReportsPagesExceptionHandler *--  DcisViewMapper : views
 ReportsPagesExceptionHandler *--  FactionSelection : selection
-SafeRemoteImageFetcher *--  HostResolver : resolver
-SafeRemoteImageFetcher *--  PublicAddressPolicy : policy
 Slice *--  Style : style
 Style *--  Style : LEVEL_1
 Style *--  Style : LEVEL_2

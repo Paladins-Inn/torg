@@ -29,6 +29,7 @@ import java.util.UUID;
 public class ImageEntity {
     private static final int CONTENT_TYPE_LENGTH = 64;
     private static final int SHA256_LENGTH = 64;
+    private static final int FRAMING_MODE_LENGTH = 16;
 
     @Id
     @EqualsAndHashCode.Include
@@ -52,4 +53,36 @@ public class ImageEntity {
     @JdbcTypeCode(SqlTypes.VARBINARY)
     @Column(name = "data", nullable = false)
     private byte[] data;
+
+    /** The width in pixels; {@code null} for images stored before it was read. */
+    @Column(name = "width")
+    private Integer width;
+
+    /** The height in pixels; {@code null} for images stored before it was read. */
+    @Column(name = "height")
+    private Integer height;
+
+    /** The mode of the framing ({@code FOCAL_POINT} or {@code FRAME}); {@code null} for no framing. */
+    @Column(name = "framing_mode", length = FRAMING_MODE_LENGTH)
+    private String framingMode;
+
+    /** The focal point, relative to the image ({@code 0..1}). */
+    @Column(name = "focal_x")
+    private Double focalX;
+
+    @Column(name = "focal_y")
+    private Double focalY;
+
+    /** The frame, relative to the image ({@code 0..1}); {@code null} for no frame. */
+    @Column(name = "crop_x")
+    private Double cropX;
+
+    @Column(name = "crop_y")
+    private Double cropY;
+
+    @Column(name = "crop_width")
+    private Double cropWidth;
+
+    @Column(name = "crop_height")
+    private Double cropHeight;
 }

@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.core.application.image;
 
 import de.paladinsinn.torg.core.domain.image.Image;
+import de.paladinsinn.torg.core.domain.image.ImageDimensions;
+import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
 import lombok.RequiredArgsConstructor;
 
@@ -31,6 +33,7 @@ public class ImageService implements ImageCommand, ImageQuery {
             throw new InvalidImageException(violations);
         }
         var contentType = policy.detectContentType(data).orElseThrow();
+        var dimensions = ImageDimensions.of(data);
         return persistence.save(Image.builder()
                 .id(UUID.randomUUID())
                 .owner(caller.name())
@@ -39,6 +42,8 @@ public class ImageService implements ImageCommand, ImageQuery {
                 .sha256(sha256(data))
                 .created(OffsetDateTime.now(clock))
                 .data(data.clone())
+                .width(dimensions.map(ImageDimensions.Size::width).orElse(null))
+                .height(dimensions.map(ImageDimensions.Size::height).orElse(null))
                 .build());
     }
 
@@ -49,6 +54,16 @@ public class ImageService implements ImageCommand, ImageQuery {
                 throw new ImageAccessDeniedException("Only the owner or a privileged user may delete an image.");
             }
             persistence.deleteById(id);
+        });
+    }
+
+    @Override
+    public void frame(UUID id, ImageFraming framing, ImageCaller caller) {
+        persistence.findById(id).ifPresent(image -> {
+            if (!caller.privileged() && !image.getOwner().equals(caller.name())) {
+                throw new ImageAccessDeniedException("Only the owner or a privileged user may frame an image.");
+            }
+            persistence.save(image.toBuilder().framing(framing).build());
         });
     }
 

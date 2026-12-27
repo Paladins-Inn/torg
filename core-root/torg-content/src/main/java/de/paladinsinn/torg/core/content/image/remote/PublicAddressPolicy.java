@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.remote;
+package de.paladinsinn.torg.core.content.image.remote;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Decides whether a host and its addresses belong to a public server (ADR-042). The image import of the factions
+ * Decides whether a host and its addresses belong to a public server (ADR-042). The image import
  * contacts only public servers, so a URL can never reach the cluster, the pod, the cloud metadata service, or the
  * private network: server-side request forgery.
  *

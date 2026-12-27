@@ -1,0 +1,88 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.content.image;
+
+import de.paladinsinn.torg.core.application.image.ImageCaller;
+import de.paladinsinn.torg.core.application.image.ImageCommand;
+import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.domain.image.ImageFraming;
+import de.paladinsinn.torg.core.domain.image.ImageFramingMode;
+import de.paladinsinn.torg.core.content.imagetest.ImagesTestApplication;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.util.Base64;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The size and the framing of an image in PostgreSQL (ADR-042): the expand changeset adds nullable columns, an upload
+ * stores the size from the header, and a framing is stored and read back without touching the image.
+ */
+@Testcontainers
+@SpringBootTest(classes = ImagesTestApplication.class)
+@AutoConfigureMockMvc
+class TorgImageFramingIT {
+    /** A synthetic PNG image of one pixel. */
+    private static final byte[] PNG = Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private ImageCommand command;
+    @Autowired
+    private ImageQuery query;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void theFramingColumnsAreNullable() {
+        assertThat(jdbc.queryForList("SELECT column_name FROM information_schema.columns WHERE table_name = 'torg_image'"
+                + " AND is_nullable = 'YES'", String.class)).contains("width", "height", "framing_mode", "focal_x",
+                "focal_y", "crop_x", "crop_y", "crop_width", "crop_height");
+    }
+
+    @Test
+    void anUploadStoresTheSizeAndAFramingIsStoredWithoutChangingTheImage() throws Exception {
+        var caller = new ImageCaller("jane", false);
+        var image = command.upload(PNG, caller);
+        assertThat(image.getWidth()).isEqualTo(1);
+        assertThat(image.getHeight()).isEqualTo(1);
+        assertThat(query.findById(image.getId()).orElseThrow().getFraming()).isNull();
+        mvc.perform(get("/images/" + image.getId() + "/framing")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("FOCAL_POINT")).andExpect(jsonPath("$.focalX").value(0.5))
+                .andExpect(jsonPath("$.width").value(1));
+
+        var framing = ImageFraming.of(ImageFramingMode.FRAME, 0.25, 0.75, 0.1, 0.2, 0.5, 0.4);
+        command.frame(image.getId(), framing, caller);
+
+        var stored = query.findById(image.getId()).orElseThrow();
+        assertThat(stored.getFraming()).isEqualTo(framing);
+        assertThat(stored.getData()).isEqualTo(PNG);
+        assertThat(stored.getSha256()).isEqualTo(image.getSha256());
+        mvc.perform(get("/images/" + image.getId() + "/framing")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("FRAME")).andExpect(jsonPath("$.cropWidth").value(0.5));
+
+        command.frame(image.getId(), null, caller);
+        assertThat(query.findById(image.getId()).orElseThrow().getFraming()).isNull();
+    }
+}
