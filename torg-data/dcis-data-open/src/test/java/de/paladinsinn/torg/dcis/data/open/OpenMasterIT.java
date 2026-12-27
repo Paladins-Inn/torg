@@ -61,9 +61,9 @@ class OpenMasterIT {
             // the schema changesets (baseline, history of ADR-053, reports, factions, cosm of the factions, missions
             // and their relatives, the contract of the personnel file, user profiles, places of a briefing, consents of
             // the registrations, API keys, time zones, arbitrations, decision points, faction images, the starter of an
-            // arbitration), the version changeset of dcis-data-schema, the open data (two changesets), and the version
+            // arbitration), the version changeset of dcis-data-schema, the open data (four changesets), and the version
             // changeset of dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("32");
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("34");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))
@@ -82,20 +82,29 @@ class OpenMasterIT {
                     + " WHERE slug = 'delphi-council'")).containsExactly(
                     "d0489453-ced8-4a79-a6fd-dcdd5bbdb725|0|delphi-council|Delphi Council|The Delphi Council is a"
                             + " Core-Earth organization. It organizes the resistance against the invaders.|true");
-            assertThat(strings(connection, "SELECT created = modified FROM dcis_faction")).containsOnly("t");
+            // only the renamed factions of Aysle have been modified after their creation
+            assertThat(strings(connection, "SELECT slug FROM dcis_faction WHERE created <> modified ORDER BY slug"))
+                    .containsExactly("aysle-darkness", "aysle-light");
 
             // the factions of the High Lords: the slug of the faction is the slug of its cosm
             assertThat(strings(connection, "SELECT slug || '|' || name || '|' || cosm || '|' || cosm_id FROM dcis_faction"
                     + " WHERE slug <> 'delphi-council' AND deleted IS NULL AND description LIKE 'The organization of %'"
                     + " ORDER BY slug"))
-                    .containsExactly("aysle-darkness|Aysle Council of Darkness|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
-                            "aysle-light|Aysle Council of Light|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                    .containsExactly("aysle-balance|Aysle Followers of Balance|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                            "aysle-darkness|Aysle Followers of Darkness|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                            "aysle-light|Aysle Followers of Light|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
                             "cyberpapacy|Cyberpapacy|cyberpapacy|68e5839e-7687-4b9e-881f-efeb0a8aeed8",
                             "living-land|Living Land|living-land|07efcfee-4fb5-4b74-bb30-bf71c927e691",
                             "nile-empire|Nile Empire|nile-empire|db0a4833-3c91-46e3-b952-dca689018840",
                             "orrorsh|Orrorsh|orrorsh|af5b89f6-755a-4c5d-bc4b-f0d72251cdd1",
                             "pan-pacifica|Pan-Pacifica|pan-pacifica|ac0f5890-cfe3-4a06-8b92-3b46d630544d",
                             "tharkold|Tharkold|tharkold|59e13c3d-c815-4c40-af50-8b788ecb43ff");
+            // the factions of Aysle carry their new names in every text
+            assertThat(strings(connection, "SELECT slug || '|' || system_name FROM dcis_faction WHERE cosm = 'aysle'"
+                    + " ORDER BY slug")).containsExactly("aysle-balance|Balance Chronicle",
+                    "aysle-darkness|Darkness Tomb", "aysle-light|Followers of Light Library");
+            assertThat(strings(connection, "SELECT count(*) FROM dcis_faction WHERE name || description || system_name"
+                    + " LIKE '%Council of%' AND cosm = 'aysle'")).containsExactly("0");
             // the seed faction keeps the default cosm of the schema
             assertThat(strings(connection, "SELECT cosm || '|' || cosm_id FROM dcis_faction"
                     + " WHERE slug = 'delphi-council'")).containsExactly("core-earth|f56ffdc1-8637-4ebb-835f-4a39e24f21da");
