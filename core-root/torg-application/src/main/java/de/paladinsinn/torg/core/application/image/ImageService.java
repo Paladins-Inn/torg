@@ -68,8 +68,18 @@ public class ImageService implements ImageCommand, ImageQuery {
     }
 
     @Override
+    public int replaceOwner(final String owner, final String replacement) {
+        return persistence.replaceOwner(owner, replacement);
+    }
+
+    @Override
     public Optional<Image> findById(UUID id) {
         return persistence.findById(id);
+    }
+
+    @Override
+    public Optional<Image> findDetails(UUID id) {
+        return persistence.findDetails(id);
     }
 
     static String sha256(byte[] data) {

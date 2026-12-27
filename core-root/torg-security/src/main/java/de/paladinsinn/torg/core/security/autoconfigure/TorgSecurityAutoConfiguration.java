@@ -37,6 +37,7 @@ import java.time.Clock;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -66,10 +67,41 @@ public class TorgSecurityAutoConfiguration {
     /** The bean name of the digest of the link codes. */
     public static final String LINK_CODE_DIGEST = "torgLinkCodeDigest";
 
-    @Bean
+    @Bean("torgRoleCatalogue")
     @ConditionalOnMissingBean
+    RoleCatalogue torgRoleCatalogueWithSources(final TorgSecurityProperties properties,
+                                               final ObjectProvider<RoleScopeSource> sources) {
+        return roleCatalogue(properties, sources.orderedStream().toList());
+    }
+
+    /**
+     * @param properties the configuration.
+     * @return the role catalogue of the configuration alone, without the sources of closed lists of scopes.
+     */
     RoleCatalogue torgRoleCatalogue(final TorgSecurityProperties properties) {
-        return new RoleCatalogue(properties.getRoles().getFixed(), properties.getRoles().getScoped());
+        return roleCatalogue(properties, List.of());
+    }
+
+    private static RoleCatalogue roleCatalogue(final TorgSecurityProperties properties,
+                                               final Collection<RoleScopeSource> sources) {
+        return new RoleCatalogue(properties.getRoles().getFixed(), properties.getRoles().getScoped(),
+                closedScopes(properties, sources));
+    }
+
+    /**
+     * Joins the closed lists of scopes of the configuration and of the sources of the application.
+     *
+     * @throws IllegalArgumentException if two of them give a list for the same family.
+     */
+    static Map<String, Collection<String>> closedScopes(final TorgSecurityProperties properties,
+                                                        final Collection<RoleScopeSource> sources) {
+        Map<String, Collection<String>> result = new LinkedHashMap<>(properties.getRoles().getScopes());
+        sources.forEach(source -> source.closedScopes().forEach((family, scopes) -> {
+            if (result.putIfAbsent(family, scopes) != null) {
+                throw new IllegalArgumentException("Two closed lists of scopes for the family: " + family);
+            }
+        }));
+        return result;
     }
 
     @Bean

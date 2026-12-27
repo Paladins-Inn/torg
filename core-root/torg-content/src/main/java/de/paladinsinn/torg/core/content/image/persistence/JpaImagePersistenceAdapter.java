@@ -32,7 +32,18 @@ public class JpaImagePersistenceAdapter implements ImagePersistencePort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Image> findDetails(UUID id) {
+        return repository.findDetailsById(id).map(mapper::fromDetails).map(mapper::toDomain);
+    }
+
+    @Override
     public void deleteById(UUID id) {
         repository.deleteById(id);
+    }
+
+    @Override
+    public int replaceOwner(final String owner, final String replacement) {
+        return repository.replaceOwner(owner, replacement);
     }
 }

@@ -12,7 +12,8 @@
      With view.framingName() the field also offers the framing of the image (ADR-042): a focal point (default) or a
      frame, switched with a radio group. The ES module /torg/js/image-framing.js shows the framing, enables its inputs,
      and adds a marker and a Cropper.js selection on the preview; without it the inputs stay disabled and send nothing.
-     The browser sends only the framing values (percent of the image), never a cut image.
+     The browser sends only the framing values (percent of the image), never a cut image. Without view.fileName() the
+     field has no file input and only frames the stored image view.src().
 
      view   the view of the field (ImageFieldView).
      text   the UI texts by key, for example ImageFieldTexts.forLocale(locale). --%>
@@ -35,22 +36,24 @@
             <i class="bi ${view.icon()}" aria-hidden="true"></i>
         @endif
     </div>
-    <div class="torg-image-drop mb-3">
-        <p class="torg-image-drop-text form-text border border-2 rounded p-3 text-center mb-2" id="${id}-drop" hidden>
-            <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>${text.apply(view.urlDrop() ? "images.field.drop.url" : "images.field.drop")}
-        </p>
-        <label class="form-label" for="${id}-file"><i class="bi bi-upload me-1" aria-hidden="true"></i>${view.uploadLabel() != null ? view.uploadLabel() : text.apply("images.field.upload")}</label>
-        <input class="form-control${view.error() != null ? " is-invalid" : ""}" id="${id}-file" name="${view.fileName()}" type="file"
-               accept="${view.accept()}" aria-describedby="${view.fileDescribedBy()}"
-               aria-invalid="${view.error() != null ? "true" : null}">
-        @if(view.uploadHint() != null)
-            <div class="form-text" id="${id}-help">${view.uploadHint()}</div>
-        @endif
-        <div class="invalid-feedback" id="${id}-client-error" hidden></div>
-        @if(view.error() != null)
-            <div class="invalid-feedback" id="${id}-error">${view.error()}</div>
-        @endif
-    </div>
+    @if(view.hasFile())
+        <div class="torg-image-drop mb-3">
+            <p class="torg-image-drop-text form-text border border-2 rounded p-3 text-center mb-2" id="${id}-drop" hidden>
+                <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>${text.apply(view.urlDrop() ? "images.field.drop.url" : "images.field.drop")}
+            </p>
+            <label class="form-label" for="${id}-file"><i class="bi bi-upload me-1" aria-hidden="true"></i>${view.uploadLabel() != null ? view.uploadLabel() : text.apply("images.field.upload")}</label>
+            <input class="form-control${view.error() != null ? " is-invalid" : ""}" id="${id}-file" name="${view.fileName()}" type="file"
+                   accept="${view.accept()}" aria-describedby="${view.fileDescribedBy()}"
+                   aria-invalid="${view.error() != null ? "true" : null}">
+            @if(view.uploadHint() != null)
+                <div class="form-text" id="${id}-help">${view.uploadHint()}</div>
+            @endif
+            <div class="invalid-feedback" id="${id}-client-error" hidden></div>
+            @if(view.error() != null)
+                <div class="invalid-feedback" id="${id}-error">${view.error()}</div>
+            @endif
+        </div>
+    @endif
     @if(view.hasUrl())
         <div class="mb-3">
             <label class="form-label" for="${id}-url">${view.urlLabel() != null ? view.urlLabel() : text.apply("images.field.url")}</label>

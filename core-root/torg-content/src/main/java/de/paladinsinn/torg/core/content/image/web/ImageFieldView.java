@@ -24,7 +24,8 @@ import java.util.Locale;
  * that is {@code null} is left out.</p>
  *
  * @param id             the prefix of the ids of the inputs, for example {@code f-image}.
- * @param fileName       the name of the file input.
+ * @param fileName       the name of the file input; {@code null} for no file input, which needs a
+ *                       {@code framingName}: the field then only frames the stored image {@code src}.
  * @param urlName        the name of the URL input; {@code null} for no URL input.
  * @param removeName     the name of the check box that removes the image; {@code null} for none.
  * @param altName        the name of the input of the alternative text; {@code null} for none.
@@ -81,8 +82,10 @@ public record ImageFieldView(String id, String fileName, String urlName, String 
      * Fills the defaults and drops the address drop without a URL input.
      */
     public ImageFieldView {
-        if (id == null || id.isBlank() || fileName == null || fileName.isBlank()) {
-            throw new IllegalArgumentException("An image field needs an id and the name of its file input.");
+        fileName = fileName == null || fileName.isBlank() ? null : fileName;
+        if (id == null || id.isBlank() || (fileName == null && framingName == null)) {
+            throw new IllegalArgumentException(
+                    "An image field needs an id and the name of its file input or of its framing.");
         }
         urlType = urlType == null ? "url" : urlType;
         urlPlaceholder = urlPlaceholder == null ? "https://" : urlPlaceholder;
@@ -93,6 +96,11 @@ public record ImageFieldView(String id, String fileName, String urlName, String 
         icon = icon == null ? DEFAULT_ICON : icon;
         previewClass = previewClass == null ? DEFAULT_PREVIEW_CLASS : previewClass;
         aspectRatios = aspectRatios == null ? List.of() : List.copyOf(aspectRatios);
+    }
+
+    /** @return whether the field has a file input; without one it only frames the stored image. */
+    public boolean hasFile() {
+        return fileName != null;
     }
 
     /** @return whether the field offers the framing of the image. */

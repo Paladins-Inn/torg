@@ -85,4 +85,37 @@ class TorgImageFramingIT {
         command.frame(image.getId(), null, caller);
         assertThat(query.findById(image.getId()).orElseThrow().getFraming()).isNull();
     }
+
+    @Test
+    void theDetailsHoldTheSizeAndTheFramingWithoutTheData() {
+        var caller = new ImageCaller("jane", false);
+        var image = command.upload(PNG, caller);
+        assertThat(query.findDetails(image.getId()).orElseThrow().getFraming()).isNull();
+        var framing = ImageFraming.of(ImageFramingMode.FRAME, 0.25, 0.75, 0.1, 0.2, 0.5, 0.4);
+        command.frame(image.getId(), framing, caller);
+
+        var details = query.findDetails(image.getId()).orElseThrow();
+
+        assertThat(details.getId()).isEqualTo(image.getId());
+        assertThat(details.getWidth()).isEqualTo(1);
+        assertThat(details.getHeight()).isEqualTo(1);
+        assertThat(details.getFraming()).isEqualTo(framing);
+        assertThat(details.getData()).isNull();
+        assertThat(query.findDetails(java.util.UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void theOwnerOfAllImagesOfAUserIsReplacedAndTheOtherImagesKeepTheirs() {
+        var first = command.upload(PNG, new ImageCaller("syn-leaving", false));
+        var second = command.upload(PNG, new ImageCaller("syn-leaving", false));
+        var other = command.upload(PNG, new ImageCaller("syn-leaving-not", false));
+
+        assertThat(command.replaceOwner("syn-leaving", "[deleted]")).isEqualTo(2);
+
+        assertThat(query.findById(first.getId()).orElseThrow().getOwner()).isEqualTo("[deleted]");
+        assertThat(query.findById(second.getId()).orElseThrow().getOwner()).isEqualTo("[deleted]");
+        assertThat(query.findById(second.getId()).orElseThrow().getData()).isEqualTo(PNG);
+        assertThat(query.findById(other.getId()).orElseThrow().getOwner()).isEqualTo("syn-leaving-not");
+        assertThat(command.replaceOwner("syn-leaving", "[deleted]")).isZero();
+    }
 }

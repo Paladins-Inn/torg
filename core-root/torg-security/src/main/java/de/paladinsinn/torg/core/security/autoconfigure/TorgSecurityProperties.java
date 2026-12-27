@@ -77,6 +77,13 @@ public class TorgSecurityProperties {
          */
         private Map<String, String> scoped = new LinkedHashMap<>();
 
+        /**
+         * The closed lists of scopes by family, for example {@code editor: [delphi-council]}: the family accepts only
+         * these scopes. A family without a list is open. An application whose list lives in other configuration adds
+         * it with a {@link RoleScopeSource} bean.
+         */
+        private Map<String, List<String>> scopes = new LinkedHashMap<>();
+
         /** The role that sees, locks, and restores the profiles of others and limits API keys. */
         private String admin = "admin";
 

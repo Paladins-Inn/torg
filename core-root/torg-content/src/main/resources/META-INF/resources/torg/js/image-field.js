@@ -202,7 +202,9 @@
     }
 
     function fieldOf(event) {
-        return event.target && event.target.closest ? event.target.closest(FIELD) : null;
+        var field = event.target && event.target.closest ? event.target.closest(FIELD) : null;
+        // A field that only frames a stored image has no file input and takes no file.
+        return field && fileInput(field) ? field : null;
     }
 
     function editable(element) {
@@ -216,7 +218,7 @@
         if (field) {
             return field;
         }
-        var all = document.querySelectorAll(FIELD);
+        var all = Array.prototype.filter.call(document.querySelectorAll(FIELD), fileInput);
         return all.length === 1 && !editable(document.activeElement) ? all[0] : null;
     }
 

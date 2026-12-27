@@ -30,6 +30,18 @@ public interface ImageEntityMapper {
     ImageEntity toEntity(Image image);
 
     /**
+     * @param details the size and the framing of a row.
+     * @return a detached entity with these values only.
+     */
+    @Mapping(target = "owner", ignore = true)
+    @Mapping(target = "contentType", ignore = true)
+    @Mapping(target = "size", ignore = true)
+    @Mapping(target = "sha256", ignore = true)
+    @Mapping(target = "created", ignore = true)
+    @Mapping(target = "data", ignore = true)
+    ImageEntity fromDetails(ImageDetails details);
+
+    /**
      * @param entity the row.
      * @return the framing of the row; {@code null} without a mode. The stored values are taken as they are, because
      *         only checked framings are stored.

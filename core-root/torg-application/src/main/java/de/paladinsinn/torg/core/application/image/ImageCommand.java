@@ -35,4 +35,14 @@ public interface ImageCommand {
      * @throws ImageAccessDeniedException if the caller is neither the owner nor privileged
      */
     void frame(UUID id, ImageFraming framing, ImageCaller caller);
+
+    /**
+     * Gives every image of an owner another owner, for example a pseudonym before the purge of a user profile
+     * (ADR-064). The method checks no caller: only the application itself calls it, never for a request of a user.
+     *
+     * @param owner       the name of the owner, compared exactly.
+     * @param replacement the new name.
+     * @return the number of changed images.
+     */
+    int replaceOwner(String owner, String replacement);
 }
