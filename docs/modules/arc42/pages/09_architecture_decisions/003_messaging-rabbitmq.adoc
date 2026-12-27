@@ -79,6 +79,7 @@ its own error handling.
     no API key, and no session ID ({adr-064}).
   * Events about user profiles carry only the UUID and the name of the profile. All other data of a profile stays in
     the system.
+  * Other events name a user profile by its UUID, for example the owner of an operative, and at most by its name.
   * A `deleted` event carries the last state with the time of deletion, if the system keeps it. A deleted user profile
     carries only its UUID; consumers MUST then remove the name.
   * Consumers treat `created`, `updated`, and the events of a domain as an upsert of the state. They MUST be
@@ -237,6 +238,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The events about operatives carry the UUID of the user profile of the owner, without its name or identity; a
+  pseudonymized operative has no owner.
 | 2026-12-27
 | Replayed messages that arrive by the name of a queue of the subscription are delivered: the consumer checks the
   routing key in `torg-routing-key`, and rejects a message without it.

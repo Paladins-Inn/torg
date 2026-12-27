@@ -37,9 +37,7 @@ import java.util.UUID;
 /**
  * The history of the DCIS data objects (ADR-053): who reads which entries, who adds which manual entries, and the
  * default texts of the common use cases. The use cases publish domain events, and the {@link HistoryRecorder} writes
- * their entries in the transaction of the change; only the DCIS data of the shared user profiles stores its entry
- * together with the change ({@link #entryFor}), because {@code torg-security} stores a change of a profile only with its
- * history event (ADR-064).
+ * their entries in the transaction of the change.
  *
  * @author klenkes74
  * @since 2.0.1
@@ -155,21 +153,5 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
         log.info("History entry added. owner={}, entry={}, type={}, caller={}",
                 owner, result.getId(), type, caller.logId());
         return result;
-    }
-
-    /**
-     * Prepares the {@code public} entry of a change of the DCIS data of a user profile; the calling service stores it
-     * together with the change, because the shared profile stores a change only with its history event (ADR-064).
-     *
-     * @param owner  the changed data object.
-     * @param action the use case.
-     * @param text   the text the user entered; {@code null} or blank for the default text of the use case.
-     * @param caller the user who changes the data object.
-     * @return the entry, not yet stored.
-     */
-    public HistoryEntry entryFor(
-            final HistoryOwner owner, final HistoryAction action, final String text, final OperativeCaller caller) {
-        String data = text == null || text.isBlank() ? defaultText(owner.type(), action) : text.strip();
-        return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), HistoryType.PUBLIC, data, clock);
     }
 }

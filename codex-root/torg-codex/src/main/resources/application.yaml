@@ -387,6 +387,10 @@ torg:
       help-url: ${TORG_CODEX_DISCORD_HELP_URL:}
       public-channel-cards: ${TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS:true}
       commands-per-minute: ${TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE:10}
+  notifications:
+    discord:
+      # The bot of the same Discord application sends the direct messages of the notifications (ADR-055, ADR-038).
+      token: ${discord.bot.bot-token}
 
 ---
 # Profile matrix of the optional infrastructure (ADR-003, ADR-027, ADR-039). The default list at the top excludes the

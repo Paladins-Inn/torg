@@ -69,6 +69,32 @@ class LibrarySyncRegistryTest {
     }
 
     @Test
+    void theRunKeepsItsProfileWhenAStateOfAnOlderReleaseNamesNone() {
+        UUID profile = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        registry.apply(withProfile(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null), profile));
+        assertThat(registry.find(runId).orElseThrow().profileId()).isEqualTo(profile);
+
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("aysle"), null));
+        assertThat(registry.find(runId).orElseThrow().profileId()).as("merge").isEqualTo(profile);
+
+        registry.apply(state("pod-b", 101L, SyncStatus.RUNNING, List.of(), null));
+        assertThat(registry.find(runId).orElseThrow().profileId()).as("take over").isEqualTo(profile);
+
+        registry.apply(new LibrarySyncInterrupted(runId, 101L, "pod-c", clock.instant()));
+        assertThat(registry.find(runId).orElseThrow().profileId()).as("interrupted").isEqualTo(profile);
+
+        registry.apply(withProfile(state("pod-c", 102L, SyncStatus.RUNNING, List.of(), null), other));
+        assertThat(registry.find(runId).orElseThrow().profileId()).as("a named profile wins").isEqualTo(other);
+        assertThat(state("pod-a", 1L, SyncStatus.RUNNING, List.of(), null).profileId()).isNull();
+    }
+
+    private static LibrarySyncState withProfile(final LibrarySyncState state, final UUID profile) {
+        return new LibrarySyncState(state.runId(), state.fingerprint(), state.channelId(), state.owner(), state.epoch(),
+                state.status(), state.ownedCodexIds(), state.customerId(), state.sentAt(), profile);
+    }
+
+    @Test
     void aChangeOfCodexIdsAloneKeepsTheStatus() {
         registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
         registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("aysle"), null));

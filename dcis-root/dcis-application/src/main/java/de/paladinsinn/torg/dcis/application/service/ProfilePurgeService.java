@@ -1,0 +1,70 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.ProfilePurgeCommand;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ProfileReferencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Prepares the DCIS for the purge of a closed user profile (ADR-064): it pseudonymizes the operatives of the profile
+ * like a deletion does (ADR-041), and it removes every other reference to the profile (ADR-053). The system acts, so
+ * the history entries of the pseudonymization have no creator. Every step joins the transaction of the purge of the
+ * profile; a failure rolls the purge of that profile back.
+ *
+ * @author klenkes74
+ * @since 4.1.0
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class ProfilePurgeService implements ProfilePurgeCommand {
+    @NonNull
+    private final OperativePersistencePort operatives;
+    /** Deletes the uploaded portraits on behalf of the owner (ADR-041, ADR-042). */
+    @NonNull
+    private final TitleImages titleImages;
+    /** The domain events of the pseudonymized operatives; their listener writes the history (ADR-053). */
+    @NonNull
+    private final DcisEventPort events;
+    @NonNull
+    private final ProfileReferencePort references;
+    @NonNull
+    private final Clock clock;
+
+    @Override
+    public PurgedProfile pseudonymizeForPurge(final UUID profileId) {
+        List<Operative> owned = operatives.findByOwner(profileId);
+        for (Operative operative : owned) {
+            // The same change as a deletion (ADR-041); the entries of the former owner lose their creator (ADR-053).
+            Operative result = operatives.save(operative.pseudonymize(clock));
+            events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(null, null,
+                    HistoryEntries.pseudonymization(HistoryOwner.of(operative)))));
+            titleImages.dropReplaced(operative.getPortraitUrl(), null, operative.getOwner());
+        }
+        ReleasedReferences released = references.release(profileId, HistoryEntry.PSEUDONYMIZED_DATA,
+                OffsetDateTime.now(clock));
+        log.info("DCIS data of a user profile pseudonymized for its purge. profile={}, operatives={}, history={},"
+                        + " commanders={}, arbitrations={}, parties={}, blocks={}", profileId, owned.size(),
+                released.historyEntries(), released.commanders(), released.arbitrations(), released.parties(),
+                released.blocks());
+        return new PurgedProfile(owned.size(), released);
+    }
+}

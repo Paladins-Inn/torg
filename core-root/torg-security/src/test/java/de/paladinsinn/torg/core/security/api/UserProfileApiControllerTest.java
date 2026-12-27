@@ -189,7 +189,7 @@ class UserProfileApiControllerTest {
     @Test
     void theContractIsUsable() {
         assertThat(contract.problems()).isEmpty();
-        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("1.2.0");
+        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("1.3.0");
     }
 
     @Test

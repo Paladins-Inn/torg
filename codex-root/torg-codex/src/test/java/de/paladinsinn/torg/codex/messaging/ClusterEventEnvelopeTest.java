@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.codex.messaging;
 
+import de.paladinsinn.drivethru.ApiKeyFingerprint;
+import de.paladinsinn.security.LibrarySyncState;
+import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
 import de.paladinsinn.torg.codex.application.port.out.ClusterEvent;
@@ -18,6 +21,7 @@ import de.paladinsinn.torg.core.events.registry.EventTypeDescriptor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +57,38 @@ class ClusterEventEnvelopeTest {
             assertThat(new String(json)).isEqualTo(new String(mapper.writeValueAsBytes(event)));
             assertThat(mapper.readValue(json, envelope.getClass())).isEqualTo(envelope);
         }
+    }
+
+    @Test
+    void theProfileOfALibrarySyncStateIsAnAdditionThatOlderReplicasIgnore() {
+        LibrarySyncState sample = ClusterEventSamples.state();
+        UUID profile = UUID.randomUUID();
+        LibrarySyncState state = new LibrarySyncState(sample.runId(), sample.fingerprint(), sample.channelId(),
+                sample.owner(), sample.epoch(), sample.status(), sample.ownedCodexIds(), sample.customerId(),
+                sample.sentAt(), profile);
+
+        byte[] json = mapper.writeValueAsBytes(ClusterEventEnvelope.wrap(state));
+        assertThat(new String(json)).contains("\"profileId\":\"" + profile + "\"");
+        assertThat(mapper.readValue(json, LibrarySyncStateV1.class).event()).isEqualTo(state);
+
+        // A replica of the previous release reads the state without the new field.
+        PreviousLibrarySyncState previous = mapper.readValue(json, PreviousLibrarySyncState.class);
+        assertThat(previous.runId()).isEqualTo(state.runId());
+        assertThat(previous.ownedCodexIds()).isEqualTo(state.ownedCodexIds());
+
+        // A state of a replica of the previous release names no profile.
+        byte[] old = mapper.writeValueAsBytes(new PreviousLibrarySyncState(state.runId(), state.fingerprint(),
+                state.channelId(), state.owner(), state.epoch(), state.status(), state.ownedCodexIds(),
+                state.customerId(), state.sentAt()));
+        assertThat(new String(old)).doesNotContain("profileId");
+        assertThat(mapper.readValue(old, LibrarySyncStateV1.class).event()).isEqualTo(sample)
+                .extracting(LibrarySyncState::profileId).isNull();
+    }
+
+    /** The shape of {@link LibrarySyncState} in the previous release, without the profile. */
+    private record PreviousLibrarySyncState(UUID runId, ApiKeyFingerprint fingerprint, String channelId, String owner,
+                                            long epoch, SyncStatus status, List<String> ownedCodexIds,
+                                            String customerId, Instant sentAt) {
     }
 
     @Test

@@ -110,6 +110,31 @@ class LibrarySyncProfileFailureTest {
     }
 
     @Test
+    void aRestartOnAnotherReplicaStillTellsTheProfile() throws NoValidTokenException {
+        LibrarySyncRegistryTest.MutableClock clock = new LibrarySyncRegistryTest.MutableClock(NOW);
+        LibrarySyncProperties properties = new LibrarySyncProperties(Duration.ofSeconds(10), null, null, null, "pod-b");
+        TaskScheduler scheduler = mock(TaskScheduler.class);
+        doReturn(mock(ScheduledFuture.class)).when(scheduler)
+                .scheduleAtFixedRate(any(Runnable.class), any(Instant.class), any(Duration.class));
+        List<Object> published = new ArrayList<>();
+        LibrarySyncRegistry registry = new LibrarySyncRegistry(properties.registryTtl(), clock);
+        // The state that the worker on pod-a sent before it went silent names the profile.
+        registry.apply(new LibrarySyncState(runId, FINGERPRINT, null, "pod-a", 1L, SyncStatus.RUNNING, List.of(),
+                null, NOW, PROFILE));
+        LibrarySyncSupport restarting = new LibrarySyncSupport(published::add, registry, properties, scheduler,
+                mock(LibrarySyncMetrics.class), clock);
+        when(driveThru.streamOwnedProductBatches(any(), any())).thenThrow(new IllegalStateException("syn"));
+
+        assertThat(new DriveThruLibrarySynchronizer(driveThru, mock(CatalogReferenceQuery.class),
+                new SyncTaskExecutor(), events::add, ObservationRegistry.NOOP, restarting)
+                .restartRun(runId, null, FINGERPRINT, token(null))).isTrue();
+
+        assertThat(failures()).containsExactly(new LibrarySyncFailedForProfile(PROFILE, runId, false));
+        assertThat(published).isNotEmpty().allSatisfy(event ->
+                assertThat(((LibrarySyncState) event).profileId()).isEqualTo(PROFILE));
+    }
+
+    @Test
     void aFailureWithoutPublisherTellsNobody() throws NoValidTokenException {
         when(driveThru.streamOwnedProductBatches(any(), any())).thenThrow(new IllegalStateException("syn"));
 

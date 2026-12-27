@@ -253,7 +253,7 @@ public class LibrarySyncRegistry {
     private static LibrarySyncRun newRun(final LibrarySyncState state, final Instant now) {
         List<String> ids = state.status() == SyncStatus.CANCELLED ? List.of() : state.ownedCodexIds();
         return new LibrarySyncRun(state.runId(), state.fingerprint(), state.channelId(), state.owner(), state.epoch(),
-                state.status(), ids, state.customerId(), now, 1L);
+                state.status(), ids, state.customerId(), now, 1L, state.profileId());
     }
 
     private static LibrarySyncRun takeOver(final LibrarySyncRun current, final LibrarySyncState state,
@@ -263,7 +263,7 @@ public class LibrarySyncRegistry {
                 state.channelId() != null ? state.channelId() : current.channelId(),
                 state.owner(), state.epoch(), status, idsAfter(status, current, state),
                 state.customerId() != null ? state.customerId() : current.customerId(), now,
-                current.revision() + 1);
+                current.revision() + 1, profileOf(current, state));
     }
 
     private static LibrarySyncRun merge(final LibrarySyncRun current, final LibrarySyncState state,
@@ -275,7 +275,13 @@ public class LibrarySyncRegistry {
                 || !Objects.equals(customerId, current.customerId());
         return new LibrarySyncRun(current.runId(), current.fingerprint(),
                 state.channelId() != null ? state.channelId() : current.channelId(), current.owner(),
-                current.epoch(), status, ids, customerId, now, changed ? current.revision() + 1 : current.revision());
+                current.epoch(), status, ids, customerId, now, changed ? current.revision() + 1 : current.revision(),
+                profileOf(current, state));
+    }
+
+    /** A state of an older release names no profile; the run keeps the profile that this replica knows. */
+    private static UUID profileOf(final LibrarySyncRun current, final LibrarySyncState state) {
+        return state.profileId() != null ? state.profileId() : current.profileId();
     }
 
     /** A pending cancel request beats a running heartbeat; the worker has to confirm it. */
@@ -296,7 +302,8 @@ public class LibrarySyncRegistry {
     private static LibrarySyncRun withStatus(final LibrarySyncRun current, final SyncStatus status,
                                              final List<String> ids, final Instant lastSeen) {
         return new LibrarySyncRun(current.runId(), current.fingerprint(), current.channelId(), current.owner(),
-                current.epoch(), status, ids, current.customerId(), lastSeen, current.revision() + 1);
+                current.epoch(), status, ids, current.customerId(), lastSeen, current.revision() + 1,
+                current.profileId());
     }
 
     private static List<String> union(final List<String> first, final List<String> second) {

@@ -55,6 +55,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * Players may change name, description, portrait, cosm and occupation of their own operative.
   * XP and notes may be changed only by ORGA/ADMIN. Notes are visible only to ORGA/ADMIN. The owner is visible only to
     the owner, `ORGA`, `JUDGE`, and `ADMIN`. The REST API shows the owner as the ID of the profile and its name.
+    The events of the operatives give the systems that receive them the owner as the ID of the profile only, without
+    its name ({adr-003}).
   * The list and the read-only detail page are anonymous; every write needs SSO.
 . **Delete = pseudonymize.** Deleting an operative (UI, API, `OperativeCommand.delete`) pseudonymizes it instead of
   removing the row:
@@ -102,10 +104,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   user for pseudonymized operatives ({tr010}).
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
-* A closed user profile gets a deletion deadline three years after its closing ({adr-056}, {adr-064}). Deleting the
-  profile would leave its operatives with a reference to a missing profile. The DCIS therefore does not purge closed
-  profiles yet. A later change adds a hook that runs before the purge and pseudonymizes the operatives of the profile
-  as decided here.
+* A closed user profile gets a deletion deadline three years after its closing ({adr-056}, {adr-064}). Before the
+  purge deletes it, a hook of the DCIS pseudonymizes the operatives of the profile as decided here, in the transaction
+  of the purge. The system acts, so the `DELETED` entry has no creator.
 
 == Changelog
 
@@ -115,6 +116,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The purge of a closed user profile pseudonymizes the operatives of the profile first ({adr-064}).
+| 2026-12-27
+| The events of the operatives carry the ID of the profile of the owner, without its name ({adr-003}).
 | 2026-12-26
 | The purge of closed user profiles waits for a hook that pseudonymizes the operatives of the profile first
   ({adr-056}, {adr-064}).

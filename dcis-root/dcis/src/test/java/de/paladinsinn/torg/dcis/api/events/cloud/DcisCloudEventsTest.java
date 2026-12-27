@@ -198,7 +198,7 @@ class DcisCloudEventsTest {
     }
 
     @Test
-    void theOperativeCarriesItsGameDataButNeverItsOwner() {
+    void theOperativeCarriesItsGameDataAndOnlyTheIdOfItsOwner() {
         JsonNode operative = json(new OperativeEvent(DcisChange.CREATED, operative(), HISTORY));
         Operative pseudonymized = operative().toBuilder().owner(null).build()
                 .pseudonymize(java.time.Clock.fixed(NOW.toInstant(), ZoneOffset.UTC));
@@ -209,9 +209,10 @@ class DcisCloudEventsTest {
         assertThat(operative.get("clearance").asString()).isEqualTo(operative().getClearance().name());
         assertThat(operative.get("notes").asString()).isEqualTo("Synthetic notes");
         assertThat(operative.get("pseudonymized").asBoolean()).isFalse();
-        assertThat(operative.has("owner")).isFalse();
+        assertThat(operative.get("owner").asString()).isEqualTo(PROFILE_A.toString());
         assertThat(operative.has("ownerName")).isFalse();
-        assertThat(operative.toString()).doesNotContain(PROFILE_A.toString(), "SYN Owner");
+        assertThat(operative.toString()).doesNotContain("SYN Owner");
+        assertThat(updated.get("owner").isNull()).isTrue();
         assertThat(updated.get("pseudonymized").asBoolean()).isTrue();
         assertThat(updated.get("name").asString()).startsWith(Operative.PSEUDONYM_PREFIX);
         assertThat(updated.get("description").isNull()).isTrue();

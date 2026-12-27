@@ -103,6 +103,8 @@ export DISCORD_BOT_BOT_TOKEN='<bot token>'
 == Activate the profile
 
 The profile `discord-bot` sets `torg.codex.discord.enabled=true` and requires the three secrets.
+It also sets `torg.notifications.discord.token` to the bot token, so the notifications to users and the command use
+one bot ({adr-055}).
 The application does not start with the profile if one is missing.
 In Kubernetes, `discord.bot.enabled: true` activates the profile; the profile `k8s` does *not* activate the adapter on
 its own.

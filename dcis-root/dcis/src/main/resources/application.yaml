@@ -328,6 +328,13 @@ torg:
 # The default tenant (faction) and the cosms known to the DCIS (ADR-043). The factions themselves live in the table
 # dcis_faction. Display names are translated in the catalog bundles (i18n/catalog*.properties).
 dcis:
+  # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless an
+  # admin set a retention hold. Before the deletion, the DCIS pseudonymizes its operatives and removes it from the
+  # history, the briefings, the reports, and the arbitrations (ADR-041, ADR-053). Each profile is purged in a
+  # transaction of its own; several replicas may run the job at the same time. On by default; cron in UTC.
+  profile-purge:
+    enabled: ${DCIS_PROFILE_PURGE_ENABLED:true}
+    cron: ${DCIS_PROFILE_PURGE_CRON:0 30 3 * * *}
   # Notifications of the arbitrations by Discord direct message and email (ADR-055, ADR-060). Off by default: nothing is
   # sent, and no delivery channel is needed. On: the sender profile torg.notifications.tenants.<tenant> and a channel
   # are needed. base-url is the public address of the DCIS; the messages link to the arbitration below it.

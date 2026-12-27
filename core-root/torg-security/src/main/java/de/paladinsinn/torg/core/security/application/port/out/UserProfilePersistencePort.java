@@ -96,4 +96,30 @@ public interface UserProfilePersistencePort {
      * @return the ids of the deleted profiles, so the use case publishes their deletion.
      */
     List<UUID> purge(Instant now);
+
+    /**
+     * @param now the current time.
+     * @return the ids of the closed profiles that are not on hold and whose purge time is not after the given time.
+     */
+    List<UUID> findPurgeDue(Instant now);
+
+    /**
+     * Locks the profile until the end of the transaction of the caller if it is still due for the purge: closed, not on
+     * hold, and with a purge time that is not after the given time. The lock keeps a restore or a retention hold from
+     * taking the profile off the purge, and a second purge of the same profile waits and then finds it gone.
+     *
+     * @param id  the id of the profile.
+     * @param now the current time.
+     * @return {@code true} if the profile is due and locked.
+     */
+    boolean lockIfPurgeDue(UUID id, Instant now);
+
+    /**
+     * Deletes the profile with everything that refers to it (cascade): roles, attributes, history, API keys, and link
+     * codes; joins the transaction of the caller.
+     *
+     * @param id the id of the profile.
+     * @return {@code true} if the profile existed.
+     */
+    boolean delete(UUID id);
 }

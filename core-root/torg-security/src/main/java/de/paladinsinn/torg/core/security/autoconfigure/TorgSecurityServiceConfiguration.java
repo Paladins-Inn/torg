@@ -21,6 +21,7 @@ import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfilePurgeHook;
 import de.paladinsinn.torg.core.security.application.service.AccountLifecycleService;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyService;
 import de.paladinsinn.torg.core.security.application.service.DiscordLinkService;
@@ -127,9 +128,11 @@ public class TorgSecurityServiceConfiguration {
             final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
             final ProfileAccess access, final TorgSecurityProperties properties,
             final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
-            final BeanFactory beanFactory) {
+            final ObjectProvider<UserProfilePurgeHook> purgeHooks, final BeanFactory beanFactory) {
+        // The purge hooks of the application run before each profile is deleted, in their order (ADR-064).
         return transactional(new AccountLifecycleService(profiles, codes, access,
-                properties.getProfile().getRetention(), clock(clock), ids(), events(events)), beanFactory);
+                properties.getProfile().getRetention(), clock(clock), ids(), events(events),
+                purgeHooks.orderedStream().toList()), beanFactory);
     }
 
     private static Clock clock(final ObjectProvider<Clock> clock) {

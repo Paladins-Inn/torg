@@ -101,7 +101,9 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
      for stale. Status changes (completed, failed, sign-in required, cancelled) are published at once.
    * *Cluster events:* These events are Spring events. With the profile `messaging`, they also travel over RabbitMQ
      to every replica as CloudEvents of the core module `torg-events` ({adr-003}). They carry no credentials and no
-     session id.
+     session id. The state of a run names its user profile by the ID only, so a replica that restarts the run still
+     tells the profile about a failure by its preferred notification channel ({adr-055}). A replica of the previous
+     release ignores the field, and a state without it keeps the profile that the replica knows.
    * *Registry per replica:* Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
      replica reads the events of the last `replay-window` (default 4 × heartbeat, `40s`); everything older is already
      in the sessions. The window is the start offset of the `broadcast` subscription `cluster-events`, an interval of
@@ -168,6 +170,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The state of a library sync run names the ID of its user profile, so a restart on another replica still notifies
+  the profile of a failure ({adr-055}).
 | 2026-12-27
 | The cluster events travel as CloudEvents of `torg-events`; the replay window is the start offset of their
   `broadcast` subscription ({adr-003}).

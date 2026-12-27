@@ -46,7 +46,7 @@ The specification leaves these questions open:
 
 . **The data object.** An arbitration has an ID, a version, the timestamps `created`, `modified`, and `deleted`, a name,
   a subject, a claim, an optional judgment, the preceding judge, the time of the judge assignment `judgeAssignedAt`,
-  the user profile that started it (`startedBy`), the parties, and the arbitration-blocklist. The data object page
+  the user profile that started it (`startedBy`; empty after the purge of that profile, {adr-064}), the parties, and the arbitration-blocklist. The data object page
   `_data-objects-arbitrations.adoc` defines the fields. Every reference to a user is the ID of a user profile
   ({adr-056}).
 . **Arbitrations are global.** An arbitration belongs to no faction. Debriefs and reports belong to factions, but a
@@ -217,6 +217,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The purge of a user profile removes it from the arbitrations: as judge, as starter, as party, and from the
+  arbitration-blocklists ({adr-064}).
 | 2026-12-27
 | The notifications for a concluded and a deleted arbitration follow `ArbitrationEvent` with the changes `CONCLUDED` and
   `DELETED`: the claimants and the respondents, and the preceding judge only if an orga or an admin did the change. The

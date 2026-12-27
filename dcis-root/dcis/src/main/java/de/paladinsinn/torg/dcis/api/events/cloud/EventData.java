@@ -84,9 +84,9 @@ public final class EventData {
     }
 
     /**
-     * The data of an operative ({@code operative}): its public state and its game data. The owner (user profile, name,
-     * identity) and contact data are never part of it; a pseudonymized operative carries its pseudonymized state
-     * (ADR-041).
+     * The data of an operative ({@code operative}): its public state, its game data, and the id of the user profile of
+     * its owner. The name, the identity (issuer and subject), and the contact data of the owner are never part of it; a
+     * pseudonymized operative carries its pseudonymized state without an owner (ADR-041).
      *
      * @param id            the id of the operative; also {@code ce-subject}.
      * @param version       the version for optimistic locking.
@@ -94,6 +94,8 @@ public final class EventData {
      * @param modified      the time of the last change, or {@code null}.
      * @param deleted       the time of the retirement, or {@code null}.
      * @param faction       the slug of the faction.
+     * @param owner         the id of the user profile of the owner, or {@code null} for an operative of the
+     *                      organisation, for example a pseudonymized one.
      * @param name          the name, or the pseudonym of a pseudonymized operative.
      * @param cosm          the slug of the cosm of origin.
      * @param occupation    the occupation, or {@code null}.
@@ -106,16 +108,17 @@ public final class EventData {
      * @param pseudonymized whether the operative is pseudonymized.
      */
     public record OperativeData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
-                                OffsetDateTime deleted, String faction, String name, String cosm, String occupation,
-                                String portraitUrl, long xp, ClearanceLevel clearance, long money, String description,
-                                String notes, boolean pseudonymized) {
+                                OffsetDateTime deleted, String faction, UUID owner, String name, String cosm,
+                                String occupation, String portraitUrl, long xp, ClearanceLevel clearance, long money,
+                                String description, String notes, boolean pseudonymized) {
         /**
          * @param operative the operative after the change.
          * @return the data of the operative.
          */
         public static OperativeData of(final Operative operative) {
             return new OperativeData(operative.getId(), operative.getVersion(), operative.getCreated(),
-                    operative.getModified(), operative.getDeleted(), operative.getFaction(), operative.getName(),
+                    operative.getModified(), operative.getDeleted(), operative.getFaction(), operative.getOwner(),
+                    operative.getName(),
                     operative.getCosm(), operative.getOccupation(), operative.getPortraitUrl(), operative.getXp(),
                     operative.getClearance(), operative.getMoney(), operative.getDescription(), operative.getNotes(),
                     operative.isPseudonymized());

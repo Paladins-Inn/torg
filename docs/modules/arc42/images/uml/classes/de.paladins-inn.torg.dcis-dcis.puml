@@ -1752,6 +1752,12 @@ class DcisProfileExtension {
 }
 
 
+class DcisProfilePurgeHook {
+	{field} -command : ProfilePurgeCommand
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
 class DcisSecurityConfig {
 	{field} {static} ~AUDIENCES : String
 	{field} {static} ~FACTION_API : String[]
@@ -4980,6 +4986,7 @@ class OperativeData {
 	{field} -name : String
 	{field} -notes : String
 	{field} -occupation : String
+	{field} -owner : UUID
 	{field} -portraitUrl : String
 	{field} -pseudonymized : boolean
 	{field} -version : Integer
@@ -4999,6 +5006,7 @@ class OperativeData {
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method}  {static} +of ( operative : Operative ) : OperativeData
+	{method} +owner () : UUID
 	{method} +portraitUrl () : String
 	{method} +pseudonymized () : boolean
 	{method} +toString () : String
@@ -5664,6 +5672,38 @@ class ProfileLayout {
 }
 
 
+class ProfilePurgeConfiguration {
+	{method} +dcisProfilePurgeHook ( command : ProfilePurgeCommand ) : DcisProfilePurgeHook
+	{method} +profilePurgeJob ( accounts : AccountLifecycle ) : ProfilePurgeJob
+	{method} +profilePurgeSchedule ( job : ProfilePurgeJob , properties : ProfilePurgeProperties ) : ProfilePurgeSchedule
+	{method} +profilePurgeService ( operatives : OperativePersistencePort , titleImages : TitleImages , events : DcisEventPort , references : ProfileReferencePort , dcisClock : Clock ) : ProfilePurgeService
+	{method} +profileReferenceAdapter ( entityManager : EntityManager ) : JpaProfileReferenceAdapter
+}
+
+
+class ProfilePurgeJob {
+	{field} -accounts : AccountLifecycle
+	{field} {static} -log : Logger
+	{method} +purge () : Result
+	{method} +run () : void
+}
+
+
+class ProfilePurgeProperties {
+	{field} {static} +DEFAULT_CRON : String
+	{field} +cron : String
+	{field} +enabled : boolean
+}
+
+
+class ProfilePurgeSchedule {
+	{field} {static} -log : Logger
+	{field} -scheduler : ThreadPoolTaskScheduler
+	{method} +close () : void
+	{method} +isRunning () : boolean
+}
+
+
 class ProfileSystemInformationAuthorResolver {
 	{field} -callers : OperativeCallerFactory
 	{field} -profiles : UserProfileQuery
@@ -6157,6 +6197,19 @@ class ReportsPagesExceptionHandler {
 	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +rejected ( exception : RejectedFormException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class Result {
+	{field} -due : int
+	{field} -failed : int
+	{field} -purged : int
+	{method} +due () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +failed () : int
+	{method} +hashCode () : int
+	{method} +purged () : int
+	{method} +toString () : String
 }
 
 

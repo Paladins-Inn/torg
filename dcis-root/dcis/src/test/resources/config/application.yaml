@@ -17,3 +17,9 @@ torg:
     current-key: test
     keys:
       test: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+
+# The tests start the purge of closed user profiles themselves; the schedule stays off, so it never runs against the
+# synthetic test data (ADR-064).
+dcis:
+  profile-purge:
+    enabled: false

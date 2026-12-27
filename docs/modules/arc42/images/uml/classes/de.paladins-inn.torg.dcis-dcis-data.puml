@@ -545,6 +545,16 @@ class JpaOperativePersistenceAdapter {
 }
 
 
+class JpaProfileReferenceAdapter {
+	{field} {static} -PROFILE_OWNER_TYPES : String
+	{field} -entityManager : EntityManager
+	{field} {static} -log : Logger
+	{method} +release ( profileId : UUID , data : String , modified : OffsetDateTime ) : ReleasedReferences
+	{method} -update ( sql : String , profileId : UUID ) : int
+	{method} -update ( sql : String , profileId : UUID , data : String , modified : OffsetDateTime ) : int
+}
+
+
 class JpaReportPersistenceAdapter {
 	{field} {static} -LATEST_FIRST : Sort
 	{field} {static} -log : Logger

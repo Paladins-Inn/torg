@@ -35,9 +35,10 @@ section <<codex-user-profiles>> apply to it as well, with the differences below.
 * An active, publicly visible profile is visible to everyone. A deactivated profile is a closed account: only its
   owner, `JUDGE`, and `ADMIN` see it.
 * The history of a profile has the types `public`, `private`, and `secret` of {adr-053}.
-* A closed profile gets the deletion deadline three years after its closing. The DCIS does not purge profiles yet: a
-  later change adds a hook that pseudonymizes the data objects of the profile before the purge ({adr-041}, {adr-056}).
-  Until then, closed profiles stay blocked beyond the deadline.
+* A closed profile gets the deletion deadline three years after its closing. A scheduled job of the DCIS deletes it
+  after the deadline unless a retention hold applies ({adr-064}). Before the deletion, the DCIS pseudonymizes the
+  operatives of the profile, rewrites the history entries that it wrote or that belong to it, and removes it from the
+  briefings, reports, and arbitrations ({adr-041}, {adr-053}, {adr-056}).
 * The former tables `dcis_user_profile`, `dcis_user_profile_role`, `dcis_api_key`, and `dcis_api_key_role` keep a copy
   of the data until their contract release. They follow the same rules, and the contract release deletes them.
 * API keys of the first version, stored as a plain SHA-256 hash without a key id, were not copied into `torg-security`.

@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersisten
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaProfileReferenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfileExtensionAdapter;
 import de.paladinsinn.torg.dcis.data.mapper.ArbitrationEntityMapper;
@@ -35,6 +36,7 @@ import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
 import de.paladinsinn.torg.dcis.data.repository.UserProfileBlacklistRepository;
 import de.paladinsinn.torg.dcis.data.repository.UserProfileCommanderFactionRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -114,5 +116,10 @@ public class DcisDataTestApplication {
     JpaUserProfileExtensionAdapter userProfileExtensionAdapter(
             final UserProfileBlacklistRepository blacklists, final UserProfileCommanderFactionRepository factions) {
         return new JpaUserProfileExtensionAdapter(blacklists, factions);
+    }
+
+    @Bean
+    JpaProfileReferenceAdapter profileReferenceAdapter(final EntityManager entityManager) {
+        return new JpaProfileReferenceAdapter(entityManager);
     }
 }

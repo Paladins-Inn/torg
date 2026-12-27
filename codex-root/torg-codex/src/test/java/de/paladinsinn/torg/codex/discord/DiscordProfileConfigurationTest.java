@@ -51,6 +51,16 @@ class DiscordProfileConfigurationTest {
     }
 
     @Test
+    void theBotOfTheSameApplicationSendsTheNotifications() {
+        runner("spring.profiles.active=discord-bot", "discord.bot.application-id=app-1",
+                "discord.bot.public-key=00ff", "discord.bot.bot-token=token-1").run(context ->
+                assertThat(context.getEnvironment().getProperty("torg.notifications.discord.token"))
+                        .isEqualTo("token-1"));
+        runner().run(context ->
+                assertThat(context.getEnvironment().getProperty("torg.notifications.discord.token")).isNull());
+    }
+
+    @Test
     void adapterStaysDisabledWithoutTheProfile() {
         runner().run(context ->
                 assertThat(context.getEnvironment().getProperty("torg.codex.discord.enabled")).isNull());

@@ -12,16 +12,20 @@ import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDenied
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileDeleted;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -125,6 +129,47 @@ class AccountLifecycleServiceTest {
         when(profiles.purge(MovingClock.START)).thenReturn(List.of(ID, UUID.randomUUID()));
         when(codes.purgeExpired(MovingClock.START)).thenReturn(5);
         assertThat(service.purge()).isEqualTo(2);
+        verify(codes).purgeExpired(MovingClock.START);
+    }
+
+    @Test
+    void theSinglePurgeRunsTheHooksBeforeItDeletesAndPublishes() {
+        List<String> calls = new ArrayList<>();
+        List<UserProfileEvent> events = new ArrayList<>();
+        AccountLifecycleService hooked = new AccountLifecycleService(profiles, codes,
+                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, UUID::randomUUID, events::add,
+                List.of(id -> calls.add("first " + id), id -> calls.add("second " + id)));
+        UUID other = UUID.randomUUID();
+        when(profiles.findPurgeDue(MovingClock.START)).thenReturn(List.of(ID, other));
+        when(profiles.lockIfPurgeDue(ID, MovingClock.START)).thenReturn(true);
+        when(profiles.delete(ID)).thenAnswer(invocation -> calls.add("delete " + ID));
+
+        assertThat(hooked.findPurgeDue()).containsExactly(ID, other);
+        assertThat(hooked.purge(ID)).isTrue();
+        assertThat(hooked.purge(other)).as("restored, on hold, or not due").isFalse();
+
+        assertThat(calls).containsExactly("first " + ID, "second " + ID, "delete " + ID);
+        assertThat(events).containsExactly(
+                new UserProfileDeleted(ID, MovingClock.START));
+        verify(profiles, never()).delete(other);
+    }
+
+    @Test
+    void thePurgeOfAllDueAccountsRunsTheHooksOfEachAccount() {
+        List<UUID> hooked = new ArrayList<>();
+        AccountLifecycleService service = new AccountLifecycleService(profiles, codes,
+                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, UUID::randomUUID,
+                UserProfileEventPublisher.NONE,
+                List.of(hooked::add));
+        UUID gone = UUID.randomUUID();
+        when(profiles.findPurgeDue(MovingClock.START)).thenReturn(List.of(ID, gone));
+        when(profiles.lockIfPurgeDue(ID, MovingClock.START)).thenReturn(true);
+
+        assertThat(service.purge()).isEqualTo(1);
+
+        assertThat(hooked).containsExactly(ID);
+        verify(profiles).delete(ID);
+        verify(profiles, never()).purge(any());
         verify(codes).purgeExpired(MovingClock.START);
     }
 }

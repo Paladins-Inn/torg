@@ -157,6 +157,16 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **Lifecycle.** Closing a profile sets `closed_at` and `purge_after` three years later. A profile with
   `retention_hold` is not deleted. An admin locks a profile with the soft lock: a locked profile gets no role of the
   profile at its sign-in, and its API keys are refused.
+  * The purge can delete each due profile in a transaction of its own: it locks the profile, runs the purge hooks of
+    the application (`UserProfilePurgeHook`), deletes the profile, and publishes `UserProfileDeleted`. A failing hook
+    rolls back the purge of that profile only. A restored profile or a profile with a retention hold is not purged.
+  * The DCIS runs the purge as a scheduled job, one profile at a time: `dcis.profile-purge.enabled` (on by default)
+    and `dcis.profile-purge.cron` (default daily at 03:30 UTC). Several replicas MAY run it at the same time; the lock
+    lets one of them purge a profile. Its log names a profile by its ID and a failure by the class of the exception.
+  * The hook of the DCIS pseudonymizes the operatives of the profile ({adr-041}) and rewrites the history entries that
+    the profile wrote or that belong to it ({adr-053}). The profile is removed from the briefings and reports as
+    commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
+    become empty. Its parties and arbitration-blocklist entries are removed.
 . **The DriveThruRPG key in the profile.** A user MAY store the own DriveThruRPG API key in the profile. After an OIDC
   login, the application handles the key exactly like a sign-in with the key ({adr-019}, {adr-023}). The key is
   stored only encrypted. It never reaches a log, a cache, or the session in plain text.
@@ -431,9 +441,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   options of `torg.security` replace `dcis.api-keys` and `dcis.keycloak-admin`, and the admin client variables
   `SSO_ADMIN_*` are gone.
 * Every deployment of the DCIS needs a Discord application of its own for the link and the notifications.
-* The DCIS does not run the purge of closed profiles yet. A purge would delete the profile row while DCIS data objects
-  still reference it. A later change adds a hook that runs before the purge and pseudonymizes the data of the profile
-  ({adr-041}, {adr-056}).
+* The DCIS purges closed profiles after the retention. Its hook pseudonymizes the data of the profile first, so no
+  DCIS data object references the deleted profile ({adr-041}, {adr-056}). The starter of an arbitration becomes
+  nullable for it. The former tables of the DCIS keep their copy of a profile until their contract release.
 * `torg_editorial_identity` stays until its contract release. Until then, both tables exist in the Codex schema.
 * The move of the audit foreign key is not safe for a rolling update. An instance of the old version that still runs
   after the changeset `2026-12-25-003-migrate` creates new editorial identities without a profile; their audit rows
@@ -492,6 +502,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The purge deletes each due profile in a transaction of its own and runs the purge hooks of the application before
+  the deletion. The DCIS runs it as a scheduled job; its hook pseudonymizes the DCIS data of the profile first
+  ({adr-041}, {adr-053}).
 | 2026-12-27
 | Events of the creation, the change of the name, and the purge of a profile with its ID and name only; the DCIS sends
   them as its events of the user profiles. An application stores a change of its own data of a profile without a

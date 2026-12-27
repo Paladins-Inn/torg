@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.application.port.in;
 
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -60,4 +61,20 @@ public interface AccountLifecycle {
      * @return the number of purged accounts.
      */
     int purge();
+
+    /**
+     * @return the ids of the closed accounts whose purge time has come and that are not on hold.
+     */
+    List<UUID> findPurgeDue();
+
+    /**
+     * Deletes one closed account if it is still due for the purge, in one transaction: the account is locked, the
+     * purge hooks of the application run ({@code UserProfilePurgeHook}), the account is deleted with its roles,
+     * attributes, history, API keys, and link codes, and {@code UserProfileDeleted} is published. A failing hook rolls
+     * the purge of this account back.
+     *
+     * @param id the id of the profile.
+     * @return {@code true} if the account was purged; {@code false} if it is unknown, restored, on hold, or not due.
+     */
+    boolean purge(UUID id);
 }

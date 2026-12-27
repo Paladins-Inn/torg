@@ -249,22 +249,12 @@ class HistoryServiceTest {
     // ---- entries of changes ----
 
     @Test
-    void changesGetThePublicDefaultTextOfTheirUseCase() {
+    void theDefaultTextNamesTheUseCaseAndTheDataObject() {
         assertThat(service.defaultText(HistoryOwnerType.OPERATIVE, HistoryAction.CREATED))
                 .isEqualTo("Created operative");
-        assertThat(service.entryFor(owner, HistoryAction.MODIFIED, null, OWNER))
-                .satisfies(entry -> {
-                    assertThat(entry.getData()).isEqualTo("Modified operative");
-                    assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
-                    assertThat(entry.getCreator()).isEqualTo(OWNER_ID);
-                });
-        assertThat(service.entryFor(owner, HistoryAction.DELETED, " ", OWNER).getData())
-                .isEqualTo("Deleted operative");
-        assertThat(service.entryFor(owner, HistoryAction.RETIRED, null, OWNER).getData())
+        assertThat(service.defaultText(HistoryOwnerType.OPERATIVE, HistoryAction.RETIRED))
                 .isEqualTo("Retired operative");
-        assertThat(service.entryFor(owner, HistoryAction.MODIFIED, " Renamed after the mission ", OWNER).getData())
-                .isEqualTo("Renamed after the mission");
-        verify(persistence, never()).append(any());
+        verifyNoInteractions(persistence);
     }
 
     @Test

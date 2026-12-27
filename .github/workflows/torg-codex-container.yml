@@ -15,7 +15,9 @@ on:
       # Only the inputs of the image: the main sources of the modules in the application, its Dockerfile, and the
       # build setup. The POMs are left out: release-please changes POMs below many components, and Dependabot's
       # updates are built and tested by sonarqube-cloud.yml. The version file of the component starts this workflow
-      # for its release pull requests and the version pull requests of versions.yml (ADR-048). Tests, data modules, and changelogs skip this build.
+      # for its release pull requests and the version pull requests of versions.yml (ADR-048).
+      # The core modules are all modules of core-root that the application uses (ADR-033). Tests, data modules, and
+      # changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
       - 'codex-root/codex-application/src/main/**'
       - 'codex-root/codex-data/src/main/**'
@@ -25,8 +27,12 @@ on:
       - 'core-root/torg-domain/src/main/**'
       - 'core-root/torg-application/src/main/**'
       - 'core-root/torg-content/src/main/**'
+      - 'core-root/torg-events/src/main/**'
+      - 'core-root/torg-i18n/src/main/**'
+      - 'core-root/torg-notifications/src/main/**'
       - 'core-root/torg-observability/src/main/**'
       - 'core-root/torg-persistence/src/main/**'
+      - 'core-root/torg-security/src/main/**'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/torg-codex-container.yml'
@@ -36,7 +42,9 @@ on:
       # Only the inputs of the image: the main sources of the modules in the application, its Dockerfile, and the
       # build setup. The POMs are left out: release-please changes POMs below many components, and Dependabot's
       # updates are built and tested by sonarqube-cloud.yml. The version file of the component starts this workflow
-      # for its release pull requests and the version pull requests of versions.yml (ADR-048). Tests, data modules, and changelogs skip this build.
+      # for its release pull requests and the version pull requests of versions.yml (ADR-048).
+      # The core modules are all modules of core-root that the application uses (ADR-033). Tests, data modules, and
+      # changelogs skip this build.
       - 'codex-root/codex-domain/src/main/**'
       - 'codex-root/codex-application/src/main/**'
       - 'codex-root/codex-data/src/main/**'
@@ -46,8 +54,12 @@ on:
       - 'core-root/torg-domain/src/main/**'
       - 'core-root/torg-application/src/main/**'
       - 'core-root/torg-content/src/main/**'
+      - 'core-root/torg-events/src/main/**'
+      - 'core-root/torg-i18n/src/main/**'
+      - 'core-root/torg-notifications/src/main/**'
       - 'core-root/torg-observability/src/main/**'
       - 'core-root/torg-persistence/src/main/**'
+      - 'core-root/torg-security/src/main/**'
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/torg-codex-container.yml'

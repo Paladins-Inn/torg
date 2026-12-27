@@ -1,6 +1,6 @@
 = Configuration of the DCIS
 include::partial$config.adoc[]
-:description: The configuration of the DCIS in Kubernetes and outside: the profiles of the Helm chart, the field encryption torg.encryption, and the options of torg.security.
+:description: The configuration of the DCIS in Kubernetes and outside: the profiles of the Helm chart, the field encryption torg.encryption, the options of torg.security, and the purge of closed user profiles.
 
 This page lists the configuration that the DCIS needs for the shared user profiles, roles, API keys, and the Discord
 link ({adr-064}), and how the Helm chart `microservice` supplies it ({adr-027}).
@@ -151,6 +151,42 @@ You normally change none of them; the table shows what the DCIS sets.
 | keycloak.timeout
 | The timeout of the calls of the service account (default `5s`).
 |===
+
+[[profile-purge, Purge of Closed User Profiles]]
+== Purge of Closed User Profiles
+
+The DCIS deletes a closed user profile three years after its closing, unless an admin set a retention hold
+({adr-064}). A scheduled job runs the purge in every replica:
+
+. The job lists the closed profiles whose purge time has come and that are not on hold.
+. For each profile, one transaction locks the profile and checks that it is still due.
+. The DCIS pseudonymizes the operatives of the profile, as at a deletion ({adr-041}).
+. The DCIS rewrites the history entries that the profile wrote or that belong to it: they lose their creator and get
+  the text `Removed by pseudonymization` ({adr-053}).
+. The DCIS removes the profile from the briefings and reports as commander and from the arbitrations as judge,
+  starter, or user of a challenged blocklist entry. Its parties and arbitration-blocklist entries are removed.
+. `torg-security` deletes the profile with its roles, history, API keys, and link codes, and the DCIS sends
+  `dcis.user-profile.deleted`.
+
+A failure rolls back only the purge of that profile; the next run tries it again.
+Several replicas may run at the same time, because the lock lets only one of them purge a profile.
+The log names a profile by its ID and a failure by the class of the exception only.
+
+[cols="2,1,3",options="header"]
+|===
+| Property | Default | Meaning
+
+| `dcis.profile-purge.enabled` (`DCIS_PROFILE_PURGE_ENABLED`)
+| `true`
+| `false` switches the scheduled purge off. Closed profiles then stay after their purge time.
+
+| `dcis.profile-purge.cron` (`DCIS_PROFILE_PURGE_CRON`)
+| `0 30 3 * * *`
+| The schedule as Spring cron expression with seconds, evaluated in UTC; the default runs daily at 03:30 UTC.
+|===
+
+To keep a profile beyond its purge time, for example for a legal claim, an admin sets the retention hold on the
+profile page.
 
 == Former Properties
 

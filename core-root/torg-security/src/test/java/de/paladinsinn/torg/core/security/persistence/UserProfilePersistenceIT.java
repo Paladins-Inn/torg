@@ -257,6 +257,29 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
     }
 
     @Test
+    void theSinglePurgeLocksOnlyADueProfileAndDeletesItWithEverythingThatRefersToIt() {
+        Clock past = Clock.offset(CLOCK, Duration.ofDays(-4 * 365));
+        UserProfile due = save(newProfile("syn-due-one").close(Period.ofYears(3), past));
+        UserProfile held = save(newProfile("syn-held-one").close(Period.ofYears(3), past).withRetentionHold(true, CLOCK));
+        UserProfile recent = save(newProfile("syn-recent-one").close(Period.ofYears(3), CLOCK));
+        codes.replace(new LinkCode("3".repeat(64), due.getId(), LinkCode.DISCORD, now().plusSeconds(60)));
+
+        assertThat(adapter.findPurgeDue(now())).containsExactly(due.getId());
+        assertThat(adapter.lockIfPurgeDue(held.getId(), now())).isFalse();
+        assertThat(adapter.lockIfPurgeDue(recent.getId(), now())).isFalse();
+        assertThat(adapter.lockIfPurgeDue(UUID.randomUUID(), now())).isFalse();
+        assertThat(adapter.lockIfPurgeDue(due.getId(), now())).isTrue();
+
+        assertThat(adapter.delete(due.getId())).isTrue();
+
+        assertThat(adapter.findById(due.getId())).isEmpty();
+        assertThat(codes.find(List.of("3".repeat(64)), LinkCode.DISCORD)).isEmpty();
+        assertThat(adapter.delete(due.getId())).isFalse();
+        assertThat(adapter.findPurgeDue(now())).isEmpty();
+        assertThat(adapter.findById(held.getId())).isPresent();
+    }
+
+    @Test
     void aChangeWithoutHistoryEventGrowsTheVersionWritesNoEventAndRefusesStaleSaves() {
         UserProfile stored = save(newProfile("syn-recorded"));
 

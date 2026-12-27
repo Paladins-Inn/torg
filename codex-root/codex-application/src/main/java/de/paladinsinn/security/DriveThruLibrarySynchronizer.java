@@ -307,7 +307,8 @@ public class DriveThruLibrarySynchronizer {
     /**
      * Starts a run for a user profile: like {@link #startRun(UUID, String, ApiKeyFingerprint, DrivethruToken)}, and a
      * failure of the run also publishes {@link LibrarySyncFailedForProfile}, so the user learns about it by the
-     * preferred notification channel of the profile (ADR-055). A restart on another replica does not know the profile.
+     * preferred notification channel of the profile (ADR-055). The state of the run names the profile, so a restart on
+     * another replica still tells it.
      *
      * @param runId        sync run id stored in the session
      * @param channelId    session notification channel, or {@code null}
@@ -342,7 +343,9 @@ public class DriveThruLibrarySynchronizer {
         }
         long epoch = Math.max(support.clock().millis(),
                 support.registry().find(runId).map(known -> known.epoch() + 1).orElse(0L));
-        Run run = newRun(runId, channelId, fingerprint, sessionToken, epoch, null);
+        // The profile comes from the state of the run, so a failure after the restart still reaches it (ADR-055).
+        UUID profileId = support.registry().find(runId).map(LibrarySyncRun::profileId).orElse(null);
+        Run run = newRun(runId, channelId, fingerprint, sessionToken, epoch, profileId);
         support.metrics().restarted();
         publishState(run, SyncStatus.RUNNING);
         publishIfPresent(channelId, UserNotificationRequested.warning(
@@ -616,7 +619,8 @@ public class DriveThruLibrarySynchronizer {
         latestTokens.put(run.runId(), run.token().sessionCopy());
         List<String> codexIds = status == SyncStatus.CANCELLED ? List.of() : run.codexIds();
         support.clusterEvents().publish(new LibrarySyncState(run.runId(), run.fingerprint(), run.channelId(),
-                run.owner(), run.epoch(), status, codexIds, run.customerId(), support.clock().instant()));
+                run.owner(), run.epoch(), status, codexIds, run.customerId(), support.clock().instant(),
+                run.profileId()));
     }
 
     private List<String> resolve(final List<Integer> productIds) {

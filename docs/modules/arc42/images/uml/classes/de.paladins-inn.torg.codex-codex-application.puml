@@ -1450,6 +1450,7 @@ class LibrarySyncRegistry {
 	{method}  {static} -merge ( current : LibrarySyncRun , state : LibrarySyncState , now : Instant ) : LibrarySyncRun
 	{method}  {static} -newRun ( state : LibrarySyncState , now : Instant ) : LibrarySyncRun
 	{method} -notifyIfChanged ( outcome : Outcome , run : LibrarySyncRun , previous : SyncStatus , cause : Object ) : Outcome
+	{method}  {static} -profileOf ( current : LibrarySyncRun , state : LibrarySyncState ) : UUID
 	{method} +size () : long
 	{method} +stale ( staleTimeout : Duration ) : List
 	{method}  {static} -statusAfter ( current : LibrarySyncRun , state : LibrarySyncState ) : SyncStatus
@@ -1466,6 +1467,7 @@ class LibrarySyncRun {
 	{field} -lastSeen : Instant
 	{field} -ownedCodexIds : List
 	{field} -owner : String
+	{field} -profileId : UUID
 	{field} -revision : long
 	{field} -runId : UUID
 	{method} +channelId () : String
@@ -1477,6 +1479,7 @@ class LibrarySyncRun {
 	{method} +lastSeen () : Instant
 	{method} +ownedCodexIds () : List
 	{method} +owner () : String
+	{method} +profileId () : UUID
 	{method} +revision () : long
 	{method} +runId () : UUID
 	{method} +status () : SyncStatus
@@ -1502,6 +1505,7 @@ class LibrarySyncState {
 	{field} -epoch : long
 	{field} -ownedCodexIds : List
 	{field} -owner : String
+	{field} -profileId : UUID
 	{field} -runId : UUID
 	{field} -sentAt : Instant
 	{method} +channelId () : String
@@ -1512,6 +1516,7 @@ class LibrarySyncState {
 	{method} +hashCode () : int
 	{method} +ownedCodexIds () : List
 	{method} +owner () : String
+	{method} +profileId () : UUID
 	{method} +runId () : UUID
 	{method} +sentAt () : Instant
 	{method} +status () : SyncStatus

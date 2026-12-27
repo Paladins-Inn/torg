@@ -935,7 +935,6 @@ class HistoryService {
 	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +allowedTypes ( caller : OperativeCaller ) : Set
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
-	{method} +entryFor ( owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
@@ -1581,6 +1580,33 @@ class ProfileName {
 }
 
 
+interface ProfilePurgeCommand {
+	{method}  {abstract} +pseudonymizeForPurge ( profileId : UUID ) : PurgedProfile
+}
+
+
+class ProfilePurgeService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +pseudonymizeForPurge ( profileId : UUID ) : PurgedProfile
+}
+
+
+interface ProfileReferencePort {
+	{method}  {abstract} +release ( profileId : UUID , data : String , modified : OffsetDateTime ) : ReleasedReferences
+}
+
+
+class PurgedProfile {
+	{field} -operatives : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operatives () : int
+	{method} +references () : ReleasedReferences
+	{method} +toString () : String
+}
+
+
 enum Reason {
 	{field} +FAILED
 	{field} +FORBIDDEN
@@ -1604,6 +1630,23 @@ class RegistrationView {
 	{method} +name () : String
 	{method} +toString () : String
 	{method} +type () : ActivityType
+}
+
+
+class ReleasedReferences {
+	{field} -arbitrations : int
+	{field} -blocks : int
+	{field} -commanders : int
+	{field} -historyEntries : int
+	{field} -parties : int
+	{method} +arbitrations () : int
+	{method} +blocks () : int
+	{method} +commanders () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyEntries () : int
+	{method} +parties () : int
+	{method} +toString () : String
 }
 
 
@@ -1980,6 +2023,12 @@ OperativeService ..|>  OperativeQuery
 OutcomeFilter *--  OutcomeSource : source
 OutcomeOperative *--  OutcomeRow : row
 OutcomeRow *--  OutcomeSource : source
+ProfilePurgeService *--  DcisEventPort : events
+ProfilePurgeService *--  OperativePersistencePort : operatives
+ProfilePurgeService *--  ProfileReferencePort : references
+ProfilePurgeService *--  TitleImages : titleImages
+ProfilePurgeService ..|>  ProfilePurgeCommand
+PurgedProfile *--  ReleasedReferences : references
 RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 RemoteImageException *--  Reason : reason

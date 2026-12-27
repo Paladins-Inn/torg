@@ -67,7 +67,10 @@ public class Arbitration {
      * the next case to the judge who has gone longest without an assignment. {@code null} while no judge is assigned.
      */
     private final OffsetDateTime judgeAssignedAt;
-    /** The id of the user profile that started the arbitration; it may read the arbitration. */
+    /**
+     * The id of the user profile that started the arbitration; it may read the arbitration. {@code null} after the
+     * purge of that profile (ADR-064).
+     */
     private final UUID startedBy;
     /**
      * The name of the user profile that started the arbitration, for display only; never stored with the

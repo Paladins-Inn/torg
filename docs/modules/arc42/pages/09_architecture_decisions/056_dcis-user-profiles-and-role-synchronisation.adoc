@@ -225,9 +225,9 @@ how a change reaches the other one.
   * Only the owner and `ADMIN` see the email address and the Discord ID, and no log contains them.
   * Logs carry IDs and role names only: no name, user name, email address, issuer, or subject.
   * A closed profile is deleted three years after its closing, unless a retention hold applies (concept
-    xref:08_concepts/data-protection.adoc[Data Protection], {adr-064}). The DCIS does not run the purge yet. A later
-    change adds a hook that runs before the purge: it pseudonymizes the data objects of the profile ({adr-041}) and
-    clears the references to it.
+    xref:08_concepts/data-protection.adoc[Data Protection], {adr-064}). The DCIS runs the purge as a scheduled job. A
+    hook that runs before the deletion pseudonymizes the data objects of the profile ({adr-041}) and clears the
+    references to it.
 . **History.** The history of a profile lives in `torg_user_profile_history` of `torg-security`, with the types
   `public`, `private`, and `secret` and the rules of {adr-053} ({adr-064}). The owner of the profile controls it in
   the sense of {adr-053} and sees its `private` entries. The owner is the reader whose issuer and
@@ -252,8 +252,8 @@ how a change reaches the other one.
   reference `torg_user_profile`. The former tables `dcis_user_profile` and `dcis_user_profile_role` stay unused until
   their contract release; the migration of {adr-064} copied their rows.
 . **Data objects reference the profile.** Other data objects store the ID of a user profile, never a user name. Each
-  reference is a nullable column with a foreign key to `torg_user_profile`. The DCIS does not purge profiles yet
-  (decision 11), so the foreign keys never block a deletion. An empty reference means that the data object
+  reference is a nullable column with a foreign key to `torg_user_profile`. The hook before the purge clears every
+  reference (decision 11), so the foreign keys never block a deletion. An empty reference means that the data object
   belongs to the organisation.
   * An operative belongs to the profile of its handler: `owner_profile_id` ({adr-041}). The name of an operative is
     unique among the operatives of its owner (unique constraint `dcis_operative_owner_name_uk` on
@@ -303,7 +303,7 @@ how a change reaches the other one.
   with the next request that carries it.
 * Losing a key makes the values that it encrypted unreadable. The keys need a backup of their own, apart from the
   database backup.
-* Closed profiles get a deletion deadline, but the DCIS deletes none until the hook before the purge exists.
+* Closed profiles are deleted after their deadline; a hook pseudonymizes their data objects first ({adr-064}).
 * The profiles of the DCIS live in `torg-security` ({adr-064}): the profile, the role synchronisation with Keycloak,
   the closed list of role groups, the role policy, and the field encryption. The DCIS keeps only its read model, its
   extension tables, and its tabs.
@@ -355,6 +355,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The DCIS purges closed profiles after their deadline; a hook pseudonymizes their data objects first ({adr-064}).
 | 2026-12-26
 | The DCIS uses `torg-security` for its profiles ({adr-064}): the role policy with its options, the Keycloak adapter
   with the service account of the one SSO client instead of the admin client `SSO_ADMIN_*`, the field encryption

@@ -10,7 +10,9 @@ class AccessTokenValidators {
 interface AccountLifecycle {
 	{method}  {abstract} +close ( id : UUID ) : boolean
 	{method}  {abstract} +close ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +findPurgeDue () : List
 	{method}  {abstract} +purge () : int
+	{method}  {abstract} +purge ( id : UUID ) : boolean
 	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean ) : boolean
 	{method}  {abstract} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
 }
@@ -23,7 +25,10 @@ class AccountLifecycleService {
 	{field} -retention : Period
 	{method} +close ( id : UUID ) : boolean
 	{method} +close ( id : UUID , caller : SecurityCaller ) : UserProfile
+	{method} +findPurgeDue () : List
 	{method} +purge () : int
+	{method} +purge ( id : UUID ) : boolean
+	{method} -purgeOne ( id : UUID , now : Instant ) : boolean
 	{method} +setRetentionHold ( id : UUID , held : boolean ) : boolean
 	{method} +setRetentionHold ( id : UUID , held : boolean , caller : SecurityCaller ) : UserProfile
 }
@@ -1051,6 +1056,7 @@ class JpaUserProfilePersistenceAdapter {
 	{field} {static} -BY_NAME : Sort
 	{field} {static} -ESCAPE : char
 	{field} {static} -log : Logger
+	{method} +delete ( id : UUID ) : boolean
 	{method} -encrypted ( plain : Map , stored : Map ) : Map
 	{method}  {static} -escaped ( text : String ) : String
 	{method} +find ( filter : UserProfileFilter , request : PageRequest ) : Page
@@ -1058,7 +1064,9 @@ class JpaUserProfilePersistenceAdapter {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method} +findByUserName ( userName : String ) : Optional
+	{method} +findPurgeDue ( now : Instant ) : List
 	{method} -isEncrypted ( name : String ) : boolean
+	{method} +lockIfPurgeDue ( id : UUID , now : Instant ) : boolean
 	{method}  {static} ~matching ( filter : UserProfileFilter ) : Specification
 	{method} +purge ( now : Instant ) : List
 	{method} +recordRolesVerified ( id : UUID , verified : Instant ) : void
@@ -1957,7 +1965,7 @@ class TorgSecurityServiceConfiguration {
 	{method}  {static} -clock ( clock : ObjectProvider ) : Clock
 	{method}  {static} -events ( events : ObjectProvider ) : UserProfileEventPublisher
 	{method}  {static} -ids () : Supplier
-	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
+	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , purgeHooks : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
 	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : ApiKeyService
 	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : DiscordLinkService
 	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : UserProfileService
@@ -2079,6 +2087,8 @@ interface TorgUserProfileRepository {
 	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
 	{method}  {abstract} +findFirstByDiscordIdDigestIn ( digests : Collection ) : Optional
+	{method}  {abstract} +findPurgeDue ( now : Instant ) : List
+	{method}  {abstract} +lockIfPurgeDue ( id : UUID , now : Instant ) : Optional
 	{method}  {abstract} +lockPurgeDue ( now : Instant ) : List
 	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : int
 }
@@ -2617,11 +2627,14 @@ class UserProfilePagesExceptionHandler {
 
 
 interface UserProfilePersistencePort {
+	{method}  {abstract} +delete ( id : UUID ) : boolean
 	{method}  {abstract} +find ( filter : UserProfileFilter , request : PageRequest ) : Page
 	{method}  {abstract} +findByDiscordIdDigest ( digests : Collection ) : Optional
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +findPurgeDue ( now : Instant ) : List
+	{method}  {abstract} +lockIfPurgeDue ( id : UUID , now : Instant ) : boolean
 	{method}  {abstract} +purge ( now : Instant ) : List
 	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : void
 	{method}  {abstract} +save ( profile : UserProfile ) : UserProfile
@@ -2639,6 +2652,11 @@ class UserProfilePolicy {
 	{method}  {static} +isDiscordId ( discordId : String ) : boolean
 	{method} +violationsOf ( profile : UserProfile ) : List
 	{method} +violationsOfDriveThruRpgApiKey ( key : String ) : List
+}
+
+
+interface UserProfilePurgeHook {
+	{method}  {abstract} +beforePurge ( profileId : UUID ) : void
 }
 
 
@@ -2958,6 +2976,7 @@ class Visibility {
 
 
 
+AccountLifecycleService "1" o-- "0..*"  UserProfilePurgeHook : purgeHooks
 AccountLifecycleService *--  LinkCodePersistencePort : codes
 AccountLifecycleService *--  ProfileAccess : access
 AccountLifecycleService *--  UserProfileEventPublisher : events

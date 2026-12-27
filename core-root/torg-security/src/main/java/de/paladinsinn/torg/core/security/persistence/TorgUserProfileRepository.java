@@ -64,6 +64,27 @@ public interface TorgUserProfileRepository extends JpaRepository<TorgUserProfile
     List<UUID> lockPurgeDue(@Param("now") Instant now);
 
     /**
+     * @param now the current time.
+     * @return the ids of the closed profiles that are not on hold and whose purge time has come, without a lock.
+     */
+    @Query(value = "SELECT id FROM torg_user_profile WHERE closed_at IS NOT NULL AND retention_hold = false"
+            + " AND purge_after IS NOT NULL AND purge_after <= :now ORDER BY purge_after, id", nativeQuery = true)
+    List<UUID> findPurgeDue(@Param("now") Instant now);
+
+    /**
+     * Locks the profile if it is still due for the purge; the lock holds until the end of the transaction. A concurrent
+     * purge of the same profile waits for the lock and then finds no row.
+     *
+     * @param id  the id of the profile.
+     * @param now the current time.
+     * @return the id if the profile is due and locked.
+     */
+    @Query(value = "SELECT id FROM torg_user_profile WHERE id = :id AND closed_at IS NOT NULL"
+            + " AND retention_hold = false AND purge_after IS NOT NULL AND purge_after <= :now FOR UPDATE",
+            nativeQuery = true)
+    Optional<UUID> lockIfPurgeDue(@Param("id") UUID id, @Param("now") Instant now);
+
+    /**
      * Deletes the profiles; the database deletes the rows that refer to them ({@code ON DELETE CASCADE}).
      *
      * @param ids the ids of the profiles; not empty.

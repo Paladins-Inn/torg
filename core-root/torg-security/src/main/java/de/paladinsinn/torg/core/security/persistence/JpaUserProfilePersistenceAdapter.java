@@ -183,6 +183,26 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
         return List.copyOf(due);
     }
 
+    @Override
+    public List<UUID> findPurgeDue(final Instant now) {
+        return List.copyOf(repository.findPurgeDue(now));
+    }
+
+    @Override
+    @Transactional
+    public boolean lockIfPurgeDue(final UUID id, final Instant now) {
+        // Joins the transaction of the caller: the row stays locked until its commit.
+        return repository.lockIfPurgeDue(id, now).isPresent();
+    }
+
+    @Override
+    @Transactional
+    public boolean delete(final UUID id) {
+        int deleted = repository.deleteByIds(List.of(id));
+        log.debug("Deleted a user profile. id={}, deleted={}", id, deleted);
+        return deleted > 0;
+    }
+
     private UserProfile toDomain(final TorgUserProfileEntity entity) {
         Map<String, String> attributes = new TreeMap<>();
         entity.getAttributes().forEach((name, value) -> attributes.put(name,

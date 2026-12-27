@@ -76,7 +76,8 @@ public class Arbitration extends DcisEntity {
     @Column(name = "judge_assigned_at")
     private OffsetDateTime judgeAssignedAt;
 
-    @Column(name = "started_by_profile_id", nullable = false)
+    /** Empty after the purge of the user profile that started the arbitration (ADR-064). */
+    @Column(name = "started_by_profile_id")
     private UUID startedBy;
 
     @ElementCollection(fetch = FetchType.EAGER)

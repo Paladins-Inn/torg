@@ -13,6 +13,7 @@ import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfilePurgeHook;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -35,7 +36,8 @@ import java.util.function.Supplier;
  * after the retention. The operational entry point calls the methods without caller, whose history events have no
  * creator; the web calls the methods with caller, which check the caller. Closing an account publishes
  * {@link UserProfileClosed} in the transaction of the closing, and the purge publishes one {@link UserProfileDeleted}
- * per deleted profile in the transaction of the purge.
+ * per deleted profile in the transaction of the purge. The purge hooks of the application ({@link UserProfilePurgeHook})
+ * run for each profile after it is locked and before it is deleted.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -56,6 +58,9 @@ public class AccountLifecycleService implements AccountLifecycle {
     /** Publishes the closing and the deletion of an account. */
     @NonNull
     private final UserProfileEventPublisher events;
+    /** The hooks of the application that run before an account is deleted, in this order. */
+    @NonNull
+    private final List<UserProfilePurgeHook> purgeHooks;
 
     /**
      * A use case that publishes no events.
@@ -71,6 +76,23 @@ public class AccountLifecycleService implements AccountLifecycle {
                                    final ProfileAccess access, final Period retention, final Clock clock,
                                    final Supplier<UUID> ids) {
         this(profiles, codes, access, retention, clock, ids, UserProfileEventPublisher.NONE);
+    }
+
+    /**
+     * A use case without purge hooks.
+     *
+     * @param profiles  the profiles.
+     * @param codes     the link codes.
+     * @param access    who sees and changes what.
+     * @param retention how long a closed account is kept.
+     * @param clock     the clock.
+     * @param ids       the ids of the history events.
+     * @param events    publishes the closing and the deletion of an account.
+     */
+    public AccountLifecycleService(final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
+                                   final ProfileAccess access, final Period retention, final Clock clock,
+                                   final Supplier<UUID> ids, final UserProfileEventPublisher events) {
+        this(profiles, codes, access, retention, clock, ids, events, List.of());
     }
 
     @Override
@@ -145,10 +167,39 @@ public class AccountLifecycleService implements AccountLifecycle {
     @Override
     public int purge() {
         Instant now = clock.instant();
-        List<UUID> purged = profiles.purge(now);
-        purged.forEach(id -> events.publish(new UserProfileDeleted(id, now)));
+        List<UUID> purged;
+        if (purgeHooks.isEmpty()) {
+            purged = profiles.purge(now);
+            purged.forEach(id -> events.publish(new UserProfileDeleted(id, now)));
+        } else {
+            // Every account goes through the hooks before it is deleted, all in the one transaction of this call.
+            purged = profiles.findPurgeDue(now).stream().filter(id -> purgeOne(id, now)).toList();
+        }
         int expiredCodes = codes.purgeExpired(now);
         log.info("Accounts purged. profiles={}, expiredLinkCodes={}", purged.size(), expiredCodes);
         return purged.size();
+    }
+
+    @Override
+    public List<UUID> findPurgeDue() {
+        return profiles.findPurgeDue(clock.instant());
+    }
+
+    @Override
+    public boolean purge(final UUID id) {
+        return purgeOne(id, clock.instant());
+    }
+
+    /** Locks, runs the hooks, deletes, and publishes; the caller provides the transaction. */
+    private boolean purgeOne(final UUID id, final Instant now) {
+        if (!profiles.lockIfPurgeDue(id, now)) {
+            log.info("Account not purged: unknown, restored, on hold, or not due. profile={}", id);
+            return false;
+        }
+        purgeHooks.forEach(hook -> hook.beforePurge(id));
+        profiles.delete(id);
+        events.publish(new UserProfileDeleted(id, now));
+        log.info("Account purged. profile={}, hooks={}", id, purgeHooks.size());
+        return true;
     }
 }
