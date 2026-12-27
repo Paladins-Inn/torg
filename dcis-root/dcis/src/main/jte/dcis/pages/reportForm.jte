@@ -5,7 +5,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("reports.form.new.heading") : t.text("reports.form.edit.heading"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("reports.form.new.heading") : t.text("reports.form.edit.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
             <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("reports.form.new.heading") : t.text("reports.form.edit.heading")}
@@ -24,16 +24,7 @@
         </div>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("reports.form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("reports.form.errors"))
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
@@ -52,7 +43,7 @@
                     <a href="${view.commanderUrl()}">${view.commander()}</a>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="f-name">${t.text("reports.name")}</label>
+                    <label class="form-label" for="f-name">${t.text("reports.name")} @template.dcis.fragments.required(t = t)</label>
                     <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" required>
                 </div>
                 <%-- A new report belongs to the faction selected in the sidebar; the faction never changes (ADR-043). --%>
@@ -61,7 +52,7 @@
                     <span>${view.faction()}</span>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="f-date">${t.text("reports.date")}</label>
+                    <label class="form-label" for="f-date">${t.text("reports.date")} @template.dcis.fragments.required(t = t)</label>
                     <%-- The notes follow the date: only notes that are active on the day are offered (HTMX). --%>
                     <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required
                            aria-controls="f-note"
@@ -93,7 +84,7 @@
                 </div>
             </div>
             <div class="col-12 col-lg-4">
-                <div id="dcis-related-tile" class="dcis-related-tile" aria-live="polite">
+                <div id="dcis-related-tile" class="dcis-related-tile">
                     @template.dcis.fragments.relatedTile(related = related)
                 </div>
             </div>

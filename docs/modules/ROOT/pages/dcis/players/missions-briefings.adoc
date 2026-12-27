@@ -54,8 +54,10 @@ close button (*×*) at its right. The DCIS shows these notifications:
   leads you to the home page, and the notification offers *Log in* again.
 
 A dark blue notification with the title *Information* closes itself after six seconds. It stays open while the mouse
-pointer or the keyboard focus is on it. A yellow notification with the title *Warning* stays until you close it. You
-can close every notification with its close button. A reload of the page does not show the notification again. A
+pointer or the keyboard focus is on it. A notification with a button, such as *Log in*, stays until you close it. A
+yellow notification with the title *Warning* stays until you close it, for example *The request did not succeed.
+Please try again.* when a part of the page could not be updated. You can close every notification with its close
+button; the keyboard focus then moves to the content of the page. A reload of the page does not show the notification again. A
 screen reader reads each notification once, and it reads the number of found entries when a list changes without a
 new page.
 

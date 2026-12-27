@@ -48,7 +48,9 @@
                 <div class="mt-auto">
                     <a href="${pub.storeUrl()}" target="_blank" rel="noopener noreferrer"
                        class="btn btn-sm btn-outline-primary w-100">
-                        <i class="bi bi-box-arrow-up-right me-1"></i>DriveThruRPG
+                        <%-- Each tile has a store link, so its name holds the publication and the new tab (A11Y-28). --%>
+                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>DriveThruRPG<span
+                            class="visually-hidden">: ${pub.name()} (opens in a new tab)</span>
                     </a>
                 </div>
             @endif

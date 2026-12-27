@@ -4,7 +4,7 @@
 @param de.paladinsinn.torg.dcis.web.model.FactionImagesView images = null
 
 !{var t = view.frame().t();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = view.xp() != null && !view.xp().errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("factions.detail.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("factions.id")}</span> <code>${view.id()}</code></span>
@@ -48,7 +48,7 @@
                     @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif
                     @if(view.xp().version() != null)<input type="hidden" name="version" value="${view.xp().version()}">@endif
                     <div class="col-12 col-md-3">
-                        <label class="form-label" for="f-xp-balance">${t.text("factions.xp.balance")}</label>
+                        <label class="form-label" for="f-xp-balance">${t.text("factions.xp.balance")} @template.dcis.fragments.required(t = t)</label>
                         <input class="form-control" id="f-xp-balance" name="balance" type="number" min="0" max="10000000" step="1"
                                inputmode="numeric" value="${view.xp().value()}" required>
                     </div>

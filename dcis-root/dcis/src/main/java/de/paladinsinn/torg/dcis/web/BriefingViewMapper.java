@@ -7,8 +7,10 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.DateTimeFields;
+import de.paladinsinn.torg.core.i18n.time.FormResult;
 import de.paladinsinn.torg.core.i18n.time.PeriodParts;
 import de.paladinsinn.torg.core.i18n.time.TimeForms;
+import de.paladinsinn.torg.core.i18n.time.TimeInputPart;
 import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.Activity;
@@ -70,6 +72,7 @@ import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -290,7 +293,8 @@ public class BriefingViewMapper {
         String base = create ? frame.url(Frame.MISSIONS) : frame.missionUrl(mission.getId());
         return new MissionFormView(frame, create, create ? frame.url(Frame.MISSIONS + "/new") : base + "/edit",
                 base, create ? null : mission.getId().toString(), values.version(), values.name(),
-                values.description(), values.start(), periodPicker(values), Boolean.TRUE.equals(values.published()),
+                values.description(), values.start(), periodPicker(values, input != null),
+                Boolean.TRUE.equals(values.published()),
                 values.driveThruUrl(),
                 values.successCriteria(), values.goodSuccessCriteria(), values.outstandingSuccessCriteria(),
                 MissionVisibility.canAssignFactions(caller), factionOptions(chosen),
@@ -316,19 +320,27 @@ public class BriefingViewMapper {
      * The period picker of the mission form (ADR-044): the months, weeks, and days of the input, or of the ISO text of
      * an older caller, and the end of the mission for the start and the period.
      */
-    private MissionFormView.PeriodPicker periodPicker(final MissionFormInput values) {
+    private MissionFormView.PeriodPicker periodPicker(final MissionFormInput values, final boolean submitted) {
         if (values.picksPeriod()) {
-            Period period = dates.time().parsePeriod(values.periodMonths(), values.periodWeeks(), values.periodDays())
-                    .value().orElse(null);
+            FormResult<Period> parsed = dates.time().parsePeriod(values.periodMonths(), values.periodWeeks(),
+                    values.periodDays());
+            Period period = parsed.value().orElse(null);
+            // The error text of each field of a submitted picker (A11Y-16); the texts name their field.
+            Map<TimeInputPart, String> failures = new EnumMap<>(TimeInputPart.class);
+            if (submitted) {
+                parsed.errors().forEach(error -> failures.put(error.part(), dates.time().message(error)));
+            }
             return new MissionFormView.PeriodPicker(emptyIfNull(values.periodMonths()),
                     emptyIfNull(values.periodWeeks()), emptyIfNull(values.periodDays()),
-                    endsOn(values.start(), period));
+                    endsOn(values.start(), period), failures.get(TimeInputPart.MONTHS),
+                    failures.get(TimeInputPart.WEEKS), failures.get(TimeInputPart.DAYS),
+                    failures.get(TimeInputPart.PERIOD));
         }
         Period period = isoPeriod(values.period());
         PeriodParts parts = period == null ? null : PeriodParts.of(period);
         return new MissionFormView.PeriodPicker(parts == null ? "" : String.valueOf(parts.months()),
                 parts == null ? "" : String.valueOf(parts.weeks()), parts == null ? "" : String.valueOf(parts.days()),
-                endsOn(values.start(), period));
+                endsOn(values.start(), period), null, null, null, null);
     }
 
     /**

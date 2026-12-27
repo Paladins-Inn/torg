@@ -1,3 +1,18 @@
+/*
+ * Toasts, the notification history, and the library sync indicator of the Torg Codex (ADR-024).
+ *
+ * Accessibility (A11Y-15, A11Y-19):
+ * - announce(text) puts a short message into the one polite live region #codex-live of the layout. A toast has no live
+ *   role of its own: its title and text are announced once through this region, also for a toast of a loaded page,
+ *   which a screen reader would not read from its own live role.
+ * - A toast never takes the focus. When a toast closes while the focus is inside it, the focus moves to the close
+ *   button of the next toast, otherwise to the main landmark, instead of falling back to the body.
+ * - After an htmx swap, the text of data-announce of the swapped element (or of the first such element inside it) is
+ *   announced through the same region, for example the number of profiles found or "Preview updated." (A11Y-20). A
+ *   target with data-announces-itself, the catalog results with their own status region, is left out.
+ * - A failed htmx request that shows nothing (an error answer that is not swapped, or a network error) shows the error
+ *   toast "Request failed" and announces it, unless its target reports failures itself (data-reports-failures).
+ */
 (function () {
     'use strict';
 
@@ -16,9 +31,58 @@
         error: 'bi-x-octagon-fill'
     };
 
+    /* The live region is emptied first and filled after this delay, so the same text is announced again. */
+    var ANNOUNCE_DELAY_MS = 150;
+    var FAILURE_TITLE = 'Request failed';
+    var FAILURE_MESSAGE = 'The request could not be completed. Please try again.';
+
     var activeEventSource = null;
     var unloading = false;
     var retryTimer = null;
+    var announceTimer = null;
+    var announceQueue = [];
+
+    function announce(text) {
+        var region = document.getElementById('codex-live');
+        var message = text == null ? '' : String(text).trim();
+        if (!region || !message) {
+            return false;
+        }
+        // Toasts that arrive together are announced together, so none of them overwrites another.
+        announceQueue.push(message);
+        if (announceTimer === null) {
+            region.textContent = '';
+            announceTimer = window.setTimeout(function () {
+                announceTimer = null;
+                region.textContent = announceQueue.join(' ');
+                announceQueue = [];
+            }, ANNOUNCE_DELAY_MS);
+        }
+        return true;
+    }
+
+    /** Other scripts of the page announce their short messages through the same live region (A11Y-20). */
+    window.codexAnnounce = announce;
+
+    function toastText(el) {
+        return [textOf(el, '.toast-header strong'), textOf(el, '.toast-body > div')].filter(function (part) {
+            return part;
+        }).join(': ');
+    }
+
+    /* The focus target when a focused toast closes: the next toast that stays, otherwise the main landmark. */
+    function focusAfterToast(el) {
+        var container = findToastContainer();
+        var others = container ? Array.prototype.filter.call(container.querySelectorAll('.toast.show'), function (t) {
+            return t !== el;
+        }) : [];
+        var next = others.length ? others[0].querySelector('.btn-close') : null;
+        var main = document.getElementById('codex-main') || document.getElementById('admin-main');
+        var target = next || main;
+        if (target) {
+            target.focus();
+        }
+    }
 
     function readIdList(storageKey) {
         try {
@@ -412,6 +476,10 @@
         }
 
         el.setAttribute('data-toast-init', 'ready');
+        var hadFocus = false;
+        el.addEventListener('hide.bs.toast', function () {
+            hadFocus = el.contains(document.activeElement);
+        });
         el.addEventListener('hidden.bs.toast', function () {
             if (window.bootstrap && window.bootstrap.Toast) {
                 var existing = window.bootstrap.Toast.getInstance(el);
@@ -421,6 +489,9 @@
             }
             if (el.parentNode) {
                 el.parentNode.removeChild(el);
+            }
+            if (hadFocus) {
+                focusAfterToast(el);
             }
         });
 
@@ -440,6 +511,7 @@
         }
 
         if (shown) {
+            announce(toastText(el));
             recordHistory(el);
         }
         if (shown && notificationId && ackUrl) {
@@ -534,6 +606,83 @@
             || document.getElementById('admin-toast-container');
     }
 
+    // --- Failed htmx requests (A11Y-19) -------------------------------------------------------
+
+    function failureToast(container) {
+        var prefix = container.id === 'admin-toast-container' ? 'admin' : 'codex';
+        var toast = document.createElement('div');
+        toast.className = 'toast ' + prefix + '-toast ' + prefix + '-toast-error border-0 mb-2';
+        toast.setAttribute('data-severity', 'error');
+        toast.setAttribute('data-request-failed', '');
+        toast.setAttribute('data-toast-init', 'pending');
+        toast.setAttribute('data-bs-autohide', 'false');
+        toast.setAttribute('data-bs-delay', '0');
+        var header = document.createElement('div');
+        header.className = 'toast-header';
+        var icon = document.createElement('i');
+        icon.className = 'bi ' + SEVERITY_ICONS.error + ' text-danger me-2';
+        icon.setAttribute('aria-hidden', 'true');
+        var title = document.createElement('strong');
+        title.className = 'me-auto';
+        title.textContent = FAILURE_TITLE;
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-close codex-toast-close';
+        close.setAttribute('data-bs-dismiss', 'toast');
+        close.setAttribute('aria-label', 'Close');
+        header.appendChild(icon);
+        header.appendChild(title);
+        header.appendChild(close);
+        var body = document.createElement('div');
+        body.className = 'toast-body';
+        var message = document.createElement('div');
+        message.textContent = FAILURE_MESSAGE;
+        body.appendChild(message);
+        toast.appendChild(header);
+        toast.appendChild(body);
+        return toast;
+    }
+
+    function reportFailure() {
+        var container = findToastContainer();
+        if (!container) {
+            return;
+        }
+        // One open failure toast is enough; a further failure announces the message again.
+        var open = container.querySelector('[data-request-failed]');
+        if (open) {
+            announce(toastText(open));
+            return;
+        }
+        var toast = failureToast(container);
+        container.appendChild(toast);
+        activateToastElement(toast, null);
+    }
+
+    // htmx fires htmx:finally:request after every request, when the swap of the hx-status rules is known.
+    function failedWithoutSwap(ctx) {
+        var status = ctx.response ? ctx.response.status : 0;
+        var swap = String(ctx.swap || '').trim().split(/\s+/)[0];
+        if (status >= 400) {
+            return swap === 'none';
+        }
+        var state = String(ctx.status || '');
+        // An aborted request (a newer request replaced it) is no failure; a timeout is one.
+        var timedOut = !!ctx.request && !!ctx.request.signal && ctx.request.signal.reason === 'timeout';
+        return state.indexOf('error') === 0 && (state.indexOf('AbortError') < 0 || timedOut);
+    }
+
+    document.addEventListener('htmx:finally:request', function (evt) {
+        var ctx = evt && evt.detail ? evt.detail.ctx : null;
+        if (!ctx || !failedWithoutSwap(ctx)) {
+            return;
+        }
+        var target = ctx.target && ctx.target.closest ? ctx.target.closest('[data-reports-failures]') : null;
+        if (!target) {
+            reportFailure();
+        }
+    });
+
     document.addEventListener('click', function (evt) {
         var trigger = evt.target && evt.target.closest
             ? evt.target.closest('[data-toast-action="reload"], [data-reload-page]')
@@ -570,6 +719,23 @@
         resumeIfInterrupted();
     });
 
+    function announceSwapped(target) {
+        if (!target || !target.matches || target.closest('[data-announces-itself]')) {
+            return;
+        }
+        var source = target.matches('[data-announce]') ? target : target.querySelector('[data-announce]');
+        if (source) {
+            announce(source.getAttribute('data-announce'));
+        }
+    }
+
+    // Refusals (403, 409, 422) that an hx-status rule swaps on purpose carry their own announcement.
+    function swappedContent(ctx) {
+        var status = ctx.response ? ctx.response.status : 0;
+        return String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && (status < 400 || status === 403
+            || status === 409 || status === 422);
+    }
+
     // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response).
     document.body.addEventListener('htmx:after:swap', function (evt) {
         var container = findToastContainer();
@@ -578,6 +744,8 @@
             && !(ctx.response && ctx.response.status >= 400);
         if (container && swapped && ctx.target === container) {
             initContainerToasts(container);
+        } else if (ctx && swappedContent(ctx)) {
+            announceSwapped(ctx.target);
         }
     });
 })();

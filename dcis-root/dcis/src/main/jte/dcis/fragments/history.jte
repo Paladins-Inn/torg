@@ -1,7 +1,8 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The history of a data object (ADR-053): a fragment without sidebar, header, and footer, loaded with HTMX into the
-     History tab of the details page and into the History modal of the edit page. --%>
+     History tab of the details page and into the History modal of the edit page. The buttons have ids, so htmx keeps
+     the focus on them when the fragment is swapped (A11Y-18). --%>
 @param de.paladinsinn.torg.dcis.web.model.HistoryView view
 
 !{var t = view.t();}
@@ -26,7 +27,7 @@
             </div>
         @endif
         <div>
-            <button type="submit" class="btn btn-sm btn-outline-secondary">${t.text("history.filter.apply")}</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary" id="dcis-history-apply">${t.text("history.filter.apply")}</button>
         </div>
     </form>
     @if(view.mayAdd())
@@ -49,7 +50,7 @@
                 <input class="form-control form-control-sm" id="dcis-history-add-data" name="data" type="text" maxlength="5000" value="${view.data()}">
             </div>
             <div>
-                <button type="submit" class="btn btn-sm btn-primary">${t.text("history.add.submit")}</button>
+                <button type="submit" class="btn btn-sm btn-primary" id="dcis-history-add-submit">${t.text("history.add.submit")}</button>
             </div>
         </form>
     @endif

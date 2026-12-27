@@ -134,6 +134,20 @@
       <artifactId>torg-test-support</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Tom Select for the browser test of the shared script /torg/js/searchable-selects.js (ADR-034); the complete
+         bundle needs no further package. Keep it at the version of spring-boot-starter-parent and torg-test-support. -->
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>tom-select</artifactId>
+      <version>2.7.0</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <!-- Renders the shared JTE fragments of the system information in the tests (ADR-054, ADR-059); the applications
          compile the template sources themselves. -->
     <dependency>

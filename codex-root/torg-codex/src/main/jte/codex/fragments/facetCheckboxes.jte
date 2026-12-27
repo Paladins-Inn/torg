@@ -2,8 +2,9 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.codex.model.FilterPanelViewModel.GroupingFacetGroup group
 
-<div class="col-12 col-md-6" data-facet="${group.dimension().getTag()}">
-    <div class="small fw-semibold mb-1">${group.label()}</div>
+<%-- A fieldset with a legend gives each check box the name of its group (A11Y-27). --%>
+<fieldset class="col-12 col-md-6" data-facet="${group.dimension().getTag()}">
+    <legend class="small fw-semibold mb-1">${group.label()}</legend>
     <div class="d-flex flex-wrap gap-2">
         @for(var opt : group.options())
             <div class="form-check form-check-inline mb-0">
@@ -18,4 +19,4 @@
             </div>
         @endfor
     </div>
-</div>
+</fieldset>

@@ -23,7 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NoticeInPlaceTest {
     @Test
     void onlyAMissingObjectIsShownInPlace() {
-        assertThat(Arrays.stream(Notice.values()).filter(Notice::inPlace)).containsExactly(Notice.NOT_FOUND);
+        // A11Y-19: a failed request is shown in place too (change approved with the order of 2026-12-27).
+        assertThat(Arrays.stream(Notice.values()).filter(Notice::inPlace)).containsExactly(Notice.NOT_FOUND,
+                Notice.REQUEST_FAILED);
     }
 
     @Test

@@ -2,7 +2,11 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.Preview preview
 
-<section class="card border-info editorial-preview-card" aria-labelledby="editorial-preview-title">
+<%-- The preview is no live region and holds no live roles (A11Y-20): editorial-editor.js announces the short text of
+     data-announce through the live region of the layout after each preview. --%>
+<section class="card border-info editorial-preview-card" aria-labelledby="editorial-preview-title"
+         data-announce="${"UNAVAILABLE".equals(preview.visibility()) ? "The draft cannot be previewed."
+                 : "Preview updated."}">
     <div class="card-header d-flex align-items-center">
         <i class="bi bi-eye me-2"></i>
         <h2 class="h6 mb-0" id="editorial-preview-title">Simulated reader</h2>
@@ -25,7 +29,7 @@
             </fieldset>
         @endif
         @if("UNAVAILABLE".equals(preview.visibility()))
-            <div class="alert alert-warning mb-0" role="alert">
+            <div class="alert alert-warning mb-0">
                 The draft cannot be previewed.
                 @if(!preview.problems().isEmpty())
                     <ul class="mb-0">
@@ -43,9 +47,9 @@
                 </ul>
             @endif
         @elseif("TEASER".equals(preview.visibility()))
-            <div class="alert alert-secondary mb-0" role="status">This reader would see the purchase teaser instead of the entry.</div>
+            <div class="alert alert-secondary mb-0">This reader would see the purchase teaser instead of the entry.</div>
         @elseif("HIDDEN".equals(preview.visibility()))
-            <div class="alert alert-secondary mb-0" role="status">Without a publication assignment, readers cannot see this entry.</div>
+            <div class="alert alert-secondary mb-0">Without a publication assignment, readers cannot see this entry.</div>
         @else
             <dl class="row mb-0">
                 @for(var section : preview.sections())

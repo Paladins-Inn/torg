@@ -26,7 +26,7 @@ public interface ToastViewModelMapper {
     int AUTO_DISMISS_DELAY_MS = 6_000;
 
     @Mapping(target = "content", expression = "java(toContent(notification))")
-    @Mapping(target = "presentation", expression = "java(toPresentation(notification.severity()))")
+    @Mapping(target = "presentation", expression = "java(toPresentation(notification.severity(), notification.action() != null))")
     @Mapping(target = "action", source = "action")
     ToastViewModel toViewModel(UserNotification notification);
 
@@ -37,7 +37,12 @@ public interface ToastViewModelMapper {
         return new ToastContent("toast-" + rawId, rawId, notification.title(), notification.message());
     }
 
-    default ToastPresentation toPresentation(final NotificationSeverity severity) {
+    /**
+     * @param severity  the severity of the notification.
+     * @param hasAction whether the toast carries an action; such a toast stays until the user closes it (A11Y-15).
+     * @return the presentation of the toast.
+     */
+    default ToastPresentation toPresentation(final NotificationSeverity severity, final boolean hasAction) {
         String key = severity.name().toLowerCase(Locale.ROOT);
         String icon = switch (severity) {
             case INFO -> "bi-info-circle-fill text-info";
@@ -45,11 +50,9 @@ public interface ToastViewModelMapper {
             case WARNING -> "bi-exclamation-triangle-fill text-warning";
             case ERROR -> "bi-x-octagon-fill text-danger";
         };
-        boolean autoHide = severity.autoDismiss();
-        String role = autoHide ? "status" : "alert";
-        String live = autoHide ? "polite" : "assertive";
+        boolean autoHide = severity.autoDismiss() && !hasAction;
         int delay = autoHide ? AUTO_DISMISS_DELAY_MS : 0;
-        return new ToastPresentation(key, icon, role, live, autoHide, delay);
+        return new ToastPresentation(key, icon, autoHide, delay);
     }
 
     default ToastActionView toActionView(final NotificationAction action) {

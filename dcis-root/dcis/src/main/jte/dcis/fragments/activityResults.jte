@@ -10,7 +10,7 @@
     @if(view.mayIncludeDeleted() || view.calendarUrl() != null)
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             @if(view.mayIncludeDeleted())
-                <a class="btn btn-sm btn-outline-secondary" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
+                <a class="btn btn-sm btn-outline-secondary" id="${view.id()}-deleted" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
                    hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#${view.id()}" hx-swap="outerHTML">
                     ${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
                 </a>

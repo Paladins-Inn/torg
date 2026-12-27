@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-map me-2" aria-hidden="true"></i>${view.name()}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>

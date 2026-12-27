@@ -225,6 +225,33 @@ class BriefingTimeViewMapperTest {
     }
 
     @Test
+    void aRefusedPickerNamesTheErrorAtEachFieldThatCausedIt() {
+        MissionFormView fields = mapper.missionForm(frame, mission().build(), false, picked("2027-01-31", "x",
+                "-1", "y"), ORGA, List.of());
+        MissionFormView zero = mapper.missionForm(frame, mission().build(), false, picked("2027-01-31", "0",
+                "0", "0"), ORGA, List.of());
+
+        // A11Y-16: each field carries its own error text; a sum of zero belongs to the period as a whole.
+        assertThat(fields.period().monthsError()).isEqualTo("Enter the months as a whole number of 0 or more.");
+        assertThat(fields.period().weeksError()).isEqualTo("Enter the weeks as a whole number of 0 or more.");
+        assertThat(fields.period().daysError()).isEqualTo("Enter the days as a whole number of 0 or more.");
+        assertThat(fields.period().periodError()).isNull();
+        assertThat(zero.period().monthsError()).isNull();
+        assertThat(zero.period().periodError()).isEqualTo("Enter a period of at least one day.");
+    }
+
+    @Test
+    void aFormThatWasNotSentShowsNoPeriodErrors() {
+        MissionFormView view = mapper.missionForm(frame, mission().period(null).build(), true, null, ORGA,
+                List.of());
+        MissionFormView iso = mapper.missionForm(frame, mission().build(), false, new MissionFormInput("Changed",
+                null, "2027-02-01", "soon", false, null, null, null, null, null, null, null), ORGA, List.of());
+
+        assertThat(view.period().errorFields("Period: ")).isEmpty();
+        assertThat(iso.period().errorFields("Period: ")).isEmpty();
+    }
+
+    @Test
     void anOlderCallerWithAnIsoPeriodGetsThePickerFields() {
         MissionFormInput iso = new MissionFormInput("Changed", null, "2027-02-01", "P2W", false, null, null, null,
                 null, null, null, null);

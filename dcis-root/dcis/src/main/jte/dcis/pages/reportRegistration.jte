@@ -6,7 +6,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>${t.text("reports.registration.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("reports.id")}</span> <code>${view.id()}</code></span>
@@ -21,15 +21,7 @@
         @endif
     </dl>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = "")
 
     <p class="text-muted">${t.text("reports.registration.hint")}</p>
 
@@ -39,7 +31,7 @@
                 <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
             @endif
             <div class="col-12 col-md-6">
-                <label class="form-label" for="register-operative">${t.text("reports.team.register.label")}</label>
+                <label class="form-label" for="register-operative">${t.text("reports.team.register.label")} @template.dcis.fragments.required(t = t)</label>
                 <select class="form-select" id="register-operative" name="operative" required>
                     @for(var option : view.registerable())
                         <option value="${option.value()}">${option.label()}</option>
@@ -65,7 +57,7 @@
                         @if(option.needsAcknowledgement())
                             <div class="form-check small mb-1">
                                 <input class="form-check-input" type="checkbox" name="factionMismatchAcknowledged" value="true" id="ack-${option.value()}" required>
-                                <label class="form-check-label" for="ack-${option.value()}">${t.text("reports.team.acknowledge")}</label>
+                                <label class="form-check-label" for="ack-${option.value()}">${t.text("reports.team.acknowledge")} @template.dcis.fragments.required(t = t)</label>
                             </div>
                         @endif
                         <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${option.label()}</span></button>

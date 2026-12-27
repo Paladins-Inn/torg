@@ -39,7 +39,12 @@ public enum Notice {
     /** A new blacklist entry names the preceding judge of an arbitration of the user; the judge stays (ADR-060). */
     ARBITRATION_JUDGE_STAYS("arbitration-judge-stays", Severity.INFO),
     /** A signed-in user who is no admin opened an admin page (ADR-059). */
-    ACCESS_DENIED_ADMIN("access-denied-admin", Severity.WARNING);
+    ACCESS_DENIED_ADMIN("access-denied-admin", Severity.WARNING),
+    /**
+     * An HTMX request failed: a server error, a network error, or another client error than a missing object. The
+     * page stays, and {@code dcis.js} shows the toast and an error mark (concept accessability.adoc, A11Y-19).
+     */
+    REQUEST_FAILED("request-failed", Severity.WARNING);
 
     /** The request parameter that carries the code. */
     public static final String PARAMETER = "notice";
@@ -90,16 +95,17 @@ public enum Notice {
      * @return whether the toast offers the login to a visitor who is not signed in.
      */
     public boolean offersLogin() {
-        return this != NOT_FOUND;
+        return this != NOT_FOUND && this != REQUEST_FAILED;
     }
 
     /**
      * @return whether an HTMX request shows the notification in place: as a toast and with an error mark at the
      *         element of the request, without leaving the page. The shared layout carries the toast of such a
-     *         notification as a template, so the text comes from the bundles.
+     *         notification as a template, so the text comes from the bundles: a missing object, and a failed request
+     *         that {@code dcis.js} reports itself.
      */
     public boolean inPlace() {
-        return this == NOT_FOUND;
+        return this == NOT_FOUND || this == REQUEST_FAILED;
     }
 
     /**
@@ -135,7 +141,8 @@ public enum Notice {
 
     /**
      * The severities of the toasts (ADR-024): {@code INFO} closes itself after {@value #AUTO_HIDE_DELAY_MS} ms,
-     * {@code WARNING} stays until the visitor closes it. Both can be closed by hand.
+     * {@code WARNING} stays until the visitor closes it. A toast with an action, for example the link to the login,
+     * stays until closed whatever its severity (WCAG 2.2.1, A11Y-15). Every toast can be closed by hand.
      */
     public enum Severity {
         /** A hint; closes itself. */
@@ -189,6 +196,22 @@ public enum Notice {
          */
         public int delayMs() {
             return autoHide ? AUTO_HIDE_DELAY_MS : 0;
+        }
+
+        /**
+         * @param action whether the toast offers an action, for example the link to the login.
+         * @return whether the toast closes itself: never with an action, so a keyboard user can reach it.
+         */
+        public boolean autoHide(final boolean action) {
+            return autoHide && !action;
+        }
+
+        /**
+         * @param action whether the toast offers an action.
+         * @return the delay in milliseconds before the toast closes itself; {@code 0} for a toast that stays.
+         */
+        public int delayMs(final boolean action) {
+            return autoHide(action) ? AUTO_HIDE_DELAY_MS : 0;
         }
     }
 }

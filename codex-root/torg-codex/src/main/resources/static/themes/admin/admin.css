@@ -50,7 +50,7 @@
 .codex-admin-theme .EasyMDEContainer .CodeMirror,
 .codex-admin-theme .editor-toolbar {
     background-color: rgba(255, 253, 246, 0.65);
-    border-color: var(--codex-rule);
+    border-color: var(--codex-control-border);
     color: var(--codex-ink);
 }
 .codex-admin-theme .editor-toolbar button {
@@ -96,10 +96,10 @@
 /* Field-level diagnostics (FR-021): the message below a control is Bootstrap's invalid-feedback. */
 .editorial-field-invalid .EasyMDEContainer .CodeMirror,
 .editorial-field-invalid .editor-toolbar {
-    border-color: var(--bs-form-invalid-border-color, #dc3545);
+    border-color: var(--bs-form-invalid-border-color, #9a1b1b);
 }
 fieldset.is-invalid {
-    border-left: 3px solid var(--bs-form-invalid-border-color, #dc3545);
+    border-left: 3px solid var(--bs-form-invalid-border-color, #9a1b1b);
     padding-left: 0.5rem;
 }
 
@@ -118,7 +118,7 @@ fieldset.is-invalid {
 .codex-admin-theme .ts-wrapper.single .ts-control {
   background-color: rgba(255, 253, 246, 0.65);
   color: var(--codex-ink);
-  border-color: var(--codex-rule);
+  border-color: var(--codex-control-border);
 }
 
 .codex-admin-theme .ts-dropdown {
@@ -149,4 +149,11 @@ fieldset.is-invalid {
 
 .codex-admin-theme .ts-wrapper.is-invalid .ts-control {
   border-color: var(--bs-form-invalid-border-color);
+}
+
+/* The visible marker of a required field (A11Y-16). */
+.codex-required {
+  font-weight: 400;
+  font-size: 0.875em;
+  color: var(--codex-ink-muted);
 }

@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("nto.form.new.heading") : t.text("nto.form.edit.heading"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("nto.form.new.heading") : t.text("nto.form.edit.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
             <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("nto.form.new.heading") : t.text("nto.form.edit.heading")}
@@ -23,16 +23,7 @@
         </div>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("reports.form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("reports.form.errors"))
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
@@ -42,7 +33,7 @@
             <input type="hidden" name="version" value="${view.version() == null ? "" : view.version()}">
         @endif
         <div class="mb-3">
-            <label class="form-label" for="f-name">${t.text("nto.name")}</label>
+            <label class="form-label" for="f-name">${t.text("nto.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" required>
         </div>
         <fieldset class="mb-3">
@@ -56,7 +47,7 @@
             <div class="form-text">${t.text("nto.factions.hint")}</div>
         </fieldset>
         <div class="mb-3">
-            <label class="form-label" for="f-description">${t.text("nto.description")}</label>
+            <label class="form-label" for="f-description">${t.text("nto.description")} @template.dcis.fragments.required(t = t)</label>
             <textarea class="form-control" id="f-description" name="description" rows="8" required>${view.description()}</textarea>
         </div>
         <div class="mb-3">
@@ -66,15 +57,15 @@
         </div>
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
-                <label class="form-label" for="f-publish">${t.text("nto.publish-date")}</label>
+                <label class="form-label" for="f-publish">${t.text("nto.publish-date")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-publish" name="publishDate" type="date" value="${view.publishDate()}" required>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="f-start">${t.text("nto.start")}</label>
+                <label class="form-label" for="f-start">${t.text("nto.start")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-start" name="start" type="date" value="${view.start()}" required>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="f-period">${t.text("nto.period")}</label>
+                <label class="form-label" for="f-period">${t.text("nto.period")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-period" name="period" type="text" value="${view.period()}" required aria-describedby="f-period-help">
                 <div class="form-text" id="f-period-help">${t.text("nto.period.hint")}</div>
             </div>

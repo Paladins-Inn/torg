@@ -1303,6 +1303,7 @@ class EditPage {
 	{method} +creating () : boolean
 	{method} +discardPath () : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +failed () : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +inputs () : List
@@ -1315,6 +1316,7 @@ class EditPage {
 	{method} +previewWindowPath () : String
 	{method} +revision () : String
 	{method} +saved () : boolean
+	{method} +title () : String
 	{method} +toString () : String
 }
 
@@ -1718,6 +1720,7 @@ class Input {
 	{field} -name : String
 	{field} -problems : List
 	{field} -remote : String
+	{field} -required : boolean
 	{field} -value : String
 	{field} -values : List
 	{method}  {static} +builder () : InputBuilder
@@ -1740,6 +1743,7 @@ class Input {
 	{method} +problems () : List
 	{method} +relation () : Relation
 	{method} +remote () : String
+	{method} +required () : boolean
 	{method} +rows () : List
 	{method} +toBuilder () : InputBuilder
 	{method} +toString () : String
@@ -1758,6 +1762,7 @@ class InputBuilder {
 	{field} -name : String
 	{field} -problems : List
 	{field} -remote : String
+	{field} -required : boolean
 	{field} -value : String
 	{field} -values : List
 	{method} +build () : Input
@@ -1775,6 +1780,7 @@ class InputBuilder {
 	{method} +problems ( problems : List ) : InputBuilder
 	{method} +relation ( relation : Relation ) : InputBuilder
 	{method} +remote ( remote : String ) : InputBuilder
+	{method} +required ( required : boolean ) : InputBuilder
 	{method} +rows ( rows : List ) : InputBuilder
 	{method} +toString () : String
 	{method} +value ( value : String ) : InputBuilder
@@ -3528,6 +3534,7 @@ class TableCellViewModel {
 	{field} -href : String
 	{field} -kind : CellKind
 	{field} -text : String
+	{method} +clearanceName () : String
 	{method} +cosmBadges () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -3545,6 +3552,7 @@ class TableRowViewModel {
 	{method} +detailPath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +primaryText () : String
 	{method} +toString () : String
 }
 
@@ -3790,14 +3798,10 @@ class ToastContent {
 
 
 class ToastPresentation {
-	{field} -ariaLive : String
-	{field} -ariaRole : String
 	{field} -autoHide : boolean
 	{field} -delayMs : int
 	{field} -iconCss : String
 	{field} -severityKey : String
-	{method} +ariaLive () : String
-	{method} +ariaRole () : String
 	{method} +autoHide () : boolean
 	{method} +delayMs () : int
 	{method} +equals ( o : Object ) : boolean
@@ -3836,7 +3840,7 @@ interface ToastViewModelMapper {
 	{field} {static} +AUTO_DISMISS_DELAY_MS : int
 	{method} +toActionView ( action : NotificationAction ) : ToastActionView
 	{method} +toContent ( notification : UserNotification ) : ToastContent
-	{method} +toPresentation ( severity : NotificationSeverity ) : ToastPresentation
+	{method} +toPresentation ( severity : NotificationSeverity , hasAction : boolean ) : ToastPresentation
 	{method}  {abstract} +toViewModel ( notification : UserNotification ) : ToastViewModel
 	{method}  {abstract} +toViewModels ( notifications : List ) : List
 }

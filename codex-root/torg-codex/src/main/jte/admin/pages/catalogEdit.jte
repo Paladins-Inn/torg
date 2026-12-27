@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.EditPage page
 
-@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(),
+@template.admin.layout.page(title = page.title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(),
 head = @`
     <link rel="stylesheet" href="/webjars/easymde/dist/easymde.min.css">
     <link rel="stylesheet" href="/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
@@ -10,6 +10,9 @@ head = @`
     <script src="/webjars/easymde/dist/easymde.min.js"></script>
     <script src="/torg/js/markdown-editor.js"></script>
     <script src="/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <%-- The shared accessible searchable select boxes of torg-content (A11Y-32), created by editorial-editor.js; the
+         English texts of the script apply, like the rest of the Torg Codex UI (ADR-044). --%>
+    <script src="/torg/js/searchable-selects.js" data-auto="false"></script>
     <script src="/themes/admin/editorial-editor.js"></script>
 `, content = @`
     <nav aria-label="breadcrumb">
@@ -21,8 +24,10 @@ head = @`
     <h1 class="h3 mb-3">${page.name()}</h1>
     <div id="editorial-messages">
         @for(var message : page.messages())
+            <%-- The summary of a failed submission takes the focus (editorial-editor.js, A11Y-16). --%>
             <div class="alert alert-${message.level()}" role="${"danger".equals(message.level()) ? "alert" : "status"}"
-                 id="${page.saved() ? "editorial-saved" : null}">
+                 id="${page.saved() ? "editorial-saved" : ("danger".equals(message.level()) ? "editorial-error-summary" : null)}"
+                 tabindex="${"danger".equals(message.level()) ? "-1" : null}">
                 ${message.text()}
                 @if(!message.details().isEmpty())
                     <ul class="mb-0">
@@ -76,7 +81,9 @@ head = @`
     <div class="tab-content">
         <div class="tab-pane fade${page.previewActive() ? "" : " show active"}" id="editorial-edit-pane" role="tabpanel"
              aria-labelledby="editorial-tab-edit" tabindex="0">
-            <form id="editorial-form" method="post" action="${page.path()}" data-editorial-form>
+            <%-- novalidate: the server checks the fields and names the errors at them; required marks the fields that
+                 need a value (A11Y-16). --%>
+            <form id="editorial-form" method="post" action="${page.path()}" data-editorial-form novalidate>
                 @if(page.chrome().csrf() != null)
                     <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
                 @endif
@@ -95,7 +102,7 @@ head = @`
                         @template.admin.fragments.editorialRelationships(input = input)
                     @elseif("select".equals(input.kind()))
                         <div class="mb-3">
-                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <label class="form-label" for="${input.id()}">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
                             @if(input.multiple())
                                 <input type="hidden" name="${input.name()}" value="">
                             @endif
@@ -108,9 +115,10 @@ head = @`
                         </div>
                     @elseif("enum".equals(input.kind()))
                         <div class="mb-3">
-                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <label class="form-label" for="${input.id()}">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
                             <select class="form-select${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
-                                    name="${input.name()}" aria-describedby="${input.describedBy(null)}">
+                                    name="${input.name()}" aria-describedby="${input.describedBy(null)}"
+                                    aria-invalid="${input.invalid() ? "true" : null}" required="${input.required()}">
                                 <option value="" selected="${input.value().isEmpty()}">—</option>
                                 @for(var choice : input.choices())
                                     <option value="${choice}" selected="${choice.equals(input.value())}">${choice}</option>
@@ -121,7 +129,7 @@ head = @`
                     @elseif("rows".equals(input.kind()))
                         <fieldset class="mb-3${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
                                   aria-describedby="${input.describedBy(null)}" data-rows>
-                            <legend class="form-label fs-6">${input.label()}</legend>
+                            <legend class="form-label fs-6">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</legend>
                             <input type="hidden" name="${input.name()}" value="">
                             @for(var row : input.rows())
                                 <div class="row g-2 mb-2">
@@ -170,7 +178,7 @@ head = @`
                     @elseif("list".equals(input.kind()))
                         <fieldset class="mb-3${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
                                   aria-describedby="${input.describedBy(null)}">
-                            <legend class="form-label fs-6">${input.label()}</legend>
+                            <legend class="form-label fs-6">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</legend>
                             <input type="hidden" name="${input.name()}" value="">
                             @for(var item : input.values())
                                 <input class="form-control mb-2" name="${input.name()}" value="${item}" aria-label="${input.label()}">
@@ -184,24 +192,27 @@ head = @`
                             <input type="hidden" name="${input.name()}" value="false">
                             <input class="form-check-input${input.invalid() ? " is-invalid" : ""}" type="checkbox"
                                    role="switch" id="${input.id()}" name="${input.name()}" value="true"
-                                   checked="${"true".equals(input.value())}" aria-describedby="${input.describedBy(null)}">
+                                   checked="${"true".equals(input.value())}" aria-describedby="${input.describedBy(null)}"
+                                   aria-invalid="${input.invalid() ? "true" : null}">
                             <label class="form-check-label" for="${input.id()}">${input.label()}</label>
                             @template.admin.fragments.fieldProblem(input = input)
                         </div>
                     @elseif("integer".equals(input.kind()))
                         <div class="mb-3">
-                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <label class="form-label" for="${input.id()}">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
                             <input class="form-control${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
                                    name="${input.name()}" value="${input.value()}" inputmode="numeric"
-                                   aria-describedby="${input.describedBy(null)}">
+                                   aria-describedby="${input.describedBy(null)}"
+                                   aria-invalid="${input.invalid() ? "true" : null}" required="${input.required()}">
                             @template.admin.fragments.fieldProblem(input = input)
                         </div>
                     @else
                         <div class="mb-3">
-                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <label class="form-label" for="${input.id()}">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
                             <input class="form-control${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
                                    name="${input.name()}" value="${input.value()}"
-                                   aria-describedby="${input.describedBy(null)}">
+                                   aria-describedby="${input.describedBy(null)}"
+                                   aria-invalid="${input.invalid() ? "true" : null}" required="${input.required()}">
                             @template.admin.fragments.fieldProblem(input = input)
                         </div>
                     @endif
@@ -210,7 +221,9 @@ head = @`
         </div>
         <div class="tab-pane fade${page.previewActive() ? " show active" : ""}" id="editorial-preview-pane"
              role="tabpanel" aria-labelledby="editorial-tab-preview" tabindex="0">
-            <div id="editorial-preview" aria-live="polite">
+            <%-- No live region (A11Y-20): editorial-editor.js announces a short message after each preview, and it
+                 reports failed previews itself (A11Y-19). --%>
+            <div id="editorial-preview" data-reports-failures>
                 @if(page.preview() != null)
                     @template.admin.fragments.editorialPreview(preview = page.preview())
                 @else

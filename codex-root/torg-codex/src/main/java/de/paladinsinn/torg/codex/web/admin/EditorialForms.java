@@ -213,7 +213,7 @@ final class EditorialForms {
             String name = VALUES + field.key();
             String id = "field-" + field.key();
             Object value = saved.get(field.key());
-            var input = EditorialViews.Input.builder().name(name).id(id).label(field.label());
+            var input = EditorialViews.Input.builder().name(name).id(id).label(field.label()).required(field.required());
             if (field.relationship() && field.mutable()) {
                 inputs.add(relationship(field, value, draft, Objects.requireNonNull(searches.get(field.key()),
                         "relationship search"), labels));
@@ -229,7 +229,7 @@ final class EditorialForms {
                 for (Field child : field.children()) {
                     String childName = name + "." + child.key();
                     inputs.add(EditorialViews.Input.builder().kind(kind(child)).name(childName).id(id + "-" + child.key())
-                            .label(field.label() + " " + child.label().toLowerCase(Locale.ROOT))
+                            .label(field.label() + " " + child.label().toLowerCase(Locale.ROOT)).required(child.required())
                             .value(retained(draft, childName, record.get(child.key()))).build());
                 }
             } else if (field.kind() == Kind.REFERENCE) {
@@ -347,7 +347,8 @@ final class EditorialForms {
                 .forEach(result -> options.add(new EditorialViews.Option(result.value(), result.label(), false)));
         String query = draft == null ? null : draft.getFirst(name + QUERY);
         return EditorialViews.Input.builder().kind("relationship").name(name).id("relation-" + field.key())
-                .label(field.label()).multiple(field.repeated()).options(options).remote(search.remote())
+                .label(field.label()).required(field.required()).multiple(field.repeated()).options(options)
+                .remote(search.remote())
                 .relation(new EditorialViews.Relation(!field.repeated(), query, search.nextOffset(),
                         search.fallbackPath())).build();
     }

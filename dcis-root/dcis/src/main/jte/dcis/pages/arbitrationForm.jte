@@ -7,7 +7,7 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{var heading = view.editing() ? t.text("arbitration.form.edit.heading") : t.text("arbitration.form.start.heading");}
-@template.dcis.layout.page(frame = view.frame(), title = heading, content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = heading, content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi ${view.editing() ? "bi-pencil" : "bi-bank"} me-2" aria-hidden="true"></i>${heading}</h1>
         @if(view.id() != null)
@@ -24,16 +24,7 @@
         @endif
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert" id="arb-errors">
-            <strong>${t.text("arbitration.form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("arbitration.form.errors"), id = "arb-errors")
 
     <dl class="row dcis-facts">
         <dt class="col-sm-3">${t.text("arbitration.subject")}</dt>
@@ -64,14 +55,14 @@
             @endif
         @endif
         <div class="mb-3">
-            <label class="form-label" for="arb-name">${t.text("arbitration.name")}</label>
+            <label class="form-label" for="arb-name">${t.text("arbitration.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control${view.isInvalid("name") ? " is-invalid" : ""}" id="arb-name" name="name" type="text"
                    value="${view.name()}" maxlength="100" required aria-describedby="arb-name-hint"
                    aria-invalid="${view.isInvalid("name") ? "true" : "false"}">
             <div class="form-text" id="arb-name-hint">${t.text("arbitration.form.name.hint")}</div>
         </div>
         <div class="mb-3">
-            <label class="form-label" for="arb-claim-input">${t.text("arbitration.claim")}</label>
+            <label class="form-label" for="arb-claim-input">${t.text("arbitration.claim")} @template.dcis.fragments.required(t = t)</label>
             <textarea class="form-control${view.isInvalid("claim") ? " is-invalid" : ""}" id="arb-claim-input" name="claim" rows="6"
                       maxlength="5000" required aria-describedby="arb-claim-hint"
                       aria-invalid="${view.isInvalid("claim") ? "true" : "false"}">${view.claim()}</textarea>

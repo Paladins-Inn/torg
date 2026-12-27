@@ -46,9 +46,20 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
   * single references (a tag's parent, a vehicle weapon): `<select>` with an empty choice;
   * relationships (list members, perks of a group, unlocking perks, the lists of a member, the group of a perk):
     `<select>` / `<select multiple>` showing the current members as selected options.
-. **Searchable select boxes in the DCIS.** The DCIS uses the same WebJar assets. Its layout loads them on every page.
-  Its script `searchable-selects.js` enhances every `<select>` with more than `20` entries, that is options with a
-  non-empty value; `multiple` select boxes follow the same rule. Select boxes with `20` entries or fewer stay native.
+  * The editor creates each control through the shared script of decision 2 in its manual mode, with its own
+    settings for the options loaded while typing and for new tags. The shared script adds the accessible additions.
+    Its texts are English like the rest of the Torg Codex UI ({adr-044}), and the number of matching entries is
+    announced through the one live region of the layout.
+. **One shared script for accessible searchable select boxes.** The script `/torg/js/searchable-selects.js` of
+  `torg-content` is the one implementation for both applications. Its texts come from the data attributes of its
+  script tag, which the application fills from the bundle `i18n/torg-searchable-selects` of `torg-content`; without
+  them, the English texts apply. An application can set an announce function, which then announces the number of
+  matching entries instead of the status of the control. With `data-auto="false"`, the application creates each
+  control itself through `TorgSearchableSelects.enhance(select, settings)`; the rules of the accessible additions
+  below apply in both modes.
+. **Searchable select boxes in the DCIS.** The DCIS uses the same WebJar assets. Its layout loads them and the shared
+  script in its automatic mode on every page. The script enhances every `<select>` with more than `20` entries, that
+  is options with a non-empty value; `multiple` select boxes follow the same rule. Select boxes with `20` entries or fewer stay native.
   The script enhances the select boxes at load and in the content that htmx swaps in (`htmx:after:settle`). An
   enhanced select box stays enhanced while the page is open:
   * When htmx swaps the options of an enhanced select box, the control reads the options and the chosen value from it
@@ -109,6 +120,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The accessible searchable select boxes move into the shared script `/torg/js/searchable-selects.js` of
+  `torg-content` with the bundle `i18n/torg-searchable-selects`; the Torg Codex editor uses it in its manual mode.
 | 2026-12-25
 | Relationship selects show no locked members any more, because the editorial access has no read-only state
   ({adr-025}).

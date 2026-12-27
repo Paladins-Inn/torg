@@ -5,7 +5,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("briefing.form.new") : t.text("briefing.form.edit"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("briefing.form.new") : t.text("briefing.form.edit"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("briefing.form.new") : t.text("briefing.form.edit")}</h1>
         <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
@@ -27,7 +27,7 @@
         <div class="col-12 col-lg-8">
         @if(view.create())
             <div class="mb-3">
-                <label class="form-label" for="f-mission">${t.text("briefing.mission")}</label>
+                <label class="form-label" for="f-mission">${t.text("briefing.mission")} @template.dcis.fragments.required(t = t)</label>
                 <%-- The tile beside the fields follows the choice (HTMX): on a change of the select, and after the date
                      reloaded the options, which may drop the chosen mission (htmx:after:settle of the select fires only
                      when new options were swapped in, not after a failed request). Without JavaScript it shows after
@@ -45,7 +45,7 @@
             <p><span class="text-muted">${t.text("briefing.mission")}:</span> ${view.missionName()}</p>
         @endif
         <div class="mb-3">
-            <label class="form-label" for="f-faction">${t.text("field.faction")}</label>
+            <label class="form-label" for="f-faction">${t.text("field.faction")} @template.dcis.fragments.required(t = t)</label>
             <select class="form-select" id="f-faction" name="faction" required>
                 @for(var option : view.factions())
                     <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -62,7 +62,7 @@
             <legend class="form-label fs-6 mb-1">${t.text("briefing.date")}</legend>
             <div class="row g-2">
                 <div class="col-12 col-sm-6 col-lg-4">
-                    <label class="form-label small" for="f-date">${t.text("time.date")}</label>
+                    <label class="form-label small" for="f-date">${t.text("time.date")} @template.dcis.fragments.required(t = t)</label>
                     @if(view.create())
                         <%-- The missions follow the date: only missions that have not ended at the date are offered (HTMX). --%>
                         <input class="form-control" id="f-date" name="date" type="date" value="${view.date()}" required
@@ -74,7 +74,7 @@
                     @endif
                 </div>
                 <div class="col-6 col-sm-3 col-lg-2">
-                    <label class="form-label small" for="f-hour">${t.text("time.hour")}</label>
+                    <label class="form-label small" for="f-hour">${t.text("time.hour")} @template.dcis.fragments.required(t = t)</label>
                     <select class="form-select" id="f-hour" name="hour" data-searchable="false" required>
                         @for(var option : view.hours())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -82,7 +82,7 @@
                     </select>
                 </div>
                 <div class="col-6 col-sm-3 col-lg-2">
-                    <label class="form-label small" for="f-minute">${t.text("time.minute")}</label>
+                    <label class="form-label small" for="f-minute">${t.text("time.minute")} @template.dcis.fragments.required(t = t)</label>
                     <select class="form-select" id="f-minute" name="minute" required>
                         @for(var option : view.minutes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -90,7 +90,7 @@
                     </select>
                 </div>
                 <div class="col-12 col-lg-4">
-                    <label class="form-label small" for="f-time-zone">${t.text("time.zone")}</label>
+                    <label class="form-label small" for="f-time-zone">${t.text("time.zone")} @template.dcis.fragments.required(t = t)</label>
                     <select class="form-select" id="f-time-zone" name="timeZone" required>
                         @for(var option : view.zones())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -101,23 +101,23 @@
             <div class="form-text" id="f-date-hint">${t.text("briefing.date.hint")}</div>
         </fieldset>
         <div class="mb-3">
-            <label class="form-label" for="f-location">${t.text("briefing.location")}</label>
+            <label class="form-label" for="f-location">${t.text("briefing.location")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control" id="f-location" name="location" type="text" maxlength="200" value="${view.location()}" required>
         </div>
         <div class="row g-3 mb-3">
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="f-max-operatives">${t.text("field.maxOperatives")}</label>
+                <label class="form-label" for="f-max-operatives">${t.text("field.maxOperatives")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-max-operatives" name="maxOperatives" type="number" min="1" max="99" step="1" value="${view.maxOperatives()}" required>
             </div>
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="f-reserved-places">${t.text("field.reservedPlaces")}</label>
+                <label class="form-label" for="f-reserved-places">${t.text("field.reservedPlaces")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-reserved-places" name="reservedPlaces" type="number" min="0" max="99" step="1" value="${view.reservedPlaces()}" required aria-describedby="f-reserved-places-hint">
                 <div class="form-text" id="f-reserved-places-hint">${t.text("briefing.places.hint")}</div>
             </div>
         </div>
         </div>
         <div class="col-12 col-lg-4">
-            <div id="dcis-related-tile" class="dcis-related-tile" aria-live="polite">
+            <div id="dcis-related-tile" class="dcis-related-tile">
                 @template.dcis.fragments.relatedTile(related = related)
             </div>
         </div>

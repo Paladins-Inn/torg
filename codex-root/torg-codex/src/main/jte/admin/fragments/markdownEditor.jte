@@ -3,13 +3,14 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.Input input
 
 <div class="mb-3 editorial-markdown${input.invalid() ? " editorial-field-invalid" : ""}">
-    <label class="form-label" for="${input.id()}" id="${input.id()}-label">${input.label()}</label>
+    <label class="form-label" for="${input.id()}" id="${input.id()}-label">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
     <%-- Shown by editorial-editor.js once EasyMDE captures Tab for list indentation (A11Y-30). --%>
     <div class="form-text mt-0 mb-1" id="${input.id()}-keys" data-editor-keys hidden>
         Press Escape, then Tab or Shift+Tab, to leave the editor.
     </div>
     <textarea class="form-control font-monospace${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
-              name="${input.name()}" rows="14" data-markdown-editor aria-describedby="${input.describedBy(input.id() + "-help")}">
+              name="${input.name()}" rows="14" data-markdown-editor aria-describedby="${input.describedBy(input.id() + "-help")}"
+              aria-invalid="${input.invalid() ? "true" : null}" required="${input.required()}">
 ${input.value()}</textarea>
     @template.admin.fragments.fieldProblem(input = input)
     <div class="form-text" id="${input.id()}-help">
@@ -44,8 +45,9 @@ ${input.value()}</textarea>
                                placeholder="Search by name" autocomplete="off">
                     </div>
                     <%-- Refused link searches carry their safe reason, shown below the search box (FR-021). --%>
+                    <%-- No live region (A11Y-20): editorial-editor.js announces the number of matches. --%>
                     <div class="list-group list-group-flush mt-1 editorial-link-results" data-link-results
-                         aria-live="polite" hx-status:403="swap:innerHTML" hx-status:409="swap:innerHTML"
+                         hx-status:403="swap:innerHTML" hx-status:409="swap:innerHTML"
                          hx-status:422="swap:innerHTML"></div>
                 </div>
             @endif

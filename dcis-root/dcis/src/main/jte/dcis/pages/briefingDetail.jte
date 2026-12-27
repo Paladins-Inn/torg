@@ -5,7 +5,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.missionName(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.missionName(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("briefing.heading", view.missionName())}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
@@ -114,7 +114,7 @@
                                     @if(member.needsAcknowledgement())
                                         <div class="form-check small mb-1">
                                             <input class="form-check-input" type="checkbox" name="acknowledged" value="true" id="ack-${member.operativeId()}" required>
-                                            <label class="form-check-label" for="ack-${member.operativeId()}">${t.text("briefing.confirm.acknowledge", member.tile().factionLabel(), view.faction())}</label>
+                                            <label class="form-check-label" for="ack-${member.operativeId()}">${t.text("briefing.confirm.acknowledge", member.tile().factionLabel(), view.faction())} @template.dcis.fragments.required(t = t)</label>
                                         </div>
                                     @endif
                                     <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.confirm")}</button>
@@ -152,7 +152,7 @@
                     <%-- A fixed width, so that a searchable picker (ADR-034) does not move the button when it gets or
                          loses the focus. --%>
                     <div class="dcis-picker">
-                        <label class="form-label" for="add-operative">${t.text("briefing.add.operative")}</label>
+                        <label class="form-label" for="add-operative">${t.text("briefing.add.operative")} @template.dcis.fragments.required(t = t)</label>
                         <select class="form-select" id="add-operative" name="operative" required>
                             @for(var option : view.addable())
                                 <option value="${option.value()}">${option.label()}</option>
@@ -184,7 +184,7 @@
                 <form method="post" action="${view.url()}/register" class="d-flex flex-wrap gap-2 align-items-end">
                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
                     <div class="dcis-picker">
-                        <label class="form-label" for="register-operative">${t.text("briefing.register.operative")}</label>
+                        <label class="form-label" for="register-operative">${t.text("briefing.register.operative")} @template.dcis.fragments.required(t = t)</label>
                         <select class="form-select" id="register-operative" name="operative" required>
                             @for(var option : view.myOperatives())
                                 <option value="${option.value()}">${option.label()}</option>

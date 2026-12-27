@@ -10,7 +10,7 @@
     summary = @`Showing <strong>${pagination.from()}&ndash;${pagination.to()}</strong> of <strong>${pagination.total()}</strong>`,
     label = "Pagination", firstLabel = "First page", previousLabel = "Previous page", nextLabel = "Next page",
     lastLabel = "Last page", pageLabel = "Page {0} of {1}",
-    hxTarget = "#catalog-results", hxPushUrl = true, id = "catalog-pagination",
+    hxTarget = "#catalog-results", hxPushUrl = true, id = "catalog-pagination", controlId = "catalog-pager",
     sizeOptions = pagination.sizes(), selectedSize = pagination.selectedSize(), sizeAction = pagination.actionPath(),
     stateParams = pagination.stateEntries(), sizeId = "catalog-page-size", sizeLabel = "Entries per page",
     applyLabel = "Apply")

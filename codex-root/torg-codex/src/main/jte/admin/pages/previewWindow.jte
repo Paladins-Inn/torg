@@ -10,7 +10,7 @@ scripts = @`
         Preview of the draft in the editor window. Use Preview or Open preview in window there to refresh it; the
         ownership switches below update both previews while the editor window is open.
     </p>
-    <div id="editorial-preview" aria-live="polite" data-preview-window-content>
+    <div id="editorial-preview" data-preview-window-content>
         @template.admin.fragments.editorialPreview(preview = page.preview())
     </div>
 `)

@@ -7,7 +7,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = t.text("decision-point.rate.title", view.name()), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = t.text("decision-point.rate.title", view.name()), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-trophy me-2" aria-hidden="true"></i>${t.text("decision-point.rate.title", view.name())}</h1>
     </div>
@@ -34,7 +34,7 @@
                 <tbody>
                     @for(var row : view.rows())
                         <tr>
-                            <th scope="row"><label for="f-xp-${row.slug()}">${row.faction()}</label></th>
+                            <th scope="row"><label for="f-xp-${row.slug()}">${row.faction()} @template.dcis.fragments.required(t = t)</label></th>
                             <td><input class="form-control" id="f-xp-${row.slug()}" name="xp.${row.slug()}" type="number"
                                        min="0" max="100000" step="1" inputmode="numeric" value="${row.xp()}" required></td>
                             <td class="text-end">${row.balance()}</td>

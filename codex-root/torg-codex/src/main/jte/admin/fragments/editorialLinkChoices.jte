@@ -1,6 +1,9 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.Links links
+<%-- editorial-editor.js announces the text of data-announce through the live region of the layout (A11Y-20). --%>
+<span hidden data-announce="${links.options().isEmpty() ? "No matching record." : links.options().size()
+        + (links.options().size() == 1 ? " matching record" : " matching records") + (links.more() ? ", more match." : ".")}"></span>
 
 @if(links.options().isEmpty())
     <p class="form-text mb-0">No matching record can be linked with your editorial permissions.</p>

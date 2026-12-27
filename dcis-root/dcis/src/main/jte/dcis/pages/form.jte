@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("form.new.heading") : t.text("form.edit.heading"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("form.new.heading") : t.text("form.edit.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
             <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2"></i>${view.create() ? t.text("form.new.heading") : t.text("form.edit.heading")}
@@ -23,16 +23,7 @@
         </div>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = view.errorFields())
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
@@ -59,7 +50,7 @@
                     </dl>
                 @endif
                 <div class="mb-3">
-                    <label class="form-label" for="f-name">${t.text("operative.name")}</label>
+                    <label class="form-label" for="f-name">${t.text("operative.name")} @template.dcis.fragments.required(t = t)</label>
                     <input class="form-control${view.nameError() != null ? " is-invalid" : ""}" id="f-name" name="name" type="text" value="${view.name()}" required
                            aria-invalid="${view.nameError() != null ? "true" : null}"
                            aria-describedby="${view.nameError() != null ? "f-name-error" : null}">

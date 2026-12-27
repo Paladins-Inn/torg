@@ -119,9 +119,17 @@ Feature: Home page of the DCIS
   Scenario: Closing a toast
     Given a page shows a toast
     Then an information toast closes itself after six seconds
+    And a toast with an action, such as the login, stays until the visitor closes it
     And a warning toast stays until the visitor closes it
     And the visitor closes every toast with its close button
     And the toast takes no keyboard focus
+    And the focus moves to the main content when the visitor closes a toast that has the focus
+
+  Scenario: Failing to update a part of a page
+    Given a page updates a part of itself without a new page
+    When the request fails with a server error, a network error, or another client error
+    Then the page stays and shows the warning toast that the request did not succeed
+    And an error mark with an icon and a text marks the part that was not updated
 
   Scenario: Keeping the answers of the REST API
     Given a request to the REST API, a static resource, or the actuator

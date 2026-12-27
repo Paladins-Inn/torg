@@ -68,6 +68,10 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
   (`--bs-body-color`, `--bs-secondary-color`, `--bs-link-color`, etc.) scoped to
   `body.codex-reader-theme`, which is the "Easy Domain Theming via CSS Variables" customization path
   {adr-020} already names -- no Sass recompilation is needed.
+* Form controls, the pager, and the progress bar draw their boundary with the token `--codex-control-border`, which
+  reaches 3:1 against the parchment and the field background (WCAG 1.4.11). `--codex-rule` stays for decorative lines.
+  Field errors use the dark red `--codex-error`. Links in the system information bar, which sits on the warning colour
+  outside the parchment, use a dark ink instead of the light link colour of the marble.
 * The textures are stored as palette-quantised images with an opaque fill instead of an alpha channel, to keep
   the per-page payload small. They keep their pixel dimensions, because they are `background-size: cover`
   textures, not foreground images.
@@ -92,6 +96,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Added the control border token `--codex-control-border`, the error colour `--codex-error`, and the dark links of the
+system information bar.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-11

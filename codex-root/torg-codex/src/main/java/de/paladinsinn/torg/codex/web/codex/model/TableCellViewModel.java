@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.codex.web.codex.model;
 
 import de.paladinsinn.torg.codex.domain.catalog.ColumnDescriptor.CellKind;
+import de.paladinsinn.torg.codex.domain.markup.EntityType;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 
 import java.util.List;
 
@@ -24,4 +26,18 @@ public record TableCellViewModel(
         String href,
         List<CosmBadgeViewModel> cosmBadges,
         SanitizedHtml markupValue) {
+
+    /**
+     * The name of the clearance level that a clearance cell shows only as its Greek letter, for a visually hidden text
+     * next to the letter (A11Y-26).
+     *
+     * @return the display name of the clearance level, for example {@code Alpha}; empty for another kind of cell or an
+     *         empty clearance cell.
+     */
+    public String clearanceName() {
+        if (kind != CellKind.CLEARANCE_BADGE || text == null || text.isEmpty()) {
+            return "";
+        }
+        return EntityType.toDisplayName(ClearanceLevel.fromDb(text).getFullName());
+    }
 }

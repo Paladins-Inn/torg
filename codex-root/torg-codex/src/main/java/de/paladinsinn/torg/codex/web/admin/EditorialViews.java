@@ -136,12 +136,14 @@ public final class EditorialViews {
      * @param remote option search endpoint of a select control (ADR-034), or {@code null} when all options are
      *               rendered into the page
      * @param creatable whether new values may be typed in, such as new tags (ADR-035)
+     * @param required whether the field needs a value; the label shows "(required)" and the control carries
+     *                 {@code required} (A11Y-16)
      */
     @lombok.Builder(toBuilder = true)
     public record Input(String kind, String name, String id, String label, String value, List<String> choices,
                         List<Row> rows, List<Column> columns, List<String> values, List<Option> options,
                         Relation relation, List<Option> markers, List<Option> links, List<String> problems,
-                        boolean multiple, String remote, boolean creatable) {
+                        boolean multiple, String remote, boolean creatable, boolean required) {
         public Input {
             value = value == null ? "" : value;
             choices = choices == null ? List.of() : List.copyOf(choices);
@@ -345,6 +347,16 @@ public final class EditorialViews {
         /** Whether the Preview tab is shown first, as after a native preview submission without JavaScript. */
         public boolean previewActive() {
             return preview != null;
+        }
+
+        /** Whether a save or a preview submitted without JavaScript failed, shown as a danger alert (A11Y-16). */
+        public boolean failed() {
+            return messages.stream().anyMatch(message -> "danger".equals(message.level()));
+        }
+
+        /** The title of the page; after a failed submission it starts with "Error: " (A11Y-16). */
+        public String title() {
+            return failed() ? "Error: " + chrome.title() : chrome.title();
         }
     }
 }

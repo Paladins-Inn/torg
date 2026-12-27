@@ -17,7 +17,9 @@
 <div class="card shadow-sm" data-announce="${resultAnnouncement}">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
-            <span>
+            <%-- The focus target after an HTMX swap whose control is gone, for example the link to the next page on the
+                 last page (A11Y-18). --%>
+            <span id="catalog-summary" tabindex="-1" data-catalog-focus>
                 @if(pagination != null)
                     Showing <strong>${pagination.from()}&ndash;${pagination.to()}</strong> of
                     <strong>${model.matchingCount()}</strong>
@@ -75,16 +77,17 @@
                     @for(var col : model.headers())
                         @if(col.sortable())
                             <th scope="col" aria-sort="${col.activeSort() ? (col.ascending() ? "ascending" : "descending") : "none"}">
-                                <a href="${col.sortUrl()}"
+                                <%-- The stable id keeps the focus on the link after the HTMX swap (A11Y-18). --%>
+                                <a href="${col.sortUrl()}" id="catalog-sort-${col.key()}"
                                    hx-get="${col.sortUrl()}"
                                    hx-target="#catalog-results"
                                    hx-push-url="true"
                                    class="link-dark text-decoration-none d-inline-flex align-items-center gap-1">
                                     <span>${col.label()}</span>
                                     @if(col.activeSort())
-                                        <i class="bi ${col.ascending() ? "bi-sort-alpha-down" : "bi-sort-alpha-up"} text-primary"></i>
+                                        <i class="bi ${col.ascending() ? "bi-sort-alpha-down" : "bi-sort-alpha-up"} codex-sort-icon" aria-hidden="true"></i>
                                     @else
-                                        <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>
+                                        <i class="bi bi-arrow-down-up codex-sort-icon small" aria-hidden="true"></i>
                                     @endif
                                 </a>
                             </th>
@@ -110,6 +113,7 @@
                 @else
                     @for(var row : model.rows())
                         <tr>
+                            !{var entryName = row.primaryText();}
                             @for(var cell : row.cells())
                                 <td>
                                     @if(cell.kind() == CellKind.PRIMARY_LINK)
@@ -118,7 +122,7 @@
                                         @template.codex.fragments.richText(content = cell.markupValue())
                                     @elseif(cell.kind() == CellKind.CLEARANCE_BADGE)
                                         @if(!cell.text().isEmpty())
-                                            <span class="badge text-bg-dark clearance-badge">${cell.text()}</span>
+                                            <span class="badge text-bg-dark clearance-badge"><span aria-hidden="true">${cell.text()}</span><span class="visually-hidden">${cell.clearanceName()}</span></span>
                                         @endif
                                     @elseif(cell.kind() == CellKind.COSM_BADGES)
                                         @for(var badge : cell.cosmBadges())
@@ -130,13 +134,14 @@
                                         @endif
                                     @elseif(cell.kind() == CellKind.BOOLEAN_FLAG)
                                         @if(!cell.text().isEmpty())
-                                            <span class="badge text-bg-warning"><i class="bi bi-check-lg"></i></span>
+                                            <span class="badge text-bg-warning"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">${cell.text()}</span></span>
                                         @endif
                                     @elseif(cell.kind() == CellKind.EXTERNAL_LINK)
                                         @if(!cell.href().isEmpty())
                                             <a href="${cell.href()}" target="_blank" rel="noopener noreferrer"
                                                class="btn btn-sm btn-outline-primary py-0 px-2">
-                                                <i class="bi bi-box-arrow-up-right me-1"></i>${cell.text()}
+                                                <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>${cell.text()}<span
+                                                        class="visually-hidden">: ${entryName} on DriveThruRPG (opens in a new tab)</span>
                                             </a>
                                         @endif
                                     @elseif(cell.kind() == CellKind.DOWNLOAD_LINK)

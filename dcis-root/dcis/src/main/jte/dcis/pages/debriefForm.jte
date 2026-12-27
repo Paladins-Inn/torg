@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("debrief.form.new") : t.text("debrief.form.edit"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.create() ? t.text("debrief.form.new") : t.text("debrief.form.edit"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("debrief.form.new") : t.text("debrief.form.edit")}</h1>
         <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
@@ -24,7 +24,7 @@
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
         @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
         <div class="mb-3">
-            <label class="form-label" for="f-success">${t.text("debrief.success")}</label>
+            <label class="form-label" for="f-success">${t.text("debrief.success")} @template.dcis.fragments.required(t = t)</label>
             <select class="form-select" id="f-success" name="success" required>
                 @for(var option : view.successes())
                     <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -32,7 +32,7 @@
             </select>
         </div>
         <div class="mb-3">
-            <label class="form-label" for="f-description">${t.text("debrief.description")}</label>
+            <label class="form-label" for="f-description">${t.text("debrief.description")} @template.dcis.fragments.required(t = t)</label>
             <textarea class="form-control" id="f-description" name="description" rows="6" maxlength="5000" required>${view.description()}</textarea>
         </div>
         <h2 class="h5">${t.text("debrief.operatives")}</h2>
@@ -43,7 +43,7 @@
             <fieldset class="border rounded p-3 mb-3">
                 <legend class="fs-6 float-none w-auto px-2">${member.name()}</legend>
                 <div class="mb-3">
-                    <label class="form-label" for="f-success-${member.operativeId()}">${t.text("debrief.success")}</label>
+                    <label class="form-label" for="f-success-${member.operativeId()}">${t.text("debrief.success")} @template.dcis.fragments.required(t = t)</label>
                     <select class="form-select" id="f-success-${member.operativeId()}" name="success.${member.operativeId()}" required>
                         @for(var option : member.successes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -51,7 +51,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="form-label" for="f-description-${member.operativeId()}">${t.text("debrief.description")}</label>
+                    <label class="form-label" for="f-description-${member.operativeId()}">${t.text("debrief.description")} @template.dcis.fragments.required(t = t)</label>
                     <textarea class="form-control" id="f-description-${member.operativeId()}" name="description.${member.operativeId()}" rows="3" maxlength="5000" required>${member.description()}</textarea>
                 </div>
             </fieldset>

@@ -898,6 +898,7 @@ class AssignOwnerView {
 	{method} +cancelUrl () : String
 	{method} +candidates () : List
 	{method} +equals ( o : Object ) : boolean
+	{method} +errorFields () : Map
 	{method} +errors () : List
 	{method} +frame () : Frame
 	{method} +hashCode () : int
@@ -1419,7 +1420,7 @@ class BriefingViewMapper {
 	{method} -otherFactionGroups ( briefing : Briefing , addable : List ) : List
 	{method}  {static} +pageUrl ( path : String , deleted : boolean , extra : Map , page : int ) : String
 	{method} +paging ( page : Page , urlOf : IntFunction ) : Paging
-	{method} -periodPicker ( values : MissionFormInput ) : PeriodPicker
+	{method} -periodPicker ( values : MissionFormInput , submitted : boolean ) : PeriodPicker
 	{method} -stored ( mission : Mission ) : MissionFormInput
 	{method} -stored ( briefing : Briefing , defaultFaction : String ) : BriefingFormInput
 	{method} -successLabel ( success : OutcomeLevel ) : String
@@ -3508,6 +3509,11 @@ class Factions {
 }
 
 
+class FieldErrors {
+	{method}  {static} +of ( errors : List , fieldError : String , fieldId : String ) : Map
+}
+
+
 class FormDates {
 	{field} {static} -NANOS_PER_MILLI : int
 	{field} -time : UserTime
@@ -3548,6 +3554,7 @@ class FormView {
 	{method} +create () : boolean
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +errorFields () : Map
 	{method} +errors () : List
 	{method} +frame () : Frame
 	{method} +hashCode () : int
@@ -4893,6 +4900,7 @@ enum Notice {
 	{field} +LOGIN_FAILED
 	{field} +LOGIN_REQUIRED
 	{field} +NOT_FOUND
+	{field} +REQUEST_FAILED
 	{field} +SYSTEM_INFORMATION_CONFLICT
 	{field} +SYSTEM_INFORMATION_DELETED
 	{field} +SYSTEM_INFORMATION_SAVED
@@ -5512,17 +5520,31 @@ class PartyData {
 
 
 class PeriodPicker {
+	{field} {static} +DAYS_ID : String
+	{field} {static} +MONTHS_ID : String
+	{field} {static} +WEEKS_ID : String
 	{field} -days : String
+	{field} -daysError : String
 	{field} -endsOn : String
 	{field} -months : String
+	{field} -monthsError : String
+	{field} -periodError : String
 	{field} -weeks : String
+	{field} -weeksError : String
 	{method} +days () : String
+	{method} +daysError () : String
 	{method} +endsOn () : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +errorFields ( prefix : String ) : Map
+	{method} +errorIds ( field : String ) : String
 	{method} +hashCode () : int
 	{method} +months () : String
+	{method} +monthsError () : String
+	{method} +periodError () : String
+	{method}  {static} -put ( fields : Map , prefix : String , error : String , id : String ) : void
 	{method} +toString () : String
 	{method} +weeks () : String
+	{method} +weeksError () : String
 }
 
 

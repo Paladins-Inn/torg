@@ -164,7 +164,8 @@
                     <span>${pub.name()}</span>
                 @endif
                 @if(pub.storeUrl() != null)
-                    (<a href="${pub.storeUrl()}" target="_blank" rel="noopener noreferrer">DriveThruRPG</a>)
+                    (<a href="${pub.storeUrl()}" target="_blank" rel="noopener noreferrer">DriveThruRPG<span
+                        class="visually-hidden">: ${pub.name()} (opens in a new tab)</span></a>)
                 @endif
             @endfor
         </footer>

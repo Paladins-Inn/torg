@@ -12,11 +12,13 @@
 @param String loginUrl = null
 
 !{var severity = notice.severity();}
+<%-- A toast with the login link stays until closed, so a keyboard user can reach the link (WCAG 2.2.1, A11Y-15). --%>
+!{var action = loginUrl != null;}
 <div class="toast${visible ? " show" : ""} dcis-toast dcis-toast-${severity.cssName()} border-0 mb-2"
      data-dcis-notice="${visible ? notice.code() : null}"
      data-toast-init="pending"
-     data-bs-autohide="${String.valueOf(severity.autoHide())}"
-     data-bs-delay="${severity.delayMs()}">
+     data-bs-autohide="${String.valueOf(severity.autoHide(action))}"
+     data-bs-delay="${severity.delayMs(action)}">
     <div class="toast-header">
         <i class="bi ${severity.icon()} me-2" aria-hidden="true"></i>
         <strong class="me-auto">${t.text(severity.key())}</strong>

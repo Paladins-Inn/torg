@@ -61,7 +61,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      Session with `repository-type: default` does not deliver.
 
 4. **Severity Semantics, Surface Isolation, Security, and Logging**:
-   * `INFO` and `SUCCESS` toasts auto-dismiss after `6000 ms` while remaining manually closeable; `WARNING` and `ERROR` toasts are sticky until explicitly closed.
+   * `INFO` and `SUCCESS` toasts auto-dismiss after `6000 ms` while remaining manually closeable; `WARNING` and `ERROR` toasts are sticky until explicitly closed. A toast with an action stays until it is closed, whatever its severity.
+   * A toast has no live role of its own. Both layouts of the Torg Codex have one polite live region, and the script announces the title and the text of each toast once through it, also for a toast rendered into a loaded page. A toast never takes the focus; when a focused toast closes, the focus moves to the next toast or to the main landmark.
+   * A failed htmx request that shows nothing (an error answer that is not swapped, a network error, or a timeout) shows the client-side error toast "Request failed" and announces it. A target that reports its failures itself, such as the catalog results or the editorial preview, is excluded.
    * Optional actions (`RELOAD_CURRENT_PAGE` and validated root-relative `NAVIGATE_URL`) never trigger unsolicited mid-reading page replacement.
    * Reader and `/admin` controllers (`CodexNotificationController`, `AdminNotificationController`) remain strictly separated in `web.codex` and `web.admin` while sharing non-controller support/presentation types in `web.notification` mapped via MapStruct ({adr-014}).
    * SSE stream and acknowledgment requests are classified as background control traffic: logged at `TRACE` start/completion (never `DEBUG`/`INFO`) and excluded from `torg.codex.web.page` page timers ({adr-022}, {adr-023}).
@@ -82,7 +84,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * Every notification of the DCIS UI is a Bootstrap toast with the presentation of decision 5: top centre over the
      content column, a solid severity colour, a stronger shadow, and a short slide-in that is off under
      `prefers-reduced-motion`. The dismissal of decision 4 applies: `INFO` toasts close themselves after `6000 ms`,
-     `WARNING` toasts stay until closed, and every toast can be closed by hand.
+     `WARNING` toasts stay until closed, and every toast can be closed by hand. A toast with an action, such as the
+     link to the login, stays until closed whatever its severity, so a keyboard user can reach the action (WCAG 2.2.1).
+     When a toast closes while it has the focus, the focus moves to the main content.
    * `INFO` toasts use the dark brand colour of the DCIS (`--dcis-brand-bg`, the colour of the sidebar) with white
      text (WCAG AA). The red stays free for errors.
    * A toast has no live role of its own. Every page has one polite live region in the shared layout, and the script
@@ -96,6 +100,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      toast from a template of the shared layout and puts an error mark with an icon and a text at the affected place:
      the element that the answer would have filled, otherwise the element of the request. The answer is the same for
      a missing object and for one that the user may not see.
+   * Every other failed HTMX request (a server error, a network error, or another client error) shows the `WARNING`
+     toast `request-failed` from a template of the shared layout and an error mark in the same way. An answer that
+     leads elsewhere (`HX-Redirect`) or that names its own notification shows nothing more.
    * The tile of a deleted entry that the user may not open loads no detail page: it sends an HTMX request, and the
      list shows the toast `not-found` with an error mark at the tile.
    * The DCIS keeps its own copy of the markup, the styles, and the script, as {adr-020} requires.
@@ -143,6 +150,13 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Changed decision 7: a toast of the DCIS with an action stays until closed, and the focus of a closed toast moves to
+the main content; every other failed HTMX request shows the toast `request-failed` with an error mark.
+| 2026-12-27
+| Changed decision 4: a toast with an action stays until closed; toasts of the Torg Codex are announced once through
+the one live region of the layout instead of their own live role; a failed htmx request shows the toast "Request
+failed".
 | 2026-12-24
 | Changed decision 7: `INFO` toasts of the DCIS use the dark brand colour; toasts are announced once through the one
 live region of the layout instead of their own live role; an HTMX request that finds nothing shows the toast with an

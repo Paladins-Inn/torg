@@ -5,7 +5,7 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{var heading = view.create() ? t.text("factions.form.new.heading") : t.text("factions.form.edit.heading");}
-@template.dcis.layout.page(frame = view.frame(), title = heading, content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = heading, content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
             <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${heading}
@@ -24,16 +24,7 @@
         </div>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("factions.form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("factions.form.errors"))
 
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)
@@ -46,13 +37,13 @@
         @endif
         @if(view.create())
             <div class="mb-3">
-                <label class="form-label" for="f-slug">${t.text("factions.slug")}</label>
+                <label class="form-label" for="f-slug">${t.text("factions.slug")} @template.dcis.fragments.required(t = t)</label>
                 <input class="form-control" id="f-slug" name="slug" type="text" value="${view.slug()}" required
                        maxlength="${view.slugMaxLength()}" autocapitalize="none" spellcheck="false" aria-describedby="f-slug-help">
                 <div class="form-text" id="f-slug-help">${t.text("factions.slug.hint")}</div>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="f-cosm">${t.text("factions.cosm")}</label>
+                <label class="form-label" for="f-cosm">${t.text("factions.cosm")} @template.dcis.fragments.required(t = t)</label>
                 <select class="form-select" id="f-cosm" name="cosm" required aria-describedby="f-cosm-help">
                     @for(var option : view.cosms())
                         <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -70,7 +61,7 @@
             </dl>
         @endif
         <div class="mb-3">
-            <label class="form-label" for="f-name">${t.text("factions.name")}</label>
+            <label class="form-label" for="f-name">${t.text("factions.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" maxlength="100" required>
         </div>
         <div class="mb-3">

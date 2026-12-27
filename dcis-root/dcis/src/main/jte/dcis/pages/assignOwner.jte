@@ -4,22 +4,13 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = t.text("operative.owner.heading"), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = t.text("operative.owner.heading"), content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>${t.text("operative.owner.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = view.errorFields())
 
     <p>${t.text("operative.owner.hint", view.name())}</p>
 
@@ -29,7 +20,7 @@
         @endif
         <%-- A fixed width, so that a searchable picker (ADR-034) does not move the button when it gets the focus. --%>
         <div class="mb-3 dcis-picker">
-            <label class="form-label" for="f-owner">${t.text("operative.owner.new")}</label>
+            <label class="form-label" for="f-owner">${t.text("operative.owner.new")} @template.dcis.fragments.required(t = t)</label>
             <select class="form-select${view.ownerError() != null ? " is-invalid" : ""}" id="f-owner" name="owner" required
                     aria-invalid="${view.ownerError() != null ? "true" : null}"
                     aria-describedby="${view.ownerError() != null ? "f-owner-error" : null}">

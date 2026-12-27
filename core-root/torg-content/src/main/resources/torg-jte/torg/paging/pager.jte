@@ -18,6 +18,9 @@
      hxSwap        the HTMX swap strategy; null for the default of HTMX.
      hxPushUrl     whether HTMX pushes the URL of the page into the browser history.
      id            the id of the bar; null for none.
+     controlId     the prefix of the ids of the links: <controlId>-first, -previous, -next, -last, and -page-<number>;
+                   null for links without id. HTMX restores the focus after a swap only on an element with an id, so a
+                   caller that swaps the pager with HTMX passes a prefix that is unique on the page (A11Y-18).
      cssClass      the classes of the bar.
      sizeOptions   the page sizes (value to label, in order); null or empty for a fixed page size and no selector.
      selectedSize  the value of the active page size.
@@ -43,6 +46,7 @@
 @param String hxSwap = null
 @param boolean hxPushUrl = false
 @param String id = null
+@param String controlId = null
 @param String cssClass = "card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 py-2"
 @param java.util.Map<String, String> sizeOptions = null
 @param String selectedSize = null
@@ -55,6 +59,7 @@
 !{var hx = hxTarget != null;}
 !{var swap = hx ? hxSwap : null;}
 !{var push = hx && hxPushUrl ? "true" : null;}
+!{var ids = controlId != null;}
 <div class="${cssClass}" id="${id}">
     @if(summary != null)
     <span class="small text-muted">
@@ -67,13 +72,13 @@
         <ul class="pagination pagination-sm flex-wrap mb-0">
             @if(previousUrl != null)
                 <li class="page-item">
-                    <a class="page-link" href="${firstUrl}" hx-get="${hx ? firstUrl : null}"
+                    <a class="page-link" id="${ids ? controlId + "-first" : null}" href="${firstUrl}" hx-get="${hx ? firstUrl : null}"
                        hx-target="${hxTarget}" hx-swap="${swap}" hx-push-url="${push}" aria-label="${firstLabel}">
                         <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
                     </a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="${previousUrl}" hx-get="${hx ? previousUrl : null}"
+                    <a class="page-link" id="${ids ? controlId + "-previous" : null}" href="${previousUrl}" hx-get="${hx ? previousUrl : null}"
                        hx-target="${hxTarget}" hx-swap="${swap}" hx-push-url="${push}" aria-label="${previousLabel}">
                         <i class="bi bi-chevron-left" aria-hidden="true"></i>
                     </a>
@@ -91,12 +96,12 @@
                 !{var linkLabel = pageLabel.replace("{0}", String.valueOf(link.getKey())).replace("{1}", String.valueOf(pages));}
                 @if(link.getKey() == page)
                     <li class="page-item active">
-                        <a class="page-link" href="${link.getValue()}" aria-current="page"
+                        <a class="page-link" id="${ids ? controlId + "-page-" + link.getKey() : null}" href="${link.getValue()}" aria-current="page"
                            aria-label="${linkLabel}">${link.getKey()}</a>
                     </li>
                 @else
                     <li class="page-item">
-                        <a class="page-link" href="${link.getValue()}" hx-get="${hx ? link.getValue() : null}" hx-target="${hxTarget}"
+                        <a class="page-link" id="${ids ? controlId + "-page-" + link.getKey() : null}" href="${link.getValue()}" hx-get="${hx ? link.getValue() : null}" hx-target="${hxTarget}"
                            hx-swap="${swap}" hx-push-url="${push}"
                            aria-label="${linkLabel}">${link.getKey()}</a>
                     </li>
@@ -105,13 +110,13 @@
 
             @if(nextUrl != null)
                 <li class="page-item">
-                    <a class="page-link" href="${nextUrl}" hx-get="${hx ? nextUrl : null}"
+                    <a class="page-link" id="${ids ? controlId + "-next" : null}" href="${nextUrl}" hx-get="${hx ? nextUrl : null}"
                        hx-target="${hxTarget}" hx-swap="${swap}" hx-push-url="${push}" aria-label="${nextLabel}">
                         <i class="bi bi-chevron-right" aria-hidden="true"></i>
                     </a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="${lastUrl}" hx-get="${hx ? lastUrl : null}"
+                    <a class="page-link" id="${ids ? controlId + "-last" : null}" href="${lastUrl}" hx-get="${hx ? lastUrl : null}"
                        hx-target="${hxTarget}" hx-swap="${swap}" hx-push-url="${push}" aria-label="${lastLabel}">
                         <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
                     </a>

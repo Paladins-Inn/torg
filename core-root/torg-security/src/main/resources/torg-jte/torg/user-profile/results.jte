@@ -1,14 +1,15 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The user profiles of one page as a table or as tiles (ADR-064): part of the list page and the answer to HTMX
-     requests.
+     requests. The list is no live region, so a search does not read the whole list; the application announces the
+     short text of data-announce, the number of profiles found, through its own live region (A11Y-20).
 
      view   the list.
      t      the texts. --%>
 @param de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView view
 @param de.paladinsinn.torg.core.security.web.UserProfileTexts t
 
-<div id="torg-up-results" aria-live="polite">
+<div id="torg-up-results" data-announce="${t.text("user-profile.list.found", view.paging().total())}">
     @if(view.rows().isEmpty())
         <p class="text-body-secondary">${t.text("user-profile.list.empty")}</p>
     @elseif(view.tiles())

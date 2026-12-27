@@ -5,7 +5,8 @@
 @param String describedBy
 
 <select class="form-select${input.invalid() ? " is-invalid" : ""}" id="${input.id()}" name="${name}"
-        multiple="${input.multiple()}" aria-describedby="${describedBy}" data-tom-select
+        multiple="${input.multiple()}" aria-describedby="${describedBy}"
+        aria-invalid="${input.invalid() ? "true" : null}" required="${input.required()}" data-tom-select
         data-options-url="${input.remote()}"
         data-creatable="${input.creatable() ? "true" : null}">
     @if(!input.multiple())

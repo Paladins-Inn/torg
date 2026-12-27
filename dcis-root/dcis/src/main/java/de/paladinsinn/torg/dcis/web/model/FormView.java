@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The create and edit form.
@@ -65,4 +66,10 @@ public record FormView(
         String nameError,
         String version
 ) {
+    /**
+     * @return the messages of the error summary that belong to the name field, mapped to its id (A11Y-16).
+     */
+    public Map<String, String> errorFields() {
+        return FieldErrors.of(errors, nameError, "f-name");
+    }
 }

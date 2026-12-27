@@ -54,7 +54,7 @@
                 <div class="card-footer small text-muted py-3">
                     <i class="bi bi-question-circle me-1"></i>Where do I find my key? Open your
                     <a href="https://www.drivethrurpg.com/account_edit.php" target="_blank" rel="noopener noreferrer">
-                        DriveThruRPG Account Settings
+                        DriveThruRPG Account Settings<span class="visually-hidden"> (opens in a new tab)</span>
                     </a>
                     and generate or copy an Application Key.
                 </div>

@@ -17,7 +17,9 @@
 
     <div id="catalog-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <div id="catalog-results">
+    <%-- The status region above announces the results and reports their failed requests, so notifications.js neither
+         announces them nor shows a toast (A11Y-19, A11Y-20). --%>
+    <div id="catalog-results" data-reports-failures data-announces-itself>
         @template.codex.fragments.categoryResults(model = model)
     </div>
     @if(model.filterPanel().publicationParam() != null)

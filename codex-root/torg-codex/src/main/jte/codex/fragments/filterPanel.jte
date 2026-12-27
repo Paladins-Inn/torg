@@ -59,6 +59,7 @@
                     <i class="bi bi-chevron-down codex-filter-chevron" aria-hidden="true"></i>
                 </summary>
 
+                <%-- Each group of check boxes is a fieldset with a legend (A11Y-27). --%>
                 <div class="row g-3 pt-3">
                     @for(var group : filter.groupingFacets())
                         @if(group.dimension() == GroupingDimension.CLEARANCE && group.options().size() <= 6)
@@ -67,8 +68,8 @@
                     @endfor
 
                     @if(!filter.cosms().isEmpty())
-                        <div class="col-12 col-md-6" data-facet="cosm">
-                            <div class="small fw-semibold mb-1">Cosm</div>
+                        <fieldset class="col-12 col-md-6" data-facet="cosm">
+                            <legend class="small fw-semibold mb-1">Cosm</legend>
                             <div class="d-flex flex-wrap gap-2">
                                 @for(var cosm : filter.cosms())
                                     !{var badge = de.paladinsinn.torg.codex.web.codex.model.CosmBadgeViewModel.of(cosm.key(), cosm.label());}
@@ -85,7 +86,7 @@
                                     </div>
                                 @endfor
                             </div>
-                        </div>
+                        </fieldset>
                     @endif
 
                     @for(var group : filter.groupingFacets())
@@ -95,8 +96,8 @@
                     @endfor
 
                     @if(!filter.tags().isEmpty() && filter.tags().size() <= 6)
-                        <div class="col-12 col-md-6" data-facet="tag">
-                            <div class="small fw-semibold mb-1">Tag</div>
+                        <fieldset class="col-12 col-md-6" data-facet="tag">
+                            <legend class="small fw-semibold mb-1">Tag</legend>
                             <div class="d-flex flex-wrap gap-2">
                                 @for(var opt : filter.tags())
                                     <div class="form-check form-check-inline mb-0">
@@ -106,7 +107,7 @@
                                     </div>
                                 @endfor
                             </div>
-                        </div>
+                        </fieldset>
                     @endif
 
                     @for(var group : filter.groupingFacets())

@@ -113,10 +113,10 @@ class FilterPanelRenderingTest {
         String html = renderPanel(table(List.of(), List.of(), List.of(), ""));
 
         assertThat(html).contains(
-                "<div class=\"col-12 col-md-6\" data-facet=\"clearance\">",
-                "<div class=\"col-12 col-md-6\" data-facet=\"cosm\">",
-                "<div class=\"col-12 col-md-6\" data-facet=\"race\">",
-                "<div class=\"col-12 col-md-6\" data-facet=\"tag\">",
+                "<fieldset class=\"col-12 col-md-6\" data-facet=\"clearance\">",
+                "<fieldset class=\"col-12 col-md-6\" data-facet=\"cosm\">",
+                "<fieldset class=\"col-12 col-md-6\" data-facet=\"race\">",
+                "<fieldset class=\"col-12 col-md-6\" data-facet=\"tag\">",
                 "<div class=\"col-12 col-sm-6 col-md-3\" data-facet=\"perk-group\">",
                 "<select id=\"facet-perk-group\"")
                 .doesNotContain("bg-white", "table-light", "text-bg-light");

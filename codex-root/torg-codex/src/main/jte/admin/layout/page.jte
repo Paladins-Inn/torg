@@ -36,6 +36,9 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#admin-main">Skip to main content</a>
+<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by notifications.js, which
+     announces each toast and each failed request once through it. --%>
+<div id="codex-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 @if(navigation)
     <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
         <a class="codex-sidebar-brand" href="/admin">

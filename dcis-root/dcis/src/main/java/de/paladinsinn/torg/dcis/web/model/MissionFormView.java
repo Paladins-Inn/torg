@@ -5,7 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The form to create or edit a mission.
@@ -65,7 +67,58 @@ public record MissionFormView(
      * @param days   the days as field value.
      * @param endsOn the text of the end of the mission for the start and period of the form, for example "The mission
      *               ends on 8 Jan 2027 at 00:00."; the text of an unknown end if start or period is missing.
+     * @param monthsError the error text of the months field of a refused form; {@code null} if it is valid. The same
+     *                    for {@code weeksError} and {@code daysError} (A11Y-16).
+     * @param weeksError  the error text of the weeks field; {@code null} if it is valid.
+     * @param daysError   the error text of the days field; {@code null} if it is valid.
+     * @param periodError the error text of the period as a whole, for example a sum of zero; {@code null} if valid.
      */
-    public record PeriodPicker(String months, String weeks, String days, String endsOn) {
+    public record PeriodPicker(String months, String weeks, String days, String endsOn, String monthsError,
+                               String weeksError, String daysError, String periodError) {
+        /** The id of the months field; the error of the period as a whole links to it, the first field. */
+        public static final String MONTHS_ID = "f-period-months";
+        /** The id of the weeks field. */
+        public static final String WEEKS_ID = "f-period-weeks";
+        /** The id of the days field. */
+        public static final String DAYS_ID = "f-period-days";
+
+        /**
+         * @param prefix the start of the messages of the error summary, for example "Period: ".
+         * @return the messages of the error summary that belong to the fields of the picker, mapped to the id of the
+         *         field (A11Y-16); the error of the period as a whole belongs to the months field.
+         */
+        public Map<String, String> errorFields(final String prefix) {
+            Map<String, String> fields = new LinkedHashMap<>();
+            put(fields, prefix, monthsError, MONTHS_ID);
+            put(fields, prefix, weeksError, WEEKS_ID);
+            put(fields, prefix, daysError, DAYS_ID);
+            put(fields, prefix, periodError, MONTHS_ID);
+            return fields;
+        }
+
+        /**
+         * @param field the field: {@code months}, {@code weeks}, or {@code days}.
+         * @return the ids of the error texts that describe the field: its own error and the error of the period as a
+         *         whole, separated by a space; {@code null} if there is none.
+         */
+        public String errorIds(final String field) {
+            String own = switch (field) {
+                case "months" -> monthsError == null ? null : MONTHS_ID + "-error";
+                case "weeks" -> weeksError == null ? null : WEEKS_ID + "-error";
+                default -> daysError == null ? null : DAYS_ID + "-error";
+            };
+            String whole = periodError == null ? null : "f-period-error";
+            if (own == null) {
+                return whole;
+            }
+            return whole == null ? own : own + " " + whole;
+        }
+
+        private static void put(final Map<String, String> fields, final String prefix, final String error,
+                                final String id) {
+            if (error != null) {
+                fields.putIfAbsent(prefix + error, id);
+            }
+        }
     }
 }

@@ -13,7 +13,8 @@
                     @template.codex.fragments.richText(content = item.markupValue())
                 @elseif(item.href() != null)
                     <a href="${item.href()}" target="_blank" rel="noopener noreferrer" class="text-break">
-                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>${item.plainValue()}
+                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>${item.plainValue()}<span
+                            class="visually-hidden"> (opens in a new tab)</span>
                     </a>
                 @else
                     ${item.plainValue()}

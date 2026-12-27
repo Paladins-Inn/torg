@@ -18,7 +18,8 @@
     @endif
     <input type="hidden" name="version" value="${view.version()}">
     <div class="mb-3">
-        <label class="form-label" for="torg-up-name">${t.text("user-profile.field.name")}</label>
+        <label class="form-label" for="torg-up-name">${t.text("user-profile.field.name")}
+            <span class="text-body-secondary" aria-hidden="true">(${t.text("user-profile.field.required")})</span></label>
         <input class="form-control${view.nameInvalid() ? " is-invalid" : ""}" id="torg-up-name" name="name" type="text"
                value="${view.name()}" maxlength="${view.nameMaxLength()}" required aria-invalid="${view.nameInvalid() ? "true" : "false"}">
     </div>
@@ -29,7 +30,8 @@
         <div class="form-text" id="torg-up-visible-hint">${t.text("user-profile.visibility.hint")}</div>
     </div>
     <div class="mb-3">
-        <label class="form-label" for="torg-up-time-zone">${t.text("user-profile.field.timeZone")}</label>
+        <label class="form-label" for="torg-up-time-zone">${t.text("user-profile.field.timeZone")}
+            <span class="text-body-secondary" aria-hidden="true">(${t.text("user-profile.field.required")})</span></label>
         <select class="form-select${view.zoneInvalid() ? " is-invalid" : ""}" id="torg-up-time-zone" name="timeZone" required
                 aria-describedby="torg-up-time-zone-hint" aria-invalid="${view.zoneInvalid() ? "true" : "false"}">
             @for(var option : view.zones())

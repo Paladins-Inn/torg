@@ -414,6 +414,10 @@ Failsafe tests named `*UiIT`, like those of the DCIS.
   `src/test/resources/sql/` and its own suite name, and removes them after its last test.
 * `EditorialEditorKeyboardUiIT` operates the Markdown editor with real key presses on `phone`, `tablet`, and
   `desktop`: the way out of the editor, the toolbar, and the link picker.
+* `EditorialFormsUiIT` checks the editorial form on `desktop`: the required fields, the errors of a failed save, the
+  announcements of the preview, and the accessible additions of Tom Select.
+* `CatalogKeyboardUiIT` checks the catalog of the reader on `desktop`: the focus after the htmx swaps of sorting and
+  paging, and the toast of a failed request. Its own synthetic shards give the list two pages.
 
 The older browser tests of the Torg Codex that drive a local Chrome through the Chrome DevTools Protocol stay as they
 are until a separate decision moves them ({adr-058}).

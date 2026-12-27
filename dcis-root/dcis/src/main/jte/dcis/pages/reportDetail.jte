@@ -8,7 +8,7 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{boolean teamTab = "team".equals(view.activeTab());}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>${t.text("reports.detail.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("reports.id")}</span> <code>${view.id()}</code></span>
@@ -89,15 +89,7 @@
     </div>
 
     <div class="tab-pane fade ${teamTab ? "show active" : ""}" id="dcis-pane-team" role="tabpanel" aria-labelledby="dcis-tab-team" tabindex="0">
-        @if(!view.errors().isEmpty())
-            <div class="alert alert-danger" role="alert">
-                <ul class="mb-0">
-                    @for(var error : view.errors())
-                        <li>${error}</li>
-                    @endfor
-                </ul>
-            </div>
-        @endif
+        @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = "")
 
         @if(!view.registerable().isEmpty())
             <form method="post" action="${view.teamUrl()}" class="row g-2 align-items-end mb-4">
@@ -105,7 +97,7 @@
                     <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                 @endif
                 <div class="col-12 col-md-6">
-                    <label class="form-label" for="register-operative">${t.text("reports.team.register.label")}</label>
+                    <label class="form-label" for="register-operative">${t.text("reports.team.register.label")} @template.dcis.fragments.required(t = t)</label>
                     <select class="form-select" id="register-operative" name="operative" required>
                         @for(var option : view.registerable())
                             <option value="${option.value()}">${option.label()}</option>
@@ -173,7 +165,7 @@
                             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                         @endif
                         <h3 class="h6">${member.tile().name()}</h3>
-                        <label class="form-label small mb-0" for="debrief-${member.id()}">${t.text("reports.team.debrief.description")}</label>
+                        <label class="form-label small mb-0" for="debrief-${member.id()}">${t.text("reports.team.debrief.description")} @template.dcis.fragments.required(t = t)</label>
                         <textarea class="form-control mb-2" id="debrief-${member.id()}" name="description" rows="4" maxlength="5000" required>${member.description() == null ? "" : member.description()}</textarea>
                         <div class="row g-2 align-items-end">
                             <div class="col-12 col-md-4">

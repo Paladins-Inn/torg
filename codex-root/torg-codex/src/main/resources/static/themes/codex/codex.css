@@ -25,6 +25,11 @@
     --codex-on-dark: #f2ead8;
     --codex-accent-bright: #e8c06a;
     --codex-rule: rgba(60, 45, 25, 0.32);
+    /* The boundary of form controls and of the progress bar (A11Y-17, WCAG 1.4.11): 3.9:1 against the background of a
+       text field and 3.6:1 against the parchment. --codex-rule stays for decorative lines only. */
+    --codex-control-border: rgba(60, 45, 25, 0.62);
+    /* The text of a field error on the parchment (A11Y-17, WCAG 1.4.3): 7.0:1. */
+    --codex-error: #9a1b1b;
     --codex-sidebar-width: 17rem;
 }
 
@@ -206,8 +211,44 @@ body.codex-reader-theme {
 .codex-reader-theme .form-control,
 .codex-reader-theme .form-select {
     background-color: rgba(255, 253, 246, 0.65);
-    border-color: var(--codex-rule);
+    border-color: var(--codex-control-border);
     color: var(--codex-ink);
+}
+/* Check boxes, radio buttons, and switches have no other visible boundary (A11Y-17, WCAG 1.4.11). */
+.codex-reader-theme .form-check-input:not(:checked) {
+    border-color: var(--codex-control-border);
+}
+/* Field errors use a dark red on the parchment (A11Y-17): Bootstrap's #dc3545 reaches only 3.9:1. */
+.codex-reader-theme {
+    --bs-form-invalid-color: var(--codex-error);
+    --bs-form-invalid-border-color: var(--codex-error);
+}
+/* The sort icons of the catalog tables use the link colour (A11Y-17): 7.1:1 on the table head, instead of 2.4:1
+   (active, text-primary) and 2.6:1 (inactive, text-muted with opacity). */
+.codex-reader-theme .codex-sort-icon {
+    color: var(--bs-link-color);
+}
+/* The progress bar of the home page (A11Y-17): the track gets an outline of 3.8:1, and the filled part ends in a dark
+   edge (10.3:1 against the yellow bar), because the yellow bar reaches only 1.4:1 against its light track. */
+.codex-reader-theme .codex-progress {
+    border: 1px solid var(--codex-control-border);
+}
+.codex-reader-theme .codex-progress .progress-bar {
+    box-shadow: inset -2px 0 0 var(--codex-ink);
+}
+/* Links in the system information bar (A11Y-35): the bar has the warning background #ffc107 outside the parchment, so
+   the light link colour of the marble (#e8c06a, 1.06:1) would vanish. The dark ink reaches 9.5:1; the underline stays. */
+.codex-reader-theme .torg-system-information {
+    --bs-link-color: #212529;
+    --bs-link-color-rgb: 33, 37, 41;
+    --bs-link-hover-color: #000000;
+    --bs-link-hover-color-rgb: 0, 0, 0;
+}
+.codex-reader-theme .torg-system-information a,
+.codex-reader-theme .torg-system-information a:hover,
+.codex-reader-theme .torg-system-information a:focus {
+    color: #212529;
+    text-decoration: underline;
 }
 .codex-reader-theme .form-control:focus,
 .codex-reader-theme .form-select:focus {
@@ -351,7 +392,7 @@ body.codex-reader-theme {
 .codex-reader-theme .pagination {
     --bs-pagination-color: var(--codex-link);
     --bs-pagination-bg: rgba(250, 245, 232, 0.85);
-    --bs-pagination-border-color: var(--codex-rule);
+    --bs-pagination-border-color: var(--codex-control-border);
     --bs-pagination-hover-color: var(--codex-on-dark);
     --bs-pagination-hover-bg: var(--codex-link);
     --bs-pagination-hover-border-color: var(--codex-link);

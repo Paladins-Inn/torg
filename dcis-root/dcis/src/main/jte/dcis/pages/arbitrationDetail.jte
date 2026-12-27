@@ -7,7 +7,7 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{var actions = view.actions();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-bank me-2" aria-hidden="true"></i>${view.name()}</h1>
         <span class="badge ${view.statusCss()}" id="arb-status">${view.status()}</span>
@@ -125,7 +125,7 @@
                 <form method="post" action="${actions.blockUrl()}" class="row g-2 align-items-end" id="arb-block-form">
                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
                     <div class="col-sm-4">
-                        <label class="form-label" for="arb-block-first">${t.text("arbitration.blocklist.first")}</label>
+                        <label class="form-label" for="arb-block-first">${t.text("arbitration.blocklist.first")} @template.dcis.fragments.required(t = t)</label>
                         <select class="form-select" id="arb-block-first" name="first" required>
                             @for(var option : view.partyOptions())
                                 <option value="${option.value()}">${option.label()}</option>
@@ -133,7 +133,7 @@
                         </select>
                     </div>
                     <div class="col-sm-4">
-                        <label class="form-label" for="arb-block-second">${t.text("arbitration.blocklist.second")}</label>
+                        <label class="form-label" for="arb-block-second">${t.text("arbitration.blocklist.second")} @template.dcis.fragments.required(t = t)</label>
                         <select class="form-select" id="arb-block-second" name="second" required>
                             @for(var option : view.partyOptions())
                                 <option value="${option.value()}">${option.label()}</option>
@@ -158,7 +158,7 @@
                             @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
                             <input type="hidden" name="version" value="${view.version()}">
                             <div class="col-sm-6">
-                                <label class="form-label" for="arb-judge-select">${t.text("arbitration.judge")}</label>
+                                <label class="form-label" for="arb-judge-select">${t.text("arbitration.judge")} @template.dcis.fragments.required(t = t)</label>
                                 <select class="form-select" id="arb-judge-select" name="judge" required aria-describedby="arb-assign-hint">
                                     @for(var option : view.judgeOptions())
                                         <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -183,7 +183,7 @@
                         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
                         <input type="hidden" name="version" value="${view.version()}">
                         <div class="mb-3">
-                            <label class="form-label" for="arb-judgment-input">${t.text("arbitration.judgment")}</label>
+                            <label class="form-label" for="arb-judgment-input">${t.text("arbitration.judgment")} @template.dcis.fragments.required(t = t)</label>
                             <textarea class="form-control${view.judgmentInvalid() ? " is-invalid" : ""}" id="arb-judgment-input" name="judgment" rows="5"
                                       maxlength="5000" required aria-describedby="arb-judgment-hint"
                                       aria-invalid="${view.judgmentInvalid() ? "true" : "false"}">${view.judgmentInput()}</textarea>

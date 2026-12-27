@@ -261,7 +261,8 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(name.getStatus()).isEqualTo(422);
         assertThat(name.getContentAsString()).contains("<li>name: ")
                 .containsPattern("<input class=\"form-control is-invalid\" id=\"field-name\"\\s+name=\"values.name\""
-                        + "\\s+value=\"\"\\s+aria-describedby=\"field-name-problem\">\\s*<div class=\"invalid-feedback d-block\""
+                        + "\\s+value=\"\"\\s+aria-describedby=\"field-name-problem\"\\s+aria-invalid=\"true\"[^>]*>"
+                        + "\\s*<div class=\"invalid-feedback d-block\""
                         + " id=\"field-name-problem\" data-field-problem=\"field-name\">");
 
         var relationship = save(session, 7, revision, Map.of("relationships.lists.add", UUID.randomUUID().toString()));

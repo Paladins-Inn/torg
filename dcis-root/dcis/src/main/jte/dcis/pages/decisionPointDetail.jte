@@ -9,7 +9,7 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{var a = view.activeTab();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-signpost-split me-2" aria-hidden="true"></i>${view.name()}</h1>
         <span class="badge ${view.state().equals("rated") ? "text-bg-success" : view.state().equals("due") ? "text-bg-warning" : "text-bg-secondary"}">${view.stateLabel()}</span>

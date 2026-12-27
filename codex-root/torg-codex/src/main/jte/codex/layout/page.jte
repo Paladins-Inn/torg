@@ -31,6 +31,9 @@
       hx-status:4xx:inherited="swap:none push:false replace:false"
       hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
+<%-- The one live region of every page (A11Y-15, ADR-024): empty at page load, filled only by notifications.js, which
+     announces each toast and each failed request once through it. --%>
+<div id="codex-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     <a class="codex-sidebar-brand" href="/">
         <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex" width="1080" height="305">
@@ -100,12 +103,47 @@
         var status = ctx && ctx.response ? ctx.response.status : 0;
         return !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && status < 400;
     }
+    // A11Y-18: a sort link, a pager link, or the page-size select lies inside #catalog-results, which htmx replaces.
+    // Before the swap the focused control is remembered; after it, the focus goes to the same control (by id, otherwise
+    // by its accessible name), else to the current page of the pager, else to the result summary.
+    var catalogFocus = null;
+    function sameControl(target, focus) {
+        var byId = focus.id ? document.getElementById(focus.id) : null;
+        if (byId && target.contains(byId)) {
+            return byId;
+        }
+        var named = Array.prototype.filter.call(target.querySelectorAll('a[aria-label], button[aria-label]'),
+            function (el) {
+                return focus.label && el.getAttribute('aria-label') === focus.label;
+            });
+        return named[0] || target.querySelector('#catalog-pagination [aria-current="page"]')
+            || target.querySelector('[data-catalog-focus]');
+    }
+    document.body.addEventListener('htmx:before:swap', function (evt) {
+        var target = htmxTarget(evt);
+        var active = document.activeElement;
+        catalogFocus = target && target.id === 'catalog-results' && active && active !== target && target.contains(active)
+            ? { id: active.id, label: active.getAttribute('aria-label') }
+            : null;
+    });
+    function restoreCatalogFocus(target) {
+        var focus = catalogFocus;
+        catalogFocus = null;
+        if (!focus || !target || target.id !== 'catalog-results' || target.contains(document.activeElement)) {
+            return;
+        }
+        var next = sameControl(target, focus);
+        if (next) {
+            next.focus();
+        }
+    }
     document.body.addEventListener('htmx:after:swap', function (evt) {
         if (!htmxSwapped(evt)) {
             return;
         }
         initCodexTooltips(htmxTarget(evt));
         announceCatalogResults(htmxTarget(evt));
+        restoreCatalogFocus(htmxTarget(evt));
     });
     document.body.addEventListener('htmx:response:error', function (evt) {
         announceCatalogStatus(htmxTarget(evt), 'Could not update results. Please try again.');

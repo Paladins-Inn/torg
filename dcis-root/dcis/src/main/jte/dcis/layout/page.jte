@@ -4,6 +4,7 @@
 @param String title
 @param gg.jte.Content content
 @param gg.jte.Content head = null
+@param boolean failed = false
 
 !{var t = frame.t();}
 <!DOCTYPE html>
@@ -16,7 +17,8 @@
         <meta name="_csrf_header" content="${frame.csrf().headerName()}">
         <meta name="_csrf_parameter" content="${frame.csrf().parameterName()}">
     @endif
-    <title>${title} - ${frame.brand().name()}</title>
+    <%-- A page that shows the errors of a refused form starts its title with "Error:" (A11Y-16). --%>
+    <title>@if(failed)${t.text("form.error-title")} @endif${title} - ${frame.brand().name()}</title>
     @if(frame.brand().iconUrl() != null)
         <%-- The favicon of the faction, else the cosm logo (ADR-042); the URL changes with every new image. --%>
         <link rel="icon" type="${frame.brand().iconType()}" href="${frame.brand().iconUrl()}">

@@ -47,7 +47,9 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 5. **Dedicated Authentication Pages**: Login and logout use standard full-page HTTP form/redirect flows (`/login`, `/logout`) so session and Spring Security context transitions cleanly refresh the entire navigation and page state.
 6. **DCIS UI**: The DCIS UI follows the same rules: htmx partials for filters and paging, full-page versus fragment
    responses, and bookmarkable URLs. The tenant is not part of the path ({adr-043}); an object is addressed by its UUID
-   (`/operative/+{id}+`), and the list uses the faction of the session.
+   (`/operative/+{id}+`), and the list uses the faction of the session. A control that replaces the region around it,
+   such as a pager link, has an id that is unique on the page, so htmx keeps the focus on it after the swap; when the
+   control is gone after the swap, the focus moves to the heading of the updated region.
 7. **Pagination of Catalog Tables**: A catalog table with `250` matching entries or fewer shows all entries. A longer
    table shows one page, and a bar below the table links to the other pages. The web adapter slices the sorted and
    filtered entries; the application layer returns all matching entries.
@@ -148,6 +150,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Decision 6: controls of the DCIS that replace their region keep the focus after the swap.
 | 2026-12-23
 | History restores render the full page; the layouts set the defaults for waiting triggers and error responses;
   scripts react to `htmx:after:swap` only when content was swapped.

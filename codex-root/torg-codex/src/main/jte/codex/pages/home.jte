@@ -48,7 +48,7 @@
                     @endif
                 </div>
             </div>
-            <div class="progress" role="progressbar" aria-label="Library unlock progress"
+            <div class="progress codex-progress" role="progressbar" aria-label="Library unlock progress"
                  aria-valuenow="${model.unlockedPercent()}" aria-valuemin="0" aria-valuemax="100"
                  style="height: 0.75rem;">
                 <div class="progress-bar bg-warning" style="width: ${model.unlockedPercent()}%"></div>

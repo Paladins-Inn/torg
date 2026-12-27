@@ -11,6 +11,8 @@
  * kept by the server-rendered swap; stale preview responses are dropped, and refused previews show their reason.
  * A fresh preview switches to the Preview tab. "Open preview in window" posts the same draft into a named window,
  * which is refreshed with every later preview; its ownership switches are forwarded here (same origin only).
+ * The preview and the link results are no live regions (A11Y-20): after each swap, notifications.js announces the
+ * short text of their data-announce through the one live region of the layout.
  */
 (function () {
     'use strict';
@@ -248,6 +250,12 @@
         }
     }
 
+    function announce(text) {
+        if (typeof window.codexAnnounce === 'function') {
+            window.codexAnnounce(text);
+        }
+    }
+
     document.addEventListener('htmx:after:swap', function (event) {
         var target = htmxTarget(event);
         if (target && target.id === 'editorial-preview' && swapped(event)) {
@@ -308,6 +316,7 @@
         if (target && target.id === 'editorial-preview' && !refused(event)) {
             target.classList.remove('editorial-preview-stale');
             target.textContent = 'The preview is unavailable. Reload the entry to continue editing.';
+            announce(target.textContent);
         }
     });
 }());
@@ -315,8 +324,11 @@
 /*
  * Searchable selects (ADR-034). Tom Select enhances every select marked data-tom-select: small permitted sets are
  * already rendered as options, larger ones load server-rendered <option> pages from data-options-url while typing.
- * Multiple selects show removable chips. Tag selects (data-creatable) accept new names, posted as "new:<name>" (ADR-035). Without this
- * script, or without Tom Select, the native selects and the search fallback keep working.
+ * Multiple selects show removable chips. Tag selects (data-creatable) accept new names, posted as "new:<name>" (ADR-035).
+ * The shared script /torg/js/searchable-selects.js of torg-content (manual mode, data-auto="false") creates each control
+ * with the accessible additions of A11Y-11 and A11Y-32 and its English texts (ADR-044); the number of matching entries
+ * is announced through the one live region of the layout. Without this script, without the shared script, or without
+ * Tom Select, the native selects and the search fallback keep working.
  */
 (function () {
     'use strict';
@@ -342,15 +354,10 @@
     }
 
     function enhance(select) {
-        if (select.tomselect || typeof window.TomSelect !== 'function') {
-            return;
-        }
         var url = select.getAttribute('data-options-url');
         var creatable = select.getAttribute('data-creatable') === 'true';
         var settings = {
-            plugins: select.multiple ? ['remove_button'] : [],
             allowEmptyOption: !select.multiple,
-            maxOptions: null,
             persist: false,
             create: creatable ? function (input) {
                 var name = input.trim();
@@ -368,9 +375,6 @@
                 },
                 option_create: function (data, escape) {
                     return '<div class="create">Create tag <strong>' + escape(data.input) + '</strong></div>';
-                },
-                no_results: function () {
-                    return '<div class="no-results">No matching record</div>';
                 }
             }
         };
@@ -380,13 +384,18 @@
                 load(url, query, callback);
             };
         }
-        new window.TomSelect(select, settings);
+        window.TorgSearchableSelects.enhance(select, settings);
     }
 
+    var shared = window.TorgSearchableSelects;
+    if (!shared || typeof window.TomSelect !== 'function') {
+        return;
+    }
+    if (typeof window.codexAnnounce === 'function') {
+        shared.announce = window.codexAnnounce;
+    }
     document.querySelectorAll('[data-relationship-fallback]').forEach(function (fallback) {
-        if (typeof window.TomSelect === 'function') {
-            fallback.hidden = true;
-        }
+        fallback.hidden = true;
     });
     document.querySelectorAll('select[data-tom-select]').forEach(enhance);
 }());
@@ -412,10 +421,27 @@
             if (!element) {
                 return;
             }
-            if (ids.length) {
-                element.setAttribute('aria-describedby', ids.join(' '));
+            // The search field of a Tom Select keeps its hint (A11Y-32).
+            var hint = element.getAttribute('data-ts-hint');
+            var all = hint ? ids.concat([hint]) : ids;
+            if (all.length) {
+                element.setAttribute('aria-describedby', all.join(' '));
             } else {
                 element.removeAttribute('aria-describedby');
+            }
+        });
+    }
+
+    /* The invalid state on the control and on the search field of its Tom Select (A11Y-16, A11Y-32). */
+    function invalid(control, state) {
+        [control, control.tomselect ? control.tomselect.control_input : null].forEach(function (element) {
+            if (!element) {
+                return;
+            }
+            if (state) {
+                element.setAttribute('aria-invalid', 'true');
+            } else {
+                element.removeAttribute('aria-invalid');
             }
         });
     }
@@ -435,6 +461,7 @@
             var control = document.getElementById(problem.getAttribute('data-field-problem'));
             if (control) {
                 control.classList.remove('is-invalid');
+                invalid(control, false);
                 describedBy(control, problem.id, false);
                 markdown(control, false);
             }
@@ -474,6 +501,7 @@
                 problem.setAttribute('data-field-problem', id);
                 place(control, problem);
                 control.classList.add('is-invalid');
+                invalid(control, true);
                 describedBy(control, problem.id, true);
                 markdown(control, true);
             }
@@ -493,6 +521,7 @@
         var problem = target.querySelector('[data-search-problem]');
         describedBy(box, box.id + '-problem', false);
         box.classList.toggle('is-invalid', !!problem);
+        invalid(box, !!problem);
         if (problem) {
             problem.id = box.id + '-problem';
             describedBy(box, problem.id, true);
@@ -506,6 +535,13 @@
         var status = ctx && ctx.response ? ctx.response.status : 0;
         var refusal = status === 403 || status === 409 || status === 422;
         return !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && (status < 400 || refusal);
+    }
+
+    // A failed submission: the summary at the top takes the focus, so the keyboard and the screen reader start at the
+    // list of errors (A11Y-16).
+    var summary = document.getElementById('editorial-error-summary');
+    if (summary) {
+        summary.focus();
     }
 
     document.addEventListener('htmx:after:swap', function (event) {

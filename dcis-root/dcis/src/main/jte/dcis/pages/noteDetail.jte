@@ -4,7 +4,7 @@
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
-@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>${t.text("nto.detail.heading")}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("nto.id")}</span> <code>${view.id()}</code></span>
@@ -81,15 +81,7 @@
             </section>
         @endif
 
-        @if(!view.errors().isEmpty())
-            <div class="alert alert-danger" role="alert">
-                <ul class="mb-0">
-                    @for(var error : view.errors())
-                        <li>${error}</li>
-                    @endfor
-                </ul>
-            </div>
-        @endif
+        @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = "")
 
         @if(!view.assignable().isEmpty())
             <section class="mb-4" aria-labelledby="detail-assign">

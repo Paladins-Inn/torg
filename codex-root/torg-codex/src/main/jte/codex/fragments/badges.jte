@@ -5,8 +5,12 @@
 @param String clearanceName = null
 
 @if(clearanceSymbol != null && !clearanceSymbol.isBlank())
+    <%-- The letter alone has no text for a screen reader, and the title reaches neither the keyboard nor touch, so the
+         name of the clearance follows as a visually hidden text (A11Y-26). --%>
     <span class="badge text-bg-dark clearance-badge"
-          title="${clearanceName != null ? "Clearance: " + clearanceName : "Clearance"}">${clearanceSymbol}</span>
+          title="${clearanceName != null ? "Clearance: " + clearanceName : "Clearance"}"><span
+            aria-hidden="true">${clearanceSymbol}</span><span class="visually-hidden">Clearance${clearanceName != null
+            ? " " + clearanceName : ""}</span></span>
 @endif
 @for(var cosm : cosms)
     <a href="/cosms/${cosm.slug()}" class="${cosm.cssClass()} text-decoration-none me-1">${cosm.label()}</a>

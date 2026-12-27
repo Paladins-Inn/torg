@@ -31,6 +31,14 @@
     --dcis-storm-scrim: rgba(9, 13, 20, 0.82);
     --dcis-on-dark: #f2ead8;
     --dcis-rule: rgba(60, 45, 25, 0.32);
+    /* The border of form controls (text fields, select boxes, check boxes, radio buttons): about 3.9:1 against the
+       input background and 3.7:1 against the parchment (WCAG 1.4.11, A11Y-17). --dcis-rule stays for decorative
+       borders such as cards. */
+    --dcis-control-border: rgba(60, 45, 25, 0.62);
+    /* The text and the border of an invalid field: about 6.7:1 on the parchment and 7.6:1 on the input background
+       (WCAG 1.4.3, A11Y-17); Bootstrap's #dc3545 reaches only about 3.7:1. */
+    --dcis-invalid: #9a1b1b;
+    --dcis-invalid-rgb: 154, 27, 27;
     --dcis-report: #7a5a12;
     --dcis-paper-subtle: rgba(60, 45, 25, 0.08);
 
@@ -329,6 +337,9 @@ body.dcis-theme.dcis-cosm-tharkold,
     --bs-link-hover-color: var(--dcis-link-hover);
     --bs-link-hover-color-rgb: var(--dcis-link-hover-rgb);
     --bs-border-color: var(--dcis-rule);
+    /* The error texts and the borders of invalid fields (A11Y-17). */
+    --bs-form-invalid-color: var(--dcis-invalid);
+    --bs-form-invalid-border-color: var(--dcis-invalid);
     /* Bootstrap's pink for code (IDs, user names) reaches only about 3.6:1 on the parchment. */
     --bs-code-color: var(--dcis-link);
 }
@@ -351,8 +362,41 @@ body.dcis-theme.dcis-cosm-tharkold,
 .dcis-theme .form-control,
 .dcis-theme .form-select {
     background-color: rgba(255, 253, 246, 0.65);
-    border-color: var(--dcis-rule);
+    border-color: var(--dcis-control-border);
     color: var(--dcis-ink);
+}
+
+/* Check boxes and radio buttons have no other boundary than their border (A11Y-17); checked ones use the accent. */
+.dcis-theme .form-check-input {
+    border-color: var(--dcis-control-border);
+}
+
+/* An invalid field keeps the dark red border; the theme border above would otherwise hide Bootstrap's mark. */
+.dcis-theme .form-control.is-invalid,
+.dcis-theme .form-select.is-invalid,
+.dcis-theme .form-check-input.is-invalid,
+.dcis-theme .form-control[aria-invalid="true"],
+.dcis-theme .form-select[aria-invalid="true"] {
+    border-color: var(--dcis-invalid);
+}
+
+.dcis-theme .form-control.is-invalid:focus,
+.dcis-theme .form-select.is-invalid:focus {
+    box-shadow: 0 0 0 0.25rem rgba(var(--dcis-invalid-rgb), 0.25);
+}
+
+/* The error text of a group of fields, for example the period picker as a whole (A11Y-16): icon and text in the dark
+   red of invalid fields. */
+.dcis-theme .dcis-field-error {
+    font-size: 0.875em;
+    font-weight: 600;
+    color: var(--dcis-invalid);
+}
+
+/* The visible mark of a required field in its label, for example "(required)" (A11Y-16). */
+.dcis-required {
+    font-size: 0.875em;
+    font-weight: 400;
 }
 
 .dcis-theme .form-control:focus,
@@ -905,6 +949,15 @@ body.dcis-theme.dcis-cosm-tharkold,
  * and the top bar (--dcis-brand-bg, #1b2432): white text reaches about 15:1, and the red stays free for errors.
  * WARNING carries dark text on amber. All text colours meet WCAG AA (4.5:1).
  */
+/* Links in the system information bar (ADR-059): the bar has the warning background outside the parchment, where the
+ * bright link colour of the marble reaches only about 1.4:1. A dark link instead: about 9.5:1 on #ffc107 (A11Y-35). */
+.dcis-theme .torg-system-information {
+    --bs-link-color: #212529;
+    --bs-link-color-rgb: 33, 37, 41;
+    --bs-link-hover-color: #000000;
+    --bs-link-hover-color-rgb: 0, 0, 0;
+}
+
 .dcis-toast-region {
     z-index: 1085;
     top: 3.5rem;

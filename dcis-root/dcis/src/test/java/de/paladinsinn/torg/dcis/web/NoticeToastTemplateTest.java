@@ -63,10 +63,11 @@ class NoticeToastTemplateTest {
     void theNotificationOfALoginIsAToastThatClosesItselfAndOffersTheLogin() {
         String toast = toast(render(Notice.LOGIN_REQUIRED, false));
 
+        // A11Y-15: the toast with the login link stays until closed (change approved with the order of 2026-12-27).
         assertThat(toast).contains("class=\"toast show dcis-toast dcis-toast-info border-0 mb-2\"")
                 .contains("data-dcis-notice=\"login-required\"")
                 .doesNotContain("role=").doesNotContain("aria-live")
-                .contains("data-bs-autohide=\"true\"").contains("data-bs-delay=\"6000\"")
+                .contains("data-bs-autohide=\"false\"").contains("data-bs-delay=\"0\"")
                 .contains("bi-info-circle-fill").contains("<strong class=\"me-auto\">Information</strong>")
                 .contains("data-bs-dismiss=\"toast\" aria-label=\"Close the notification\"")
                 .contains("You need to log in to open this page.")

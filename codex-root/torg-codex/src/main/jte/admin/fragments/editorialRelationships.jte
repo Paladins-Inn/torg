@@ -4,7 +4,7 @@
 !{var relation = input.relation();}
 
 <div class="mb-3 editorial-relationship" data-relationship>
-    <label class="form-label" for="${input.id()}">${input.label()}</label>
+    <label class="form-label" for="${input.id()}">${input.label()}@if(input.required()) <span class="codex-required" aria-hidden="true">(required)</span>@endif</label>
     <input type="hidden" name="${input.name()}.present" value="">
     @template.admin.fragments.selectControl(input = input, name = input.name() + ".selected",
             describedBy = input.describedBy(input.id() + "-help"))

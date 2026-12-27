@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The page that gives an active operative without owner a new owner (ADR-041); JUDGE and ADMIN only.
@@ -31,4 +32,10 @@ public record AssignOwnerView(
         List<String> errors,
         String ownerError
 ) {
+    /**
+     * @return the messages of the error summary that belong to the owner field, mapped to its id (A11Y-16).
+     */
+    public Map<String, String> errorFields() {
+        return FieldErrors.of(errors, ownerError, "f-owner");
+    }
 }

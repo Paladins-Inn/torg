@@ -7,22 +7,13 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 !{var heading = t.text("userProfiles.commanderFactions.form.heading", view.name());}
-@template.dcis.layout.page(frame = view.frame(), title = heading, content = @`
+@template.dcis.layout.page(frame = view.frame(), failed = !view.errors().isEmpty(), title = heading, content = @`
     <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-flag me-2" aria-hidden="true"></i>${heading}</h1>
         <span class="dcis-id"><span class="text-muted">${t.text("userProfiles.id")}</span> <code>${view.id()}</code></span>
     </div>
 
-    @if(!view.errors().isEmpty())
-        <div class="alert alert-danger" role="alert">
-            <strong>${t.text("userProfiles.form.errors")}</strong>
-            <ul class="mb-0">
-                @for(var error : view.errors())
-                    <li>${error}</li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.dcis.fragments.errors(errors = view.errors(), t = t, heading = t.text("userProfiles.form.errors"))
 
     <form method="post" action="${view.factions().url()}">
         @if(csrf != null)
