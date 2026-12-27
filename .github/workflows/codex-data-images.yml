@@ -283,9 +283,9 @@ jobs:
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
         # baseline, torg-system-information (2), torg-images (2), torg-security (4), the move of the editorial identities
-        # into the user profiles (3), version tag of codex-data-schema, open loads, version tag of codex-data-open
-        # (ADR-047, ADR-059, ADR-064)
-        test "${FIRST}" = "15"
+        # into the user profiles (3), the owner of the images (1), version tag of codex-data-schema, open loads, version tag
+        # of codex-data-open (ADR-042, ADR-047, ADR-059, ADR-064)
+        test "${FIRST}" = "16"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_system_information') IS NOT NULL")" = "t"

@@ -42,6 +42,11 @@ databaseChangeLog:
       file: 2026-12-25-003-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # The user profile owns an image, no longer the user name (ADR-042, ADR-064); waits for the tables of torg-content
+      # and torg-security.
+      file: 2026-12-27-001-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of codex-data-schema (ADR-047): always the last changeset of the schema master.
       file: codex-data-version.yaml
       relativeToChangelogFile: true

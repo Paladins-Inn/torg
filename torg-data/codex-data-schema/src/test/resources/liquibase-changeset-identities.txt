@@ -7,3 +7,4 @@ changelog/codex-data-version.yaml|codex-data-version|paladins-inn
 changelog/2026-12-25-001-expand.yaml|2026-12-25-001-expand|paladins-inn
 changelog/2026-12-25-002-migrate.yaml|2026-12-25-002-migrate|paladins-inn
 changelog/2026-12-25-003-migrate.yaml|2026-12-25-003-migrate|paladins-inn
+changelog/2026-12-27-001-migrate.yaml|2026-12-27-001-migrate|paladins-inn
