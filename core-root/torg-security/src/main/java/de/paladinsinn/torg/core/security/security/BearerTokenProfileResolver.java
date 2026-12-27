@@ -59,6 +59,7 @@ public class BearerTokenProfileResolver {
     private final Map<LoginIdentity, Remembered> known;
     /** The last result of each user, by issuer and subject, for a failure. */
     private final Map<UserProfile.Identity, Remembered> last;
+    private final ProfileReads reads = new ProfileReads();
 
     /**
      * @param login the use case of the sign-in.
@@ -122,8 +123,10 @@ public class BearerTokenProfileResolver {
      * @param profileId the id of the profile.
      */
     public void forget(final UUID profileId) {
-        known.values().removeIf(remembered -> profileId.equals(remembered.signedIn().profileId()));
-        last.values().removeIf(remembered -> profileId.equals(remembered.signedIn().profileId()));
+        reads.forget(() -> {
+            known.values().removeIf(remembered -> profileId.equals(remembered.signedIn().profileId()));
+            last.values().removeIf(remembered -> profileId.equals(remembered.signedIn().profileId()));
+        });
     }
 
     /**
@@ -143,10 +146,12 @@ public class BearerTokenProfileResolver {
             return remembered.signedIn();
         }
         try {
-            SignedIn result = SignInAttempts.signIn(() -> login.signInWithBearerToken(identity));
-            Remembered read = new Remembered(result, now);
-            last.put(user, read);
-            known.put(identity, read);
+            SignedIn result = reads.read(() -> SignInAttempts.signIn(() -> login.signInWithBearerToken(identity)),
+                    signedIn -> {
+                        Remembered read = new Remembered(signedIn, now);
+                        last.put(user, read);
+                        known.put(identity, read);
+                    });
             log.debug("User profile of the bearer token resolved. profile={}", result.profileId());
             return result;
         } catch (UserNameTakenException taken) {

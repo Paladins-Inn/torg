@@ -193,6 +193,22 @@ class BearerTokenProfileResolverTest {
     }
 
     @Test
+    void aRevocationDuringTheReadNeverLeavesTheOldRolesBehind() {
+        BearerTokenProfileResolver resolver = new BearerTokenProfileResolver(login, clock);
+        when(login.signInWithBearerToken(A)).thenAnswer(call -> {
+            // The read has the old roles, and the revocation ends before the read does.
+            resolver.forget(PROFILE_A);
+            return new SignedIn(PROFILE_A, Set.of("admin"), true);
+        }).thenReturn(signedIn(PROFILE_A)).thenThrow(new IllegalStateException("database down"));
+
+        assertThat(resolver.resolve(A).roles()).isEmpty();
+        assertThat(resolver.resolve(A).roles()).as("remembered").isEmpty();
+        verify(login, times(2)).signInWithBearerToken(A);
+        clock.advance(BearerTokenProfileResolver.DEFAULT_MAX_AGE);
+        assertThat(resolver.resolve(A).roles()).as("during a failure").isEmpty();
+    }
+
+    @Test
     void aLockedProfileStaysLockedDuringAFailure() {
         when(login.signInWithBearerToken(A)).thenReturn(new SignedIn(PROFILE_A, Set.of(), false))
                 .thenThrow(new IllegalStateException("database down"));

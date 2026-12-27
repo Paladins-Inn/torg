@@ -188,6 +188,39 @@ class ProfileSessionRolesTest {
         assertThat(names(state.current(session))).isEmpty();
     }
 
+    private static Optional<UserProfile> profile(final String... roles) {
+        return Optional.of(UserProfile.newFor(PROFILE, new UserProfile.Identity(ISSUER, "syn"), "syn", null, null,
+                Set.of(roles), null, new MovingClock()));
+    }
+
+    @Test
+    void aRevocationDuringTheReadNeverLeavesTheOldRolesBehind() {
+        OAuth2AuthenticationToken session = session(null, "ROLE_ADMIN", EDITOR_A);
+        when(query.findOwn(any())).thenAnswer(call -> {
+            // The read has the old roles, and the revocation ends before the read does.
+            state.forget(PROFILE);
+            return profile(Fixtures.ADMIN, Fixtures.EDITOR_A);
+        }).thenReturn(profile(Fixtures.EDITOR_A));
+
+        assertThat(names(state.current(session))).containsExactly(EDITOR_A);
+        assertThat(names(state.current(session))).containsExactly(EDITOR_A);
+        verify(query, times(2)).findOwn(any());
+    }
+
+    @Test
+    void aFailedReadDuringARevocationDoesNotUseTheForgottenState() {
+        OAuth2AuthenticationToken session = session(null, "ROLE_ADMIN");
+        stored(Fixtures.ADMIN);
+        assertThat(state.current(session)).isSameAs(session);
+
+        clock.advance(MAX_AGE);
+        when(query.findOwn(any())).thenAnswer(call -> {
+            state.forget(PROFILE);
+            throw new IllegalStateException("synthetic");
+        });
+        assertThat(names(state.current(session))).isEmpty();
+    }
+
     @Test
     void theGraceIsNeverNegative() {
         RoleCatalogue catalogue = Fixtures.catalogue();

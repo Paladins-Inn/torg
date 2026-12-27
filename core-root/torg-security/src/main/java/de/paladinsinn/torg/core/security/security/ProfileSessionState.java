@@ -70,6 +70,7 @@ public class ProfileSessionState {
     private final Duration failureGrace;
     private final Clock clock;
     private final Map<UUID, Remembered> known;
+    private final ProfileReads reads = new ProfileReads();
 
     /**
      * @param query     the queries of the user profiles.
@@ -122,7 +123,7 @@ public class ProfileSessionState {
      * @param profileId the id of the profile.
      */
     public void forget(final UUID profileId) {
-        known.remove(profileId);
+        reads.forget(() -> known.remove(profileId));
     }
 
     /**
@@ -179,18 +180,19 @@ public class ProfileSessionState {
         }
         try {
             SecurityCaller caller = callers.from(session);
-            Optional<UserProfile> found = query.findOwn(caller).filter(stored -> profileId.equals(stored.getId()));
             // A missing profile changes nothing: the session keeps what the login gave it.
-            State state = found.map(this::stateOf).orElse(State.UNCHANGED);
-            known.put(profileId, new Remembered(state, now));
-            return state;
+            return reads.read(() -> query.findOwn(caller).filter(stored -> profileId.equals(stored.getId()))
+                    .map(this::stateOf).orElse(State.UNCHANGED),
+                    state -> known.put(profileId, new Remembered(state, now)));
         } catch (RuntimeException failure) {
             // A failed read never upgrades a state: an active state counts for a short time only, an inactive one at any
             // age, and without either the request fails closed.
-            boolean counts = remembered != null && now.isBefore(remembered.read().plus(failureGrace));
+            // Looked up again: the profile may have changed during the read, and its state is forgotten then.
+            Remembered last = known.get(profileId);
+            boolean counts = last != null && now.isBefore(last.read().plus(failureGrace));
             log.warn("State of the user profile of the session not readable; a recent state counts, otherwise the "
                     + "request has no role. recent={}, exceptionClass={}", counts, failure.getClass().getName());
-            return counts ? remembered.state() : State.INACTIVE;
+            return counts ? last.state() : State.INACTIVE;
         }
     }
 

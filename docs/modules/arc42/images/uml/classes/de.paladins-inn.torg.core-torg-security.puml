@@ -576,6 +576,7 @@ class BearerTokenProfileResolver {
 	{field} -failureGrace : Duration
 	{field} {static} -log : Logger
 	{field} -maxAge : Duration
+	{field} -reads : ProfileReads
 	{method}  {static} -bounded ( capacity : int ) : Map
 	{method} +forget ( profileId : UUID ) : void
 	{method} +resolve ( identity : LoginIdentity ) : SignedIn
@@ -1590,6 +1591,7 @@ class ProfileSessionState {
 	{field} -known : Map
 	{field} {static} -log : Logger
 	{field} -maxAge : Duration
+	{field} -reads : ProfileReads
 	{method} +current ( authentication : Authentication ) : Authentication
 	{method} +forget ( profileId : UUID ) : void
 	{method} -keeps ( state : State , authority : GrantedAuthority ) : boolean
