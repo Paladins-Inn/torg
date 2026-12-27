@@ -6,7 +6,7 @@ They depend on no self-contained system: neither the Torg Codex, DCIS, nor Torge
 
 == Overview Diagram
 
-The following diagram shows the aggregator, its bill of materials (BOM), its nine library modules, and the Keycloak
+The following diagram shows the aggregator, its bill of materials (BOM), its ten library modules, and the Keycloak
 theme, which only the Maven profile `keycloak-theme` builds ({adr-063}).
 Solid arrows show declared dependencies between modules.
 Dotted arrows show version management, not runtime dependencies.
@@ -27,6 +27,7 @@ package "core-root (aggregator)" {
   [torg-persistence] as persistence
   [torg-notifications] as notifications
   [torg-security] as security
+  [torg-events] as events
   [torg-test-support] as testSupport <<test scope only>>
   [torg-keycloak-theme] as keycloakTheme <<profile keycloak-theme>>
 }
@@ -45,6 +46,7 @@ bom ..> observability : manages version
 bom ..> persistence : manages version
 bom ..> notifications : manages version
 bom ..> security : manages version
+bom ..> events : manages version
 bom ..> testSupport : manages version
 @enduml
 ----
@@ -64,7 +66,7 @@ The following table describes these modules.
 | Maven
 
 | **torg-core-bom**
-| Manages the versions of the nine core libraries.
+| Manages the versions of the ten core libraries.
   It has no parent and shares the version of `core-root` ({adr-048}).
 | Maven
 
@@ -151,6 +153,16 @@ The following table describes these modules.
   `torg_api_key*` in the schema of the application. `TorgSecurityAutoConfiguration` wires it into an application that
   enables it.
 | Java 25, Spring Security, OAuth2 client and resource server, Spring Data JPA, MapStruct, Liquibase, JTE, `RestClient`
+
+| **torg-events**
+| Asynchronous events between systems and between the replicas of one system ({adr-003}).
+  `SpringEventForwarder` sends the local Spring events of the registered types after the commit as CloudEvents, and
+  `EventSender` sends an event at once. One `CloudEventConsumer` per subscription filters the received events by
+  their routing keys and the SPI `EventFilter`, converts them with the type registry of `@CloudEventType`, and
+  publishes them as local Spring events. `TorgEventsAutoConfiguration` wires the function; without the broker, events
+  stay local. The page xref:08_concepts/event-bus.adoc[] describes its use, and the page
+  xref:08_concepts/events-catalogue.adoc[] lists the events.
+| Java 25, Spring Context, Spring Cloud Stream with the RabbitMQ binder, Jackson, Micrometer
 
 | **torg-test-support**
 | Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`

@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 
 import java.util.List;
 import java.util.Optional;
@@ -56,11 +55,11 @@ public interface FactionPersistencePort {
     long countActiveOperatives(String slug);
 
     /**
-     * Stores the faction and its history entry in one transaction: both are stored, or neither (ADR-053).
+     * Stores the faction. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param faction the faction to create or update.
-     * @param entry   the history entry of the change.
      * @return the persisted faction.
      */
-    Faction save(Faction faction, HistoryEntry entry);
+    Faction save(Faction faction);
 }

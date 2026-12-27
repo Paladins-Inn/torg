@@ -71,9 +71,10 @@ class FactionServiceVersionTest {
 
     @BeforeEach
     void setUp() {
-        HistoryService history = new HistoryService(historyPersistence,
+        HistoryRecorder recorder = new HistoryRecorder(historyPersistence, historyPersistence::append,
                 (key, arguments) -> key + (arguments.length == 0 ? "" : " " + arguments[0]), CLOCK);
-        service = new FactionService(persistence, new FactionNamingPolicy(), CATALOG, history, CLOCK);
+        service = new FactionService(persistence, new FactionNamingPolicy(), CATALOG,
+                new ArbitrationFixtures.RecordingEvents(recorder), CLOCK);
         stored = Faction.newFor("syn-faction", "SYN Faction", null, Faction.DEFAULT_COSM, Faction.DEFAULT_COSM_ID,
                 null, CLOCK).toBuilder().version(4).build();
     }
@@ -90,14 +91,14 @@ class FactionServiceVersionTest {
                 });
         assertThatThrownBy(() -> service.updateBySlug(stored.getSlug(), 5, "SYN Renamed", null, null, null, ORGA))
                 .isInstanceOf(ConcurrentChangeException.class);
-        verify(persistence, never()).save(any(Faction.class), any(HistoryEntry.class));
+        verify(persistence, never()).save(any(Faction.class));
     }
 
     @Test
     void theCurrentVersionOrNoVersionSavesWithTheStoredVersion() {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.findBySlug(stored.getSlug())).thenReturn(Optional.of(stored));
-        when(persistence.save(any(Faction.class), any(HistoryEntry.class)))
+        when(persistence.save(any(Faction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(service.update(stored.getId(), 4, "SYN Renamed", null, null, null, ORGA).getVersion())

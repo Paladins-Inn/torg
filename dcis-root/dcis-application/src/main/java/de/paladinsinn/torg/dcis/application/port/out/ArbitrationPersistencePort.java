@@ -10,7 +10,6 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -69,12 +68,12 @@ public interface ArbitrationPersistencePort {
     Map<UUID, OffsetDateTime> lastJudgeAssignments(Collection<UUID> judges);
 
     /**
-     * Stores the arbitration with its parties and blocklist and its history entry in one transaction: both are
-     * stored, or neither (ADR-053). The version is checked and raised (optimistic locking).
+     * Stores the arbitration with its parties and blocklist. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * The version is checked and raised (optimistic locking).
      *
      * @param arbitration the arbitration to create or update.
-     * @param entry       the history entry of the change.
      * @return the persisted arbitration.
      */
-    Arbitration save(Arbitration arbitration, HistoryEntry entry);
+    Arbitration save(Arbitration arbitration);
 }

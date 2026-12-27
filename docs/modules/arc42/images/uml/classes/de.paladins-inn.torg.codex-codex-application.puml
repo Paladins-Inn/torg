@@ -78,15 +78,17 @@ class ApiKeySessionAuthentication {
 	{method} +authenticateHeaderWithExistingSession ( apiKey : String , request : HttpServletRequest ) : Authentication
 	{method} +authenticateInteractive ( apiKey : String , channelId : String , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
 	{method} +authenticateStoredKey ( apiKey : String , channelId : String , signIn : Authentication , readerAuthentication : Function , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
+	{method} +authenticateStoredKey ( apiKey : String , channelId : String , signIn : Authentication , readerAuthentication : Function , request : HttpServletRequest , response : HttpServletResponse , profileId : UUID ) : Authentication
 	{method} +clear ( request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method}  {static} -completedSessionAuthentication ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : Authentication
 	{method} +currentFingerprint ( session : HttpSession ) : Optional
-	{method} -establish ( fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , channelId : String , readerAuthentication : Function , rotateSession : boolean , request : HttpServletRequest , response : HttpServletResponse ) : Authentication
+	{method} -establish ( fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , channelId : String , readerAuthentication : Function , rotateSession : boolean , request : HttpServletRequest , response : HttpServletResponse , profileId : UUID ) : Authentication
 	{method}  {static} -existingCompletedOrPartialIdsForSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : List
 	{method}  {static} -isSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : boolean
 	{method}  {static} -resolveOrCreateChannelId ( session : HttpSession , suppliedChannelId : String ) : String
 	{method} -restore ( authentication : Authentication ) : SecurityContext
 	{method}  {static} ~sanitizeForSession ( authentication : Authentication ) : Authentication
+	{method} -startRun ( generationId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , profileId : UUID ) : void
 	{method} -validateTokenWithObservation ( normalizedKey : String ) : DrivethruToken
 }
 
@@ -638,16 +640,18 @@ class DriveThruLibrarySynchronizer {
 	{method} ~heartbeat ( run : Run ) : void
 	{method} +isActiveRun ( syncState : Object ) : boolean
 	{method} +latestToken ( runId : UUID ) : Optional
-	{method} -newRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , epoch : long ) : Run
+	{method} -newRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , epoch : long , profileId : UUID ) : Run
 	{method} +notifyCachedReady ( channelId : String ) : void
 	{method} +notifyStoredKeyFailed ( channelId : String , rejected : boolean ) : void
 	{method} -publishIfPresent ( channelId : String , event : UserNotificationRequested ) : void
+	{method} -publishProfileFailure ( run : Run , reauthRequired : boolean ) : void
 	{method} -publishState ( run : Run , status : SyncStatus ) : void
 	{method} -resolve ( productIds : List ) : List
 	{method} +resolveCachedLibrary ( fingerprint : ApiKeyFingerprint ) : Optional
 	{method} +restartRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken ) : boolean
 	{method} +startManualReload ( session : HttpSession , channelId : String , contextRepository : GenerationAwareSecurityContextRepository , request : HttpServletRequest , response : HttpServletResponse ) : boolean
 	{method} +startRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken ) : void
+	{method} +startRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , profileId : UUID ) : void
 	{method} -stoppedBeforeFailure ( run : Run , observation : Observation ) : boolean
 	{method} -submit ( run : Run ) : void
 	{method} -work ( run : Run ) : void
@@ -1351,6 +1355,19 @@ class LibrarySyncCancelRequested {
 	{method} +fingerprint () : ApiKeyFingerprint
 	{method} +hashCode () : int
 	{method} +requestedAt () : Instant
+	{method} +runId () : UUID
+	{method} +toString () : String
+}
+
+
+class LibrarySyncFailedForProfile {
+	{field} -profileId : UUID
+	{field} -reauthRequired : boolean
+	{field} -runId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profileId () : UUID
+	{method} +reauthRequired () : boolean
 	{method} +runId () : UUID
 	{method} +toString () : String
 }

@@ -12,6 +12,7 @@ import de.paladinsinn.torg.core.notifications.api.NotificationCommand;
 import de.paladinsinn.torg.core.notifications.api.NotificationObserver;
 import de.paladinsinn.torg.core.notifications.api.SenderProfiles;
 import de.paladinsinn.torg.core.notifications.api.TemplateRenderer;
+import de.paladinsinn.torg.core.notifications.api.UserContactResolver;
 import de.paladinsinn.torg.core.notifications.discord.DiscordClient;
 import de.paladinsinn.torg.core.notifications.discord.DiscordInviteCommand;
 import de.paladinsinn.torg.core.notifications.discord.DiscordInviteService;
@@ -20,12 +21,14 @@ import de.paladinsinn.torg.core.notifications.discord.InviteRateLimiter;
 import de.paladinsinn.torg.core.notifications.mail.MailNotificationChannel;
 import de.paladinsinn.torg.core.notifications.service.DeliverySettings;
 import de.paladinsinn.torg.core.notifications.service.NotificationService;
+import de.paladinsinn.torg.core.notifications.service.UserNotificationListener;
 import de.paladinsinn.torg.core.notifications.templates.JteTemplateRenderer;
 import de.paladinsinn.torg.core.notifications.templates.LinkPolicy;
 import de.paladinsinn.torg.core.notifications.templates.MailHtmlRenderer;
 import de.paladinsinn.torg.core.notifications.templates.NotificationTemplateEngines;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -114,6 +117,23 @@ public class TorgNotificationsAutoConfiguration {
         return new NotificationService(channels.orderedStream().toList(), renderer, profiles, executor.scheduler(),
                 Clock.systemUTC(), new DeliverySettings(delivery.getMaxAttempts(), delivery.getInitialBackoff(),
                 delivery.getMultiplier(), delivery.getMaxBackoff()), events, observers.orderedStream().toList());
+    }
+
+    /**
+     * The central listener of the notifications to users; only an application that knows its users, through a
+     * {@link UserContactResolver}, gets it.
+     *
+     * @param contacts the contacts of the user profiles of the application.
+     * @param events   the publisher of the notification requests.
+     * @param i18n     the languages; the default language is the language of a user without one.
+     * @return the listener of {@code UserNotificationRequested}.
+     */
+    @Bean
+    @ConditionalOnBean(UserContactResolver.class)
+    @ConditionalOnMissingBean
+    UserNotificationListener userNotificationListener(UserContactResolver contacts, ApplicationEventPublisher events,
+                                                      TorgI18nProperties i18n) {
+        return new UserNotificationListener(contacts, events, i18n.getDefaultLocale());
     }
 
     /** The email delivery channel (M1). */

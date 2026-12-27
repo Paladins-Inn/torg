@@ -464,6 +464,12 @@ components:
         email: {type: string, description: The email address. Owner and admin.}
         discordId: {type: string, description: The linked Discord id. Owner and admin.}
         driveThruRpgKeyStored: {type: boolean, description: 'Whether a DriveThruRPG API key is stored; the key is never sent. Owner and admin; absent if the application offers no DriveThruRPG key.'}
+        preferredNotificationChannel:
+          type: string
+          enum: [discord, email]
+          description: >-
+            The channel by which the user prefers to get notifications (ADR-055); absent without a preference, which
+            means Discord if linked, otherwise email. The other channel stays the fallback. Owner and admin.
         attributes:
           type: object
           description: 'The attributes of the profile extensions that the caller may see. Owner, admin, and managers.'
@@ -496,6 +502,14 @@ components:
             The attributes of the profile extensions. Absent keeps them; a blank value removes one; an attribute that the
             caller may not edit is ignored.
           additionalProperties: {type: string}
+        preferredNotificationChannel:
+          type: string
+          enum: [discord, email, none]
+          description: >-
+            The channel by which the user prefers to get notifications (ADR-055): discord or email; none removes the
+            preference, so Discord comes first if linked, otherwise email. Absent keeps the stored preference. Only the
+            owner and an admin change it; for other callers it is ignored. Another value answers 422 with
+            violation.not-allowed.
     UserProfileRolesWrite:
       type: object
       additionalProperties: false

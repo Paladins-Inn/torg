@@ -12,12 +12,15 @@ import de.paladinsinn.torg.dcis.application.port.in.DecisionPointFilter;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 
 import java.text.MessageFormat;
 import java.time.OffsetDateTime;
@@ -26,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ALPHA;
@@ -59,6 +63,37 @@ final class DecisionPointFixtures {
 
     private DecisionPointFixtures() {
         // fixtures
+    }
+
+    /**
+     * @param points   the decision points; they receive the entries of the decision points.
+     * @param accounts the XP accounts; they receive the entries of the factions.
+     * @return an event port that records the events and writes their entries with the texts of this class, so that
+     * the tests read the entries of each data object as before ADR-053.
+     */
+    static ArbitrationFixtures.RecordingEvents events(final Points points, final Accounts accounts) {
+        HistoryPersistencePort history = new HistoryPersistencePort() {
+            @Override
+            public HistoryEntry append(final HistoryEntry entry) {
+                (entry.getOwnerType() == HistoryOwnerType.DECISION_POINT ? points.entries : accounts.entries)
+                        .add(entry);
+                return entry;
+            }
+
+            @Override
+            public int pseudonymize(final HistoryPseudonymization pseudonymization) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public Page<HistoryEntry> find(
+                    final HistoryOwnerType ownerType, final UUID ownerId, final Set<HistoryType> types,
+                    final UUID privateCreator, final boolean includeDeleted, final PageRequest request) {
+                throw new UnsupportedOperationException();
+            }
+        };
+        return new ArbitrationFixtures.RecordingEvents(
+                new HistoryRecorder(history, history::append, TEXTS, CLOCK));
     }
 
     /** @return a valid, not yet persisted draft spanning both factions, with a target in the future. */
@@ -101,6 +136,7 @@ final class DecisionPointFixtures {
     /** In-memory decision points; versions start at {@code 0} and grow with every save, like JPA. */
     static final class Points implements DecisionPointPersistencePort {
         final Map<UUID, DecisionPoint> stored = new LinkedHashMap<>();
+        /** The entries of the decision point that the recorder of {@link #events} wrote. */
         final List<HistoryEntry> entries = new ArrayList<>();
         DecisionPointFilter lastFilter;
         boolean lastRatedOnly;
@@ -129,7 +165,7 @@ final class DecisionPointFixtures {
         }
 
         @Override
-        public DecisionPoint save(final DecisionPoint point, final HistoryEntry entry) {
+        public DecisionPoint save(final DecisionPoint point) {
             DecisionPoint existing = stored.get(point.getId());
             if (existing != null && point.getVersion() != null && !point.getVersion().equals(existing.getVersion())) {
                 throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, point.getId(),
@@ -138,7 +174,6 @@ final class DecisionPointFixtures {
             DecisionPoint result = point.toBuilder()
                     .version(existing == null ? 0 : existing.getVersion() + 1).build();
             stored.put(result.getId(), result);
-            entries.add(entry);
             return result;
         }
     }
@@ -146,6 +181,7 @@ final class DecisionPointFixtures {
     /** In-memory XP accounts; versions start at {@code 0} and grow with every save, like JPA. */
     static final class Accounts implements FactionXpPersistencePort {
         final Map<UUID, FactionXp> stored = new LinkedHashMap<>();
+        /** The entries of the factions that the recorder of {@link #events} wrote. */
         final List<HistoryEntry> entries = new ArrayList<>();
 
         void put(final UUID faction, final String slug, final int balance) {
@@ -163,7 +199,7 @@ final class DecisionPointFixtures {
         }
 
         @Override
-        public FactionXp save(final FactionXp account, final HistoryEntry entry) {
+        public FactionXp save(final FactionXp account) {
             FactionXp existing = stored.get(account.getFaction());
             Integer expected = existing == null ? null : existing.getVersion();
             if (account.getVersion() == null ? expected != null : !account.getVersion().equals(expected)) {
@@ -172,7 +208,6 @@ final class DecisionPointFixtures {
             }
             FactionXp result = account.toBuilder().version(expected == null ? 0 : expected + 1).build();
             stored.put(result.getFaction(), result);
-            entries.add(entry);
             return result;
         }
     }

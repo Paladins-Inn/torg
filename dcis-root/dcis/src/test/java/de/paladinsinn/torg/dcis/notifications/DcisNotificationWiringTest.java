@@ -57,6 +57,11 @@ class DcisNotificationWiringTest {
         DiscordLink discord() {
             return Mockito.mock(DiscordLink.class);
         }
+
+        @Bean
+        de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort sharedProfiles() {
+            return Mockito.mock(de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort.class);
+        }
     }
 
     @Test

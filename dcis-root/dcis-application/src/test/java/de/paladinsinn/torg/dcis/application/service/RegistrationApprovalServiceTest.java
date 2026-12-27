@@ -123,15 +123,15 @@ class RegistrationApprovalServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        HistoryService history = ServiceFixtures.history(historyPersistence);
+        ArbitrationFixtures.RecordingEvents events = ServiceFixtures.events(historyPersistence);
         briefingService = new BriefingService(briefings, missions, operatives, debriefs, CATALOG, new BriefingPolicy(),
-                history, CLOCK);
-        reportService = new ReportService(reports, notes, operatives, CATALOG, new ReportPolicy(), history, CLOCK,
+                events, CLOCK);
+        reportService = new ReportService(reports, notes, operatives, CATALOG, new ReportPolicy(), events, CLOCK,
                 new TitleImages(images, references));
         when(briefings.findById(any())).thenAnswer(call -> Optional.ofNullable(briefingStore.get(call.getArgument(0))));
-        when(briefings.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(briefings.save(any())).thenAnswer(call -> call.getArgument(0));
         when(reports.findById(any())).thenAnswer(call -> Optional.ofNullable(reportStore.get(call.getArgument(0))));
-        when(reports.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(reports.save(any())).thenAnswer(call -> call.getArgument(0));
         when(historyPersistence.append(any())).thenAnswer(call -> call.getArgument(0));
         when(missions.findById(any())).thenAnswer(call -> Optional.of(published));
         when(operatives.findById(any()))
@@ -227,7 +227,7 @@ class RegistrationApprovalServiceTest {
                         .containsExactly(Violation.FACTION_MISMATCH));
         assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(briefings, never()).save(any(), any());
+        verify(briefings, never()).save(any());
 
         assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, ADMIN), opB))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
@@ -254,7 +254,7 @@ class RegistrationApprovalServiceTest {
         assertThat(briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER)).isSameAs(stored);
         assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_B))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(briefings, never()).save(any(), any());
+        verify(briefings, never()).save(any());
     }
 
     @Test
@@ -310,7 +310,7 @@ class RegistrationApprovalServiceTest {
                         .containsExactly(Violation.REGISTRATION_BLOCKED));
         assertThatThrownBy(() -> briefingService.confirm(ALPHA, stale.getId(), opA.getId(), false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(briefings, never()).save(any(), any());
+        verify(briefings, never()).save(any());
     }
 
     @Test
@@ -379,7 +379,7 @@ class RegistrationApprovalServiceTest {
 
         assertThat(briefingService.add(ALPHA, byCommander.getId(), opA.getId(), false, COMMANDER))
                 .isSameAs(byCommander);
-        verify(briefings, never()).save(any(), any());
+        verify(briefings, never()).save(any());
     }
 
     @Test
@@ -395,7 +395,7 @@ class RegistrationApprovalServiceTest {
                 .isInstanceOfSatisfying(InvalidBriefingException.class, exception -> assertThat(
                         exception.violationCodes()).extracting(Violation::code)
                         .containsExactly(Violation.FACTION_MISMATCH));
-        verify(briefings, never()).save(any(), any());
+        verify(briefings, never()).save(any());
 
         assertThat(consents(briefingService.add(ALPHA, stored.getId(), opA.getId(), false, ADMIN), opA))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
@@ -436,8 +436,8 @@ class RegistrationApprovalServiceTest {
 
         assertThat(briefingService.confirm(ALPHA, briefing.getId(), opB.getId(), false, COMMANDER)).isSameAs(briefing);
         assertThat(reportService.confirm(ALPHA, report.getId(), opB.getId(), false, PLAYER_B)).isSameAs(report);
-        verify(briefings, never()).save(any(), any());
-        verify(reports, never()).save(any(), any());
+        verify(briefings, never()).save(any());
+        verify(reports, never()).save(any());
     }
 
     @Test
@@ -459,8 +459,8 @@ class RegistrationApprovalServiceTest {
                         .containsExactly(Violation.REGISTRATION_BLOCKED));
         assertThatThrownBy(() -> reportService.unregister(ALPHA, report.getId(), opA.getId(), ORGA))
                 .isInstanceOf(InvalidReportException.class);
-        verify(briefings, never()).save(any(), any());
-        verify(reports, never()).save(any(), any());
+        verify(briefings, never()).save(any());
+        verify(reports, never()).save(any());
 
         // The commander, a judge, and an admin lift it.
         assertThat(briefingService.mayRegister(ALPHA, briefing.getId(), opA.getId(), JUDGE)).isTrue();
@@ -623,7 +623,7 @@ class RegistrationApprovalServiceTest {
                 .as("no party and no reader: like a missing report").isInstanceOf(ReportNotFoundException.class);
         assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, ORGA))
                 .as("a reader who is no party").isInstanceOf(OperativeAccessDeniedException.class);
-        verify(reports, never()).save(any(), any());
+        verify(reports, never()).save(any());
     }
 
     @Test
@@ -738,7 +738,7 @@ class RegistrationApprovalServiceTest {
                 .isInstanceOf(ReportNotFoundException.class);
         assertThatThrownBy(() -> reportService.decline(ALPHA, stored.getId(), UUID.randomUUID(), PLAYER_B))
                 .isInstanceOf(ReportNotFoundException.class);
-        verify(reports, never()).save(any(), any());
+        verify(reports, never()).save(any());
 
         // the owner of the tentative registration confirms without reading the report
         assertThat(consents(reportService.confirm(ALPHA, stored.getId(), opB2.getId(), false, PLAYER_B), opB2))
@@ -776,19 +776,27 @@ class RegistrationApprovalServiceTest {
     private List<HistoryEntry> appended() {
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
         verify(historyPersistence, org.mockito.Mockito.atLeast(0)).append(entries.capture());
-        return entries.getAllValues();
+        // The entries of the operative and of the profile only: those of the briefing and of the report went with
+        // the change before ADR-053, and the tests read them in savedBriefingEntry() and savedReportEntry().
+        return entries.getAllValues().stream().filter(entry -> entry.getOwnerType() != HistoryOwnerType.BRIEFING
+                && entry.getOwnerType() != HistoryOwnerType.REPORT).toList();
+    }
+
+    private HistoryEntry appendedFor(final HistoryOwnerType type) {
+        ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entries.capture());
+        return entries.getAllValues().stream().filter(entry -> entry.getOwnerType() == type).reduce((a, b) -> b)
+                .orElseThrow();
     }
 
     private HistoryEntry savedBriefingEntry() {
-        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(briefings, org.mockito.Mockito.atLeastOnce()).save(any(), entry.capture());
-        return entry.getValue();
+        verify(briefings, org.mockito.Mockito.atLeastOnce()).save(any());
+        return appendedFor(HistoryOwnerType.BRIEFING);
     }
 
     private HistoryEntry savedReportEntry() {
-        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(reports, org.mockito.Mockito.atLeastOnce()).save(any(), entry.capture());
-        return entry.getValue();
+        verify(reports, org.mockito.Mockito.atLeastOnce()).save(any());
+        return appendedFor(HistoryOwnerType.REPORT);
     }
 
     private static List<Object> consents(final Briefing briefing, final Operative operative) {

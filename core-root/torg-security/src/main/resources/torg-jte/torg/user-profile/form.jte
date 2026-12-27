@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- The edit form of a user profile (ADR-064): name, visibility, time zone, and the fields of the profile extensions
-     that the viewer edits. The roles, the Discord link, and the DriveThruRPG key change on the detail page.
+<%-- The edit form of a user profile (ADR-064): name, visibility, time zone, the preferred notification channel (owner
+     and admin only, ADR-055), and the fields of the profile extensions that the viewer edits. The roles, the Discord link, and the DriveThruRPG key change on the detail page.
 
      view   the form.
      t      the texts. --%>
@@ -38,6 +38,23 @@
         </select>
         <div class="form-text" id="torg-up-time-zone-hint">${t.text("user-profile.timeZone.hint")}</div>
     </div>
+    @if(view.channel() != null)
+        <fieldset class="mb-3" aria-describedby="torg-up-channel-hint${view.channel().warning() != null ? " torg-up-channel-warning" : ""}">
+            <legend class="form-label fs-6">${t.text("user-profile.field.preferredNotificationChannel")}</legend>
+            @for(var option : view.channel().options())
+                <div class="form-check">
+                    <input class="form-check-input${view.channel().invalid() ? " is-invalid" : ""}" type="radio"
+                           id="torg-up-channel-${option.value()}" name="preferredNotificationChannel" value="${option.value()}"
+                           checked="${option.selected()}" aria-invalid="${view.channel().invalid() ? "true" : "false"}">
+                    <label class="form-check-label" for="torg-up-channel-${option.value()}">${option.label()}</label>
+                </div>
+            @endfor
+            <div class="form-text" id="torg-up-channel-hint">${t.text("user-profile.notification-channel.hint")}</div>
+            @if(view.channel().warning() != null)
+                <div class="form-text text-warning-emphasis" id="torg-up-channel-warning"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${view.channel().warning()}</div>
+            @endif
+        </fieldset>
+    @endif
     @for(var field : view.attributes())
         <div class="mb-3">
             <label class="form-label" for="torg-up-attribute-${field.name()}">${field.label()}

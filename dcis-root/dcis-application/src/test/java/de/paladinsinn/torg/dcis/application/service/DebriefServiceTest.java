@@ -48,6 +48,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN_ID;
@@ -104,7 +108,7 @@ class DebriefServiceTest {
     private final Map<UUID, Debrief> debriefStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private DebriefService service;
 
     private Operative opA;
@@ -115,12 +119,12 @@ class DebriefServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        history = ServiceFixtures.history(historyPersistence);
-        service = new DebriefService(persistence, briefings, operatives, CATALOG, new DebriefPolicy(), history, CLOCK);
+        events = ServiceFixtures.events(historyPersistence);
+        service = new DebriefService(persistence, briefings, operatives, CATALOG, new DebriefPolicy(), events, CLOCK);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(debriefStore.get(call.getArgument(0))));
         when(persistence.findByBriefing(any())).thenAnswer(call -> debriefStore.values().stream()
                 .filter(debrief -> debrief.getBriefing().equals(call.getArgument(0))).findFirst());
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(briefings.findById(any())).thenAnswer(call -> Optional.ofNullable(briefingStore.get(call.getArgument(0))));
         when(operatives.findByIds(any())).thenAnswer(call -> ((Collection<UUID>) call.getArgument(0)).stream()
                 .map(operativeStore::get).filter(Objects::nonNull).toList());
@@ -138,19 +142,19 @@ class DebriefServiceTest {
         DebriefPolicy policy = new DebriefPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                null, briefings, operatives, CATALOG, policy, history, CLOCK));
+                null, briefings, operatives, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK));
+                persistence, null, operatives, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, null, CATALOG, policy, history, CLOCK));
+                persistence, briefings, null, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, null, policy, history, CLOCK));
+                persistence, briefings, operatives, null, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, CATALOG, null, history, CLOCK));
+                persistence, briefings, operatives, CATALOG, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
                 persistence, briefings, operatives, CATALOG, policy, null, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DebriefService(
-                persistence, briefings, operatives, CATALOG, policy, history, null));
+                persistence, briefings, operatives, CATALOG, policy, events, null));
     }
 
     // ---- reading ----
@@ -342,7 +346,7 @@ class DebriefServiceTest {
 
         assertThatThrownBy(() -> service.create(ALPHA, briefing.getId(), debrief(briefing, entry(opA)), null, ORGA))
                 .isInstanceOf(DebriefExistsException.class).hasMessageContaining(briefing.getId().toString());
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -360,7 +364,7 @@ class DebriefServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.create(ALPHA, briefing.getId(), debrief, null, PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -376,7 +380,7 @@ class DebriefServiceTest {
                                 tuple("team[" + opB.getId() + "].operative", Violation.NOT_A_PARTICIPANT),
                                 tuple("team[" + opC.getId() + "].operative", Violation.NOT_A_PARTICIPANT),
                                 tuple("historyEntry", Violation.LENGTH)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- update ----
@@ -424,7 +428,7 @@ class DebriefServiceTest {
                                 .containsExactly(Violation.NOT_A_PARTICIPANT));
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, null, PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -439,7 +443,7 @@ class DebriefServiceTest {
                 .isInstanceOf(DebriefNotFoundException.class);
         assertThatThrownBy(() -> service.update(ALPHA, UUID.randomUUID(), changes, null, ORGA))
                 .isInstanceOf(DebriefNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- delete and restore ----
@@ -452,7 +456,8 @@ class DebriefServiceTest {
 
         ArgumentCaptor<Debrief> debrief = ArgumentCaptor.forClass(Debrief.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(debrief.capture(), entry.capture());
+        verify(persistence).save(debrief.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(debrief.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted debrief");
         assertThat(entry.getValue().getOwnerType()).isEqualTo(HistoryOwnerType.DEBRIEF);
@@ -461,7 +466,8 @@ class DebriefServiceTest {
         Debrief restored = service.restore(ALPHA, active.getId(), JUDGE);
         assertThat(restored.isDeleted()).isFalse();
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, org.mockito.Mockito.times(2)).save(any(), entries.capture());
+        verify(persistence, org.mockito.Mockito.times(2)).save(any());
+        verify(historyPersistence, org.mockito.Mockito.times(2)).append(entries.capture());
         assertThat(entries.getAllValues().getLast().getData()).isEqualTo("Restored debrief");
         assertThat(entries.getAllValues().getLast().getCreator()).isEqualTo(JUDGE_ID);
     }
@@ -475,7 +481,7 @@ class DebriefServiceTest {
         service.delete(ALPHA, deleted.getId(), COMMANDER);
         service.delete(ALPHA, UUID.randomUUID(), PLAYER_A);
         assertThat(service.restore(ALPHA, active.getId(), COMMANDER)).isSameAs(active);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThatThrownBy(() -> service.delete(ALPHA, active.getId(), PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
@@ -483,14 +489,15 @@ class DebriefServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
                 .isInstanceOf(DebriefNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- helpers ----
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
+        verify(persistence).save(any());
+        verify(historyPersistence).append(entry.capture());
         return entry.getValue();
     }
 
@@ -546,5 +553,62 @@ class DebriefServiceTest {
                 .description("SYN debrief")
                 .team(List.of(team))
                 .build();
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        Debrief created = service.create(ALPHA, briefing.getId(), debrief(briefing, entry(opA)), " SYN text ",
+                COMMANDER);
+
+        DebriefEvent event = EventAsserts.assertEvent(events.single(DebriefEvent.class), DcisChange.CREATED,
+                COMMANDER_ID, " SYN text ", HistoryEntries.change(HistoryOwner.of(created, briefing),
+                        HistoryAction.CREATED));
+        assertThat(event.debrief()).isEqualTo(created);
+    }
+
+    @Test
+    void updatePublishesAnUpdatedEvent() {
+        Debrief stored = stored(debrief(briefing, entry(opA)));
+
+        Debrief updated = service.update(ALPHA, stored.getId(), Debrief.builder().version(stored.getVersion())
+                .success(OutcomeLevel.OUTSTANDING).description("SYN changed").build(), null, COMMANDER);
+
+        DebriefEvent event = EventAsserts.assertEvent(events.single(DebriefEvent.class), DcisChange.UPDATED,
+                COMMANDER_ID, null, HistoryEntries.change(HistoryOwner.of(updated, briefing), HistoryAction.MODIFIED));
+        assertThat(event.debrief()).isEqualTo(updated);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestoreAnUpdatedEvent() {
+        Debrief active = stored(debrief(briefing, entry(opA)));
+
+        service.delete(ALPHA, active.getId(), COMMANDER);
+
+        DebriefEvent deleted = EventAsserts.assertEvent(events.single(DebriefEvent.class), DcisChange.DELETED,
+                COMMANDER_ID, null, HistoryEntries.change(HistoryOwner.of(active, briefing), HistoryAction.DELETED));
+        assertThat(deleted.debrief().isDeleted()).isTrue();
+
+        stored(deleted.debrief());
+        service.restore(ALPHA, active.getId(), JUDGE);
+
+        assertThat(events.history(DebriefEvent.class)).hasSize(2);
+        DebriefEvent restored = EventAsserts.assertEvent(events.history(DebriefEvent.class).getLast(),
+                DcisChange.UPDATED, JUDGE_ID, null,
+                HistoryEntries.change(HistoryOwner.of(active, briefing), HistoryAction.RESTORED));
+        assertThat(restored.debrief().isDeleted()).isFalse();
+    }
+
+    @Test
+    void useCasesThatChangeNothingPublishNoEvent() {
+        Debrief active = stored(debrief(briefing, entry(opA)));
+        Briefing other = stored(briefing());
+        Debrief deleted = stored(debrief(other).delete(CLOCK));
+
+        service.delete(ALPHA, deleted.getId(), COMMANDER);
+        service.restore(ALPHA, active.getId(), COMMANDER);
+
+        assertThat(events.all).isEmpty();
     }
 }

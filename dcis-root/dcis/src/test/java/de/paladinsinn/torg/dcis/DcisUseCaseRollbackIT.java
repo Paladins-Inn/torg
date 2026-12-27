@@ -128,11 +128,9 @@ class DcisUseCaseRollbackIT {
         DecisionPoint point = points.save(DecisionPoint.builder()
                 .name("Invented Rollback Point").shortDescription("Invented.").longText("Invented text.")
                 .earliestStart(now.minusDays(10)).target(now.minusDays(1))
-                .faction(first.getSlug()).faction(second.getSlug()).build().asNew(clock),
-                HistoryEntry.of(HistoryOwnerType.DECISION_POINT, UUID.randomUUID(), null, HistoryType.PUBLIC,
-                        "Created", clock));
+                .faction(first.getSlug()).faction(second.getSlug()).build().asNew(clock));
         decisionPointIds.add(point.getId());
-        doThrow(new IllegalStateException("The save of the test fails.")).when(points).save(any(), any());
+        doThrow(new IllegalStateException("The save of the test fails.")).when(points).save(any());
 
         assertThatThrownBy(() -> decisionPoints.rate(point.getId(),
                 Map.of(first.getSlug(), 40, second.getSlug(), 25), null, null, ORGA))

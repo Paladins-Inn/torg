@@ -37,6 +37,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ALPHA;
@@ -80,15 +84,15 @@ class MissionServiceTest {
     private ImageReferencePort references;
     private TitleImages titleImages;
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private MissionService service;
 
     @BeforeEach
     void setUp() {
-        history = ServiceFixtures.history(historyPersistence);
+        events = ServiceFixtures.events(historyPersistence);
         titleImages = new TitleImages(images, references);
-        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, titleImages);
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), events, CLOCK, titleImages);
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -96,17 +100,17 @@ class MissionServiceTest {
         MissionPolicy policy = new MissionPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                null, CATALOG, policy, history, CLOCK, titleImages));
+                null, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, null, policy, history, CLOCK, titleImages));
+                persistence, null, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, null, history, CLOCK, titleImages));
+                persistence, CATALOG, null, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
                 persistence, CATALOG, policy, null, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, null, titleImages));
+                persistence, CATALOG, policy, events, null, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, CLOCK, null));
+                persistence, CATALOG, policy, events, CLOCK, null));
     }
 
     // ---- reading ----
@@ -222,7 +226,7 @@ class MissionServiceTest {
                 .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
                                 .containsExactly(tuple("factions", Violation.REQUIRED)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -260,7 +264,7 @@ class MissionServiceTest {
                     assertThat(exception.violationCodes().get(2).args()).containsExactly("syn-zeta");
                     assertThat(exception.getViolations()).hasSize(4);
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- update ----
@@ -319,7 +323,7 @@ class MissionServiceTest {
                             assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
                                     .containsExactly(tuple("factions", Violation.REQUIRED)));
         }
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -343,7 +347,7 @@ class MissionServiceTest {
                     assertThat(exception.getType()).isEqualTo(HistoryOwnerType.MISSION);
                     assertThat(exception.getId()).isEqualTo(stored.getId());
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -361,7 +365,7 @@ class MissionServiceTest {
                 .isInstanceOf(MissionNotFoundException.class);
         assertThatThrownBy(() -> service.update(ALPHA, unknown, changes, null, ORGA))
                 .isInstanceOf(MissionNotFoundException.class).hasMessageContaining(unknown.toString());
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -375,7 +379,7 @@ class MissionServiceTest {
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, ORGA))
                 .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field).containsExactly("start"));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- assign factions ----
@@ -407,7 +411,7 @@ class MissionServiceTest {
                                 .containsExactly(Violation.UNKNOWN_FACTION));
         assertThatThrownBy(() -> service.assignFactions(BETA, stored.getId(), Set.of(BETA), ADMIN))
                 .isInstanceOf(MissionNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- delete and restore ----
@@ -421,7 +425,8 @@ class MissionServiceTest {
 
         ArgumentCaptor<Mission> mission = ArgumentCaptor.forClass(Mission.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(mission.capture(), entry.capture());
+        verify(persistence).save(mission.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(mission.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted mission");
         assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
@@ -438,7 +443,7 @@ class MissionServiceTest {
         service.delete(ALPHA, deleted.getId(), ORGA);
         service.delete(ALPHA, unknown, ORGA);
 
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
         assertThatThrownBy(() -> service.delete(ALPHA, deleted.getId(), PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
     }
@@ -454,7 +459,7 @@ class MissionServiceTest {
         assertThat(restored.isDeleted()).isFalse();
         assertThat(savedEntry().getData()).isEqualTo("Restored mission");
         assertThat(service.restore(ALPHA, active.getId(), ADMIN)).isSameAs(active);
-        verify(persistence).save(any(), any());
+        verify(persistence).save(any());
     }
 
     @Test
@@ -466,7 +471,7 @@ class MissionServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
                 .isInstanceOf(MissionNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- helpers ----
@@ -562,6 +567,98 @@ class MissionServiceTest {
         verify(images, never()).delete(any(), any());
     }
 
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEventWithTheEntryOfTheMission() {
+        Mission created = service.create(valid().toBuilder().faction(ALPHA).build(), " SYN text ", ORGA);
+
+        MissionEvent event = EventAsserts.assertEvent(events.single(MissionEvent.class), DcisChange.CREATED,
+                ServiceFixtures.ORGA_ID, " SYN text ", HistoryEntries.change(HistoryOwner.of(created),
+                        HistoryAction.CREATED));
+        assertThat(event.mission()).isEqualTo(created);
+        assertThat(savedEntry().getData()).isEqualTo("SYN text");
+    }
+
+    @Test
+    void updatePublishesAnUpdatedEvent() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        Mission updated = service.update(ALPHA, stored.getId(),
+                valid().toBuilder().name("SYN Renamed").faction(ALPHA).build(), null, JUDGE);
+
+        MissionEvent event = EventAsserts.assertEvent(events.single(MissionEvent.class), DcisChange.UPDATED,
+                ServiceFixtures.JUDGE_ID, null, HistoryEntries.change(HistoryOwner.of(updated),
+                        HistoryAction.MODIFIED));
+        assertThat(event.mission()).isEqualTo(updated);
+        assertThat(savedEntry().getData()).isEqualTo("Modified mission");
+    }
+
+    @Test
+    void anUpdateThatPublishesTheMissionPublishesAPublishedEventOnlyOnce() {
+        Mission unpublished = stored(false, ALPHA);
+        known(unpublished);
+
+        Mission published = service.update(ALPHA, unpublished.getId(),
+                valid().toBuilder().published(true).faction(ALPHA).build(), null, ORGA);
+        known(published);
+        service.update(ALPHA, unpublished.getId(),
+                valid().toBuilder().published(true).name("SYN again").faction(ALPHA).build(), null, ORGA);
+
+        assertThat(events.history(MissionEvent.class)).extracting(MissionEvent::change)
+                .containsExactly(DcisChange.PUBLISHED, DcisChange.UPDATED);
+        EventAsserts.assertEvent(events.history(MissionEvent.class).getFirst(), DcisChange.PUBLISHED,
+                ServiceFixtures.ORGA_ID, null, HistoryEntries.change(HistoryOwner.of(published),
+                        HistoryAction.MODIFIED));
+    }
+
+    @Test
+    void assignFactionsPublishesAnUpdatedEvent() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        Mission assigned = service.assignFactions(ALPHA, stored.getId(), Set.of(BETA), JUDGE);
+
+        MissionEvent event = EventAsserts.assertEvent(events.single(MissionEvent.class), DcisChange.UPDATED,
+                ServiceFixtures.JUDGE_ID, null, HistoryEntries.change(HistoryOwner.of(assigned),
+                        HistoryAction.MODIFIED));
+        assertThat(event.mission().getFactions()).containsExactlyInAnyOrder(ALPHA, BETA);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestorePublishesAnUpdatedEvent() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        service.delete(ALPHA, stored.getId(), ORGA);
+
+        MissionEvent deleted = EventAsserts.assertEvent(events.single(MissionEvent.class), DcisChange.DELETED,
+                ServiceFixtures.ORGA_ID, null, HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.DELETED));
+        assertThat(deleted.mission().isDeleted()).isTrue();
+
+        known(deleted.mission());
+        service.restore(ALPHA, stored.getId(), ADMIN);
+
+        assertThat(events.history(MissionEvent.class)).hasSize(2);
+        MissionEvent restored = EventAsserts.assertEvent(events.history(MissionEvent.class).getLast(),
+                DcisChange.UPDATED, ServiceFixtures.ADMIN_ID, null,
+                HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.RESTORED));
+        assertThat(restored.mission().isDeleted()).isFalse();
+    }
+
+    @Test
+    void useCasesThatChangeNothingPublishNoEvent() {
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        Mission active = stored(true, ALPHA);
+        known(deleted, active);
+
+        service.delete(ALPHA, deleted.getId(), ORGA);
+        service.restore(ALPHA, active.getId(), ORGA);
+
+        assertThat(events.all).isEmpty();
+    }
+
     private void known(final Mission... missions) {
         for (Mission mission : missions) {
             when(persistence.findById(mission.getId())).thenReturn(Optional.of(mission));
@@ -570,7 +667,8 @@ class MissionServiceTest {
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
+        verify(persistence).save(any());
+        verify(historyPersistence).append(entry.capture());
         return entry.getValue();
     }
 

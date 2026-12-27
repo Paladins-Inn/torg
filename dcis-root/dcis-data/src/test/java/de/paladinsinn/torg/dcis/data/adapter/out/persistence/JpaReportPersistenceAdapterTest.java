@@ -21,7 +21,6 @@ import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -44,10 +43,10 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaReportPersistenceAdapterTest {
@@ -62,16 +61,15 @@ class JpaReportPersistenceAdapterTest {
     void setUp() {
         repository = mock(ReportRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaReportPersistenceAdapter(repository, new ReportEntityMapperImpl(), history);
+        adapter = new JpaReportPersistenceAdapter(repository, new ReportEntityMapperImpl());
     }
 
     @Test
     void requiresAllCollaborators() {
         ReportEntityMapperImpl mapper = new ReportEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaReportPersistenceAdapter(null, mapper, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaReportPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaReportPersistenceAdapter(repository, mapper, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaReportPersistenceAdapter(null, mapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaReportPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -108,7 +106,7 @@ class JpaReportPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewReportAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewReportWithoutWritingHistory() {
         UUID operative = UUID.randomUUID();
         Report report = report("Syn Report", ALPHA, COMMANDER, null, BASE,
                 member(operative, ParticipationStatus.CONFIRMED).withDebrief("Synthetic text", OutcomeLevel.FAILED));
@@ -116,13 +114,13 @@ class JpaReportPersistenceAdapterTest {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created");
 
-        Report saved = adapter.save(report, entry);
+        Report saved = adapter.save(report);
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Report> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Report.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getTeam()).extracting(ReportParticipant::getOperative,
                         ReportParticipant::getDescription, ReportParticipant::getSuccess)
                 .containsExactly(tuple(operative, "Synthetic text", OutcomeLevel.FAILED));
@@ -139,7 +137,7 @@ class JpaReportPersistenceAdapterTest {
         Report changed = report("Syn Renamed", ALPHA, COMMANDER, note, BASE.plusDays(1)).toBuilder()
                 .id(id).version(0).created(BASE.plusDays(8)).build();
 
-        adapter.save(changed, entry(HistoryOwnerType.REPORT, id, COMMANDER, "Modified"));
+        adapter.save(changed);
 
         assertThat(stored.getVersion()).isEqualTo(5);
         assertThat(stored.getCreated()).isEqualTo(BASE);
@@ -152,8 +150,7 @@ class JpaReportPersistenceAdapterTest {
     void savesAReportWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adapter.save(report("Syn Report", ALPHA, COMMANDER, null, BASE).toBuilder().id(null).build(),
-                entry(HistoryOwnerType.REPORT, UUID.randomUUID(), COMMANDER, "Created"));
+        adapter.save(report("Syn Report", ALPHA, COMMANDER, null, BASE).toBuilder().id(null).build());
 
         verify(repository, never()).findById(any());
     }

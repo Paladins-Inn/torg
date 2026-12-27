@@ -5,11 +5,12 @@
 
 package de.paladinsinn.torg.codex.messaging;
 
-import de.paladinsinn.security.LibrarySyncProperties;
+import de.paladinsinn.torg.core.events.registry.CloudEventTypeRegistry;
 import org.junit.jupiter.api.Test;
-import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -22,13 +23,9 @@ class ClusterEventMessagingConfigurationTest {
     void createsTheMessagingBeans() {
         JsonMapper mapper = JsonMapper.builder().build();
 
-        assertThat(configuration.streamClusterEventPublisher(mock(StreamBridge.class), mapper,
-                new ClusterEventMessagingProperties(null)))
-                .isInstanceOf(StreamClusterEventPublisher.class);
         assertThat(configuration.clusterEvents(mapper, mock(ApplicationEventPublisher.class)))
                 .isInstanceOf(ClusterEventConsumer.class);
-        assertThat(configuration.clusterEventStreamOffsetCustomizer(LibrarySyncProperties.defaults(),
-                new ClusterEventMessagingProperties(null)))
-                .isInstanceOf(ClusterEventStreamOffsetCustomizer.class);
+        assertThat(configuration.legacyClusterEventHeaderInterceptor(new CloudEventTypeRegistry(List.of())))
+                .isInstanceOf(LegacyClusterEventHeaderInterceptor.class);
     }
 }

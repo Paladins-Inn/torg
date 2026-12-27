@@ -14,6 +14,8 @@ import de.paladinsinn.torg.core.notifications.api.DiscordUserDestination;
 import de.paladinsinn.torg.core.notifications.api.EmailDestination;
 import de.paladinsinn.torg.core.notifications.api.NotificationRequest;
 import de.paladinsinn.torg.core.notifications.api.NotificationRequested;
+import de.paladinsinn.torg.core.notifications.api.UserNotificationRequested;
+import de.paladinsinn.torg.core.notifications.service.UserNotificationListener;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
@@ -79,30 +81,50 @@ class ArbitrationNotificationListenerTest {
     @Mock
     private DiscordLink discord;
     private final Map<UUID, String> discordIds = new HashMap<>();
+    /** The shared user profiles of torg-security (ADR-064) that the central listener reads (ADR-055). */
+    @Mock
+    private de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort sharedProfiles;
+    private final Map<UUID, de.paladinsinn.torg.core.security.domain.UserProfile> shared = new HashMap<>();
 
     private DcisNotificationProperties properties;
     private ArbitrationNotificationListener listener;
     private ListAppender<ILoggingEvent> logs;
     private Logger logger;
+    private Logger centralLogger;
 
     @BeforeEach
     void setUp() {
         properties = new DcisNotificationProperties();
         properties.setBaseUrl("https://dcis.example.org/");
-        listener = new ArbitrationNotificationListener(arbitrations, profiles, discord, publisher, properties,
-                Locale.GERMAN);
-        when(discord.discordIdOf(any())).thenAnswer(call -> Optional.ofNullable(discordIds.get(call.getArgument(0))));
+        // The arbitration listener publishes the requests to users; the central listener of torg-notifications turns
+        // them into the notification requests that the publisher mock records.
+        UserNotificationListener central = new UserNotificationListener(new SharedProfileContacts(sharedProfiles),
+                publisher, Locale.GERMAN);
+        ApplicationEventPublisher bus = event -> {
+            if (event instanceof UserNotificationRequested request) {
+                central.onUserNotificationRequested(request);
+            } else {
+                publisher.publishEvent(event);
+            }
+        };
+        listener = new ArbitrationNotificationListener(arbitrations, profiles, bus, properties);
+        when(sharedProfiles.findById(any())).thenAnswer(call -> Optional.ofNullable(shared.get(call.getArgument(0))));
         logger = (Logger) LoggerFactory.getLogger(ArbitrationNotificationListener.class);
         logger.setLevel(Level.DEBUG);
         logs = new ListAppender<>();
         logs.start();
         logger.addAppender(logs);
+        centralLogger = (Logger) LoggerFactory.getLogger(UserNotificationListener.class);
+        centralLogger.setLevel(Level.DEBUG);
+        centralLogger.addAppender(logs);
     }
 
     @AfterEach
     void tearDown() {
         logger.detachAppender(logs);
         logger.setLevel(null);
+        centralLogger.detachAppender(logs);
+        centralLogger.setLevel(null);
     }
 
     private UserProfile profile(final String email, final String discordId, final boolean deleted) {
@@ -111,6 +133,9 @@ class ArbitrationNotificationListenerTest {
         if (discordId != null) {
             discordIds.put(base.getId(), discordId);
         }
+        shared.put(base.getId(), de.paladinsinn.torg.core.security.domain.UserProfile.builder().id(base.getId())
+                .email(email).discordId(discordId).closedAt(deleted ? base.getCreated().toInstant() : null)
+                .roles(Set.of()).attributes(Map.of()).build());
         return base.toBuilder().deleted(deleted ? base.getCreated() : null).build();
     }
 
@@ -146,7 +171,7 @@ class ArbitrationNotificationListenerTest {
             assertThat(request.tenant()).isEqualTo("dcis");
             assertThat(request.templateId()).isEqualTo(ArbitrationTemplates.CREATED);
             assertThat(request.recipient().locale()).isEqualTo(Locale.GERMAN);
-            assertThat(request.recipient().policy()).isEqualTo(DeliveryPolicy.DIRECT_MESSAGE_FIRST);
+            assertThat(request.recipient().policy()).isEqualTo(DeliveryPolicy.IN_ORDER);
         });
         assertThat(sent).extracting(request -> (ArbitrationTemplates.Created) request.model())
                 .extracting(ArbitrationTemplates.Created::role).containsExactlyInAnyOrder("claimant", "witness");

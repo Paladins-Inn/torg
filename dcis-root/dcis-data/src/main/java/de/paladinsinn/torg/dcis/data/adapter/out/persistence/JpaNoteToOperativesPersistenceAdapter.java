@@ -7,13 +7,11 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +39,6 @@ public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPe
     private final NoteToOperativesRepository repository;
     @NonNull
     private final NoteToOperativesEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<NoteToOperatives> findById(final UUID id) {
@@ -59,12 +55,10 @@ public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPe
 
     @Override
     @Transactional
-    public NoteToOperatives save(final NoteToOperatives model, final HistoryEntry entry) {
-        // One transaction: the object and the entry of its change are stored together or not at all (ADR-053).
+    public NoteToOperatives save(final NoteToOperatives model) {
         NoteToOperatives result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved notetooperatives. id={}", result.getId());
-        history.append(entry);
         return result;
     }
 }

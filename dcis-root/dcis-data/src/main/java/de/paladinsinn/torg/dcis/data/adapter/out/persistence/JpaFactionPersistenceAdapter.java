@@ -9,12 +9,10 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -44,8 +42,6 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
     private final FactionEntityMapper mapper;
     @NonNull
     private final OperativeRepository operatives;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Faction> findById(final UUID id) {
@@ -83,8 +79,7 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
 
     @Override
     @Transactional
-    public Faction save(final Faction faction, final HistoryEntry entry) {
-        // One transaction: the faction and the entry of its change are stored together or not at all (ADR-053).
+    public Faction save(final Faction faction) {
         Optional<de.paladinsinn.torg.dcis.data.model.Faction> existing =
                 Optional.ofNullable(faction.getId()).flatMap(repository::findById);
 
@@ -114,7 +109,6 @@ public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
             log.info("Faction not saved: changed by another user while saving. id={}", entity.getId());
             throw new ConcurrentChangeException(HistoryOwnerType.FACTION, entity.getId(), faction.getVersion(), null);
         }
-        history.append(entry);
         return result;
     }
 }

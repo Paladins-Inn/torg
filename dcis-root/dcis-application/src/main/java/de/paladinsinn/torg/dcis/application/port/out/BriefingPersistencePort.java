@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 
 import java.util.List;
 import java.util.Optional;
@@ -70,12 +69,11 @@ public interface BriefingPersistencePort {
     List<Briefing> findByMission(UUID mission, String faction, UUID viewer);
 
     /**
-     * Stores the briefing with its team and its history entry in one transaction: both are stored, or neither
-     * (ADR-053).
+     * Stores the briefing with its team. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param briefing the briefing to create or update.
-     * @param entry    the history entry of the change.
      * @return the persisted briefing.
      */
-    Briefing save(Briefing briefing, HistoryEntry entry);
+    Briefing save(Briefing briefing);
 }

@@ -43,6 +43,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
@@ -91,13 +94,14 @@ class FactionServiceTest {
         }
     };
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private FactionService service;
 
     @BeforeEach
     void setUp() {
-        history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        service = new FactionService(persistence, new FactionNamingPolicy(), catalog, history, CLOCK);
+        events = new ArbitrationFixtures.RecordingEvents(
+                new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
+        service = new FactionService(persistence, new FactionNamingPolicy(), catalog, events, CLOCK);
     }
 
     static Stream<OperativeCaller> unprivilegedCallers() {
@@ -111,11 +115,11 @@ class FactionServiceTest {
     void requiresAllCollaborators() {
         FactionNamingPolicy policy = new FactionNamingPolicy();
 
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(null, policy, catalog, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, null, catalog, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, null, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(null, policy, catalog, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, null, catalog, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, catalog, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, catalog, history, null));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, catalog, events, null));
     }
 
     @Test
@@ -164,7 +168,7 @@ class FactionServiceTest {
 
     @Test
     void createStoresANewFactionWithTheDefaultEntry() {
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         Faction submitted = Faction.builder()
                 .id(UUID.randomUUID()).slug("syn-faction").name("SYN Faction").description("Synthetic faction.")
                 .cosm("tharkold").cosmId(UUID.randomUUID()).systemName("  SYN System ")
@@ -192,7 +196,7 @@ class FactionServiceTest {
 
     @Test
     void createUsesTheTextOfTheUserForTheEntry() {
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Faction created = service.create(submitted("syn-faction", "SYN Faction"), "  Founded for tests.  ", ADMIN);
 
@@ -220,7 +224,7 @@ class FactionServiceTest {
                                 .containsExactly(tuple("slug", Violation.PATTERN), tuple("name", Violation.REQUIRED),
                                         tuple("cosm", Violation.SLUG), tuple("cosm", Violation.UNKNOWN_COSM),
                                         tuple("historyEntry", Violation.LENGTH)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -236,12 +240,12 @@ class FactionServiceTest {
                 .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
                                 .containsExactly(tuple("cosm", Violation.UNKNOWN_COSM)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
     void aMissingCosmIsTheDefaultCosmWithItsCodexId() {
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         for (String missing : new String[] {null, "", "  "}) {
             Faction created = service.create(submitted("syn-faction", "SYN Faction").toBuilder().cosm(missing)
@@ -258,7 +262,7 @@ class FactionServiceTest {
             assertThatThrownBy(() -> service.create(submitted(slug, "SYN Faction"), ORGA))
                     .as(slug).isInstanceOf(InvalidFactionException.class);
         }
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -268,7 +272,7 @@ class FactionServiceTest {
         assertThatThrownBy(() -> service.create(submitted("syn-deleted", "SYN Faction"), ORGA))
                 .isInstanceOfSatisfying(FactionSlugTakenException.class, exception ->
                         assertThat(exception.getSlug()).isEqualTo("syn-deleted"));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- update ----
@@ -277,7 +281,7 @@ class FactionServiceTest {
     void updateChangesNameAndDescriptionButNeverTheSlug() {
         Faction stored = stored("syn-faction");
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Faction updated = service.update(stored.getId(), "SYN Renamed", "New text.", "New System", null, ORGA);
 
@@ -296,7 +300,7 @@ class FactionServiceTest {
     void updateBySlugResolvesTheFactionByItsSlug() {
         Faction stored = stored("syn-faction");
         when(persistence.findBySlug("syn-faction")).thenReturn(Optional.of(stored));
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Faction updated = service.updateBySlug("syn-faction", "SYN Renamed", null, null, "Renamed for tests.", ADMIN);
 
@@ -325,7 +329,7 @@ class FactionServiceTest {
                         assertThat(exception.getReference()).isEqualTo("syn-deleted"));
         assertThatThrownBy(() -> service.updateBySlug("syn-unknown", "X", null, null, null, ORGA))
                 .isInstanceOf(FactionNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @ParameterizedTest
@@ -350,7 +354,7 @@ class FactionServiceTest {
                 .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field)
                                 .containsExactly("name", "systemName", "description", "historyEntry"));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- delete ----
@@ -360,13 +364,14 @@ class FactionServiceTest {
         Faction stored = stored("syn-faction");
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.countActiveOperatives("syn-faction")).thenReturn(0L);
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.delete(stored.getId(), ORGA);
 
         ArgumentCaptor<Faction> faction = ArgumentCaptor.forClass(Faction.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(faction.capture(), entry.capture());
+        verify(persistence).save(faction.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(faction.getValue().getId()).isEqualTo(stored.getId());
         assertThat(faction.getValue().getSlug()).isEqualTo("syn-faction");
         assertThat(faction.getValue().getDeleted()).isEqualTo(NOW);
@@ -381,11 +386,12 @@ class FactionServiceTest {
         Faction stored = stored("syn-faction");
         when(persistence.findBySlug("syn-faction")).thenReturn(Optional.of(stored));
         when(persistence.countActiveOperatives("syn-faction")).thenReturn(0L);
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.deleteBySlug("syn-faction", ADMIN);
 
         ArgumentCaptor<Faction> faction = ArgumentCaptor.forClass(Faction.class);
-        verify(persistence).save(faction.capture(), any());
+        verify(persistence).save(faction.capture());
         assertThat(faction.getValue().isDeleted()).isTrue();
     }
 
@@ -400,7 +406,7 @@ class FactionServiceTest {
                     assertThat(exception.getSlug()).isEqualTo("syn-faction");
                     assertThat(exception.getOperatives()).isEqualTo(2L);
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -412,7 +418,7 @@ class FactionServiceTest {
         assertThatThrownBy(() -> service.delete(deleted.getId(), ORGA)).isInstanceOf(FactionNotFoundException.class);
         assertThatThrownBy(() -> service.deleteBySlug("syn-unknown", ORGA))
                 .isInstanceOf(FactionNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @ParameterizedTest
@@ -426,11 +432,80 @@ class FactionServiceTest {
         verifyNoInteractions(persistence, historyPersistence);
     }
 
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Faction created = service.create(submitted("syn-faction", "SYN Faction"), " SYN text ", ADMIN);
+
+        FactionEvent event = EventAsserts.assertEvent(events.single(FactionEvent.class), DcisChange.CREATED,
+                ServiceFixtures.ADMIN_ID, " SYN text ",
+                HistoryEntries.change(HistoryOwner.of(created), HistoryAction.CREATED));
+        assertThat(event.faction()).isEqualTo(created);
+        assertThat(savedEntry(created).getData()).isEqualTo("SYN text");
+    }
+
+    @Test
+    void updateAndUpdateBySlugPublishUpdatedEvents() {
+        Faction stored = stored("syn-faction");
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.findBySlug("syn-faction")).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Faction byId = service.update(stored.getId(), "SYN Renamed", null, null, null, ORGA);
+        Faction bySlug = service.updateBySlug("syn-faction", "SYN Again", null, null, "SYN text", ADMIN);
+
+        assertThat(events.history(FactionEvent.class)).hasSize(2);
+        FactionEvent first = EventAsserts.assertEvent(events.history(FactionEvent.class).get(0),
+                DcisChange.UPDATED, ServiceFixtures.ORGA_ID, null,
+                HistoryEntries.change(HistoryOwner.of(byId), HistoryAction.MODIFIED));
+        assertThat(first.faction()).isEqualTo(byId);
+        FactionEvent second = EventAsserts.assertEvent(events.history(FactionEvent.class).get(1),
+                DcisChange.UPDATED, ServiceFixtures.ADMIN_ID, "SYN text",
+                HistoryEntries.change(HistoryOwner.of(bySlug), HistoryAction.MODIFIED));
+        assertThat(second.faction()).isEqualTo(bySlug);
+    }
+
+    @Test
+    void deleteAndDeleteBySlugPublishDeletedEvents() {
+        Faction stored = stored("syn-faction");
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.findBySlug("syn-faction")).thenReturn(Optional.of(stored));
+        when(persistence.countActiveOperatives("syn-faction")).thenReturn(0L);
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.delete(stored.getId(), ORGA);
+        service.deleteBySlug("syn-faction", ADMIN);
+
+        assertThat(events.history(FactionEvent.class)).hasSize(2);
+        FactionEvent first = EventAsserts.assertEvent(events.history(FactionEvent.class).get(0),
+                DcisChange.DELETED, ServiceFixtures.ORGA_ID, null,
+                HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.DELETED));
+        assertThat(first.faction().isDeleted()).isTrue();
+        EventAsserts.assertEvent(events.history(FactionEvent.class).get(1), DcisChange.DELETED,
+                ServiceFixtures.ADMIN_ID, null, HistoryEntries.change(HistoryOwner.of(stored),
+                        HistoryAction.DELETED));
+    }
+
+    @Test
+    void aRefusedUseCasePublishesNoEvent() {
+        Faction stored = stored("syn-faction");
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.countActiveOperatives("syn-faction")).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.delete(stored.getId(), ORGA)).isInstanceOf(FactionInUseException.class);
+
+        assertThat(events.all).isEmpty();
+    }
+
     // ---- helpers ----
 
     private HistoryEntry savedEntry(final Faction faction) {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(org.mockito.ArgumentMatchers.eq(faction), entry.capture());
+        verify(persistence).save(faction);
+        verify(historyPersistence).append(entry.capture());
         return entry.getValue();
     }
 

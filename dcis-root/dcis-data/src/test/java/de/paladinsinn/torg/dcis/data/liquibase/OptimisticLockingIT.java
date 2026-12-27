@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.data.CampaignTestData;
 import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -41,6 +42,8 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
     @Autowired
     private JpaFactionPersistenceAdapter factions;
     @Autowired
+    private JpaHistoryPersistenceAdapter history;
+    @Autowired
     private PlatformTransactionManager transactions;
 
     private TransactionTemplate outer;
@@ -60,13 +63,15 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
     private Operative storedOperative() {
         Operative operative = Operative.newFor(CampaignTestData.PLAYER_A, CLOCK).toBuilder()
                 .name("Syn Lock " + UUID.randomUUID().toString().substring(0, 8)).build();
-        return operatives.save(operative, entry(HistoryOwnerType.OPERATIVE, operative.getId()));
+        Operative saved = operatives.save(operative);
+        history.append(entry(HistoryOwnerType.OPERATIVE, operative.getId()));
+        return saved;
     }
 
     private Faction storedFaction() {
         Faction faction = Faction.newFor("syn-lock", "SYN Lock", null, Faction.DEFAULT_COSM,
                 Faction.DEFAULT_COSM_ID, null, CLOCK);
-        return factions.save(faction, entry(HistoryOwnerType.FACTION, faction.getId()));
+        return factions.save(faction);
     }
 
     @Test
@@ -75,12 +80,11 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
         Operative first = operatives.findById(stored.getId()).orElseThrow();
         Operative second = operatives.findById(stored.getId()).orElseThrow();
 
-        Operative changed = operatives.save(first.toBuilder().occupation("Syn first").build(),
-                entry(HistoryOwnerType.OPERATIVE, stored.getId()));
+        Operative changed = operatives.save(first.toBuilder().occupation("Syn first").build());
+        history.append(entry(HistoryOwnerType.OPERATIVE, stored.getId()));
 
         assertThat(changed.getVersion()).isGreaterThan(stored.getVersion());
-        assertThatThrownBy(() -> operatives.save(second.toBuilder().occupation("Syn second").build(),
-                entry(HistoryOwnerType.OPERATIVE, stored.getId()))).isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> operatives.save(second.toBuilder().occupation("Syn second").build())).isInstanceOf(ConcurrentChangeException.class);
         assertThat(operatives.findById(stored.getId()).orElseThrow().getOccupation()).isEqualTo("Syn first");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_id = ?", Integer.class,
                 stored.getId())).as("the refused change writes no entry").isEqualTo(2);
@@ -93,10 +97,8 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
         assertThatThrownBy(() -> outer.executeWithoutResult(status -> {
             Operative read = operatives.findById(stored.getId()).orElseThrow();
             other.executeWithoutResult(inner -> operatives.save(
-                    operatives.findById(stored.getId()).orElseThrow().pseudonymize(CLOCK),
-                    entry(HistoryOwnerType.OPERATIVE, stored.getId())));
-            operatives.save(read.toBuilder().occupation("Syn stale").build(),
-                    entry(HistoryOwnerType.OPERATIVE, stored.getId()));
+                    operatives.findById(stored.getId()).orElseThrow().pseudonymize(CLOCK)));
+            operatives.save(read.toBuilder().occupation("Syn stale").build());
         })).isInstanceOf(ConcurrentChangeException.class);
 
         Operative loaded = operatives.findById(stored.getId()).orElseThrow();
@@ -109,11 +111,9 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
         Faction stored = storedFaction();
         Faction second = factions.findById(stored.getId()).orElseThrow();
 
-        factions.save(stored.withDetails("SYN First", null, null, CLOCK), entry(HistoryOwnerType.FACTION,
-                stored.getId()));
+        factions.save(stored.withDetails("SYN First", null, null, CLOCK));
 
-        assertThatThrownBy(() -> factions.save(second.withDetails("SYN Second", null, null, CLOCK),
-                entry(HistoryOwnerType.FACTION, stored.getId()))).isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> factions.save(second.withDetails("SYN Second", null, null, CLOCK))).isInstanceOf(ConcurrentChangeException.class);
         assertThat(factions.findById(stored.getId()).orElseThrow().getName()).isEqualTo("SYN First");
     }
 
@@ -124,10 +124,8 @@ class OptimisticLockingIT extends DcisPersistenceTestSupport {
         assertThatThrownBy(() -> outer.executeWithoutResult(status -> {
             Faction read = factions.findById(stored.getId()).orElseThrow();
             other.executeWithoutResult(inner -> factions.save(
-                    factions.findById(stored.getId()).orElseThrow().withDetails("SYN Other", null, null, CLOCK),
-                    entry(HistoryOwnerType.FACTION, stored.getId())));
-            factions.save(read.withDetails("SYN Stale", null, null, CLOCK),
-                    entry(HistoryOwnerType.FACTION, stored.getId()));
+                    factions.findById(stored.getId()).orElseThrow().withDetails("SYN Other", null, null, CLOCK)));
+            factions.save(read.withDetails("SYN Stale", null, null, CLOCK));
         })).isInstanceOf(ConcurrentChangeException.class);
 
         assertThat(factions.findById(stored.getId()).orElseThrow().getName()).isEqualTo("SYN Other");

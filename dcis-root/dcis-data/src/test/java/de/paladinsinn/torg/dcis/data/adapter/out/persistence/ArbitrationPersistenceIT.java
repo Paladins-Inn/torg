@@ -20,6 +20,8 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -50,6 +52,12 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
     @Autowired
     private JpaArbitrationPersistenceAdapter arbitrations;
 
+    @Autowired
+    private JpaHistoryPersistenceAdapter history;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
+
     /** The arbitrations refer to user profiles, which the base class deletes before every test. */
     @AfterEach
     void deleteArbitrations() {
@@ -67,7 +75,8 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
                 .party(ArbitrationParty.of(PLAYER_A, ArbitrationPartyRole.CLAIMANT))
                 .party(ArbitrationParty.of(PLAYER_B, ArbitrationPartyRole.RESPONDENT))
                 .block(ArbitrationBlock.of(PLAYER_B, PLAYER_A, COMMANDER))
-                .build(), entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created arbitration"));
+                .build());
+        history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created arbitration"));
 
         Arbitration loaded = arbitrations.findById(id).orElseThrow();
 
@@ -103,7 +112,7 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(arbitrations.findById(UUID.randomUUID())).isEmpty();
 
         UUID id = UUID.randomUUID();
-        arbitrations.save(arbitration(id, BASE), entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created"));
+        arbitrations.save(arbitration(id, BASE));
         deactivate(ORGA);
         assertThat(arbitrations.findById(id).orElseThrow().getStartedByName()).isNull();
         assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isNull();
@@ -115,12 +124,13 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
         UUID id = UUID.randomUUID();
         Arbitration created = arbitrations.save(arbitration(id, BASE)
                 .toBuilder().party(ArbitrationParty.of(PLAYER_A, ArbitrationPartyRole.CLAIMANT))
-                .party(ArbitrationParty.of(PLAYER_B, ArbitrationPartyRole.RESPONDENT)).build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created"));
+                .party(ArbitrationParty.of(PLAYER_B, ArbitrationPartyRole.RESPONDENT)).build());
+        history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created"));
 
         Arbitration updated = arbitrations.save(created.toBuilder().name("Syn Changed").clearParties()
                 .party(ArbitrationParty.of(PLAYER_C, ArbitrationPartyRole.WITNESS)).judge(COMMANDER)
-                .judgeAssignedAt(BASE).build(), entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified"));
+                .judgeAssignedAt(BASE).build());
+        history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified"));
 
         assertThat(updated.getVersion()).isEqualTo(1);
         Arbitration loaded = arbitrations.findById(id).orElseThrow();
@@ -135,14 +145,16 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
     @Test
     void refusesAnOutdatedVersionAndStoresNeitherTheArbitrationNorTheEntry() {
         UUID id = UUID.randomUUID();
-        Arbitration created = arbitrations.save(arbitration(id, BASE),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created"));
-        arbitrations.save(created.toBuilder().name("Syn First").build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "First"));
+        Arbitration created = arbitrations.save(arbitration(id, BASE));
+        history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Created"));
+        arbitrations.save(created.toBuilder().name("Syn First").build());
+        history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "First"));
 
-        assertThatThrownBy(() -> arbitrations.save(created.toBuilder().name("Syn Second").build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Second")))
-                .isInstanceOf(ConcurrentChangeException.class);
+        // the save is refused before the use case would hand an entry to the history recorder (ADR-053)
+        assertThatThrownBy(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            arbitrations.save(created.toBuilder().name("Syn Second").build());
+            history.append(entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Second"));
+        })).isInstanceOf(ConcurrentChangeException.class);
 
         assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo("Syn First");
         assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_id = ? ORDER BY data", String.class,
@@ -269,8 +281,7 @@ class ArbitrationPersistenceIT extends DcisPersistenceTestSupport {
     }
 
     private Arbitration store(final Arbitration arbitration) {
-        return arbitrations.save(arbitration,
-                entry(HistoryOwnerType.ARBITRATION, arbitration.getId(), ORGA, "Created arbitration"));
+        return arbitrations.save(arbitration);
     }
 
     private static List<UUID> ids(final Page<Arbitration> page) {

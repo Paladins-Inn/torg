@@ -18,6 +18,7 @@ import java.time.Period;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -33,8 +34,9 @@ import java.util.UUID;
  *
  * <p>The profile carries the core fields of every system: the encrypted contact data and credentials (email, Discord
  * id, DriveThruRPG API key; the persistence encrypts them, ADR-009), the digest of the Discord id for the unique lookup,
- * the time zone, the soft lock of an admin, the account lifecycle of the Torg Codex (closed, purged after the retention
- * unless on hold), and the typed attributes of the profile extensions. {@link #toString()} shows no personal data.</p>
+ * the preferred notification channel (ADR-055), the time zone, the soft lock of an admin, the account lifecycle of the
+ * Torg Codex (closed, purged after the retention unless on hold), and the typed attributes of the profile extensions.
+ * {@link #toString()} shows no personal data.</p>
  *
  * <p>Immutable; state changes return modified copies.</p>
  */
@@ -66,6 +68,11 @@ public class UserProfile {
     private final String discordIdDigest;
     /** The DriveThruRPG API key of the user; stored encrypted; {@code null} if none. */
     private final String driveThruRpgApiKey;
+    /**
+     * The channel by which the user prefers to get notifications (ADR-055); {@code null} for the default order: Discord
+     * if linked, otherwise email.
+     */
+    private final NotificationChannelPreference preferredNotificationChannel;
     /** The IANA id of the time zone of the web UI (ADR-044). */
     private final String timeZone;
     /** Whether other users may see the profile. */
@@ -228,6 +235,24 @@ public class UserProfile {
                 .attributes(newAttributes == null ? attributes : new TreeMap<>(newAttributes))
                 .modified(clock.instant())
                 .build();
+    }
+
+    /**
+     * @return the notification channels in the order of delivery: the preferred channel first, the other one as
+     *         fallback; Discord first without a preference (ADR-055).
+     */
+    public List<NotificationChannelPreference> notificationChannelOrder() {
+        return NotificationChannelPreference.deliveryOrder(preferredNotificationChannel);
+    }
+
+    /**
+     * @param preference the preferred notification channel; {@code null} for the default order.
+     * @param clock      the clock.
+     * @return the changed copy.
+     */
+    public UserProfile withPreferredNotificationChannel(final NotificationChannelPreference preference,
+                                                        final Clock clock) {
+        return toBuilder().preferredNotificationChannel(preference).modified(clock.instant()).build();
     }
 
     /**

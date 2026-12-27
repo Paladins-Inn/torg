@@ -33,6 +33,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.ALPHA_ID;
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.BETA_ID;
@@ -71,6 +75,7 @@ class DecisionPointServiceTest {
     private DecisionPointFixtures.Points points;
     private DecisionPointFixtures.Accounts accounts;
     private FactionPersistencePort factions;
+    private ArbitrationFixtures.RecordingEvents events;
     private DecisionPointService service;
 
     @BeforeEach
@@ -78,8 +83,9 @@ class DecisionPointServiceTest {
         points = new DecisionPointFixtures.Points();
         accounts = new DecisionPointFixtures.Accounts();
         factions = DecisionPointFixtures.factions();
+        events = DecisionPointFixtures.events(points, accounts);
         service = new DecisionPointService(points, factions, accounts, CATALOG, new DecisionPointPolicy(),
-                new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK), TEXTS, CLOCK);
+                events, CLOCK);
     }
 
     private DecisionPoint due() {
@@ -465,24 +471,132 @@ class DecisionPointServiceTest {
 
     @Test
     void theServiceRequiresAllCollaborators() {
-        HistoryService texts = new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK);
         DecisionPointPolicy policy = new DecisionPointPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(null, factions, accounts, CATALOG,
-                policy, texts, TEXTS, CLOCK));
+                policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, null, accounts, CATALOG,
-                policy, texts, TEXTS, CLOCK));
+                policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, null, CATALOG,
-                policy, texts, TEXTS, CLOCK));
+                policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, null,
-                policy, texts, TEXTS, CLOCK));
+                policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                null, texts, TEXTS, CLOCK));
+                null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                policy, null, TEXTS, CLOCK));
+                policy, null, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                policy, texts, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new DecisionPointService(points, factions, accounts, CATALOG,
-                policy, texts, TEXTS, null));
+                policy, events, null));
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        DecisionPoint created = service.create(draft(), " SYN entry ", ORGA);
+
+        DecisionPointEvent event = EventAsserts.assertEvent(events.single(DecisionPointEvent.class),
+                DcisChange.CREATED, ORGA_ID, " SYN entry ",
+                HistoryEntries.change(ownerOf(created), HistoryAction.CREATED));
+        assertThat(event.point()).isEqualTo(created);
+    }
+
+    @Test
+    void updatePublishesAnUpdatedEvent() {
+        DecisionPoint stored = points.put(stored(NOW.plusDays(30)));
+
+        DecisionPoint result = service.update(stored.getId(), draft().toBuilder().version(0).name("SYN Changed")
+                .build(), null, ADMIN);
+
+        DecisionPointEvent event = EventAsserts.assertEvent(events.single(DecisionPointEvent.class),
+                DcisChange.UPDATED, ServiceFixtures.ADMIN_ID, null,
+                HistoryEntries.change(ownerOf(result), HistoryAction.MODIFIED));
+        assertThat(event.point()).isEqualTo(result);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestorePublishesAnUpdatedEvent() {
+        DecisionPoint stored = points.put(stored(NOW));
+
+        service.delete(stored.getId(), ORGA);
+
+        DecisionPointEvent deleted = EventAsserts.assertEvent(events.single(DecisionPointEvent.class),
+                DcisChange.DELETED, ORGA_ID, null,
+                HistoryEntries.change(ownerOf(stored), HistoryAction.DELETED));
+        assertThat(deleted.point().isDeleted()).isTrue();
+
+        service.restore(stored.getId(), ADMIN);
+
+        assertThat(events.history(DecisionPointEvent.class)).hasSize(2);
+        DecisionPointEvent restored = EventAsserts.assertEvent(events.history(DecisionPointEvent.class).getLast(),
+                DcisChange.UPDATED, ServiceFixtures.ADMIN_ID, null,
+                HistoryEntries.change(ownerOf(stored), HistoryAction.RESTORED));
+        assertThat(restored.point().isDeleted()).isFalse();
+    }
+
+    @Test
+    void deleteAndRestoreOfUnchangedDecisionPointsPublishNoEvent() {
+        DecisionPoint deleted = points.put(stored(NOW).delete(CLOCK));
+        DecisionPoint active = points.put(stored(NOW));
+
+        service.delete(deleted.getId(), ORGA);
+        service.delete(UUID.randomUUID(), ORGA);
+        service.restore(active.getId(), ORGA);
+
+        assertThat(events.all).isEmpty();
+    }
+
+    @Test
+    void theRatingPublishesARatedEventWithTheEntriesOfTheFactionsFirstAndThenTheDecisionPoint() {
+        DecisionPoint due = due();
+        accounts.put(BETA_ID, BETA, 10);
+
+        DecisionPoint result = service.rate(due.getId(), xp(3, 5), 0, " SYN text ", ORGA);
+
+        DecisionPointEvent event = EventAsserts.assertEvent(events.single(DecisionPointEvent.class),
+                DcisChange.RATED, ORGA_ID, " SYN text ",
+                HistoryEntries.text(HistoryOwnerType.FACTION, ALPHA_ID, "history.faction.xp-booked", false,
+                        "3", due.getId(), "3"),
+                HistoryEntries.text(HistoryOwnerType.FACTION, BETA_ID, "history.faction.xp-booked", false,
+                        "5", due.getId(), "15"),
+                HistoryEntries.text(HistoryOwnerType.DECISION_POINT, due.getId(), "history.decision-point.rated",
+                        true));
+        assertThat(event.point()).isEqualTo(result);
+        assertThat(event.point().isRated()).isTrue();
+        // The text of the user replaces only the entry of the decision point.
+        assertThat(points.entries).extracting(HistoryEntry::getData).containsExactly("SYN text");
+        assertThat(accounts.entries).extracting(HistoryEntry::getData).containsExactly(
+                "Booked 3 XP for world history " + due.getId() + ", balance 3",
+                "Booked 5 XP for world history " + due.getId() + ", balance 15");
+    }
+
+    @Test
+    void aNewRatingPublishesARatedEventWithTheChangedRatingKey() {
+        DecisionPoint due = due();
+        service.rate(due.getId(), xp(3, 5), null, null, ORGA);
+
+        service.rate(due.getId(), xp(1, 5), null, null, ADMIN);
+
+        assertThat(events.history(DecisionPointEvent.class)).hasSize(2);
+        DecisionPointEvent second = events.history(DecisionPointEvent.class).getLast();
+        assertThat(second.change()).isEqualTo(DcisChange.RATED);
+        assertThat(second.history().actor()).isEqualTo(ServiceFixtures.ADMIN_ID);
+        assertThat(second.history().entries()).last().isEqualTo(HistoryEntries.text(HistoryOwnerType.DECISION_POINT,
+                due.getId(), "history.decision-point.rerated", true));
+        assertThat(points.entries.getLast().getData()).isEqualTo("Changed the rating of world history");
+    }
+
+    @Test
+    void aRefusedRatingPublishesNoEvent() {
+        DecisionPoint open = points.put(stored(NOW.plusDays(5)));
+
+        assertThatThrownBy(() -> service.rate(open.getId(), xp(1, 1), null, null, HANDLER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+
+        assertThat(events.all).isEmpty();
+    }
+
+    private static HistoryOwner ownerOf(final DecisionPoint point) {
+        return new HistoryOwner(HistoryOwnerType.DECISION_POINT, point.getId(), null);
     }
 }

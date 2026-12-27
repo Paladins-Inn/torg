@@ -22,9 +22,14 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
@@ -66,8 +71,9 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
     private final CatalogReferencePort catalog;
     @NonNull
     private final NoteToOperativesPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
     /** The rules of the title image (ADR-042). */
@@ -167,8 +173,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         NoteToOperatives toSave = note.asNew(clock);
         validate(toSave, historyEntry, titleImages.violationsOfAttached(null, toSave.getImageUrl(),
                 caller.profileId()));
-        NoteToOperatives result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        NoteToOperatives result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);
         log.info("Note created. note={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -190,8 +196,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         NoteToOperatives toSave = stored.withDetailsOf(changes, clock).withFactions(changes.getFactions(), clock);
         validate(toSave, historyEntry, titleImages.violationsOfAttached(stored.getImageUrl(),
                 toSave.getImageUrl(), caller.profileId()));
-        NoteToOperatives result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        NoteToOperatives result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         // A note has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
         titleImages.dropReplaced(stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Note changed. note={}, caller={}", id, caller.logId());
@@ -208,8 +214,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         assigned.addAll(factions);
         NoteToOperatives toSave = stored.withFactions(assigned, clock);
         validate(toSave, null, List.of());
-        NoteToOperatives result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
+        NoteToOperatives result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller);
         log.info("Note assigned to factions. note={}, factions={}, caller={}", id, result.getFactions(),
                 caller.logId());
         return result;
@@ -224,8 +230,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
             log.info("Note not deleted: not found or deleted already. note={}", id);
             return;
         }
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        NoteToOperatives saved = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller);
         log.info("Note deleted. note={}, caller={}", id, caller.logId());
     }
 
@@ -237,8 +243,8 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         if (!stored.isDeleted()) {
             return stored;
         }
-        NoteToOperatives result = persistence.save(stored.restore(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        NoteToOperatives result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         log.info("Note restored. note={}, caller={}", id, caller.logId());
         return result;
     }
@@ -288,6 +294,14 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         return new NoteToOperativesNotFoundException(requestedFaction, id);
     }
 
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final NoteToOperatives changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new NoteToOperativesEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
+    }
+
     private void validate(final NoteToOperatives note, final String historyEntry,
                           final List<Violation> imageViolations) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(note));
@@ -296,7 +310,7 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
                 .filter(faction -> !catalog.isKnownFaction(faction))
                 .sorted()
                 .forEach(faction -> violations.add(Violation.of("factions", Violation.UNKNOWN_FACTION, faction)));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Note not saved: data is invalid. note={}, errors={}", note.getId(), violations);
             throw new InvalidNoteToOperativesException(violations);

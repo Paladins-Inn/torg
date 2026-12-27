@@ -61,9 +61,9 @@ class ArbitrationAssignmentBlacklistTest {
     @SuppressWarnings("unchecked")
     void setUp() {
         service = new ArbitrationAssignmentService(persistence, profiles, new JudgeAssignmentPolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), new ArbitrationFixtures.RecordingEvents(), CLOCK);
+                ArbitrationFixtures.events(historyPersistence), CLOCK);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(store.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> {
+        when(persistence.save(any())).thenAnswer(call -> {
             Arbitration saved = call.getArgument(0);
             store.put(saved.getId(), saved);
             return saved;

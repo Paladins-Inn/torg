@@ -55,6 +55,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN_ID;
@@ -114,7 +119,7 @@ class BriefingServiceTest {
     private final Map<UUID, Mission> missionStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private BriefingService service;
 
     private static final UUID PLAYER_C_ID = UUID.fromString("00000000-0000-4000-8000-000000000b03");
@@ -132,11 +137,11 @@ class BriefingServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        history = ServiceFixtures.history(historyPersistence);
+        events = ServiceFixtures.events(historyPersistence);
         service = new BriefingService(persistence, missions, operatives, debriefs, CATALOG, new BriefingPolicy(),
-                history, CLOCK);
+                events, CLOCK);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(briefingStore.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(missions.findById(any())).thenAnswer(call -> Optional.ofNullable(missionStore.get(call.getArgument(0))));
         when(missions.findByIds(any())).thenAnswer(call -> ((Collection<UUID>) call.getArgument(0)).stream()
                 .map(missionStore::get).filter(Objects::nonNull).toList());
@@ -159,21 +164,182 @@ class BriefingServiceTest {
         BriefingPolicy policy = new BriefingPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                null, missions, operatives, debriefs, CATALOG, policy, history, CLOCK));
+                null, missions, operatives, debriefs, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, null, operatives, debriefs, CATALOG, policy, history, CLOCK));
+                persistence, null, operatives, debriefs, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, null, debriefs, CATALOG, policy, history, CLOCK));
+                persistence, missions, null, debriefs, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, null, CATALOG, policy, history, CLOCK));
+                persistence, missions, operatives, null, CATALOG, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, null, policy, history, CLOCK));
+                persistence, missions, operatives, debriefs, null, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, CATALOG, null, history, CLOCK));
+                persistence, missions, operatives, debriefs, CATALOG, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
                 persistence, missions, operatives, debriefs, CATALOG, policy, null, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new BriefingService(
-                persistence, missions, operatives, debriefs, CATALOG, policy, history, null));
+                persistence, missions, operatives, debriefs, CATALOG, policy, events, null));
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        Briefing created = service.create(briefing(published), " SYN text ", COMMANDER);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class), DcisChange.CREATED,
+                COMMANDER_ID, " SYN text ", HistoryEntries.change(HistoryOwner.of(created), HistoryAction.CREATED));
+        assertThat(event.briefing()).isEqualTo(created);
+    }
+
+    @Test
+    void anUpdateOfTheDateTheTimeZoneOrTheLocationPublishesARescheduledEvent() {
+        Briefing stored = stored(briefing(published));
+
+        Briefing moved = service.update(ALPHA, stored.getId(), Briefing.builder().faction(ALPHA).date(LATER.plusDays(1))
+                .location(stored.getLocation()).build(), null, COMMANDER);
+        stored(stored);
+        Briefing relocated = service.update(ALPHA, stored.getId(), Briefing.builder().faction(ALPHA).date(LATER)
+                .location("SYN other location").build(), null, COMMANDER);
+        stored(stored);
+        Briefing inOtherZone = service.update(ALPHA, stored.getId(), Briefing.builder().faction(ALPHA).date(LATER)
+                .location(stored.getLocation()).timeZone("Pacific/Auckland").build(), null,
+                COMMANDER);
+
+        assertThat(events.history(BriefingEvent.class)).extracting(BriefingEvent::change)
+                .containsExactly(DcisChange.RESCHEDULED, DcisChange.RESCHEDULED, DcisChange.RESCHEDULED);
+        assertThat(events.history(BriefingEvent.class)).extracting(BriefingEvent::briefing)
+                .containsExactly(moved, relocated, inOtherZone);
+        EventAsserts.assertEvent(events.history(BriefingEvent.class).getFirst(), DcisChange.RESCHEDULED, COMMANDER_ID,
+                null, HistoryEntries.change(HistoryOwner.of(moved), HistoryAction.MODIFIED));
+    }
+
+    @Test
+    void anUpdateWithoutAChangeOfDateZoneAndLocationPublishesAnUpdatedEvent() {
+        Briefing stored = stored(briefing(published));
+
+        Briefing updated = service.update(ALPHA, stored.getId(), Briefing.builder().faction(BETA).date(LATER)
+                .location(stored.getLocation()).build(), "SYN text", COMMANDER);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class), DcisChange.UPDATED,
+                COMMANDER_ID, "SYN text", HistoryEntries.change(HistoryOwner.of(updated), HistoryAction.MODIFIED));
+        assertThat(event.briefing().getFaction()).isEqualTo(BETA);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestoreAnUpdatedEvent() {
+        Briefing stored = stored(briefing(published));
+
+        service.delete(ALPHA, stored.getId(), COMMANDER);
+
+        BriefingEvent deleted = EventAsserts.assertEvent(events.single(BriefingEvent.class), DcisChange.DELETED,
+                COMMANDER_ID, null, HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.DELETED));
+        assertThat(deleted.briefing().isDeleted()).isTrue();
+
+        stored(deleted.briefing());
+        service.restore(ALPHA, stored.getId(), ADMIN);
+
+        assertThat(events.history(BriefingEvent.class)).hasSize(2);
+        BriefingEvent restored = EventAsserts.assertEvent(events.history(BriefingEvent.class).getLast(),
+                DcisChange.UPDATED, ADMIN_ID, null,
+                HistoryEntries.change(HistoryOwner.of(stored), HistoryAction.RESTORED));
+        assertThat(restored.briefing().isDeleted()).isFalse();
+    }
+
+    @Test
+    void registeringPublishesARegistrationChangedEventWithTheEntriesOfBriefingOperativeAndProfile() {
+        Briefing stored = stored(briefing(published));
+        when(historyPersistence.append(any())).thenAnswer(call -> call.getArgument(0));
+
+        Briefing result = service.register(ALPHA, stored.getId(), opA.getId(), PLAYER_A);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.REGISTERED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.briefing().participant(opA.getId())).isPresent();
+        assertThat(result.participant(opA.getId())).isPresent();
+        assertThat(events.entries).extracting(HistoryEntry::getOwnerType).containsExactly(
+                HistoryOwnerType.BRIEFING, HistoryOwnerType.OPERATIVE, HistoryOwnerType.USER_PROFILE);
+        assertThat(events.entries).extracting(HistoryEntry::getData).containsExactly(
+                "Registered operative " + opA.getId(), "Registered for briefing " + stored.getId(),
+                "Registered operative " + opA.getId() + " for briefing " + stored.getId());
+    }
+
+    @Test
+    void confirmingAndApprovingPublishRegistrationChangedEventsWithTheirOwnActions() {
+        Briefing tentative = stored(briefing(published, participant(opA, ParticipationStatus.TENTATIVE)));
+
+        service.confirm(ALPHA, tentative.getId(), opA.getId(), false, COMMANDER);
+
+        EventAsserts.assertEvent(events.single(BriefingEvent.class), DcisChange.REGISTRATION_CHANGED, COMMANDER_ID,
+                null, HistoryEntries.registration(HistoryOwner.of(tentative), HistoryAction.CONFIRMED, opA.getId(),
+                        COMMANDER_ID).toArray(new EventHistoryEntry[0]));
+
+        // The owner consents, the commander has not yet: the registration is approved, not confirmed.
+        Briefing waiting = stored(briefing(published).toBuilder().team(List.of(
+                OperativeParticipant.registered(opA.getId(), false, false))).build());
+        service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+
+        assertThat(events.history(BriefingEvent.class)).hasSize(2);
+        BriefingEvent approved = EventAsserts.assertEvent(events.history(BriefingEvent.class).getLast(),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(waiting), HistoryAction.APPROVED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(approved.briefing().participant(opA.getId()).orElseThrow().getStatus())
+                .isEqualTo(ParticipationStatus.TENTATIVE);
+    }
+
+    @Test
+    void addingPublishesARegistrationChangedEvent() {
+        Briefing stored = stored(briefing(published));
+
+        service.add(ALPHA, stored.getId(), opA.getId(), false, COMMANDER);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class),
+                DcisChange.REGISTRATION_CHANGED, COMMANDER_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.ADDED, opA.getId(),
+                        COMMANDER_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.briefing().participant(opA.getId())).isPresent();
+    }
+
+    @Test
+    void decliningPublishesARegistrationChangedEvent() {
+        Briefing stored = stored(briefing(published, participant(opA, ParticipationStatus.CONFIRMED)));
+
+        service.decline(ALPHA, stored.getId(), opA.getId(), COMMANDER);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class),
+                DcisChange.REGISTRATION_CHANGED, COMMANDER_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.DECLINED, opA.getId(),
+                        COMMANDER_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.briefing().participant(opA.getId()).orElseThrow().getStatus())
+                .isEqualTo(ParticipationStatus.DECLINED);
+    }
+
+    @Test
+    void unregisteringPublishesARegistrationChangedEvent() {
+        Briefing stored = stored(briefing(published, participant(opA, ParticipationStatus.TENTATIVE)));
+
+        service.unregister(ALPHA, stored.getId(), opA.getId(), PLAYER_A);
+
+        BriefingEvent event = EventAsserts.assertEvent(events.single(BriefingEvent.class),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.briefing().participant(opA.getId())).isEmpty();
+    }
+
+    @Test
+    void useCasesThatChangeNothingPublishNoEvent() {
+        Briefing confirmed = stored(briefing(published, participant(opA, ParticipationStatus.CONFIRMED)));
+        Briefing deleted = stored(briefing(published).delete(CLOCK));
+
+        service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER);
+        service.restore(ALPHA, confirmed.getId(), COMMANDER);
+        service.delete(ALPHA, deleted.getId(), COMMANDER);
+
+        assertThat(events.all).isEmpty();
     }
 
     // ---- reading ----
@@ -540,7 +706,7 @@ class BriefingServiceTest {
     void aCallerWithoutAProfileCreatesNoBriefing() {
         assertThatThrownBy(() -> service.create(briefing(published), null, WITHOUT_PROFILE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -604,7 +770,7 @@ class BriefingServiceTest {
         assertThat(service.mayRegister(ALPHA, registered.getId(), opA.getId(), COMMANDER)).isFalse();
         assertThat(service.mayRegister(ALPHA, declined.getId(), opA.getId(), PLAYER_A)).isFalse();
         assertThat(service.mayRegister(ALPHA, declined.getId(), opA.getId(), COMMANDER)).isTrue();
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- create ----
@@ -642,7 +808,7 @@ class BriefingServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.create(briefing(published), null, ANONYMOUS))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -660,7 +826,7 @@ class BriefingServiceTest {
                 .containsExactly(tuple("mission", Violation.UNKNOWN_MISSION));
         assertThat(violations(() -> service.create(briefing(draft), null, COMMANDER)))
                 .containsExactly(tuple("mission", Violation.UNKNOWN_MISSION));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -690,7 +856,7 @@ class BriefingServiceTest {
 
         assertThat(violations(() -> service.update(ALPHA, stored.getId(), changes, null, COMMANDER)))
                 .containsExactly(tuple("mission", Violation.MISSION_ENDED));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -714,7 +880,7 @@ class BriefingServiceTest {
                 });
         assertThat(violations(() -> service.create(briefing(published), ServiceFixtures.tooLongEntry(), COMMANDER)))
                 .containsExactly(tuple("historyEntry", Violation.LENGTH));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- update ----
@@ -794,7 +960,7 @@ class BriefingServiceTest {
                 });
         assertThat(violations(() -> service.update(ALPHA, stored.getId(), foreignFaction, null, COMMANDER)))
                 .containsExactly(tuple("faction", Violation.FACTION_NOT_IN_MISSION));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -811,7 +977,7 @@ class BriefingServiceTest {
                 .isInstanceOf(BriefingNotFoundException.class);
         assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), changes, null, COMMANDER))
                 .isInstanceOf(BriefingNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- delete and restore ----
@@ -824,7 +990,8 @@ class BriefingServiceTest {
 
         ArgumentCaptor<Briefing> briefing = ArgumentCaptor.forClass(Briefing.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(briefing.capture(), entry.capture());
+        verify(persistence).save(briefing.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(briefing.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted briefing");
         assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
@@ -833,7 +1000,8 @@ class BriefingServiceTest {
         Briefing restored = service.restore(ALPHA, stored.getId(), ADMIN);
         assertThat(restored.isDeleted()).isFalse();
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, org.mockito.Mockito.times(2)).save(eq(restored), entries.capture());
+        verify(persistence, org.mockito.Mockito.times(2)).save(eq(restored));
+        verify(historyPersistence, org.mockito.Mockito.times(2)).append(entries.capture());
         assertThat(entries.getAllValues().getLast().getData()).isEqualTo("Restored briefing");
         assertThat(entries.getAllValues().getLast().getCreator()).isEqualTo(ADMIN_ID);
     }
@@ -846,7 +1014,7 @@ class BriefingServiceTest {
         service.delete(ALPHA, deleted.getId(), COMMANDER);
         service.delete(ALPHA, UUID.randomUUID(), PLAYER_A);
         assertThat(service.restore(ALPHA, active.getId(), COMMANDER)).isSameAs(active);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThatThrownBy(() -> service.delete(ALPHA, active.getId(), OTHER_COMMANDER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
@@ -854,7 +1022,7 @@ class BriefingServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
                 .isInstanceOf(BriefingNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- register ----
@@ -890,7 +1058,7 @@ class BriefingServiceTest {
 
         assertThatThrownBy(() -> service.register(ALPHA, hidden.getId(), opA.getId(), PLAYER_A))
                 .isInstanceOf(BriefingNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         Briefing result = service.register(ALPHA, hidden.getId(), opA.getId(), COMMANDER);
         assertThat(result.participant(opA.getId())).isPresent();
@@ -911,7 +1079,7 @@ class BriefingServiceTest {
                 .containsExactly(tuple("operative", Violation.RETIRED));
         assertThatThrownBy(() -> service.register(ALPHA, deleted.getId(), opA.getId(), PLAYER_A))
                 .isInstanceOf(BriefingNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -921,7 +1089,7 @@ class BriefingServiceTest {
 
         assertThat(service.register(ALPHA, tentative.getId(), opA.getId(), PLAYER_A)).isSameAs(tentative);
         assertThat(service.register(ALPHA, confirmed.getId(), opA.getId(), PLAYER_A)).isSameAs(confirmed);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -930,7 +1098,7 @@ class BriefingServiceTest {
 
         assertThat(violations(() -> service.register(ALPHA, declined.getId(), opA.getId(), PLAYER_A)))
                 .containsExactly(tuple("operative", Violation.REGISTRATION_BLOCKED));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         Briefing result = service.register(ALPHA, declined.getId(), opA.getId(), COMMANDER);
         assertThat(result.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
@@ -951,8 +1119,11 @@ class BriefingServiceTest {
         assertThat(byJudge.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
                 .isEqualTo(ParticipationStatus.CONFIRMED);
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, org.mockito.Mockito.times(2)).save(any(), entries.capture());
-        assertThat(entries.getAllValues()).extracting(HistoryEntry::getData, HistoryEntry::getCreator)
+        verify(persistence, org.mockito.Mockito.times(2)).save(any());
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entries.capture());
+        // The entries of the operative and of the profile come with the entry of the briefing: only the latter here.
+        assertThat(entries.getAllValues()).filteredOn(entry -> entry.getOwnerType() == HistoryOwnerType.BRIEFING)
+                .extracting(HistoryEntry::getData, HistoryEntry::getCreator)
                 .containsExactly(tuple("Confirmed operative " + opA.getId(), COMMANDER_ID),
                         tuple("Confirmed operative " + opA.getId(), JUDGE_ID));
         assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A))
@@ -971,7 +1142,7 @@ class BriefingServiceTest {
                             .containsExactly(tuple("operative", Violation.FACTION_MISMATCH));
                     assertThat(exception.violationCodes().getFirst().args()).containsExactly(BETA, ALPHA);
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         Briefing confirmed = service.confirm(ALPHA, stored.getId(), opB.getId(), true, COMMANDER);
         assertThat(confirmed.participant(opB.getId())).get().extracting(OperativeParticipant::getStatus)
@@ -990,7 +1161,7 @@ class BriefingServiceTest {
                 .containsExactly(tuple("operative", Violation.NOT_A_PARTICIPANT));
         assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), vanished, false, COMMANDER))
                 .isInstanceOf(OperativeNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1060,7 +1231,7 @@ class BriefingServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThat(violations(() -> service.unregister(ALPHA, declined.getId(), opB.getId(), COMMANDER)))
                 .containsExactly(tuple("operative", Violation.NOT_A_PARTICIPANT));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         Briefing result = service.unregister(ALPHA, declined.getId(), opA.getId(), COMMANDER);
         assertThat(result.getTeam()).isEmpty();
@@ -1080,7 +1251,7 @@ class BriefingServiceTest {
                 .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
         assertThat(service.register(ALPHA, full.getId(), opB.getId(), PLAYER_B)).isSameAs(full);
         assertThat(service.mayRegister(ALPHA, full.getId(), opA.getId(), PLAYER_A)).isFalse();
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1101,7 +1272,7 @@ class BriefingServiceTest {
         assertThat(violations(() -> service.confirm(ALPHA, full.getId(), opA.getId(), false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
         assertThat(service.confirm(ALPHA, full.getId(), opA2.getId(), false, COMMANDER)).isSameAs(full);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1165,7 +1336,7 @@ class BriefingServiceTest {
                 .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
         assertThat(service.add(ALPHA, taken.getId(), opA.getId(), false, COMMANDER)).as("takes part already")
                 .isSameAs(taken);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1188,13 +1359,13 @@ class BriefingServiceTest {
                 .isInstanceOf(BriefingNotFoundException.class);
         assertThat(violations(() -> service.add(ALPHA, stored.getId(), retired.getId(), false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.RETIRED));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         // Adapted with the approval of the user (2026-12-23): across factions the add needs the acknowledgement of
         // the mismatch; with it, the add is the consent of the commander, and the owner of opB still consents.
         assertThat(violations(() -> service.add(ALPHA, stored.getId(), opB.getId(), false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.FACTION_MISMATCH));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
         Briefing crossFaction = service.add(ALPHA, stored.getId(), opB.getId(), true, COMMANDER);
         assertThat(crossFaction.participant(opB.getId())).get()
                 .extracting(OperativeParticipant::getStatus, OperativeParticipant::isCommanderConsent)
@@ -1258,8 +1429,12 @@ class BriefingServiceTest {
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
-        return entry.getValue();
+        verify(persistence).save(any());
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entry.capture());
+        // A change of a registration also writes entries of the operative and of the profile; this is the one of the
+        // briefing, the entry that the persistence port received with the change before ADR-053.
+        return entry.getAllValues().stream().filter(found -> found.getOwnerType() == HistoryOwnerType.BRIEFING)
+                .findFirst().orElseThrow();
     }
 
     private Operative known(final Operative operative) {

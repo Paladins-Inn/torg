@@ -14,8 +14,13 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeNotAssignableExcept
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
@@ -47,8 +52,9 @@ public class OperativeOwnerService implements OperativeOwnerCommand {
     private final OperativePersistencePort operatives;
     @NonNull
     private final UserProfilePersistencePort profiles;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -77,17 +83,26 @@ public class OperativeOwnerService implements OperativeOwnerCommand {
             // The name is unique among the operatives of an owner (unique constraint of the database).
             violations.add(Violation.of("name", Violation.NAME_TAKEN));
         }
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Operative owner not assigned: data is invalid. operative={}, errors={}", id, violations);
             throw InvalidOperativeException.of(violations);
         }
 
         Operative assigned = stored.assignOwner(owner, clock);
-        Operative result = operatives.save(assigned,
-                history.entryFor(HistoryOwner.of(assigned), HistoryAction.OWNER_ASSIGNED, historyEntry, caller));
+        Operative result = operatives.save(assigned);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(assigned), HistoryAction.OWNER_ASSIGNED, historyEntry,
+                caller);
         log.info("Operative owner assigned. operative={}, caller={}", id, caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new OperativeEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
     }
 
     /**

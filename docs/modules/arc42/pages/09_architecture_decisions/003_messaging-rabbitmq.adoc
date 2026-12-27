@@ -1,4 +1,4 @@
-:adr-title: Asynchronous messaging
+:adr-title: Asynchronous Messaging and Domain Events
 :adr-state: Accepted
 :adr-date: 2024-10-06
 :adr-expires: ./.
@@ -8,9 +8,6 @@
 :adr-short: ADR-{adr-seq}
 = {adr-short} -- {adr-title}
 include::partial$config.adoc[]
-
-
-
 
 [cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
 |===
@@ -23,64 +20,241 @@ include::partial$config.adoc[]
 | Expires | {adr-expires}
 |===
 
+This ADR decides how the systems of {system} exchange data asynchronously: the broker, the event format, the naming,
+the shared core module `torg-events`, and the handling of failed messages. The page
+xref:08_concepts/events-catalogue.adoc[Event Catalogue] lists the events and their routing keys.
 
 == Context
-The systems need a way of communicating asynchronously.
-This is used for transferring data to the non data-managing systems.
-Non data-managing systems are all systems that depend on another system to provide management functionality for data needed by the system.
-Basically every  is a non data-managing system for some date and a data-managing system for other data.
 
-But also the players  and operatives  logging methods of all systems rely on this functionality.
+The systems need a way of communicating asynchronously ({scs}). A system that manages data sends events about its
+changes; other systems keep the data they need from these events. Every system manages some data and depends on
+other systems for other data. The logging of players and operatives in all systems also needs events.
 
+The replicas of one system also share state: the Torg Codex sends library sync progress, cancel requests, and
+notifications to all its replicas ({adr-023}, {adr-024}). Its first adapter in the package
+`de.paladinsinn.torg.codex.messaging` used a format of its own: the header `clusterEventType` with the class name and
+the routing key `torg-codex.cluster.<class name>`.
+
+The DCIS publishes domain events inside one transaction as Spring events ({adr-060}). Other systems shall receive
+events about notes to operatives, operatives, missions, decision points, briefings, debriefs, reports, arbitrations, and user
+profiles. Without a shared format and a shared module, each system would write its own adapter, its own naming, and
+its own error handling.
 
 == Decision
-We use an AMQP  broker to transfer messages.
-AMQP is a standardized protocol for transferring asynchronous data even between organizations.
-It can be easily provided and managed on k8s   via the operators provided by the RabbitMQ project.
 
-The handling of **receiving** messages **has to** be separated from managing HTTP based synchronous communications.
-
-The Torg Codex uses the message broker for cluster events between its replicas:
-
-* The Torg Codex uses the cluster's shared RabbitMQ broker (cluster-gitops MADR-002) through Spring Cloud Stream and
-  its RabbitMQ binder (Spring Cloud 2026.0, {adr-039}). The binder is configured as the cluster manual prescribes: it
-  provisions nothing, because the application has no configure permission.
-* The microservice Helm chart (4.0.0) creates the topology as Messaging Topology Operator resources: the user, the
-  permission, the topic exchange `torg-codex.events`, the stream queue `torg-codex.cluster-events`, and the binding
-  `torg-codex.cluster.#`.
-* A stream queue fans every event out to all replicas without a queue per replica: each replica reads the stream
-  independently from an offset. This is how replicas of the same system share the library sync state and the
-  notifications ({adr-023}, {adr-024}).
-* Receiving stays separated from HTTP handling: the consumer only updates in-memory state that requests read
-  (package `de.paladinsinn.torg.codex.messaging`).
-* The profile `messaging` enables the cluster events. Without it, the events stay in-process (local development,
-  tests, one replica).
-
+. **Broker.** The systems use the shared AMQP broker RabbitMQ of the cluster (cluster-gitops MADR-002) through Spring
+  Cloud Stream and its RabbitMQ binder (Spring Cloud 2026.0, {adr-039}). The applications declare nothing: their
+  broker user has no configure permission. The microservice Helm chart creates the users, the permissions, the
+  exchanges, the queues, and the bindings as resources of the Messaging Topology Operator. The handling of
+  **received** messages is separated from the HTTP handling: a consumer only updates state that requests read.
+. **Core module.** The core module `torg-events` implements publishing and consuming for every system ({adr-033}).
+  It depends on no system module and on no persistence. Its package `api` is free of frameworks, so event classes in
+  a domain module can use it ({adr-005}). The auto-configuration `TorgEventsAutoConfiguration` wires it, and the
+  properties below `torg.events` configure it. The page xref:08_concepts/event-bus.adoc[Event Bus] describes its
+  use.
+. **CloudEvents.** Every event is a CloudEvent of version 1.0 {cloudevents} in the binary content mode: the data is
+  the JSON body, written by Jackson, and each context attribute is a message header with the prefix `ce-`.
+  * `ce-specversion` is `1.0`, `ce-id` a random UUID, `ce-source` the sending system (`/dcis`, `/torg-codex`),
+    `ce-type` the type below, `ce-subject` the UUID of the object, and `ce-time` the time of sending in ISO 8601 UTC.
+    The header `contentType` is `application/json`.
+  * The CloudEvents AMQP binding {cloudevents-amqp} targets AMQP 1.0 and uses the prefix `cloudEvents_`. The binder
+    uses AMQP 0-9-1, for which no binding exists. The systems use the prefix `ce-` of the HTTP binding, as Spring
+    Cloud Function does.
+. **Naming.**
+  * Each sending system has one topic exchange `<system>.events`, for example `dcis.events`. The Torg Codex keeps
+    `torg-codex.events`.
+  * The routing key is `<system>.<area>.<event>`, without faction and without version, for example
+    `dcis.mission.created` or `dcis.user-profile.updated`. Words consist of lower-case letters, digits, and hyphens.
+  * The CloudEvent type is `de.paladinsinn.torg.<system>.<area>.<event>.v<N>`, for example
+    `de.paladinsinn.torg.dcis.mission.created.v1`. The system name of the Torg Codex is `torg-codex` in exchanges,
+    routing keys, and sources, and `codex` in types.
+  * The annotation `@CloudEventType(value, routingKey)` on the event class states both names. Each type belongs to
+    exactly one class; the versions of an event share the routing key.
+. **Versions.** A compatible change, such as a new optional field, keeps the version. An incompatible change
+  introduces version `N+1`. The sending system then sends both versions in parallel for at least six months, like
+  the API versions of the constitution (section III). Each consumer reads the version it knows and skips the other.
+. **Payload.** An event carries the full state of its object after the change (event-carried state transfer),
+  including ratings, comments, internal notes, and the content of arbitrations.
+  * Credentials and contact data never leave the system: no email address, no Discord ID, no DriveThruRPG API key,
+    no API key, and no session ID ({adr-064}).
+  * Events about user profiles carry only the UUID and the name of the profile. All other data of a profile stays in
+    the system.
+  * A `deleted` event carries the last state with the time of deletion, if the system keeps it. A deleted user profile
+    carries only its UUID; consumers MUST then remove the name.
+  * Consumers treat `created`, `updated`, and the events of a domain as an upsert of the state. They MUST be
+    idempotent: the broker delivers at least once, and `ce-id` identifies a repeated delivery.
+. **Publishing.** The use cases publish their events as local Spring events, as before ({adr-060}).
+  * `torg-events` forwards the events of the registered types of the own system (routing key `<torg.events.system>.*`)
+    to the exchange of the system. Inside a transaction it sends after the commit and drops the event on a rollback;
+    without a transaction it sends at once.
+  * Sending is best effort, without an outbox. A failed send is logged at `WARN` without the data and counted; it
+    never fails the business transaction. An event is lost if the broker fails or the process stops between the commit
+    and the send.
+  * The port `EventSender` sends an event at once. The cluster events of the Torg Codex use it.
+. **Subscriptions.** A consuming application configures one subscription per queue with
+  `torg.events.subscriptions.<name>`: the exchange, the delivery mode, the queue, and the routing key patterns with
+  `*` and `#`.
+  * The Helm chart binds the queue with exactly these patterns. The consumer applies them again, as defence in depth
+    and for runs without a broker.
+  * Beans of the SPI `EventFilter` restrict the events further by their CloudEvent attributes.
+  * The type registry maps a received `ce-type` to its class. The registry is built at the start from the classes with
+    `@CloudEventType` in the packages of `torg.events.packages`. An unknown type is logged and skipped.
+  * The consumer publishes the event as a local Spring event, so the listeners are ordinary `@EventListener` methods.
+    A received event is never forwarded to the broker again.
+. **Delivery modes.**
+  * `group`: one quorum queue `<prefix>.<name>` per consuming application. The replicas compete, so each event reaches
+    one replica. This mode serves the events between systems.
+  * `broadcast`: one stream queue. Every replica reads every event from its own offset (`x-stream-offset`, default
+    `next`). The consumers read the stream over AMQP 0-9-1 with a prefetch, not over the stream protocol. This mode
+    serves state that every replica needs, such as the cluster events of the Torg Codex.
+. **Failures.**
+  * A message without valid CloudEvent attributes, with a routing key outside of the patterns, rejected by a filter,
+    with an unknown type, with a known type but the routing key of another event, or with data that cannot be read
+    is acknowledged and skipped. A retry cannot repair it.
+  * Logs and exceptions name the event by `ce-id`, `ce-type`, and `ce-subject` and a failure by its class. They never
+    contain the data or the message of a listener exception, which may hold personal data ({adr-022}). Metric tags
+    use only registered CloudEvent types; every other type is tagged `unknown`.
+  * A failing listener of a `group` subscription makes the binder reject the message without requeue, and the broker
+    moves it to the dead letter queue `<q>.dlq`. The listener runs once for each delivery. The binding uses
+    `max-attempts: 2`, `requeue-rejected: false`, and `republish-to-dlq: false`: with one attempt, or with
+    republishing to the missing dead letter exchange of the binder, the binder would acknowledge the failed message.
+    Spring Cloud Stream 5.1 ignores `default-retryable: false` and would call the listener a second time in memory
+    after 1 s. So `torg-events` marks every exception as not retryable in the retry properties of its own bindings
+    (`BindingRetryCustomizer`). A retry template bean (`@StreamRetryTemplate`) would become the default of every other
+    binding of the application, so `torg-events` does not use one; other bindings keep the retry of the binder.
+  * A failing listener of a `broadcast` subscription is logged, and the message is acknowledged. A stream queue cannot
+    dead-letter.
+. **Dead letter handling.** A dead letter component reads the dead letter queue of each `group` subscription with
+  `retry.enabled`. It retries a message after the delays of `retry.delays` (default 5 s, 26 s, 2 min 15 s, 11 min
+  35 s, and 1 h).
+  * The component publishes the message to the direct exchange `<q>.retry` with the routing key `<q>.retry.<n>` and
+    the header `torg-retry-count: <n>`. The retry queue `<q>.retry.<n>` keeps the message for its delay (message TTL)
+    and dead-letters it back to `<q>`. The republished message has the body and all application headers of the
+    received message. The component removes the headers that the broker and the binder add (`x-death`,
+    `x-first-death-*`, `x-last-death-*`, `amqp_*`), because the broker adds them again at each round. It keeps
+    `torg-routing-key`, so the consumer of the subscription can check the original routing key of a retried message,
+    which the broker delivers with the queue name as routing key.
+  * The component reads the dead letter queue with manual acknowledgement and acknowledges a message only after the
+    broker has confirmed the republished message (publisher confirm). It publishes with the flag `mandatory`, so a
+    message that no queue takes counts as not published. If the broker does not confirm the message, nacks it, or
+    returns it, the component waits for `retry.requeue-delay` (default 10 s) and returns the message to the dead
+    letter queue, so a retry is never lost. The wait keeps the repetition from being a tight loop. The message
+    stays in the dead letter queue as long as the topology is broken, up to the delivery limit of the quorum queue.
+  * After the last retry, the component logs the message at `ERROR` with its metadata only: `ce-id`, `ce-type`,
+    `ce-subject`, `ce-source`, the routing key, the final retry count, and the class of the failure. It never logs the data,
+    because events carry personal data ({adr-022}). It then publishes the message to the parking queue `<q>.parked` for
+    a manual replay, and acknowledges it. The parked message has no `torg-retry-count`, so a replay starts a full retry
+    cycle. Two replays work: a shovel from `<q>.parked` straight to `<q>`, or a publication to the exchange of the
+    subscription with the routing key from `torg-routing-key`. A message that arrives with the name of a queue of
+    the subscription as routing key (`<q>`, `<q>.parked`, `<q>.dlq`, `<q>.retry.<n>`) is a retried or replayed one.
+    The consumer then checks the routing key in `torg-routing-key` instead. If this header is missing, the consumer
+    rejects the message, so the broker dead-letters it and the component parks it after the retries; nothing is
+    acknowledged and lost. If parking fails, the component logs
+    this at `ERROR` and acknowledges the message anyway: the message is dropped, because a parking queue that never
+    takes a message would block the dead letter queue.
+  * The Helm chart creates the dead letter queue, the retry exchange, the retry queues, and the parking queue. The page
+    xref:08_concepts/events-catalogue.adoc#dead-letter-contract[Event Catalogue] defines the names, properties, and
+    metrics.
+  * An alert fires when messages wait in a retry queue after the second retry (`<q>.retry.3` or later), or when a
+    message is parked or dropped.
+. **Local mode.** Without the broker every event stays local. The broker is used if `torg.events.enabled` is `true`,
+  or if the property is not set and the profile `messaging` is active. Without it, `EventSender` publishes local
+  Spring events, and no binding exists (local development, tests, and deployments with one replica).
+. **Context.** The consumers run on the threads of the broker client. Before and after each delivery they clear the
+  Spring Security `SecurityContext` and every other context with a `ConsumerContextGuard` (constitution section II).
+  Sending runs in the thread of the caller and starts no worker, so no context is handed over. Events carry no
+  context.
+. **Cluster events of the Torg Codex.** The cluster events of the Torg Codex use `torg-events`.
+  * The adapter in `de.paladinsinn.torg.codex.messaging` implements `ClusterEventPort` with `EventSender`. The
+    cluster event classes belong to the application layer, which does not depend on `torg-events`. So the adapter
+    wraps each of them in a record with `@CloudEventType` (`<class>V1`) whose JSON is that of the wrapped event. A
+    listener of the adapter unwraps a received record and publishes the cluster event as a local Spring event.
+  * The stream queue `<prefix>.cluster-events` is the `broadcast` subscription `cluster-events` on the exchange
+    `<prefix>.events`. The prefix `torg.codex.messaging.prefix` (default `torg-codex`) keeps the exchanges and queues
+    of instances in one vhost apart. The routing keys are those of the event catalogue for every prefix, because the
+    consumer accepts a type only with its own routing key. The queue binding MUST therefore be
+    `torg-codex.cluster.#`.
+  * The start offset of the subscription is the replay window of the library sync ({adr-023}), as an interval.
+  * Only `ClusterEventPort` sends: `torg.events.publisher.auto-forward` is `false`.
+. **Rolling update of the Torg Codex.** During a rolling update, replicas of the previous release and of the new one
+  run side by side for some minutes. A replica that misses the events of the other format would restart library sync
+  runs that are still running elsewhere, would not forward cancel requests, and would lose toasts. So the release
+  that moves the cluster events to `torg-events` reads and writes both formats:
+  * Every sent CloudEvent also carries the header `clusterEventType` with the class name of the wrapped event. The
+    data is already the JSON of that class, so a replica of the previous release reads the event.
+  * A second consumer on the same stream queue reads messages of the former format and skips messages with `ce-type`.
+    The `torg-events` consumer skips messages of the former format, which have no CloudEvent attributes. Each event
+    is therefore delivered once.
+  * The release after it removes both parts and the former adapter classes.
 
 == Consequences
-. Every SCS  **should** be split in at least three maven modules:
-+
---
-.. http handling, 
-.. messaging handling, and
-.. model.
---
-+
-That way the model is shared between the http and messaging handling parts.
-Since this is within the SCS, it does not break the SCS architectural model but still fulfills the DRY principle.
-. The data transfer into the http handling part is done via the database used by the SCS.
-  This adds to the latency to reach eventual consistency.
-. The replication between replicas of one system, such as the cluster events of the Torg Codex, needs no separate
-  Maven module for the messaging handling.
+
+. Every system uses the same event format, naming, and error handling. A new consumer needs only properties, the
+  event classes, and listeners.
+. The routing keys of a subscription are configured once and used twice: by the Helm chart for the bindings and by
+  the consumer as a filter.
+. Events can be lost between the commit and the send. Consumers that need every change MUST be able to rebuild their
+  state, for example from a later `updated` event of the same object.
+. Full state transfer copies personal data, such as the names of commanders and parties, into the consuming systems.
+  The consumers MUST apply the deletion and the pseudonymisation of the sending system
+  (xref:08_concepts/data-protection.adoc[Data Protection]).
+. Every system SHOULD keep three parts apart: the HTTP handling, the messaging handling, and the model that both
+  share. The replication between the replicas of one system, such as the cluster events of the Torg Codex, needs no
+  separate Maven module for the messaging handling.
+. The data transfer into the HTTP handling part goes through the database or the in-memory state of the consuming
+  system. This adds latency until the state is consistent.
+. A domain module that defines event classes depends on the package `api` of `torg-events` only.
+. Classpath scanning at the start needs reflection data for a native image ({adr-051}).
+
+== Rejected Alternatives
+
+=== Transactional Outbox
+
+An outbox table would deliver every committed event. It needs a table in every system, a relay process, and a schema
+change. The user decided for best-effort sending: the events carry the full state, so a later event repairs a lost
+one.
+
+=== Structured Content Mode
+
+The structured content mode puts the attributes and the data into one JSON document. Filters would have to read the
+body, and the routing key could not come from the attributes. The binary content mode keeps the attributes in headers.
+
+=== CloudEvents SDK
+
+The CloudEvents SDK for Java adds a dependency and its own message model for a few headers. The module writes and
+reads the `ce-*` headers itself.
+
+=== A Queue per Replica for Broadcast
+
+Classic queues per replica need a declaration at the start, which the broker user may not do. A stream queue serves
+every replica without a declaration.
 
 == Changelog
 
-The following table lists the changes of this ADR.
+The following table lists the changes of this ADR ({adr-001}).
 
 .Changes of ADR-003
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Replayed messages that arrive by the name of a queue of the subscription are delivered: the consumer checks the
+  routing key in `torg-routing-key`, and rejects a message without it.
+| 2026-12-27
+| Corrected the in-memory retry: the listener runs once for each delivery because `torg-events` marks every
+  exception as not retryable on its own bindings. The parking removes `torg-retry-count`.
+| 2026-12-27
+| Specified how the dead letter component republishes: manual acknowledgement after a publisher confirm, mandatory
+  publishing, the headers it keeps and removes, the return to the dead letter queue if the broker does not confirm,
+  and the replay of parked messages.
+| 2026-12-27
+| The cluster events of the Torg Codex use `torg-events`, with both formats for one release during the rolling
+  update; the routing keys are the same for every instance prefix.
+| 2026-12-27
+| The DCIS also sends events about operatives, without their owner.
+| 2026-12-27
+| Extended to events between systems: CloudEvents, naming, versions, payload, the core module `torg-events`, the
+  delivery modes, and the dead letter handling; title changed.
 | 2026-12-16
 | State corrected to Accepted.
 | 2026-12-15

@@ -21,7 +21,11 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -62,8 +66,12 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     private final OperativeNamingPolicy namingPolicy;
     @NonNull
     private final OperativeProfilePolicy profilePolicy;
+    /** The reads and the manual entries of the history (ADR-053). */
     @NonNull
     private final HistoryService history;
+    /** The domain events of the changes; their listener writes the history (ADR-053). */
+    @NonNull
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -223,7 +231,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
                 && nameTaken(toSave, stored)) {
             violations.add(Violation.of("name", Violation.NAME_TAKEN));
         }
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Operative not saved: data is invalid. operative={}, errors={}", operative.getId(), violations);
             throw InvalidOperativeException.of(violations);
@@ -231,8 +239,9 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
 
         // The entry of the change is stored in the transaction of the change (ADR-053).
         HistoryAction action = stored.isPresent() ? HistoryAction.MODIFIED : HistoryAction.CREATED;
-        Operative result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), action, historyEntry, caller));
+        Operative result = persistence.save(toSave);
+        publish(action == HistoryAction.CREATED ? DcisChange.CREATED : DcisChange.UPDATED, result,
+                HistoryOwner.of(toSave), action, historyEntry, caller);
         // A replaced upload goes only if no data object uses it anymore, on behalf of the owner of the operative.
         stored.ifPresent(original -> titleImages.dropReplaced(original.getPortraitUrl(),
                 toSave.getPortraitUrl(), original.getOwner()));
@@ -330,8 +339,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         refuseFrozen(operative, caller);
         Operative target = withId(operative);
 
-        Operative result = persistence.save(target.retire(clock),
-                history.entryFor(HistoryOwner.of(target), HistoryAction.RETIRED, null, caller));
+        Operative result = persistence.save(target.retire(clock));
+        publish(DcisChange.DELETED, result, HistoryOwner.of(target), HistoryAction.RETIRED, null, caller);
         log.info("Operative retired. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -349,8 +358,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
 
         // A retired operative is a deleted entry, so its reactivation writes the entry of a restore (ADR-053). A
         // pseudonymized operative becomes a normal operative again, still without owner and with its pseudonym.
-        Operative result = persistence.save(stored.reactivate(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        Operative result = persistence.save(stored.reactivate(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         log.info("Operative reactivated. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -379,11 +388,23 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         refuseFrozen(target, caller);
 
         // The entries of the former owner lose their creator in the same transaction (ADR-053).
-        HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
-        Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
+        // The pseudonymization by the former owner writes an entry of the organisation, which never names them.
+        Operative result = persistence.save(target.pseudonymize(clock));
+        UUID actor = caller.owns(target.getOwner()) ? null : caller.profileId();
+        // A pseudonymized operative is published as updated with its pseudonymized state (ADR-041, event catalogue).
+        events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(actor, null,
+                HistoryEntries.pseudonymization(HistoryOwner.of(target)))));
         titleImages.dropReplaced(target.getPortraitUrl(), null, target.getOwner());
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new OperativeEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
     }
 
     @Override

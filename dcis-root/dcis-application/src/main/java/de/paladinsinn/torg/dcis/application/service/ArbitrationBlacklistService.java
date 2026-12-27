@@ -10,6 +10,10 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -34,8 +38,9 @@ import java.util.UUID;
 public class ArbitrationBlacklistService implements ArbitrationBlacklistNotice {
     @NonNull
     private final ArbitrationPersistencePort persistence;
+    /** The domain events; their listener writes the history entries (ADR-053). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
 
     @Override
     public List<UUID> affected(final UUID party, final Collection<UUID> blocked) {
@@ -47,8 +52,9 @@ public class ArbitrationBlacklistService implements ArbitrationBlacklistNotice {
         List<Arbitration> affected = arbitrationsOf(party, blocked);
         for (Arbitration arbitration : affected) {
             // Private: a blacklist is private (ADR-056), so the other parties do not learn of it (ADR-060).
-            history.record(history.privateActionEntryFor(HistoryOwner.of(arbitration), HistoryAction.BLACKLISTED,
-                    caller, party, arbitration.getJudge()));
+            events.publish(new ArbitrationEvent(DcisChange.NOTED, arbitration, EventHistory.of(caller.profileId(),
+                    null, HistoryEntries.privateAction(HistoryOwner.of(arbitration), HistoryAction.BLACKLISTED, party,
+                            arbitration.getJudge()))));
             log.info("Judge on the blacklist of a party keeps the arbitration. arbitration={}, party={}",
                     arbitration.getId(), party);
         }

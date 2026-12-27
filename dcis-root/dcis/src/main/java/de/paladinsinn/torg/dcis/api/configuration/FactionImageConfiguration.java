@@ -13,12 +13,12 @@ import de.paladinsinn.torg.dcis.api.remote.HostResolver;
 import de.paladinsinn.torg.dcis.api.remote.PublicAddressPolicy;
 import de.paladinsinn.torg.dcis.api.remote.RemoteImageProperties;
 import de.paladinsinn.torg.dcis.api.remote.SafeRemoteImageFetcher;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.RemoteImagePort;
 import de.paladinsinn.torg.dcis.application.service.FactionImageService;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.domain.model.FactionImagePolicy;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -72,16 +72,16 @@ public class FactionImageConfiguration {
      * @param remote      the image import.
      * @param references  the data objects that use an image.
      * @param imagePolicy the rules of the shared image function.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the use cases of the faction images ({@code FactionImageCommand}).
      */
     @Bean
     public FactionImageService factionImageService(
             final FactionPersistencePort persistence, final FactionImageStorePort store, final RemoteImagePort remote,
-            final ImageReferencePort references, final ImagePolicy imagePolicy, final HistoryService history,
+            final ImageReferencePort references, final ImagePolicy imagePolicy, final DcisEventPort events,
             final Clock dcisClock) {
         return new FactionImageService(persistence, store, remote, references, imagePolicy, new FactionImagePolicy(),
-                history, dcisClock);
+                events, dcisClock);
     }
 }

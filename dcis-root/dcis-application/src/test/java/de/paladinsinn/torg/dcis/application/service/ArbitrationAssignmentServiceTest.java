@@ -36,6 +36,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.CLAIMANT_ID;
 import static de.paladinsinn.torg.dcis.application.service.ArbitrationFixtures.CLOCK;
@@ -80,11 +84,11 @@ class ArbitrationAssignmentServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        events = new ArbitrationFixtures.RecordingEvents();
+        events = ArbitrationFixtures.events(historyPersistence);
         service = new ArbitrationAssignmentService(persistence, profiles, new JudgeAssignmentPolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), events, CLOCK);
+                events, CLOCK);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(store.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> {
+        when(persistence.save(any())).thenAnswer(call -> {
             Arbitration saved = call.getArgument(0);
             store.put(saved.getId(), saved);
             return saved;
@@ -111,26 +115,23 @@ class ArbitrationAssignmentServiceTest {
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, org.mockito.Mockito.atLeastOnce()).save(any(), entry.capture());
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entry.capture());
         return entry.getValue();
     }
 
     @Test
     void theConstructorRejectsMissingCollaborators() {
-        HistoryService history = new HistoryService(historyPersistence, TEXTS, CLOCK);
         JudgeAssignmentPolicy policy = new JudgeAssignmentPolicy();
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                null, profiles, policy, history, events, CLOCK));
+                null, profiles, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                persistence, null, policy, history, events, CLOCK));
+                persistence, null, policy, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                persistence, profiles, null, history, events, CLOCK));
+                persistence, profiles, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                persistence, profiles, policy, null, events, CLOCK));
+                persistence, profiles, policy, null, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                persistence, profiles, policy, history, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new ArbitrationAssignmentService(
-                persistence, profiles, policy, history, events, null));
+                persistence, profiles, policy, events, null));
     }
 
     @Test
@@ -186,7 +187,7 @@ class ArbitrationAssignmentServiceTest {
 
         assertThat(service.assignAutomatically(arbitration.getId(), OTHER_JUDGE_ID)).isEmpty();
         assertThat(service.assignAutomatically(arbitration.getId(), null)).isEmpty();
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
         assertThat(events.published).isEmpty();
     }
 
@@ -199,7 +200,7 @@ class ArbitrationAssignmentServiceTest {
         assertThat(service.assignAutomatically(UUID.randomUUID(), null)).isEmpty();
         assertThat(service.assignAutomatically(deleted.getId(), null)).isEmpty();
         assertThat(service.assignAutomatically(concluded.getId(), null)).isEmpty();
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -233,5 +234,66 @@ class ArbitrationAssignmentServiceTest {
         assertThat(service.isBarred(arbitration, CLAIMANT_ID)).isTrue();
         blocks.add(ArbitrationBlock.of(OTHER_JUDGE_ID, CLAIMANT_ID, null));
         assertThat(service.isBarred(arbitration, OTHER_JUDGE_ID)).isTrue();
+    }
+
+    // ---- domain events (ADR-053, ADR-060): no use case skips its event ----
+
+    @Test
+    void anAutomaticAssignmentPublishesAJudgeAssignedEventOfTheOrganisation() {
+        Arbitration arbitration = stored(arbitration().toBuilder().judge(null).judgeAssignedAt(null).build());
+        judges(OTHER_JUDGE_ID);
+
+        service.assignAutomatically(arbitration.getId(), null);
+
+        ArbitrationEvent event = EventAsserts.assertEvent(events.single(ArbitrationEvent.class),
+                DcisChange.JUDGE_ASSIGNED, null, null, HistoryEntries.action(HistoryOwner.of(arbitration),
+                        HistoryAction.JUDGE_ASSIGNED, OTHER_JUDGE_ID));
+        assertThat(event.arbitration().getJudge()).isEqualTo(OTHER_JUDGE_ID);
+        assertThat(events.all).extracting(published -> published.getClass().getSimpleName())
+                .containsExactly("ArbitrationEvent", "ArbitrationJudgeAssigned");
+    }
+
+    @Test
+    void noFreeJudgePublishesAWithoutJudgeEventOfTheOrganisation() {
+        Arbitration arbitration = stored(arbitration().toBuilder().judge(null).build());
+
+        assertThat(service.assignAutomatically(arbitration.getId(), null)).isEmpty();
+
+        ArbitrationEvent event = EventAsserts.assertEvent(events.single(ArbitrationEvent.class),
+                DcisChange.WITHOUT_JUDGE, null, null,
+                HistoryEntries.action(HistoryOwner.of(arbitration), HistoryAction.JUDGE_MISSING));
+        assertThat(event.arbitration().getJudge()).isNull();
+        assertThat(events.all).extracting(published -> published.getClass().getSimpleName())
+                .containsExactly("ArbitrationEvent", "ArbitrationWithoutJudge");
+    }
+
+    @Test
+    void releasingAFormerJudgePublishesAnUpdatedEventPerArbitration() {
+        Arbitration first = stored(arbitration());
+        Arbitration second = stored(arbitration());
+        when(persistence.findActiveByJudge(JUDGE_ID)).thenReturn(List.of(first, second));
+
+        service.releaseJudge(JUDGE_ID);
+
+        assertThat(events.history(ArbitrationEvent.class)).hasSize(2);
+        ArbitrationEvent firstEvent = EventAsserts.assertEvent(events.history(ArbitrationEvent.class).get(0),
+                DcisChange.UPDATED, null, null,
+                HistoryEntries.action(HistoryOwner.of(first), HistoryAction.JUDGE_REMOVED, JUDGE_ID));
+        assertThat(firstEvent.arbitration().getJudge()).isNull();
+        EventAsserts.assertEvent(events.history(ArbitrationEvent.class).get(1), DcisChange.UPDATED, null, null,
+                HistoryEntries.action(HistoryOwner.of(second), HistoryAction.JUDGE_REMOVED, JUDGE_ID));
+        assertThat(savedEntry().getCreator()).isNull();
+    }
+
+    @Test
+    void noChangeOfTheAssignmentPublishesNoHistoryEvent() {
+        Arbitration arbitration = stored(arbitration());
+        judges(OTHER_JUDGE_ID);
+        when(persistence.findActiveByJudge(JUDGE_ID)).thenReturn(List.of());
+
+        service.assignAutomatically(arbitration.getId(), null);
+        service.releaseJudge(JUDGE_ID);
+
+        assertThat(events.all).isEmpty();
     }
 }

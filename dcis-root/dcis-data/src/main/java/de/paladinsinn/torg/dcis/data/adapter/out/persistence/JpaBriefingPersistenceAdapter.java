@@ -7,13 +7,11 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +39,6 @@ public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     private final BriefingRepository repository;
     @NonNull
     private final BriefingEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Briefing> findById(final UUID id) {
@@ -83,12 +79,10 @@ public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
 
     @Override
     @Transactional
-    public Briefing save(final Briefing model, final HistoryEntry entry) {
-        // One transaction: the object and the entry of its change are stored together or not at all (ADR-053).
+    public Briefing save(final Briefing model) {
         Briefing result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved briefing. id={}", result.getId());
-        history.append(entry);
         return result;
     }
 }

@@ -21,7 +21,11 @@ import java.util.Objects;
  * consumer argument {@code x-stream-offset} is the timestamp {@code now - replayWindow}. Older state is already in
  * the sessions. Other bindings stay untouched. The binder passes the
  * queue name as destination name and the group; the group is matched.
+ *
+ * <p><b>Not wired any more</b> since the move of the cluster events to {@code torg-events} (ADR-003). The class is
+ * removed with the transition code of the former format in the next release; its test goes with it after approval.</p>
  */
+@Deprecated(forRemoval = true)
 public class ClusterEventStreamOffsetCustomizer implements ListenerContainerCustomizer<MessageListenerContainer> {
 
     /** Consumer argument that selects the start of a stream consumer. */

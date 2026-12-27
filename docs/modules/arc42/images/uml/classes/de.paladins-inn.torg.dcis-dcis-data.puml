@@ -394,14 +394,13 @@ class HistoryEntrySpecifications {
 
 class JpaArbitrationPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findActiveBlocksOf ( profiles : Collection ) : Set
 	{method} +findActiveByJudge ( judge : UUID ) : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +lastJudgeAssignments ( judges : Collection ) : Map
 	{method} -named ( arbitrations : List ) : List
-	{method} +save ( arbitration : Arbitration , entry : HistoryEntry ) : Arbitration
+	{method} +save ( arbitration : Arbitration ) : Arbitration
 	{method} +search ( filter : ArbitrationFilter , viewer : UUID , request : PageRequest ) : Page
 	{method} -store ( arbitration : Arbitration ) : Arbitration
 }
@@ -410,12 +409,11 @@ class JpaArbitrationPersistenceAdapter {
 class JpaBriefingPersistenceAdapter {
 	{field} {static} -EARLIEST_FIRST : Sort
 	{field} {static} -LATEST_FIRST : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
 	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
-	{method} +save ( model : Briefing , entry : HistoryEntry ) : Briefing
+	{method} +save ( model : Briefing ) : Briefing
 	{method} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
 	{method} +searchOfPublishedMissions ( faction : String , filter : BriefingFilter , request : PageRequest ) : Page
 }
@@ -423,12 +421,11 @@ class JpaBriefingPersistenceAdapter {
 
 class JpaDebriefPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findByBriefing ( briefing : UUID ) : Optional
 	{method} +findByBriefings ( briefings : Collection ) : List
 	{method} +findById ( id : UUID ) : Optional
-	{method} +save ( model : Debrief , entry : HistoryEntry ) : Debrief
+	{method} +save ( model : Debrief ) : Debrief
 	{method} +search ( faction : String , filter : DebriefFilter , viewer : UUID , request : PageRequest ) : Page
 }
 
@@ -466,34 +463,31 @@ class JpaDecisionPointAssignmentAdapter {
 
 class JpaDecisionPointPersistenceAdapter {
 	{field} {static} -LATEST_TARGET : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
-	{method} +save ( point : DecisionPoint , entry : HistoryEntry ) : DecisionPoint
+	{method} +save ( point : DecisionPoint ) : DecisionPoint
 	{method} +search ( filter : DecisionPointFilter , ratedOnly : boolean , now : OffsetDateTime , request : PageRequest ) : Page
 }
 
 
 class JpaFactionPersistenceAdapter {
 	{field} {static} -BY_SLUG : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +countActiveOperatives ( slug : String ) : long
 	{method} +findAllActive () : List
 	{method} +findAllActive ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySlug ( slug : String ) : Optional
-	{method} +save ( faction : Faction , entry : HistoryEntry ) : Faction
+	{method} +save ( faction : Faction ) : Faction
 	{method} +slugExists ( slug : String ) : boolean
 }
 
 
 class JpaFactionXpPersistenceAdapter {
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +find ( faction : UUID ) : Optional
 	{method} +findAll () : List
-	{method} +save ( account : FactionXp , entry : HistoryEntry ) : FactionXp
+	{method} +save ( account : FactionXp ) : FactionXp
 }
 
 
@@ -515,28 +509,25 @@ class JpaImageReferenceAdapter {
 
 class JpaMissionPersistenceAdapter {
 	{field} {static} -LATEST_START : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByIds ( ids : Collection ) : List
-	{method} +save ( model : Mission , entry : HistoryEntry ) : Mission
+	{method} +save ( model : Mission ) : Mission
 	{method} +search ( faction : String , filter : MissionFilter , publishedOnly : boolean , request : PageRequest ) : Page
 }
 
 
 class JpaNoteToOperativesPersistenceAdapter {
 	{field} {static} -LATEST_PUBLISHED : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
-	{method} +save ( model : NoteToOperatives , entry : HistoryEntry ) : NoteToOperatives
+	{method} +save ( model : NoteToOperatives ) : NoteToOperatives
 	{method} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
 }
 
 
 class JpaOperativePersistenceAdapter {
 	{field} {static} -NAME_CONSTRAINT : String
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +deleteById ( id : UUID ) : void
 	{method} +existsByOwnerAndName ( owner : UUID , name : String , self : UUID ) : boolean
@@ -547,9 +538,7 @@ class JpaOperativePersistenceAdapter {
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method}  {static} -isNameConflict ( conflict : DataIntegrityViolationException ) : boolean
-	{method} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method} +save ( operative : Operative ) : Operative
-	{method} +save ( operative : Operative , entry : HistoryEntry ) : Operative
 	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 	{method} -toPage ( page : Page , request : PageRequest ) : Page
 	{method}  {static} -toPageable ( request : PageRequest ) : Pageable
@@ -558,12 +547,11 @@ class JpaOperativePersistenceAdapter {
 
 class JpaReportPersistenceAdapter {
 	{field} {static} -LATEST_FIRST : Sort
-	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
-	{method} +save ( model : Report , entry : HistoryEntry ) : Report
+	{method} +save ( model : Report ) : Report
 	{method} +search ( faction : String , filter : ReportFilter , viewer : UUID , request : PageRequest ) : Page
 }
 

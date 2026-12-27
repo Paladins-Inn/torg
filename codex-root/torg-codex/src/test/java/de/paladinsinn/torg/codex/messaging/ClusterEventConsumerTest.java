@@ -113,6 +113,19 @@ class ClusterEventConsumerTest {
     }
 
     @Test
+    void skipsCloudEventsWhichTorgEventsDelivers() {
+        LibrarySyncState event = ClusterEventSamples.state();
+        Message<byte[]> cloudEvent = MessageBuilder.withPayload(mapper.writeValueAsBytes(event))
+                .setHeader(ClusterEventMessaging.TYPE_HEADER, LibrarySyncState.class.getName())
+                .setHeader("ce-type", "de.paladinsinn.torg.codex.cluster.library-sync-state.v1")
+                .build();
+
+        consumer.accept(cloudEvent);
+
+        verify(publisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
     void requiresItsCollaborators() {
         assertThatNullPointerException().isThrownBy(() -> new ClusterEventConsumer(null, publisher));
         assertThatNullPointerException().isThrownBy(() -> new ClusterEventConsumer(mapper, null));

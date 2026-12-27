@@ -25,11 +25,16 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
@@ -70,8 +75,9 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
     private final CatalogReferencePort catalog;
     @NonNull
     private final DebriefPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -145,8 +151,8 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
 
         Debrief toSave = debrief.asNewFor(briefing, clock);
         validate(toSave, stored, historyEntry);
-        Debrief result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave, stored), HistoryAction.CREATED, historyEntry, caller));
+        Debrief result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, HistoryOwner.of(toSave, stored), HistoryAction.CREATED, historyEntry, caller);
         log.info("Debrief created. debrief={}, briefing={}, caller={}", result.getId(), briefing, caller.logId());
         return result;
     }
@@ -168,9 +174,9 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
 
         Debrief toSave = stored.debrief().withDetailsOf(changes, clock);
         validate(toSave, stored.briefing(), historyEntry);
-        Debrief result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave, stored.briefing()), HistoryAction.MODIFIED, historyEntry,
-                        caller));
+        Debrief result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave, stored.briefing()), HistoryAction.MODIFIED,
+                historyEntry, caller);
         log.info("Debrief changed. debrief={}, caller={}", id, caller.logId());
         return result;
     }
@@ -188,8 +194,9 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
             return;
         }
 
-        persistence.save(stored.get().debrief().delete(clock), history.entryFor(
-                HistoryOwner.of(stored.get().debrief(), stored.get().briefing()), HistoryAction.DELETED, null, caller));
+        Debrief saved = persistence.save(stored.get().debrief().delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored.get().debrief(), stored.get().briefing()),
+                HistoryAction.DELETED, null, caller);
         log.info("Debrief deleted. debrief={}, caller={}", id, caller.logId());
     }
 
@@ -202,8 +209,9 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
             return stored.debrief();
         }
 
-        Debrief result = persistence.save(stored.debrief().restore(clock), history.entryFor(
-                HistoryOwner.of(stored.debrief(), stored.briefing()), HistoryAction.RESTORED, null, caller));
+        Debrief result = persistence.save(stored.debrief().restore(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored.debrief(), stored.briefing()),
+                HistoryAction.RESTORED, null, caller);
         log.info("Debrief restored. debrief={}, caller={}", id, caller.logId());
         return result;
     }
@@ -287,6 +295,14 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
                 .anyMatch(caller::owns);
     }
 
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Debrief changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new DebriefEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
+    }
+
     /** The rules of the debrief, and only operatives with a confirmed registration for the briefing. */
     private void validate(final Debrief debrief, final Briefing briefing, final String historyEntry) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(debrief));
@@ -298,7 +314,7 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
                         .isEmpty())
                 .forEach(operative -> violations.add(
                         Violation.of("team[" + operative + "].operative", Violation.NOT_A_PARTICIPANT)));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Debrief not saved: data is invalid. debrief={}, errors={}", debrief.getId(), violations);
             throw new InvalidDebriefException(violations);

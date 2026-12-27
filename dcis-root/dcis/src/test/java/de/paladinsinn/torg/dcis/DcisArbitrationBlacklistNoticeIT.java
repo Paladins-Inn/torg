@@ -130,8 +130,7 @@ class DcisArbitrationBlacklistNoticeIT {
         UserProfile claimant = profile("claimant", EnumSet.of(UserRole.HANDLER), false);
         UserProfile stranger = profile("stranger", EnumSet.of(UserRole.HANDLER), false);
         UUID id = arbitration(claimant, judge);
-        arbitrations.save(arbitrations.findById(id).orElseThrow().conclude("Syn judgment.", CLOCK),
-                entry(id, "Concluded arbitration"));
+        arbitrations.save(arbitrations.findById(id).orElseThrow().conclude("Syn judgment.", CLOCK));
         OperativeCaller caller = new OperativeCaller("u-" + stranger.getId(), Set.of("HANDLER"),
                 stranger.getIssuer(), stranger.getSubject(), stranger.getId());
         OperativeCaller claimantCaller = new OperativeCaller("u-" + claimant.getId(), Set.of("HANDLER"),
@@ -152,8 +151,7 @@ class DcisArbitrationBlacklistNoticeIT {
                         .modified(OffsetDateTime.now(CLOCK)).name("Syn Arbitration")
                         .subject(ArbitrationSubject.debrief(UUID.randomUUID())).claim("Synthetic claim.")
                         .startedBy(claimant.getId()).judge(judge.getId()).judgeAssignedAt(OffsetDateTime.now(CLOCK))
-                        .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT)).build(),
-                entry(id, "Created arbitration"));
+                        .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT)).build());
         return id;
     }
 

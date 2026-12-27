@@ -10,8 +10,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Names of the cluster event topology on the broker (ADR-003), bound from
  * {@code torg.codex.messaging}. All names derive from one prefix, so several instances (for example production and
- * a development instance) can share one vhost without sharing their cluster events. The bindings in
- * {@code application-messaging.yaml} use the same property.
+ * a development instance) can share one vhost without sharing their cluster events. The {@code torg.events} properties
+ * and the transition binding in {@code application-messaging.yaml} use the same property. Since the move to
+ * {@code torg-events} the routing keys are those of the event catalogue for every prefix; only the classes of the
+ * former format, which are removed after the transition release, read this record.
  *
  * @param prefix name prefix of exchange, stream queue and routing keys; {@code torg-codex} when blank
  */

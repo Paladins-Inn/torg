@@ -56,56 +56,56 @@ public class DcisDataTestApplication {
     JpaOperativePersistenceAdapter operativePersistenceAdapter(
             final OperativeRepository repository, final OperativeEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaOperativePersistenceAdapter(repository, mapper, history);
+        return new JpaOperativePersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaFactionPersistenceAdapter factionPersistenceAdapter(
             final FactionRepository repository, final FactionEntityMapper mapper,
             final OperativeRepository operatives, final JpaHistoryPersistenceAdapter history) {
-        return new JpaFactionPersistenceAdapter(repository, mapper, operatives, history);
+        return new JpaFactionPersistenceAdapter(repository, mapper, operatives);
     }
 
     @Bean
     JpaMissionPersistenceAdapter missionPersistenceAdapter(
             final MissionRepository repository, final MissionEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaMissionPersistenceAdapter(repository, mapper, history);
+        return new JpaMissionPersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaBriefingPersistenceAdapter briefingPersistenceAdapter(
             final BriefingRepository repository, final BriefingEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaBriefingPersistenceAdapter(repository, mapper, history);
+        return new JpaBriefingPersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaDebriefPersistenceAdapter debriefPersistenceAdapter(
             final DebriefRepository repository, final DebriefEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaDebriefPersistenceAdapter(repository, mapper, history);
+        return new JpaDebriefPersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaReportPersistenceAdapter reportPersistenceAdapter(
             final ReportRepository repository, final ReportEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaReportPersistenceAdapter(repository, mapper, history);
+        return new JpaReportPersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaNoteToOperativesPersistenceAdapter noteToOperativesPersistenceAdapter(
             final NoteToOperativesRepository repository, final NoteToOperativesEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaNoteToOperativesPersistenceAdapter(repository, mapper, history);
+        return new JpaNoteToOperativesPersistenceAdapter(repository, mapper);
     }
 
     @Bean
     JpaArbitrationPersistenceAdapter arbitrationPersistenceAdapter(
             final ArbitrationRepository repository, final ArbitrationEntityMapper mapper,
             final JpaHistoryPersistenceAdapter history) {
-        return new JpaArbitrationPersistenceAdapter(repository, mapper, history);
+        return new JpaArbitrationPersistenceAdapter(repository, mapper);
     }
 
     // --- The DCIS data of the shared user profiles (ADR-056, ADR-064) -------------------------------------------------

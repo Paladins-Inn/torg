@@ -21,10 +21,14 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
@@ -33,7 +37,6 @@ import de.paladinsinn.torg.dcis.domain.model.FactionAward;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -76,10 +79,9 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     private final CatalogReferencePort catalog;
     @NonNull
     private final DecisionPointPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
-    @NonNull
-    private final HistoryTextPort texts;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -141,8 +143,8 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         List<Violation> violations = new ArrayList<>(policy.violationsOfNew(toSave, clock));
         unknownFactions(violations, toSave, null);
         validate(toSave.getId(), violations, historyEntry);
-        DecisionPoint result = persistence.save(toSave,
-                history.entryFor(owner(toSave.getId()), HistoryAction.CREATED, historyEntry, caller));
+        DecisionPoint result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, owner(toSave.getId()), HistoryAction.CREATED, historyEntry, caller);
         log.info("Decision point created. decisionPoint={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -158,8 +160,8 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         List<Violation> violations = new ArrayList<>(policy.violationsOfChange(stored, toSave));
         unknownFactions(violations, toSave, stored);
         validate(id, violations, historyEntry);
-        DecisionPoint result = persistence.save(toSave,
-                history.entryFor(owner(id), HistoryAction.MODIFIED, historyEntry, caller));
+        DecisionPoint result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, owner(id), HistoryAction.MODIFIED, historyEntry, caller);
         log.info("Decision point changed. decisionPoint={}, caller={}", id, caller.logId());
         return result;
     }
@@ -174,8 +176,8 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
             return;
         }
         // The rating and the XP of the factions stay (ADR-062): deleting books nothing.
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(owner(id), HistoryAction.DELETED, null, caller));
+        DecisionPoint saved = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, saved, owner(id), HistoryAction.DELETED, null, caller);
         log.info("Decision point deleted. decisionPoint={}, caller={}", id, caller.logId());
     }
 
@@ -187,8 +189,8 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         if (!stored.isDeleted()) {
             return stored;
         }
-        DecisionPoint result = persistence.save(stored.restore(clock),
-                history.entryFor(owner(id), HistoryAction.RESTORED, null, caller));
+        DecisionPoint result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, owner(id), HistoryAction.RESTORED, null, caller);
         log.info("Decision point restored. decisionPoint={}, caller={}", id, caller.logId());
         return result;
     }
@@ -233,25 +235,35 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         validate(id, violations, historyEntry);
 
         List<FactionAward> awards = new ArrayList<>();
+        List<EventHistoryEntry> entries = new ArrayList<>();
         for (Map.Entry<String, FactionXp> entry : booked.entrySet()) {
             String slug = entry.getKey();
             FactionXp account = entry.getValue();
             int booking = bookings.get(slug);
-            FactionXp saved = accounts.save(account, HistoryEntry.of(HistoryOwnerType.FACTION, account.getFaction(),
-                    caller.profileId(), HistoryType.PUBLIC,
-                    texts.text(BOOKED_KEY, String.valueOf(booking), id, String.valueOf(account.getBalance())), clock));
+            FactionXp saved = accounts.save(account);
+            entries.add(HistoryEntries.text(HistoryOwnerType.FACTION, account.getFaction(), BOOKED_KEY, false,
+                    String.valueOf(booking), id, String.valueOf(account.getBalance())));
             awards.add(new FactionAward(slug, values.get(slug), saved.getBalance()));
             log.debug("Booked XP of a rating. decisionPoint={}, faction={}, xp={}, balance={}",
                     id, slug, booking, saved.getBalance());
         }
-        String text = historyEntry == null || historyEntry.isBlank()
-                ? texts.text(stored.isRated() ? RERATED_KEY : RATED_KEY)
-                : historyEntry.strip();
-        DecisionPoint result = persistence.save(stored.withRating(awards, clock), HistoryEntry.of(
-                HistoryOwnerType.DECISION_POINT, id, caller.profileId(), HistoryType.PUBLIC, text, clock));
+        // The entries of the factions come first, as their bookings are stored before the rating.
+        entries.add(HistoryEntries.text(HistoryOwnerType.DECISION_POINT, id, stored.isRated() ? RERATED_KEY : RATED_KEY,
+                true));
+        DecisionPoint result = persistence.save(stored.withRating(awards, clock));
+        events.publish(new DecisionPointEvent(DcisChange.RATED, result,
+                new EventHistory(caller.profileId(), historyEntry, entries)));
         log.info("Decision point rated. decisionPoint={}, again={}, factions={}, caller={}",
                 id, stored.isRated(), awards.size(), caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final DecisionPoint changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new DecisionPointEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
     }
 
     private DecisionPoint requireActive(final UUID id) {
@@ -290,7 +302,7 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     }
 
     private void validate(final UUID id, final List<Violation> violations, final String historyEntry) {
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Decision point not saved: data is invalid. decisionPoint={}, errors={}", id, violations);
             throw new InvalidDecisionPointException(violations);

@@ -50,7 +50,7 @@ class LocalClusterEventPublisherTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed()
                             .hasSingleBean(LibrarySyncRegistry.class)
-                            .getBean(ClusterEventPort.class).isInstanceOf(LocalClusterEventPublisher.class);
+                            .doesNotHaveBean(ClusterEventPort.class);
                     LibrarySyncProperties properties = context.getBean(LibrarySyncProperties.class);
                     assertThat(properties.staleTimeout()).isEqualTo(Duration.ofSeconds(15));
                     assertThat(properties.replicaId()).isEqualTo("pod-a");

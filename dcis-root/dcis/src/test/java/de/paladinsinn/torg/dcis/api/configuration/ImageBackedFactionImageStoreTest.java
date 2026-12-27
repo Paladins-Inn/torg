@@ -13,11 +13,10 @@ import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
 import de.paladinsinn.torg.dcis.api.remote.PublicAddressPolicy;
 import de.paladinsinn.torg.dcis.api.remote.RemoteImageProperties;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort.StoredImage;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
@@ -86,7 +85,7 @@ class ImageBackedFactionImageStoreTest {
         assertThat(configuration.factionImageService(mock(FactionPersistencePort.class),
                 configuration.factionImageStorePort(images, query), url -> new byte[0],
                 mock(ImageReferencePort.class), new ImagePolicy(),
-                new HistoryService(mock(HistoryPersistencePort.class), (key, args) -> key, Clock.systemUTC()),
+                DcisEventPort.NONE,
                 Clock.systemUTC())).isNotNull();
     }
 }

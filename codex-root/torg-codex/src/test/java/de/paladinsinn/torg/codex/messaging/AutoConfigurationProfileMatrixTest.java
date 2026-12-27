@@ -100,8 +100,7 @@ class AutoConfigurationProfileMatrixTest {
             String in = "spring.cloud.stream.bindings.clusterEvents-in-0.";
             assertThat(environment.getProperty(in + "destination")).isEqualTo(expected + ".events");
             assertThat(environment.getProperty(in + "group")).isEqualTo(expected + ".cluster-events");
-            assertThat(environment.getProperty("spring.cloud.stream.bindings.cluster-events-out.destination"))
-                    .isEqualTo(expected + ".events");
+            assertThat(environment.getProperty("torg.events.exchange")).isEqualTo(expected + ".events");
             assertThat(Binder.get(environment).bind("torg.codex.messaging", ClusterEventMessagingProperties.class)
                     .get().queue()).isEqualTo(expected + ".cluster-events");
         });

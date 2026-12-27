@@ -24,7 +24,7 @@ class FactionXpServiceBlankEntryTest {
     void aBlankHistoryEntryGetsTheDefaultText() {
         DecisionPointFixtures.Accounts accounts = new DecisionPointFixtures.Accounts();
         FactionXpService service = new FactionXpService(DecisionPointFixtures.factions(), accounts,
-                new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK), TEXTS, CLOCK);
+                DecisionPointFixtures.events(new DecisionPointFixtures.Points(), accounts), CLOCK);
 
         service.change(ALPHA, 10, null, "  ", JUDGE);
 

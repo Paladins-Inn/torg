@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 
 import java.util.Collection;
@@ -77,26 +76,6 @@ public interface OperativePersistencePort {
      *         operative with this name (race with a concurrent change; the use case checks before).
      */
     Operative save(Operative operative);
-
-    /**
-     * Stores the operative and its history entry in one transaction: both are stored, or neither (ADR-053).
-     *
-     * @param operative the operative to create or update.
-     * @param entry     the history entry of the change.
-     * @return the persisted operative.
-     */
-    Operative save(Operative operative, HistoryEntry entry);
-
-    /**
-     * Stores a pseudonymized operative in one transaction with the rewrite of the history entries of its former owner
-     * and the entry of the pseudonymization: all of it is stored, or nothing (ADR-041, ADR-053).
-     *
-     * @param operative        the pseudonymized operative.
-     * @param entry            the history entry of the pseudonymization.
-     * @param pseudonymization the rewrite of the entries of the former owner.
-     * @return the persisted operative.
-     */
-    Operative pseudonymize(Operative operative, HistoryEntry entry, HistoryPseudonymization pseudonymization);
 
     /**
      * Deletes the operative; does nothing if it does not exist.

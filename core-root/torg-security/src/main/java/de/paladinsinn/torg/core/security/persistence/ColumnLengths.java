@@ -32,6 +32,8 @@ final class ColumnLengths {
     static final int SHORT = 32;
     /** The visibility of a history event (ADR-053). */
     static final int VISIBILITY = 16;
+    /** The preferred notification channel of a profile (ADR-055). */
+    static final int NOTIFICATION_CHANNEL = 16;
     /** The data of a history event. */
     static final int HISTORY_DATA = 5000;
     /** The description of an API key. */

@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointFilter;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -39,14 +38,13 @@ public interface DecisionPointPersistencePort {
                                PageRequest request);
 
     /**
-     * Stores the decision point with its factions and its rating, and its history entry in one transaction: both are
-     * stored, or neither (ADR-053).
+     * Stores the decision point with its factions and its rating. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param point the decision point to create or update; a version that differs from the stored one is refused.
-     * @param entry the history entry of the change.
      * @return the persisted decision point.
      * @throws de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException if the stored decision point
      *                                                                                 has another version.
      */
-    DecisionPoint save(DecisionPoint point, HistoryEntry entry);
+    DecisionPoint save(DecisionPoint point);
 }

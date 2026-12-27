@@ -566,6 +566,18 @@ class BearerTokenProfileResolver {
 }
 
 
+class ChannelChoice {
+	{field} -invalid : boolean
+	{field} -warning : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +invalid () : boolean
+	{method} +options () : List
+	{method} +toString () : String
+	{method} +warning () : String
+}
+
+
 class ConcurrentChangeException {
 }
 
@@ -820,6 +832,7 @@ class FormView {
 	{method} +action () : String
 	{method} +attributes () : List
 	{method} +cancelUrl () : String
+	{method} +channel () : ChannelChoice
 	{method} +csrf () : Csrf
 	{method} +equals ( o : Object ) : boolean
 	{method} +errors () : List
@@ -1253,6 +1266,12 @@ interface LoginTimeZoneSource {
 }
 
 
+enum NotificationChannelPreference {
+	{field} +DISCORD
+	{field} +EMAIL
+}
+
+
 class Option {
 	{field} -label : String
 	{field} -selected : boolean
@@ -1395,6 +1414,7 @@ class ProfileExtensions {
 class ProfileFormInput {
 	{field} -attributes : Map
 	{field} -name : String
+	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : boolean
 	{field} -timeZone : String
 	{field} -version : Long
@@ -1402,6 +1422,7 @@ class ProfileFormInput {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +name () : String
+	{method} +preferredNotificationChannel () : String
 	{method} +publiclyVisible () : boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
@@ -2107,6 +2128,7 @@ class UserProfile {
 	{method} +isPurgeDue ( now : Instant ) : boolean
 	{method} +lock ( clock : Clock ) : UserProfile
 	{method}  {static} +newFor ( id : UUID , identity : Identity , userName : String , name : String , email : String , roles : Collection , timeZone : String , clock : Clock ) : UserProfile
+	{method} +notificationChannelOrder () : List
 	{method} +reopen ( clock : Clock ) : UserProfile
 	{method}  {static} -sorted ( roles : Collection ) : Set
 	{method} +toBuilder () : UserProfileBuilder
@@ -2115,6 +2137,7 @@ class UserProfile {
 	{method} +withDetails ( newName : String , newPubliclyVisible : boolean , newTimeZone : String , newAttributes : Map , clock : Clock ) : UserProfile
 	{method} +withDiscordId ( newDiscordId : String , digest : String , clock : Clock ) : UserProfile
 	{method} +withDriveThruRpgApiKey ( key : String , clock : Clock ) : UserProfile
+	{method} +withPreferredNotificationChannel ( preference : NotificationChannelPreference , clock : Clock ) : UserProfile
 	{method} +withRetentionHold ( held : boolean , clock : Clock ) : UserProfile
 	{method} +withRoles ( newRoles : Collection , clock : Clock ) : UserProfile
 	{method} +withRolesVerified ( verified : Instant ) : UserProfile
@@ -2187,6 +2210,7 @@ class UserProfileApiKeyPagesController {
 
 
 interface UserProfileApiMapper {
+	{method} +channel ( channel : NotificationChannelPreference ) : String
 	{method} +status ( profile : UserProfile ) : String
 	{method} +timestamp ( value : Instant ) : String
 	{method} +toChanges ( body : UserProfileWriteDto ) : UserProfileChanges
@@ -2256,6 +2280,7 @@ class UserProfileBuilder {
 	{method} +locked ( locked : Instant ) : UserProfileBuilder
 	{method} +modified ( modified : Instant ) : UserProfileBuilder
 	{method} +name ( name : String ) : UserProfileBuilder
+	{method} +preferredNotificationChannel ( preferredNotificationChannel : NotificationChannelPreference ) : UserProfileBuilder
 	{method} +publiclyVisible ( publiclyVisible : boolean ) : UserProfileBuilder
 	{method} +purgeAfter ( purgeAfter : Instant ) : UserProfileBuilder
 	{method} +retentionHold ( retentionHold : boolean ) : UserProfileBuilder
@@ -2272,6 +2297,7 @@ class UserProfileBuilder {
 class UserProfileChanges {
 	{field} -attributes : Map
 	{field} -name : String
+	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : boolean
 	{field} -timeZone : String
 	{field} -version : Long
@@ -2279,6 +2305,7 @@ class UserProfileChanges {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +name () : String
+	{method} +preferredNotificationChannel () : String
 	{method} +publiclyVisible () : boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
@@ -2329,6 +2356,7 @@ class UserProfileDetailDto {
 	{field} -locked : String
 	{field} -modified : String
 	{field} -name : String
+	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : Boolean
 	{field} -purgeAfter : String
 	{field} -retentionHold : Boolean
@@ -2351,6 +2379,7 @@ class UserProfileDetailDto {
 	{method} +locked () : String
 	{method} +modified () : String
 	{method} +name () : String
+	{method} +preferredNotificationChannel () : String
 	{method} +publiclyVisible () : Boolean
 	{method} +purgeAfter () : String
 	{method} +retentionHold () : Boolean
@@ -2520,7 +2549,7 @@ class UserProfilePagesController {
 	{method} +close ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , errors : List , code : IssuedLinkCode ) : String
-	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : boolean , timeZone : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : boolean , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -2646,8 +2675,10 @@ class UserProfileRolesWriteDto {
 
 
 class UserProfileService {
+	{field} {static} -CHANNEL_VALUES : String
 	{field} {static} -FIELD_ROLE : String
 	{field} {static} -NONE : String
+	{field} {static} -PREFERRED_CHANNEL : String
 	{field} -clock : Clock
 	{field} -ids : Supplier
 	{field} {static} -log : Logger
@@ -2694,6 +2725,7 @@ class UserProfileService {
 	{method} +update ( id : UUID , changes : UserProfileChanges , caller : SecurityCaller ) : UserProfile
 	{method} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
 	{method} -withBaseRole ( identity : LoginIdentity , roles : Set , web : boolean ) : Set
+	{method} -withPreferredChannel ( profile : UserProfile , value : String , violations : List ) : UserProfile
 	{method} -writeRoles ( stored : UserProfile , granted : Set , revoked : Set , caller : SecurityCaller , type : ProfileHistoryType , data : String , cause : RoleChangeCause ) : UserProfile
 }
 
@@ -2738,11 +2770,13 @@ class UserProfileViewModels {
 
 
 class UserProfileViews {
+	{field} {static} -CHANNEL_TEXT : String
 	{field} {static} +EXTENSION_TABS : String
 	{field} {static} -FIELD_DESCRIPTION : String
 	{field} {static} -FIELD_EXPIRES : String
 	{field} {static} -FIELD_RATE_LIMIT : String
 	{field} {static} -FIELD_ROLES : String
+	{field} {static} -PREFERRED_CHANNEL : String
 	{field} {static} +TAB_API_KEYS : String
 	{field} {static} +TAB_CONNECTIONS : String
 	{field} {static} +TAB_DETAILS : String
@@ -2757,6 +2791,10 @@ class UserProfileViews {
 	{method} +apiKeys ( request : HttpServletRequest , id : UUID , keys : List , caller : SecurityCaller , t : UserProfileTexts ) : ApiKeysView
 	{method} -argument ( arg : Object ) : Object
 	{method} +base ( request : HttpServletRequest ) : String
+	{method}  {static} -channelChoice ( profile : UserProfile , input : ProfileFormInput , invalid : boolean , t : UserProfileTexts ) : ChannelChoice
+	{method}  {static} -channelFact ( profile : UserProfile , t : UserProfileTexts ) : String
+	{method}  {static} -channelValue ( channel : NotificationChannelPreference ) : String
+	{method}  {static} -channelWarning ( profile : UserProfile , chosen : NotificationChannelPreference , t : UserProfileTexts ) : String
 	{method}  {static} +csrf ( request : HttpServletRequest ) : Csrf
 	{method} -date ( value : Instant ) : String
 	{method} +detail ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts , activeTab : String , errors : List , code : IssuedLinkCode , attributes : Map ) : DetailView
@@ -2765,6 +2803,7 @@ class UserProfileViews {
 	{method}  {static} -field ( definition : ProfileAttributeDefinition , value : String , invalid : boolean , t : UserProfileTexts ) : AttributeField
 	{method}  {static} -filtered ( action : String , filter : UserProfileFilter , tiles : boolean ) : UriComponentsBuilder
 	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List ) : FormView
+	{method} +form ( request : HttpServletRequest , profile : UserProfile , t : UserProfileTexts , input : ProfileFormInput , violations : List , editable : List , channel : boolean ) : FormView
 	{method} -format ( value : Instant ) : String
 	{method} +fragmentContext ( request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , t : UserProfileTexts ) : FragmentContext
 	{method} +fragmentViewer ( profile : UserProfile , caller : SecurityCaller ) : FragmentViewer
@@ -2818,6 +2857,7 @@ class UserProfileWebSettings {
 class UserProfileWriteDto {
 	{field} -attributes : Map
 	{field} -name : String
+	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : Boolean
 	{field} -timeZone : String
 	{field} -version : Long
@@ -2825,6 +2865,7 @@ class UserProfileWriteDto {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +name () : String
+	{method} +preferredNotificationChannel () : String
 	{method} +publiclyVisible () : Boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
@@ -2912,6 +2953,7 @@ ApiKeysView *--  Csrf : csrf
 AttributeField "1" o-- "0..*"  Option : options
 BearerTokenProfileResolver "1" o-- "0..*"  LoginIdentity : known
 BearerTokenProfileResolver *--  UserProfileLogin : login
+ChannelChoice "1" o-- "0..*"  Option : options
 DetailView "1" o-- "0..*"  Fact : facts
 DetailView "1" o-- "0..*"  Tab : tabs
 DetailView *--  AdminActions : admin
@@ -2934,6 +2976,7 @@ EncryptedStringConverter *--  FieldEncryption : encryption
 FamilyChoice "1" o-- "0..*"  RoleChoice : roles
 FormView "1" o-- "0..*"  AttributeField : attributes
 FormView "1" o-- "0..*"  Option : zones
+FormView *--  ChannelChoice : channel
 FormView *--  Csrf : csrf
 FragmentContext *--  Csrf : csrf
 FragmentContext *--  UserProfileTexts : texts
@@ -3005,9 +3048,11 @@ TorgSecurityProperties -->  Roles : roles
 TorgSecurityProperties -->  Visibility : visibility
 TorgSecurityWebProperties -->  DiscordLink : discordLink
 TorgSecurityWebProperties -->  ViewSwitch : viewSwitch
+TorgUserProfileEntity -->  NotificationChannelPreference :  @Column("preferred_notification_channel")\npreferredNotificationChannel
 TorgUserProfileHistoryEntity -->  HistoryVisibility :  @Column("visibility")\nvisibility
 TorgUserProfileHistoryEntity -->  ProfileHistoryType :  @Column("type")\ntype
 UnconfiguredRoleAdapter ..|>  IdentityProviderRolePort
+UserProfile *--  NotificationChannelPreference : preferredNotificationChannel
 UserProfileApiController *--  AccountLifecycle : lifecycle
 UserProfileApiController *--  ProfileAccess : access
 UserProfileApiController *--  SecurityCallerFactory : callers
@@ -3022,6 +3067,7 @@ UserProfileApiKeyPagesController *--  UserProfileQuery : profiles
 UserProfileApiKeyPagesController *--  UserProfileViews : views
 UserProfileApiKeyPagesController *--  UserProfileWebSettings : settings
 UserProfileApiMapperImpl ..|>  UserProfileApiMapper
+UserProfileBuilder -->  NotificationChannelPreference : preferredNotificationChannel
 UserProfileClosed ..|>  UserProfileEvent
 UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
 UserProfileEventPublisher *--  UserProfileEventPublisher : NONE

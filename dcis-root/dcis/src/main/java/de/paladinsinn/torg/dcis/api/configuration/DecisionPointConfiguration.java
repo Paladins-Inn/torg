@@ -6,15 +6,14 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointAssignmentPort;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.service.DecisionPointEvaluationService;
 import de.paladinsinn.torg.dcis.application.service.DecisionPointService;
 import de.paladinsinn.torg.dcis.application.service.FactionXpService;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDecisionPointAssignmentAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDecisionPointPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionXpPersistenceAdapter;
@@ -48,14 +47,12 @@ public class DecisionPointConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the decision points.
      */
     @Bean
     public JpaDecisionPointPersistenceAdapter decisionPointPersistenceAdapter(
-            final DecisionPointRepository repository, final DecisionPointEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaDecisionPointPersistenceAdapter(repository, mapper, history);
+            final DecisionPointRepository repository, final DecisionPointEntityMapper mapper) {
+        return new JpaDecisionPointPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -63,14 +60,12 @@ public class DecisionPointConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the XP accounts of the factions.
      */
     @Bean
     public JpaFactionXpPersistenceAdapter factionXpPersistenceAdapter(
-            final FactionXpAccountRepository repository, final FactionXpEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaFactionXpPersistenceAdapter(repository, mapper, history);
+            final FactionXpAccountRepository repository, final FactionXpEntityMapper mapper) {
+        return new JpaFactionXpPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -100,7 +95,7 @@ public class DecisionPointConfiguration {
      * @param factions    the persistence of the factions, for the ids of the factions of a rating.
      * @param accounts    the persistence of the XP accounts.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the use cases of the decision points ({@code DecisionPointQuery}, {@code DecisionPointCommand}).
      */
@@ -110,10 +105,10 @@ public class DecisionPointConfiguration {
             final FactionPersistencePort factions,
             final FactionXpPersistencePort accounts,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock) {
-        return new DecisionPointService(persistence, factions, accounts, catalog, new DecisionPointPolicy(), history,
-                new EnglishHistoryTextAdapter(), dcisClock);
+        return new DecisionPointService(persistence, factions, accounts, catalog, new DecisionPointPolicy(), events,
+                dcisClock);
     }
 
     /**
@@ -130,7 +125,7 @@ public class DecisionPointConfiguration {
     /**
      * @param factions  the persistence of the factions.
      * @param accounts  the persistence of the XP accounts.
-     * @param history   the history use cases.
+     * @param events   the publisher of the domain events; its listeners write the history.
      * @param dcisClock the clock.
      * @return the use cases of the XP accounts of the factions ({@code FactionXpQuery}, {@code FactionXpCommand}).
      */
@@ -138,8 +133,8 @@ public class DecisionPointConfiguration {
     public FactionXpService factionXpService(
             final FactionPersistencePort factions,
             final FactionXpPersistencePort accounts,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock) {
-        return new FactionXpService(factions, accounts, history, new EnglishHistoryTextAdapter(), dcisClock);
+        return new FactionXpService(factions, accounts, events, dcisClock);
     }
 }

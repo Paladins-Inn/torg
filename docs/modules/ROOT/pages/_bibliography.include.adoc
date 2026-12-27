@@ -90,3 +90,5 @@
 :thymeleaf: xref:torg:ROOT:bibliography.adoc#thymeleaf[&uparrow;THYMELEAF]
 :trimou: xref:torg:ROOT:bibliography.adoc#trimou[&uparrow;TRIMOU]
 :velocity: xref:torg:ROOT:bibliography.adoc#velocity[&uparrow;VELOCITY]
+:cloudevents: xref:torg:ROOT:bibliography.adoc#cloudevents[&uparrow;CLOUDEVENTS]
+:cloudevents-amqp: xref:torg:ROOT:bibliography.adoc#cloudevents-amqp[&uparrow;CLOUDEVENTS-AMQP]

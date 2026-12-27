@@ -51,8 +51,10 @@ The page of the new arbitration opens with a notification.
 
 If the operators of the DCIS switched the notifications on, the DCIS tells you about an arbitration by Discord direct
 message or email.
-You get the Discord message first, if your profile has a Discord ID, and an email only if the Discord message fails or
-your profile has no Discord ID.
+You get the notification by the preferred notification channel of your profile first
+(xref:dcis/players/user-profiles.adoc#notification-channel[]), and by the other channel only if the first one fails or
+has no address. Without a preference, you get the Discord message first, if your profile has a Discord ID, and an email
+only if the Discord message fails or your profile has no Discord ID.
 The messages name the arbitration and your role and link to its page; they never contain the claim or the judgment.
 
 [cols="1,2",options="header"]

@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -88,10 +89,12 @@ class OperativeServiceVersionAndHistoryTest {
 
     @BeforeEach
     void setUp() {
-        HistoryService history = new HistoryService(historyPersistence,
-                (key, arguments) -> key + (arguments.length == 0 ? "" : " " + arguments[0]), CLOCK);
+        HistoryTextPort texts = (key, arguments) -> key + (arguments.length == 0 ? "" : " " + arguments[0]);
+        HistoryService history = new HistoryService(historyPersistence, texts, CLOCK);
         service = new OperativeService(persistence, CATALOG, new TitleImages(portraits, references),
-                new OperativeNamingPolicy(), new OperativeProfilePolicy(), history, CLOCK);
+                new OperativeNamingPolicy(), new OperativeProfilePolicy(), history,
+                new ArbitrationFixtures.RecordingEvents(
+                        new HistoryRecorder(historyPersistence, historyPersistence::append, texts, CLOCK)), CLOCK);
         stored = Operative.newFor(FACTION, OWNER_ID, CLOCK).toBuilder().name("Syn Runner").version(3).build();
     }
 
@@ -107,13 +110,13 @@ class OperativeServiceVersionAndHistoryTest {
                         assertThat(changed.getId()).isEqualTo(stored.getId());
                     });
         }
-        verify(persistence, never()).save(any(Operative.class), any(HistoryEntry.class));
+        verify(persistence, never()).save(any(Operative.class));
     }
 
     @Test
     void theStoredVersionGoesToThePersistenceForPlayersAndPrivilegedCallers() {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(persistence.save(any(Operative.class), any(HistoryEntry.class)))
+        when(persistence.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // The form of the current version, and a request without version (REST API), are compared with the state
@@ -129,7 +132,7 @@ class OperativeServiceVersionAndHistoryTest {
     void aNewOperativeStartsWithoutVersion() {
         Operative fresh = Operative.newFor(FACTION, OWNER_ID, CLOCK).toBuilder().name("Syn Fresh").version(9).build();
         when(persistence.findById(fresh.getId())).thenReturn(Optional.empty());
-        when(persistence.save(any(Operative.class), any(HistoryEntry.class)))
+        when(persistence.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(service.save(FACTION, fresh, null, OWNER).getVersion()).isNull();
@@ -139,12 +142,12 @@ class OperativeServiceVersionAndHistoryTest {
     @Test
     void theOtherCommandsHandTheStoredVersionToThePersistence() {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(persistence.save(any(Operative.class), any(HistoryEntry.class)))
+        when(persistence.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(service.retire(FACTION, stored.getId(), OWNER).getVersion()).isEqualTo(3);
         ArgumentCaptor<Operative> saved = ArgumentCaptor.forClass(Operative.class);
-        verify(persistence).save(saved.capture(), any(HistoryEntry.class));
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getVersion()).isEqualTo(3);
     }
 

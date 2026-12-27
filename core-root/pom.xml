@@ -32,6 +32,7 @@
     <module>torg-persistence</module>
     <module>torg-notifications</module>
     <module>torg-security</module>
+    <module>torg-events</module>
   </modules>
 
   <profiles>

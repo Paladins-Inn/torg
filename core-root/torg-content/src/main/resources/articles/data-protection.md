@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 25 December 2026
+As of: 27 December 2026
 
 This privacy policy informs you which personal data is processed when you use the services of the Torg Platform,
 for which purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -184,7 +184,8 @@ The user profile contains:
   Discord account from being linked to two profiles, we also store a keyed digest of the Discord ID, from which the ID
   cannot be calculated back,
 * your DriveThruRPG API key, only if you save it in your profile yourself, stored encrypted,
-* your time zone and the setting whether your profile is publicly visible,
+* your time zone, your preferred notification channel (Discord or email), and the setting whether your profile is
+  publicly visible,
 * your roles, which come from the groups of your account at the sign-in service, and the time of the last check of
   the roles,
 * the times of creation, of the last change, of a lock, and of the closing, and the history of the profile: changes of
@@ -519,23 +520,28 @@ If you do not want this, use the Bot in a direct message.
 
 ## Notifications
 
-The DCIS can send you notifications by email or as a direct message in Discord.
-The operator switches the delivery on; as long as it is off, the DCIS sends nothing.
-The Torg Codex sends no notifications by email or Discord.
+The DCIS and the Torg Codex can send you notifications by email or as a direct message in Discord.
+The operator switches the delivery on for each service; as long as it is off, the service sends nothing.
 
 * **Occasion:** The DCIS notifies you about the arbitrations that concern you: you learn that an arbitration with you
   as a party was created, that an arbitration was assigned to you as judge, and that an arbitration was concluded.
   If no judge is free for an arbitration, the DCIS notifies the admins.
-* **Data:** The message contains the name of the arbitration, your role in it, and a link to the arbitration, but
-  neither the claim nor the judgment; you see the details only after signing in.
-  To deliver the message, the DCIS reads the email address and the Discord ID from your user profile.
-  If both are stored, the DCIS sends the direct message in Discord first and uses the email address if the direct
-  message is not possible.
+  The Torg Codex notifies you only if the background load of your DriveThruRPG library after a sign-in with the key
+  stored in your user profile ended without your library; a sign-in with a bare DriveThruRPG key has no user profile
+  and receives no message.
+* **Data:** The message of the DCIS contains the name of the arbitration, your role in it, and a link to the
+  arbitration, but neither the claim nor the judgment; you see the details only after signing in.
+  The message of the Torg Codex says only that your library was not loaded and links to the sign-in.
+  To deliver the message, the service reads the email address, the Discord ID, and the preferred notification channel
+  from your user profile.
+  It uses your preferred channel first and the other channel if the preferred one is not possible.
+  Without a preference, it sends the direct message in Discord first and uses the email address if the direct message
+  is not possible.
   A user profile without an email address and without a Discord ID receives no message.
 * **Recipients:** For emails, this is the mail relay (SMTP server) of the operator of the platform; for direct
-  messages, it is Discord (see "Recipients"). The DCIS has a Discord bot of its own for this, and the direct message
-  needs a Discord server that you share with the bot.
-* **Storage period:** The DCIS stores neither the message nor a copy.
+  messages, it is Discord (see "Recipients"). Each service has a Discord bot of its own for this, and the direct
+  message needs a Discord server that you share with the bot.
+* **Storage period:** The services store neither the message nor a copy.
   A message whose delivery fails is retried a few times in memory; it is lost when the service restarts.
   The logs name the notification number, the template, and the outcome, but no email address, no Discord ID, and no
   content.

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.messaging;
 
 import de.paladinsinn.torg.codex.application.port.out.ClusterEvent;
+import de.paladinsinn.torg.core.events.cloudevents.CloudEventHeaders;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,8 +17,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.function.Consumer;
 
 /**
- * Receives the cluster events of all replicas from the stream queue and republishes each as a local Spring event
- * (ADR-003). Receiving only updates in-memory state through the Spring event listeners; it is
+ * Transition of one release (ADR-003, rolling update): receives the cluster events that replicas of the previous
+ * release send in the former format from the stream queue and republishes each as a local Spring event. Messages with
+ * the CloudEvent attribute {@code ce-type} are skipped without a log entry: the {@code torg-events} subscription
+ * {@code cluster-events} delivers them. Receiving only updates in-memory state through the Spring event listeners; it is
  * separated from HTTP handling.
  *
  * <p>Only classes below {@code de.paladinsinn.} that implement {@link ClusterEvent} are accepted. Unknown, foreign
@@ -34,6 +37,9 @@ public class ClusterEventConsumer implements Consumer<Message<byte[]>> {
 
     @Override
     public void accept(final Message<byte[]> message) {
+        if (message.getHeaders().containsKey(CloudEventHeaders.TYPE)) {
+            return;
+        }
         Class<?> type = resolve(message.getHeaders().get(ClusterEventMessaging.TYPE_HEADER));
         if (type == null) {
             return;

@@ -86,7 +86,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   `torg_user_profile_link_code`, `torg_api_key`, and `torg_api_key_role`. All identifiers are `uuid`, and all
   timestamps are `timestamptz`.
   * `torg_user_profile` has a unique pair (`issuer`, `subject`), a unique `user_name`, the encrypted columns `email`,
-    `discord_id`, and `drivethru_api_key`, and the time zone (default `UTC`). An encrypted value has a random
+    `discord_id`, and `drivethru_api_key`, the time zone (default `UTC`), and the optional preferred notification
+    channel `preferred_notification_channel` (`DISCORD`, `EMAIL`, or empty). An encrypted value has a random
     initialisation vector, so the Discord ID cannot be unique itself: the column `discord_id_digest` holds a keyed
     digest of the Discord ID with a unique constraint.
   * The lifecycle columns are `locked` (soft lock; empty means active), `closed_at`, `purge_after`, and
@@ -142,9 +143,15 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   with a bearer token at the REST API, as in the DCIS ({adr-056}). A user who signs in only with the DriveThruRPG key
   has no profile.
 . **Core fields.** A profile has an ID, a version, the issuer and the subject, the user name, the name, the email
-  address (encrypted), the Discord ID (encrypted), the time zone, the public visibility, the roles, the time of the
-  last role check, the lifecycle of closing and deletion, the soft lock, the history, and the optional DriveThruRPG API
-  key of the user (encrypted).
+  address (encrypted), the Discord ID (encrypted), the preferred notification channel, the time zone, the public
+  visibility, the roles, the time of the last role check, the lifecycle of closing and deletion, the soft lock, the
+  history, and the optional DriveThruRPG API key of the user (encrypted).
+. **Preferred notification channel.** The owner or `admin` MAY choose Discord or email as the channel of the
+  notifications to the user ({adr-055}); without a choice, Discord comes first if a Discord account is linked,
+  otherwise email. The preferred channel comes first, and the other channel stays the fallback, so a notification
+  still reaches the user if the preferred channel has no address or fails. The user MAY choose a channel without an
+  address; the profile pages then show a note that the other channel is used. Managers of a profile neither see nor
+  change the choice, like the contact data. The history records the change by the field name only.
 . **Time zone.** The application supplies the time zone of the profile to the web UI as `UserTimeZoneProvider`
   ({adr-044}), like the DCIS.
 . **Lifecycle.** Closing a profile sets `closed_at` and `purge_after` three years later. A profile with
@@ -478,6 +485,10 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-27
 | Every login link names its page in the parameter `returnTo`. After an OIDC login, the browser returns to it, and an
   explicit page wins over a saved protected page. Without a page, every user lands on the start page.
+| 2026-12-27
+| Core field preferred notification channel (`DISCORD`, `EMAIL`, or none): the owner and `admin` choose it on the
+  profile pages and through the REST contract, and the notifications to users follow it with the other channel as the
+  fallback ({adr-055}).
 | 2026-12-26
 | The Torg Codex enables the check of the profile state of web sessions too. The reader ownership of a locked or
   closed profile counts for nothing, also if the session still carries it.

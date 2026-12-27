@@ -42,6 +42,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
@@ -86,15 +90,16 @@ class FactionImageServiceTest {
     @Mock
     private HistoryPersistencePort historyPersistence;
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private FactionImageService service;
 
     @BeforeEach
     void setUp() {
-        history = new HistoryService(historyPersistence, TEXTS, CLOCK);
+        events = new ArbitrationFixtures.RecordingEvents(
+                new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
         service = new FactionImageService(persistence, store, remote, references, new ImagePolicy(1024),
-                new FactionImagePolicy(), history, CLOCK);
-        lenient().when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+                new FactionImagePolicy(), events, CLOCK);
+        lenient().when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private static Faction faction() {
@@ -112,21 +117,21 @@ class FactionImageServiceTest {
         ImagePolicy images = new ImagePolicy();
         FactionImagePolicy rules = new FactionImagePolicy();
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(null, store, remote, references,
-                images, rules, history, CLOCK));
+                images, rules, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, null, remote,
-                references, images, rules, history, CLOCK));
+                references, images, rules, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, null,
-                references, images, rules, history, CLOCK));
+                references, images, rules, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, remote, null,
-                images, rules, history, CLOCK));
+                images, rules, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, remote,
-                references, null, rules, history, CLOCK));
+                references, null, rules, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, remote,
-                references, images, null, history, CLOCK));
+                references, images, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, remote,
                 references, images, rules, null, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new FactionImageService(persistence, store, remote,
-                references, images, rules, history, null));
+                references, images, rules, events, null));
     }
 
     @Test
@@ -152,7 +157,8 @@ class FactionImageServiceTest {
         assertThat(result.getLogo()).isEqualTo(new FactionImage(NEW, null, "SYN logo"));
         assertThat(result.getModified()).isEqualTo(OffsetDateTime.now(CLOCK));
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
+        verify(persistence).save(any());
+        verify(historyPersistence).append(entry.capture());
         assertThat(entry.getValue().getData()).isEqualTo("SYN text");
         assertThat(entry.getValue().getOwnerId()).isEqualTo(FACTION);
     }
@@ -166,7 +172,8 @@ class FactionImageServiceTest {
 
         assertThat(result.getSymbol()).isNull();
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
+        verify(persistence).save(any());
+        verify(historyPersistence).append(entry.capture());
         assertThat(entry.getValue().getData()).isEqualTo("history.default.modified");
     }
 
@@ -209,7 +216,7 @@ class FactionImageServiceTest {
                         .containsExactly(Violation.of("logo", Violation.IMAGE_IMPORT_FORBIDDEN,
                                 "http://10.0.0.1/x.png")));
         verifyNoInteractions(remote);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -432,5 +439,44 @@ class FactionImageServiceTest {
     private static byte[] png(final int width, final int height) {
         return ByteBuffer.allocate(33).put(new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'})
                 .putInt(13).put(new byte[]{'I', 'H', 'D', 'R'}).putInt(width).putInt(height).array();
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void changeImagesBySlugPublishesAnUpdatedEventWithTheStateAfterTheChange() {
+        stored(faction());
+        when(store.store(SQUARE_PNG, "test-orga")).thenReturn(NEW);
+
+        Faction result = service.changeImagesBySlug("invented-order",
+                List.of(FactionImageChange.upload(FactionImageKind.LOGO, SQUARE_PNG, "SYN logo")), " SYN text ", ORGA);
+
+        FactionEvent event = EventAsserts.assertEvent(events.single(FactionEvent.class), DcisChange.UPDATED,
+                ServiceFixtures.ORGA_ID, " SYN text ",
+                HistoryEntries.change(HistoryOwner.of(result), HistoryAction.MODIFIED));
+        assertThat(event.faction()).isEqualTo(result);
+        assertThat(event.faction().getLogo()).isEqualTo(new FactionImage(NEW, null, "SYN logo"));
+    }
+
+    @Test
+    void changeImagesByIdPublishesAnUpdatedEvent() {
+        when(persistence.findById(FACTION)).thenReturn(Optional.of(faction()));
+
+        Faction result = service.changeImages(FACTION, List.of(FactionImageChange.keep(FactionImageKind.SYMBOL, "x")),
+                null, ADMIN);
+
+        EventAsserts.assertEvent(events.single(FactionEvent.class), DcisChange.UPDATED, ServiceFixtures.ADMIN_ID,
+                null, HistoryEntries.change(HistoryOwner.of(result), HistoryAction.MODIFIED));
+    }
+
+    @Test
+    void aRefusedChangePublishesNoEvent() {
+        when(persistence.findById(FACTION)).thenReturn(Optional.empty());
+        List<FactionImageChange> changes = List.of(FactionImageChange.remove(FactionImageKind.LOGO));
+
+        assertThatThrownBy(() -> service.changeImages(FACTION, changes, null, ORGA))
+                .isInstanceOf(FactionNotFoundException.class);
+
+        assertThat(events.all).isEmpty();
     }
 }

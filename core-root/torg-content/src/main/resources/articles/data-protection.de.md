@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 25. Dezember 2026
+Stand: 27. Dezember 2026
 
 Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du die
 Dienste der Torg-Plattform nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
@@ -191,7 +191,8 @@ Das Nutzerprofil enthält:
   gespeichert; damit ein Discord-Konto nicht mit zwei Profilen verknüpft wird, speichern wir zusätzlich einen
   schlüsselgebundenen Prüfwert der Discord-ID, aus dem sich die Kennung nicht zurückrechnen lässt,
 * deinen DriveThruRPG-API-Key, nur wenn du ihn selbst in deinem Profil hinterlegst, verschlüsselt gespeichert,
-* deine Zeitzone und die Einstellung, ob dein Profil öffentlich sichtbar ist,
+* deine Zeitzone, deinen bevorzugten Benachrichtigungskanal (Discord oder E-Mail) und die Einstellung, ob dein
+  Profil öffentlich sichtbar ist,
 * deine Rollen, die aus den Gruppen deines Kontos beim Anmeldedienst stammen, und den Zeitpunkt der letzten Prüfung
   der Rollen,
 * die Zeitpunkte der Erstellung, der letzten Änderung, einer Sperre und des Schließens sowie die Historie des Profils:
@@ -539,25 +540,30 @@ Wenn du das nicht möchtest, benutze den Bot in einer Direktnachricht.
 
 ## Benachrichtigungen
 
-Das DCIS kann dir Benachrichtigungen per E-Mail oder als Direktnachricht in Discord senden.
-Der Betreiber schaltet den Versand ein; solange er ausgeschaltet ist, versendet das DCIS nichts.
-Der Torg Codex versendet keine Benachrichtigungen per E-Mail oder Discord.
+Das DCIS und der Torg Codex können dir Benachrichtigungen per E-Mail oder als Direktnachricht in Discord senden.
+Der Betreiber schaltet den Versand je Dienst ein; solange er ausgeschaltet ist, versendet der Dienst nichts.
 
 * **Anlass:** Das DCIS benachrichtigt dich über die Schiedsverfahren (Arbitrations), die dich betreffen: Du erfährst,
   dass ein Schiedsverfahren mit dir als Partei angelegt wurde, dass dir ein Schiedsverfahren als Richter zugewiesen
   wurde und dass ein Schiedsverfahren abgeschlossen wurde.
   Wenn für ein Schiedsverfahren kein Richter frei ist, benachrichtigt das DCIS die Admins.
-* **Daten:** Die Nachricht enthält den Namen des Schiedsverfahrens, deine Rolle darin und einen Link zum Schiedsverfahren,
-  aber weder die Klage noch das Urteil; die Einzelheiten siehst du erst nach der Anmeldung.
-  Zum Zustellen liest das DCIS die E-Mail-Adresse und die Discord-ID aus deinem Nutzerprofil.
-  Wenn beides hinterlegt ist, sendet das DCIS zuerst die Direktnachricht in Discord und nutzt die E-Mail-Adresse,
-  wenn die Direktnachricht nicht möglich ist.
+  Der Torg Codex benachrichtigt dich nur, wenn das Laden deiner DriveThruRPG-Bibliothek im Hintergrund nach einer
+  Anmeldung mit dem in deinem Nutzerprofil hinterlegten Key ohne deine Bibliothek endete; eine Anmeldung nur mit einem
+  DriveThruRPG-Key hat kein Nutzerprofil und erhält keine Nachricht.
+* **Daten:** Die Nachricht des DCIS enthält den Namen des Schiedsverfahrens, deine Rolle darin und einen Link zum
+  Schiedsverfahren, aber weder die Klage noch das Urteil; die Einzelheiten siehst du erst nach der Anmeldung.
+  Die Nachricht des Torg Codex sagt nur, dass deine Bibliothek nicht geladen wurde, und verlinkt die Anmeldung.
+  Zum Zustellen liest der Dienst die E-Mail-Adresse, die Discord-ID und den bevorzugten Benachrichtigungskanal aus
+  deinem Nutzerprofil.
+  Er nutzt zuerst deinen bevorzugten Kanal und den anderen Kanal, wenn der bevorzugte nicht möglich ist.
+  Ohne Vorgabe sendet er zuerst die Direktnachricht in Discord und nutzt die E-Mail-Adresse, wenn die
+  Direktnachricht nicht möglich ist.
   Ein Nutzerprofil ohne E-Mail-Adresse und ohne Discord-ID erhält keine Nachricht.
 * **Empfänger:** Für E-Mails ist das der Mail-Relay (SMTP-Server) des Betreibers der Plattform, für Direktnachrichten
-  Discord (siehe „Empfänger“). Das DCIS hat dafür einen eigenen Discord-Bot, und die Direktnachricht setzt voraus,
-  dass du mit dem Bot einen gemeinsamen Discord-Server hast.
-* **Speicherdauer:** Das DCIS speichert weder die Nachricht noch eine Kopie.
-  Eine Nachricht, deren Zustellung scheitert, wiederholt das DCIS im Arbeitsspeicher einige Male; sie geht beim
+  Discord (siehe „Empfänger“). Jeder Dienst hat dafür einen eigenen Discord-Bot, und die Direktnachricht setzt
+  voraus, dass du mit dem Bot einen gemeinsamen Discord-Server hast.
+* **Speicherdauer:** Die Dienste speichern weder die Nachricht noch eine Kopie.
+  Eine Nachricht, deren Zustellung scheitert, wiederholt der Dienst im Arbeitsspeicher einige Male; sie geht beim
   Neustart des Dienstes verloren.
   Die Protokolle nennen die Nummer der Benachrichtigung, die Vorlage und das Ergebnis, aber keine E-Mail-Adresse,
   keine Discord-ID und keinen Inhalt.

@@ -53,6 +53,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN_ID;
@@ -117,7 +122,7 @@ class ReportServiceTest {
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private ReportService service;
 
     private static final UUID PLAYER_C_ID = UUID.fromString("00000000-0000-4000-8000-000000000b03");
@@ -131,12 +136,12 @@ class ReportServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        history = ServiceFixtures.history(historyPersistence);
+        events = ServiceFixtures.events(historyPersistence);
         titleImages = new TitleImages(images, references);
-        service = new ReportService(persistence, notes, operatives, CATALOG, new ReportPolicy(), history, CLOCK,
+        service = new ReportService(persistence, notes, operatives, CATALOG, new ReportPolicy(), events, CLOCK,
                 titleImages);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(reportStore.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(notes.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
         when(operatives.findById(any()))
                 .thenAnswer(call -> Optional.ofNullable(operativeStore.get(call.getArgument(0))));
@@ -156,21 +161,21 @@ class ReportServiceTest {
         ReportPolicy policy = new ReportPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                null, notes, operatives, CATALOG, policy, history, CLOCK, titleImages));
+                null, notes, operatives, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK, titleImages));
+                persistence, null, operatives, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, null, CATALOG, policy, history, CLOCK, titleImages));
+                persistence, notes, null, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, null, policy, history, CLOCK, titleImages));
+                persistence, notes, operatives, null, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, null, history, CLOCK, titleImages));
+                persistence, notes, operatives, CATALOG, null, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
                 persistence, notes, operatives, CATALOG, policy, null, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, history, null, titleImages));
+                persistence, notes, operatives, CATALOG, policy, events, null, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, history, CLOCK, null));
+                persistence, notes, operatives, CATALOG, policy, events, CLOCK, null));
     }
 
     // ---- reading ----
@@ -498,14 +503,14 @@ class ReportServiceTest {
         assertThat(service.mayRegister(ALPHA, registered.getId(), opA.getId(), COMMANDER)).isFalse();
         assertThat(service.mayRegister(ALPHA, declined.getId(), opA.getId(), PLAYER_A)).isFalse();
         assertThat(service.mayRegister(ALPHA, declined.getId(), opA.getId(), COMMANDER)).isTrue();
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
     void aCallerWithoutAProfileHandsInNoReport() {
         assertThatThrownBy(() -> service.create(report(), null, WITHOUT_PROFILE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -585,7 +590,7 @@ class ReportServiceTest {
         assertThat(violations(() -> service.create(report().toBuilder().name(" ").build(),
                 ServiceFixtures.tooLongEntry(), COMMANDER)))
                 .containsExactly(tuple("name", Violation.REQUIRED), tuple("historyEntry", Violation.LENGTH));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -683,7 +688,7 @@ class ReportServiceTest {
                 .imageUrl(foreign).build(), null, ORGA))).containsExactly(tuple("imageUrl", Violation.IMAGE_FOREIGN));
         assertThat(violations(() -> service.create(report().toBuilder().imageUrl(foreign).build(), null,
                 COMMANDER))).containsExactly(tuple("imageUrl", Violation.IMAGE_FOREIGN));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -769,7 +774,7 @@ class ReportServiceTest {
                 .isInstanceOf(ReportNotFoundException.class);
         assertThatThrownBy(() -> service.update(BETA, stored.getId(), report(), null, COMMANDER))
                 .isInstanceOf(ReportNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- delete and restore ----
@@ -782,14 +787,16 @@ class ReportServiceTest {
 
         ArgumentCaptor<Report> report = ArgumentCaptor.forClass(Report.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(report.capture(), entry.capture());
+        verify(persistence).save(report.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(report.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted report");
 
         stored(report.getValue());
         assertThat(service.restore(ALPHA, active.getId(), JUDGE).isDeleted()).isFalse();
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, times(2)).save(any(), entries.capture());
+        verify(persistence, times(2)).save(any());
+        verify(historyPersistence, times(2)).append(entries.capture());
         assertThat(entries.getAllValues().getLast().getData()).isEqualTo("Restored report");
     }
 
@@ -801,7 +808,7 @@ class ReportServiceTest {
         service.delete(ALPHA, deleted.getId(), COMMANDER);
         service.delete(ALPHA, UUID.randomUUID(), PLAYER_A);
         assertThat(service.restore(ALPHA, active.getId(), COMMANDER)).isSameAs(active);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThatThrownBy(() -> service.delete(ALPHA, active.getId(), PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
@@ -809,7 +816,7 @@ class ReportServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
                 .isInstanceOf(ReportNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- registrations ----
@@ -828,8 +835,11 @@ class ReportServiceTest {
         assertThat(cross.member(opB.getId())).get().extracting(OperativeReportDebrief::getStatus)
                 .isEqualTo(ParticipationStatus.TENTATIVE);
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, times(2)).save(any(), entries.capture());
-        assertThat(entries.getAllValues()).extracting(HistoryEntry::getData, HistoryEntry::getCreator,
+        verify(persistence, times(2)).save(any());
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entries.capture());
+        // The registration also writes entries of the operative and of the profile: only those of the report here.
+        assertThat(entries.getAllValues()).filteredOn(found -> found.getOwnerType() == HistoryOwnerType.REPORT)
+                .extracting(HistoryEntry::getData, HistoryEntry::getCreator,
                         HistoryEntry::getOwnerType)
                 .containsExactly(
                         tuple("Registered operative " + opA.getId(), PLAYER_A_ID, HistoryOwnerType.REPORT),
@@ -850,7 +860,7 @@ class ReportServiceTest {
                 .containsExactly(tuple("operative", Violation.RETIRED));
         assertThatThrownBy(() -> service.register(ALPHA, deleted.getId(), opA.getId(), PLAYER_A))
                 .isInstanceOf(ReportNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -865,7 +875,7 @@ class ReportServiceTest {
         assertThat(again.getTeam()).extracting(OperativeReportDebrief::getOperative).containsExactly(opA.getId());
         assertThat(violations(() -> service.register(ALPHA, declined.getId(), opA.getId(), PLAYER_A)))
                 .containsExactly(tuple("operative", Violation.REGISTRATION_BLOCKED));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThat(service.register(ALPHA, declined.getId(), opA.getId(), COMMANDER).member(opA.getId())).get()
                 .extracting(OperativeReportDebrief::getStatus).isEqualTo(ParticipationStatus.TENTATIVE);
@@ -903,7 +913,7 @@ class ReportServiceTest {
                 });
         assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), vanished, false, COMMANDER))
                 .isInstanceOf(OperativeNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThat(service.confirm(ALPHA, stored.getId(), opB.getId(), true, COMMANDER).member(opB.getId())).get()
                 .extracting(OperativeReportDebrief::getStatus).isEqualTo(ParticipationStatus.CONFIRMED);
@@ -961,7 +971,7 @@ class ReportServiceTest {
         assertThat(reduced.getTeam()).extracting(OperativeReportDebrief::getOperative, OperativeReportDebrief::getStatus)
                 .containsExactly(tuple(opA.getId(), ParticipationStatus.TENTATIVE));
         ArgumentCaptor<Report> saved = ArgumentCaptor.forClass(Report.class);
-        verify(persistence).save(saved.capture(), any());
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getTeam()).extracting(OperativeReportDebrief::getOperative)
                 .containsExactlyInAnyOrder(opA.getId(), opC.getId());
         assertThat(saved.getValue().getName()).isEqualTo("SYN Report");
@@ -990,7 +1000,7 @@ class ReportServiceTest {
                 .containsExactly(tuple(opA.getId(), ParticipationStatus.TENTATIVE));
         assertThat(full).isSameAs(readable);
         assertThat(byCommander).isSameAs(stored);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1083,7 +1093,7 @@ class ReportServiceTest {
         assertThat(full.getName()).isEqualTo("SYN Report");
         assertThat(full.getTeam()).hasSize(2);
         assertThat(byCommander).isSameAs(confirmed);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -1160,7 +1170,7 @@ class ReportServiceTest {
                 PLAYER_A)).isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.debrief(BETA, stored.getId(), opA2.getId(), "SYN", OutcomeLevel.GOOD,
                 COMMANDER)).isInstanceOf(ReportNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- helpers ----
@@ -1176,8 +1186,149 @@ class ReportServiceTest {
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
-        return entry.getValue();
+        verify(persistence).save(any());
+        verify(historyPersistence, org.mockito.Mockito.atLeastOnce()).append(entry.capture());
+        // A change of a registration also writes entries of the operative and of the profile; this is the one of the
+        // report, the entry that the persistence port received with the change before ADR-053.
+        return entry.getAllValues().stream().filter(found -> found.getOwnerType() == HistoryOwnerType.REPORT)
+                .findFirst().orElseThrow();
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        Report created = service.create(report(), " SYN text ", COMMANDER);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class), DcisChange.CREATED,
+                COMMANDER_ID, " SYN text ", HistoryEntries.change(HistoryOwner.of(created), HistoryAction.CREATED));
+        assertThat(event.report()).isEqualTo(created);
+    }
+
+    @Test
+    void updatePublishesAnUpdatedEvent() {
+        Report stored = stored(report());
+
+        Report updated = service.update(ALPHA, stored.getId(),
+                report().toBuilder().version(stored.getVersion()).name("SYN Renamed").build(), null, COMMANDER);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class), DcisChange.UPDATED,
+                COMMANDER_ID, null, HistoryEntries.change(HistoryOwner.of(updated), HistoryAction.MODIFIED));
+        assertThat(event.report()).isEqualTo(updated);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestoreAnUpdatedEvent() {
+        Report active = stored(report());
+
+        service.delete(ALPHA, active.getId(), COMMANDER);
+
+        ReportEvent deleted = EventAsserts.assertEvent(events.single(ReportEvent.class), DcisChange.DELETED,
+                COMMANDER_ID, null, HistoryEntries.change(HistoryOwner.of(active), HistoryAction.DELETED));
+        assertThat(deleted.report().isDeleted()).isTrue();
+
+        stored(deleted.report());
+        service.restore(ALPHA, active.getId(), JUDGE);
+
+        assertThat(events.history(ReportEvent.class)).hasSize(2);
+        ReportEvent restored = EventAsserts.assertEvent(events.history(ReportEvent.class).getLast(),
+                DcisChange.UPDATED, JUDGE_ID, null,
+                HistoryEntries.change(HistoryOwner.of(active), HistoryAction.RESTORED));
+        assertThat(restored.report().isDeleted()).isFalse();
+    }
+
+    @Test
+    void registeringPublishesARegistrationChangedEventWithTheEntriesOfReportOperativeAndProfile() {
+        Report stored = stored(report());
+        when(historyPersistence.append(any())).thenAnswer(call -> call.getArgument(0));
+
+        service.register(ALPHA, stored.getId(), opA.getId(), PLAYER_A);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.REGISTERED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.report().member(opA.getId())).isPresent();
+        assertThat(events.entries).extracting(HistoryEntry::getOwnerType).containsExactly(
+                HistoryOwnerType.REPORT, HistoryOwnerType.OPERATIVE, HistoryOwnerType.USER_PROFILE);
+        assertThat(events.entries).extracting(HistoryEntry::getData).containsExactly(
+                "Registered operative " + opA.getId(), "Registered for report " + stored.getId(),
+                "Registered operative " + opA.getId() + " for report " + stored.getId());
+    }
+
+    @Test
+    void confirmingAndApprovingPublishRegistrationChangedEventsWithTheirOwnActions() {
+        Report tentative = stored(report(member(opA, ParticipationStatus.TENTATIVE)));
+
+        service.confirm(ALPHA, tentative.getId(), opA.getId(), false, COMMANDER);
+
+        EventAsserts.assertEvent(events.single(ReportEvent.class), DcisChange.REGISTRATION_CHANGED, COMMANDER_ID,
+                null, HistoryEntries.registration(HistoryOwner.of(tentative), HistoryAction.CONFIRMED, opA.getId(),
+                        COMMANDER_ID).toArray(new EventHistoryEntry[0]));
+
+        // The owner consents, the commander has not yet: the registration is approved, not confirmed.
+        Report waiting = stored(report().toBuilder().team(List.of(
+                OperativeReportDebrief.registered(opA.getId(), false, false))).build());
+        service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+
+        assertThat(events.history(ReportEvent.class)).hasSize(2);
+        ReportEvent approved = EventAsserts.assertEvent(events.history(ReportEvent.class).getLast(),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(waiting), HistoryAction.APPROVED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(approved.report().member(opA.getId()).orElseThrow().getStatus())
+                .isEqualTo(ParticipationStatus.TENTATIVE);
+    }
+
+    @Test
+    void decliningPublishesARegistrationChangedEvent() {
+        Report stored = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
+
+        service.decline(ALPHA, stored.getId(), opA.getId(), COMMANDER);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class),
+                DcisChange.REGISTRATION_CHANGED, COMMANDER_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.DECLINED, opA.getId(),
+                        COMMANDER_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.report().member(opA.getId()).orElseThrow().getStatus())
+                .isEqualTo(ParticipationStatus.DECLINED);
+    }
+
+    @Test
+    void unregisteringPublishesARegistrationChangedEvent() {
+        Report stored = stored(report(member(opA, ParticipationStatus.TENTATIVE)));
+
+        service.unregister(ALPHA, stored.getId(), opA.getId(), PLAYER_A);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class),
+                DcisChange.REGISTRATION_CHANGED, PLAYER_A_ID, null,
+                HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, opA.getId(),
+                        PLAYER_A_ID).toArray(new EventHistoryEntry[0]));
+        assertThat(event.report().member(opA.getId())).isEmpty();
+    }
+
+    @Test
+    void debriefingPublishesARegistrationChangedEventWithTheEntryOfTheReportOnly() {
+        Report stored = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
+
+        service.debrief(ALPHA, stored.getId(), opA.getId(), "SYN debrief", OutcomeLevel.GOOD, COMMANDER);
+
+        ReportEvent event = EventAsserts.assertEvent(events.single(ReportEvent.class),
+                DcisChange.REGISTRATION_CHANGED, COMMANDER_ID, null,
+                HistoryEntries.participation(HistoryOwner.of(stored), HistoryAction.DEBRIEFED, opA.getId()));
+        assertThat(event.report().member(opA.getId()).orElseThrow().getDescription()).isEqualTo("SYN debrief");
+    }
+
+    @Test
+    void useCasesThatChangeNothingPublishNoEvent() {
+        Report confirmed = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
+        Report deleted = stored(report().delete(CLOCK));
+
+        service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER);
+        service.restore(ALPHA, confirmed.getId(), COMMANDER);
+        service.delete(ALPHA, deleted.getId(), COMMANDER);
+
+        assertThat(events.all).isEmpty();
     }
 
     private Operative known(final Operative operative) {

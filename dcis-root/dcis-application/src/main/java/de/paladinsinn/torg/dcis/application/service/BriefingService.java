@@ -28,12 +28,17 @@ import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -79,8 +84,9 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     private final CatalogReferencePort catalog;
     @NonNull
     private final BriefingPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -352,8 +358,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         mission.ifPresent(found -> violations.addAll(dateViolations(toSave, found)));
         validate(toSave, violations, historyEntry);
 
-        Briefing result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        Briefing result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);
         log.info("Briefing created. briefing={}, mission={}, faction={}, caller={}",
                 result.getId(), result.getMission(), result.getFaction(), caller.logId());
         return result;
@@ -381,8 +387,9 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         });
         validate(toSave, violations, historyEntry);
 
-        Briefing result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Briefing result = persistence.save(toSave);
+        publish(rescheduled(stored, result) ? DcisChange.RESCHEDULED : DcisChange.UPDATED, result,
+                HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         log.info("Briefing changed. briefing={}, caller={}", id, caller.logId());
         return result;
     }
@@ -400,8 +407,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             return;
         }
 
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        Briefing saved = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller);
         log.info("Briefing deleted. briefing={}, caller={}", id, caller.logId());
     }
 
@@ -414,8 +421,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             return stored;
         }
 
-        Briefing result = persistence.save(stored.restore(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        Briefing result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         log.info("Briefing restored. briefing={}, caller={}", id, caller.logId());
         return result;
     }
@@ -456,7 +463,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
         OperativeParticipant registration = OperativeParticipant.registered(operative,
                 caller.owns(registrant.getOwner()), stored.isCommandedBy(caller.profileId()) && !crossFaction);
-        return change(stored, registration, registrant, HistoryAction.REGISTERED, caller);
+        return change(stored, registration, HistoryAction.REGISTERED, caller);
     }
 
     @Override
@@ -497,10 +504,10 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                 : base.withConsent(owns, commands);
         if (consented.getStatus() != ParticipationStatus.CONFIRMED) {
             // One side consented; the registration waits for the other side.
-            return change(stored, consented, registrant, HistoryAction.APPROVED, caller);
+            return change(stored, consented, HistoryAction.APPROVED, caller);
         }
         requireOpenPlace(stored);
-        return change(stored, consented, registrant, HistoryAction.CONFIRMED, caller);
+        return change(stored, consented, HistoryAction.CONFIRMED, caller);
     }
 
     @Override
@@ -546,9 +553,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         OperativeParticipant result = confirmsAlways
                 ? registration.confirmed()
                 : registration.withConsent(caller.owns(added.getOwner()), true);
-        Briefing saved = persistence.save(stored.withAddedParticipant(result, clock),
-                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.ADDED, operative, caller));
-        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.ADDED, added, caller);
+        Briefing saved = persistence.save(stored.withAddedParticipant(result, clock));
+        publishRegistration(saved, HistoryAction.ADDED, operative, caller);
         log.info("Operative added. briefing={}, operative={}, status={}, reservedPlaces={}, caller={}",
                 briefing, operative, result.getStatus(), saved.getReservedPlaces(), caller.logId());
         return saved;
@@ -570,7 +576,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         }
 
         // The decline takes back both consents.
-        return visibleTo(change(stored, participant.declined(), registrant, HistoryAction.DECLINED, caller), caller);
+        return visibleTo(change(stored, participant.declined(), HistoryAction.DECLINED, caller), caller);
     }
 
     @Override
@@ -591,9 +597,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
 
-        Briefing result = persistence.save(stored.withoutParticipant(operative, clock),
-                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
-        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, registrant, caller);
+        Briefing result = persistence.save(stored.withoutParticipant(operative, clock));
+        publishRegistration(result, HistoryAction.UNREGISTERED, operative, caller);
         log.info("Registration removed. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         // A handler without another registered operative no longer sees the commander.
         return withVisibleCommander(result, handles(result, operativesOf(List.of(result)), caller), caller);
@@ -601,14 +606,38 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
 
     // ---- helpers ----
 
-    private Briefing change(final Briefing stored, final OperativeParticipant participant, final Operative registrant,
+    private Briefing change(final Briefing stored, final OperativeParticipant participant,
                             final HistoryAction action, final OperativeCaller caller) {
-        Briefing result = persistence.save(stored.withParticipant(participant, clock),
-                history.participationEntryFor(HistoryOwner.of(stored), action, participant.getOperative(), caller));
-        history.recordRegistration(HistoryOwner.of(stored), action, registrant, caller);
+        Briefing result = persistence.save(stored.withParticipant(participant, clock));
+        publishRegistration(result, action, participant.getOperative(), caller);
         log.info("Registration changed. briefing={}, operative={}, status={}, caller={}",
                 stored.getId(), participant.getOperative(), participant.getStatus(), caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Briefing changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new BriefingEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
+    }
+
+    /**
+     * Publishes the domain event of a change of a registration; its listener writes the entries of the briefing, the
+     * operative, and the acting user profile in this transaction (ADR-053).
+     */
+    private void publishRegistration(
+            final Briefing saved, final HistoryAction action, final UUID operative, final OperativeCaller caller) {
+        events.publish(new BriefingEvent(DcisChange.REGISTRATION_CHANGED, saved, new EventHistory(caller.profileId(),
+                null, HistoryEntries.registration(HistoryOwner.of(saved), action, operative, caller.profileId()))));
+    }
+
+    /** The date, the time zone, or the location of the briefing changed (event {@code rescheduled}). */
+    private static boolean rescheduled(final Briefing before, final Briefing after) {
+        return !Objects.equals(before.getDate(), after.getDate())
+                || !Objects.equals(before.getTimeZone(), after.getTimeZone())
+                || !Objects.equals(before.getLocation(), after.getLocation());
     }
 
     /**
@@ -736,7 +765,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     }
 
     private void validate(final Briefing briefing, final List<Violation> violations, final String historyEntry) {
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             throw invalid(briefing, violations.toArray(Violation[]::new));
         }

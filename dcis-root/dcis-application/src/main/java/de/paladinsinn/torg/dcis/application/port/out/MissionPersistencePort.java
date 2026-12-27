@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 
 import java.util.Collection;
@@ -45,11 +44,11 @@ public interface MissionPersistencePort {
     Page<Mission> search(String faction, MissionFilter filter, boolean publishedOnly, PageRequest request);
 
     /**
-     * Stores the mission and its history entry in one transaction: both are stored, or neither (ADR-053).
+     * Stores the mission. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param mission the mission to create or update.
-     * @param entry   the history entry of the change.
      * @return the persisted mission.
      */
-    Mission save(Mission mission, HistoryEntry entry);
+    Mission save(Mission mission);
 }

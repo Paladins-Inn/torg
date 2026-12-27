@@ -10,12 +10,10 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointFilter;
 import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.DecisionPointEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.DecisionPointRepository;
 import de.paladinsinn.torg.dcis.data.repository.DecisionPointSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -44,8 +42,6 @@ public class JpaDecisionPointPersistenceAdapter implements DecisionPointPersiste
     private final DecisionPointRepository repository;
     @NonNull
     private final DecisionPointEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<DecisionPoint> findById(final UUID id) {
@@ -62,8 +58,7 @@ public class JpaDecisionPointPersistenceAdapter implements DecisionPointPersiste
 
     @Override
     @Transactional
-    public DecisionPoint save(final DecisionPoint point, final HistoryEntry entry) {
-        // One transaction: the decision point and the entry of its change are stored together or not at all (ADR-053).
+    public DecisionPoint save(final DecisionPoint point) {
         Optional<de.paladinsinn.torg.dcis.data.model.DecisionPoint> existing =
                 Optional.ofNullable(point.getId()).flatMap(repository::findById);
         de.paladinsinn.torg.dcis.data.model.DecisionPoint entity;
@@ -90,7 +85,6 @@ public class JpaDecisionPointPersistenceAdapter implements DecisionPointPersiste
             throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, entity.getId(), point.getVersion(),
                     null);
         }
-        history.append(entry);
         log.debug("Saved decision point. id={}", result.getId());
         return result;
     }

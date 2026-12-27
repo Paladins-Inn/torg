@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The preferred notification channel of the shared user profiles of torg-security (ADR-055, ADR-064): DISCORD or
+# EMAIL. Expand only (ADR-011): the new column is nullable, and NULL keeps the default order (Discord if linked,
+# otherwise email), so the existing profiles and the profiles written by an older version of the application keep the
+# behaviour they had. Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-500-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-3.1.2
+      # Stable logical path: the changelog is shipped inside the torg-security jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-security/2026-12-27-500-expand.yaml
+      comment: Adds the preferred notification channel of the user profiles (ADR-055, ADR-064).
+      changes:
+        - addColumn:
+            tableName: torg_user_profile
+            columns:
+              - column:
+                  name: preferred_notification_channel
+                  type: varchar(16)
+                  remarks: "The preferred notification channel (ADR-055): DISCORD, EMAIL, or NULL for the default order."
+                  constraints:
+                    nullable: true
+        - sql:
+            comment: The two channels of ADR-055.
+            sql: >-
+              ALTER TABLE torg_user_profile ADD CONSTRAINT torg_user_profile_notification_channel_ck
+              CHECK (preferred_notification_channel IS NULL OR preferred_notification_channel IN ('DISCORD', 'EMAIL'))

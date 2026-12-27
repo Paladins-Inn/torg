@@ -23,8 +23,12 @@ import java.util.Objects;
  *
  * <p>A broker failure must not break the caller (a sync worker); it is logged as a data anomaly and the event is
  * lost. State events are repeated by the heartbeat.</p>
+ *
+ * <p><b>Not wired any more</b> since the move of the cluster events to {@code torg-events} (ADR-003). The class is
+ * removed with the transition code of the former format in the next release; its test goes with it after approval.</p>
  */
 @Slf4j
+@Deprecated(forRemoval = true)
 public class StreamClusterEventPublisher implements ClusterEventPort {
 
     private final StreamBridge streamBridge;

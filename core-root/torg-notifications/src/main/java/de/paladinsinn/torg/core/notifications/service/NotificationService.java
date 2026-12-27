@@ -114,7 +114,7 @@ public class NotificationService implements NotificationCommand {
     /** @return the destinations in the order of the delivery policy */
     private static List<Destination> order(NotificationRequest request) {
         var recipient = request.recipient();
-        if (recipient.policy() == DeliveryPolicy.ALL) {
+        if (recipient.policy() != DeliveryPolicy.DIRECT_MESSAGE_FIRST) {
             return recipient.destinations();
         }
         var ordered = new ArrayList<Destination>();
@@ -231,9 +231,9 @@ public class NotificationService implements NotificationCommand {
             }
         }
 
-        /** Moves to the next destination unless the policy stops at the first delivery. */
+        /** Moves to the next destination unless the policy stops at the first delivery (every policy but ALL). */
         private void next(boolean delivered) {
-            if (delivered && request.recipient().policy() == DeliveryPolicy.DIRECT_MESSAGE_FIRST) {
+            if (delivered && request.recipient().policy() != DeliveryPolicy.ALL) {
                 return;
             }
             index++;

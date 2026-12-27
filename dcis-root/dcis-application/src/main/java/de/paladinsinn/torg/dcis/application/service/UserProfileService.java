@@ -23,6 +23,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
@@ -193,7 +194,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
                 .collect(Collectors.toSet());
         toSave.getBlacklist().stream().filter(blocked -> !known.contains(blocked)).sorted()
                 .forEach(blocked -> violations.add(Violation.of("blacklist", UserProfilePolicy.UNKNOWN_USER, blocked)));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         reject(id, violations);
 
         UserProfile result = persistence.save(toSave,

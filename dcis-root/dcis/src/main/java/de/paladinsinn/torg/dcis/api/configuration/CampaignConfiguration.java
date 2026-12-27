@@ -9,8 +9,8 @@ import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
@@ -21,7 +21,6 @@ import de.paladinsinn.torg.dcis.application.service.ActivityService;
 import de.paladinsinn.torg.dcis.application.service.BriefingService;
 import de.paladinsinn.torg.dcis.application.service.BulletinBoardService;
 import de.paladinsinn.torg.dcis.application.service.DebriefService;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import de.paladinsinn.torg.dcis.application.service.MissionService;
 import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
@@ -68,14 +67,12 @@ public class CampaignConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the missions.
      */
     @Bean
     public JpaMissionPersistenceAdapter missionPersistenceAdapter(
-            final MissionRepository repository, final MissionEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaMissionPersistenceAdapter(repository, mapper, history);
+            final MissionRepository repository, final MissionEntityMapper mapper) {
+        return new JpaMissionPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -83,14 +80,12 @@ public class CampaignConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the briefings and their registrations.
      */
     @Bean
     public JpaBriefingPersistenceAdapter briefingPersistenceAdapter(
-            final BriefingRepository repository, final BriefingEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaBriefingPersistenceAdapter(repository, mapper, history);
+            final BriefingRepository repository, final BriefingEntityMapper mapper) {
+        return new JpaBriefingPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -98,14 +93,12 @@ public class CampaignConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the debriefs.
      */
     @Bean
     public JpaDebriefPersistenceAdapter debriefPersistenceAdapter(
-            final DebriefRepository repository, final DebriefEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaDebriefPersistenceAdapter(repository, mapper, history);
+            final DebriefRepository repository, final DebriefEntityMapper mapper) {
+        return new JpaDebriefPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -113,14 +106,12 @@ public class CampaignConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the reports.
      */
     @Bean
     public JpaReportPersistenceAdapter reportPersistenceAdapter(
-            final ReportRepository repository, final ReportEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaReportPersistenceAdapter(repository, mapper, history);
+            final ReportRepository repository, final ReportEntityMapper mapper) {
+        return new JpaReportPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -128,14 +119,12 @@ public class CampaignConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the notes to operatives.
      */
     @Bean
     public JpaNoteToOperativesPersistenceAdapter noteToOperativesPersistenceAdapter(
-            final NoteToOperativesRepository repository, final NoteToOperativesEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaNoteToOperativesPersistenceAdapter(repository, mapper, history);
+            final NoteToOperativesRepository repository, final NoteToOperativesEntityMapper mapper) {
+        return new JpaNoteToOperativesPersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -161,7 +150,7 @@ public class CampaignConfiguration {
     /**
      * @param persistence the persistence of the missions.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
      * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
@@ -170,10 +159,10 @@ public class CampaignConfiguration {
     public MissionService missionService(
             final MissionPersistencePort persistence,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock,
             final TitleImages titleImages) {
-        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, titleImages);
+        return new MissionService(persistence, catalog, new MissionPolicy(), events, dcisClock, titleImages);
     }
 
     /**
@@ -182,7 +171,7 @@ public class CampaignConfiguration {
      * @param operatives  the persistence of the operatives.
      * @param debriefs    the persistence of the debriefs.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the briefing use cases ({@code BriefingQuery}, {@code BriefingCommand}).
      */
@@ -193,9 +182,9 @@ public class CampaignConfiguration {
             final OperativePersistencePort operatives,
             final DebriefPersistencePort debriefs,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock) {
-        return new BriefingService(persistence, missions, operatives, debriefs, catalog, new BriefingPolicy(), history,
+        return new BriefingService(persistence, missions, operatives, debriefs, catalog, new BriefingPolicy(), events,
                 dcisClock);
     }
 
@@ -204,7 +193,7 @@ public class CampaignConfiguration {
      * @param briefings   the persistence of the briefings.
      * @param operatives  the persistence of the operatives.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the debrief use cases ({@code DebriefQuery}, {@code DebriefCommand}).
      */
@@ -214,9 +203,9 @@ public class CampaignConfiguration {
             final BriefingPersistencePort briefings,
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock) {
-        return new DebriefService(persistence, briefings, operatives, catalog, new DebriefPolicy(), history,
+        return new DebriefService(persistence, briefings, operatives, catalog, new DebriefPolicy(), events,
                 dcisClock);
     }
 
@@ -225,7 +214,7 @@ public class CampaignConfiguration {
      * @param notes       the persistence of the notes to operatives.
      * @param operatives  the persistence of the operatives.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
@@ -236,10 +225,10 @@ public class CampaignConfiguration {
             final NoteToOperativesPersistencePort notes,
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock,
             final TitleImages titleImages) {
-        return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock,
+        return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), events, dcisClock,
                 titleImages);
     }
 
@@ -248,7 +237,7 @@ public class CampaignConfiguration {
      * @param reports     the persistence of the reports.
      * @param operatives  the persistence of the operatives.
      * @param catalog     the known factions.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @param titleImages the rules of the title images (ADR-042).
      * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
@@ -260,11 +249,11 @@ public class CampaignConfiguration {
             final ReportPersistencePort reports,
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
-            final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock,
             final TitleImages titleImages) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
-                history, dcisClock, titleImages);
+                events, dcisClock, titleImages);
     }
 
     /**

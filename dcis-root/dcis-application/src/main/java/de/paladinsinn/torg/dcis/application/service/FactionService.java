@@ -19,9 +19,14 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
@@ -52,8 +57,9 @@ public class FactionService implements FactionQuery, FactionCommand {
     private final FactionNamingPolicy policy;
     @NonNull
     private final CatalogReferencePort catalog;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -96,8 +102,8 @@ public class FactionService implements FactionQuery, FactionCommand {
             throw new FactionSlugTakenException(toSave.getSlug());
         }
 
-        Faction result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        Faction result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);
         log.info("Faction created. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.logId());
         return result;
     }
@@ -151,8 +157,8 @@ public class FactionService implements FactionQuery, FactionCommand {
         Faction toSave = stored.withDetails(name, description, systemName, clock);
         validate(toSave, historyEntry);
 
-        Faction result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Faction result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         log.info("Faction changed. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.logId());
         return result;
     }
@@ -178,9 +184,17 @@ public class FactionService implements FactionQuery, FactionCommand {
             throw new FactionInUseException(stored.getSlug(), operatives);
         }
 
-        persistence.save(stored.delete(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.DELETED, null, caller));
+        Faction saved = persistence.save(stored.delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored), HistoryAction.DELETED, null, caller);
         log.info("Faction deleted. faction={}, slug={}, caller={}", stored.getId(), stored.getSlug(), caller.logId());
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Faction changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new FactionEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
     }
 
     private void validate(final Faction faction, final String historyEntry) {
@@ -188,7 +202,7 @@ public class FactionService implements FactionQuery, FactionCommand {
         if (faction.getCosmId() == null) {
             violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, faction.getCosm()));
         }
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Faction not saved: data is invalid. slug={}, errors={}", faction.getSlug(), violations);
             throw InvalidFactionException.of(violations);

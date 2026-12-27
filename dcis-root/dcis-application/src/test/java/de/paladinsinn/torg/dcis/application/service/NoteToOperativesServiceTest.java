@@ -45,6 +45,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN_ID;
@@ -108,17 +112,17 @@ class NoteToOperativesServiceTest {
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
 
-    private HistoryService history;
+    private ArbitrationFixtures.RecordingEvents events;
     private NoteToOperativesService service;
 
     @BeforeEach
     void setUp() {
-        history = ServiceFixtures.history(historyPersistence);
+        events = ServiceFixtures.events(historyPersistence);
         titleImages = new TitleImages(images, references);
         service = new NoteToOperativesService(persistence, reports, operatives, CATALOG, new NoteToOperativesPolicy(),
-                history, CLOCK, titleImages);
+                events, CLOCK, titleImages);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(operatives.findByOwner(any(UUID.class))).thenAnswer(call -> operativeStore.values().stream()
                 .filter(found -> call.getArgument(0).equals(found.getOwner())).toList());
 
@@ -132,21 +136,21 @@ class NoteToOperativesServiceTest {
         NoteToOperativesPolicy policy = new NoteToOperativesPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                null, reports, operatives, CATALOG, policy, history, CLOCK, titleImages));
+                null, reports, operatives, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK, titleImages));
+                persistence, null, operatives, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, null, CATALOG, policy, history, CLOCK, titleImages));
+                persistence, reports, null, CATALOG, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, null, policy, history, CLOCK, titleImages));
+                persistence, reports, operatives, null, policy, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, null, history, CLOCK, titleImages));
+                persistence, reports, operatives, CATALOG, null, events, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
                 persistence, reports, operatives, CATALOG, policy, null, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, null, titleImages));
+                persistence, reports, operatives, CATALOG, policy, events, null, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, CLOCK, null));
+                persistence, reports, operatives, CATALOG, policy, events, CLOCK, null));
     }
 
     // ---- reading ----
@@ -316,7 +320,7 @@ class NoteToOperativesServiceTest {
                     assertThat(exception.violationCodes().get(1).args()).containsExactly("syn-gamma");
                     assertThat(exception.getViolations()).hasSize(4);
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- update and assignment ----
@@ -368,7 +372,7 @@ class NoteToOperativesServiceTest {
                 .isInstanceOf(NoteToOperativesNotFoundException.class);
         assertThatThrownBy(() -> service.update(BETA, stored.getId(), outdated, null, ORGA))
                 .isInstanceOf(NoteToOperativesNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -397,14 +401,16 @@ class NoteToOperativesServiceTest {
 
         ArgumentCaptor<NoteToOperatives> note = ArgumentCaptor.forClass(NoteToOperatives.class);
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(note.capture(), entry.capture());
+        verify(persistence).save(note.capture());
+        verify(historyPersistence).append(entry.capture());
         assertThat(note.getValue().getDeleted()).isEqualTo(NOW);
         assertThat(entry.getValue().getData()).isEqualTo("Deleted note to operatives");
 
         stored(note.getValue());
         assertThat(service.restore(ALPHA, active.getId(), ADMIN).isDeleted()).isFalse();
         ArgumentCaptor<HistoryEntry> entries = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence, times(2)).save(any(), entries.capture());
+        verify(persistence, times(2)).save(any());
+        verify(historyPersistence, times(2)).append(entries.capture());
         assertThat(entries.getAllValues().getLast().getData()).isEqualTo("Restored note to operatives");
         assertThat(entries.getAllValues().getLast().getCreator()).isEqualTo(ADMIN_ID);
     }
@@ -417,7 +423,7 @@ class NoteToOperativesServiceTest {
         service.delete(ALPHA, deleted.getId(), ORGA);
         service.delete(ALPHA, UUID.randomUUID(), ORGA);
         assertThat(service.restore(ALPHA, active.getId(), ORGA)).isSameAs(active);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         assertThatThrownBy(() -> service.delete(ALPHA, active.getId(), JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
@@ -425,7 +431,78 @@ class NoteToOperativesServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
                 .isInstanceOf(NoteToOperativesNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void createPublishesACreatedEvent() {
+        NoteToOperatives created = service.create(note(EARLIER, ALPHA), "SYN text", ORGA);
+
+        NoteToOperativesEvent event = EventAsserts.assertEvent(events.single(NoteToOperativesEvent.class),
+                DcisChange.CREATED, ORGA_ID, "SYN text",
+                HistoryEntries.change(HistoryOwner.of(created), HistoryAction.CREATED));
+        assertThat(event.note()).isEqualTo(created);
+        assertThat(savedEntry().getData()).isEqualTo("SYN text");
+    }
+
+    @Test
+    void updatePublishesAnUpdatedEvent() {
+        NoteToOperatives stored = stored(note(EARLIER, ALPHA));
+
+        NoteToOperatives updated = service.update(ALPHA, stored.getId(),
+                note(EARLIER, ALPHA).toBuilder().name("SYN Renamed").build(), null, ADMIN);
+
+        NoteToOperativesEvent event = EventAsserts.assertEvent(events.single(NoteToOperativesEvent.class),
+                DcisChange.UPDATED, ADMIN_ID, null,
+                HistoryEntries.change(HistoryOwner.of(updated), HistoryAction.MODIFIED));
+        assertThat(event.note()).isEqualTo(updated);
+        assertThat(savedEntry().getData()).isEqualTo("Modified note to operatives");
+    }
+
+    @Test
+    void assignFactionsPublishesAnUpdatedEvent() {
+        NoteToOperatives stored = stored(note(EARLIER, ALPHA));
+
+        NoteToOperatives assigned = service.assignFactions(ALPHA, stored.getId(), Set.of(BETA), ORGA);
+
+        NoteToOperativesEvent event = EventAsserts.assertEvent(events.single(NoteToOperativesEvent.class),
+                DcisChange.UPDATED, ORGA_ID, null,
+                HistoryEntries.change(HistoryOwner.of(assigned), HistoryAction.MODIFIED));
+        assertThat(event.note().getFactions()).containsExactlyInAnyOrder(ALPHA, BETA);
+    }
+
+    @Test
+    void deletePublishesADeletedEventAndRestorePublishesAnUpdatedEvent() {
+        NoteToOperatives active = stored(note(EARLIER, ALPHA));
+
+        service.delete(ALPHA, active.getId(), ORGA);
+
+        NoteToOperativesEvent deleted = EventAsserts.assertEvent(events.single(NoteToOperativesEvent.class),
+                DcisChange.DELETED, ORGA_ID, null,
+                HistoryEntries.change(HistoryOwner.of(active), HistoryAction.DELETED));
+        assertThat(deleted.note().isDeleted()).isTrue();
+
+        stored(deleted.note());
+        service.restore(ALPHA, active.getId(), ADMIN);
+
+        assertThat(events.history(NoteToOperativesEvent.class)).hasSize(2);
+        NoteToOperativesEvent restored = EventAsserts.assertEvent(
+                events.history(NoteToOperativesEvent.class).getLast(), DcisChange.UPDATED, ADMIN_ID, null,
+                HistoryEntries.change(HistoryOwner.of(active), HistoryAction.RESTORED));
+        assertThat(restored.note().isDeleted()).isFalse();
+    }
+
+    @Test
+    void useCasesThatChangeNothingPublishNoEvent() {
+        NoteToOperatives active = stored(note(EARLIER, ALPHA));
+        NoteToOperatives deleted = stored(note(EARLIER, ALPHA).delete(CLOCK));
+
+        service.delete(ALPHA, deleted.getId(), ORGA);
+        service.restore(ALPHA, active.getId(), ORGA);
+
+        assertThat(events.all).isEmpty();
     }
 
     // ---- helpers ----
@@ -436,7 +513,8 @@ class NoteToOperativesServiceTest {
 
     private HistoryEntry savedEntry() {
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
+        verify(persistence).save(any());
+        verify(historyPersistence).append(entry.capture());
         return entry.getValue();
     }
 

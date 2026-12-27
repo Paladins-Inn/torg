@@ -21,7 +21,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -45,10 +44,10 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaArbitrationPersistenceAdapterTest {
@@ -60,7 +59,7 @@ class JpaArbitrationPersistenceAdapterTest {
     void setUp() {
         repository = mock(ArbitrationRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaArbitrationPersistenceAdapter(repository, new ArbitrationEntityMapperImpl(), history);
+        adapter = new JpaArbitrationPersistenceAdapter(repository, new ArbitrationEntityMapperImpl());
         when(repository.activeProfileNames(any())).thenReturn(List.<Object[]>of(
                 new Object[]{COMMANDER, "SYN Commander"}, new Object[]{ORGA, "SYN Orga"},
                 new Object[]{PLAYER_A, "SYN Player A"}));
@@ -70,11 +69,9 @@ class JpaArbitrationPersistenceAdapterTest {
     void requiresAllCollaborators() {
         ArbitrationEntityMapperImpl mapper = new ArbitrationEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaArbitrationPersistenceAdapter(null, mapper, history));
+        assertThatNullPointerException().isThrownBy(() -> new JpaArbitrationPersistenceAdapter(null, mapper));
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaArbitrationPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException()
-                .isThrownBy(() -> new JpaArbitrationPersistenceAdapter(repository, mapper, null));
+                .isThrownBy(() -> new JpaArbitrationPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -151,17 +148,17 @@ class JpaArbitrationPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewArbitrationAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewArbitrationWithoutWritingHistory() {
         Arbitration arbitration = arbitration(UUID.randomUUID());
         when(repository.findById(arbitration.getId())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.ARBITRATION, arbitration.getId(), ORGA, "Created arbitration");
 
-        Arbitration saved = adapter.save(arbitration, entry);
+        Arbitration saved = adapter.save(arbitration);
 
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(any());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(any());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(saved.getId()).isEqualTo(arbitration.getId());
         assertThat(saved.getStartedByName()).isEqualTo("SYN Orga");
     }
@@ -170,7 +167,7 @@ class JpaArbitrationPersistenceAdapterTest {
     void savesAnArbitrationWithoutIdAsNew() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Arbitration saved = adapter.save(arbitration(null), entry(HistoryOwnerType.ARBITRATION, ORGA, ORGA, "Created"));
+        Arbitration saved = adapter.save(arbitration(null));
 
         assertThat(saved.getName()).isEqualTo("Syn Arbitration");
         verify(repository, never()).findById(any());
@@ -184,15 +181,14 @@ class JpaArbitrationPersistenceAdapterTest {
         when(repository.saveAndFlush(stored)).thenReturn(stored);
 
         Arbitration saved = adapter.save(arbitration(id).toBuilder().version(4).name("Syn Renamed")
-                .created(BASE.plusDays(3)).build(), entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified"));
-        adapter.save(arbitration(id).toBuilder().version(null).name("Syn Again").build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified"));
+                .created(BASE.plusDays(3)).build());
+        adapter.save(arbitration(id).toBuilder().version(null).name("Syn Again").build());
 
         assertThat(stored.getVersion()).isEqualTo(4);
         assertThat(stored.getCreated()).isEqualTo(BASE.minusDays(1));
         assertThat(stored.getName()).isEqualTo("Syn Again");
         assertThat(saved.getName()).isEqualTo("Syn Renamed");
-        verify(history, org.mockito.Mockito.times(2)).append(any());
+        verifyNoInteractions(history);
     }
 
     @Test
@@ -200,8 +196,7 @@ class JpaArbitrationPersistenceAdapterTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.of(entity(id)));
 
-        assertThatThrownBy(() -> adapter.save(arbitration(id).toBuilder().version(3).build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified")))
+        assertThatThrownBy(() -> adapter.save(arbitration(id).toBuilder().version(3).build()))
                 .isInstanceOfSatisfying(ConcurrentChangeException.class, changed -> {
                     assertThat(changed.getType()).isEqualTo(HistoryOwnerType.ARBITRATION);
                     assertThat(changed.getId()).isEqualTo(id);
@@ -217,8 +212,7 @@ class JpaArbitrationPersistenceAdapterTest {
         when(repository.saveAndFlush(any())).thenThrow(new ObjectOptimisticLockingFailureException(
                 de.paladinsinn.torg.dcis.data.model.Arbitration.class, id));
 
-        assertThatThrownBy(() -> adapter.save(arbitration(id).toBuilder().version(4).build(),
-                entry(HistoryOwnerType.ARBITRATION, id, ORGA, "Modified")))
+        assertThatThrownBy(() -> adapter.save(arbitration(id).toBuilder().version(4).build()))
                 .isInstanceOf(ConcurrentChangeException.class);
         verify(history, never()).append(any());
     }

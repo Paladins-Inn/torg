@@ -13,14 +13,16 @@ import de.paladinsinn.torg.dcis.application.port.in.FactionXpQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -53,10 +55,9 @@ public class FactionXpService implements FactionXpQuery, FactionXpCommand {
     private final FactionPersistencePort factions;
     @NonNull
     private final FactionXpPersistencePort accounts;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
-    @NonNull
-    private final HistoryTextPort texts;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -100,16 +101,15 @@ public class FactionXpService implements FactionXpQuery, FactionXpCommand {
         if (balance < 0 || balance > FactionXp.MAX_BALANCE) {
             violations.add(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE));
         }
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("XP not changed: data is invalid. faction={}, errors={}", faction, violations);
             throw new InvalidDecisionPointException(violations);
         }
-        String text = historyEntry == null || historyEntry.isBlank()
-                ? texts.text(CHANGED_KEY, String.valueOf(account.getBalance()), String.valueOf(balance))
-                : historyEntry.strip();
-        FactionXp result = accounts.save(account.withBalance(balance, clock), HistoryEntry.of(
-                HistoryOwnerType.FACTION, found.getId(), caller.profileId(), HistoryType.PUBLIC, text, clock));
+        FactionXp result = accounts.save(account.withBalance(balance, clock));
+        events.publish(new FactionXpEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(),
+                historyEntry, HistoryEntries.text(HistoryOwnerType.FACTION, found.getId(), CHANGED_KEY, true,
+                        String.valueOf(account.getBalance()), String.valueOf(balance)))));
         log.info("XP of a faction changed. faction={}, balance={}, caller={}", faction, balance, caller.logId());
         return result;
     }

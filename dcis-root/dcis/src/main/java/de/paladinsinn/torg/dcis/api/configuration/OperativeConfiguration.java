@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
@@ -69,14 +70,12 @@ public class OperativeConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter.
      */
     @Bean
     public JpaOperativePersistenceAdapter operativePersistenceAdapter(
-            final OperativeRepository repository, final OperativeEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        return new JpaOperativePersistenceAdapter(repository, mapper, history);
+            final OperativeRepository repository, final OperativeEntityMapper mapper) {
+        return new JpaOperativePersistenceAdapter(repository, mapper);
     }
 
     /**
@@ -85,14 +84,13 @@ public class OperativeConfiguration {
      * @param repository the Spring Data repository of the factions.
      * @param mapper     the entity mapper.
      * @param operatives the Spring Data repository of the operatives, to count the operatives of a faction.
-     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter of the factions (ADR-043).
      */
     @Bean
     public JpaFactionPersistenceAdapter factionPersistenceAdapter(
             final FactionRepository repository, final FactionEntityMapper mapper,
-            final OperativeRepository operatives, final HistoryPersistencePort history) {
-        return new JpaFactionPersistenceAdapter(repository, mapper, operatives, history);
+            final OperativeRepository operatives) {
+        return new JpaFactionPersistenceAdapter(repository, mapper, operatives);
     }
 
     /**
@@ -123,6 +121,7 @@ public class OperativeConfiguration {
      * @param catalog     the known factions and cosms.
      * @param titleImages the rules of the title images and portraits (ADR-042).
      * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the operative use cases ({@code OperativeQuery}, {@code OperativeCommand}).
      */
@@ -132,23 +131,24 @@ public class OperativeConfiguration {
             final CatalogReferencePort catalog,
             final TitleImages titleImages,
             final HistoryService history,
+            final DcisEventPort events,
             final Clock dcisClock) {
         return new OperativeService(persistence, catalog, titleImages, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), history, dcisClock);
+                new OperativeProfilePolicy(), history, events, dcisClock);
     }
 
     /**
      * @param operatives the persistence of the operatives.
      * @param profiles   the persistence of the user profiles, for the new owner.
-     * @param history    the history use cases.
+     * @param events    the publisher of the domain events; its listeners write the history.
      * @param dcisClock  the clock.
      * @return the use case that gives an operative without owner a new owner ({@code OperativeOwnerCommand}, ADR-041).
      */
     @Bean
     public OperativeOwnerService operativeOwnerService(
             final OperativePersistencePort operatives, final UserProfilePersistencePort profiles,
-            final HistoryService history, final Clock dcisClock) {
-        return new OperativeOwnerService(operatives, profiles, history, dcisClock);
+            final DcisEventPort events, final Clock dcisClock) {
+        return new OperativeOwnerService(operatives, profiles, events, dcisClock);
     }
 
     /**
@@ -176,14 +176,14 @@ public class OperativeConfiguration {
     /**
      * @param persistence the persistence of the factions.
      * @param catalog     the known cosms.
-     * @param history     the history use cases.
+     * @param events     the publisher of the domain events; its listeners write the history.
      * @param dcisClock   the clock.
      * @return the faction use cases ({@code FactionQuery}, {@code FactionCommand}, ADR-043).
      */
     @Bean
     public FactionService factionService(
             final FactionPersistencePort persistence, final CatalogReferencePort catalog,
-            final HistoryService history, final Clock dcisClock) {
-        return new FactionService(persistence, new FactionNamingPolicy(), catalog, history, dcisClock);
+            final DcisEventPort events, final Clock dcisClock) {
+        return new FactionService(persistence, new FactionNamingPolicy(), catalog, events, dcisClock);
     }
 }

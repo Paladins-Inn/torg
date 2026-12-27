@@ -45,12 +45,34 @@ The profile contains:
 * your Discord ID, if you link Discord, stored encrypted,
 * your DriveThruRPG API key, if you store it, stored encrypted,
 * your time zone, in which {codex} shows dates and times,
+* your preferred notification channel (see <<notification-channel>>),
 * your roles, which come from your groups at the single sign-on,
 * the history of the profile: changes of the name and the roles, API keys, locks, and Discord links.
 
 Only you and admins see your profile in full. Chief editors see your name, your user name, and the roles of your
 profile, so that they can grant you publications. {codex} stores no password; the single sign-on checks it.
 The privacy policy at `https://<codex-host>/articles/data-protection` describes all stored data.
+
+[[notification-channel, Your Preferred Notification Channel]]
+== Your Preferred Notification Channel
+
+In **Preferred notification channel** you choose how {codex} sends you notifications:
+
+* **No preference (Discord if linked, otherwise email)**: a Discord direct message if you linked your Discord
+  account, otherwise an email. This is the default.
+* **Discord**: a Discord direct message first.
+* **Email**: an email first.
+
+The other channel stays the fallback: if your preferred channel has no address or the delivery fails, the notification
+goes to the other channel. You may choose a channel for which you have no address yet, for example Discord before you
+link your Discord account. The edit form and your profile then show a note that the other channel is used. Without a
+linked Discord account and without an email address, you get no notifications. Only you and admins see and change
+your choice.
+
+{codex} sends such a notification only if its operators switched the notifications on, and only for one event: the
+background load of your DriveThruRPG library after a sign-in with the key stored in your profile ended without your
+library, for example because your DriveThruRPG session ended. The progress and the success stay notifications on the
+page. A sign-in with a bare DriveThruRPG key has no profile and gets no email or Discord message.
 
 == Your DriveThruRPG API Key in the Profile
 

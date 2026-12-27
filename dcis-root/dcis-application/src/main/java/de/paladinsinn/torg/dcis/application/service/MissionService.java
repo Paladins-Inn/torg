@@ -21,7 +21,12 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
@@ -56,8 +61,9 @@ public class MissionService implements MissionQuery, MissionCommand {
     private final CatalogReferencePort catalog;
     @NonNull
     private final MissionPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
     /** The rules of the title image (ADR-042). */
@@ -119,8 +125,8 @@ public class MissionService implements MissionQuery, MissionCommand {
         Mission toSave = mission.asNew(clock);
         validate(toSave, historyEntry, titleImages.violationsOfAttached(null, toSave.getImageUrl(),
                 caller.profileId()));
-        Mission result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        Mission result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, historyEntry, caller, HistoryAction.CREATED);
         log.info("Mission created. mission={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -146,8 +152,9 @@ public class MissionService implements MissionQuery, MissionCommand {
         }
         validate(toSave, historyEntry, titleImages.violationsOfAttached(stored.getImageUrl(),
                 toSave.getImageUrl(), caller.profileId()));
-        Mission result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Mission result = persistence.save(toSave);
+        publish(!stored.isPublished() && result.isPublished() ? DcisChange.PUBLISHED : DcisChange.UPDATED, result,
+                historyEntry, caller, HistoryAction.MODIFIED);
         // A mission has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
         titleImages.dropReplaced(stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Mission changed. mission={}, caller={}", id, caller.logId());
@@ -165,8 +172,8 @@ public class MissionService implements MissionQuery, MissionCommand {
         assigned.addAll(factions);
         Mission toSave = stored.withFactions(assigned, clock);
         validate(toSave, null, List.of());
-        Mission result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
+        Mission result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, null, caller, HistoryAction.MODIFIED);
         log.info("Mission assigned to factions. mission={}, factions={}, caller={}",
                 id, result.getFactions(), caller.logId());
         return result;
@@ -187,8 +194,8 @@ public class MissionService implements MissionQuery, MissionCommand {
             return;
         }
 
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        Mission result = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, result, null, caller, HistoryAction.DELETED);
         log.info("Mission deleted. mission={}, caller={}", id, caller.logId());
     }
 
@@ -201,10 +208,18 @@ public class MissionService implements MissionQuery, MissionCommand {
             return stored;
         }
 
-        Mission result = persistence.save(stored.restore(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        Mission result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, null, caller, HistoryAction.RESTORED);
         log.info("Mission restored. mission={}, caller={}", id, caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Mission mission, final String text, final OperativeCaller caller,
+            final HistoryAction action) {
+        events.publish(new MissionEvent(change, mission, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(HistoryOwner.of(mission), action))));
     }
 
     private Optional<Mission> stored(final String requestedFaction, final UUID id) {
@@ -241,7 +256,7 @@ public class MissionService implements MissionQuery, MissionCommand {
                 .filter(faction -> !catalog.isKnownFaction(faction))
                 .sorted()
                 .forEach(faction -> violations.add(Violation.of("factions", Violation.UNKNOWN_FACTION, faction)));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Mission not saved: data is invalid. mission={}, errors={}", mission.getId(), violations);
             throw new InvalidMissionException(violations);

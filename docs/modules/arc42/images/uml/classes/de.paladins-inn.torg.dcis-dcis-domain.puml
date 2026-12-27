@@ -112,6 +112,16 @@ class ArbitrationCreated {
 }
 
 
+class ArbitrationEvent {
+	{method} +arbitration () : Arbitration
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
+}
+
+
 class ArbitrationJudgeAssigned {
 	{field} -arbitration : UUID
 	{field} -automatic : boolean
@@ -299,11 +309,36 @@ class BriefingBuilder {
 }
 
 
+class BriefingEvent {
+	{method} +briefing () : Briefing
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
+}
+
+
 class BriefingPolicy {
 	{field} {static} +LOCATION_MAX_LENGTH : int
 	{field} {static} +MAX_OPERATIVES_MAX : int
 	{field} {static} +MAX_OPERATIVES_MIN : int
 	{method} +violationsOf ( briefing : Briefing ) : List
+}
+
+
+enum DcisChange {
+	{field} +CONCLUDED
+	{field} +CREATED
+	{field} +DELETED
+	{field} +JUDGE_ASSIGNED
+	{field} +NOTED
+	{field} +PUBLISHED
+	{field} +RATED
+	{field} +REGISTRATION_CHANGED
+	{field} +RESCHEDULED
+	{field} +UPDATED
+	{field} +WITHOUT_JUDGE
 }
 
 
@@ -354,6 +389,16 @@ class DebriefBuilder {
 	{method} +team ( team : Collection ) : DebriefBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : DebriefBuilder
+}
+
+
+class DebriefEvent {
+	{method} +change () : DcisChange
+	{method} +debrief () : Debrief
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
 }
 
 
@@ -435,6 +480,16 @@ class DecisionPointBuilder {
 }
 
 
+class DecisionPointEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +point () : DecisionPoint
+	{method} +toString () : String
+}
+
+
 class DecisionPointPolicy {
 	{field} {static} +LONG_TEXT_MAX_LENGTH : int
 	{field} {static} +MAX_XP : int
@@ -453,6 +508,40 @@ enum DecisionPointState {
 	{field} +DUE
 	{field} +OPEN
 	{field} +RATED
+}
+
+
+class EventHistory {
+	{field} -actor : UUID
+	{field} -text : String
+	{method} +actor () : UUID
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( actor : UUID , text : String , entries : EventHistoryEntry[] ) : EventHistory
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class EventHistoryEntry {
+	{field} -arguments : List
+	{field} -ownerId : UUID
+	{field} -pseudonymizedCreator : UUID
+	{field} -replaceable : boolean
+	{field} -textKey : String
+	{method} +arguments () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , visibility : HistoryType , textKey : String , replaceable : boolean , arguments : Object[] ) : EventHistoryEntry
+	{method} +ownerId () : UUID
+	{method} +ownerType () : HistoryOwnerType
+	{method} +pseudonymizedCreator () : UUID
+	{method} +pseudonymizing ( formerCreator : UUID ) : EventHistoryEntry
+	{method} +replaceable () : boolean
+	{method} +textKey () : String
+	{method} +toString () : String
+	{method} +visibility () : HistoryType
 }
 
 
@@ -527,6 +616,16 @@ class FactionBuilder {
 	{method} +systemName ( systemName : String ) : FactionBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : FactionBuilder
+}
+
+
+class FactionEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : Faction
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
 }
 
 
@@ -628,6 +727,16 @@ class FactionXpBuilder {
 }
 
 
+class FactionXpEvent {
+	{method} +account () : FactionXp
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +toString () : String
+}
+
+
 class HistoryEntry {
 	{field} {static} +MAX_DATA_LENGTH : int
 	{field} {static} +PSEUDONYMIZED_DATA : String
@@ -648,6 +757,7 @@ class HistoryEntry {
 	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID , type : HistoryType , data : String , clock : Clock ) : HistoryEntry
 	{method} +toBuilder () : HistoryEntryBuilder
 	{method} +toString () : String
+	{method}  {static} +violationsOf ( field : String , text : String ) : List
 	{method} +withoutCreator () : HistoryEntry
 }
 
@@ -675,6 +785,12 @@ class HistoryEntryBuilder {
 	{method} +ownerType ( ownerType : HistoryOwnerType ) : HistoryEntryBuilder
 	{method} +toString () : String
 	{method} +type ( type : HistoryType ) : HistoryEntryBuilder
+}
+
+
+interface HistoryEvent {
+	{method}  {abstract} +change () : DcisChange
+	{method}  {abstract} +history () : EventHistory
 }
 
 
@@ -809,6 +925,16 @@ class MissionBuilder {
 }
 
 
+class MissionEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +mission () : Mission
+	{method} +toString () : String
+}
+
+
 class MissionPolicy {
 	{field} {static} +NAME_MAX_LENGTH : int
 	{field} {static} +NAME_MIN_LENGTH : int
@@ -886,6 +1012,16 @@ class NoteToOperativesBuilder {
 	{method} +start ( start : OffsetDateTime ) : NoteToOperativesBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : NoteToOperativesBuilder
+}
+
+
+class NoteToOperativesEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +note () : NoteToOperatives
+	{method} +toString () : String
 }
 
 
@@ -1008,6 +1144,16 @@ class OperativeDebriefBuilder {
 	{method} +description ( description : String ) : OperativeDebriefBuilder
 	{method} +operative ( operative : UUID ) : OperativeDebriefBuilder
 	{method} +success ( success : OutcomeLevel ) : OperativeDebriefBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +operative () : Operative
 	{method} +toString () : String
 }
 
@@ -1197,6 +1343,16 @@ class ReportBuilder {
 }
 
 
+class ReportEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +report () : Report
+	{method} +toString () : String
+}
+
+
 class ReportPolicy {
 	{field} {static} +NAME_MAX_LENGTH : int
 	{field} {static} +TEXT_MAX_LENGTH : int
@@ -1367,6 +1523,10 @@ ArbitrationBuilder "1" o-- "0..*"  ArbitrationParty : parties
 ArbitrationBuilder -->  ArbitrationSubject : subject
 ArbitrationConcluded ..|>  DcisEvent
 ArbitrationCreated ..|>  DcisEvent
+ArbitrationEvent *--  Arbitration : arbitration
+ArbitrationEvent *--  DcisChange : change
+ArbitrationEvent *--  EventHistory : history
+ArbitrationEvent ..|>  HistoryEvent
 ArbitrationJudgeAssigned ..|>  DcisEvent
 ArbitrationJudgeNeeded ..|>  DcisEvent
 ArbitrationParty *--  ArbitrationPartyRole : role
@@ -1375,25 +1535,61 @@ ArbitrationSubject *--  ArbitrationSubjectType : type
 ArbitrationWithoutJudge ..|>  DcisEvent
 Briefing "1" o-- "0..*"  OperativeParticipant : team
 BriefingBuilder "1" o-- "0..*"  OperativeParticipant : team
+BriefingEvent *--  Briefing : briefing
+BriefingEvent *--  DcisChange : change
+BriefingEvent *--  EventHistory : history
+BriefingEvent ..|>  HistoryEvent
 Debrief "1" o-- "0..*"  OperativeDebrief : team
 Debrief *--  OutcomeLevel : success
 DebriefBuilder "1" o-- "0..*"  OperativeDebrief : team
 DebriefBuilder -->  OutcomeLevel : success
+DebriefEvent *--  DcisChange : change
+DebriefEvent *--  Debrief : debrief
+DebriefEvent *--  EventHistory : history
+DebriefEvent ..|>  HistoryEvent
 DecisionPoint "1" o-- "0..*"  FactionAward : awards
 DecisionPointBuilder "1" o-- "0..*"  FactionAward : awards
+DecisionPointEvent *--  DcisChange : change
+DecisionPointEvent *--  DecisionPoint : point
+DecisionPointEvent *--  EventHistory : history
+DecisionPointEvent ..|>  HistoryEvent
+EventHistory "1" o-- "0..*"  EventHistoryEntry : entries
+EventHistoryEntry *--  HistoryOwnerType : ownerType
+EventHistoryEntry *--  HistoryType : visibility
 Faction *--  FactionImage : favicon
 Faction *--  FactionImage : logo
 Faction *--  FactionImage : symbol
 FactionBuilder -->  FactionImage : favicon
 FactionBuilder -->  FactionImage : logo
 FactionBuilder -->  FactionImage : symbol
+FactionEvent *--  DcisChange : change
+FactionEvent *--  EventHistory : history
+FactionEvent *--  Faction : faction
+FactionEvent ..|>  HistoryEvent
+FactionXpEvent *--  DcisChange : change
+FactionXpEvent *--  EventHistory : history
+FactionXpEvent *--  FactionXp : account
+FactionXpEvent ..|>  HistoryEvent
 HistoryEntry *--  HistoryOwnerType : ownerType
 HistoryEntry *--  HistoryType : type
 HistoryEntryBuilder -->  HistoryOwnerType : ownerType
 HistoryEntryBuilder -->  HistoryType : type$value
+HistoryEvent ..|>  DcisEvent
 JudgeRoleLost ..|>  DcisEvent
+MissionEvent *--  DcisChange : change
+MissionEvent *--  EventHistory : history
+MissionEvent *--  Mission : mission
+MissionEvent ..|>  HistoryEvent
+NoteToOperativesEvent *--  DcisChange : change
+NoteToOperativesEvent *--  EventHistory : history
+NoteToOperativesEvent *--  NoteToOperatives : note
+NoteToOperativesEvent ..|>  HistoryEvent
 OperativeDebrief *--  OutcomeLevel : success
 OperativeDebriefBuilder -->  OutcomeLevel : success
+OperativeEvent *--  DcisChange : change
+OperativeEvent *--  EventHistory : history
+OperativeEvent *--  Operative : operative
+OperativeEvent ..|>  HistoryEvent
 OperativeParticipant *--  ParticipationStatus : status
 OperativeParticipantBuilder -->  ParticipationStatus : status$value
 OperativeReportDebrief *--  OutcomeLevel : success
@@ -1404,6 +1600,10 @@ Report "1" o-- "0..*"  OperativeReportDebrief : team
 Report *--  OutcomeLevel : success
 ReportBuilder "1" o-- "0..*"  OperativeReportDebrief : team
 ReportBuilder -->  OutcomeLevel : success
+ReportEvent *--  DcisChange : change
+ReportEvent *--  EventHistory : history
+ReportEvent *--  Report : report
+ReportEvent ..|>  HistoryEvent
 UserProfile "1" o-- "0..*"  UserRole : roles
 UserProfileBuilder "1" o-- "0..*"  UserRole : roles
 

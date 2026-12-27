@@ -503,8 +503,13 @@ messaging:
       routingKey: "torg-codex.cluster.#"
 ----
 
-The dev instance uses its own names (`torg-codex-dev.events`, `torg-codex-dev.cluster-events`) and sets
-`TORG_CODEX_MESSAGING_PREFIX=torg-codex-dev` in `env`.
+The dev instance uses its own exchange and stream queue (`torg-codex-dev.events`, `torg-codex-dev.cluster-events`)
+and sets `TORG_CODEX_MESSAGING_PREFIX=torg-codex-dev` in `env`. The routing keys are the same for every instance
+(`torg-codex.cluster.<event>`), so the binding of the dev queue MUST use the routing key `torg-codex.cluster.#`. Keep
+the binding `torg-codex-dev.cluster.#` until no replica of a release before the move to `torg-events` runs any more.
+
+If you change `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT`, also set `DRIVETHRU_LIBRARY_SYNC_REPLAY_WINDOW` to four intervals
+in seconds, minutes, or hours, for example `80s`. A starting replica reads the cluster events of this window again.
 
 The library sync sends a heartbeat every `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT` (default `10s`); a run without heartbeat
 for three intervals is restarted by the reader's next request. Results that a dying replica found but no request

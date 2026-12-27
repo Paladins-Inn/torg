@@ -16,6 +16,10 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -265,9 +269,9 @@ class HistoryServiceTest {
 
     @Test
     void textsOfChangesHaveALimit() {
-        assertThat(service.violationsOf("historyEntry", null)).isEmpty();
-        assertThat(service.violationsOf("historyEntry", "x".repeat(5000))).isEmpty();
-        assertThat(service.violationsOf("historyEntry", "x".repeat(5001)))
+        assertThat(HistoryEntry.violationsOf("historyEntry", null)).isEmpty();
+        assertThat(HistoryEntry.violationsOf("historyEntry", "x".repeat(5000))).isEmpty();
+        assertThat(HistoryEntry.violationsOf("historyEntry", "x".repeat(5001)))
                 .containsExactly(Violation.of("historyEntry", Violation.LENGTH, 1, 5000));
     }
 
@@ -309,17 +313,29 @@ class HistoryServiceTest {
 
     @Test
     void thePseudonymizationRewritesTheEntriesOfTheFormerOwnerAndNeverNamesThem() {
-        HistoryService.Pseudonymization byOwner = service.pseudonymizationOf(owner, OWNER);
-        HistoryService.Pseudonymization byOrga = service.pseudonymizationOf(owner, ORGA);
+        HistoryRecorder recorder = new HistoryRecorder(persistence, persistence::append, TEXTS, CLOCK);
+        EventHistoryEntry requested = HistoryEntries.pseudonymization(owner);
 
-        assertThat(byOwner.entry().getCreator()).as("the owner is not named, the data becomes the organisation's")
-                .isNull();
-        assertThat(byOwner.entry().getData()).isEqualTo("Deleted operative");
-        assertThat(byOwner.entry().getType()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(byOrga.entry().getCreator()).isEqualTo(ORGA_ID);
-        assertThat(byOwner.rewrite()).isEqualTo(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, owner.id(),
-                OWNER_ID, "Removed by pseudonymization", OffsetDateTime.now(CLOCK)));
-        verifyNoInteractions(persistence);
+        // The owner pseudonymizes the operative: the entry has no creator, so it never names the former owner.
+        recorder.record(new OperativeEvent(DcisChange.DELETED, Operative.newFor(OWNER_ID, CLOCK),
+                EventHistory.of(null, null, requested)));
+        // An orga pseudonymizes it: the orga is the creator.
+        recorder.record(new OperativeEvent(DcisChange.DELETED, Operative.newFor(OWNER_ID, CLOCK),
+                EventHistory.of(ORGA_ID, null, requested)));
+
+        assertThat(requested.pseudonymizedCreator()).isEqualTo(OWNER_ID);
+        ArgumentCaptor<HistoryEntry> appended = ArgumentCaptor.forClass(HistoryEntry.class);
+        ArgumentCaptor<HistoryPseudonymization> rewrites = ArgumentCaptor.forClass(HistoryPseudonymization.class);
+        verify(persistence, org.mockito.Mockito.times(2)).append(appended.capture());
+        verify(persistence, org.mockito.Mockito.times(2)).pseudonymize(rewrites.capture());
+        HistoryEntry byOwner = appended.getAllValues().get(0);
+        HistoryEntry byOrga = appended.getAllValues().get(1);
+        assertThat(byOwner.getCreator()).as("the owner is not named, the data becomes the organisation's").isNull();
+        assertThat(byOwner.getData()).isEqualTo("Deleted operative");
+        assertThat(byOwner.getType()).isEqualTo(HistoryType.PUBLIC);
+        assertThat(byOrga.getCreator()).isEqualTo(ORGA_ID);
+        assertThat(rewrites.getAllValues()).containsOnly(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE,
+                owner.id(), OWNER_ID, "Removed by pseudonymization", OffsetDateTime.now(CLOCK)));
     }
 
     @Test

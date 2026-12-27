@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
@@ -29,6 +30,7 @@ import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ApiKeyRole;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ApiKeyRow;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ApiKeysView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.AttributeField;
+import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ChannelChoice;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Csrf;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.DetailView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.DiscordView;
@@ -96,6 +98,8 @@ public class UserProfileViews {
     /** The value of {@link #VIEW_PARAMETER} that shows the profiles as tiles. */
     public static final String VIEW_TILES = "tiles";
     private static final String FIELD_ROLES = "roles";
+    private static final String PREFERRED_CHANNEL = "preferredNotificationChannel";
+    private static final String CHANNEL_TEXT = "user-profile.notification-channel.";
     private static final String FIELD_EXPIRES = "expires";
     private static final String FIELD_DESCRIPTION = "description";
     private static final String FIELD_RATE_LIMIT = "rateLimit";
@@ -231,6 +235,8 @@ public class UserProfileViews {
         facts.add(new Fact(t.text("user-profile.field.status"), status(profile, t), false));
         if (contact) {
             facts.add(new Fact(t.text("user-profile.field.email"), profile.getEmail(), false));
+            facts.add(new Fact(t.text("user-profile.field.preferredNotificationChannel"), channelFact(profile, t),
+                    false));
         }
         if (manages) {
             facts.add(new Fact(t.text("user-profile.field.timeZone"), profile.getTimeZone(), false));
@@ -389,6 +395,23 @@ public class UserProfileViews {
     public FormView form(final HttpServletRequest request, final UserProfile profile, final UserProfileTexts t,
                          final ProfileFormInput input, final List<Violation> violations,
                          final List<ProfileAttributeDefinition> editable) {
+        return form(request, profile, t, input, violations, editable, true);
+    }
+
+    /**
+     * @param request    the request.
+     * @param profile    the profile that the viewer manages.
+     * @param t          the texts.
+     * @param input      the values as entered; {@code null} for the stored values.
+     * @param violations the violations of the last attempt.
+     * @param editable   the definitions of the attributes of the profile extensions that the viewer edits.
+     * @param channel    whether the viewer changes the preferred notification channel: the owner or an admin.
+     * @return the form view.
+     */
+    @SuppressWarnings("java:S107") // the form combines the profile, the input, and the permissions of the viewer
+    public FormView form(final HttpServletRequest request, final UserProfile profile, final UserProfileTexts t,
+                         final ProfileFormInput input, final List<Violation> violations,
+                         final List<ProfileAttributeDefinition> editable, final boolean channel) {
         Set<String> invalid = violations.stream().map(Violation::field).collect(Collectors.toSet());
         String zone = input == null || input.timeZone() == null ? profile.getTimeZone() : input.timeZone();
         Map<String, String> values = input == null ? profile.getAttributes() : input.attributes();
@@ -403,7 +426,62 @@ public class UserProfileViews {
                 input == null ? profile.getVersion() : input.version(),
                 input == null ? profile.getName() : input.name(), UserProfilePolicy.NAME_MAX_LENGTH,
                 invalid.contains("name"), input == null ? profile.isPubliclyVisible() : input.publiclyVisible(),
-                zones, invalid.contains("timeZone"), attributes, messages(violations, t), csrf(request));
+                zones, invalid.contains("timeZone"), attributes, messages(violations, t), csrf(request),
+                channel ? channelChoice(profile, input, invalid.contains(PREFERRED_CHANNEL), t) : null);
+    }
+
+    /**
+     * The radio group of the preferred notification channel (ADR-055): the value as entered, otherwise the stored one.
+     * A value as entered that names no channel selects nothing.
+     */
+    private static ChannelChoice channelChoice(final UserProfile profile, final ProfileFormInput input,
+                                               final boolean invalid, final UserProfileTexts t) {
+        String value = input == null || input.preferredNotificationChannel() == null
+                ? channelValue(profile.getPreferredNotificationChannel()) : input.preferredNotificationChannel();
+        List<Option> options = new ArrayList<>();
+        options.add(new Option(NotificationChannelPreference.NONE, t.text(CHANNEL_TEXT + "none"),
+                NotificationChannelPreference.NONE.equalsIgnoreCase(value) || value.isBlank()));
+        for (NotificationChannelPreference candidate : NotificationChannelPreference.values()) {
+            options.add(new Option(candidate.value(), t.text(CHANNEL_TEXT + candidate.value()),
+                    candidate.value().equalsIgnoreCase(value)));
+        }
+        NotificationChannelPreference chosen = options.stream().filter(Option::selected).findFirst()
+                .map(option -> NotificationChannelPreference.fromValue(option.value())).orElse(null);
+        return new ChannelChoice(List.copyOf(options), invalid, channelWarning(profile, chosen, t));
+    }
+
+    private static String channelValue(final NotificationChannelPreference channel) {
+        return channel == null ? NotificationChannelPreference.NONE : channel.value();
+    }
+
+    /**
+     * @return the note that the profile has no address for the chosen channel, so the other channel is used, or that it
+     *         has no address at all; {@code null} if the chosen channel has an address.
+     */
+    private static String channelWarning(final UserProfile profile, final NotificationChannelPreference chosen,
+                                         final UserProfileTexts t) {
+        boolean discord = profile.getDiscordId() != null;
+        boolean email = profile.getEmail() != null;
+        if (!discord && !email) {
+            return t.text(CHANNEL_TEXT + "warning.none");
+        }
+        if (chosen == NotificationChannelPreference.DISCORD && !discord) {
+            return t.text(CHANNEL_TEXT + "warning.discord");
+        }
+        if (chosen == NotificationChannelPreference.EMAIL && !email) {
+            return t.text(CHANNEL_TEXT + "warning.email");
+        }
+        return null;
+    }
+
+    /**
+     * @return the label of the preferred notification channel of the profile, with the note if it has no address.
+     */
+    private static String channelFact(final UserProfile profile, final UserProfileTexts t) {
+        NotificationChannelPreference channel = profile.getPreferredNotificationChannel();
+        String label = t.text(CHANNEL_TEXT + channelValue(channel));
+        String warning = channelWarning(profile, channel, t);
+        return warning == null ? label : t.text(CHANNEL_TEXT + "with-warning", label, warning);
     }
 
     private static ZoneId parseZone(final String zone) {
@@ -628,14 +706,30 @@ public class UserProfileViews {
      * @param publiclyVisible whether the profile is publicly visible.
      * @param timeZone        the time zone.
      * @param attributes      the attributes by name.
+     * @param preferredNotificationChannel the value of the preferred notification channel; {@code null} for the
+     *                        stored one.
      */
     public record ProfileFormInput(Long version, String name, boolean publiclyVisible, String timeZone,
-                                   Map<String, String> attributes) {
+                                   Map<String, String> attributes, String preferredNotificationChannel) {
         /**
          * Copies the attributes.
          */
         public ProfileFormInput {
             attributes = attributes == null ? Map.of() : Map.copyOf(attributes);
+        }
+
+        /**
+         * The values as entered without a preferred notification channel: the form shows the stored one.
+         *
+         * @param version         the version the user opened.
+         * @param name            the name.
+         * @param publiclyVisible whether the profile is publicly visible.
+         * @param timeZone        the time zone.
+         * @param attributes      the attributes by name.
+         */
+        public ProfileFormInput(final Long version, final String name, final boolean publiclyVisible,
+                                final String timeZone, final Map<String, String> attributes) {
+            this(version, name, publiclyVisible, timeZone, attributes, null);
         }
     }
 

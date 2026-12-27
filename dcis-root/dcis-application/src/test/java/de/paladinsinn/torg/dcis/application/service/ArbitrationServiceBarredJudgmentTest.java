@@ -88,9 +88,9 @@ class ArbitrationServiceBarredJudgmentTest {
     @BeforeEach
     void setUp() {
         service = new ArbitrationService(persistence, profiles, subjects, assignment, new ArbitrationPolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), new ArbitrationFixtures.RecordingEvents(), CLOCK);
+                ArbitrationFixtures.events(historyPersistence), CLOCK);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(store.get(call.getArgument(0))));
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(profiles.findById(any())).thenReturn(Optional.of(profile(JUDGE_ID, UserRole.JUDGE)));
     }
 
@@ -104,7 +104,7 @@ class ArbitrationServiceBarredJudgmentTest {
                 .isInstanceOf(ArbitrationJudgeConflictException.class);
         assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, JUDGE))
                 .isInstanceOf(ArbitrationJudgeConflictException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test

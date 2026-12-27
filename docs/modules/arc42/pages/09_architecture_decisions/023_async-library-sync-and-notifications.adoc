@@ -100,10 +100,12 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
      also while a DriveThruRPG call hangs and while a page waits for its retry, so the watchdog does not take the run
      for stale. Status changes (completed, failed, sign-in required, cancelled) are published at once.
    * *Cluster events:* These events are Spring events. With the profile `messaging`, they also travel over RabbitMQ
-     to every replica ({adr-003}). They carry no credentials and no session id.
+     to every replica as CloudEvents of the core module `torg-events` ({adr-003}). They carry no credentials and no
+     session id.
    * *Registry per replica:* Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
-     replica reads the events of the last `replay-window` (default 4 × heartbeat); everything older is already in the
-     sessions. A replica forgets a run `registry-ttl` (default 2 h) after its last event. This setting MUST stay
+     replica reads the events of the last `replay-window` (default 4 × heartbeat, `40s`); everything older is already
+     in the sessions. The window is the start offset of the `broadcast` subscription `cluster-events`, an interval of
+     RabbitMQ; a changed heartbeat therefore needs `replay-window` in seconds, minutes, or hours. A replica forgets a run `registry-ttl` (default 2 h) after its last event. This setting MUST stay
      longer than the session timeout (default 30 min); otherwise a session that never merged the final state restarts
      the run with a full reload.
    * *Merge filter:* A filter in the reader security chain and in the browser chain of the admin surfaces merges
@@ -166,6 +168,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The cluster events travel as CloudEvents of `torg-events`; the replay window is the start offset of their
+  `broadcast` subscription ({adr-003}).
 | 2026-12-26
 | The DriveThruRPG key of the user profile loads the library after an OIDC sign-in exactly like `POST /login`; the
   merge filter also runs in the browser chain of the admin surfaces ({adr-064}).

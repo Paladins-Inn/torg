@@ -7,13 +7,11 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
 import de.paladinsinn.torg.dcis.domain.model.Report;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,8 +37,6 @@ public class JpaReportPersistenceAdapter implements ReportPersistencePort {
     private final ReportRepository repository;
     @NonNull
     private final ReportEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Report> findById(final UUID id) {
@@ -73,12 +69,10 @@ public class JpaReportPersistenceAdapter implements ReportPersistencePort {
 
     @Override
     @Transactional
-    public Report save(final Report model, final HistoryEntry entry) {
-        // One transaction: the object and the entry of its change are stored together or not at all (ADR-053).
+    public Report save(final Report model) {
         Report result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved report. id={}", result.getId());
-        history.append(entry);
         return result;
     }
 }

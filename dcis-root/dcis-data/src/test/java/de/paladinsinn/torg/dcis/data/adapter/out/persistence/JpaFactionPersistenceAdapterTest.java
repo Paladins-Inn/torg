@@ -17,7 +17,6 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -32,9 +31,9 @@ import static de.paladinsinn.torg.dcis.data.CampaignTestData.ORGA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaFactionPersistenceAdapterTest {
@@ -52,7 +51,7 @@ class JpaFactionPersistenceAdapterTest {
         repository = mock(FactionRepository.class);
         operatives = mock(OperativeRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaFactionPersistenceAdapter(repository, new FactionEntityMapperImpl(), operatives, history);
+        adapter = new JpaFactionPersistenceAdapter(repository, new FactionEntityMapperImpl(), operatives);
     }
 
     @Test
@@ -60,29 +59,27 @@ class JpaFactionPersistenceAdapterTest {
         FactionEntityMapperImpl mapper = new FactionEntityMapperImpl();
 
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaFactionPersistenceAdapter(null, mapper, operatives, history));
+                .isThrownBy(() -> new JpaFactionPersistenceAdapter(null, mapper, operatives));
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaFactionPersistenceAdapter(repository, null, operatives, history));
+                .isThrownBy(() -> new JpaFactionPersistenceAdapter(repository, null, operatives));
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaFactionPersistenceAdapter(repository, mapper, null, history));
-        assertThatNullPointerException()
-                .isThrownBy(() -> new JpaFactionPersistenceAdapter(repository, mapper, operatives, null));
+                .isThrownBy(() -> new JpaFactionPersistenceAdapter(repository, mapper, null));
     }
 
     @Test
-    void savesANewFactionAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewFactionWithoutWritingHistory() {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(id, "Created faction");
 
-        Faction saved = adapter.save(domain(id, "syn-faction"), entry);
+        Faction saved = adapter.save(domain(id, "syn-faction"));
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Faction> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Faction.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getId()).isEqualTo(id);
         assertThat(stored.getValue().getSlug()).isEqualTo("syn-faction");
         assertThat(stored.getValue().getDescription()).isEqualTo("Synthetic faction.");
@@ -101,7 +98,7 @@ class JpaFactionPersistenceAdapterTest {
                 .name("SYN Renamed").systemName("New System").cosm("aysle").cosmId(java.util.UUID.randomUUID()).created(NOW.plusDays(5))
                 .deleted(NOW.plusDays(1)).build();
 
-        Faction saved = adapter.save(changed, entry(id, "Modified faction"));
+        Faction saved = adapter.save(changed);
 
         verify(repository).saveAndFlush(stored);
         assertThat(stored.getVersion()).isEqualTo(3);
@@ -118,7 +115,7 @@ class JpaFactionPersistenceAdapterTest {
     void savesAFactionWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Faction saved = adapter.save(domain(null, "syn-faction"), entry(UUID.randomUUID(), "Created faction"));
+        Faction saved = adapter.save(domain(null, "syn-faction"));
 
         assertThat(saved.getSlug()).isEqualTo("syn-faction");
         verify(repository, org.mockito.Mockito.never()).findById(any());

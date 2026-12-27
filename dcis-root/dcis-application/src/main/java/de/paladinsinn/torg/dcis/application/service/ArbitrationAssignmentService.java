@@ -13,9 +13,13 @@ import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeNeeded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationWithoutJudge;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.JudgeAssignmentPolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -53,8 +57,6 @@ public class ArbitrationAssignmentService implements ArbitrationAssignmentComman
     @NonNull
     private final JudgeAssignmentPolicy policy;
     @NonNull
-    private final HistoryService history;
-    @NonNull
     private final DcisEventPort events;
     @NonNull
     private final Clock clock;
@@ -85,16 +87,17 @@ public class ArbitrationAssignmentService implements ArbitrationAssignmentComman
                 judgeProfiles);
         HistoryOwner owner = HistoryOwner.of(found);
         if (judge.isEmpty()) {
-            persistence.save(found.withoutJudge(clock),
-                    history.actionEntryFor(owner, HistoryAction.JUDGE_MISSING, SYSTEM));
+            Arbitration saved = persistence.save(found.withoutJudge(clock));
+            publish(DcisChange.WITHOUT_JUDGE, saved, HistoryEntries.action(owner, HistoryAction.JUDGE_MISSING));
             events.publish(new ArbitrationWithoutJudge(arbitration));
             log.warn("No judge free of conflicts for the arbitration; an admin assigns one. arbitration={}, "
                     + "judges={}", arbitration, judges.size());
             return Optional.empty();
         }
 
-        persistence.save(found.withJudge(judge.get(), clock),
-                history.actionEntryFor(owner, HistoryAction.JUDGE_ASSIGNED, SYSTEM, judge.get()));
+        Arbitration saved = persistence.save(found.withJudge(judge.get(), clock));
+        publish(DcisChange.JUDGE_ASSIGNED, saved, HistoryEntries.action(owner, HistoryAction.JUDGE_ASSIGNED,
+                judge.get()));
         events.publish(new ArbitrationJudgeAssigned(arbitration, judge.get(), true));
         log.info("Judge assigned automatically. arbitration={}, judge={}", arbitration, judge.get());
         return judge;
@@ -104,13 +107,22 @@ public class ArbitrationAssignmentService implements ArbitrationAssignmentComman
     public int releaseJudge(final UUID judge) {
         List<Arbitration> presided = persistence.findActiveByJudge(judge);
         for (Arbitration arbitration : presided) {
-            persistence.save(arbitration.withoutJudge(clock), history.actionEntryFor(HistoryOwner.of(arbitration),
-                    HistoryAction.JUDGE_REMOVED, SYSTEM, judge));
+            Arbitration saved = persistence.save(arbitration.withoutJudge(clock));
+            publish(DcisChange.UPDATED, saved, HistoryEntries.action(HistoryOwner.of(arbitration),
+                    HistoryAction.JUDGE_REMOVED, judge));
             events.publish(new ArbitrationJudgeNeeded(arbitration.getId(), judge));
         }
         log.info("Former judge released from the active arbitrations. judge={}, arbitrations={}",
                 judge, presided.size());
         return presided.size();
+    }
+
+    /**
+     * Publishes the domain event of an automatic change; its entry has no creator: it belongs to the organisation
+     * (ADR-053, ADR-060).
+     */
+    private void publish(final DcisChange change, final Arbitration changed, final EventHistoryEntry entry) {
+        events.publish(new ArbitrationEvent(change, changed, EventHistory.of(SYSTEM.profileId(), null, entry)));
     }
 
     /**

@@ -37,6 +37,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
@@ -72,14 +76,16 @@ class OperativeOwnerServiceTest {
     @Mock
     private HistoryPersistencePort historyPersistence;
 
+    private ArbitrationFixtures.RecordingEvents events;
     private OperativeOwnerService service;
     private Operative ownerless;
     private UserProfile handler;
 
     @BeforeEach
     void setUp() {
-        HistoryService history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        service = new OperativeOwnerService(operatives, profiles, history, CLOCK);
+        events = new ArbitrationFixtures.RecordingEvents(
+                new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
+        service = new OperativeOwnerService(operatives, profiles, events, CLOCK);
         ownerless = Operative.newFor(FACTION, UUID.randomUUID(), CLOCK).toBuilder().name("Syn Runner").version(5)
                 .build().pseudonymize(CLOCK).reactivate(CLOCK);
         handler = UserProfile.newFor(ISSUER, "sub-syn-handler", "syn-handler", "SYN Handler", null,
@@ -88,12 +94,11 @@ class OperativeOwnerServiceTest {
 
     @Test
     void requiresAllCollaborators() {
-        HistoryService history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(null, profiles, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(operatives, null, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(null, profiles, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(operatives, null, events, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new OperativeOwnerService(operatives, profiles, null, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeOwnerService(operatives, profiles, history, null));
+                () -> new OperativeOwnerService(operatives, profiles, events, null));
     }
 
     @Test
@@ -101,7 +106,7 @@ class OperativeOwnerServiceTest {
         for (OperativeCaller caller : new OperativeCaller[] {JUDGE, ADMIN}) {
             when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
             when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
-            when(operatives.save(any(Operative.class), any(HistoryEntry.class)))
+            when(operatives.save(any(Operative.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
             Operative result = service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, caller);
@@ -112,7 +117,8 @@ class OperativeOwnerServiceTest {
             assertThat(result.getModified()).isEqualTo(OffsetDateTime.now(CLOCK));
         }
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(operatives, org.mockito.Mockito.times(2)).save(any(Operative.class), entry.capture());
+        verify(operatives, org.mockito.Mockito.times(2)).save(any(Operative.class));
+        verify(historyPersistence, org.mockito.Mockito.times(2)).append(entry.capture());
         assertThat(entry.getValue().getData()).isEqualTo("Assigned operative to a new owner");
         assertThat(entry.getValue().getType()).isEqualTo(HistoryType.PUBLIC);
         assertThat(entry.getValue().getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
@@ -126,13 +132,14 @@ class OperativeOwnerServiceTest {
     void theTextOfTheUserReplacesTheDefaultText() {
         when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
         when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
-        when(operatives.save(any(Operative.class), any(HistoryEntry.class)))
+        when(operatives.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         service.assignOwner(FACTION, ownerless.getId(), handler.getId(), "  Back to its player ", JUDGE);
 
         ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(operatives).save(any(Operative.class), entry.capture());
+        verify(operatives).save(any(Operative.class));
+        verify(historyPersistence).append(entry.capture());
         assertThat(entry.getValue().getData()).isEqualTo("Back to its player");
     }
 
@@ -145,7 +152,7 @@ class OperativeOwnerServiceTest {
             assertThatThrownBy(() -> service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, caller))
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
-        verify(operatives, never()).save(any(Operative.class), any(HistoryEntry.class));
+        verify(operatives, never()).save(any(Operative.class));
     }
 
     @Test
@@ -171,7 +178,7 @@ class OperativeOwnerServiceTest {
                     .isInstanceOf(OperativeNotAssignableException.class)
                     .hasMessageContaining(operative.getId().toString());
         }
-        verify(operatives, never()).save(any(Operative.class), any(HistoryEntry.class));
+        verify(operatives, never()).save(any(Operative.class));
     }
 
     @Test
@@ -195,7 +202,7 @@ class OperativeOwnerServiceTest {
         assertThat(violations(commander.getId())).allSatisfy(violation -> assertThat(violation.args())
                 .doesNotContain("SYN Commander", "syn-cmd"));
         verify(operatives, never()).existsByOwnerAndName(any(), any(), any());
-        verify(operatives, never()).save(any(Operative.class), any(HistoryEntry.class));
+        verify(operatives, never()).save(any(Operative.class));
     }
 
     @Test
@@ -209,7 +216,35 @@ class OperativeOwnerServiceTest {
                 "x".repeat(HistoryEntry.MAX_DATA_LENGTH + 1), JUDGE))
                 .isInstanceOfSatisfying(InvalidOperativeException.class, invalid -> assertThat(invalid.violationCodes())
                         .extracting(Violation::field).containsExactly("name", "historyEntry"));
-        verify(operatives, never()).save(any(Operative.class), any(HistoryEntry.class));
+        verify(operatives, never()).save(any(Operative.class));
+    }
+
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void assigningAnOwnerPublishesAnUpdatedEvent() {
+        when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
+        when(profiles.findById(handler.getId())).thenReturn(Optional.of(handler));
+        when(operatives.save(any(Operative.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative result = service.assignOwner(FACTION, ownerless.getId(), handler.getId(), " Back to its player ",
+                JUDGE);
+
+        OperativeEvent event = EventAsserts.assertEvent(events.single(OperativeEvent.class), DcisChange.UPDATED,
+                JUDGE.profileId(), " Back to its player ",
+                HistoryEntries.change(HistoryOwner.of(result), HistoryAction.OWNER_ASSIGNED));
+        assertThat(event.operative()).isEqualTo(result);
+        assertThat(event.operative().getOwner()).isEqualTo(handler.getId());
+    }
+
+    @Test
+    void aRefusedAssignmentPublishesNoEvent() {
+        when(operatives.findById(ownerless.getId())).thenReturn(Optional.of(ownerless));
+
+        assertThatThrownBy(() -> service.assignOwner(FACTION, ownerless.getId(), handler.getId(), null, ORGA))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+
+        assertThat(events.all).isEmpty();
     }
 
     private java.util.List<Violation> violations(final UUID owner) {

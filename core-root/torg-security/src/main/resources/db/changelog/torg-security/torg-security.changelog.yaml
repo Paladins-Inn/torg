@@ -16,3 +16,7 @@ databaseChangeLog:
       # The visibility of the history entries (ADR-053).
       file: 2026-12-26-500-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      # The preferred notification channel of the user profiles (ADR-055).
+      file: 2026-12-27-500-expand.yaml
+      relativeToChangelogFile: true

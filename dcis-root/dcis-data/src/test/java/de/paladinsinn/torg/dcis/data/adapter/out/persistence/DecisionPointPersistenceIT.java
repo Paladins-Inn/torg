@@ -142,10 +142,10 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
     void createAdapters() {
         cleanUpDecisionPoints();
         transactions = new TransactionTemplate(transactionManager);
-        points = new JpaDecisionPointPersistenceAdapter(pointRepository, pointMapper, history);
+        points = new JpaDecisionPointPersistenceAdapter(pointRepository, pointMapper);
         assignments = new JpaDecisionPointAssignmentAdapter(entityManager, missionRepository, missionMapper,
                 reportRepository, reportMapper, noteRepository, noteMapper);
-        accounts = new JpaFactionXpPersistenceAdapter(accountRepository, accountMapper, history);
+        accounts = new JpaFactionXpPersistenceAdapter(accountRepository, accountMapper);
     }
 
     /** The shared cleanup of the base class does not know the tables of the decision points. */
@@ -516,36 +516,43 @@ class DecisionPointPersistenceIT extends DcisPersistenceTestSupport {
     private UUID faction(final String slug) {
         Faction faction = Faction.newFor(slug, "SYN " + slug, null, Faction.DEFAULT_COSM, Faction.DEFAULT_COSM_ID,
                 null, CLOCK);
-        return factions.save(faction, entry(HistoryOwnerType.FACTION, faction.getId(), ORGA, "Created")).getId();
+        return factions.save(faction).getId();
     }
 
     private DecisionPoint save(final DecisionPoint point) {
-        return inTransaction(() -> points.save(point,
-                entry(HistoryOwnerType.DECISION_POINT, point.getId(), ORGA, "Saved")));
+        // the history recorder writes the entry in the transaction of the use case (ADR-053)
+        return inTransaction(() -> {
+            DecisionPoint saved = points.save(point);
+            history.append(entry(HistoryOwnerType.DECISION_POINT, point.getId(), ORGA, "Saved"));
+            return saved;
+        });
     }
 
     private FactionXp save(final FactionXp account) {
-        return inTransaction(() -> accounts.save(account,
-                entry(HistoryOwnerType.FACTION, account.getFaction(), ORGA, "Booked")));
+        return inTransaction(() -> {
+            FactionXp saved = accounts.save(account);
+            history.append(entry(HistoryOwnerType.FACTION, account.getFaction(), ORGA, "Booked"));
+            return saved;
+        });
     }
 
     private Mission save(final Mission mission) {
-        return missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created"));
+        return missions.save(mission);
     }
 
     private Briefing save(final Briefing briefing) {
-        return briefings.save(briefing, entry(HistoryOwnerType.BRIEFING, briefing.getId(), ORGA, "Created"));
+        return briefings.save(briefing);
     }
 
     private Debrief save(final Debrief debrief) {
-        return debriefs.save(debrief, entry(HistoryOwnerType.DEBRIEF, debrief.getId(), ORGA, "Created"));
+        return debriefs.save(debrief);
     }
 
     private Report save(final Report report) {
-        return reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), ORGA, "Created"));
+        return reports.save(report);
     }
 
     private NoteToOperatives save(final NoteToOperatives note) {
-        return notes.save(note, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
+        return notes.save(note);
     }
 }

@@ -17,7 +17,6 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -39,10 +38,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaNoteToOperativesPersistenceAdapterTest {
@@ -54,7 +53,7 @@ class JpaNoteToOperativesPersistenceAdapterTest {
     void setUp() {
         repository = mock(NoteToOperativesRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaNoteToOperativesPersistenceAdapter(repository, new NoteToOperativesEntityMapperImpl(), history);
+        adapter = new JpaNoteToOperativesPersistenceAdapter(repository, new NoteToOperativesEntityMapperImpl());
     }
 
     @Test
@@ -62,11 +61,9 @@ class JpaNoteToOperativesPersistenceAdapterTest {
         NoteToOperativesEntityMapperImpl mapper = new NoteToOperativesEntityMapperImpl();
 
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaNoteToOperativesPersistenceAdapter(null, mapper, history));
+                .isThrownBy(() -> new JpaNoteToOperativesPersistenceAdapter(null, mapper));
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaNoteToOperativesPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException()
-                .isThrownBy(() -> new JpaNoteToOperativesPersistenceAdapter(repository, mapper, null));
+                .isThrownBy(() -> new JpaNoteToOperativesPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -99,19 +96,19 @@ class JpaNoteToOperativesPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewNoteAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewNoteWithoutWritingHistory() {
         NoteToOperatives note = note("Syn Note", BASE, ALPHA);
         when(repository.findById(note.getId())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created");
 
-        NoteToOperatives saved = adapter.save(note, entry);
+        NoteToOperatives saved = adapter.save(note);
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.NoteToOperatives> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.NoteToOperatives.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getPeriod()).isEqualTo("P1M");
         assertThat(stored.getValue().getFactions()).containsExactly(ALPHA);
         assertThat(saved.getId()).isEqualTo(note.getId());
@@ -126,7 +123,7 @@ class JpaNoteToOperativesPersistenceAdapterTest {
         NoteToOperatives changed = note("Syn Renamed", BASE.plusDays(2), BETA).toBuilder()
                 .id(id).version(0).created(BASE.plusDays(5)).build();
 
-        adapter.save(changed, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, id, ORGA, "Modified"));
+        adapter.save(changed);
 
         assertThat(stored.getVersion()).isEqualTo(3);
         assertThat(stored.getCreated()).isEqualTo(BASE);
@@ -140,8 +137,7 @@ class JpaNoteToOperativesPersistenceAdapterTest {
     void savesANoteWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adapter.save(note("Syn Note", BASE, ALPHA).toBuilder().id(null).build(),
-                entry(HistoryOwnerType.NOTE_TO_OPERATIVE, UUID.randomUUID(), ORGA, "Created"));
+        adapter.save(note("Syn Note", BASE, ALPHA).toBuilder().id(null).build());
 
         verify(repository, never()).findById(any());
     }

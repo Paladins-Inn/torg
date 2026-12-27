@@ -4,6 +4,7 @@
 **** xref:08_concepts/jte-with-markdown.adoc[]
 **** xref:08_concepts/asynchronus-data-handling.adoc[]
 **** xref:08_concepts/event-bus.adoc[]
+**** xref:08_concepts/events-catalogue.adoc[]
 **** xref:08_concepts/observability.adoc[]
 **** xref:08_concepts/logging-policy.adoc[]
 **** xref:08_concepts/data-protection.adoc[]

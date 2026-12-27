@@ -74,11 +74,11 @@ class ImageReferenceIT extends DcisPersistenceTestSupport {
         operatives.save(Operative.newFor(ALPHA, PLAYER_A, CLOCK).toBuilder().name("Syn-Img")
                 .portraitUrl(PORTRAIT).build());
         Mission mission = mission("Syn Mission", BASE, true, ALPHA).toBuilder().imageUrl(MISSION).build();
-        missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission"));
+        missions.save(mission);
         NoteToOperatives note = note("Syn Note", BASE, ALPHA).toBuilder().imageUrl(NOTE).build();
-        notes.save(note, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created note"));
+        notes.save(note);
         Report report = report("Syn Report", ALPHA, COMMANDER, null, BASE).toBuilder().imageUrl(REPORT).build();
-        reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created report"));
+        reports.save(report);
 
         for (String url : new String[]{PORTRAIT, MISSION, REPORT, NOTE}) {
             assertThat(adapter.isReferenced(url)).as(url).isTrue();
@@ -91,7 +91,7 @@ class ImageReferenceIT extends DcisPersistenceTestSupport {
     @Test
     void aRowWithAnOlderSpellingStillCountsAndDeletedObjectsCountToo() {
         Mission mission = mission("Syn Mission", BASE, true, ALPHA).toBuilder().imageUrl(MISSION).build();
-        missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission"));
+        missions.save(mission);
         // A row written before the canonical form, with an upper-case UUID.
         jdbc.update("UPDATE dcis_mission SET image_url = upper(image_url), deleted = now() WHERE id = ?",
                 mission.getId());

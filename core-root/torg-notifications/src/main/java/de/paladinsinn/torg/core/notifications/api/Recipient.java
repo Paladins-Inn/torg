@@ -31,6 +31,14 @@ public record Recipient(Locale locale, List<Destination> destinations, DeliveryP
         return new Recipient(locale, List.of(destinations), DeliveryPolicy.DIRECT_MESSAGE_FIRST);
     }
 
+    /**
+     * @return a person with a preferred order: the destinations in their order, the next one only after a failure of
+     *         the previous one
+     */
+    public static Recipient inOrder(Locale locale, List<Destination> destinations) {
+        return new Recipient(locale, destinations, DeliveryPolicy.IN_ORDER);
+    }
+
     /** @return a group: every destination gets the notification */
     public static Recipient group(Locale locale, Destination... destinations) {
         return new Recipient(locale, List.of(destinations), DeliveryPolicy.ALL);

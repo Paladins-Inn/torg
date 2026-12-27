@@ -1,0 +1,450 @@
+= Event Catalogue
+include::partial$config.adoc[]
+
+This page lists the asynchronous events of {system}: their routing keys, CloudEvent types, and data. Deployments use
+it to choose the routing keys of their subscriptions in the Helm chart. {adr-003} decides the rules; the page
+xref:08_concepts/event-bus.adoc[Event Bus] describes the module `torg-events` that sends and receives the events.
+
+[[conventions]]
+== Conventions
+
+The following table shows the names that every event follows.
+
+.Names of an Event
+[cols="<.<1h,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Item | Rule
+
+| Exchange
+| `<system>.events`, a topic exchange of the sending system, for example `dcis.events`.
+
+| Routing key
+| `<system>.<area>.<event>`, without faction and without version, for example `dcis.mission.created`.
+
+| CloudEvent type
+| `de.paladinsinn.torg.<system>.<area>.<event>.v<N>`, for example `de.paladinsinn.torg.dcis.mission.created.v1`.
+
+| `ce-source`
+| `/<system>`, for example `/dcis`.
+
+| `ce-subject`
+| The UUID of the object of the event.
+
+| `ce-id`
+| A random UUID per sent message. Consumers use it to detect a repeated delivery.
+
+| `ce-time`
+| The time of sending, ISO 8601 in UTC with milliseconds, for example `2026-12-27T10:15:30.123Z`.
+
+| Data
+| JSON (`contentType: application/json`). Timestamps are ISO 8601 strings with offset, UUIDs are strings, periods are
+  ISO 8601 periods such as `P1M`, and enumerations are their names in capitals.
+|===
+
+[[common-rules]]
+== Common Rules
+
+. Every area has the events `created`, `updated`, and `deleted`. Some areas add events of their domain.
+. The data of every event of an area is the full state of the object after the change. All events of an area use the
+  same data structure; the table of the area lists its fields.
+. A change that matches an event of the domain sends that event instead of `updated`, for example `published` for a
+  mission that becomes published, or `registration-changed` for a change of the team of a briefing.
+. The creation of an object is its domain start: the creation of a briefing is its scheduling, and the creation of a
+  report or a debrief is its submission. The catalogue defines no second event for it.
+. The DCIS deletes objects softly. A `deleted` event carries the last state with the field `deleted` set. A restored
+  object sends `updated` with `deleted` set to `null`.
+. Consumers treat every event except `deleted` as an upsert. They MUST be idempotent.
+. Credentials and contact data never appear in an event. Events about user profiles carry only the UUID and the
+  name.
+. The history of a change (the acting user profile, the text of the user, and the history entries) stays inside the
+  sending system ({adr-053}); it is no part of the data.
+. An incompatible change of the data introduces `v<N+1>` with the same routing key. The sender sends both versions for
+  at least six months.
+
+[[dcis]]
+== DCIS
+
+The DCIS sends its events to the exchange `dcis.events` with the source `/dcis`. A deployment that wants all events
+of the DCIS binds `dcis.#`; a deployment that wants only some areas binds, for example, `dcis.mission.*` and
+`dcis.user-profile.*`.
+
+[[dcis-events]]
+=== Events
+
+The following table lists the events of the DCIS. The CloudEvent type is `de.paladinsinn.torg.` followed by the
+routing key and `.v1`; for example, `dcis.mission.created` has the type `de.paladinsinn.torg.dcis.mission.created.v1`.
+
+.Events of the DCIS
+[cols="<.<2h,<.<3m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Area | Routing key | Sent when
+
+.3+| Notes to operatives
+| dcis.note-to-operatives.created | A note to operatives is created.
+| dcis.note-to-operatives.updated | A note is changed or restored.
+| dcis.note-to-operatives.deleted | A note is deleted.
+
+.3+| Operatives
+| dcis.operative.created | An operative is created.
+| dcis.operative.updated | An operative is changed, reactivated, given a new owner, or pseudonymized ({adr-041}).
+| dcis.operative.deleted | An operative is retired.
+
+.4+| Missions
+| dcis.mission.created | A mission is created.
+| dcis.mission.updated | A mission is changed or restored.
+| dcis.mission.deleted | A mission is deleted.
+| dcis.mission.published | A mission becomes published (`published` changes to `true`).
+
+.4+| Decision points
+| dcis.decision-point.created | A decision point is created.
+| dcis.decision-point.updated | A decision point is changed or restored.
+| dcis.decision-point.deleted | A decision point is deleted.
+| dcis.decision-point.rated | A decision point is rated, and its awards are booked.
+
+.5+| Briefings
+| dcis.briefing.created | A briefing is scheduled.
+| dcis.briefing.updated | A briefing is changed or restored.
+| dcis.briefing.deleted | A briefing is deleted.
+| dcis.briefing.rescheduled | The date, the time zone, or the location of a briefing changes.
+| dcis.briefing.registration-changed | An operative is registered, approved, confirmed, declined, added, or removed.
+
+.3+| Debriefs
+| dcis.debrief.created | A debrief is submitted.
+| dcis.debrief.updated | A debrief is changed or restored.
+| dcis.debrief.deleted | A debrief is deleted.
+
+.4+| Reports
+| dcis.report.created | A report is submitted.
+| dcis.report.updated | A report is changed or restored.
+| dcis.report.deleted | A report is deleted.
+| dcis.report.registration-changed | An operative is registered, approved, confirmed, declined, removed, or debriefed.
+
+.6+| Arbitrations
+| dcis.arbitration.created | An arbitration is started (domain event `ArbitrationCreated`, {adr-060}).
+| dcis.arbitration.updated | An arbitration, its parties, its arbitration-blocklist, or its judge change, or it is
+  restored.
+| dcis.arbitration.deleted | An arbitration is deleted.
+| dcis.arbitration.judge-assigned | A judge is assigned (`ArbitrationJudgeAssigned`).
+| dcis.arbitration.without-judge | No judge is free (`ArbitrationWithoutJudge`).
+| dcis.arbitration.concluded | The first judgment is recorded (`ArbitrationConcluded`).
+
+.3+| User profiles
+| dcis.user-profile.created | A user profile is created at the first login.
+| dcis.user-profile.updated | The name of a user profile changes.
+| dcis.user-profile.deleted | A user profile is deleted.
+|===
+
+The internal domain events `ArbitrationJudgeNeeded` and `JudgeRoleLost` stay inside the DCIS. The roles of a user
+profile are no part of its event.
+
+[[dcis-data]]
+=== Data
+
+The following tables list the fields of the data of each area. Every area except the user profiles starts with the
+common fields.
+
+.Common Fields
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the object; also `ce-subject`.
+| version | integer | The version for optimistic locking.
+| created | timestamp | The time of creation.
+| modified | timestamp | The time of the last change, or `null`.
+| deleted | timestamp | The time of deletion, or `null`.
+|===
+
+.Notes to Operatives (`note-to-operatives`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| name | string | The name of the note.
+| factions | string[] | The slugs of the factions involved.
+| description | string | The rumour.
+| internalNote | string | The internal note for `ORGA`, `JUDGE`, and `ADMIN`, or `null`.
+| publishDate | timestamp | The time the note is published to the handlers.
+| start | timestamp | The start of the validity.
+| period | period | The validity, starting at `start`.
+| imageUrl | string | The title image, or `null`.
+|===
+
+.Operatives (`operative`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| faction | string | The slug of the faction.
+| name | string | The name, or the pseudonym of a pseudonymized operative.
+| cosm | string | The slug of the cosm of origin.
+| occupation | string | The occupation, or `null`.
+| portraitUrl | string | The portrait, or `null`.
+| xp | integer | The XP.
+| clearance | string | The clearance derived from the XP, for example `ALPHA`.
+| money | integer | The money.
+| description | string | The public description, or `null`.
+| notes | string | The internal notes of the Delphi Council, or `null`.
+| pseudonymized | boolean | Whether the operative is pseudonymized ({adr-041}).
+|===
+
+The data of an operative never names its owner: neither the user profile, its name, nor the issuer or subject of its
+identity. A pseudonymized operative sends `updated` with its pseudonymized state: the pseudonym, no description, and no
+portrait. A retired operative sends `deleted` with the time of the retirement in `deleted`.
+
+.Missions (`mission`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| name | string | The name of the mission.
+| description | string | The description.
+| factions | string[] | The slugs of the factions.
+| start | timestamp | The start of the availability.
+| period | period | The availability, starting at `start`.
+| published | boolean | Whether the mission is published.
+| driveThruUrl | string | The link to the product on DriveThruRPG, or `null`.
+| successCriteria | string | The criteria of a success.
+| goodSuccessCriteria | string | The criteria of a good success.
+| outstandingSuccessCriteria | string | The criteria of an outstanding success.
+| imageUrl | string | The title image, or `null`.
+|===
+
+.Decision Points (`decision-point`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| name | string | The name of the decision point.
+| shortDescription | string | The short description.
+| longText | string | The long text.
+| image | UUID | The image of the shared image function, or `null`.
+| earliestStart | timestamp | The earliest start.
+| target | timestamp | The target date.
+| factions | string[] | The slugs of the factions.
+| rated | timestamp | The time of the rating, or `null`.
+| awards | object[] | The awards of the rating: `faction` (string), `xp` (integer), and `balanceAfter` (integer).
+|===
+
+.Briefings (`briefing`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| mission | UUID | The mission.
+| faction | string | The slug of the faction.
+| commander | UUID | The user profile of the commander.
+| commanderName | string | The name of the commander.
+| date | timestamp | The date of the game.
+| timeZone | string | The time zone of the game, for example `Europe/Berlin`.
+| location | string | The location.
+| maxOperatives | integer | The number of places.
+| reservedPlaces | integer | The number of reserved places.
+| team | object[] | The registrations: `operative` (UUID), `status` (`TENTATIVE`, `CONFIRMED`, or `DECLINED`),
+  `ownerConsent` (boolean), and `commanderConsent` (boolean).
+|===
+
+.Debriefs (`debrief`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| briefing | UUID | The briefing.
+| success | string | The outcome: `FAILED`, `SUCCESS`, `GOOD`, or `OUTSTANDING`.
+| description | string | The description.
+| team | object[] | The personal debriefs: `operative` (UUID), `description` (string), and `success` (outcome).
+|===
+
+.Reports (`report`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| name | string | The name of the report.
+| commander | UUID | The user profile of the commander.
+| commanderName | string | The name of the commander.
+| faction | string | The slug of the faction.
+| note | UUID | The note to operatives that the report answers.
+| date | timestamp | The date of the game.
+| success | string | The outcome.
+| imageUrl | string | The title image, or `null`.
+| team | object[] | The registrations with their personal debriefs: `operative` (UUID), `status`, `ownerConsent`,
+  `commanderConsent`, `description` (string), and `success` (outcome).
+|===
+
+.Arbitrations (`arbitration`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| name | string | The name of the arbitration.
+| subject | object | The subject: `type` (`DEBRIEF`, `REPORT`, `JUDGE`, or `BLOCKLIST_ENTRY`), `id` (UUID), `first`
+  (UUID or `null`), and `second` (UUID or `null`).
+| claim | string | The claim.
+| judgment | string | The judgment, or `null` while the arbitration is active.
+| judge | UUID | The user profile of the preceding judge, or `null`.
+| judgeName | string | The name of the preceding judge, or `null`.
+| judgeAssignedAt | timestamp | The time of the judge assignment, or `null`.
+| startedBy | UUID | The user profile that started the arbitration.
+| startedByName | string | Its name.
+| parties | object[] | The parties: `profile` (UUID), `name` (string), and `role` (`CLAIMANT`, `RESPONDENT`, `WITNESS`,
+  `EXPERT`, or `OTHER`).
+| blocklist | object[] | The arbitration-blocklist: `first` (UUID), `second` (UUID), and `addedBy` (UUID).
+|===
+
+.User Profiles (`user-profile`)
+[cols="<.<2m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Type | Meaning
+| id | UUID | The ID of the user profile; also `ce-subject`.
+| name | string | The name of the user; `null` in a `deleted` event.
+|===
+
+[[torg-codex]]
+== Torg Codex
+
+The Torg Codex sends cluster events between its own replicas to the exchange `torg-codex.events`
+({adr-023}, {adr-024}). They are internal: no other system subscribes to them. The stream queue
+`torg-codex.cluster-events` binds `torg-codex.cluster.#` and is read in the mode `broadcast`.
+
+The events use the following routing keys and types; the binding stays `torg-codex.cluster.#`. An instance with
+another prefix, such as `torg-codex-dev`, uses its own exchange and stream queue, but the same routing keys. The column
+**Class** names the cluster event; the adapter sends it wrapped in the record `<class>V1`. For one release, each
+event also carries the header `clusterEventType` of the former format ({adr-003}).
+
+.Cluster Events of the Torg Codex
+[cols="<.<2m,<.<3m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Class | Routing key | Meaning
+
+| LibrarySyncState | torg-codex.cluster.library-sync-state | The state of a library sync run.
+| LibrarySyncCancelRequested | torg-codex.cluster.library-sync-cancel-requested | A user cancelled a library sync.
+| LibrarySyncInterrupted | torg-codex.cluster.library-sync-interrupted | A replica found an interrupted run.
+| NotificationEnqueued | torg-codex.cluster.notification-enqueued | A notification for a channel was queued.
+| NotificationsAcknowledged | torg-codex.cluster.notifications-acknowledged | A user acknowledged notifications.
+| NotificationChannelRegistered | torg-codex.cluster.notification-channel-registered | A browser channel opened.
+| NotificationChannelCleared | torg-codex.cluster.notification-channel-cleared | A browser channel closed.
+|===
+
+The CloudEvent type is `de.paladinsinn.torg.codex.cluster.<event>.v1`, for example
+`de.paladinsinn.torg.codex.cluster.library-sync-state.v1`. The source is `/torg-codex`. The data is the record of
+the class; it carries fingerprints of API keys, never the keys.
+
+[[dead-letter-contract]]
+== Dead Letter Contract
+
+The dead letter component, the Helm chart, and `torg-events` share the following names for each `group` subscription
+`<n>` with the queue `<q>`. {adr-003} decides the behaviour.
+
+.Topology of a Group Subscription
+[cols="<.<2h,<.<3m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Item | Default name | Meaning
+
+| Queue | <q> | The quorum queue; it dead-letters through the default exchange to `<q>.dlq`.
+| Dead letter queue | <q>.dlq | Rejected messages wait here for the dead letter component.
+| Retry exchange | <q>.retry | A direct exchange; the broker user may write to it.
+| Retry queues | <q>.retry.<k> | One queue per delay `k = 1 ... n`, with the delay as `x-message-ttl`; it dead-letters
+  back to `<q>`.
+| Parking queue | <q>.parked | Messages that failed after the last retry, for a manual replay.
+|===
+
+.Properties of a Subscription
+[cols="<.<3m,<.<2m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Property below `torg.events.subscriptions.<n>` | Default | Meaning
+
+| delivery | group | `group` or `broadcast`.
+| exchange | ./. | The topic exchange of the sending system.
+| queue | <spring.application.name>.<n> | The queue to read.
+| routing-keys | ./. | The binding patterns with `*` and `#`.
+| prefetch | 10 or 100 | The prefetch; 10 for `group` and 100 for `broadcast`.
+| stream-offset | next | Only `broadcast`: `first`, `last`, `next`, an offset, or an interval such as `10m`.
+| dead-letter-queue | <q>.dlq | The dead letter queue.
+| retry.enabled | false | Switches the dead letter component on.
+| retry.exchange | <q>.retry | The retry exchange.
+| retry.queue-prefix | <q>.retry. | The prefix of the retry queues and their routing keys.
+| retry.delays | PT5S, PT26S, PT2M15S, PT11M35S, PT1H | The delays as ISO 8601 durations; their number is the
+  number of retries.
+| retry.parking-queue | <q>.parked | The parking queue.
+| retry.parking-routing-key | the parking queue | The routing key of the parking queue on the retry exchange.
+| retry.requeue-delay | PT10S | How long the dead letter component waits before it returns a message to the dead
+  letter queue that the broker did not take over.
+| retry.confirm-timeout | PT10S | How long the dead letter component waits for the confirm of the broker.
+|===
+
+The input binding `<n>-in-0` of a `group` subscription MUST keep `max-attempts: 2`, `requeue-rejected: false`, and
+`republish-to-dlq: false`, which `torg-events` sets. Otherwise the binder acknowledges a failed message instead of
+rejecting it, and the message never reaches the dead letter queue. `torg-events` also marks every exception as not
+retryable in the retry properties of this binding (`BindingRetryCustomizer`), because Spring Cloud Stream 5.1 ignores
+`default-retryable: false`; the listener then runs once for each delivery. Do not set a `@StreamRetryTemplate`: it
+becomes the default retry of every other binding.
+
+The dead letter component of `torg-events` reads the dead letter queue as the consumer `<n>-dlq` with the input binding
+`<n>-dlq-in-0`. `torg-events` derives the binding properties with the lowest precedence, so the Helm chart MAY write
+the same values into `application-messaging.yaml`:
+
+.Binding Properties of the Dead Letter Consumer
+[cols="<.<5m,<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Property below `spring.cloud.stream` | Value | Meaning
+
+| bindings.<n>-dlq-in-0.destination | <q>.dlq | The dead letter queue; the binder uses it only as a name.
+| bindings.<n>-dlq-in-0.group | <q>.dlq | The queue to read (`queue-name-group-only`).
+| bindings.<n>-dlq-in-0.consumer.max-attempts | 1 | No attempts in memory.
+| rabbit.bindings.<n>-dlq-in-0.consumer.bind-queue | false | The chart creates the queue.
+| rabbit.bindings.<n>-dlq-in-0.consumer.declare-exchange | false | The application declares nothing.
+| rabbit.bindings.<n>-dlq-in-0.consumer.queue-name-group-only | true | The group is the queue name.
+| rabbit.bindings.<n>-dlq-in-0.consumer.auto-bind-dlq | false | The queue has no dead letter queue of the binder.
+| rabbit.bindings.<n>-dlq-in-0.consumer.acknowledge-mode | MANUAL | The component acknowledges after the confirm.
+| rabbit.bindings.<n>-dlq-in-0.consumer.prefetch | 1 | One message at a time.
+|===
+
+The function `<n>-dlq` is part of `spring.cloud.function.definition`. The dead letter component works as follows:
+
+. It reads the dead letter queue and takes the retry count from the header `torg-retry-count`. A message without the
+  header, or with a header that is no number or is negative, has count `0`.
+. If the count is lower than the number of delays, it publishes the message to the retry exchange with the routing
+  key `<retry.queue-prefix><count + 1>` and the header `torg-retry-count: <count + 1>`. The message keeps its body,
+  its content type, and all application headers (`ce-*`, `torg-routing-key`, and others). The component removes the
+  headers of the broker and the binder: `x-death`, `x-first-death-*`, `x-last-death-*`, `amqp_*`, `scst_*`, `id`, and
+  `timestamp`. The original routing key stays in `torg-routing-key`; if this header is missing, the component takes
+  the routing key from the rejection entry of `x-death`. It publishes with publisher confirms and the flag
+  `mandatory`, and acknowledges the message only after the confirm.
+. Otherwise, it logs the message at `ERROR` with `ce-id`, `ce-type`, `ce-subject`, `ce-source`, the routing key, the
+  retry count, the reason and queue of the first death, and the class of the failure from the header
+  `x-exception-fqcn` if the broker or the binder set it, but never the data and never the message of an exception. It
+  publishes the message without the header `torg-retry-count` to the retry exchange with the parking routing key and
+  acknowledges it. If parking fails, it logs this at `ERROR`, counts the message as dropped, and acknowledges it
+  anyway.
+. If the broker does not confirm a retry (nack, timeout, or no queue takes the message), the component does not
+  acknowledge the message. It waits for `retry.requeue-delay` and returns the message to the dead letter queue. It
+  repeats this as long as the topology is broken, so a message that cannot be republished is neither lost nor
+  retried in a tight loop. The delivery limit of a quorum queue (20 by default since RabbitMQ 4.0) ends the
+  repetition; the chart SHOULD configure the dead letter queue so that this limit is high, or dead-letters to the
+  parking queue.
+
+A parked message has no `torg-retry-count`, so a manual replay starts a full retry cycle. Two replays work:
+
+* a shovel from `<q>.parked` to the queue `<q>` (delete after the queue length), or
+* a publication to the exchange of the subscription with the routing key from the header `torg-routing-key`.
+
+A retried or replayed message can arrive at the queue with the name of a queue of the subscription as routing key
+(`<q>`, `<q>.parked`, `<q>.dlq`, or `<q>.retry.<k>`). The consumer of the subscription then reads the routing key
+from `torg-routing-key` and checks it against the routing key patterns and the CloudEvent type as for any other
+message. If the header is missing, the consumer rejects the message, so it is dead-lettered and parked again after
+the retries, and not acknowledged.
+
+.Metrics of the Events
+[cols="<.<3m,<.<2m,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Micrometer name | Tags | Meaning
+
+| torg.events.published | type, outcome | Sent events; outcome `sent`, `not-sent`, or `failed`. The tag `type` is
+  the registered CloudEvent type, or `unknown`.
+| torg.events.consumed | subscription, type, outcome | Received events; outcome `delivered`, `filtered`,
+  `unknown-type`, `unreadable`, or `failed`. The tag `type` is a CloudEvent type of the registry, or `unknown`, so
+  foreign headers create no new time series.
+| torg.events.dead.letter.retried | subscription, attempt | Messages that the dead letter component sent to a retry
+  queue.
+| torg.events.dead.letter.parked | subscription | Messages moved to the parking queue after the last retry.
+| torg.events.dead.letter.dropped | subscription | Messages dropped because parking failed.
+|===
+
+The alerts use these metrics:
+
+* The length of each retry queue comes from the broker metric `rabbitmq_detailed_queue_messages`. An alert fires when
+  a message waits in `<q>.retry.3` or a later retry queue, that is, after more than two retries.
+* An alert fires when `torg_events_dead_letter_dropped_total` grows. Parked messages
+  (`torg_events_dead_letter_parked_total`) need a manual replay.

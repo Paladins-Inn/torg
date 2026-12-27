@@ -10,6 +10,7 @@ import de.paladinsinn.security.GenerationAwareSecurityContextRepository;
 import de.paladinsinn.torg.codex.api.security.CodexOidcAuthoritiesMapper;
 import de.paladinsinn.torg.codex.api.security.CodexReaderOidcAuthentication;
 import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
+import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -17,6 +18,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Stores an OpenID Connect (OIDC) sign-in in the one session of the Torg Codex (ADR-064). The OIDC sign-in replaces a
@@ -67,7 +69,14 @@ final class CodexOidcSignIn {
         }
         OAuth2AuthenticationToken oidc = (OAuth2AuthenticationToken) signIn;
         String channelId = notifications == null ? null : notifications.getOrCreateChannelId(request, true);
+        Optional<UUID> profileId = signIn.getAuthorities().stream().filter(UserProfileAuthority.class::isInstance)
+                .map(UserProfileAuthority.class::cast).map(UserProfileAuthority::profileId).findFirst();
+        if (profileId.isEmpty()) {
+            return sessionAuthentication.authenticateStoredKey(key.get(), channelId, signIn,
+                    details -> CodexReaderOidcAuthentication.of(oidc, details), request, response);
+        }
+        // The run of the profile tells the user about a failure by the preferred notification channel (ADR-055).
         return sessionAuthentication.authenticateStoredKey(key.get(), channelId, signIn,
-                details -> CodexReaderOidcAuthentication.of(oidc, details), request, response);
+                details -> CodexReaderOidcAuthentication.of(oidc, details), request, response, profileId.get());
     }
 }

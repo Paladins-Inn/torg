@@ -108,8 +108,7 @@ class DcisArbitrationWiringIT {
                         .modified(OffsetDateTime.now(CLOCK)).name("Syn Arbitration")
                         .subject(ArbitrationSubject.debrief(UUID.randomUUID())).claim("Synthetic claim.")
                         .startedBy(claimant.getId()).judge(former.getId()).judgeAssignedAt(OffsetDateTime.now(CLOCK))
-                        .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT)).build(),
-                entry(id, "Created arbitration"));
+                        .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT)).build());
 
         // The former judge is deactivated: torg-security publishes the closing, the DCIS turns it into JudgeRoleLost,
         // and the listener reassigns (ADR-060, ADR-064).

@@ -7,12 +7,10 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.FactionXpEntityMapper;
 import de.paladinsinn.torg.dcis.data.model.FactionXpAccount;
 import de.paladinsinn.torg.dcis.data.repository.FactionXpAccountRepository;
 import de.paladinsinn.torg.dcis.domain.model.FactionXp;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -40,8 +38,6 @@ public class JpaFactionXpPersistenceAdapter implements FactionXpPersistencePort 
     private final FactionXpAccountRepository repository;
     @NonNull
     private final FactionXpEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<FactionXp> find(final UUID faction) {
@@ -55,8 +51,7 @@ public class JpaFactionXpPersistenceAdapter implements FactionXpPersistencePort 
 
     @Override
     @Transactional
-    public FactionXp save(final FactionXp account, final HistoryEntry entry) {
-        // One transaction: the account and the entry of its change are stored together or not at all (ADR-053).
+    public FactionXp save(final FactionXp account) {
         Optional<FactionXpAccount> existing = repository.findById(account.getFaction());
         Integer stored = existing.map(FactionXpAccount::getVersion).orElse(null);
         if (!Objects.equals(account.getVersion(), stored)) {
@@ -77,7 +72,6 @@ public class JpaFactionXpPersistenceAdapter implements FactionXpPersistencePort 
             throw new ConcurrentChangeException(HistoryOwnerType.FACTION, account.getFaction(), account.getVersion(),
                     null);
         }
-        history.append(entry);
         log.debug("Saved XP account. faction={}, balance={}", result.getFaction(), result.getBalance());
         return result.toBuilder().slug(account.getSlug()).build();
     }

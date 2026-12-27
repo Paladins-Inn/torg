@@ -44,6 +44,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static de.paladinsinn.torg.dcis.data.CampaignTestData.ALPHA;
 import static de.paladinsinn.torg.dcis.data.CampaignTestData.BASE;
@@ -78,6 +80,9 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
 
     @Autowired
     private JpaHistoryPersistenceAdapter history;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     @Autowired
     private JpaFactionPersistenceAdapter factions;
@@ -261,14 +266,12 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
     void deletingAnOperativeRemovesItsRegistrationsForBriefingsAndItsDebriefs() {
         Operative leaving = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
         Operative staying = adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quincy").build());
-        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA),
-                campaignEntry(HistoryOwnerType.MISSION));
+        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA));
         Briefing briefing = briefings.save(briefing(mission.getId(), ALPHA, COMMANDER, BASE,
                         registration(leaving.getId(), ParticipationStatus.CONFIRMED),
-                        registration(staying.getId(), ParticipationStatus.TENTATIVE)),
-                campaignEntry(HistoryOwnerType.BRIEFING));
+                        registration(staying.getId(), ParticipationStatus.TENTATIVE)));
         debriefs.save(debrief(briefing.getId(), BASE, operativeDebrief(leaving.getId()),
-                operativeDebrief(staying.getId())), campaignEntry(HistoryOwnerType.DEBRIEF));
+                operativeDebrief(staying.getId())));
 
         adapter.deleteById(leaving.getId());
 
@@ -286,8 +289,7 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE,
                         member(leaving.getId(), ParticipationStatus.CONFIRMED)
                                 .withDebrief("Synthetic report text", OutcomeLevel.GOOD),
-                        member(staying.getId(), ParticipationStatus.TENTATIVE)),
-                campaignEntry(HistoryOwnerType.REPORT));
+                        member(staying.getId(), ParticipationStatus.TENTATIVE)));
 
         adapter.deleteById(leaving.getId());
 
@@ -329,12 +331,9 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         Operative owned = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Owned").build());
         Operative organisation = adapter.save(Operative.newFor((UUID) null, CLOCK).toBuilder().name("Quin-Orga")
                 .build());
-        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA),
-                campaignEntry(HistoryOwnerType.MISSION));
-        Briefing briefing = briefings.save(briefing(mission.getId(), ALPHA, COMMANDER, BASE),
-                campaignEntry(HistoryOwnerType.BRIEFING));
-        Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE),
-                campaignEntry(HistoryOwnerType.REPORT));
+        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA));
+        Briefing briefing = briefings.save(briefing(mission.getId(), ALPHA, COMMANDER, BASE));
+        Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE));
         history.append(entry(owned.getId(), PLAYER_A, HistoryType.PUBLIC, "written by the owner", BASE));
         history.append(entry(owned.getId(), null, HistoryType.PUBLIC, "written by the organisation", BASE.plusDays(1)));
 
@@ -403,7 +402,12 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         Operative operative = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-History").build();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 
-        adapter.save(operative, entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
+        // the use case and the history recorder share one transaction (ADR-053)
+        TransactionTemplate useCase = new TransactionTemplate(transactions);
+        useCase.executeWithoutResult(status -> {
+            adapter.save(operative);
+            history.append(entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
+        });
 
         assertThat(adapter.findById(operative.getId())).isPresent();
         assertThat(texts(operative.getId(), EnumSet.allOf(HistoryType.class), null, false))
@@ -412,8 +416,10 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
 
         // an entry that can not be stored rolls the change back
         Operative renamed = adapter.findById(operative.getId()).orElseThrow().toBuilder().name("Quin-Rolled").build();
-        assertThatThrownBy(() -> adapter.save(renamed, entry(operative.getId(), STRANGER, HistoryType.PUBLIC,
-                "Modified operative", now))).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> useCase.executeWithoutResult(status -> {
+            adapter.save(renamed);
+            history.append(entry(operative.getId(), STRANGER, HistoryType.PUBLIC, "Modified operative", now));
+        })).isInstanceOf(DataIntegrityViolationException.class);
         assertThat(adapter.findById(operative.getId()).orElseThrow().getName()).isEqualTo("Quin-History");
         assertThat(texts(operative.getId(), EnumSet.allOf(HistoryType.class), null, false)).hasSize(1);
     }
@@ -452,7 +458,8 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         Operative operative = Operative.newFor(PLAYER_C, CLOCK).toBuilder().name("Quin-Former").build();
         UUID id = operative.getId();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        adapter.save(operative, entry(id, PLAYER_C, HistoryType.PUBLIC, "Created operative", now.minusMinutes(3)));
+        adapter.save(operative);
+        history.append(entry(id, PLAYER_C, HistoryType.PUBLIC, "Created operative", now.minusMinutes(3)));
         history.append(entry(id, PLAYER_C, HistoryType.PRIVATE, "note of the former owner", now.minusMinutes(2)));
         history.append(entry(id, COMMANDER, HistoryType.SECRET, "ruling of the commander", now.minusMinutes(1)));
         history.append(entry(UUID.randomUUID(), PLAYER_C, HistoryType.PUBLIC, "other operative", now));
@@ -461,16 +468,18 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, PLAYER_C,
                 HistoryEntry.PSEUDONYMIZED_DATA, now);
 
-        // a failing entry rolls back the rewrite and the pseudonymization
-        assertThatThrownBy(() -> adapter.pseudonymize(stored.pseudonymize(CLOCK),
-                entry(id, STRANGER, HistoryType.PUBLIC, "Deleted operative", now), rewrite))
+        // The use case and the history recorder share one transaction (ADR-053): a failing entry rolls back the rewrite
+        // and the pseudonymization.
+        TransactionTemplate useCase = new TransactionTemplate(transactions);
+        assertThatThrownBy(() -> useCase.executeWithoutResult(status -> pseudonymize(stored, rewrite,
+                entry(id, STRANGER, HistoryType.PUBLIC, "Deleted operative", now))))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(adapter.findById(id).orElseThrow().getOwner()).isEqualTo(PLAYER_C);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?",
                 Integer.class, PLAYER_C)).isEqualTo(3);
 
-        adapter.pseudonymize(stored.pseudonymize(CLOCK),
-                entry(id, null, HistoryType.PUBLIC, "Deleted operative", now), rewrite);
+        useCase.executeWithoutResult(status -> pseudonymize(stored, rewrite,
+                entry(id, null, HistoryType.PUBLIC, "Deleted operative", now)));
 
         assertThat(adapter.findById(id).orElseThrow().getOwner()).isNull();
         List<HistoryEntry> entries = history.find(HistoryOwnerType.OPERATIVE, id, EnumSet.allOf(HistoryType.class),
@@ -488,11 +497,19 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 Integer.class, PLAYER_C)).isEqualTo(1);
     }
 
+    /** The steps of the pseudonymization: the use case stores the operative, the history recorder writes the history. */
+    private void pseudonymize(final Operative stored, final HistoryPseudonymization rewrite, final HistoryEntry entry) {
+        adapter.save(stored.pseudonymize(CLOCK));
+        history.pseudonymize(rewrite);
+        history.append(entry);
+    }
+
     @Test
     void theHistoryIsNeverLoadedWithTheOperativeAndOutlivesIt() {
         Operative operative = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Lazy").build();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        adapter.save(operative, entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
+        adapter.save(operative);
+        history.append(entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
 
         assertThat(adapter.findById(operative.getId())).isPresent();
         adapter.deleteById(operative.getId());
@@ -508,7 +525,8 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
     void roundTripsFactionsWithTheEntryOfTheChange() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         Faction created = Faction.newFor("syn-faction", "SYN Faction", "Synthetic faction.", "tharkold", TH, "SYN System", CLOCK);
-        factions.save(created, factionEntry(created.getId(), "Created faction", now));
+        factions.save(created);
+        history.append(factionEntry(created.getId(), "Created faction", now));
 
         Faction loaded = factions.findBySlug("syn-faction").orElseThrow();
         assertThat(loaded.getId()).isEqualTo(created.getId());
@@ -522,8 +540,8 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_type = 'FACTION'"
                 + " AND owner_id = ?", Integer.class, created.getId())).isEqualTo(1);
 
-        factions.save(loaded.withDetails("SYN Renamed", null, null, CLOCK),
-                factionEntry(created.getId(), "Modified faction", now));
+        factions.save(loaded.withDetails("SYN Renamed", null, null, CLOCK));
+        history.append(factionEntry(created.getId(), "Modified faction", now));
         assertThat(factions.findById(created.getId()).orElseThrow())
                 .satisfies(faction -> {
                     assertThat(faction.getSlug()).isEqualTo("syn-faction");
@@ -540,10 +558,10 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         for (String slug : List.of("syn-c", "syn-a", "syn-b")) {
             Faction faction = Faction.newFor(slug, "SYN " + slug, null, "core-earth", Faction.DEFAULT_COSM_ID, null, CLOCK);
-            factions.save(faction, factionEntry(faction.getId(), "Created faction", now));
+            factions.save(faction);
         }
         Faction deleted = factions.findBySlug("syn-b").orElseThrow().delete(CLOCK);
-        factions.save(deleted, factionEntry(deleted.getId(), "Deleted faction", now));
+        factions.save(deleted);
 
         assertThat(factions.findAllActive()).extracting(Faction::getSlug).containsExactly("syn-a", "syn-c");
         Page<Faction> second = factions.findAllActive(new PageRequest(1, 1));
@@ -555,8 +573,7 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
                 assertThat(faction.isDeleted()).isTrue());
 
         Faction duplicate = Faction.newFor("syn-b", "SYN again", null, "core-earth", Faction.DEFAULT_COSM_ID, null, CLOCK);
-        assertThatThrownBy(() -> factions.save(duplicate,
-                factionEntry(duplicate.getId(), "Created faction", now)))
+        assertThatThrownBy(() -> factions.save(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

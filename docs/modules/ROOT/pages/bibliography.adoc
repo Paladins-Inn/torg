@@ -31,6 +31,14 @@ The bibliography is shared between all components of the whole {system} project.
 | [[cnpg-services,CNPG-SERVICES]]CNPG-SERVICES
 | **The CloudNativePG Contributors**, 'Service Management'. CloudNativePG documentation, [Online]. Available: https://cloudnative-pg.io/documentation/current/service_management/
 
+| [[cloudevents,CLOUDEVENTS]]CLOUDEVENTS
+| **CNCF Serverless Working Group**, CloudEvents Specification, version 1.0.2. [Online].
+  Available: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md
+
+| [[cloudevents-amqp,CLOUDEVENTS-AMQP]]CLOUDEVENTS-AMQP
+| **CNCF Serverless Working Group**, AMQP Protocol Binding for CloudEvents, version 1.0.2. [Online].
+  Available: https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/bindings/amqp-protocol-binding.md
+
 | [[common-mark,COMMON-MARK]]COMMON-MARK
 | [Online]. CommonMark specification. Available: https://commonmark.org
 

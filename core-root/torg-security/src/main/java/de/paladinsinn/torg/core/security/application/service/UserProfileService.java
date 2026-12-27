@@ -28,6 +28,7 @@ import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPers
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
@@ -73,6 +74,10 @@ import java.util.stream.Collectors;
 public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     private static final String NONE = "none";
     private static final String FIELD_ROLE = "role";
+    private static final String PREFERRED_CHANNEL = "preferredNotificationChannel";
+    /** The values of the preferred notification channel, for the violation. */
+    private static final String CHANNEL_VALUES = String.join(", ", NotificationChannelPreference.DISCORD.value(),
+            NotificationChannelPreference.EMAIL.value(), NotificationChannelPreference.NONE);
 
     private final UserProfilePersistencePort persistence;
     private final ProfileHistoryPersistencePort history;
@@ -240,10 +245,13 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         boolean admin = access.isAdmin(caller);
         Map<String, String> attributes = changes.attributes() == null ? stored.getAttributes()
                 : policy.extensions().merge(stored.getAttributes(), changes.attributes(), owner, admin);
-        UserProfile toSave = stored.withDetails(changes.name(), changes.publiclyVisible(), changes.timeZone(),
+        List<Violation> violations = new ArrayList<>();
+        UserProfile details = stored.withDetails(changes.name(), changes.publiclyVisible(), changes.timeZone(),
                 attributes, clock);
+        UserProfile toSave = owner || admin
+                ? withPreferredChannel(details, changes.preferredNotificationChannel(), violations) : details;
 
-        List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
+        violations.addAll(policy.violationsOf(toSave));
         toSave.getAttributes().forEach((name, value) -> policy.extensions().definition(name)
                 .ifPresent(definition -> extensions.forEach(extension ->
                         violations.addAll(extension.violationsOf(toSave, definition, value)))));
@@ -260,6 +268,23 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         return result;
     }
 
+    /**
+     * The preferred notification channel of the changes (ADR-055): {@code null} keeps the stored one; a value that
+     * names no channel adds a violation and keeps the stored one.
+     */
+    private UserProfile withPreferredChannel(final UserProfile profile, final String value,
+                                             final List<Violation> violations) {
+        if (value == null) {
+            return profile;
+        }
+        try {
+            return profile.withPreferredNotificationChannel(NotificationChannelPreference.fromValue(value), clock);
+        } catch (IllegalArgumentException unknown) {
+            violations.add(Violation.of(PREFERRED_CHANNEL, Violation.NOT_ALLOWED, CHANNEL_VALUES));
+            return profile;
+        }
+    }
+
     /** The names of the changed fields, never their values (ADR-022). */
     private static List<String> changedFields(final UserProfile stored, final UserProfile changed) {
         List<String> result = new ArrayList<>();
@@ -271,6 +296,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         if (!stored.getTimeZone().equals(changed.getTimeZone())) {
             result.add("timeZone");
+        }
+        if (stored.getPreferredNotificationChannel() != changed.getPreferredNotificationChannel()) {
+            result.add(PREFERRED_CHANNEL);
         }
         Set<String> attributes = new TreeSet<>(stored.getAttributes().keySet());
         attributes.addAll(changed.getAttributes().keySet());

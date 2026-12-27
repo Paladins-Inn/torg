@@ -301,7 +301,23 @@ public class DriveThruLibrarySynchronizer {
      */
     public void startRun(final UUID runId, final String channelId, final ApiKeyFingerprint fingerprint,
                          final DrivethruToken sessionToken) {
-        Run run = newRun(runId, channelId, fingerprint, sessionToken, support.clock().millis());
+        startRun(runId, channelId, fingerprint, sessionToken, null);
+    }
+
+    /**
+     * Starts a run for a user profile: like {@link #startRun(UUID, String, ApiKeyFingerprint, DrivethruToken)}, and a
+     * failure of the run also publishes {@link LibrarySyncFailedForProfile}, so the user learns about it by the
+     * preferred notification channel of the profile (ADR-055). A restart on another replica does not know the profile.
+     *
+     * @param runId        sync run id stored in the session
+     * @param channelId    session notification channel, or {@code null}
+     * @param fingerprint  API-key fingerprint
+     * @param sessionToken key-free session token
+     * @param profileId    the user profile of an OpenID Connect sign-in; {@code null} for a DriveThruRPG sign-in
+     */
+    public void startRun(final UUID runId, final String channelId, final ApiKeyFingerprint fingerprint,
+                         final DrivethruToken sessionToken, final UUID profileId) {
+        Run run = newRun(runId, channelId, fingerprint, sessionToken, support.clock().millis(), profileId);
         publishState(run, SyncStatus.RUNNING);
         publishIfPresent(channelId, UserNotificationRequested.info(channelId, SYNC_STARTED_TITLE, SYNC_STARTED_MESSAGE));
         submit(run);
@@ -326,7 +342,7 @@ public class DriveThruLibrarySynchronizer {
         }
         long epoch = Math.max(support.clock().millis(),
                 support.registry().find(runId).map(known -> known.epoch() + 1).orElse(0L));
-        Run run = newRun(runId, channelId, fingerprint, sessionToken, epoch);
+        Run run = newRun(runId, channelId, fingerprint, sessionToken, epoch, null);
         support.metrics().restarted();
         publishState(run, SyncStatus.RUNNING);
         publishIfPresent(channelId, UserNotificationRequested.warning(
@@ -381,11 +397,11 @@ public class DriveThruLibrarySynchronizer {
     }
 
     private Run newRun(final UUID runId, final String channelId, final ApiKeyFingerprint fingerprint,
-                       final DrivethruToken sessionToken, final long epoch) {
+                       final DrivethruToken sessionToken, final long epoch, final UUID profileId) {
         return new Run(Objects.requireNonNull(runId, "runId"), channelId,
                 Objects.requireNonNull(fingerprint, "fingerprint"),
                 Objects.requireNonNull(sessionToken, "sessionToken").sessionCopy(), epoch,
-                support.properties().replicaId());
+                support.properties().replicaId(), profileId);
     }
 
     private void submit(final Run run) {
@@ -400,6 +416,7 @@ public class DriveThruLibrarySynchronizer {
                 support.metrics().ended(LibrarySyncMetrics.REJECTED);
                 publishIfPresent(run.channelId(), UserNotificationRequested.error(
                         run.channelId(), SYNC_FAILED_TITLE, SYNC_FAILED_MESSAGE, null));
+                publishProfileFailure(run, false);
             }
         }
     }
@@ -446,6 +463,7 @@ public class DriveThruLibrarySynchronizer {
                 publishIfPresent(run.channelId(), UserNotificationRequested.error(run.channelId(),
                         REAUTH_REQUIRED_TITLE, REAUTH_REQUIRED_MESSAGE,
                         NotificationAction.navigateUrl("Sign in again", "/login")));
+                publishProfileFailure(run, true);
             }
         } catch (RuntimeException failure) {
             if (stoppedBeforeFailure(run, observation)) {
@@ -461,6 +479,7 @@ public class DriveThruLibrarySynchronizer {
                         .log("DriveThruRPG background library synchronization failed.");
                 publishIfPresent(run.channelId(), UserNotificationRequested.error(
                         run.channelId(), SYNC_FAILED_TITLE, SYNC_FAILED_MESSAGE, null));
+                publishProfileFailure(run, false);
             }
         } finally {
             heartbeat.cancel(false);
@@ -615,6 +634,16 @@ public class DriveThruLibrarySynchronizer {
         }
     }
 
+    /**
+     * Tells the user profile of the run that the run failed (ADR-055); a run without a profile tells nobody beyond the
+     * session.
+     */
+    private void publishProfileFailure(final Run run, final boolean reauthRequired) {
+        if (run.profileId() != null && eventPublisher != null) {
+            eventPublisher.publishEvent(new LibrarySyncFailedForProfile(run.profileId(), run.runId(), reauthRequired));
+        }
+    }
+
     /** Thrown inside the worker when the reader cancelled the run. */
     private static class RunCancelledException extends RuntimeException {
         private static final long serialVersionUID = 1L;
@@ -635,14 +664,18 @@ public class DriveThruLibrarySynchronizer {
         private final DrivethruToken token;
         private final long epoch;
         private final String owner;
+        /** The user profile of an OpenID Connect sign-in; {@code null} for a DriveThruRPG sign-in. */
+        private final UUID profileId;
         private final Set<String> codexIds = new LinkedHashSet<>();
         private final AtomicBoolean finished = new AtomicBoolean();
         private final AtomicBoolean cancelRequested = new AtomicBoolean();
         private volatile String customerId;
 
         // Explicit constructor: it derives the customer ID from the token, which Lombok cannot express.
+        @SuppressWarnings("java:S107") // the identity of the run
         Run(final UUID runId, final String channelId, final ApiKeyFingerprint fingerprint,
-            final DrivethruToken token, final long epoch, final String owner) {
+            final DrivethruToken token, final long epoch, final String owner, final UUID profileId) {
+            this.profileId = profileId;
             this.runId = runId;
             this.channelId = channelId;
             this.fingerprint = fingerprint;
@@ -674,6 +707,10 @@ public class DriveThruLibrarySynchronizer {
 
         String owner() {
             return owner;
+        }
+
+        UUID profileId() {
+            return profileId;
         }
 
         String customerId() {

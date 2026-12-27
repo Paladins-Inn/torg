@@ -76,18 +76,10 @@ class DecisionPointAdaptersTest {
         NoteToOperativesRepository notes = mock(NoteToOperativesRepository.class);
         NoteToOperativesEntityMapper noteMapper = mock(NoteToOperativesEntityMapper.class);
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointPersistenceAdapter(null, pointMapper,
-                history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointPersistenceAdapter(points, null,
-                history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointPersistenceAdapter(points, pointMapper,
-                null));
-        assertThatNullPointerException().isThrownBy(() -> new JpaFactionXpPersistenceAdapter(null, accountMapper,
-                history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaFactionXpPersistenceAdapter(accounts, null,
-                history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaFactionXpPersistenceAdapter(accounts, accountMapper,
-                null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointPersistenceAdapter(null, pointMapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointPersistenceAdapter(points, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaFactionXpPersistenceAdapter(null, accountMapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaFactionXpPersistenceAdapter(accounts, null));
         assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointAssignmentAdapter(null, missions,
                 missionMapper, reports, reportMapper, notes, noteMapper));
         assertThatNullPointerException().isThrownBy(() -> new JpaDecisionPointAssignmentAdapter(em, null,
@@ -110,11 +102,10 @@ class DecisionPointAdaptersTest {
         when(repository.findById(any())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenThrow(new ObjectOptimisticLockingFailureException("syn", null));
         JpaDecisionPointPersistenceAdapter adapter = new JpaDecisionPointPersistenceAdapter(repository,
-                new DecisionPointEntityMapperImpl(), history);
+                new DecisionPointEntityMapperImpl());
         DecisionPoint point = DecisionPoint.builder().id(UUID.randomUUID()).name("Syn").faction("syn-alpha").build();
 
-        assertThatThrownBy(() -> adapter.save(point, entry(HistoryOwnerType.DECISION_POINT, point.getId(), ORGA,
-                "Saved"))).isInstanceOfSatisfying(ConcurrentChangeException.class,
+        assertThatThrownBy(() -> adapter.save(point)).isInstanceOfSatisfying(ConcurrentChangeException.class,
                 error -> assertThat(error.getId()).isEqualTo(point.getId()));
         verify(history, never()).append(any());
     }
@@ -127,12 +118,12 @@ class DecisionPointAdaptersTest {
                 .thenThrow(new DataIntegrityViolationException("syn"))
                 .thenThrow(new ObjectOptimisticLockingFailureException("syn", null));
         JpaFactionXpPersistenceAdapter adapter = new JpaFactionXpPersistenceAdapter(repository,
-                new FactionXpEntityMapperImpl(), history);
+                new FactionXpEntityMapperImpl());
         FactionXp account = FactionXp.empty(UUID.randomUUID(), "syn-alpha").book(1, CLOCK);
         HistoryEntry booked = entry(HistoryOwnerType.FACTION, account.getFaction(), ORGA, "Booked");
 
-        assertThatThrownBy(() -> adapter.save(account, booked)).isInstanceOf(ConcurrentChangeException.class);
-        assertThatThrownBy(() -> adapter.save(account, booked)).isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> adapter.save(account)).isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> adapter.save(account)).isInstanceOf(ConcurrentChangeException.class);
         verify(history, never()).append(any());
     }
 

@@ -92,6 +92,7 @@ class ArbitrationAssignmentService {
 	{method} +assignAutomatically ( arbitration : UUID , excludedJudge : UUID ) : Optional
 	{method} +hasStandingConflict ( arbitration : Arbitration , judge : UUID ) : boolean
 	{method} +isBarred ( arbitration : Arbitration , judge : UUID ) : boolean
+	{method} -publish ( change : DcisChange , changed : Arbitration , entry : EventHistoryEntry ) : void
 	{method} +releaseJudge ( judge : UUID ) : int
 }
 
@@ -149,7 +150,7 @@ interface ArbitrationPersistencePort {
 	{method}  {abstract} +findActiveByJudge ( judge : UUID ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +lastJudgeAssignments ( judges : Collection ) : Map
-	{method}  {abstract} +save ( arbitration : Arbitration , entry : HistoryEntry ) : Arbitration
+	{method}  {abstract} +save ( arbitration : Arbitration ) : Arbitration
 	{method}  {abstract} +search ( filter : ArbitrationFilter , viewer : UUID , request : PageRequest ) : Page
 }
 
@@ -181,6 +182,8 @@ class ArbitrationService {
 	{method} +mayStart ( subject : ArbitrationSubject , caller : OperativeCaller ) : boolean
 	{method}  {static} -notFound ( id : UUID ) : ArbitrationNotFoundException
 	{method}  {static} -parties ( involvement : Involvement , involved : boolean , caller : OperativeCaller ) : List
+	{method} -publish ( change : DcisChange , changed : Arbitration , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
+	{method} -publishAction ( change : DcisChange , changed : Arbitration , action : HistoryAction , caller : OperativeCaller , arguments : Object[] ) : void
 	{method} -releaseJudge ( arbitration : Arbitration , reason : HistoryAction , caller : OperativeCaller ) : Arbitration
 	{method} +removeBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
 	{method} -requireEditable ( id : UUID , caller : OperativeCaller ) : Arbitration
@@ -279,7 +282,7 @@ interface BriefingPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
 	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
-	{method}  {abstract} +save ( briefing : Briefing , entry : HistoryEntry ) : Briefing
+	{method}  {abstract} +save ( briefing : Briefing ) : Briefing
 	{method}  {abstract} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +searchOfPublishedMissions ( faction : String , filter : BriefingFilter , request : PageRequest ) : Page
 }
@@ -311,7 +314,7 @@ class BriefingService {
 	{method}  {static} -authorizeEdit ( briefing : Briefing , caller : OperativeCaller ) : void
 	{method} -briefingsOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
-	{method} -change ( stored : Briefing , participant : OperativeParticipant , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Briefing
+	{method} -change ( stored : Briefing , participant : OperativeParticipant , action : HistoryAction , caller : OperativeCaller ) : Briefing
 	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
@@ -331,6 +334,8 @@ class BriefingService {
 	{method} +operativesOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +participants ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method} +participants ( briefing : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method} -publish ( change : DcisChange , changed : Briefing , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
+	{method} -publishRegistration ( saved : Briefing , action : HistoryAction , operative : UUID , caller : OperativeCaller ) : void
 	{method} +register ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : Briefing
 	{method} -requireKnown ( faction : String ) : void
@@ -339,6 +344,7 @@ class BriefingService {
 	{method}  {static} ~requireOwnCommander ( commander : UUID , caller : OperativeCaller ) : void
 	{method}  {static} -requireParticipant ( briefing : Briefing , operative : UUID ) : OperativeParticipant
 	{method}  {static} -requireSignedIn ( caller : OperativeCaller ) : void
+	{method}  {static} -rescheduled ( before : Briefing , after : Briefing ) : boolean
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Briefing
 	{method} +search ( faction : String , filter : BriefingFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
@@ -462,7 +468,7 @@ interface DebriefPersistencePort {
 	{method}  {abstract} +findByBriefing ( briefing : UUID ) : Optional
 	{method}  {abstract} +findByBriefings ( briefings : Collection ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +save ( debrief : Debrief , entry : HistoryEntry ) : Debrief
+	{method}  {abstract} +save ( debrief : Debrief ) : Debrief
 	{method}  {abstract} +search ( faction : String , filter : DebriefFilter , viewer : UUID , request : PageRequest ) : Page
 }
 
@@ -487,6 +493,7 @@ class DebriefService {
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
 	{method} -handlesOperator ( briefing : Briefing , caller : OperativeCaller ) : boolean
 	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : DebriefNotFoundException
+	{method} -publish ( change : DcisChange , changed : Debrief , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} -readable ( debrief : Debrief , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Debrief
 	{method} +search ( faction : String , filter : DebriefFilter , request : PageRequest , caller : OperativeCaller ) : Page
@@ -580,7 +587,7 @@ class DecisionPointNotFoundException {
 
 interface DecisionPointPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +save ( point : DecisionPoint , entry : HistoryEntry ) : DecisionPoint
+	{method}  {abstract} +save ( point : DecisionPoint ) : DecisionPoint
 	{method}  {abstract} +search ( filter : DecisionPointFilter , ratedOnly : boolean , now : OffsetDateTime , request : PageRequest ) : Page
 }
 
@@ -623,6 +630,7 @@ class DecisionPointService {
 	{method} +newDecisionPoint ( faction : String ) : DecisionPoint
 	{method}  {static} -notFound ( id : UUID ) : DecisionPointNotFoundException
 	{method}  {static} -owner ( id : UUID ) : HistoryOwner
+	{method} -publish ( change : DcisChange , changed : DecisionPoint , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} +rate ( id : UUID , xp : Map , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method} +ratedOfFaction ( faction : String , request : PageRequest ) : Page
 	{method} -requireActive ( id : UUID ) : DecisionPoint
@@ -712,6 +720,7 @@ class FactionImageService {
 	{method} -download ( change : FactionImageChange , data : Map , violations : List ) : void
 	{method} -dropReplaced ( before : FactionImage , after : FactionImage , caller : OperativeCaller ) : void
 	{method} -imageOf ( change : FactionImageChange , before : FactionImage , data : Map , caller : OperativeCaller ) : FactionImage
+	{method} -publish ( change : DcisChange , changed : Faction , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 }
 
 
@@ -741,7 +750,7 @@ interface FactionPersistencePort {
 	{method}  {abstract} +findAllActive ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySlug ( slug : String ) : Optional
-	{method}  {abstract} +save ( faction : Faction , entry : HistoryEntry ) : Faction
+	{method}  {abstract} +save ( faction : Faction ) : Faction
 	{method}  {abstract} +slugExists ( slug : String ) : boolean
 }
 
@@ -765,6 +774,7 @@ class FactionService {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySlug ( slug : String ) : Optional
 	{method} +list ( request : PageRequest ) : Page
+	{method} -publish ( change : DcisChange , changed : Faction , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} -remove ( stored : Faction , caller : OperativeCaller ) : void
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
@@ -790,7 +800,7 @@ interface FactionXpCommand {
 interface FactionXpPersistencePort {
 	{method}  {abstract} +find ( faction : UUID ) : Optional
 	{method}  {abstract} +findAll () : List
-	{method}  {abstract} +save ( account : FactionXp , entry : HistoryEntry ) : FactionXp
+	{method}  {abstract} +save ( account : FactionXp ) : FactionXp
 }
 
 
@@ -839,6 +849,18 @@ enum HistoryAction {
 
 interface HistoryCommand {
 	{method}  {abstract} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
+}
+
+
+class HistoryEntries {
+	{method}  {static} +action ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
+	{method}  {static} -actionOf ( owner : HistoryOwner , action : HistoryAction , type : HistoryType , arguments : Object[] ) : EventHistoryEntry
+	{method}  {static} +change ( owner : HistoryOwner , action : HistoryAction ) : EventHistoryEntry
+	{method}  {static} +participation ( activity : HistoryOwner , action : HistoryAction , operative : UUID ) : EventHistoryEntry
+	{method}  {static} +privateAction ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
+	{method}  {static} +pseudonymization ( owner : HistoryOwner ) : EventHistoryEntry
+	{method}  {static} +registration ( activity : HistoryOwner , action : HistoryAction , operative : UUID , actor : UUID ) : List
+	{method}  {static} +text ( type : HistoryOwnerType , id : UUID , key : String , replaceable : boolean , arguments : Object[] ) : EventHistoryEntry
 }
 
 
@@ -894,26 +916,26 @@ interface HistoryQuery {
 }
 
 
+class HistoryRecorder {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +record ( event : HistoryEvent ) : List
+	{method} -textOf ( entry : EventHistoryEntry , text : String ) : String
+}
+
+
 class HistoryService {
 	{field} {static} -MANUAL_TYPES : Map
 	{field} {static} +READ_ALL_ROLES : Set
 	{field} -clock : Clock
 	{field} {static} -log : Logger
-	{method} +actionEntryFor ( owner : HistoryOwner , action : HistoryAction , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
-	{method} -actionEntryOf ( owner : HistoryOwner , action : HistoryAction , type : HistoryType , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
 	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +allowedTypes ( caller : OperativeCaller ) : Set
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
 	{method} +entryFor ( owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
-	{method} +participationEntryFor ( owner : HistoryOwner , action : HistoryAction , operative : UUID , caller : OperativeCaller ) : HistoryEntry
-	{method} +privateActionEntryFor ( owner : HistoryOwner , action : HistoryAction , caller : OperativeCaller , arguments : Object[] ) : HistoryEntry
-	{method} +pseudonymizationOf ( owner : HistoryOwner , caller : OperativeCaller ) : Pseudonymization
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
-	{method} +record ( entry : HistoryEntry ) : HistoryEntry
-	{method} +recordRegistration ( activity : HistoryOwner , action : HistoryAction , operative : Operative , caller : OperativeCaller ) : List
-	{method} +violationsOf ( field : String , text : String ) : List
 }
 
 
@@ -1035,7 +1057,7 @@ class MissionNotFoundException {
 interface MissionPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIds ( ids : Collection ) : List
-	{method}  {abstract} +save ( mission : Mission , entry : HistoryEntry ) : Mission
+	{method}  {abstract} +save ( mission : Mission ) : Mission
 	{method}  {abstract} +search ( faction : String , filter : MissionFilter , publishedOnly : boolean , request : PageRequest ) : Page
 }
 
@@ -1061,6 +1083,7 @@ class MissionService {
 	{method} -inFaction ( mission : Mission , requestedFaction : String ) : boolean
 	{method} +newMission ( faction : String ) : Mission
 	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : MissionNotFoundException
+	{method} -publish ( change : DcisChange , mission : Mission , text : String , caller : OperativeCaller , action : HistoryAction ) : void
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : Mission
 	{method} -requireKnown ( faction : String ) : void
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Mission
@@ -1127,7 +1150,7 @@ class NoteToOperativesNotFoundException {
 
 interface NoteToOperativesPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +save ( note : NoteToOperatives , entry : HistoryEntry ) : NoteToOperatives
+	{method}  {abstract} +save ( note : NoteToOperatives ) : NoteToOperatives
 	{method}  {abstract} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
 }
 
@@ -1153,6 +1176,7 @@ class NoteToOperativesService {
 	{method}  {static} ~handledFactions ( caller : OperativeCaller , operatives : OperativePersistencePort ) : Set
 	{method} +newNote ( faction : String ) : NoteToOperatives
 	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : NoteToOperativesNotFoundException
+	{method} -publish ( change : DcisChange , changed : NoteToOperatives , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} +reportsOfNote ( note : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : NoteToOperatives
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : NoteToOperatives
@@ -1290,6 +1314,7 @@ class OperativeOwnerService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{method} +assignOwner ( faction : String , id : UUID , owner : UUID , historyEntry : String , caller : OperativeCaller ) : Operative
+	{method} -publish ( change : DcisChange , changed : Operative , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} -violationsOf ( owner : UUID ) : List
 }
 
@@ -1303,9 +1328,7 @@ interface OperativePersistencePort {
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
-	{method}  {abstract} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method}  {abstract} +save ( operative : Operative ) : Operative
-	{method}  {abstract} +save ( operative : Operative , entry : HistoryEntry ) : Operative
 	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 }
 
@@ -1390,6 +1413,7 @@ class OperativeService {
 	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method} -pseudonymizeStored ( target : Operative , caller : OperativeCaller ) : Operative
+	{method} -publish ( change : DcisChange , changed : Operative , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
 	{method} +reactivate ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {static} -refuseFrozen ( stored : Operative , caller : OperativeCaller ) : void
 	{method} -require ( faction : String , id : UUID ) : Operative
@@ -1537,6 +1561,11 @@ class ParticipantTile {
 }
 
 
+interface ProfileHistoryPort {
+	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
+}
+
+
 class ProfileName {
 	{field} -id : UUID
 	{field} -name : String
@@ -1544,16 +1573,6 @@ class ProfileName {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
-	{method} +toString () : String
-}
-
-
-class Pseudonymization {
-	{field} -entry : HistoryEntry
-	{method} +entry () : HistoryEntry
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +rewrite () : HistoryPseudonymization
 	{method} +toString () : String
 }
 
@@ -1633,7 +1652,7 @@ interface ReportPersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
-	{method}  {abstract} +save ( report : Report , entry : HistoryEntry ) : Report
+	{method}  {abstract} +save ( report : Report ) : Report
 	{method}  {abstract} +search ( faction : String , filter : ReportFilter , viewer : UUID , request : PageRequest ) : Page
 }
 
@@ -1658,7 +1677,7 @@ class ReportService {
 	{field} -policy : ReportPolicy
 	{method}  {static} -authorizeEdit ( report : Report , caller : OperativeCaller ) : void
 	{method} +awaitingOwnerConsent ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Set
-	{method} -change ( stored : Report , member : OperativeReportDebrief , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Report
+	{method} -change ( stored : Report , member : OperativeReportDebrief , action : HistoryAction , caller : OperativeCaller ) : Report
 	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
 	{method} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
 	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : OutcomeLevel , caller : OperativeCaller ) : Report
@@ -1677,6 +1696,8 @@ class ReportService {
 	{method} -operativesOf ( reports : List ) : Map
 	{method} +participants ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method} +participants ( report : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method} -publish ( change : DcisChange , changed : Report , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
+	{method} -publishRegistration ( saved : Report , entries : List , caller : OperativeCaller ) : void
 	{method} +register ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method} +reportsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : Report
@@ -1846,19 +1867,17 @@ ActivityService *--  UserProfilePersistencePort : profiles
 ActivityService ..|>  ActivityQuery
 ArbitrationAssignmentService *--  ArbitrationPersistencePort : persistence
 ArbitrationAssignmentService *--  DcisEventPort : events
-ArbitrationAssignmentService *--  HistoryService : history
 ArbitrationAssignmentService *--  OperativeCaller : SYSTEM
 ArbitrationAssignmentService *--  UserProfilePersistencePort : profiles
 ArbitrationAssignmentService ..|>  ArbitrationAssignmentCommand
 ArbitrationBlacklistNotice *--  ArbitrationBlacklistNotice : NONE
 ArbitrationBlacklistService *--  ArbitrationPersistencePort : persistence
-ArbitrationBlacklistService *--  HistoryService : history
+ArbitrationBlacklistService *--  DcisEventPort : events
 ArbitrationBlacklistService ..|>  ArbitrationBlacklistNotice
 ArbitrationService *--  ArbitrationAssignmentService : assignment
 ArbitrationService *--  ArbitrationPersistencePort : persistence
 ArbitrationService *--  ArbitrationSubjects : subjects
 ArbitrationService *--  DcisEventPort : events
-ArbitrationService *--  HistoryService : history
 ArbitrationService *--  UserProfilePersistencePort : profiles
 ArbitrationService ..|>  ArbitrationCommand
 ArbitrationService ..|>  ArbitrationQuery
@@ -1869,8 +1888,8 @@ ArbitrationSubjects *--  OperativePersistencePort : operatives
 ArbitrationSubjects *--  ReportPersistencePort : reports
 BriefingService *--  BriefingPersistencePort : persistence
 BriefingService *--  CatalogReferencePort : catalog
+BriefingService *--  DcisEventPort : events
 BriefingService *--  DebriefPersistencePort : debriefs
-BriefingService *--  HistoryService : history
 BriefingService *--  MissionPersistencePort : missions
 BriefingService *--  OperativePersistencePort : operatives
 BriefingService ..|>  BriefingCommand
@@ -1883,8 +1902,8 @@ BulletinBoardService ..|>  BulletinBoardQuery
 DcisEventPort *--  DcisEventPort : NONE
 DebriefService *--  BriefingPersistencePort : briefings
 DebriefService *--  CatalogReferencePort : catalog
+DebriefService *--  DcisEventPort : events
 DebriefService *--  DebriefPersistencePort : persistence
-DebriefService *--  HistoryService : history
 DebriefService *--  OperativePersistencePort : operatives
 DebriefService ..|>  DebriefCommand
 DebriefService ..|>  DebriefQuery
@@ -1892,31 +1911,32 @@ DecisionPointEvaluationService *--  DecisionPointAssignmentPort : assignments
 DecisionPointEvaluationService *--  DecisionPointPersistencePort : points
 DecisionPointEvaluationService ..|>  DecisionPointEvaluationQuery
 DecisionPointService *--  CatalogReferencePort : catalog
+DecisionPointService *--  DcisEventPort : events
 DecisionPointService *--  DecisionPointPersistencePort : persistence
 DecisionPointService *--  FactionPersistencePort : factions
 DecisionPointService *--  FactionXpPersistencePort : accounts
-DecisionPointService *--  HistoryService : history
-DecisionPointService *--  HistoryTextPort : texts
 DecisionPointService ..|>  DecisionPointCommand
 DecisionPointService ..|>  DecisionPointQuery
 FactionImageChange *--  Action : action
+FactionImageService *--  DcisEventPort : events
 FactionImageService *--  FactionImageStorePort : store
 FactionImageService *--  FactionPersistencePort : persistence
-FactionImageService *--  HistoryService : history
 FactionImageService *--  ImageReferencePort : references
 FactionImageService *--  RemoteImagePort : remote
 FactionImageService ..|>  FactionImageCommand
 FactionService *--  CatalogReferencePort : catalog
+FactionService *--  DcisEventPort : events
 FactionService *--  FactionPersistencePort : persistence
-FactionService *--  HistoryService : history
 FactionService ..|>  FactionCommand
 FactionService ..|>  FactionQuery
+FactionXpService *--  DcisEventPort : events
 FactionXpService *--  FactionPersistencePort : factions
 FactionXpService *--  FactionXpPersistencePort : accounts
-FactionXpService *--  HistoryService : history
-FactionXpService *--  HistoryTextPort : texts
 FactionXpService ..|>  FactionXpCommand
 FactionXpService ..|>  FactionXpQuery
+HistoryRecorder *--  HistoryPersistencePort : persistence
+HistoryRecorder *--  HistoryTextPort : texts
+HistoryRecorder *--  ProfileHistoryPort : profiles
 HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand
@@ -1930,24 +1950,25 @@ InvalidNoteToOperativesException --|>  InvalidDataException
 InvalidReportException --|>  InvalidDataException
 InvalidUserProfileException --|>  InvalidDataException
 MissionService *--  CatalogReferencePort : catalog
-MissionService *--  HistoryService : history
+MissionService *--  DcisEventPort : events
 MissionService *--  MissionPersistencePort : persistence
 MissionService *--  TitleImages : titleImages
 MissionService ..|>  MissionCommand
 MissionService ..|>  MissionQuery
 NoteToOperativesService *--  CatalogReferencePort : catalog
-NoteToOperativesService *--  HistoryService : history
+NoteToOperativesService *--  DcisEventPort : events
 NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence
 NoteToOperativesService *--  OperativePersistencePort : operatives
 NoteToOperativesService *--  ReportPersistencePort : reports
 NoteToOperativesService *--  TitleImages : titleImages
 NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
-OperativeOwnerService *--  HistoryService : history
+OperativeOwnerService *--  DcisEventPort : events
 OperativeOwnerService *--  OperativePersistencePort : operatives
 OperativeOwnerService *--  UserProfilePersistencePort : profiles
 OperativeOwnerService ..|>  OperativeOwnerCommand
 OperativeService *--  CatalogReferencePort : catalog
+OperativeService *--  DcisEventPort : events
 OperativeService *--  HistoryService : history
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  TitleImages : titleImages
@@ -1956,12 +1977,11 @@ OperativeService ..|>  OperativeQuery
 OutcomeFilter *--  OutcomeSource : source
 OutcomeOperative *--  OutcomeRow : row
 OutcomeRow *--  OutcomeSource : source
-Pseudonymization *--  HistoryPseudonymization : rewrite
 RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 RemoteImageException *--  Reason : reason
 ReportService *--  CatalogReferencePort : catalog
-ReportService *--  HistoryService : history
+ReportService *--  DcisEventPort : events
 ReportService *--  NoteToOperativesPersistencePort : notes
 ReportService *--  OperativePersistencePort : operatives
 ReportService *--  ReportPersistencePort : persistence

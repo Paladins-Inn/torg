@@ -25,6 +25,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.ALPHA_ID;
 import static de.paladinsinn.torg.dcis.application.service.DecisionPointFixtures.BETA_ID;
@@ -58,14 +60,15 @@ class FactionXpServiceTest {
 
     private DecisionPointFixtures.Accounts accounts;
     private FactionPersistencePort factions;
+    private ArbitrationFixtures.RecordingEvents events;
     private FactionXpService service;
 
     @BeforeEach
     void setUp() {
         accounts = new DecisionPointFixtures.Accounts();
         factions = DecisionPointFixtures.factions();
-        service = new FactionXpService(factions, accounts,
-                new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK), TEXTS, CLOCK);
+        events = DecisionPointFixtures.events(new DecisionPointFixtures.Points(), accounts);
+        service = new FactionXpService(factions, accounts, events, CLOCK);
     }
 
     @Test
@@ -171,12 +174,36 @@ class FactionXpServiceTest {
 
     @Test
     void theServiceRequiresAllCollaborators() {
-        HistoryService texts = new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK);
+        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(null, accounts, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, null, events, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, accounts, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, accounts, events, null));
+    }
 
-        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(null, accounts, texts, TEXTS, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, null, texts, TEXTS, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, accounts, null, TEXTS, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, accounts, texts, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionXpService(factions, accounts, texts, TEXTS, null));
+    // ---- domain events (ADR-053): no use case skips its event ----
+
+    @Test
+    void aBalanceChangePublishesAnUpdatedEventWithTheOldAndTheNewBalance() {
+        accounts.put(ALPHA_ID, ALPHA, 4);
+
+        FactionXp result = service.change(ALPHA, 10, null, " SYN text ", JUDGE);
+
+        FactionXpEvent event = EventAsserts.assertEvent(events.single(FactionXpEvent.class), DcisChange.UPDATED,
+                ServiceFixtures.JUDGE_ID, " SYN text ",
+                HistoryEntries.text(HistoryOwnerType.FACTION, ALPHA_ID, "history.faction.xp-changed", true,
+                        "4", "10"));
+        assertThat(event.account()).isEqualTo(result);
+        assertThat(event.account().getBalance()).isEqualTo(10);
+        assertThat(accounts.entries).extracting(HistoryEntry::getData).containsExactly("SYN text");
+    }
+
+    @Test
+    void aRefusedBalanceChangePublishesNoEvent() {
+        assertThatThrownBy(() -> service.change(ALPHA, -1, null, null, JUDGE))
+                .isInstanceOf(InvalidDecisionPointException.class);
+        assertThatThrownBy(() -> service.change(ALPHA, 1, null, null, HANDLER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+
+        assertThat(events.all).isEmpty();
     }
 }

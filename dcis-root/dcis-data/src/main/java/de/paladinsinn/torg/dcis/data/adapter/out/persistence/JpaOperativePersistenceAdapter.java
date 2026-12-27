@@ -10,13 +10,10 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
@@ -51,8 +48,6 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     private final OperativeRepository repository;
     @NonNull
     private final OperativeEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Operative> findById(final UUID id) {
@@ -148,24 +143,6 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
             log.info("Operative not saved: name taken. id={}", entity.getId());
             throw InvalidOperativeException.of(List.of(Violation.of("name", Violation.NAME_TAKEN)));
         }
-    }
-
-    @Override
-    @Transactional
-    public Operative save(final Operative operative, final HistoryEntry entry) {
-        // One transaction: the operative and the entry of its change are stored together or not at all (ADR-053).
-        Operative saved = save(operative);
-        history.append(entry);
-        return saved;
-    }
-
-    @Override
-    @Transactional
-    public Operative pseudonymize(
-            final Operative operative, final HistoryEntry entry, final HistoryPseudonymization pseudonymization) {
-        // One transaction: the entries of the former owner lose their creator together with the operative (ADR-053).
-        history.pseudonymize(pseudonymization);
-        return save(operative, entry);
     }
 
     @Override

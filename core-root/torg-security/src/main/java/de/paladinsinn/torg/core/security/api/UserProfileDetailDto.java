@@ -27,6 +27,8 @@ import java.util.UUID;
  * @param email                 the email address; owner and admin.
  * @param discordId             the linked Discord id; owner and admin.
  * @param driveThruRpgKeyStored whether a DriveThruRPG key is stored; owner and admin.
+ * @param preferredNotificationChannel the preferred notification channel, {@code discord} or {@code email}; absent
+ *                              without a preference; owner and admin (ADR-055).
  * @param attributes            the visible attributes of the profile extensions; owner and admin.
  * @param created               when the profile was created; owner and admin.
  * @param modified              when the profile was changed last; owner and admin.
@@ -41,7 +43,8 @@ import java.util.UUID;
 @SuppressWarnings("java:S107") // the fields of the resource
 public record UserProfileDetailDto(UUID id, String userName, String name, List<String> roles, String status,
                                    Long version, Boolean publiclyVisible, String timeZone, String email,
-                                   String discordId, Boolean driveThruRpgKeyStored, Map<String, String> attributes,
+                                   String discordId, Boolean driveThruRpgKeyStored,
+                                   String preferredNotificationChannel, Map<String, String> attributes,
                                    String created, String modified, String issuer, String subject, String locked,
                                    String closedAt, String purgeAfter, Boolean retentionHold) {
 }

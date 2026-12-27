@@ -520,23 +520,23 @@ class CampaignSearchIT extends DcisPersistenceTestSupport {
     }
 
     private Mission save(final Mission mission) {
-        return missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created"));
+        return missions.save(mission);
     }
 
     private Briefing save(final Briefing briefing) {
-        return briefings.save(briefing, entry(HistoryOwnerType.BRIEFING, briefing.getId(), ORGA, "Created"));
+        return briefings.save(briefing);
     }
 
     private Debrief save(final Debrief debrief) {
-        return debriefs.save(debrief, entry(HistoryOwnerType.DEBRIEF, debrief.getId(), ORGA, "Created"));
+        return debriefs.save(debrief);
     }
 
     private Report save(final Report report) {
-        return reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), ORGA, "Created"));
+        return reports.save(report);
     }
 
     private NoteToOperatives save(final NoteToOperatives note) {
-        return notes.save(note, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
+        return notes.save(note);
     }
 
     private List<String> missionNames(final String faction, final MissionFilter filter, final boolean publishedOnly) {

@@ -3,8 +3,8 @@ include::partial$config.adoc[]
 
 [NOTE]
 ====
-We used Guava's EventBus in the past, but now we use Spring Event for better integration with the Spring ecosystem.
-In addition, Guava's EventBus is deprecated and the maintainers themselves recommend using other implementations.
+The systems use Spring events (`ApplicationEventPublisher` and `@EventListener`) inside one process. The core module
+`torg-events` carries them between processes as CloudEvents ({adr-003}).
 ====
 
 The *Spring Events*, part of the Spring, implements a *publish-subscribe (pub-sub)* messaging pattern. This design pattern decouples the components that send events (publishers) from those that handle them (subscribers).
@@ -19,47 +19,39 @@ Spring Events allows objects to communicate with each other *without being tight
 * *Type-based routing*: Events are dispatched to subscribers based on the event's type.
 * *Annotation-driven*: Methods that should handle events are annotated with `@EventListener`.
 * *Thread-safe*: Internally synchronized so that multiple threads can safely post events or register subscribers.
-* *Synchronous by default*: Event handlers are called in the same thread as the caller that posts the event (can be made async with `AsyncEventBus`).
+* *Synchronous by default*: Spring calls the listeners in the thread of the publisher. A listener with
+  `@TransactionalEventListener` runs after the commit of the transaction of the publisher.
 
-== 🧱 Basic Components
+== Basic Components
 
-=== 1. EventBus Instance
+=== Event Class
 
-[source,java,opts=novalidate]
-----
-EventBus eventBus = new SpringEventBus();
-----
-
-=== 2. Event Class
+An event is an immutable value, usually a record.
 
 [source,java,opts=novalidate]
 ----
-@Builder
-@AllArgsConstructor
-@Getter
-public class UserCreatedEvent {
-    private final String username;
+public record UserCreatedEvent(UUID id, String name) {
 }
 ----
 
-=== 3. Subscriber
+=== Subscriber
 
 [source,java,opts=novalidate]
 ----
+@Component
 public class UserEventListener {
     @EventListener
     public void handleUserCreated(UserCreatedEvent event) {
-        System.out.println("Identity created: " + event.getUsername());
+        log.info("User created. id={}", event.id());
     }
 }
 ----
 
-=== 4. Posting an Event
+=== Posting an Event
 
 [source,java,opts=novalidate]
 ----
-eventBus.register(new UserEventListener());
-eventBus.publishEvent(new UserCreatedEvent("Alice"));
+applicationEventPublisher.publishEvent(new UserCreatedEvent(id, "Alice"));
 ----
 
 == ⚡ Use Cases
@@ -69,19 +61,144 @@ eventBus.publishEvent(new UserCreatedEvent("Alice"));
 * Decoupling business logic from controllers or services
 * In-process communication within complex systems
 
-== 🌐 Cluster events between replicas ({adr-003}, {adr-023})
+[[torg-events]]
+== Events Between Processes
+
+Spring events stay inside one JVM. The core module `torg-events` sends them to other systems and to the other
+replicas of the same system, and it turns received events back into Spring events ({adr-003}). The listeners are the
+same `@EventListener` methods in both cases. The page xref:08_concepts/events-catalogue.adoc[Event Catalogue] lists the
+events.
+
+=== Event Classes
+
+An event class is a record with the annotation `@CloudEventType` of the package `de.paladinsinn.torg.core.events.api`.
+The package is free of frameworks, so a domain module can define event classes.
+
+[source,java,opts=novalidate]
+----
+@CloudEventType(value = "de.paladinsinn.torg.dcis.mission.created.v1", routingKey = "dcis.mission.created")
+public record MissionCreatedV1(UUID id, Integer version, String name /* ... the full state */)
+        implements CloudEventSubject {
+    @Override
+    public String cloudEventSubject() {
+        return id.toString();
+    }
+}
+----
+
+* `CloudEventSubject` is optional. Its value becomes the attribute `ce-subject`.
+* The type registry finds the annotated classes in the packages of `torg.events.packages` at the start. The start
+  fails if two classes claim the same CloudEvent type or if a name breaks the naming rules.
+* The event carries the full state of its object, but never credentials, contact data, or session IDs.
+
+=== Sending
+
+A use case publishes the event as a Spring event. With the broker, `torg-events` forwards every registered event whose
+routing key starts with `<torg.events.system>.` to the exchange of the system: after the commit inside a transaction,
+at once without one. Sending is best effort: a failure is logged and counted in `torg.events.published`, and the
+business transaction is not affected.
+
+The port `EventSender` sends an event at once, without waiting for a commit. With the broker it only sends to the
+broker; a `broadcast` subscription brings the event back to every replica. Without the broker it publishes the event
+as a local Spring event. The cluster events of the Torg Codex use it behind `ClusterEventPort`.
+
+=== Receiving
+
+Each subscription reads one queue. Its routing key patterns are the filter list: the Helm chart binds the queue with
+them, and the consumer applies them again.
+
+[source,yaml]
+----
+torg:
+  events:
+    system: torg-codex                       # the own system: exchange torg-codex.events, source /torg-codex
+    packages:
+      - de.paladinsinn.torg.dcis.events      # the event classes to register
+    subscriptions:
+      dcis-events:                           # consumer bean and binding dcis-events-in-0
+        delivery: group                      # quorum queue, the replicas compete
+        exchange: dcis.events
+        queue: torg-codex.dcis-events
+        routing-keys:
+          - dcis.mission.*
+          - dcis.user-profile.#
+      cluster-events:
+        delivery: broadcast                  # stream queue, every replica reads every event
+        exchange: torg-codex.events
+        queue: torg-codex.cluster-events
+        stream-offset: 40s                   # a starting replica reads the last 40 seconds again
+        routing-keys:
+          - torg-codex.cluster.#
+----
+
+For each received message the consumer:
+
+. reads the `ce-*` attributes, and skips a message without them,
+. skips a routing key that matches none of the patterns,
+. asks every bean of the SPI `EventFilter`, and skips the event if one rejects it,
+. looks up the class of `ce-type` in the registry, and skips an unknown type,
+. skips a known type whose routing key differs from the routing key of the message,
+. reads the JSON data, and skips data that it cannot read,
+. clears the security context and the contexts of every `ConsumerContextGuard`, publishes the event as a Spring
+  event, and clears the contexts again.
+
+A skipped message is acknowledged. A failing listener of a `group` subscription makes the binder reject the message
+without requeue, so the broker moves it to the dead letter queue; a failing listener of a `broadcast` subscription is
+logged. The metric `torg.events.consumed` counts every outcome. The page
+xref:08_concepts/events-catalogue.adoc#dead-letter-contract[Event Catalogue] describes the retries of the dead letter
+queue.
+
+=== Bindings
+
+`torg-events` derives the Spring Cloud Stream properties from `torg.events`, with the lowest precedence:
+
+* the output binding `torgEvents-out` to the own exchange, with the routing key from the header `torg-routing-key`,
+* for each subscription `<n>` the consumer bean `<n>`, the input binding `<n>-in-0` with the queue as group,
+  `max-attempts: 2` (the rejecting recoverer of the binder; `BindingRetryCustomizer` marks every exception as not
+  retryable on this binding, so the listener runs once for each delivery), `requeue-rejected: false`,
+  `republish-to-dlq: false`, and no declarations,
+* for each `group` subscription `<n>` with `retry.enabled` also the consumer bean `<n>-dlq` and the input binding
+  `<n>-dlq-in-0` on the dead letter queue (manual acknowledgement, prefetch 1, no attempts in memory, no
+  declarations),
+* the additions to `spring.cloud.function.definition` and `spring.cloud.stream.output-bindings`.
+
+The Helm chart writes the same binding properties into `application-messaging.yaml`; its values take precedence.
+The bean names of the subscriptions MUST NOT clash with other beans of the application; a subscription MUST NOT be
+named `<n>-dlq` while the subscription `<n>` has `retry.enabled`.
+
+=== Local Mode
+
+Without the broker, events stay local: `torg.events.enabled=false`, or no `torg.events.enabled` and no profile
+`messaging`. `EventSender` then publishes local Spring events, and no binding exists. Local development and tests
+need no broker.
+
+[[cluster-events]]
+== Cluster Events Between Replicas ({adr-003}, {adr-023})
 
 Spring events stay inside one JVM. State that every replica of the Torg Codex must see — library sync progress,
-cancel requests, notifications — is published through the port `ClusterEventPort`:
+cancel requests, notifications — is published through the port `ClusterEventPort`. Its adapter in
+`de.paladinsinn.torg.codex.messaging` uses `torg-events`:
 
-* Without the profile `messaging` the port delivers the event directly as a Spring event (local development, tests,
-  one replica).
-* With the profile `messaging` it sends the event through Spring Cloud Stream to the exchange `torg-codex.events`.
-  Every replica reads the stream queue `torg-codex.cluster-events` and republishes each event as a local Spring event,
-  so the consumers are the same `@EventListener` methods in both cases.
+* The adapter wraps each cluster event in a record with `@CloudEventType` (`<class>V1`) and sends it with
+  `EventSender`. The JSON of the record is that of the cluster event. The event catalogue lists the types and routing
+  keys.
+* Without the profile `messaging`, `EventSender` publishes the record as a local Spring event (local development,
+  tests, one replica).
+* With the profile `messaging`, `EventSender` sends it to the exchange `torg-codex.events`. The `broadcast`
+  subscription `cluster-events` reads the stream queue `torg-codex.cluster-events` on every replica, the sending one
+  included, from the replay window of the library sync (`stream-offset`).
+* In both cases, a listener of the adapter unwraps the record and publishes the cluster event as a local Spring event.
+  The consumers are the same `@EventListener` methods.
+* The prefix `torg.codex.messaging.prefix` (environment variable `TORG_CODEX_MESSAGING_PREFIX`, default
+  `torg-codex`) names the exchange and the stream queue of an instance: `<prefix>.events` and
+  `<prefix>.cluster-events`. The routing keys stay `torg-codex.cluster.<event>`, so every queue binds
+  `torg-codex.cluster.#`.
+* `torg.events.publisher.auto-forward` is `false`: only `ClusterEventPort` sends.
 * Consumers only update in-memory state; HTTP requests read that state. Events carry no credentials and no session
   ids.
-* Asynchronous consumers never run with a leaked security context: the workers and listeners start with an empty
-  `SecurityContext`.
+* Asynchronous consumers never run with a leaked security context: `torg-events` clears the `SecurityContext` before
+  and after each delivery.
+* For one release, the adapter also reads and writes the former format of the Torg Codex (header
+  `clusterEventType`), so replicas of the previous release keep working during the rolling update ({adr-003}).
 
 <<<

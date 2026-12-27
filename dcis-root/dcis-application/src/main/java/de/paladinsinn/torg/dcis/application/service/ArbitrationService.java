@@ -26,14 +26,18 @@ import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeNeeded;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPolicy;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
@@ -79,8 +83,6 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
     private final ArbitrationAssignmentService assignment;
     @NonNull
     private final ArbitrationPolicy policy;
-    @NonNull
-    private final HistoryService history;
     @NonNull
     private final DcisEventPort events;
     @NonNull
@@ -156,12 +158,12 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
 
         Arbitration toSave = draft.asNew(caller.profileId(), parties(involvement, involved, caller), clock);
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             throw invalid(null, violations);
         }
-        Arbitration saved = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        Arbitration saved = persistence.save(toSave);
+        publish(DcisChange.CREATED, saved, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);
         events.publish(new ArbitrationJudgeNeeded(saved.getId(), null));
         events.publish(new ArbitrationCreated(saved.getId()));
         log.info("Arbitration created. arbitration={}, type={}, caller={}", saved.getId(), subject.type(),
@@ -203,12 +205,12 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
                 .collect(Collectors.toSet());
         parties.stream().filter(party -> !known.contains(party))
                 .forEach(party -> violations.add(Violation.of("parties", UserProfilePolicy.UNKNOWN_USER, party)));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             throw invalid(id, violations);
         }
-        Arbitration result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Arbitration result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         if (!stored.partyIds().equals(result.partyIds()) && result.getJudge() != null
                 && assignment.isBarred(result, result.getJudge())) {
             result = releaseJudge(result, HistoryAction.JUDGE_BARRED, caller);
@@ -244,13 +246,14 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         }
         Arbitration toSave = stored.conclude(judgment == null ? null : judgment.strip(), clock);
         violations.addAll(policy.violationsOf(toSave));
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             throw invalid(id, violations);
         }
         boolean first = !stored.isConcluded();
-        Arbitration result = persistence.save(toSave, history.entryFor(HistoryOwner.of(toSave),
-                first ? HistoryAction.CONCLUDED : HistoryAction.MODIFIED, historyEntry, caller));
+        Arbitration result = persistence.save(toSave);
+        publish(first ? DcisChange.CONCLUDED : DcisChange.UPDATED, result, HistoryOwner.of(toSave),
+                first ? HistoryAction.CONCLUDED : HistoryAction.MODIFIED, historyEntry, caller);
         if (first) {
             events.publish(new ArbitrationConcluded(id));
         }
@@ -274,8 +277,8 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         if (stored.get().isDeleted()) {
             return;
         }
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        Arbitration saved = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller);
         log.info("Arbitration deleted. arbitration={}, caller={}", id, caller.logId());
     }
 
@@ -289,8 +292,8 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         if (!stored.isDeleted()) {
             return stored;
         }
-        Arbitration result = persistence.save(stored.restore(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        Arbitration result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         if (result.isActive() && result.getJudge() == null) {
             events.publish(new ArbitrationJudgeNeeded(id, null));
             result = persistence.findById(id).orElse(result);
@@ -328,8 +331,8 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         if (stored.isPresidedBy(judge)) {
             return stored;
         }
-        Arbitration result = persistence.save(stored.withJudge(judge, clock),
-                history.actionEntryFor(HistoryOwner.of(stored), HistoryAction.JUDGE_ASSIGNED, caller, judge));
+        Arbitration result = persistence.save(stored.withJudge(judge, clock));
+        publishAction(DcisChange.JUDGE_ASSIGNED, result, HistoryAction.JUDGE_ASSIGNED, caller, judge);
         events.publish(new ArbitrationJudgeAssigned(id, judge, false));
         log.info("Judge assigned by hand. arbitration={}, judge={}, caller={}", id, judge, caller.logId());
         return result;
@@ -347,8 +350,8 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         if (!violations.isEmpty()) {
             throw invalid(id, violations);
         }
-        Arbitration result = persistence.save(toSave, history.actionEntryFor(HistoryOwner.of(stored),
-                HistoryAction.BLOCK_ADDED, caller, block.first(), block.second()));
+        Arbitration result = persistence.save(toSave);
+        publishAction(DcisChange.UPDATED, result, HistoryAction.BLOCK_ADDED, caller, block.first(), block.second());
         log.info("User pair added to the arbitration-blocklist. arbitration={}, caller={}", id, caller.logId());
         return result;
     }
@@ -360,9 +363,9 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         if (block.isEmpty()) {
             return stored;
         }
-        Arbitration result = persistence.save(stored.withoutBlock(first, second, clock), history.actionEntryFor(
-                HistoryOwner.of(stored), HistoryAction.BLOCK_REMOVED, caller, block.get().first(),
-                block.get().second()));
+        Arbitration result = persistence.save(stored.withoutBlock(first, second, clock));
+        publishAction(DcisChange.UPDATED, result, HistoryAction.BLOCK_REMOVED, caller, block.get().first(),
+                block.get().second());
         log.info("User pair removed from the arbitration-blocklist. arbitration={}, caller={}", id, caller.logId());
         return result;
     }
@@ -376,11 +379,30 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
     private Arbitration releaseJudge(final Arbitration arbitration, final HistoryAction reason,
                                      final OperativeCaller caller) {
         UUID judge = arbitration.getJudge();
-        persistence.save(arbitration.withoutJudge(clock),
-                history.actionEntryFor(HistoryOwner.of(arbitration), reason, caller, judge));
+        Arbitration saved = persistence.save(arbitration.withoutJudge(clock));
+        publishAction(DcisChange.UPDATED, saved, reason, caller, judge);
         events.publish(new ArbitrationJudgeNeeded(arbitration.getId(), judge));
         log.info("Preceding judge released. arbitration={}, judge={}, reason={}", arbitration.getId(), judge, reason);
         return persistence.findById(arbitration.getId()).orElse(arbitration.withoutJudge(clock));
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Arbitration changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new ArbitrationEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
+    }
+
+    /**
+     * Publishes the domain event of a use case with a default text of its own that names other objects by their ids
+     * (ADR-060); its listener writes the entry in this transaction.
+     */
+    private void publishAction(
+            final DcisChange change, final Arbitration changed, final HistoryAction action,
+            final OperativeCaller caller, final Object... arguments) {
+        events.publish(new ArbitrationEvent(change, changed, EventHistory.of(caller.profileId(), null,
+                HistoryEntries.action(HistoryOwner.of(changed), action, arguments))));
     }
 
     private static boolean isOrga(final OperativeCaller caller) {

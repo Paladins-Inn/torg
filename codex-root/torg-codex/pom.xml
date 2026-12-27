@@ -98,6 +98,17 @@
       <artifactId>torg-security</artifactId>
     </dependency>
 
+    <!-- Cluster events between the replicas as CloudEvents (ADR-003) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-events</artifactId>
+    </dependency>
+    <!-- Notification delivery by email and Discord (ADR-055): switched by torg.codex.user-notifications.enabled. -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-notifications</artifactId>
+    </dependency>
+
     <!-- Front matter of the article files (ADR-045); version managed by Spring Boot -->
     <dependency>
       <groupId>org.yaml</groupId>
@@ -180,6 +191,20 @@
             <id>jte-generate</id>
             <configuration>
               <sourceDirectory>${project.build.directory}/jte-source</sourceDirectory>
+            </configuration>
+          </execution>
+          <!-- The message templates of the notifications to users (ADR-055): Markdown with ContentType.Plain, their own
+               source root and package, which torg.notifications.templates.package-name names. -->
+          <execution>
+            <id>jte-generate-notifications</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <sourceDirectory>${project.basedir}/src/main/jte-notifications</sourceDirectory>
+              <contentType>Plain</contentType>
+              <packageName>gg.jte.generated.notifications</packageName>
             </configuration>
           </execution>
         </executions>

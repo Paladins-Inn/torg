@@ -8,10 +8,8 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapperImpl;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
@@ -41,6 +39,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaOperativePersistenceAdapterTest {
@@ -57,48 +56,40 @@ class JpaOperativePersistenceAdapterTest {
     void setUp() {
         repository = mock(OperativeRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaOperativePersistenceAdapter(repository, new OperativeEntityMapperImpl(), history);
+        adapter = new JpaOperativePersistenceAdapter(repository, new OperativeEntityMapperImpl());
     }
 
     @Test
     void requiresRepositoryAndMapper() {
         OperativeEntityMapperImpl mapper = new OperativeEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(null, mapper, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, null, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, mapper, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(null, mapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, null));
     }
 
     @Test
-    void pseudonymizesTheHistoryTogetherWithTheOperative() {
+    void savesThePseudonymizedOperativeWithoutWritingHistory() {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
-                .creator(null).data("Deleted operative").created(NOW).build();
-        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, FORMER_OWNER,
-                HistoryEntry.PSEUDONYMIZED_DATA, NOW);
 
-        Operative saved = adapter.pseudonymize(domain(id), entry, rewrite);
+        Operative saved = adapter.save(domain(id));
 
         assertThat(saved.getId()).isEqualTo(id);
-        org.mockito.InOrder order = org.mockito.Mockito.inOrder(history);
-        order.verify(history).pseudonymize(rewrite);
-        order.verify(history).append(entry);
+        // The history recorder pseudonymizes the entries and writes the entry of the deletion (ADR-053).
+        verifyNoInteractions(history);
     }
 
     @Test
-    void savesTheOperativeAndAppendsTheEntryOfTheChange() {
+    void savesTheOperativeWithoutWritingHistory() {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
-                .creator(OWNER).data("Created operative").created(NOW).build();
 
-        Operative saved = adapter.save(domain(id), entry);
+        Operative saved = adapter.save(domain(id));
 
         assertThat(saved.getId()).isEqualTo(id);
-        verify(history).append(entry);
+        verifyNoInteractions(history);
     }
 
     @Test

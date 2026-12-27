@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.persistence;
 
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import jakarta.persistence.Access;
 import jakarta.persistence.AccessType;
 import jakarta.persistence.CollectionTable;
@@ -12,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -105,6 +108,11 @@ public class TorgUserProfileEntity {
     @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "drivethru_api_key", length = ColumnLengths.DRIVETHRU_API_KEY)
     private String driveThruRpgApiKey;
+
+    /** The preferred notification channel (ADR-055); {@code null} for the default order. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_notification_channel", length = ColumnLengths.NOTIFICATION_CHANNEL)
+    private NotificationChannelPreference preferredNotificationChannel;
 
     @Column(name = "time_zone", length = ColumnLengths.TIME_ZONE, nullable = false)
     private String timeZone = "UTC";

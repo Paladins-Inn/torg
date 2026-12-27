@@ -46,8 +46,7 @@ class FactionImagePersistenceIT extends DcisPersistenceTestSupport {
     private NoteToOperativesRepository noteRepository;
 
     private Faction saved(final Faction faction) {
-        return factions.save(faction, CampaignTestData.entry(HistoryOwnerType.FACTION, faction.getId(),
-                CampaignTestData.ORGA, "Modified faction"));
+        return factions.save(faction);
     }
 
     @Test

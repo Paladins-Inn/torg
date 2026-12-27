@@ -190,6 +190,13 @@ torg:
   datasource:
     read-only:
       target: any
+  # The domain events of the DCIS (ADR-003, event catalogue): the classes with @CloudEventType below the package are
+  # sent to the exchange dcis.events with the source /dcis after the commit. The broker is used only with the profile
+  # "messaging"; without it every event stays local. The DCIS only sends: it has no subscriptions.
+  events:
+    system: dcis
+    packages:
+      - de.paladinsinn.torg.dcis.api.events.cloud
   # Each method that a driving port declares runs in one transaction (torg-persistence, ADR-049): a method of a *Query
   # port read-only, a method of a *Command or *Login port read-write. A command reads on the primary database, a query on
   # the read-only database. The use-case classes stay free of framework annotations.

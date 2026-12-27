@@ -74,6 +74,8 @@ class ArbitrationWebIT {
     @Autowired
     private ArbitrationPersistencePort arbitrations;
     @Autowired
+    private de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort history;
+    @Autowired
     private UserProfilePersistencePort profiles;
     @Autowired
     private de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort sharedProfiles;
@@ -140,9 +142,10 @@ class ArbitrationWebIT {
                         .startedBy(orga.getId()).judge(judge.getId()).judgeAssignedAt(now)
                         .party(ArbitrationParty.of(claimant.getId(), ArbitrationPartyRole.CLAIMANT))
                         .party(ArbitrationParty.of(respondent.getId(), ArbitrationPartyRole.RESPONDENT))
-                        .block(ArbitrationBlock.of(claimant.getId(), respondent.getId(), judge.getId())).build(),
-                HistoryEntry.of(HistoryOwnerType.ARBITRATION, created, null, HistoryType.PUBLIC,
-                        "Created arbitration", CLOCK));
+                        .block(ArbitrationBlock.of(claimant.getId(), respondent.getId(), judge.getId())).build());
+        // The history recorder writes the entry of a use case; the fixture stores the arbitration directly (ADR-053).
+        history.append(HistoryEntry.of(HistoryOwnerType.ARBITRATION, created, null, HistoryType.PUBLIC,
+                "Created arbitration", CLOCK));
         return created;
     }
 

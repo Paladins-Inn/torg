@@ -5,13 +5,9 @@
 
 package de.paladinsinn.torg.dcis.notifications;
 
-import de.paladinsinn.torg.core.notifications.api.Destination;
 import de.paladinsinn.torg.core.notifications.api.NotificationLink;
-import de.paladinsinn.torg.core.notifications.api.NotificationRequest;
-import de.paladinsinn.torg.core.notifications.api.NotificationRequested;
-import de.paladinsinn.torg.core.notifications.api.Recipient;
 import de.paladinsinn.torg.core.notifications.api.TemplateModel;
-import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
+import de.paladinsinn.torg.core.notifications.api.UserNotificationRequested;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
@@ -39,14 +35,15 @@ import java.util.function.Function;
  * Turns the domain events of the arbitrations into notification requests (ADR-055, ADR-060): the parties learn about a
  * new and a concluded arbitration, a new judge learns about the assignment, and the admins learn that no judge is free.
  *
- * <p>The listener runs synchronously, in the transaction of the use case, so it reads the arbitration with the data
- * of this transaction. It publishes {@link NotificationRequested}; the notification service of
- * {@code torg-notifications} starts the delivery only after the commit of this transaction. A failure here never
- * rolls the arbitration back: the listener logs the class of the failure and goes on.</p>
+ * <p>The listener decides who gets which notification, never how: it publishes one {@link UserNotificationRequested}
+ * per recipient with the id of the user profile. The central listener of {@code torg-notifications} resolves the
+ * destinations of the profile in the order of its preferred notification channel ({@link SharedProfileContacts}) and
+ * leaves out a locked or closed profile and a profile without a usable address.</p>
  *
- * <p>A recipient gets the Discord direct message first and the email as the fallback. A profile without a usable
- * address of either kind gets nothing. Logs name arbitration ids and counts, never addresses or Discord ids
- * (ADR-022, ADR-055).</p>
+ * <p>The listener runs synchronously, in the transaction of the use case, so it reads the arbitration with the data
+ * of this transaction; the notification service of {@code torg-notifications} starts the delivery only after the
+ * commit of this transaction. A failure here never rolls the arbitration back: the listener logs the class of the
+ * failure and goes on. Logs name arbitration ids, never addresses or Discord ids (ADR-022, ADR-055).</p>
  *
  * @author klenkes74
  * @since 2.2.0
@@ -56,20 +53,17 @@ import java.util.function.Function;
 public class ArbitrationNotificationListener {
     private static final String NO_ROLE = "none";
     private static final String ARBITRATION_PATH = "/arbitrations/";
+    private static final String REFERENCE = "arbitration:";
 
     @NonNull
     private final ArbitrationPersistencePort arbitrations;
+    /** The directory of the user profiles: it lists the admins. */
     @NonNull
     private final UserProfilePersistencePort profiles;
-    /** The Discord link of the shared user profiles (ADR-064): the verified Discord id of a profile. */
-    @NonNull
-    private final DiscordLink discord;
     @NonNull
     private final ApplicationEventPublisher publisher;
     @NonNull
     private final DcisNotificationProperties properties;
-    @NonNull
-    private final Locale defaultLocale;
 
     /**
      * @param event the new arbitration; its parties are informed.
@@ -88,11 +82,10 @@ public class ArbitrationNotificationListener {
     public void onJudgeAssigned(final ArbitrationJudgeAssigned event) {
         guarded(event.arbitration(), () -> {
             Optional<Arbitration> arbitration = arbitrations.findById(event.arbitration());
-            Optional<UserProfile> judge = profiles.findById(event.judge());
-            if (arbitration.isEmpty() || judge.isEmpty()) {
+            if (arbitration.isEmpty()) {
                 return;
             }
-            request(ArbitrationTemplates.JUDGE_ASSIGNED, judge.get(), new ArbitrationTemplates.JudgeAssigned(
+            request(ArbitrationTemplates.JUDGE_ASSIGNED, event.judge(), new ArbitrationTemplates.JudgeAssigned(
                     arbitration.get().getName(), event.automatic(), linkTo(arbitration.get())), event.arbitration());
         });
     }
@@ -112,7 +105,8 @@ public class ArbitrationNotificationListener {
             List<UserProfile> admins = profiles.findAll(new UserProfileSearch(UserRole.ADMIN, true, null, null, false));
             admins.stream()
                     .filter(UserNotificationsRecipients::isActive)
-                    .forEach(admin -> request(ArbitrationTemplates.WITHOUT_JUDGE, admin, model, event.arbitration()));
+                    .forEach(admin -> request(ArbitrationTemplates.WITHOUT_JUDGE, admin.getId(), model,
+                            event.arbitration()));
         });
     }
 
@@ -135,29 +129,16 @@ public class ArbitrationNotificationListener {
             }
             Function<ArbitrationParty, TemplateModel> model = models.apply(arbitration.get());
             for (ArbitrationParty party : arbitration.get().getParties()) {
-                profiles.findById(party.getProfile())
-                        .ifPresent(profile -> request(template, profile, model.apply(party), arbitrationId));
+                request(template, party.getProfile(), model.apply(party), arbitrationId);
             }
         });
     }
 
-    private void request(final String template, final UserProfile profile, final TemplateModel model,
+    private void request(final String template, final UUID profileId, final TemplateModel model,
                          final UUID arbitrationId) {
-        if (!UserNotificationsRecipients.isActive(profile)) {
-            return;
-        }
-        List<Destination> destinations = UserNotificationsRecipients.destinations(profile,
-                discord.discordIdOf(profile.getId()).orElse(null));
-        if (destinations.isEmpty()) {
-            log.info("No notification for a profile without a usable address. template={} arbitration={}", template,
-                    arbitrationId);
-            return;
-        }
-        NotificationRequest request = NotificationRequest.of(properties.getTenant(), template, model,
-                Recipient.person(defaultLocale, destinations.toArray(Destination[]::new)));
-        publisher.publishEvent(new NotificationRequested(request));
-        log.debug("Notification requested. notificationId={} template={} arbitration={}", request.id(), template,
-                arbitrationId);
+        publisher.publishEvent(new UserNotificationRequested(profileId, properties.getTenant(), template, model,
+                REFERENCE + arbitrationId));
+        log.debug("Notification of a user requested. template={} arbitration={}", template, arbitrationId);
     }
 
     private void guarded(final UUID arbitrationId, final Runnable work) {

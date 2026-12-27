@@ -311,10 +311,49 @@ public final class UserProfileViewModels {
      * @param attributes      the fields of the profile extensions that the viewer edits.
      * @param errors          the error messages.
      * @param csrf            the CSRF token; {@code null} if none.
+     * @param channel         the choice of the preferred notification channel; {@code null} if the viewer may not
+     *                        change it (only the owner and an admin do).
      */
     public record FormView(String id, String action, String cancelUrl, Long version, String name, int nameMaxLength,
                            boolean nameInvalid, boolean publiclyVisible, List<Option> zones, boolean zoneInvalid,
-                           List<AttributeField> attributes, List<String> errors, Csrf csrf) {
+                           List<AttributeField> attributes, List<String> errors, Csrf csrf, ChannelChoice channel) {
+        /**
+         * The edit form without the choice of the preferred notification channel.
+         *
+         * @param id              the id of the profile.
+         * @param action          the URL of the form.
+         * @param cancelUrl       the URL of the detail page.
+         * @param version         the version the user opened.
+         * @param name            the name as entered.
+         * @param nameMaxLength   the longest name.
+         * @param nameInvalid     whether the name violates a rule.
+         * @param publiclyVisible whether the profile is publicly visible.
+         * @param zones           the options of the time zone.
+         * @param zoneInvalid     whether the time zone violates a rule.
+         * @param attributes      the fields of the profile extensions that the viewer edits.
+         * @param errors          the error messages.
+         * @param csrf            the CSRF token; {@code null} if none.
+         */
+        @SuppressWarnings("java:S107") // the fields of the form
+        public FormView(final String id, final String action, final String cancelUrl, final Long version,
+                        final String name, final int nameMaxLength, final boolean nameInvalid,
+                        final boolean publiclyVisible, final List<Option> zones, final boolean zoneInvalid,
+                        final List<AttributeField> attributes, final List<String> errors, final Csrf csrf) {
+            this(id, action, cancelUrl, version, name, nameMaxLength, nameInvalid, publiclyVisible, zones,
+                    zoneInvalid, attributes, errors, csrf, null);
+        }
+    }
+
+    /**
+     * The choice of the preferred notification channel in the edit form (ADR-055): a radio group of no preference,
+     * Discord, and email.
+     *
+     * @param options the options; the current value is selected.
+     * @param invalid whether the value violates a rule.
+     * @param warning the note that the chosen channel has no address and the other channel is used; {@code null} if
+     *                the chosen channel has an address.
+     */
+    public record ChannelChoice(List<Option> options, boolean invalid, String warning) {
     }
 
     /**

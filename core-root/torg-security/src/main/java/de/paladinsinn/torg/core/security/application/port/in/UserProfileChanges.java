@@ -18,13 +18,30 @@ import java.util.Map;
  * @param publiclyVisible whether other users may see the profile.
  * @param timeZone        the IANA id of the time zone; {@code null} keeps the stored zone.
  * @param attributes      the attributes to change; a blank value removes one; {@code null} keeps all.
+ * @param preferredNotificationChannel the preferred notification channel as the value of the API or a form
+ *                        ({@code discord}, {@code email}, ADR-055); {@code none} or blank removes the preference;
+ *                        {@code null} keeps the stored one. Only the owner and an admin change it.
  */
 public record UserProfileChanges(Long version, String name, boolean publiclyVisible, String timeZone,
-                                 Map<String, String> attributes) {
+                                 Map<String, String> attributes, String preferredNotificationChannel) {
     /**
      * Copies the attributes.
      */
     public UserProfileChanges {
         attributes = attributes == null ? null : Collections.unmodifiableMap(new HashMap<>(attributes));
+    }
+
+    /**
+     * The changes that keep the stored preferred notification channel.
+     *
+     * @param version         the version the user opened; {@code null} skips the check for a concurrent change.
+     * @param name            the new name.
+     * @param publiclyVisible whether other users may see the profile.
+     * @param timeZone        the IANA id of the time zone; {@code null} keeps the stored zone.
+     * @param attributes      the attributes to change; a blank value removes one; {@code null} keeps all.
+     */
+    public UserProfileChanges(final Long version, final String name, final boolean publiclyVisible,
+                              final String timeZone, final Map<String, String> attributes) {
+        this(version, name, publiclyVisible, timeZone, attributes, null);
     }
 }

@@ -19,7 +19,6 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -41,10 +40,10 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaDebriefPersistenceAdapterTest {
@@ -56,16 +55,15 @@ class JpaDebriefPersistenceAdapterTest {
     void setUp() {
         repository = mock(DebriefRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaDebriefPersistenceAdapter(repository, new DebriefEntityMapperImpl(), history);
+        adapter = new JpaDebriefPersistenceAdapter(repository, new DebriefEntityMapperImpl());
     }
 
     @Test
     void requiresAllCollaborators() {
         DebriefEntityMapperImpl mapper = new DebriefEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaDebriefPersistenceAdapter(null, mapper, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaDebriefPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaDebriefPersistenceAdapter(repository, mapper, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaDebriefPersistenceAdapter(null, mapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaDebriefPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -104,20 +102,20 @@ class JpaDebriefPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewDebriefAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewDebriefWithoutWritingHistory() {
         UUID operative = UUID.randomUUID();
         Debrief debrief = debrief(UUID.randomUUID(), BASE, operativeDebrief(operative));
         when(repository.findById(debrief.getId())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Created");
 
-        Debrief saved = adapter.save(debrief, entry);
+        Debrief saved = adapter.save(debrief);
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Debrief> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Debrief.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getTeam())
                 .extracting(de.paladinsinn.torg.dcis.data.model.OperativeDebrief::getOperative,
                         de.paladinsinn.torg.dcis.data.model.OperativeDebrief::getDescription)
@@ -134,7 +132,7 @@ class JpaDebriefPersistenceAdapterTest {
         Debrief changed = debrief(stored.getBriefing(), BASE.plusDays(4)).toBuilder()
                 .id(id).version(0).success(OutcomeLevel.OUTSTANDING).build();
 
-        adapter.save(changed, entry(HistoryOwnerType.DEBRIEF, id, COMMANDER, "Modified"));
+        adapter.save(changed);
 
         assertThat(stored.getVersion()).isEqualTo(1);
         assertThat(stored.getCreated()).isEqualTo(BASE);
@@ -146,8 +144,7 @@ class JpaDebriefPersistenceAdapterTest {
     void savesADebriefWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adapter.save(debrief(UUID.randomUUID(), BASE).toBuilder().id(null).build(),
-                entry(HistoryOwnerType.DEBRIEF, UUID.randomUUID(), COMMANDER, "Created"));
+        adapter.save(debrief(UUID.randomUUID(), BASE).toBuilder().id(null).build());
 
         verify(repository, never()).findById(any());
     }

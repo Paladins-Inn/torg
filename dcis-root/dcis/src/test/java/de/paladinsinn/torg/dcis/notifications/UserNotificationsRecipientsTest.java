@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.notifications;
 
 import de.paladinsinn.torg.core.notifications.api.DiscordUserDestination;
 import de.paladinsinn.torg.core.notifications.api.EmailDestination;
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,8 @@ class UserNotificationsRecipientsTest {
 
     @Test
     void theDiscordIdComesBeforeTheEmailAddress() {
-        var destinations = UserNotificationsRecipients.destinations(profile(" syn@example.org "),
-                " 123456789012345678 ");
+        var destinations = UserNotificationsRecipients.destinations(profile(" syn@example.org ").getEmail(),
+                " 123456789012345678 ", NotificationChannelPreference.deliveryOrder(null));
 
         assertThat(destinations).hasSize(2);
         assertThat(destinations.get(0)).isEqualTo(new DiscordUserDestination("123456789012345678"));
@@ -35,9 +36,11 @@ class UserNotificationsRecipientsTest {
 
     @Test
     void emptyAndUnusableValuesAreLeftOut() {
-        assertThat(UserNotificationsRecipients.destinations(profile(null), null)).isEmpty();
-        assertThat(UserNotificationsRecipients.destinations(profile(" "), "")).isEmpty();
-        assertThat(UserNotificationsRecipients.destinations(profile("a\nb@example.org"), "no-id")).isEmpty();
+        var order = NotificationChannelPreference.deliveryOrder(null);
+        assertThat(UserNotificationsRecipients.destinations(profile(null).getEmail(), null, order)).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile(" ").getEmail(), "", order)).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile("a\nb@example.org").getEmail(), "no-id", order))
+                .isEmpty();
     }
 
     @Test

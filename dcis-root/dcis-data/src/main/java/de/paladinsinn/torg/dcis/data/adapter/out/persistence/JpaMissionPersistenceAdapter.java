@@ -7,13 +7,11 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.MissionEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,8 +40,6 @@ public class JpaMissionPersistenceAdapter implements MissionPersistencePort {
     private final MissionRepository repository;
     @NonNull
     private final MissionEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Mission> findById(final UUID id) {
@@ -65,12 +61,10 @@ public class JpaMissionPersistenceAdapter implements MissionPersistencePort {
 
     @Override
     @Transactional
-    public Mission save(final Mission model, final HistoryEntry entry) {
-        // One transaction: the object and the entry of its change are stored together or not at all (ADR-053).
+    public Mission save(final Mission model) {
         Mission result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved mission. id={}", result.getId());
-        history.append(entry);
         return result;
     }
 }

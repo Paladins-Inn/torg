@@ -371,12 +371,36 @@ class Classification {
 }
 
 
+class CloudEventClusterEventPublisher {
+	{field} -sender : EventSender
+	{method} +publish ( event : ClusterEvent ) : void
+}
+
+
+class ClusterEventConfiguration {
+	{method} +clusterEventEnvelopeListener ( publisher : ApplicationEventPublisher ) : ClusterEventEnvelopeListener
+	{method} +clusterEventPublisher ( sender : EventSender ) : ClusterEventPort
+}
+
+
 class ClusterEventConsumer {
 	{field} {static} -log : Logger
 	{field} -mapper : JsonMapper
 	{field} -publisher : ApplicationEventPublisher
 	{method} +accept ( message : Message ) : void
 	{method} -resolve ( header : Object ) : Class
+}
+
+
+interface ClusterEventEnvelope {
+	{method}  {abstract} +event () : ClusterEvent
+	{method}  {static} +wrap ( event : ClusterEvent ) : ClusterEventEnvelope
+}
+
+
+class ClusterEventEnvelopeListener {
+	{field} -publisher : ApplicationEventPublisher
+	{method} +on ( envelope : ClusterEventEnvelope ) : void
 }
 
 
@@ -392,9 +416,8 @@ class ClusterEventMessaging {
 
 
 class ClusterEventMessagingConfiguration {
-	{method} +clusterEventStreamOffsetCustomizer ( properties : LibrarySyncProperties , messaging : ClusterEventMessagingProperties ) : ListenerContainerCustomizer
 	{method} +clusterEvents ( mapper : JsonMapper , publisher : ApplicationEventPublisher ) : ClusterEventConsumer
-	{method} +streamClusterEventPublisher ( streamBridge : StreamBridge , mapper : JsonMapper , messaging : ClusterEventMessagingProperties ) : ClusterEventPort
+	{method} +legacyClusterEventHeaderInterceptor ( registry : CloudEventTypeRegistry ) : LegacyClusterEventHeaderInterceptor
 }
 
 
@@ -547,6 +570,15 @@ class CodexProfileConfiguration {
 }
 
 
+class CodexProfileContacts {
+	{field} -profiles : UserProfilePersistencePort
+	{method} +contactOf ( profileId : UUID ) : Optional
+	{method}  {static} -destinations ( profile : UserProfile ) : List
+	{method}  {static} -discord ( discordId : String ) : Optional
+	{method}  {static} -email ( email : String ) : Optional
+}
+
+
 class CodexReaderOidcAuthentication {
 	{field} {static} -ROLE_PREFIX : String
 	{field} -reader : DriveThruUserDetails
@@ -597,6 +629,20 @@ class CodexSystemInformationCallers {
 	{method} +current () : SystemInformationCaller
 	{method}  {static} ~displayName ( authentication : Authentication ) : String
 	{method}  {static} -hasText ( value : String ) : boolean
+}
+
+
+class CodexUserNotificationConfiguration {
+	{method} +codexProfileContacts ( profiles : UserProfilePersistencePort ) : CodexProfileContacts
+	{method} +librarySyncUserNotifications ( publisher : ApplicationEventPublisher , properties : CodexUserNotificationProperties ) : LibrarySyncUserNotifications
+}
+
+
+class CodexUserNotificationProperties {
+	{field} {static} +DEFAULT_TENANT : String
+	{field} +baseUrl : String
+	{field} +enabled : boolean
+	{field} +tenant : String
 }
 
 
@@ -1467,6 +1513,17 @@ class EntryTeaserMapperImpl {
 }
 
 
+class Failed {
+	{field} -link : NotificationLink
+	{field} -reauthRequired : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +link () : NotificationLink
+	{method} +reauthRequired () : boolean
+	{method} +toString () : String
+}
+
+
 class Field {
 	{field} -inline : boolean
 	{field} -name : String
@@ -1844,9 +1901,33 @@ enum Kind {
 }
 
 
+class LegacyClusterEventHeaderInterceptor {
+	{field} -registry : CloudEventTypeRegistry
+	{method} +preSend ( message : Message , channel : MessageChannel ) : Message
+	{method}  {static} -wrapped ( envelope : Class ) : Optional
+}
+
+
+class LibrarySyncCancelRequestedV1 {
+	{field} -event : LibrarySyncCancelRequested
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : LibrarySyncCancelRequested
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class LibrarySyncConfiguration {
 	{method} +librarySyncRegistry ( properties : LibrarySyncProperties , publisher : ApplicationEventPublisher ) : LibrarySyncRegistry
-	{method} +localClusterEventPublisher ( publisher : ApplicationEventPublisher ) : ClusterEventPort
+}
+
+
+class LibrarySyncInterruptedV1 {
+	{field} -event : LibrarySyncInterrupted
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : LibrarySyncInterrupted
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1857,8 +1938,32 @@ class LibrarySyncRuntimeConfiguration {
 }
 
 
+class LibrarySyncStateV1 {
+	{field} -event : LibrarySyncState
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : LibrarySyncState
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class LibrarySyncStatusListener {
 	{method} +onRunChanged ( change : LibrarySyncRunChanged ) : void
+}
+
+
+class LibrarySyncTemplates {
+	{field} {static} +FAILED : String
+}
+
+
+class LibrarySyncUserNotifications {
+	{field} {static} -REFERENCE : String
+	{field} {static} -SIGN_IN_PATH : String
+	{field} {static} -log : Logger
+	{field} -publisher : ApplicationEventPublisher
+	{method} +onLibrarySyncFailed ( event : LibrarySyncFailedForProfile ) : void
+	{method} -signIn () : NotificationLink
 }
 
 
@@ -2189,10 +2294,26 @@ class NotificationChannelCleared {
 }
 
 
+class NotificationChannelClearedV1 {
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : NotificationChannelCleared
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class NotificationChannelRegistered {
 	{field} -channelId : String
 	{method} +channelId () : String
 	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NotificationChannelRegisteredV1 {
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : NotificationChannelRegistered
 	{method} +hashCode () : int
 	{method} +toString () : String
 }
@@ -2226,6 +2347,14 @@ class NotificationEnqueued {
 }
 
 
+class NotificationEnqueuedV1 {
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : NotificationEnqueued
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class NotificationEventBridge {
 	{field} -notificationCommand : UserNotificationCommand
 	{method} +onNotificationRequested ( event : UserNotificationRequested ) : void
@@ -2252,6 +2381,14 @@ class NotificationsAcknowledged {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +notificationIds () : Set
+	{method} +toString () : String
+}
+
+
+class NotificationsAcknowledgedV1 {
+	{method} +equals ( o : Object ) : boolean
+	{method} +event () : NotificationsAcknowledged
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -4077,7 +4214,11 @@ ItemMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ItemMapperImpl ..|>  ItemMapper
 ItemSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ItemSummaryDto *--  CosmRefDto : cosm
+LibrarySyncCancelRequestedV1 ..|>  ClusterEventEnvelope
+LibrarySyncInterruptedV1 ..|>  ClusterEventEnvelope
+LibrarySyncStateV1 ..|>  ClusterEventEnvelope
 LibrarySyncStatusListener *--  SseNotificationBroadcaster : sseBroadcaster
+LibrarySyncUserNotifications *--  CodexUserNotificationProperties : properties
 Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
 ListPage *--  Chrome : chrome
@@ -4110,7 +4251,15 @@ NavContextViewModel "1" o-- "0..*"  NavSectionGroup : sections
 NavContextViewModel *--  CsrfViewModel : csrf
 NavContextViewModel *--  ToastRegionViewModel : toastRegion
 NotFoundViewModel *--  NavContextViewModel : nav
+NotificationChannelClearedV1 *--  NotificationChannelCleared : event
+NotificationChannelClearedV1 ..|>  ClusterEventEnvelope
+NotificationChannelRegisteredV1 *--  NotificationChannelRegistered : event
+NotificationChannelRegisteredV1 ..|>  ClusterEventEnvelope
+NotificationEnqueuedV1 *--  NotificationEnqueued : event
+NotificationEnqueuedV1 ..|>  ClusterEventEnvelope
 NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
+NotificationsAcknowledgedV1 *--  NotificationsAcknowledged : event
+NotificationsAcknowledgedV1 ..|>  ClusterEventEnvelope
 Option "1" o-- "0..*"  Option : options
 Options "1" o-- "0..*"  Option : options
 Overview *--  Chrome : chrome

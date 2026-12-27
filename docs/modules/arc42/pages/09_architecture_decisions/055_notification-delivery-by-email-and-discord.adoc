@@ -154,9 +154,15 @@ The following table lists the requirements. The column **Source** names the ADR 
   roles.
 . **Delivery (A2).** Delivery is asynchronous, starts after the commit of the producer's transaction, and retries in
   the process.
-. **Fallback.** For a person with a DM destination and an email destination, the default `DeliveryPolicy` tries the
-  DM first and sends the email only if the DM fails permanently, for example with the Discord error `50007`, or has
-  used up its attempts.
+. **Fallback.** For a person with a DM destination and an email destination, the default `DeliveryPolicy`
+  (`DIRECT_MESSAGE_FIRST`) tries the DM first and sends the email only if the DM fails permanently, for example with
+  the Discord error `50007`, or has used up its attempts. The policy `IN_ORDER` tries the destinations in their given
+  order and stops at the first delivery in the same way; the notifications to users use it, so the preferred
+  notification channel of the user profile comes first and the other channel stays the fallback.
+. **Notifications to users.** Business code that notifies a user publishes the Spring event
+  `UserNotificationRequested` with the id of the user profile; it decides who gets which notification, never how. One
+  central listener of this module turns the profile into destinations through the `UserContactResolver` of the
+  application and requests the delivery (section <<user-notifications>>).
 . **Template parameters.** A message template declares its `TemplateModel` record as the parameter `model` and MAY
   declare a second parameter `t`, the `MessageLocalizer` with the locale of the recipient. The first block of a
   message template MUST be a level-one heading; its text is the subject.
@@ -869,8 +875,9 @@ The API has these rules:
 * **Model.** Each message template declares one typed parameter, a record that implements `TemplateModel`. JTE
   checks the template against the record at build time.
 * **Policy.** `DeliveryPolicy` decides between delivery to all destinations and delivery to the first destination
-  that succeeds. The default for a person tries the DM first and sends the email only after a permanent failure of
-  the DM.
+  that succeeds. The default for a person (`DIRECT_MESSAGE_FIRST`) tries the DM first and sends the email only after a
+  permanent failure of the DM. `IN_ORDER` keeps the order of the destinations, so the producer decides which channel
+  comes first; `Recipient.inOrder` builds such a recipient.
 * **Output formats.** Each delivery channel names its `OutputFormat`. The `templates` package has one renderer for
   each format. A future delivery channel adds a format, its renderer, and a package of its own for the transport.
 * **Results.** `send` accepts the request and returns at once. The service reports the outcome of every destination
@@ -922,11 +929,40 @@ The module uses these properties:
   `604800` s).
 * `torg.notifications.delivery.*` for the executor size, the number of attempts, and the backoff.
 
+[[user-notifications, Notifications to Users]]
+=== Notifications to Users
+
+A notification to a user travels in two steps, so that one place decides how a user is reached:
+
+. The business code publishes `UserNotificationRequested` with the id of the user profile, the tenant, the template,
+  the model, and a reference for the log, for example `arbitration:` and the id of the arbitration. The reference MUST
+  NOT contain personal data. The business code decides who gets which notification, for example every active admin;
+  it reads no address, no Discord link, and no preferred channel.
+. The central listener `UserNotificationListener` in the package `service` is the only code that turns a user profile
+  into destinations. It asks the `UserContactResolver` of the application for the `UserContact` of the profile: the
+  language and the usable destinations in the order of delivery. It publishes `NotificationRequested` with the policy
+  `IN_ORDER`. A user without a language of their own gets the default language of `torg-i18n`.
+
+The application implements `UserContactResolver` over its user profiles, so this module stays free of any profile
+store. With the shared user profiles of `torg-security` ({adr-064}), the resolver returns the contact of an active
+profile only; a locked or closed profile, and an unknown one, gets nothing. The order of the destinations follows the
+preferred notification channel of the profile (`NotificationChannelPreference.deliveryOrder`): the preferred channel
+first and the other channel as the fallback. Without a preference, the Discord DM comes first if a Discord account is
+linked, otherwise the email. An address that does not fit a destination, such as an email address with a control
+character, is left out. A profile without a usable address gets nothing; the listener logs this at level `INFO` with
+the profile id, the template, and the reference, never an address or a Discord ID ({adr-022}).
+
+The auto-configuration creates the listener only if the application provides a `UserContactResolver`. The listener
+runs synchronously in the transaction of the publisher; the service starts the delivery after the commit. A failure of
+the listener is logged by its class and never reaches the publisher.
+
 [[dcis-consumer]]
-The DCIS is the first application that uses the module. It decouples itself from the delivery in two steps. The use
+The DCIS is the first application that uses the module. It decouples itself from the delivery in three steps. The use
 cases publish domain events ({adr-060}). The adapter `ArbitrationNotificationListener` in the package
-`de.paladinsinn.torg.dcis.notifications` listens to these events, reads the arbitration and the user profiles through
-the driven ports, and publishes `NotificationRequested`. It uses `@EventListener` and not
+`de.paladinsinn.torg.dcis.notifications` listens to these events, reads the arbitration through its driven port and the
+active admins through the directory of the user profiles, and publishes one `UserNotificationRequested` per recipient.
+The resolver `SharedProfileContacts` reads the shared user profiles of `torg-security` for the central listener
+(section <<user-notifications>>). The arbitration listener uses `@EventListener` and not
 `@TransactionalEventListener(phase = AFTER_COMMIT)`: the listener runs in the transaction of the use case and reads the
 data of that transaction, and the service of this module starts the delivery only after the commit
 (section <<asynchronous-work-and-context>>). A failure of the listener is logged by its class and never rolls the
@@ -934,22 +970,43 @@ use case back.
 
 The switch `dcis.notifications.enabled` (default `false`) controls the consumer:
 
-* If it is `false`, the listener does not exist, so the DCIS publishes no `NotificationRequested`. The module may have
-  its beans in the context, but nothing is delivered and no delivery channel is needed.
-* If it is `true`, the listener exists. The property `torg.notifications.require-channel` takes the value of the switch
+* If it is `false`, neither the listener nor the resolver exists, so the DCIS publishes no notification request, and
+  the module has no central listener. The module may have its other beans in the context, but nothing is delivered and
+  no delivery channel is needed.
+* If it is `true`, the listener and the resolver exist. The property `torg.notifications.require-channel` takes the value of the switch
   through the placeholder `${dcis.notifications.enabled:false}` in `application.yaml`, so the start fails unless
   `torg.notifications.mail.enabled` or `torg.notifications.discord.enabled` is `true`.
 
 All notifications of the DCIS use one tenant (`dcis.notifications.tenant`, default `dcis`), because arbitrations belong
-to no faction ({adr-043}). The sender profile is `torg.notifications.tenants.dcis.*`. A recipient gets the Discord DM
-first (the Discord ID of the user profile) and the email as the fallback (the email address of the user profile). The
-language is the default language of the application, because the user profile has no language.
+to no faction ({adr-043}). The sender profile is `torg.notifications.tenants.dcis.*`. A recipient gets the
+notification by the preferred notification channel of the user profile first and by the other channel as the fallback
+(section <<user-notifications>>). The language is the default language of the application, because the user profile
+has no language.
 
 The DCIS compiles its message templates with a second execution of the `jte-maven-plugin`. The source root
 `src/main/jte-notifications` holds the Markdown templates (`ContentType.Plain`); the execution writes them into the
 package `gg.jte.generated.notifications`, which `torg.notifications.templates.package-name` names. The web templates keep
 their own execution with `ContentType.Html` and the copy step of {adr-054}. A message template needs the copy step only
 if it calls a shared partial of `torg-content`; the templates of the arbitrations call none.
+
+[[codex-consumer]]
+The Torg Codex is the second application that uses the module. Its in-app notifications stay session toasts
+({adr-024}). Read conservatively, only one of them concerns the user after the session: the end of a background library
+sync without the library ({adr-023}), because the user may have left before the run ended. The progress, the success,
+the cancel, and the notices of a running sign-in stay in-app only, so a sign-in never sends an email or a Discord
+message on success. Only a run that an OpenID Connect sign-in started with the DriveThruRPG key of a user profile
+carries the profile; it publishes the framework-free event `LibrarySyncFailedForProfile` when it fails or when the
+DriveThruRPG session ends. A sign-in with a bare DriveThruRPG key has no user profile and gets no email or Discord
+message. A run that another replica restarts does not know the profile and tells only the session. The adapter
+`LibrarySyncUserNotifications` in the package `de.paladinsinn.torg.codex.notifications` publishes one
+`UserNotificationRequested` with the template `library-sync-failed`; the resolver `CodexProfileContacts` reads the
+shared user profiles of `torg-security` like the resolver of the DCIS.
+
+The switch `torg.codex.user-notifications.enabled` (default `false`) controls the consumer in the same way as the switch
+of the DCIS, including `require-channel`. The tenant is `torg.codex.user-notifications.tenant` (default `codex`), and
+`torg.codex.user-notifications.base-url` gives the link to the sign-in. The Torg Codex UI is English ({adr-044}), so the
+message template is English and uses no localized texts. The Torg Codex compiles it with a second execution of the
+`jte-maven-plugin`, like the DCIS.
 
 AOT processing evaluates the conditions on these properties at build time ({spring-boot-aot}). A native build
 therefore MUST set the `enabled` properties of the delivery channels in its build configuration; changing them at
@@ -1099,6 +1156,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Notifications to users: the Spring event `UserNotificationRequested` names the recipient by the id of the user
+  profile, and one central listener resolves the destinations through the SPI `UserContactResolver` of the
+  application; the new policy `IN_ORDER` follows the preferred notification channel of the profile ({adr-064}). The
+  DCIS publishes the event for every recipient of an arbitration; the Torg Codex uses the module for a failed
+  background library sync of a user profile, with the switch `torg.codex.user-notifications.enabled`.
 | 2026-12-26
 | The Discord bot of the DCIS belongs to the Discord application of the DCIS whose interactions endpoint links the
   Discord IDs of the user profiles ({adr-038}, {adr-064}).

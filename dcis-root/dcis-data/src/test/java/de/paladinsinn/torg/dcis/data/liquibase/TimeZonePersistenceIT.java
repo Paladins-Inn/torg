@@ -45,19 +45,16 @@ class TimeZonePersistenceIT extends DcisPersistenceTestSupport {
 
     @Test
     void aBriefingKeepsTheZoneOfItsCommanderAndOlderRowsHaveUtc() {
-        Mission mission = missions.save(CampaignTestData.mission("Syn Mission", BASE, true, ALPHA),
-                CampaignTestData.entry(HistoryOwnerType.MISSION, UUID.randomUUID(), ORGA, "Created"));
+        Mission mission = missions.save(CampaignTestData.mission("Syn Mission", BASE, true, ALPHA));
         Briefing zoned = briefings.save(CampaignTestData.briefing(mission.getId(), ALPHA, COMMANDER, BASE)
-                .toBuilder().timeZone("Asia/Tokyo").build(),
-                CampaignTestData.entry(HistoryOwnerType.BRIEFING, UUID.randomUUID(), COMMANDER, "Created"));
-        Briefing plain = briefings.save(CampaignTestData.briefing(mission.getId(), ALPHA, COMMANDER, BASE),
-                CampaignTestData.entry(HistoryOwnerType.BRIEFING, UUID.randomUUID(), COMMANDER, "Created"));
+                .toBuilder().timeZone("Asia/Tokyo").build());
+        Briefing plain = briefings.save(CampaignTestData.briefing(mission.getId(), ALPHA, COMMANDER, BASE));
 
         assertThat(briefings.findById(zoned.getId()).orElseThrow().getTimeZone()).isEqualTo("Asia/Tokyo");
         assertThat(briefings.findById(plain.getId()).orElseThrow().getTimeZone()).isEqualTo("UTC");
 
         Briefing moved = briefings.save(zoned.withDetailsOf(zoned.toBuilder().timeZone("Europe/Berlin").build(),
-                CLOCK), CampaignTestData.entry(HistoryOwnerType.BRIEFING, zoned.getId(), COMMANDER, "Changed"));
+                CLOCK));
         assertThat(briefings.findById(moved.getId()).orElseThrow().getTimeZone()).isEqualTo("Europe/Berlin");
     }
 }

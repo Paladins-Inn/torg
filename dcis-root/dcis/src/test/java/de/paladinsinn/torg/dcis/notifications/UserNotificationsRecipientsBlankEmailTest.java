@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.notifications;
 
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ class UserNotificationsRecipientsBlankEmailTest {
         UserProfile profile = UserProfile.newFor("https://sso.example.org", "syn-subject", "syn-user", "SYN User",
                 "syn@example.org", Set.of(UserRole.HANDLER), Clock.systemUTC()).toBuilder().email("  ").build();
 
-        assertThat(UserNotificationsRecipients.destinations(profile, null)).isEmpty();
+        assertThat(UserNotificationsRecipients.destinations(profile.getEmail(), null,
+                NotificationChannelPreference.deliveryOrder(null))).isEmpty();
     }
 }

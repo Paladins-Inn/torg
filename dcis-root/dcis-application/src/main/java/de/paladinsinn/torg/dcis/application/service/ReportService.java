@@ -29,9 +29,15 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ReportVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -78,8 +84,9 @@ public class ReportService implements ReportQuery, ReportCommand {
     private final CatalogReferencePort catalog;
     @NonNull
     private final ReportPolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
     /** The rules of the title image (ADR-042). */
@@ -272,8 +279,8 @@ public class ReportService implements ReportQuery, ReportCommand {
 
         Report toSave = report.asNew(caller.profileId(), clock);
         validate(toSave, historyEntry, caller, null);
-        Report result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        Report result = persistence.save(toSave);
+        publish(DcisChange.CREATED, result, HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller);
         log.info("Report created. report={}, faction={}, caller={}", result.getId(), result.getFaction(),
                 caller.logId());
         return result;
@@ -295,8 +302,8 @@ public class ReportService implements ReportQuery, ReportCommand {
 
         Report toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
         validate(toSave, historyEntry, caller, stored.getImageUrl());
-        Report result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Report result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         // The image belongs to the commander or to the caller (checked when it was attached); it goes only if no data
         // object uses it anymore, so the portrait or another title image of the commander is never deleted here.
         titleImages.dropReplaced(stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander(),
@@ -318,8 +325,8 @@ public class ReportService implements ReportQuery, ReportCommand {
             return;
         }
 
-        persistence.save(stored.get().delete(clock),
-                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        Report saved = persistence.save(stored.get().delete(clock));
+        publish(DcisChange.DELETED, saved, HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller);
         log.info("Report deleted. report={}, caller={}", id, caller.logId());
     }
 
@@ -332,8 +339,8 @@ public class ReportService implements ReportQuery, ReportCommand {
             return stored;
         }
 
-        Report result = persistence.save(stored.restore(clock),
-                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        Report result = persistence.save(stored.restore(clock));
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller);
         log.info("Report restored. report={}, caller={}", id, caller.logId());
         return result;
     }
@@ -369,7 +376,7 @@ public class ReportService implements ReportQuery, ReportCommand {
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
         OperativeReportDebrief registration = OperativeReportDebrief.registered(operative,
                 caller.owns(registrant.getOwner()), stored.isCommandedBy(caller.profileId()) && !crossFaction);
-        return forCaller(change(stored, registration, registrant, HistoryAction.REGISTERED, caller), operative,
+        return forCaller(change(stored, registration, HistoryAction.REGISTERED, caller), operative,
                 caller);
     }
 
@@ -410,7 +417,7 @@ public class ReportService implements ReportQuery, ReportCommand {
         OperativeReportDebrief base = declined ? member.declined() : member;
         OperativeReportDebrief consented = BriefingVisibility.confirmsAlways(caller) ? base.confirmed()
                 : base.withConsent(owns, commands);
-        return forCaller(change(stored, consented, registrant, consented.getStatus() == ParticipationStatus.CONFIRMED
+        return forCaller(change(stored, consented, consented.getStatus() == ParticipationStatus.CONFIRMED
                 ? HistoryAction.CONFIRMED : HistoryAction.APPROVED, caller), operative, caller);
     }
 
@@ -432,7 +439,7 @@ public class ReportService implements ReportQuery, ReportCommand {
 
         // A declined operative is no operator of the report, so its debrief goes with the confirmation.
         // The decline takes back both consents.
-        return forCaller(change(stored, member.declined().withDebrief(null, null), registrant,
+        return forCaller(change(stored, member.declined().withDebrief(null, null),
                 HistoryAction.DECLINED, caller), operative, caller);
     }
 
@@ -453,9 +460,9 @@ public class ReportService implements ReportQuery, ReportCommand {
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
 
-        Report result = persistence.save(stored.withoutMember(operative, clock),
-                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
-        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, registrant, caller);
+        Report result = persistence.save(stored.withoutMember(operative, clock));
+        publishRegistration(result, HistoryEntries.registration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED,
+                operative, caller.profileId()), caller);
         log.info("Report registration removed. report={}, operative={}, caller={}", report, operative, caller.logId());
         return forCaller(result, operative, caller);
     }
@@ -490,8 +497,9 @@ public class ReportService implements ReportQuery, ReportCommand {
         if (!rules.isEmpty()) {
             throw invalid(stored, rules.toArray(Violation[]::new));
         }
-        Report result = persistence.save(toSave,
-                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.DEBRIEFED, operative, caller));
+        Report result = persistence.save(toSave);
+        publishRegistration(result, List.of(HistoryEntries.participation(HistoryOwner.of(stored),
+                HistoryAction.DEBRIEFED, operative)), caller);
         log.info("Operative of a report debriefed. report={}, operative={}, caller={}",
                 report, operative, caller.logId());
         return result;
@@ -513,14 +521,32 @@ public class ReportService implements ReportQuery, ReportCommand {
         return reduced.build();
     }
 
-    private Report change(final Report stored, final OperativeReportDebrief member, final Operative registrant,
+    private Report change(final Report stored, final OperativeReportDebrief member,
                           final HistoryAction action, final OperativeCaller caller) {
-        Report result = persistence.save(stored.withMember(member, clock),
-                history.participationEntryFor(HistoryOwner.of(stored), action, member.getOperative(), caller));
-        history.recordRegistration(HistoryOwner.of(stored), action, registrant, caller);
+        Report result = persistence.save(stored.withMember(member, clock));
+        publishRegistration(result, HistoryEntries.registration(HistoryOwner.of(stored), action, member.getOperative(),
+                caller.profileId()), caller);
         log.info("Report registration changed. report={}, operative={}, status={}, caller={}",
                 stored.getId(), member.getOperative(), member.getStatus(), caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Report changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new ReportEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
+    }
+
+    /**
+     * Publishes the domain event of a change of the team; its listener writes the given entries in this transaction
+     * (ADR-053).
+     */
+    private void publishRegistration(
+            final Report saved, final List<EventHistoryEntry> entries, final OperativeCaller caller) {
+        events.publish(new ReportEvent(DcisChange.REGISTRATION_CHANGED, saved,
+                new EventHistory(caller.profileId(), null, entries)));
     }
 
     /**
@@ -605,7 +631,7 @@ public class ReportService implements ReportQuery, ReportCommand {
                 }
             }
         }
-        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             throw invalid(report, violations.toArray(Violation[]::new));
         }

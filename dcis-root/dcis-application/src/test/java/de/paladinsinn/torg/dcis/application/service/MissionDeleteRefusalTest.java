@@ -73,8 +73,9 @@ class MissionDeleteRefusalTest {
 
     @BeforeEach
     void setUp() {
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         service = new MissionService(persistence, CATALOG, new MissionPolicy(),
-                ServiceFixtures.history(historyPersistence), CLOCK, new TitleImages(images, references));
+                ServiceFixtures.events(historyPersistence), CLOCK, new TitleImages(images, references));
     }
 
     private static Mission stored() {
@@ -94,14 +95,15 @@ class MissionDeleteRefusalTest {
 
             ArgumentCaptor<Mission> saved = ArgumentCaptor.forClass(Mission.class);
             ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-            verify(persistence).save(saved.capture(), entry.capture());
+            verify(persistence).save(saved.capture());
+            verify(historyPersistence).append(entry.capture());
             assertThat(saved.getValue().getId()).isEqualTo(mission.getId());
             assertThat(saved.getValue().getDeleted()).as("deleted at the time of the clock (UTC)").isEqualTo(NOW);
             assertThat(saved.getValue().getDeleted().getOffset()).isEqualTo(ZoneOffset.UTC);
             assertThat(entry.getValue().getData()).isEqualTo("Deleted mission");
             assertThat(entry.getValue().getOwnerId()).isEqualTo(mission.getId());
             assertThat(entry.getValue().getCreator()).isEqualTo(manager.getValue());
-            clearInvocations(persistence);
+            clearInvocations(persistence, historyPersistence);
         }
     }
 
@@ -117,7 +119,7 @@ class MissionDeleteRefusalTest {
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
 
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
         verifyNoInteractions(historyPersistence);
     }
 
@@ -135,7 +137,7 @@ class MissionDeleteRefusalTest {
         // a request that names another faction does not reach the mission
         service.delete(BETA, alpha.getId(), ADMIN);
 
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
         assertThat(MissionVisibility.canDelete(ORGA)).isTrue();
         assertThat(MissionVisibility.canDelete(ADMIN)).isTrue();
     }

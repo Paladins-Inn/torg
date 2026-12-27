@@ -139,7 +139,24 @@ torg:
     - /favicon/**
     - /js/**
     - /robots.txt
+  # The delivery of the notifications to users by Discord direct message and email (ADR-055). The Torg Codex sends
+  # nothing unless torg.codex.user-notifications.enabled is true. Then the switch also requires a delivery channel: the
+  # start fails unless torg.notifications.mail.enabled or torg.notifications.discord.enabled is true.
+  notifications:
+    require-channel: ${torg.codex.user-notifications.enabled:false}
+    templates:
+      # The message templates are precompiled from src/main/jte-notifications (ContentType.Plain).
+      precompiled: true
+      package-name: gg.jte.generated.notifications
   codex:
+    # Notifications to users by the preferred notification channel of their profile (ADR-055): only a failed
+    # background library sync of a user profile (ADR-023). Off by default: nothing is sent, and no delivery channel is
+    # needed. On: the sender profile torg.notifications.tenants.<tenant> and a channel are needed. base-url is the
+    # public address of the Torg Codex; the messages link to the sign-in below it.
+    user-notifications:
+      enabled: ${TORG_CODEX_USER_NOTIFICATIONS_ENABLED:false}
+      tenant: codex
+      base-url: ${TORG_CODEX_PUBLIC_BASE_URL:}
     notifications:
       sse-timeout: ${TORG_CODEX_NOTIFICATION_SSE_TIMEOUT:30m}
       # Pending toasts expire this long after their creation; idle channels and authenticated-channel
@@ -207,6 +224,15 @@ torg:
     # Upload endpoint of the shared image function (ADR-042) behind the admin OIDC chain (/admin/**).
     # Reading (GET /images/{id}) stays anonymous.
     upload-path: /admin/images
+  # Cluster events between the replicas (torg-events, ADR-003). Without the profile "messaging" they stay local; the
+  # broker part is in application-messaging.yaml.
+  events:
+    system: torg-codex                     # source /torg-codex
+    packages:
+      - de.paladinsinn.torg.codex.messaging  # the envelopes of the cluster events (@CloudEventType)
+    publisher:
+      # Only ClusterEventPort sends, through EventSender; local Spring events are never forwarded to the broker.
+      auto-forward: false
 
 kp:
   sso:

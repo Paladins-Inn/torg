@@ -6,9 +6,9 @@
 #   and dcis-data-test and the aggregator torg-data are never published;
 # * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
 # * every library module of core-root (torg-domain, torg-application, torg-content, torg-i18n, torg-observability,
-#   torg-persistence, torg-notifications, torg-security, torg-test-support): a consumer depends on the release of core
-#   while the reactor may hold the next snapshot of core, so the build resolves the release from here (ADR-048). The
-#   data checks of torg-data-closed also read the changelogs of torg-content and torg-security in test scope;
+#   torg-persistence, torg-notifications, torg-security, torg-events, torg-test-support): a consumer depends on the
+#   release of core while the reactor may hold the next snapshot of core, so the build resolves the release from here
+#   (ADR-048). The data checks of torg-data-closed also read the changelogs of torg-content and torg-security in test scope;
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
 # torg-root, the aggregator of the reactor, is never published.
@@ -63,7 +63,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-domain,:torg-application,:torg-content,:torg-i18n,:torg-observability,:torg-persistence,:torg-notifications,:torg-security,:torg-test-support'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-domain,:torg-application,:torg-content,:torg-i18n,:torg-observability,:torg-persistence,:torg-notifications,:torg-security,:torg-events,:torg-test-support'
 
 jobs:
   deploy:

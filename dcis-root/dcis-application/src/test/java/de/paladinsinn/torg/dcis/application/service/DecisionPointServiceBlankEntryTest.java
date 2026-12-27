@@ -31,9 +31,9 @@ class DecisionPointServiceBlankEntryTest {
     @Test
     void aBlankHistoryEntryOfARatingGetsTheDefaultText() {
         DecisionPointFixtures.Points points = new DecisionPointFixtures.Points();
+        DecisionPointFixtures.Accounts accounts = new DecisionPointFixtures.Accounts();
         DecisionPointService service = new DecisionPointService(points, DecisionPointFixtures.factions(),
-                new DecisionPointFixtures.Accounts(), CATALOG, new DecisionPointPolicy(),
-                new HistoryService(mock(HistoryPersistencePort.class), TEXTS, CLOCK), TEXTS, CLOCK);
+                accounts, CATALOG, new DecisionPointPolicy(), DecisionPointFixtures.events(points, accounts), CLOCK);
         DecisionPoint due = points.put(stored(NOW));
 
         service.rate(due.getId(), Map.of(ALPHA, 1, BETA, 1), null, "   ", ORGA);

@@ -14,15 +14,20 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionImageStorePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.RemoteImageException;
 import de.paladinsinn.torg.dcis.application.port.out.RemoteImagePort;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionImage;
 import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
 import de.paladinsinn.torg.dcis.domain.model.FactionImagePolicy;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -75,8 +80,9 @@ public class FactionImageService implements FactionImageCommand {
     private final ImagePolicy imagePolicy;
     @NonNull
     private final FactionImagePolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053) and send them (ADR-003). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
 
@@ -105,7 +111,7 @@ public class FactionImageService implements FactionImageCommand {
         Map<FactionImageKind, FactionImageChange> byKind = new EnumMap<>(FactionImageKind.class);
         changes.forEach(change -> byKind.put(change.kind(), change));
 
-        List<Violation> violations = new ArrayList<>(history.violationsOf("historyEntry", historyEntry));
+        List<Violation> violations = new ArrayList<>(HistoryEntry.violationsOf("historyEntry", historyEntry));
         // The downloads first: no database connection waits for another server (ADR-049).
         Map<FactionImageKind, byte[]> data = new EnumMap<>(FactionImageKind.class);
         byKind.values().stream().filter(change -> change.action() == FactionImageChange.Action.IMPORT)
@@ -123,14 +129,22 @@ public class FactionImageService implements FactionImageCommand {
             toSave = toSave.withImage(change.kind(), imageOf(change, stored.image(change.kind()), data, caller),
                     clock);
         }
-        Faction result = persistence.save(toSave,
-                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        Faction result = persistence.save(toSave);
+        publish(DcisChange.UPDATED, result, HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller);
         for (FactionImageKind kind : FactionImageKind.values()) {
             dropReplaced(stored.image(kind), result.image(kind), caller);
         }
         log.info("Faction images changed. faction={}, slug={}, images={}, caller={}", result.getId(),
                 result.getSlug(), byKind.keySet(), caller.logId());
         return result;
+    }
+
+    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    private void publish(
+            final DcisChange change, final Faction changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        events.publish(new FactionEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action))));
     }
 
     private void download(final FactionImageChange change, final Map<FactionImageKind, byte[]> data,

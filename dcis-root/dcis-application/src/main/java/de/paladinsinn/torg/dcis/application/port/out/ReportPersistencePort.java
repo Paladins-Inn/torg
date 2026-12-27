@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
 import java.util.Optional;
@@ -60,12 +59,11 @@ public interface ReportPersistencePort {
     Page<Report> findByNote(UUID note, boolean includeDeleted, UUID viewer, PageRequest request);
 
     /**
-     * Stores the report with its team and its history entry in one transaction: both are stored, or neither
-     * (ADR-053).
+     * Stores the report with its team. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param report the report to create or update.
-     * @param entry  the history entry of the change.
      * @return the persisted report.
      */
-    Report save(Report report, HistoryEntry entry);
+    Report save(Report report);
 }

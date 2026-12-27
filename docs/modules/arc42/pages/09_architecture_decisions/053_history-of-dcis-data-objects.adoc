@@ -51,23 +51,31 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   ADR decides. `torg-security` provides the history pages and `GET` and `POST /api/user-profile/<id>/history`. The
   migration of {adr-064} moved the entries of the owner type `USER_PROFILE` with their type, creator, text, and times.
   `history_entry` holds the history of every other data object.
-. **The service writes the entry.** The application service of every use case writes the entry in the transaction
-  of the change. If the entry cannot be written, the change is rolled back, so the log has no gaps.
+. **The history recorder writes the entries.** Every use case publishes a domain event of `dcis-domain` after it
+  stored its change ({adr-060}). The event carries the history: the acting user profile (the creator, empty for the
+  organisation and automatic steps), the optional text of the user, and one entry per data object that takes part, each
+  with owner type, owner ID, type, and default text. The central `HistoryRecorder` of `dcis-application` consumes the
+  events with a synchronous listener and writes every entry in the transaction of the change. If an entry cannot be
+  written, the change is rolled back, so the log has no gaps. The history fields of an event are never part of a
+  published event ({adr-003}).
   * Create writes `Created <type>`, modify writes `Modified <type>`, and delete writes `Deleted <type>`. `<type>` is the
     English display name of the data object type, for example `operative`.
-  * The service writes history entries in English only, whatever the language of the request. The default texts and
+  * The recorder writes history entries in English only, whatever the language of the request. The default texts and
     the display names of the data object types come from an English source of their own. The texts and display names
     of the translated resource bundles ({adr-044}) are for the UI only and never go into an entry.
-  * The service writes the entry after it persisted the object. Therefore the set is not mandatory in the database:
+  * The use case publishes its event after it persisted the object. Therefore the set is not mandatory in the database:
     an object exists for a moment without entries.
   * The entry is `public` by default.
 . **The user may replace the default text.** The edit page shows the input **History entry**, filled with the default
   text. The user may overwrite it. Create and update commands carry the optional field `historyEntry`. An empty value
-  selects the default. The service stores a text of the user as the user wrote it, in any language.
-. **A use case may define its own default.** A use case that is more than create, modify, or delete passes its own text
-  and type to the history service. Example: recording the conclusion of an arbitration writes an entry
-  `Concluded arbitration`, together with the data of the conclusion. The default text of the common operations stays
-  in one place, the history service of `dcis-application`.
+  selects the default. The recorder stores a text of the user as the user wrote it, in any language. The text replaces
+  only the default text of the changed object, never the entries of the other objects that take part.
+. **A use case may define its own default.** A use case that is more than create, modify, or delete puts its own text
+  and type into its event. Example: recording the conclusion of an arbitration writes an entry
+  `Concluded arbitration`, together with the data of the conclusion. The default entries of all use cases stay in one
+  place, `HistoryEntries` of `dcis-application`.
+  * When several data objects take part in a use case, each of them gets an entry, for example the briefing, the
+    operative, and the acting user profile of a registration.
   * Restoring a deleted object writes `Restored <type>`.
   * An arbitration writes `Concluded arbitration` for its first judgment, and entries of its own for the judge
     assignment and the arbitration-blocklist; the entries of the automatic judge assignment have no creator
@@ -92,10 +100,15 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   profile of the former owner afterwards.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
-  * `dcis-application`: the driving port `HistoryQuery`, the driven port `HistoryPersistencePort`, and the
-    `HistoryService`. All other services call the `HistoryService`.
+  * `dcis-application`: the driving ports `HistoryQuery` and `HistoryCommand`, the driven ports
+    `HistoryPersistencePort` and `ProfileHistoryPort`, the `HistoryService` (reads, manual entries, default texts),
+    the default entries `HistoryEntries`, and the `HistoryRecorder`. The use cases publish events and call no history
+    writer. The use cases of the DCIS data of a user profile are the one exception: `torg-security` stores a change of
+    a profile only together with its history event ({adr-064}), so they pass the entry with the change.
+  * `dcis-domain`: the domain events with their history (`HistoryEvent`, `EventHistory`, `EventHistoryEntry`).
   * `dcis-data`: the JPA entity, the repository, the adapter, and the MapStruct mapper.
-  * `dcis`: the REST controller and the JTE fragment.
+  * `dcis`: the REST controller, the JTE fragment, the synchronous listener `HistoryEventListener`, and the adapter
+    `SharedProfileHistoryAdapter`, which stores the entries of user profiles in the history of `torg-security`.
 . **Visibility.** The service filters the entries with the type, the same way for UI and API.
   * `public`: everyone who may see the data object.
   * `private`: `ADMIN`, `JUDGE`, `ORGA`, the creator of the entry, and the user who controls the operative that the
@@ -159,6 +172,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The use cases publish domain events with the history of the change; one synchronous `HistoryRecorder` writes the
+  entries of every object that takes part in the transaction of the change. The entries of user profiles go to the
+  history of `torg-security`.
 | 2026-12-26
 | The history of a user profile lives in `torg_user_profile_history` of `torg-security` with the same types and rules
   ({adr-064}); the entries of the owner type `USER_PROFILE` moved there. The creator references `torg_user_profile`.

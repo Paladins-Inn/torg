@@ -168,17 +168,20 @@ public class UserProfilePagesController {
         UserProfile profile = managed(id, caller);
         UserProfileTexts t = texts();
         return page(model, t.text("user-profile.form.title"), UserProfilePage.Kind.FORM,
-                views.form(request, profile, t, null, List.of(), query.editableAttributes(id, caller)), t);
+                views.form(request, profile, t, null, List.of(), query.editableAttributes(id, caller),
+                        access.seesContactData(caller, profile)), t);
     }
 
     /**
-     * Changes name, visibility, time zone, and the attributes of the profile extensions.
+     * Changes name, visibility, time zone, the preferred notification channel (owner and admin only), and the
+     * attributes of the profile extensions.
      *
      * @param id             the id of the profile.
      * @param version        the version the user opened.
      * @param name           the name.
      * @param publiclyVisible whether everyone may see the profile.
      * @param timeZone       the time zone of the web UI.
+     * @param preferredNotificationChannel the preferred notification channel; absent keeps the stored one.
      * @param parameters     all form fields; {@code attribute.<name>} carries an attribute.
      * @param authentication the owner or an admin.
      * @param request        the request.
@@ -194,6 +197,7 @@ public class UserProfilePagesController {
             @RequestParam(defaultValue = "") final String name,
             @RequestParam(defaultValue = "false") final boolean publiclyVisible,
             @RequestParam(required = false) final String timeZone,
+            @RequestParam(required = false) final String preferredNotificationChannel,
             @RequestParam final Map<String, String> parameters,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -209,15 +213,18 @@ public class UserProfilePagesController {
         });
         String zone = timeZone == null || timeZone.isBlank() ? null : timeZone;
         try {
-            command.update(id, new UserProfileChanges(version, name, publiclyVisible, zone, attributes), caller);
+            command.update(id, new UserProfileChanges(version, name, publiclyVisible, zone, attributes,
+                    preferredNotificationChannel), caller);
             return redirect(request, path(id));
         } catch (InvalidProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             UserProfileTexts t = texts();
             return page(model, t.text("user-profile.form.title"), UserProfilePage.Kind.FORM,
                     views.form(request, profile, t,
-                            new ProfileFormInput(version, name, publiclyVisible, zone, attributes),
-                            invalid.getViolations(), query.editableAttributes(id, caller)), t);
+                            new ProfileFormInput(version, name, publiclyVisible, zone, attributes,
+                                    preferredNotificationChannel),
+                            invalid.getViolations(), query.editableAttributes(id, caller),
+                            access.seesContactData(caller, profile)), t);
         }
     }
 

@@ -1,0 +1,293 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.events.cloud;
+
+import de.paladinsinn.torg.core.events.api.CloudEventSubject;
+import de.paladinsinn.torg.core.events.api.CloudEventType;
+import de.paladinsinn.torg.core.events.registry.CloudEventTypeScanner;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
+import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.DebriefEvent;
+import de.paladinsinn.torg.dcis.domain.event.DecisionPointEvent;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.event.FactionEvent;
+import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
+import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
+import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
+import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
+import de.paladinsinn.torg.dcis.domain.model.Arbitration;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
+import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
+import de.paladinsinn.torg.dcis.domain.model.Faction;
+import de.paladinsinn.torg.dcis.domain.model.FactionAward;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
+import de.paladinsinn.torg.dcis.domain.model.Report;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The domain events of the DCIS become the published events of the event catalogue (ADR-003): one class per routing
+ * key, the full state as data, and never the history or credentials.
+ */
+class DcisCloudEventsTest {
+    private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 27, 10, 15, 30, 0, ZoneOffset.UTC);
+    private static final UUID ID = UUID.fromString("00000000-0000-4000-8000-0000000000c1");
+    private static final UUID ACTOR = UUID.fromString("90000000-0000-4000-8000-0000000000c2");
+    private static final UUID OPERATIVE_A = UUID.fromString("00000000-0000-4000-8000-0000000000c3");
+    private static final UUID OPERATIVE_B = UUID.fromString("00000000-0000-4000-8000-0000000000c4");
+    private static final UUID PROFILE_A = UUID.fromString("90000000-0000-4000-8000-0000000000c5");
+    private static final UUID PROFILE_B = UUID.fromString("90000000-0000-4000-8000-0000000000c6");
+    private static final EventHistory HISTORY = EventHistory.of(ACTOR, "Synthetic history text",
+            EventHistoryEntry.of(HistoryOwnerType.MISSION, ID, HistoryType.SECRET, "history.default.modified", true,
+                    HistoryOwnerType.MISSION));
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** The routing keys of the event catalogue of the DCIS, without the user profiles (not sent yet). */
+    private static final Set<String> CATALOGUE = Set.of(
+            "dcis.operative.created", "dcis.operative.updated", "dcis.operative.deleted",
+            "dcis.note-to-operatives.created", "dcis.note-to-operatives.updated", "dcis.note-to-operatives.deleted",
+            "dcis.mission.created", "dcis.mission.updated", "dcis.mission.deleted", "dcis.mission.published",
+            "dcis.decision-point.created", "dcis.decision-point.updated", "dcis.decision-point.deleted",
+            "dcis.decision-point.rated",
+            "dcis.briefing.created", "dcis.briefing.updated", "dcis.briefing.deleted", "dcis.briefing.rescheduled",
+            "dcis.briefing.registration-changed",
+            "dcis.debrief.created", "dcis.debrief.updated", "dcis.debrief.deleted",
+            "dcis.report.created", "dcis.report.updated", "dcis.report.deleted", "dcis.report.registration-changed",
+            "dcis.arbitration.created", "dcis.arbitration.updated", "dcis.arbitration.deleted",
+            "dcis.arbitration.judge-assigned", "dcis.arbitration.without-judge", "dcis.arbitration.concluded");
+
+    @Test
+    void everyClassMatchesARoutingKeyOfTheCatalogueAndItsType() {
+        List<Class<?>> classes = CloudEventTypeScanner.scan(List.of(DcisCloudEvents.class.getPackageName()),
+                getClass().getClassLoader());
+
+        Set<String> keys = classes.stream().map(type -> type.getAnnotation(CloudEventType.class))
+                .peek(annotation -> assertThat(annotation.value())
+                        .isEqualTo("de.paladinsinn.torg." + annotation.routingKey() + ".v1"))
+                .map(CloudEventType::routingKey).collect(Collectors.toSet());
+
+        assertThat(keys).containsExactlyInAnyOrderElementsOf(CATALOGUE);
+        assertThat(classes).hasSize(CATALOGUE.size()).allMatch(CloudEventSubject.class::isAssignableFrom);
+    }
+
+    @ParameterizedTest
+    @EnumSource(DcisChange.class)
+    void everyChangeOfEveryAreaMapsToItsRoutingKeyOrToNothing(final DcisChange change) {
+        Map<String, BiFunction<DcisChange, EventHistory, HistoryEvent>> areas = Map.of(
+                "note-to-operatives", (c, h) -> new NoteToOperativesEvent(c, note(), h),
+                "mission", (c, h) -> new MissionEvent(c, mission(), h),
+                "operative", (c, h) -> new OperativeEvent(c, operative(), h),
+                "decision-point", (c, h) -> new DecisionPointEvent(c, point(), h),
+                "briefing", (c, h) -> new BriefingEvent(c, briefing(), h),
+                "debrief", (c, h) -> new DebriefEvent(c, debrief(), h),
+                "report", (c, h) -> new ReportEvent(c, report(), h),
+                "arbitration", (c, h) -> new ArbitrationEvent(c, arbitration(), h));
+        areas.forEach((area, factory) -> {
+            String key = "dcis." + area + "." + change.name().toLowerCase().replace('_', '-');
+            Optional<Object> published = DcisCloudEvents.of(factory.apply(change, HISTORY));
+            if (CATALOGUE.contains(key)) {
+                assertThat(published).get().satisfies(event -> {
+                    assertThat(event.getClass().getAnnotation(CloudEventType.class).routingKey()).isEqualTo(key);
+                    assertThat(((CloudEventSubject) event).cloudEventSubject()).isEqualTo(ID.toString());
+                });
+            } else {
+                assertThat(published).as(key).isEmpty();
+            }
+        });
+    }
+
+    @Test
+    void theAreasWithoutCatalogueEntriesSendNothing() {
+        assertThat(DcisCloudEvents.of(new FactionEvent(DcisChange.CREATED, Faction.builder().id(ID).build(),
+                HISTORY))).isEmpty();
+    }
+
+    @Test
+    void theDataIsTheFullStateWithoutTheHistory() {
+        JsonNode mission = json(new MissionEvent(DcisChange.PUBLISHED, mission(), HISTORY));
+
+        assertThat(mission.get("id").asString()).isEqualTo(ID.toString());
+        assertThat(mission.get("version").asInt()).isEqualTo(3);
+        assertThat(mission.get("created").asString()).isEqualTo("2026-12-27T10:15:30Z");
+        assertThat(mission.get("period").asString()).isEqualTo("P1M");
+        assertThat(mission.get("factions")).extracting(JsonNode::asString).containsExactly("syn-alpha", "syn-beta");
+        assertThat(mission.get("published").asBoolean()).isTrue();
+        assertThat(mission.has("data")).isFalse();
+        assertThat(mission.toString()).doesNotContain("Synthetic history text", ACTOR.toString(), "history",
+                "cloudEventSubject");
+    }
+
+    @Test
+    void theOperativeCarriesItsGameDataButNeverItsOwner() {
+        JsonNode operative = json(new OperativeEvent(DcisChange.CREATED, operative(), HISTORY));
+        Operative pseudonymized = operative().toBuilder().owner(null).build()
+                .pseudonymize(java.time.Clock.fixed(NOW.toInstant(), ZoneOffset.UTC));
+        JsonNode updated = json(new OperativeEvent(DcisChange.UPDATED, pseudonymized, HISTORY));
+
+        assertThat(operative.get("name").asString()).isEqualTo("Syn Operative");
+        assertThat(operative.get("xp").asLong()).isEqualTo(120L);
+        assertThat(operative.get("clearance").asString()).isEqualTo(operative().getClearance().name());
+        assertThat(operative.get("notes").asString()).isEqualTo("Synthetic notes");
+        assertThat(operative.get("pseudonymized").asBoolean()).isFalse();
+        assertThat(operative.has("owner")).isFalse();
+        assertThat(operative.has("ownerName")).isFalse();
+        assertThat(operative.toString()).doesNotContain(PROFILE_A.toString(), "SYN Owner");
+        assertThat(updated.get("pseudonymized").asBoolean()).isTrue();
+        assertThat(updated.get("name").asString()).startsWith(Operative.PSEUDONYM_PREFIX);
+        assertThat(updated.get("description").isNull()).isTrue();
+    }
+
+    @Test
+    void theNoteCarriesItsInternalNote() {
+        JsonNode note = json(new NoteToOperativesEvent(DcisChange.CREATED, note(), HISTORY));
+
+        assertThat(note.get("internalNote").asString()).isEqualTo("Synthetic internal note");
+        assertThat(note.get("factions")).extracting(JsonNode::asString).containsExactly("syn-alpha");
+    }
+
+    @Test
+    void theDecisionPointCarriesItsSortedAwards() {
+        JsonNode point = json(new DecisionPointEvent(DcisChange.RATED, point(), HISTORY));
+
+        assertThat(point.get("awards")).extracting(award -> award.get("faction").asString())
+                .containsExactly("syn-alpha", "syn-beta");
+        assertThat(point.get("awards").get(0).get("balanceAfter").asInt()).isEqualTo(12);
+        assertThat(point.get("image").asString()).isEqualTo(ID.toString());
+    }
+
+    @Test
+    void theBriefingAndTheReportCarryTheirTeamsAndTheNameOfTheCommander() {
+        JsonNode briefing = json(new BriefingEvent(DcisChange.REGISTRATION_CHANGED, briefing(), HISTORY));
+        JsonNode report = json(new ReportEvent(DcisChange.REGISTRATION_CHANGED, report(), HISTORY));
+        JsonNode debrief = json(new DebriefEvent(DcisChange.CREATED, debrief(), HISTORY));
+
+        assertThat(briefing.get("commanderName").asString()).isEqualTo("SYN Commander");
+        assertThat(briefing.get("team")).extracting(member -> member.get("operative").asString())
+                .containsExactly(OPERATIVE_A.toString(), OPERATIVE_B.toString());
+        assertThat(briefing.get("team").get(0).get("status").asString()).isEqualTo("CONFIRMED");
+        assertThat(briefing.get("maxOperatives").asInt()).isEqualTo(5);
+        assertThat(report.get("team").get(0).get("description").asString()).isEqualTo("Synthetic debrief");
+        assertThat(report.get("team").get(0).get("success").asString()).isEqualTo("GOOD");
+        assertThat(report.get("team")).hasSize(2);
+        assertThat(debrief.get("team")).extracting(member -> member.get("operative").asString())
+                .containsExactly(OPERATIVE_A.toString(), OPERATIVE_B.toString());
+        assertThat(debrief.get("success").asString()).isEqualTo("SUCCESS");
+    }
+
+    @Test
+    void theArbitrationCarriesItsContentPartiesAndBlocklist() {
+        JsonNode arbitration = json(new ArbitrationEvent(DcisChange.CONCLUDED, arbitration(), HISTORY));
+        JsonNode withoutSubject = json(new ArbitrationEvent(DcisChange.UPDATED,
+                arbitration().toBuilder().subject(null).build(), HISTORY));
+
+        assertThat(arbitration.get("claim").asString()).isEqualTo("Synthetic claim");
+        assertThat(arbitration.get("judgment").asString()).isEqualTo("Synthetic judgment");
+        assertThat(arbitration.get("subject").get("type").asString()).isEqualTo("BLOCKLIST_ENTRY");
+        assertThat(arbitration.get("parties")).extracting(party -> party.get("profile").asString())
+                .containsExactly(PROFILE_A.toString(), PROFILE_B.toString());
+        assertThat(arbitration.get("blocklist")).hasSize(1);
+        assertThat(arbitration.get("blocklist").get(0).get("addedBy").asString()).isEqualTo(ACTOR.toString());
+        assertThat(withoutSubject.get("subject").isNull()).isTrue();
+    }
+
+    private static JsonNode json(final HistoryEvent event) {
+        return JSON.readTree(JSON.writeValueAsString(DcisCloudEvents.of(event).orElseThrow()));
+    }
+
+    private static NoteToOperatives note() {
+        return NoteToOperatives.builder().id(ID).version(1).created(NOW).name("Syn Note").faction("syn-alpha")
+                .description("Synthetic rumour").internalNote("Synthetic internal note").publishDate(NOW).start(NOW)
+                .build();
+    }
+
+    private static Operative operative() {
+        return Operative.builder().id(ID).version(2).created(NOW).faction("syn-alpha").owner(PROFILE_A)
+                .ownerName("SYN Owner").name("Syn Operative").occupation("Synthetic occupation").xp(120).money(7)
+                .description("Synthetic description").notes("Synthetic notes").build();
+    }
+
+    private static Mission mission() {
+        return Mission.builder().id(ID).version(3).created(NOW).name("Syn Mission").faction("syn-beta")
+                .faction("syn-alpha").start(NOW).period(Period.ofMonths(1)).published(true).build();
+    }
+
+    private static DecisionPoint point() {
+        return DecisionPoint.builder().id(ID).version(2).created(NOW).name("Syn Point").image(ID)
+                .faction("syn-beta").faction("syn-alpha").rated(NOW)
+                .award(new FactionAward("syn-beta", 5, 7)).award(new FactionAward("syn-alpha", 10, 12)).build();
+    }
+
+    private static Briefing briefing() {
+        return Briefing.builder().id(ID).version(1).created(NOW).mission(ID).faction("syn-alpha").commander(ACTOR)
+                .commanderName("SYN Commander").date(NOW).timeZone("Europe/Berlin").location("Syn Location")
+                .maxOperatives(5)
+                .participant(OperativeParticipant.tentative(OPERATIVE_B))
+                .participant(OperativeParticipant.tentative(OPERATIVE_A).confirmed())
+                .build();
+    }
+
+    private static Debrief debrief() {
+        return Debrief.builder().id(ID).version(1).created(NOW).briefing(ID).success(OutcomeLevel.SUCCESS)
+                .description("Synthetic debrief")
+                .operativeDebrief(OperativeDebrief.builder().operative(OPERATIVE_B).description("B")
+                        .success(OutcomeLevel.FAILED).build())
+                .operativeDebrief(OperativeDebrief.builder().operative(OPERATIVE_A).description("A")
+                        .success(OutcomeLevel.GOOD).build())
+                .build();
+    }
+
+    private static Report report() {
+        return Report.builder().id(ID).version(1).created(NOW).name("Syn Report").commander(ACTOR)
+                .commanderName("SYN Commander").faction("syn-alpha").note(ID).date(NOW)
+                .member(OperativeReportDebrief.tentative(OPERATIVE_B))
+                .member(OperativeReportDebrief.tentative(OPERATIVE_A).toBuilder().description("Synthetic debrief")
+                        .success(OutcomeLevel.GOOD).build())
+                .build();
+    }
+
+    private static Arbitration arbitration() {
+        return Arbitration.builder().id(ID).version(1).created(NOW).name("Syn Arbitration")
+                .subject(ArbitrationSubject.blocklistEntry(ID, PROFILE_A, PROFILE_B)).claim("Synthetic claim")
+                .judgment("Synthetic judgment").judge(ACTOR).judgeName("SYN Judge").startedBy(PROFILE_A)
+                .startedByName("SYN Player")
+                .party(ArbitrationParty.of(PROFILE_B, ArbitrationPartyRole.RESPONDENT))
+                .party(ArbitrationParty.of(PROFILE_A, ArbitrationPartyRole.CLAIMANT))
+                .block(ArbitrationBlock.of(PROFILE_A, PROFILE_B, ACTOR))
+                .build();
+    }
+}

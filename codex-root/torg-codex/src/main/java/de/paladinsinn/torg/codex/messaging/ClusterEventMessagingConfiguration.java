@@ -5,45 +5,28 @@
 
 package de.paladinsinn.torg.codex.messaging;
 
-import de.paladinsinn.security.LibrarySyncProperties;
-import de.paladinsinn.torg.codex.application.port.out.ClusterEventPort;
-import org.springframework.amqp.rabbit.listener.MessageListenerContainer;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.cloud.stream.config.ListenerContainerCustomizer;
-import org.springframework.cloud.stream.function.StreamBridge;
+import de.paladinsinn.torg.core.events.publisher.BrokerEventSender;
+import de.paladinsinn.torg.core.events.registry.CloudEventTypeRegistry;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.integration.config.GlobalChannelInterceptor;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Clock;
-
 /**
- * Cluster events over RabbitMQ (ADR-003); active with the profile {@code messaging}. Without
- * the profile {@link LocalClusterEventPublisher} keeps the events in-process.
+ * The transition of the cluster events over RabbitMQ (ADR-003); active with the profile {@code messaging}. Sending,
+ * receiving, and the start offset are those of {@code torg-events} ({@link ClusterEventConfiguration} and
+ * {@code application-messaging.yaml}). For one release, replicas of the previous release and of this release run side
+ * by side during a rolling update, so this configuration also reads and writes the former format.
  */
 @Configuration(proxyBeanMethods = false)
 @Profile("messaging")
-@EnableConfigurationProperties(ClusterEventMessagingProperties.class)
 public class ClusterEventMessagingConfiguration {
 
     /**
-     * Sends the cluster events to the broker.
-     *
-     * @param streamBridge Spring Cloud Stream bridge
-     * @param mapper       the application's JSON mapper
-     * @param messaging    broker names
-     * @return cluster event port of the profile {@code messaging}
-     */
-    @Bean
-    public ClusterEventPort streamClusterEventPublisher(final StreamBridge streamBridge, final JsonMapper mapper,
-                                                       final ClusterEventMessagingProperties messaging) {
-        return new StreamClusterEventPublisher(streamBridge, mapper, messaging);
-    }
-
-    /**
-     * Input binding {@code clusterEvents-in-0}: republishes received events as local Spring events.
+     * Input binding {@code clusterEvents-in-0}: republishes the events of replicas of the previous release as local
+     * Spring events.
      *
      * @param mapper    the application's JSON mapper
      * @param publisher Spring event publisher
@@ -55,15 +38,15 @@ public class ClusterEventMessagingConfiguration {
     }
 
     /**
-     * Starts the stream consumer at the replay window.
+     * Adds the header of the former format to the cluster events sent by {@code torg-events}.
      *
-     * @param properties library sync timing
-     * @param messaging  broker names
-     * @return container customizer picked up by the RabbitMQ binder
+     * @param registry the event types of {@code torg-events}
+     * @return the interceptor of the output binding {@code torgEvents-out}
      */
     @Bean
-    public ListenerContainerCustomizer<MessageListenerContainer> clusterEventStreamOffsetCustomizer(
-            final LibrarySyncProperties properties, final ClusterEventMessagingProperties messaging) {
-        return new ClusterEventStreamOffsetCustomizer(properties, Clock.systemUTC(), messaging);
+    @GlobalChannelInterceptor(patterns = BrokerEventSender.OUTPUT_BINDING)
+    public LegacyClusterEventHeaderInterceptor legacyClusterEventHeaderInterceptor(
+            final CloudEventTypeRegistry registry) {
+        return new LegacyClusterEventHeaderInterceptor(registry);
     }
 }

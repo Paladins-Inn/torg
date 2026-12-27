@@ -1,0 +1,398 @@
+@startuml
+
+class BindingRetryCustomizer {
+	{field} -environment : Environment
+	{method} +postProcessAfterInitialization ( bean : Object , beanName : String ) : Object
+}
+
+
+class BrokerEventSender {
+	{field} {static} +METRIC : String
+	{field} {static} +OUTPUT_BINDING : String
+	{field} {static} +UNKNOWN : String
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{field} -streamBridge : StreamBridge
+	{method} -count ( type : String , outcome : String ) : void
+	{method} +send ( event : Object ) : void
+}
+
+
+class BrokerEventsCondition {
+	{method}  {static} +brokerEnabled ( environment : Environment ) : boolean
+	{method} +matches ( context : ConditionContext , metadata : AnnotatedTypeMetadata ) : boolean
+}
+
+
+class CloudEventAttributes {
+	{field} -id : String
+	{field} -routingKey : String
+	{field} -source : String
+	{field} -subject : String
+	{field} -time : OffsetDateTime
+	{field} -type : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +routingKey () : String
+	{method} +source () : String
+	{method} +subject () : String
+	{method} +time () : OffsetDateTime
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class CloudEventConsumer {
+	{field} {static} +METRIC : String
+	{field} {static} +UNKNOWN : String
+	{field} -internalRoutingKeys : Set
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{field} -publisher : ApplicationEventPublisher
+	{field} -subscription : String
+	{method} +accept ( message : Message ) : void
+	{method} -clearContexts () : void
+	{method} -count ( type : String , outcome : String ) : void
+	{method} -deliver ( attributes : CloudEventAttributes , event : Object ) : void
+	{method} -filtersAccept ( attributes : CloudEventAttributes ) : boolean
+}
+
+
+class CloudEventHeaders {
+	{field} {static} +CONTENT_TYPE : String
+	{field} {static} +ID : String
+	{field} {static} +JSON : String
+	{field} {static} +RECEIVED_ROUTING_KEY : String
+	{field} {static} +RETRY_COUNT : String
+	{field} {static} +ROUTING_KEY : String
+	{field} {static} +SOURCE : String
+	{field} {static} +SPEC_VERSION : String
+	{field} {static} +SPEC_VERSION_1_0 : String
+	{field} {static} +SUBJECT : String
+	{field} {static} +TIME : String
+	{field} {static} +TYPE : String
+}
+
+
+class CloudEventMapper {
+	{field} -clock : Clock
+	{field} -ids : Supplier
+	{field} -mapper : JsonMapper
+	{field} -source : String
+	{method} +attributes ( headers : MessageHeaders ) : Optional
+	{method} +attributes ( headers : MessageHeaders , internalRoutingKeys : Set ) : Optional
+	{method} +data ( message : Message , javaType : Class ) : Object
+	{method}  {static} -routingKey ( headers : MessageHeaders , internalRoutingKeys : Set ) : String
+	{method}  {static} -text ( headers : MessageHeaders , name : String ) : String
+	{method} +toMessage ( event : Object ) : Message
+}
+
+
+interface CloudEventSubject {
+	{method}  {abstract} +cloudEventSubject () : String
+}
+
+
+annotation CloudEventType
+
+class CloudEventTypeRegistry {
+	{field} {static} -TYPE : Pattern
+	{method} +all () : List
+	{method} +byClass ( javaType : Class ) : Optional
+	{method} +byType ( type : String ) : Optional
+}
+
+
+class CloudEventTypeScanner {
+	{method}  {static} +scan ( packages : Collection , classLoader : ClassLoader ) : List
+}
+
+
+interface ConfirmedPublisher {
+	{method}  {abstract} +publish ( exchange : String , routingKey : String , contentType : String , headers : Map , body : byte[] ) : void
+}
+
+
+interface ConsumerContextGuard {
+	{method}  {abstract} +clear () : void
+}
+
+
+class DeadLetterConsumer {
+	{field} {static} -BINDER_HEADERS : List
+	{field} {static} -BROKER_PREFIXES : List
+	{field} {static} +DROPPED : String
+	{field} {static} ~EXCEPTION_CLASS : String
+	{field} {static} -MAX_LOGGED_LENGTH : int
+	{field} {static} +PARKED : String
+	{field} {static} -REJECTED : String
+	{field} {static} +RETRIED : String
+	{field} {static} -X_DEATH : String
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{method} +accept ( message : Message ) : void
+	{method} -clearContexts () : void
+	{method}  {static} -convert ( name : String , value : Object ) : Object
+	{method} -giveBack ( acknowledgement : ChannelAcknowledgement ) : void
+	{method} -park ( message : Message , metadata : Metadata , acknowledgement : ChannelAcknowledgement ) : void
+	{method} -publish ( routingKey : String , message : Message , metadata : Metadata , count : Integer ) : void
+	{method} -retry ( message : Message , metadata : Metadata , acknowledgement : ChannelAcknowledgement ) : void
+	{method}  {static} -shorten ( value : String ) : String
+	{method} -withMetadata ( builder : LoggingEventBuilder , metadata : Metadata ) : LoggingEventBuilder
+}
+
+
+class DeadLetterPublishException {
+}
+
+
+class DeadLetterRoute {
+	{field} -confirmTimeout : Duration
+	{field} -parkingRoutingKey : String
+	{field} -queuePrefix : String
+	{field} -requeueDelay : Duration
+	{field} -retries : int
+	{field} -retryExchange : String
+	{field} -subscription : String
+	{method} +confirmTimeout () : Duration
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +parkingRoutingKey () : String
+	{method} +queuePrefix () : String
+	{method} +requeueDelay () : Duration
+	{method} +retries () : int
+	{method} +retryExchange () : String
+	{method} +retryRoutingKey ( attempt : int ) : String
+	{method} +subscription () : String
+	{method} +toString () : String
+}
+
+
+enum DeliveryMode {
+	{field} +BROADCAST
+	{field} +GROUP
+}
+
+
+class EventDeliveryException {
+}
+
+
+interface EventFilter {
+	{method}  {abstract} +accepts ( subscription : String , attributes : CloudEventAttributes ) : boolean
+}
+
+
+interface EventSender {
+	{method}  {abstract} +send ( event : Object ) : void
+}
+
+
+class EventTypeDescriptor {
+	{field} -javaType : Class
+	{field} -routingKey : String
+	{field} -type : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +javaType () : Class
+	{method} +routingKey () : String
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class Local {
+	{method} +matches ( context : ConditionContext , metadata : AnnotatedTypeMetadata ) : boolean
+}
+
+
+class LocalEventSender {
+	{field} -publisher : ApplicationEventPublisher
+	{method} +send ( event : Object ) : void
+}
+
+
+interface Pause {
+	{method}  {abstract} +pause ( duration : Duration ) : void
+}
+
+
+class Publisher {
+	{field} +autoForward : boolean
+}
+
+
+class RabbitConfirmedPublisher {
+	{field} {static} -PERSISTENT : int
+	{field} -operations : RabbitOperations
+	{field} -timeout : Duration
+	{method} +publish ( exchange : String , routingKey : String , contentType : String , headers : Map , body : byte[] ) : void
+	{method} -publishAndConfirm ( channel : Channel , exchange : String , routingKey : String , properties : BasicProperties , body : byte[] ) : String
+}
+
+
+class RemoteEventScope {
+	{field} {static} -ACTIVE : ThreadLocal
+	{method}  {static} +run ( action : Runnable ) : void
+}
+
+
+class Retry {
+	{field} +confirmTimeout : Duration
+	{field} +delays : List
+	{field} +enabled : boolean
+	{field} +exchange : String
+	{field} +parkingQueue : String
+	{field} +parkingRoutingKey : String
+	{field} +queuePrefix : String
+	{field} +requeueDelay : Duration
+	{method} +effectiveExchange ( queue : String ) : String
+	{method} +effectiveParkingQueue ( queue : String ) : String
+	{method} +effectiveParkingRoutingKey ( queue : String ) : String
+	{method} +effectiveQueuePrefix ( queue : String ) : String
+}
+
+
+class RoutingKeyPattern {
+	{field} {static} -ROUTING_KEY : Pattern
+	{field} {static} -WORD : Pattern
+	{field} -pattern : String
+	{method}  {static} +anyMatches ( patterns : List , routingKey : String ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +isValidRoutingKey ( routingKey : String ) : boolean
+	{method} +matches ( routingKey : String ) : boolean
+	{method} +pattern () : String
+	{method} +toString () : String
+}
+
+
+class SpringEventForwarder {
+	{field} -routingKeyPrefix : String
+	{method} +onApplicationEvent ( event : ApplicationEvent ) : void
+}
+
+
+class StreamOffsetCustomizer {
+	{field} {static} +STREAM_OFFSET : String
+	{field} -offsets : Map
+	{method} +configure ( container : MessageListenerContainer , destinationName : String , group : String ) : void
+}
+
+
+class Subscription {
+	{field} +deadLetterQueue : String
+	{field} +exchange : String
+	{field} +prefetch : Integer
+	{field} +queue : String
+	{field} +routingKeys : List
+	{field} +streamOffset : String
+	{method} +deadLetterEnabled () : boolean
+	{method} +effectiveDeadLetterQueue ( name : String , applicationName : String ) : String
+	{method} +effectivePrefetch () : int
+	{method} +effectiveQueue ( name : String , applicationName : String ) : String
+	{method} +internalRoutingKeys ( name : String , applicationName : String ) : Set
+	{method} +patterns () : List
+	{method} ~validate ( name : String , applicationName : String , problems : List ) : void
+}
+
+
+class SubscriptionConsumerFactory {
+	{field} -connections : ObjectProvider
+	{field} -environment : Environment
+	{field} -meters : MeterRegistry
+	{field} -publisher : ApplicationEventPublisher
+	{method} +create ( name : String ) : CloudEventConsumer
+	{method} +createDeadLetterConsumer ( name : String ) : DeadLetterConsumer
+}
+
+
+class SubscriptionConsumerRegistrar {
+	{field} {static} +FACTORY : String
+	{field} -environment : Environment
+	{method} +postProcessBeanDefinitionRegistry ( registry : BeanDefinitionRegistry ) : void
+	{method} +postProcessBeanFactory ( beanFactory : ConfigurableListableBeanFactory ) : void
+}
+
+
+class TorgEventsAutoConfiguration {
+	{method} ~torgEventTypeRegistry ( properties : TorgEventsProperties ) : CloudEventTypeRegistry
+	{method} ~torgLocalEventSender ( publisher : ApplicationEventPublisher ) : EventSender
+}
+
+
+class TorgEventsEnvironmentPostProcessor {
+	{field} {static} -BINDINGS : String
+	{field} {static} +DEFAULTS : String
+	{field} {static} -FUNCTION_DEFINITION : String
+	{field} {static} +MERGED : String
+	{field} {static} -OUTPUT_BINDINGS : String
+	{field} {static} -RABBIT_BINDINGS : String
+	{method}  {static} -addDeadLetterBinding ( defaults : Map , subscription : String , deadLetterQueue : String ) : void
+	{method}  {static} -append ( list : String , value : String ) : String
+	{method} +getOrder () : int
+	{method} +postProcessEnvironment ( environment : ConfigurableEnvironment , application : SpringApplication ) : void
+}
+
+
+class TorgEventsProperties {
+	{field} {static} +DEFAULT_BROADCAST_PREFETCH : int
+	{field} {static} +DEFAULT_BROKER_WAIT : Duration
+	{field} {static} +DEFAULT_GROUP_PREFETCH : int
+	{field} {static} +DEFAULT_RETRY_DELAYS : List
+	{field} {static} +DEFAULT_STREAM_OFFSET : String
+	{field} {static} -NAME : Pattern
+	{field} {static} +PREFIX : String
+	{field} {static} +PROFILE : String
+	{field} {static} -STREAM_OFFSET : Pattern
+	{field} +enabled : Boolean
+	{field} +exchange : String
+	{field} +packages : List
+	{field} +source : String
+	{field} +system : String
+	{method}  {static} +deadLetterBinding ( subscription : String ) : String
+	{method}  {static} +deadLetterFunction ( subscription : String ) : String
+	{method} +effectiveExchange () : String
+	{method} +effectiveSource () : String
+	{method}  {static} +inputBinding ( subscription : String ) : String
+	{method}  {static} -isBlank ( value : String ) : boolean
+	{method} +validate ( applicationName : String ) : void
+}
+
+
+
+
+BrokerEventSender *--  CloudEventMapper : mapper
+BrokerEventSender ..|>  EventSender
+CloudEventConsumer "1" o-- "0..*"  ConsumerContextGuard : guards
+CloudEventConsumer "1" o-- "0..*"  EventFilter : filters
+CloudEventConsumer "1" o-- "0..*"  RoutingKeyPattern : patterns
+CloudEventConsumer *--  CloudEventMapper : mapper
+CloudEventConsumer *--  CloudEventTypeRegistry : registry
+CloudEventConsumer *--  DeliveryMode : mode
+CloudEventMapper *--  CloudEventTypeRegistry : registry
+CloudEventTypeRegistry "1" o-- "0..*"  EventTypeDescriptor : byClass
+CloudEventTypeRegistry "1" o-- "0..*"  EventTypeDescriptor : byType
+DeadLetterConsumer "1" o-- "0..*"  ConsumerContextGuard : guards
+DeadLetterConsumer *--  ConfirmedPublisher : publisher
+DeadLetterConsumer *--  DeadLetterRoute : route
+DeadLetterConsumer *--  Pause : pause
+LocalEventSender ..|>  EventSender
+Pause *--  Pause : SLEEP
+RabbitConfirmedPublisher ..|>  ConfirmedPublisher
+SpringEventForwarder *--  CloudEventTypeRegistry : registry
+SpringEventForwarder *--  EventSender : sender
+Subscription -->  DeliveryMode : delivery
+Subscription -->  Retry : retry
+SubscriptionConsumerFactory "1" o-- "0..*"  ConsumerContextGuard : guards
+SubscriptionConsumerFactory "1" o-- "0..*"  EventFilter : filters
+SubscriptionConsumerFactory *--  CloudEventMapper : mapper
+SubscriptionConsumerFactory *--  CloudEventTypeRegistry : registry
+SubscriptionConsumerFactory *--  TorgEventsProperties : properties
+TorgEventsProperties "1" o-- "0..*"  Subscription : subscriptions
+TorgEventsProperties -->  Publisher : publisher
+
+hide methods
+
+@enduml

@@ -7,12 +7,15 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.domain.event.DcisEvent;
+import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 
@@ -106,13 +109,73 @@ final class ArbitrationFixtures {
         return UserProfile.builder().id(id).name("SYN " + id).roles(Set.of(roles)).blacklist(Set.of()).build();
     }
 
-    /** An event port that records the published events. */
+    /**
+     * @param historyPersistence the mock that receives the history entries.
+     * @return an event port that records the events and writes the history entries of the events with the arbitration
+     * texts.
+     */
+    static RecordingEvents events(final HistoryPersistencePort historyPersistence) {
+        return new RecordingEvents(new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
+    }
+
+    /**
+     * An event port that records the published events. The history events ({@link HistoryEvent}) are kept in
+     * {@link #history} and {@link #all}; {@link #published} keeps the other events, as before ADR-053. With a
+     * {@link HistoryRecorder}, the port writes the history entries of every history event, like the adapter of the
+     * module {@code dcis}.
+     */
     static final class RecordingEvents implements DcisEventPort {
+        /** The events that are no history events. */
         final List<DcisEvent> published = new ArrayList<>();
+        /** The history events, in the order of publishing. */
+        final List<HistoryEvent> history = new ArrayList<>();
+        /** Every event, in the order of publishing. */
+        final List<DcisEvent> all = new ArrayList<>();
+        /** The entries that the recorder wrote, in order. */
+        final List<HistoryEntry> entries = new ArrayList<>();
+        private final HistoryRecorder recorder;
+
+        RecordingEvents() {
+            this(null);
+        }
+
+        RecordingEvents(final HistoryRecorder recorder) {
+            this.recorder = recorder;
+        }
 
         @Override
         public void publish(final DcisEvent event) {
-            published.add(event);
+            all.add(event);
+            if (event instanceof HistoryEvent historyEvent) {
+                history.add(historyEvent);
+                if (recorder != null) {
+                    entries.addAll(recorder.record(historyEvent));
+                }
+            } else {
+                published.add(event);
+            }
+        }
+
+        /**
+         * @param type the type of the history events.
+         * @param <T>  the type.
+         * @return the history events of the type, in order.
+         */
+        <T extends HistoryEvent> List<T> history(final Class<T> type) {
+            return history.stream().filter(type::isInstance).map(type::cast).toList();
+        }
+
+        /**
+         * @param type the type of the history event.
+         * @param <T>  the type.
+         * @return the only history event of the type.
+         */
+        <T extends HistoryEvent> T single(final Class<T> type) {
+            List<T> found = history(type);
+            if (found.size() != 1) {
+                throw new AssertionError("Expected one " + type.getSimpleName() + ", got " + history);
+            }
+            return found.get(0);
         }
     }
 }

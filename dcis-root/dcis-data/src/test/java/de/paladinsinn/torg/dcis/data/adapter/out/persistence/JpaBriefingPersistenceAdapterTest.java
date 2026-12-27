@@ -20,7 +20,6 @@ import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -43,10 +42,10 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaBriefingPersistenceAdapterTest {
@@ -61,17 +60,16 @@ class JpaBriefingPersistenceAdapterTest {
     void setUp() {
         repository = mock(BriefingRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaBriefingPersistenceAdapter(repository, new BriefingEntityMapperImpl(), history);
+        adapter = new JpaBriefingPersistenceAdapter(repository, new BriefingEntityMapperImpl());
     }
 
     @Test
     void requiresAllCollaborators() {
         BriefingEntityMapperImpl mapper = new BriefingEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaBriefingPersistenceAdapter(null, mapper, history));
+        assertThatNullPointerException().isThrownBy(() -> new JpaBriefingPersistenceAdapter(null, mapper));
         assertThatNullPointerException()
-                .isThrownBy(() -> new JpaBriefingPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaBriefingPersistenceAdapter(repository, mapper, null));
+                .isThrownBy(() -> new JpaBriefingPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -140,7 +138,7 @@ class JpaBriefingPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewBriefingAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewBriefingWithoutWritingHistory() {
         UUID operative = UUID.randomUUID();
         Briefing briefing = briefing(UUID.randomUUID(), ALPHA, COMMANDER, BASE,
                 registration(operative, ParticipationStatus.TENTATIVE));
@@ -148,13 +146,13 @@ class JpaBriefingPersistenceAdapterTest {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created");
 
-        Briefing saved = adapter.save(briefing, entry);
+        Briefing saved = adapter.save(briefing);
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Briefing> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Briefing.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getTeam()).extracting(BriefingParticipant::getOperative,
                 BriefingParticipant::getStatus).containsExactly(tuple(operative, ParticipationStatus.TENTATIVE));
         assertThat(saved.getId()).isEqualTo(briefing.getId());
@@ -171,7 +169,7 @@ class JpaBriefingPersistenceAdapterTest {
                 registration(other, ParticipationStatus.DECLINED)).toBuilder()
                 .id(id).version(0).created(BASE.plusDays(9)).location("Synthetic table 2").build();
 
-        adapter.save(changed, entry(HistoryOwnerType.BRIEFING, id, COMMANDER, "Modified"));
+        adapter.save(changed);
 
         assertThat(stored.getVersion()).isEqualTo(2);
         assertThat(stored.getCreated()).isEqualTo(BASE);
@@ -183,8 +181,7 @@ class JpaBriefingPersistenceAdapterTest {
     void savesABriefingWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adapter.save(briefing(UUID.randomUUID(), ALPHA, COMMANDER, BASE).toBuilder().id(null).build(),
-                entry(HistoryOwnerType.BRIEFING, UUID.randomUUID(), COMMANDER, "Created"));
+        adapter.save(briefing(UUID.randomUUID(), ALPHA, COMMANDER, BASE).toBuilder().id(null).build());
 
         verify(repository, never()).findById(any());
     }

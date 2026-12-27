@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 
 import java.time.OffsetDateTime;
@@ -39,11 +38,11 @@ public interface NoteToOperativesPersistencePort {
                                   PageRequest request);
 
     /**
-     * Stores the note and its history entry in one transaction: both are stored, or neither (ADR-053).
+     * Stores the note. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param note  the note to create or update.
-     * @param entry the history entry of the change.
      * @return the persisted note.
      */
-    NoteToOperatives save(NoteToOperatives note, HistoryEntry entry);
+    NoteToOperatives save(NoteToOperatives note);
 }

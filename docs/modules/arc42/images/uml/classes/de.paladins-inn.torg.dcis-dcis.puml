@@ -257,10 +257,74 @@ class ArbitrationConcludeDto {
 }
 
 
+class ArbitrationConcludedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArbitrationConfiguration {
 	{method} +arbitrationEventListener ( assignment : ObjectProvider ) : ArbitrationEventListener
 	{method} +dcisEventPort ( publisher : ApplicationEventPublisher ) : DcisEventPort
 	{method} +userProfileEventListener ( events : DcisEventPort ) : UserProfileEventListener
+}
+
+
+class ArbitrationCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ArbitrationData {
+	{field} -claim : String
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -judge : UUID
+	{field} -judgeAssignedAt : OffsetDateTime
+	{field} -judgeName : String
+	{field} -judgment : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -startedBy : UUID
+	{field} -startedByName : String
+	{field} -version : Integer
+	{method} +blocklist () : List
+	{method} +claim () : String
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +judge () : UUID
+	{method} +judgeAssignedAt () : OffsetDateTime
+	{method} +judgeName () : String
+	{method} +judgment () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( arbitration : Arbitration ) : ArbitrationData
+	{method} +parties () : List
+	{method} +startedBy () : UUID
+	{method} +startedByName () : String
+	{method} +subject () : SubjectData
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class ArbitrationDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -450,6 +514,15 @@ class ArbitrationHistoryPagesController {
 	{method} +history ( id : UUID , type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -owner ( id : UUID , caller : OperativeCaller ) : HistoryOwner
 	{method} -render ( request : HttpServletRequest , model : Model , caller : OperativeCaller , owner : HistoryOwner , id : UUID , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : void
+}
+
+
+class ArbitrationJudgeAssignedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -692,11 +765,20 @@ class ArbitrationTemplates {
 }
 
 
+class ArbitrationUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArbitrationUseCaseConfiguration {
-	{method} +arbitrationAssignmentService ( persistence : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , history : HistoryService , events : DcisEventPort , dcisClock : Clock ) : ArbitrationAssignmentService
-	{method} +arbitrationBlacklistService ( persistence : ArbitrationPersistencePort , history : HistoryService ) : ArbitrationBlacklistService
-	{method} +arbitrationPersistenceAdapter ( repository : ArbitrationRepository , mapper : ArbitrationEntityMapper , history : HistoryPersistencePort ) : JpaArbitrationPersistenceAdapter
-	{method} +arbitrationService ( persistence : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , debriefs : DebriefPersistencePort , briefings : BriefingPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , assignment : ArbitrationAssignmentService , history : HistoryService , events : DcisEventPort , dcisClock : Clock ) : ArbitrationService
+	{method} +arbitrationAssignmentService ( persistence : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock ) : ArbitrationAssignmentService
+	{method} +arbitrationBlacklistService ( persistence : ArbitrationPersistencePort , events : DcisEventPort ) : ArbitrationBlacklistService
+	{method} +arbitrationPersistenceAdapter ( repository : ArbitrationRepository , mapper : ArbitrationEntityMapper ) : JpaArbitrationPersistenceAdapter
+	{method} +arbitrationService ( persistence : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , debriefs : DebriefPersistencePort , briefings : BriefingPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , assignment : ArbitrationAssignmentService , events : DcisEventPort , dcisClock : Clock ) : ArbitrationService
 }
 
 
@@ -739,6 +821,15 @@ class ArbitrationViewMapper {
 }
 
 
+class ArbitrationWithoutJudgeV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ArbitrationData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArbitrationWriteDto {
 	{field} -claim : String
 	{field} -historyEntry : String
@@ -768,7 +859,6 @@ class ArticlePagesController {
 
 class ArticleView {
 	{field} -html : String
-	{field} -language : String
 	{field} -languages : List
 	{field} -notice : String
 	{field} -title : String
@@ -776,7 +866,6 @@ class ArticleView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +html () : String
-	{method} +language () : String
 	{method} +languages () : List
 	{method} +notice () : String
 	{method} +title () : String
@@ -824,6 +913,20 @@ class Awaiting {
 	{method} +needsAcknowledgement () : boolean
 	{method} +toString () : String
 	{method} +value () : String
+}
+
+
+class AwardData {
+	{field} -balanceAfter : int
+	{field} -faction : String
+	{field} -xp : int
+	{method} +balanceAfter () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method}  {static} ~of ( award : FactionAward ) : AwardData
+	{method} +toString () : String
+	{method} +xp () : int
 }
 
 
@@ -877,6 +980,20 @@ class BlacklistedProfileDto {
 }
 
 
+class BlockData {
+	{field} -addedBy : UUID
+	{field} -first : UUID
+	{field} -second : UUID
+	{method} +addedBy () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +first () : UUID
+	{method} +hashCode () : int
+	{method}  {static} ~of ( blocks : Set ) : List
+	{method} +second () : UUID
+	{method} +toString () : String
+}
+
+
 class Brand {
 	{field} {static} -COSM_ICON_TYPE : String
 	{field} {static} -FAVICON_TYPE : String
@@ -896,6 +1013,61 @@ class Brand {
 	{method} +name () : String
 	{method}  {static} +of ( faction : Faction , defaultName : String , ctx : String ) : Brand
 	{method} +themeClass () : String
+	{method} +toString () : String
+}
+
+
+class BriefingCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : BriefingData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class BriefingData {
+	{field} -commander : UUID
+	{field} -commanderName : String
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -location : String
+	{field} -maxOperatives : int
+	{field} -mission : UUID
+	{field} -modified : OffsetDateTime
+	{field} -reservedPlaces : int
+	{field} -timeZone : String
+	{field} -version : Integer
+	{method} +commander () : UUID
+	{method} +commanderName () : String
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +maxOperatives () : int
+	{method} +mission () : UUID
+	{method} +modified () : OffsetDateTime
+	{method}  {static} +of ( briefing : Briefing ) : BriefingData
+	{method} +reservedPlaces () : int
+	{method} +team () : List
+	{method} +timeZone () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class BriefingDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : BriefingData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -1116,6 +1288,24 @@ class BriefingPagesExceptionHandler {
 }
 
 
+class BriefingRegistrationChangedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : BriefingData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class BriefingRescheduledV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : BriefingData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class BriefingSummaryDto {
 	{field} -date : OffsetDateTime
 	{field} -deletedAt : OffsetDateTime
@@ -1158,6 +1348,15 @@ class BriefingTileView {
 	{method} +openPlaces () : Integer
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+class BriefingUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : BriefingData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1275,18 +1474,18 @@ class CalendarView {
 
 class CampaignConfiguration {
 	{method} +activityService ( briefings : BriefingQuery , reports : ReportQuery , missions : MissionPersistencePort , profiles : UserProfilePersistencePort ) : ActivityService
-	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper , history : HistoryPersistencePort ) : JpaBriefingPersistenceAdapter
-	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : BriefingService
+	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper ) : JpaBriefingPersistenceAdapter
+	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : BriefingService
 	{method} +bulletinBoardService ( notes : NoteToOperativesPersistencePort , briefings : BriefingPersistencePort , missions : MissionPersistencePort , catalog : CatalogReferencePort , dcisClock : Clock ) : BulletinBoardService
-	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper , history : HistoryPersistencePort ) : JpaDebriefPersistenceAdapter
-	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : DebriefService
+	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper ) : JpaDebriefPersistenceAdapter
+	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : DebriefService
 	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository , factions : FactionRepository , points : DecisionPointRepository ) : ImageReferencePort
-	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper , history : HistoryPersistencePort ) : JpaMissionPersistenceAdapter
-	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : MissionService
-	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper , history : HistoryPersistencePort ) : JpaNoteToOperativesPersistenceAdapter
-	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : NoteToOperativesService
-	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper , history : HistoryPersistencePort ) : JpaReportPersistenceAdapter
-	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : ReportService
+	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper ) : JpaMissionPersistenceAdapter
+	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : MissionService
+	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper ) : JpaNoteToOperativesPersistenceAdapter
+	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : NoteToOperativesService
+	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper ) : JpaReportPersistenceAdapter
+	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock , titleImages : TitleImages ) : ReportService
 }
 
 
@@ -1328,6 +1527,13 @@ class ClearanceDto {
 	{method} +level () : String
 	{method} +symbol () : String
 	{method} +toString () : String
+}
+
+
+class CloudEventPublisher {
+	{field} {static} -log : Logger
+	{field} -publisher : ApplicationEventPublisher
+	{method} +on ( event : HistoryEvent ) : void
 }
 
 
@@ -1485,6 +1691,19 @@ class DcisApplication {
 }
 
 
+class DcisCloudEvents {
+	{method}  {static} -arbitration ( change : DcisChange , data : ArbitrationData ) : Object
+	{method}  {static} -briefing ( change : DcisChange , data : BriefingData ) : Object
+	{method}  {static} -debrief ( change : DcisChange , data : DebriefData ) : Object
+	{method}  {static} -decisionPoint ( change : DcisChange , data : DecisionPointData ) : Object
+	{method}  {static} -mission ( change : DcisChange , data : MissionData ) : Object
+	{method}  {static} -note ( change : DcisChange , data : NoteToOperativesData ) : Object
+	{method}  {static} +of ( event : HistoryEvent ) : Optional
+	{method}  {static} -operative ( change : DcisChange , data : OperativeData ) : Object
+	{method}  {static} -report ( change : DcisChange , data : ReportData ) : Object
+}
+
+
 class DcisNotificationConfiguration {
 	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , discord : DiscordLink , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties , i18n : TorgI18nProperties ) : ArbitrationNotificationListener
 }
@@ -1530,7 +1749,6 @@ class DcisSecurityConfig {
 	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
 	{field} {static} ~FACTION_SELECTION : String
-	{field} {static} ~LOGIN_START : String
 	{field} {static} ~PUBLIC_API_READS : String[]
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
@@ -1577,6 +1795,49 @@ class DcisViewMapper {
 	{method} -typeLabel ( type : HistoryType ) : String
 	{method}  {static} -versionOf ( operative : Operative ) : String
 	{method} -xp ( operative : Operative ) : String
+}
+
+
+class DebriefCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DebriefData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class DebriefData {
+	{field} -briefing : UUID
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -success : OutcomeLevel
+	{field} -version : Integer
+	{method} +briefing () : UUID
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method}  {static} +of ( debrief : Debrief ) : DebriefData
+	{method} +success () : OutcomeLevel
+	{method} +team () : List
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class DebriefDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DebriefData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -1718,6 +1979,15 @@ class DebriefSummary {
 }
 
 
+class DebriefUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DebriefData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class DecisionPointApiController {
 	{field} {static} +BASE : String
 	{field} {static} ~BY_ID : String
@@ -1768,10 +2038,63 @@ class DecisionPointApiMapperImpl {
 class DecisionPointConfiguration {
 	{method} +decisionPointAssignmentAdapter ( entityManager : EntityManager , missions : MissionRepository , missionMapper : MissionEntityMapper , reports : ReportRepository , reportMapper : ReportEntityMapper , notes : NoteToOperativesRepository , noteMapper : NoteToOperativesEntityMapper ) : JpaDecisionPointAssignmentAdapter
 	{method} +decisionPointEvaluationService ( points : DecisionPointPersistencePort , assignments : DecisionPointAssignmentPort ) : DecisionPointEvaluationService
-	{method} +decisionPointPersistenceAdapter ( repository : DecisionPointRepository , mapper : DecisionPointEntityMapper , history : HistoryPersistencePort ) : JpaDecisionPointPersistenceAdapter
-	{method} +decisionPointService ( persistence : DecisionPointPersistencePort , factions : FactionPersistencePort , accounts : FactionXpPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : DecisionPointService
-	{method} +factionXpPersistenceAdapter ( repository : FactionXpAccountRepository , mapper : FactionXpEntityMapper , history : HistoryPersistencePort ) : JpaFactionXpPersistenceAdapter
-	{method} +factionXpService ( factions : FactionPersistencePort , accounts : FactionXpPersistencePort , history : HistoryService , dcisClock : Clock ) : FactionXpService
+	{method} +decisionPointPersistenceAdapter ( repository : DecisionPointRepository , mapper : DecisionPointEntityMapper ) : JpaDecisionPointPersistenceAdapter
+	{method} +decisionPointService ( persistence : DecisionPointPersistencePort , factions : FactionPersistencePort , accounts : FactionXpPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : DecisionPointService
+	{method} +factionXpPersistenceAdapter ( repository : FactionXpAccountRepository , mapper : FactionXpEntityMapper ) : JpaFactionXpPersistenceAdapter
+	{method} +factionXpService ( factions : FactionPersistencePort , accounts : FactionXpPersistencePort , events : DcisEventPort , dcisClock : Clock ) : FactionXpService
+}
+
+
+class DecisionPointCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DecisionPointData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class DecisionPointData {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -earliestStart : OffsetDateTime
+	{field} -factions : List
+	{field} -id : UUID
+	{field} -image : UUID
+	{field} -longText : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -rated : OffsetDateTime
+	{field} -shortDescription : String
+	{field} -target : OffsetDateTime
+	{field} -version : Integer
+	{method} +awards () : List
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +earliestStart () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +image () : UUID
+	{method} +longText () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( point : DecisionPoint ) : DecisionPointData
+	{method} +rated () : OffsetDateTime
+	{method} +shortDescription () : String
+	{method} +target () : OffsetDateTime
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class DecisionPointDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DecisionPointData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -2055,6 +2378,15 @@ class DecisionPointPagesExceptionHandler {
 }
 
 
+class DecisionPointRatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DecisionPointData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class DecisionPointRatingDto {
 	{field} -historyEntry : String
 	{field} -version : Integer
@@ -2187,6 +2519,15 @@ class DecisionPointTimelineViewMapper {
 	{method}  {static} -percent ( value : double ) : String
 	{method}  {static} ~tickKey ( unit : Unit ) : String
 	{method} +timeline ( frame : Frame , points : List , known : Map , stateOf : Function ) : DecisionPointTimelineView
+}
+
+
+class DecisionPointUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : DecisionPointData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -2443,6 +2784,14 @@ class DiscordSecurityConfig {
 }
 
 
+class DomainEventConfiguration {
+	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
+	{method} +historyEventListener ( recorder : HistoryRecorder ) : HistoryEventListener
+	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
+	{method} +profileHistoryPort ( history : ProfileHistoryPersistencePort ) : ProfileHistoryPort
+}
+
+
 class Ed25519SignatureVerifier {
 	{field} {static} -RAW_KEY_LENGTH : int
 	{field} {static} -X509_ED25519_PREFIX : byte[]
@@ -2464,19 +2813,6 @@ class EnglishHistoryTextAdapter {
 
 
 class Entry {
-	{field} -date : OffsetDateTime
-	{field} -label : String
-	{field} -url : String
-	{method} +date () : OffsetDateTime
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +toString () : String
-	{method} +url () : String
-}
-
-
-class Entry {
 	{field} -description : String
 	{field} -operative : String
 	{field} -operativeUrl : String
@@ -2488,6 +2824,19 @@ class Entry {
 	{method} +operativeUrl () : String
 	{method} +success () : String
 	{method} +toString () : String
+}
+
+
+class Entry {
+	{field} -date : OffsetDateTime
+	{field} -label : String
+	{field} -url : String
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +url () : String
 }
 
 
@@ -2519,6 +2868,11 @@ class EvaluationView {
 	{method} +reportRows () : List
 	{method} +reportTotal () : String
 	{method} +toString () : String
+}
+
+
+class EventData {
+	{method}  {static} -sorted ( values : Collection ) : List
 }
 
 
@@ -2771,7 +3125,7 @@ class FactionImageApiController {
 
 
 class FactionImageConfiguration {
-	{method} +factionImageService ( persistence : FactionPersistencePort , store : FactionImageStorePort , remote : RemoteImagePort , references : ImageReferencePort , imagePolicy : ImagePolicy , history : HistoryService , dcisClock : Clock ) : FactionImageService
+	{method} +factionImageService ( persistence : FactionPersistencePort , store : FactionImageStorePort , remote : RemoteImagePort , references : ImageReferencePort , imagePolicy : ImagePolicy , events : DcisEventPort , dcisClock : Clock ) : FactionImageService
 	{method} +factionImageStorePort ( images : ImageCommand , query : ImageQuery ) : FactionImageStorePort
 	{method} +publicAddressPolicy ( properties : RemoteImageProperties ) : PublicAddressPolicy
 	{method} +remoteImagePort ( properties : RemoteImageProperties , images : TorgImagesProperties , policy : PublicAddressPolicy ) : SafeRemoteImageFetcher
@@ -3239,7 +3593,6 @@ class Frame {
 	{method} +languageLinks () : List
 	{method} +languages () : List
 	{method} +listUrl () : String
-	{method} +loginReturnUrl () : String
 	{method} +loginUrl () : String
 	{method} +manager () : boolean
 	{method} +missionUrl ( id : Object ) : String
@@ -3317,6 +3670,12 @@ class HistoryEntryWriteDto {
 	{method} +hashCode () : int
 	{method} +toString () : String
 	{method} +type () : String
+}
+
+
+class HistoryEventListener {
+	{field} -recorder : HistoryRecorder
+	{method} +on ( event : HistoryEvent ) : void
 }
 
 
@@ -3420,10 +3779,8 @@ class HomePagesController {
 
 class HomeView {
 	{field} -articleHtml : String
-	{field} -articleLanguage : String
 	{field} -articleTitle : String
 	{method} +articleHtml () : String
-	{method} +articleLanguage () : String
 	{method} +articleTitle () : String
 	{method} +briefings () : HomeBriefingsView
 	{method} +calendar () : CalendarSectionView
@@ -3751,6 +4108,64 @@ class MissionBriefingsView {
 }
 
 
+class MissionCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : MissionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class MissionData {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -driveThruUrl : String
+	{field} -factions : List
+	{field} -goodSuccessCriteria : String
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -outstandingSuccessCriteria : String
+	{field} -period : Period
+	{field} -published : boolean
+	{field} -start : OffsetDateTime
+	{field} -successCriteria : String
+	{field} -version : Integer
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +driveThruUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +goodSuccessCriteria () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( mission : Mission ) : MissionData
+	{method} +outstandingSuccessCriteria () : String
+	{method} +period () : Period
+	{method} +published () : boolean
+	{method} +start () : OffsetDateTime
+	{method} +successCriteria () : String
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class MissionDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : MissionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class MissionDetailDto {
 	{field} -created : Instant
 	{field} -deleted : boolean
@@ -4013,6 +4428,15 @@ class MissionPagesController {
 }
 
 
+class MissionPublishedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : MissionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class MissionSummaryDto {
 	{field} -deleted : boolean
 	{field} -deletedAt : Instant
@@ -4058,6 +4482,15 @@ class MissionTileView {
 	{method} +start () : String
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+class MissionUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : MissionData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -4318,6 +4751,67 @@ class NoteTile {
 }
 
 
+class NoteToOperativesCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : NoteToOperativesData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NoteToOperativesData {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -factions : List
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -internalNote : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -period : Period
+	{field} -publishDate : OffsetDateTime
+	{field} -start : OffsetDateTime
+	{field} -version : Integer
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +internalNote () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( note : NoteToOperatives ) : NoteToOperativesData
+	{method} +period () : Period
+	{method} +publishDate () : OffsetDateTime
+	{method} +start () : OffsetDateTime
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class NoteToOperativesDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : NoteToOperativesData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NoteToOperativesUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : NoteToOperativesData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class NoteViewMapper {
 	{field} {static} +PAGE_SIZE : int
 	{field} -history : HistoryQuery
@@ -4404,15 +4898,73 @@ class OperativeApiMapperImpl {
 class OperativeConfiguration {
 	{method} +catalogReferencePort ( factions : FactionPersistencePort , properties : CatalogProperties ) : CatalogReferencePort
 	{method} +dcisClock () : Clock
-	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository , history : HistoryPersistencePort ) : JpaFactionPersistenceAdapter
-	{method} +factionService ( persistence : FactionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : FactionService
+	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository ) : JpaFactionPersistenceAdapter
+	{method} +factionService ( persistence : FactionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : FactionService
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
-	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , history : HistoryService , dcisClock : Clock ) : OperativeOwnerService
-	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
+	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock ) : OperativeOwnerService
+	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
-	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , titleImages : TitleImages , history : HistoryService , dcisClock : Clock ) : OperativeService
+	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , titleImages : TitleImages , history : HistoryService , events : DcisEventPort , dcisClock : Clock ) : OperativeService
 	{method} +titleImages ( images : OperativePortraitPort , references : ImageReferencePort ) : TitleImages
+}
+
+
+class OperativeCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : OperativeData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class OperativeData {
+	{field} -clearance : ClearanceLevel
+	{field} -cosm : String
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -money : long
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
+	{field} -pseudonymized : boolean
+	{field} -version : Integer
+	{field} -xp : long
+	{method} +clearance () : ClearanceLevel
+	{method} +cosm () : String
+	{method} +created () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +money () : long
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method}  {static} +of ( operative : Operative ) : OperativeData
+	{method} +portraitUrl () : String
+	{method} +pseudonymized () : boolean
+	{method} +toString () : String
+	{method} +version () : Integer
+	{method} +xp () : long
+}
+
+
+class OperativeDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : OperativeData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -4625,6 +5177,15 @@ class OperativeTilesView {
 }
 
 
+class OperativeUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : OperativeData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class OperativeWriteDto {
 	{field} -cosm : String
 	{field} -description : String
@@ -4649,17 +5210,6 @@ class OperativeWriteDto {
 
 
 class Option {
-	{field} -name : String
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +toString () : String
-	{method} +value () : String
-}
-
-
-class Option {
 	{field} -label : String
 	{field} -selected : boolean
 	{field} -value : String
@@ -4667,6 +5217,17 @@ class Option {
 	{method} +hashCode () : int
 	{method} +label () : String
 	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Option {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
 	{method} +toString () : String
 	{method} +value () : String
 }
@@ -4818,7 +5379,6 @@ class OutcomeRowView {
 
 class PageRequests {
 	{field} {static} -HX_REQUEST : String
-	{field} {static} +LOGIN_RETURN_TO : LoginReturnTo
 	{field} {static} -OTHER : List
 	{method}  {static} +isHtmx ( request : HttpServletRequest ) : boolean
 	{method}  {static} +isPage ( request : HttpServletRequest ) : boolean
@@ -4880,6 +5440,20 @@ class ParticipantView {
 }
 
 
+class PartyData {
+	{field} -name : String
+	{field} -profile : UUID
+	{field} -role : ArbitrationPartyRole
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method}  {static} ~of ( parties : Set ) : List
+	{method} +profile () : UUID
+	{method} +role () : ArbitrationPartyRole
+	{method} +toString () : String
+}
+
+
 class PeriodPicker {
 	{field} -days : String
 	{field} -endsOn : String
@@ -4902,6 +5476,20 @@ class PersistedCatalogReferenceAdapter {
 	{method} +factionNames () : Map
 	{method} +factions () : List
 	{method} +isKnownFaction ( slug : String ) : boolean
+}
+
+
+class PersonalDebriefData {
+	{field} -description : String
+	{field} -operative : UUID
+	{field} -success : OutcomeLevel
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} ~of ( team : Set ) : List
+	{method} +operative () : UUID
+	{method} +success () : OutcomeLevel
+	{method} +toString () : String
 }
 
 
@@ -5073,6 +5661,22 @@ enum Reason {
 }
 
 
+class RegistrationData {
+	{field} -commanderConsent : boolean
+	{field} -operative : UUID
+	{field} -ownerConsent : boolean
+	{field} -status : ParticipationStatus
+	{method} +commanderConsent () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} ~of ( team : Set ) : List
+	{method} +operative () : UUID
+	{method} +ownerConsent () : boolean
+	{method} +status () : ParticipationStatus
+	{method} +toString () : String
+}
+
+
 class RejectedFormException {
 	{field} {static} -serialVersionUID : long
 	{method} +reason () : Reason
@@ -5104,6 +5708,59 @@ class RemoteImageProperties {
 	{field} +maxRedirects : int
 	{field} +readTimeout : Duration
 	{field} +totalTimeout : Duration
+}
+
+
+class ReportCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ReportData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ReportData {
+	{field} -commander : UUID
+	{field} -commanderName : String
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -note : UUID
+	{field} -success : OutcomeLevel
+	{field} -version : Integer
+	{method} +commander () : UUID
+	{method} +commanderName () : String
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +note () : UUID
+	{method}  {static} +of ( report : Report ) : ReportData
+	{method} +success () : OutcomeLevel
+	{method} +team () : List
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+class ReportDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ReportData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -5265,6 +5922,26 @@ class ReportListView {
 }
 
 
+class ReportMemberData {
+	{field} -commanderConsent : boolean
+	{field} -description : String
+	{field} -operative : UUID
+	{field} -ownerConsent : boolean
+	{field} -status : ParticipationStatus
+	{field} -success : OutcomeLevel
+	{method} +commanderConsent () : boolean
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} ~of ( team : Set ) : List
+	{method} +operative () : UUID
+	{method} +ownerConsent () : boolean
+	{method} +status () : ParticipationStatus
+	{method} +success () : OutcomeLevel
+	{method} +toString () : String
+}
+
+
 class ReportPageDto {
 	{field} -page : int
 	{field} -size : int
@@ -5333,6 +6010,15 @@ class ReportPagesController {
 }
 
 
+class ReportRegistrationChangedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ReportData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ReportRegistrationView {
 	{field} -commander : String
 	{field} -commanderUrl : String
@@ -5377,6 +6063,15 @@ class ReportSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +success () : String
+	{method} +toString () : String
+}
+
+
+class ReportUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : ReportData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -5500,6 +6195,13 @@ class SharedProfileAuthorities {
 }
 
 
+class SharedProfileHistoryAdapter {
+	{field} -history : ProfileHistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +append ( entry : HistoryEntry ) : HistoryEntry
+}
+
+
 class SharedUserProfileDirectory {
 	{field} {static} -BY_NAME : Comparator
 	{field} -clock : Clock
@@ -5571,6 +6273,21 @@ class Style {
 	{method} +hashCode () : int
 	{method} +pattern () : String
 	{method} +toString () : String
+}
+
+
+class SubjectData {
+	{field} -first : UUID
+	{field} -id : UUID
+	{field} -second : UUID
+	{field} -type : ArbitrationSubjectType
+	{method} +equals ( o : Object ) : boolean
+	{method} +first () : UUID
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +second () : UUID
+	{method} +toString () : String
+	{method} +type () : ArbitrationSubjectType
 }
 
 
@@ -6079,6 +6796,12 @@ ActivityPagesController *--  DcisViewMapper : views
 ActivityPagesController *--  FactionSelection : selection
 ArbitrationApiController *--  ArbitrationApiMapper : mapper
 ArbitrationApiMapperImpl ..|>  ArbitrationApiMapper
+ArbitrationConcludedV1 *--  ArbitrationData : data
+ArbitrationCreatedV1 *--  ArbitrationData : data
+ArbitrationData "1" o-- "0..*"  BlockData : blocklist
+ArbitrationData "1" o-- "0..*"  PartyData : parties
+ArbitrationData *--  SubjectData : subject
+ArbitrationDeletedV1 *--  ArbitrationData : data
 ArbitrationDetailDto "1" o-- "0..*"  ArbitrationBlockDto : blocklist
 ArbitrationDetailDto "1" o-- "0..*"  ArbitrationPartyDto : parties
 ArbitrationDetailDto *--  ArbitrationSubjectDto : subject
@@ -6093,6 +6816,7 @@ ArbitrationFormView "1" o-- "0..*"  Option : candidates
 ArbitrationFormView "1" o-- "0..*"  Option : roles
 ArbitrationFormView *--  Frame : frame
 ArbitrationHistoryPagesController *--  DcisViewMapper : views
+ArbitrationJudgeAssignedV1 *--  ArbitrationData : data
 ArbitrationListView "1" o-- "0..*"  ArbitrationRow : rows
 ArbitrationListView *--  Frame : frame
 ArbitrationListView *--  Paging : paging
@@ -6105,6 +6829,8 @@ ArbitrationPagesExceptionHandler *--  DcisViewMapper : views
 ArbitrationPagesExceptionHandler *--  FactionSelection : selection
 ArbitrationPartyView "1" o-- "0..*"  Option : roles
 ArbitrationSummaryDto *--  ArbitrationSubjectDto : subject
+ArbitrationUpdatedV1 *--  ArbitrationData : data
+ArbitrationWithoutJudgeV1 *--  ArbitrationData : data
 ArbitrationWriteDto "1" o-- "0..*"  ArbitrationPartyDto : parties
 ArbitrationWriteDto *--  ArbitrationSubjectDto : subject
 ArticlePagesController *--  DcisViewMapper : views
@@ -6112,6 +6838,9 @@ ArticlePagesController *--  FactionSelection : selection
 ArticleView *--  Frame : frame
 AssignOwnerView "1" o-- "0..*"  Option : candidates
 AssignOwnerView *--  Frame : frame
+BriefingCreatedV1 *--  BriefingData : data
+BriefingData "1" o-- "0..*"  RegistrationData : team
+BriefingDeletedV1 *--  BriefingData : data
 BriefingDetailView "1" o-- "0..*"  Option : addable
 BriefingDetailView "1" o-- "0..*"  Option : myOperatives
 BriefingDetailView "1" o-- "0..*"  OptionGroup : addableOtherFactions
@@ -6135,6 +6864,9 @@ BriefingPagesController *--  FactionSelection : selection
 BriefingPagesController *--  FormDates : dates
 BriefingPagesExceptionHandler *--  DcisViewMapper : views
 BriefingPagesExceptionHandler *--  FactionSelection : selection
+BriefingRegistrationChangedV1 *--  BriefingData : data
+BriefingRescheduledV1 *--  BriefingData : data
+BriefingUpdatedV1 *--  BriefingData : data
 BriefingViewMapper *--  Factions : factions
 BriefingViewMapper *--  FormDates : dates
 BriefingViewMapper *--  TileViewMapper : tiles
@@ -6148,6 +6880,9 @@ Data "1" o-- "0..*"  Option : options
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
 DcisViewMapper *--  Factions : factions
+DebriefCreatedV1 *--  DebriefData : data
+DebriefData "1" o-- "0..*"  PersonalDebriefData : team
+DebriefDeletedV1 *--  DebriefData : data
 DebriefDetailView "1" o-- "0..*"  Entry : entries
 DebriefDetailView *--  Frame : frame
 DebriefFormView "1" o-- "0..*"  Member : members
@@ -6159,11 +6894,15 @@ DebriefListView *--  Paging : paging
 DebriefPagesController *--  BriefingViewMapper : mapper
 DebriefPagesController *--  DcisViewMapper : views
 DebriefPagesController *--  FactionSelection : selection
+DebriefUpdatedV1 *--  DebriefData : data
 DecisionPointApiController *--  DecisionPointApiMapper : mapper
 DecisionPointApiController *--  DecisionPointImages : images
 DecisionPointApiController *--  Factions : factions
 DecisionPointApiController *--  MissionApiMapper : missions
 DecisionPointApiMapperImpl ..|>  DecisionPointApiMapper
+DecisionPointCreatedV1 *--  DecisionPointData : data
+DecisionPointData "1" o-- "0..*"  AwardData : awards
+DecisionPointDeletedV1 *--  DecisionPointData : data
 DecisionPointDetailDto "1" o-- "0..*"  AwardDto : awards
 DecisionPointDetailView "1" o-- "0..*"  AwardRow : awards
 DecisionPointDetailView *--  EvaluationView : evaluation
@@ -6192,6 +6931,7 @@ DecisionPointPagesController *--  FormDates : dates
 DecisionPointPagesController *--  ImageFields : imageFields
 DecisionPointPagesExceptionHandler *--  DcisViewMapper : views
 DecisionPointPagesExceptionHandler *--  FactionSelection : selection
+DecisionPointRatedV1 *--  DecisionPointData : data
 DecisionPointRatingView "1" o-- "0..*"  RatingRow : rows
 DecisionPointRatingView *--  Frame : frame
 DecisionPointTimelinePagesController *--  DcisViewMapper : views
@@ -6204,6 +6944,7 @@ DecisionPointTimelineViewMapper *--  Factions : factions
 DecisionPointTimelineViewMapper *--  FormDates : dates
 DecisionPointTimelineViewMapper *--  TimelineColourPolicy : colours
 DecisionPointTimelineViewMapper *--  TimelineLayout : layout
+DecisionPointUpdatedV1 *--  DecisionPointData : data
 DecisionPointViewMapper *--  Factions : factions
 DecisionPointViewMapper *--  FormDates : dates
 DecisionPointViewMapper *--  PieChart : charts
@@ -6312,6 +7053,8 @@ MissionApiController *--  Factions : factions
 MissionApiController *--  MissionApiMapper : mapper
 MissionApiMapperImpl ..|>  MissionApiMapper
 MissionBriefingsView "1" o-- "0..*"  BriefingTileView : tiles
+MissionCreatedV1 *--  MissionData : data
+MissionDeletedV1 *--  MissionData : data
 MissionDetailView "1" o-- "0..*"  Link : commanders
 MissionDetailView "1" o-- "0..*"  Option : assignableFactions
 MissionDetailView "1" o-- "0..*"  ParticipantView : operatives
@@ -6331,6 +7074,8 @@ MissionPagesController *--  FactionSelection : selection
 MissionPagesController *--  FormDates : dates
 MissionPagesController *--  ImageFields : imageFields
 MissionPagesController *--  TileViewMapper : tiles
+MissionPublishedV1 *--  MissionData : data
+MissionUpdatedV1 *--  MissionData : data
 NoteDetailView "1" o-- "0..*"  Option : assignable
 NoteDetailView *--  Frame : frame
 NoteFormView "1" o-- "0..*"  Option : factions
@@ -6346,10 +7091,15 @@ NotePagesController *--  ReportViewMapper : reports
 NoteReportsView "1" o-- "0..*"  ReportEntry : tiles
 NoteReportsView *--  CsrfViewModel : csrf
 NoteReportsView *--  Paging : paging
+NoteToOperativesCreatedV1 *--  NoteToOperativesData : data
+NoteToOperativesDeletedV1 *--  NoteToOperativesData : data
+NoteToOperativesUpdatedV1 *--  NoteToOperativesData : data
 NoteViewMapper *--  Factions : factions
 OperativeApiController *--  Factions : factions
 OperativeApiController *--  OperativeApiMapper : mapper
 OperativeApiMapperImpl ..|>  OperativeApiMapper
+OperativeCreatedV1 *--  OperativeData : data
+OperativeDeletedV1 *--  OperativeData : data
 OperativeDetailDto *--  ClearanceDto : clearance
 OperativeDetailDto *--  CosmDto : cosm
 OperativeHistoryApiController *--  HistoryApiMapper : mapper
@@ -6365,6 +7115,7 @@ OperativeSummaryDto *--  ClearanceDto : clearance
 OperativeSummaryDto *--  CosmDto : cosm
 OperativeTilesView "1" o-- "0..*"  Tile : tiles
 OperativeTilesView *--  Paging : paging
+OperativeUpdatedV1 *--  OperativeData : data
 OptionGroup "1" o-- "0..*"  Option : options
 OutcomeListView "1" o-- "0..*"  Option : outcomes
 OutcomeListView "1" o-- "0..*"  Option : sources
@@ -6385,6 +7136,9 @@ ProfileCommanderFactionsView *--  CommanderFactionsView : factions
 RejectedFormException *--  Reason : reason
 RelatedTileView *--  MissionTileView : mission
 RelatedTileView *--  NoteTile : note
+ReportCreatedV1 *--  ReportData : data
+ReportData "1" o-- "0..*"  ReportMemberData : team
+ReportDeletedV1 *--  ReportData : data
 ReportDetailView "1" o-- "0..*"  Option : registerable
 ReportDetailView "1" o-- "0..*"  TeamMemberView : team
 ReportDetailView *--  Frame : frame
@@ -6404,10 +7158,12 @@ ReportPagesController *--  FactionSelection : selection
 ReportPagesController *--  ImageFields : imageFields
 ReportPagesController *--  NoteViewMapper : notes
 ReportPagesController *--  ReportViewMapper : reports
+ReportRegistrationChangedV1 *--  ReportData : data
 ReportRegistrationView "1" o-- "0..*"  Awaiting : awaiting
 ReportRegistrationView "1" o-- "0..*"  Option : other
 ReportRegistrationView "1" o-- "0..*"  Option : registerable
 ReportRegistrationView *--  Frame : frame
+ReportUpdatedV1 *--  ReportData : data
 ReportViewMapper *--  Factions : factions
 ReportViewMapper *--  NoteViewMapper : notes
 ReportViewMapper *--  TileViewMapper : tileMapper

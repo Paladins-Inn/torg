@@ -100,7 +100,8 @@ Open your profile and click **Edit**, or open `https://<dcis-host>/user-profile/
 
 * the name of the profile,
 * whether the profile is publicly visible,
-* your time zone (**Time zone**, a searchable list).
+* your time zone (**Time zone**, a searchable list),
+* your preferred notification channel (**Preferred notification channel**, see <<notification-channel>>).
 
 You change your blacklist in the tab **Blacklist**: it holds the users that you do not want to share a gaming session
 with. If you put the preceding judge of one of your active arbitrations on your blacklist, the judge keeps the case.
@@ -115,6 +116,22 @@ API, the profile starts with UTC. Profiles that existed before the time zones ha
 of your profile once. Without a login, the DCIS uses the time zone of your browser, or UTC if your browser does not tell
 it. The REST API always uses UTC.
 
+[[notification-channel, Your Preferred Notification Channel]]
+=== Your Preferred Notification Channel
+
+In **Preferred notification channel** you choose how the DCIS sends you notifications:
+
+* **No preference (Discord if linked, otherwise email)**: a Discord direct message if you linked your Discord
+  account, otherwise an email. This is the default.
+* **Discord**: a Discord direct message first.
+* **Email**: an email first.
+
+The other channel stays the fallback: if your preferred channel has no address or the delivery fails, the notification
+goes to the other channel. You may choose a channel for which you have no address yet, for example Discord before you
+link your Discord account. The edit form and your profile then show a note that the other channel is used. Without a
+linked Discord account and without an email address, you get no notifications. Only you and admins see and change
+your choice.
+
 Click **Save** to store your change. If somebody else saved the profile after you opened it, the DCIS rejects your
 change with the page **Changed meanwhile**. Open the profile again and make your change again.
 
@@ -123,7 +140,8 @@ change with the page **Changed meanwhile**. Open the profile again and make your
 * A profile that is active and publicly visible is visible to everyone, without a login.
 * A profile that is not publicly visible is visible only to you, judges, and admins.
 * Your email address and your Discord ID are visible only to you and to admins.
-  The DCIS uses them to send you the notifications of arbitrations (xref:dcis/players/arbitrations.adoc[]).
+  The DCIS uses them to send you the notifications of arbitrations (xref:dcis/players/arbitrations.adoc[]), by
+  your preferred notification channel (<<notification-channel>>).
   You link the Discord ID yourself (see <<discord-link>>); you cannot change your email address in the DCIS yet.
 * Your blacklist and your time zone are visible only to you, judges, and admins.
 

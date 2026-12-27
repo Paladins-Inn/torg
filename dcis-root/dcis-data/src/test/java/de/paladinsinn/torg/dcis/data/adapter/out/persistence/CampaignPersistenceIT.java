@@ -22,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Period;
 import java.util.List;
@@ -74,6 +76,12 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
     @Autowired
     private JpaNoteToOperativesPersistenceAdapter notes;
 
+    @Autowired
+    private JpaHistoryPersistenceAdapter history;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
+
     private Operative playerA;
     private Operative playerB;
 
@@ -88,8 +96,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         Mission mission = mission("Syn Mission", BASE, true, ALPHA, BETA).toBuilder()
                 .period(Period.of(0, 2, 14)).driveThruUrl("https://example.org/syn-mission").build();
 
-        Mission saved = missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA,
-                "Created mission"));
+        Mission saved = missions.save(mission);
+        history.append(entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission"));
         Mission loaded = missions.findById(mission.getId()).orElseThrow();
 
         assertThat(saved.getVersion()).isZero();
@@ -108,8 +116,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(loaded.isDeleted()).isFalse();
         assertThat(entries(HistoryOwnerType.MISSION, mission.getId())).containsExactly("Created mission");
 
-        Mission changed = missions.save(loaded.withFactions(Set.of(BETA), CLOCK).delete(CLOCK),
-                entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Deleted mission"));
+        Mission changed = missions.save(loaded.withFactions(Set.of(BETA), CLOCK).delete(CLOCK));
+        history.append(entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Deleted mission"));
 
         assertThat(changed.getVersion()).isEqualTo(1);
         assertThat(missions.findById(mission.getId()).orElseThrow()).satisfies(stored -> {
@@ -126,11 +134,14 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
     @Test
     void aMissionChangeWithAFailingEntryIsRolledBack() {
         Mission mission = mission("Syn Mission", BASE, false, ALPHA);
-        missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission"));
+        missions.save(mission);
+        history.append(entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission"));
 
         Mission renamed = missions.findById(mission.getId()).orElseThrow().toBuilder().name("Syn Rolled").build();
-        assertThatThrownBy(() -> missions.save(renamed,
-                entry(HistoryOwnerType.MISSION, mission.getId(), STRANGER, "Modified mission")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            missions.save(renamed);
+            history.append(entry(HistoryOwnerType.MISSION, mission.getId(), STRANGER, "Modified mission"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         assertThat(missions.findById(mission.getId()).orElseThrow()).satisfies(stored -> {
@@ -140,7 +151,10 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(entries(HistoryOwnerType.MISSION, mission.getId())).containsExactly("Created mission");
 
         Mission fresh = mission("Syn Never Stored", BASE, false, ALPHA);
-        assertThatThrownBy(() -> missions.save(fresh, entry(HistoryOwnerType.MISSION, fresh.getId(), STRANGER, "x")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            missions.save(fresh);
+            history.append(entry(HistoryOwnerType.MISSION, fresh.getId(), STRANGER, "x"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(missions.findById(fresh.getId())).isEmpty();
     }
@@ -152,7 +166,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
                 registration(playerA.getId(), ParticipationStatus.TENTATIVE),
                 registration(playerB.getId(), ParticipationStatus.CONFIRMED));
 
-        briefings.save(briefing, entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
+        briefings.save(briefing);
+        history.append(entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
         Briefing loaded = briefings.findById(briefing.getId()).orElseThrow();
 
         assertThat(loaded.getVersion()).isZero();
@@ -173,8 +188,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
                 .withParticipant(registration(playerA.getId(), ParticipationStatus.DECLINED), CLOCK)
                 .withoutParticipant(playerB.getId(), CLOCK)
                 .toBuilder().location("Synthetic table 2").maxOperatives(7).reservedPlaces(2).build();
-        assertThat(briefings.save(changed, entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER,
-                "Modified")).getVersion()).isEqualTo(1);
+        assertThat(briefings.save(changed).getVersion()).isEqualTo(1);
+        history.append(entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Modified"));
 
         assertThat(briefings.findById(briefing.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
@@ -196,8 +211,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
                 OperativeReportDebrief.registered(playerA.getId(), false, true),
                 OperativeReportDebrief.registered(playerB.getId(), true, false));
 
-        briefings.save(briefing, entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
-        reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created"));
+        briefings.save(briefing);
+        reports.save(report);
 
         assertThat(briefings.findById(briefing.getId()).orElseThrow().getTeam())
                 .extracting(OperativeParticipant::getOperative, OperativeParticipant::isOwnerConsent,
@@ -216,8 +231,10 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         Briefing briefing = briefing(storedMission().getId(), ALPHA, COMMANDER, BASE,
                 registration(playerA.getId(), ParticipationStatus.TENTATIVE));
 
-        assertThatThrownBy(() -> briefings.save(briefing,
-                entry(HistoryOwnerType.BRIEFING, briefing.getId(), STRANGER, "Created")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            briefings.save(briefing);
+            history.append(entry(HistoryOwnerType.BRIEFING, briefing.getId(), STRANGER, "Created"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         assertThat(briefings.findById(briefing.getId())).isEmpty();
@@ -229,7 +246,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         Briefing briefing = storedBriefing();
         Debrief debrief = debrief(briefing.getId(), BASE.plusDays(2), operativeDebrief(playerA.getId()));
 
-        debriefs.save(debrief, entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Created"));
+        debriefs.save(debrief);
+        history.append(entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Created"));
         Debrief loaded = debriefs.findById(debrief.getId()).orElseThrow();
 
         assertThat(loaded.getVersion()).isZero();
@@ -245,7 +263,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
 
         Debrief changed = loaded.withDetailsOf(debrief(briefing.getId(), BASE, operativeDebrief(playerB.getId()))
                 .toBuilder().success(OutcomeLevel.SUCCESS).build(), CLOCK);
-        debriefs.save(changed, entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Modified"));
+        debriefs.save(changed);
+        history.append(entry(HistoryOwnerType.DEBRIEF, debrief.getId(), COMMANDER, "Modified"));
 
         assertThat(debriefs.findById(debrief.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
@@ -258,16 +277,21 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
     void aBriefingHasAtMostOneDebriefAndAFailingEntryStoresNone() {
         Briefing briefing = storedBriefing();
         Debrief first = debrief(briefing.getId(), BASE);
-        debriefs.save(first, entry(HistoryOwnerType.DEBRIEF, first.getId(), COMMANDER, "Created"));
+        debriefs.save(first);
+        history.append(entry(HistoryOwnerType.DEBRIEF, first.getId(), COMMANDER, "Created"));
 
         Debrief second = debrief(briefing.getId(), BASE);
-        assertThatThrownBy(() -> debriefs.save(second,
-                entry(HistoryOwnerType.DEBRIEF, second.getId(), COMMANDER, "Created")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            debriefs.save(second);
+            history.append(entry(HistoryOwnerType.DEBRIEF, second.getId(), COMMANDER, "Created"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         Debrief failing = debrief(storedBriefing().getId(), BASE);
-        assertThatThrownBy(() -> debriefs.save(failing,
-                entry(HistoryOwnerType.DEBRIEF, failing.getId(), STRANGER, "Created")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            debriefs.save(failing);
+            history.append(entry(HistoryOwnerType.DEBRIEF, failing.getId(), STRANGER, "Created"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         assertThat(debriefs.findById(second.getId())).isEmpty();
@@ -283,7 +307,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
                         .withDebrief("Synthetic report text", OutcomeLevel.OUTSTANDING),
                 member(playerB.getId(), ParticipationStatus.TENTATIVE));
 
-        reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created"));
+        reports.save(report);
+        history.append(entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created"));
         Report loaded = reports.findById(report.getId()).orElseThrow();
 
         assertThat(loaded.getVersion()).isZero();
@@ -305,7 +330,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         Report changed = loaded.withMember(member(playerB.getId(), ParticipationStatus.CONFIRMED)
                         .withDebrief("Synthetic later text", OutcomeLevel.FAILED), CLOCK)
                 .toBuilder().note(null).build();
-        reports.save(changed, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Modified"));
+        reports.save(changed);
+        history.append(entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Modified"));
 
         assertThat(reports.findById(report.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
@@ -317,7 +343,10 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         });
 
         Report failing = report("Syn Failing", ALPHA, COMMANDER, null, BASE);
-        assertThatThrownBy(() -> reports.save(failing, entry(HistoryOwnerType.REPORT, failing.getId(), STRANGER, "x")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            reports.save(failing);
+            history.append(entry(HistoryOwnerType.REPORT, failing.getId(), STRANGER, "x"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(reports.findById(failing.getId())).isEmpty();
     }
@@ -327,7 +356,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         NoteToOperatives note = note("Syn Note", BASE.minusDays(1), ALPHA, BETA).toBuilder()
                 .internalNote("Synthetic internal note.").start(BASE).period(Period.ofWeeks(2)).build();
 
-        notes.save(note, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
+        notes.save(note);
+        history.append(entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
         NoteToOperatives loaded = notes.findById(note.getId()).orElseThrow();
 
         assertThat(loaded.getVersion()).isZero();
@@ -340,8 +370,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(loaded.getPeriod()).isEqualTo(Period.ofDays(14));
         assertThat(entries(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId())).containsExactly("Created");
 
-        notes.save(loaded.withFactions(Set.of(ALPHA), CLOCK).toBuilder().internalNote(null).build(),
-                entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Modified"));
+        notes.save(loaded.withFactions(Set.of(ALPHA), CLOCK).toBuilder().internalNote(null).build());
+        history.append(entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Modified"));
 
         assertThat(notes.findById(note.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
@@ -350,8 +380,10 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         });
 
         NoteToOperatives failing = note("Syn Failing", BASE, ALPHA);
-        assertThatThrownBy(() -> notes.save(failing,
-                entry(HistoryOwnerType.NOTE_TO_OPERATIVE, failing.getId(), STRANGER, "x")))
+        assertThatThrownBy(() -> inOneTransaction(() -> {
+            notes.save(failing);
+            history.append(entry(HistoryOwnerType.NOTE_TO_OPERATIVE, failing.getId(), STRANGER, "x"));
+        }))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(notes.findById(failing.getId())).isEmpty();
     }
@@ -370,19 +402,29 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
 
     private Mission storedMission() {
         Mission mission = mission("Syn Mission " + UUID.randomUUID(), BASE, true, ALPHA);
-        return missions.save(mission, entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created"));
+        Mission saved = missions.save(mission);
+        history.append(entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created"));
+        return saved;
     }
 
     private Briefing storedBriefing() {
         Briefing briefing = briefing(storedMission().getId(), ALPHA, COMMANDER, BASE,
                 registration(playerA.getId(), ParticipationStatus.CONFIRMED));
-        return briefings.save(briefing,
-                entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
+        Briefing saved = briefings.save(briefing);
+        history.append(entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
+        return saved;
     }
 
     private NoteToOperatives storedNote() {
         NoteToOperatives note = note("Syn Note", BASE, ALPHA);
-        return notes.save(note, entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
+        NoteToOperatives saved = notes.save(note);
+        history.append(entry(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), ORGA, "Created"));
+        return saved;
+    }
+
+    /** The use case and the history recorder share one transaction (ADR-053). */
+    private void inOneTransaction(final Runnable steps) {
+        new TransactionTemplate(transactions).executeWithoutResult(status -> steps.run());
     }
 
     private List<String> entries(final HistoryOwnerType ownerType, final UUID ownerId) {

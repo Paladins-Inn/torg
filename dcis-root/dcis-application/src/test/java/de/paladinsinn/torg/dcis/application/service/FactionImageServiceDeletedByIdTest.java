@@ -46,8 +46,7 @@ class FactionImageServiceDeletedByIdTest {
         when(persistence.findById(FACTION)).thenReturn(Optional.of(deleted));
         FactionImageService service = new FactionImageService(persistence, mock(FactionImageStorePort.class),
                 mock(RemoteImagePort.class), mock(ImageReferencePort.class), new ImagePolicy(1024),
-                new FactionImagePolicy(), new HistoryService(mock(HistoryPersistencePort.class),
-                (key, arguments) -> key, CLOCK), CLOCK);
+                new FactionImagePolicy(), new ArbitrationFixtures.RecordingEvents(), CLOCK);
         List<FactionImageChange> changes = List.of(FactionImageChange.remove(FactionImageKind.LOGO));
 
         assertThatThrownBy(() -> service.changeImages(FACTION, changes, null, ServiceFixtures.ORGA))

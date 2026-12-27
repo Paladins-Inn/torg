@@ -51,9 +51,9 @@ class OptimisticLockingAdapterTest {
         operativeRepository = mock(OperativeRepository.class);
         factionRepository = mock(FactionRepository.class);
         history = mock(HistoryPersistencePort.class);
-        operatives = new JpaOperativePersistenceAdapter(operativeRepository, new OperativeEntityMapperImpl(), history);
+        operatives = new JpaOperativePersistenceAdapter(operativeRepository, new OperativeEntityMapperImpl());
         factions = new JpaFactionPersistenceAdapter(factionRepository, new FactionEntityMapperImpl(),
-                operativeRepository, history);
+                operativeRepository);
     }
 
     @Test
@@ -61,7 +61,7 @@ class OptimisticLockingAdapterTest {
         UUID id = UUID.randomUUID();
         when(operativeRepository.findById(id)).thenReturn(Optional.of(operativeEntity(id, 4)));
 
-        assertThatThrownBy(() -> operatives.save(operative(id, 3), entry(HistoryOwnerType.OPERATIVE, id)))
+        assertThatThrownBy(() -> operatives.save(operative(id, 3)))
                 .isInstanceOfSatisfying(ConcurrentChangeException.class, changed -> {
                     assertThat(changed.getType()).isEqualTo(HistoryOwnerType.OPERATIVE);
                     assertThat(changed.getId()).isEqualTo(id);
@@ -88,7 +88,7 @@ class OptimisticLockingAdapterTest {
                 .thenThrow(new ObjectOptimisticLockingFailureException(
                         de.paladinsinn.torg.dcis.data.model.Operative.class, id));
 
-        assertThatThrownBy(() -> operatives.save(operative(id, 4), entry(HistoryOwnerType.OPERATIVE, id)))
+        assertThatThrownBy(() -> operatives.save(operative(id, 4)))
                 .isInstanceOf(ConcurrentChangeException.class).hasMessageContaining(id.toString());
         verify(history, never()).append(any());
     }
@@ -98,7 +98,7 @@ class OptimisticLockingAdapterTest {
         UUID id = UUID.randomUUID();
         when(factionRepository.findById(id)).thenReturn(Optional.of(factionEntity(id, 2)));
 
-        assertThatThrownBy(() -> factions.save(faction(id, 1), entry(HistoryOwnerType.FACTION, id)))
+        assertThatThrownBy(() -> factions.save(faction(id, 1)))
                 .isInstanceOfSatisfying(ConcurrentChangeException.class,
                         changed -> assertThat(changed.getType()).isEqualTo(HistoryOwnerType.FACTION));
         verify(factionRepository, never()).saveAndFlush(any());
@@ -111,8 +111,8 @@ class OptimisticLockingAdapterTest {
         when(factionRepository.findById(id)).thenReturn(Optional.of(factionEntity(id, 2)));
         when(factionRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(factions.save(faction(id, 2), entry(HistoryOwnerType.FACTION, id)).getVersion()).isEqualTo(2);
-        assertThat(factions.save(faction(id, null), entry(HistoryOwnerType.FACTION, id)).getVersion()).isEqualTo(2);
+        assertThat(factions.save(faction(id, 2)).getVersion()).isEqualTo(2);
+        assertThat(factions.save(faction(id, null)).getVersion()).isEqualTo(2);
     }
 
     @Test
@@ -123,7 +123,7 @@ class OptimisticLockingAdapterTest {
                 .thenThrow(new ObjectOptimisticLockingFailureException(
                         de.paladinsinn.torg.dcis.data.model.Faction.class, id));
 
-        assertThatThrownBy(() -> factions.save(faction(id, 2), entry(HistoryOwnerType.FACTION, id)))
+        assertThatThrownBy(() -> factions.save(faction(id, 2)))
                 .isInstanceOf(ConcurrentChangeException.class).hasMessageContaining(id.toString());
         verify(history, never()).append(any());
     }

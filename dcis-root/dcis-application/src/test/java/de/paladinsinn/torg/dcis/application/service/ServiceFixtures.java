@@ -97,9 +97,37 @@ final class ServiceFixtures {
             Map.entry("history.profile.confirmed", "Confirmed the registration of operative {1} for {0} {2}"),
             Map.entry("history.profile.declined", "Declined the registration of operative {1} for {0} {2}"),
             Map.entry("history.profile.unregistered", "Unregistered operative {1} from {0} {2}"),
-            Map.entry("history.profile.added", "Added operative {1} to {0} {2}"));
+            Map.entry("history.profile.added", "Added operative {1} to {0} {2}"),
+            Map.entry("history.owner.operative", "operative"),
+            Map.entry("history.owner.faction", "faction"),
+            Map.entry("history.owner.user-profile", "user profile"),
+            Map.entry("history.owner.arbitration", "arbitration"),
+            Map.entry("history.owner.decision-point", "world history"),
+            Map.entry("history.default.retired", "Retired {0}"),
+            Map.entry("history.default.owner_assigned", "Assigned {0} to a new owner"),
+            Map.entry("history.default.concluded", "Concluded {0}"),
+            Map.entry("history.default.judge_assigned", "Assigned preceding judge {1}"),
+            Map.entry("history.default.judge_removed", "Removed preceding judge {1}, who no longer holds the role JUDGE"),
+            Map.entry("history.default.judge_barred", "Removed preceding judge {1} because of a conflict of interest"),
+            Map.entry("history.default.judge_missing",
+                    "No judge could be assigned to the {0}: no judge is free of conflicts"),
+            Map.entry("history.default.block_added", "Added user pair {1} and {2} to the arbitration-blocklist"),
+            Map.entry("history.default.blacklisted",
+                    "Party {1} put the preceding judge {2} on their own blacklist; the assignment stays"),
+            Map.entry("history.default.block_removed", "Removed user pair {1} and {2} from the arbitration-blocklist"),
+            Map.entry("history.decision-point.rated", "Rated world history"),
+            Map.entry("history.decision-point.rerated", "Changed the rating of world history"),
+            Map.entry("history.faction.xp-booked", "Booked {0} XP for world history {1}, balance {2}"),
+            Map.entry("history.faction.xp-changed", "Changed XP from {0} to {1}"));
 
-    static final HistoryTextPort TEXTS = (key, arguments) -> MessageFormat.format(BUNDLE.get(key), arguments);
+    /** The texts of {@link #BUNDLE}; an unknown key fails, so the bundle has every key that a use case uses. */
+    static final HistoryTextPort TEXTS = (key, arguments) -> {
+        String pattern = BUNDLE.get(key);
+        if (pattern == null) {
+            throw new IllegalStateException("No test text for the key " + key);
+        }
+        return MessageFormat.format(pattern, arguments);
+    };
 
     private ServiceFixtures() {
         // fixtures
@@ -107,6 +135,18 @@ final class ServiceFixtures {
 
     static HistoryService history(final HistoryPersistencePort persistence) {
         return new HistoryService(persistence, TEXTS, CLOCK);
+    }
+
+    /**
+     * @param historyPersistence the mock that receives the history entries.
+     * @return an event port that records every published event and writes the history entries of the history events
+     * through a real {@link HistoryRecorder}. The entries of user profiles go to the same mock, so that the
+     * assertions on {@code historyPersistence.append(...)} see all entries; the routing is tested in
+     * {@code HistoryRecorderTest}.
+     */
+    static ArbitrationFixtures.RecordingEvents events(final HistoryPersistencePort historyPersistence) {
+        return new ArbitrationFixtures.RecordingEvents(
+                new HistoryRecorder(historyPersistence, historyPersistence::append, TEXTS, CLOCK));
     }
 
     /**

@@ -4,7 +4,8 @@ include::partial$config.adoc[]
 
 The DCIS sends the notifications of arbitrations ({adr-060}): to the parties when an arbitration starts and ends, to a
 new preceding judge, and to the admins when no judge is free.
-A user gets a Discord DM first, if the profile has a Discord ID, and an email as the fallback.
+A user gets the notification by the preferred notification channel of the profile first and by the other channel as
+the fallback; without a preference, a Discord DM first, if the profile has a Discord ID, and an email as the fallback.
 Users without either get nothing.
 Users cannot opt out of these notifications (xref:arc42:08_concepts/data-protection.adoc[]).
 The DCIS uses the shared notification delivery that xref:common/administrators/notification-delivery-setup.adoc[]

@@ -10,14 +10,12 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.ArbitrationEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.ArbitrationRepository;
 import de.paladinsinn.torg.dcis.data.repository.ArbitrationSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -56,8 +54,6 @@ public class JpaArbitrationPersistenceAdapter implements ArbitrationPersistenceP
     private final ArbitrationRepository repository;
     @NonNull
     private final ArbitrationEntityMapper mapper;
-    @NonNull
-    private final HistoryPersistencePort history;
 
     @Override
     public Optional<Arbitration> findById(final UUID id) {
@@ -101,8 +97,7 @@ public class JpaArbitrationPersistenceAdapter implements ArbitrationPersistenceP
 
     @Override
     @Transactional
-    public Arbitration save(final Arbitration arbitration, final HistoryEntry entry) {
-        // One transaction: the arbitration and the entry of its change are stored together or not at all (ADR-053).
+    public Arbitration save(final Arbitration arbitration) {
         de.paladinsinn.torg.dcis.data.model.Arbitration stored;
         try {
             stored = store(arbitration);
@@ -111,7 +106,6 @@ public class JpaArbitrationPersistenceAdapter implements ArbitrationPersistenceP
             throw new ConcurrentChangeException(HistoryOwnerType.ARBITRATION, arbitration.getId(),
                     arbitration.getVersion(), null);
         }
-        history.append(entry);
         log.debug("Saved arbitration. id={}", stored.getId());
         return named(List.of(mapper.toDomain(stored))).getFirst();
     }

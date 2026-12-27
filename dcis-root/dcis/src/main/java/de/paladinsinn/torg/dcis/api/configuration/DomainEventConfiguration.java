@@ -1,0 +1,66 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.configuration;
+
+import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.dcis.api.events.CloudEventPublisher;
+import de.paladinsinn.torg.dcis.api.events.HistoryEventListener;
+import de.paladinsinn.torg.dcis.api.profiles.SharedProfileHistoryAdapter;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ProfileHistoryPort;
+import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+/**
+ * Wiring of the listeners of the domain events with history (ADR-003, ADR-053): the central history recorder, which
+ * writes the entries in the transaction of the use case, and the publisher of the events of the event catalogue, which
+ * {@code torg-events} sends after the commit.
+ */
+@Configuration(proxyBeanMethods = false)
+public class DomainEventConfiguration {
+    /**
+     * @param history the history of the shared profiles of {@code torg-security}.
+     * @return the port of the history entries of the user profiles (ADR-064).
+     */
+    @Bean
+    public ProfileHistoryPort profileHistoryPort(final ProfileHistoryPersistencePort history) {
+        return new SharedProfileHistoryAdapter(history);
+    }
+
+    /**
+     * @param history   the persistence of the history entries of the DCIS; joins the transaction of a change.
+     * @param profiles  the history of the user profiles.
+     * @param dcisClock the clock.
+     * @return the central writer of the history entries.
+     */
+    @Bean
+    public HistoryRecorder historyRecorder(
+            final HistoryPersistencePort history, final ProfileHistoryPort profiles, final Clock dcisClock) {
+        return new HistoryRecorder(history, profiles, new EnglishHistoryTextAdapter(), dcisClock);
+    }
+
+    /**
+     * @param recorder the central writer of the history entries.
+     * @return the synchronous listener that writes the history of every domain event.
+     */
+    @Bean
+    public HistoryEventListener historyEventListener(final HistoryRecorder recorder) {
+        return new HistoryEventListener(recorder);
+    }
+
+    /**
+     * @param publisher the publisher of the Spring events.
+     * @return the listener that publishes the events of the event catalogue.
+     */
+    @Bean
+    public CloudEventPublisher cloudEventPublisher(final ApplicationEventPublisher publisher) {
+        return new CloudEventPublisher(publisher);
+    }
+}

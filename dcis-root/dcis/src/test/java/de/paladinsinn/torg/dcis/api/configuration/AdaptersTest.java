@@ -19,7 +19,13 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.application.service.HistoryEntries;
+import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -201,6 +207,11 @@ class AdaptersTest {
         UUID commander = UUID.fromString("90000000-0000-4000-8000-000000000003");
         OperativeCaller caller = new OperativeCaller("commander1", Set.of("COMMANDER"), commander);
         HistoryOwner briefing = new HistoryOwner(HistoryOwnerType.BRIEFING, UUID.randomUUID(), commander);
+        HistoryPersistencePort entries = mock(HistoryPersistencePort.class);
+        org.mockito.Mockito.when(entries.append(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(call -> call.getArgument(0));
+        HistoryRecorder recorder = new HistoryRecorder(entries, entry -> entry, new EnglishHistoryTextAdapter(),
+                Clock.systemUTC());
 
         assertThat(service.defaultText(HistoryOwnerType.MISSION, HistoryAction.CREATED)).isEqualTo("Created mission");
         assertThat(service.defaultText(HistoryOwnerType.BRIEFING, HistoryAction.MODIFIED))
@@ -211,7 +222,9 @@ class AdaptersTest {
                 .isEqualTo("Created note to operatives");
         assertThat(List.of(HistoryAction.REGISTERED, HistoryAction.CONFIRMED, HistoryAction.DECLINED,
                 HistoryAction.UNREGISTERED, HistoryAction.DEBRIEFED).stream()
-                .map(action -> service.participationEntryFor(briefing, action, operative, caller).getData()))
+                .map(action -> recorder.record(new BriefingEvent(DcisChange.REGISTRATION_CHANGED,
+                        Briefing.builder().id(briefing.id()).build(), EventHistory.of(caller.profileId(), null,
+                                HistoryEntries.participation(briefing, action, operative)))).getFirst().getData()))
                 .containsExactly(
                         "Registered operative " + operative,
                         "Confirmed operative " + operative,

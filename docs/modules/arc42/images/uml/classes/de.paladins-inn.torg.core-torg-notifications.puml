@@ -47,6 +47,7 @@ class Delivery {
 enum DeliveryPolicy {
 	{field} +ALL
 	{field} +DIRECT_MESSAGE_FIRST
+	{field} +IN_ORDER
 }
 
 
@@ -593,6 +594,7 @@ class Recipient {
 	{method} +equals ( o : Object ) : boolean
 	{method}  {static} +group ( locale : Locale , destinations : Destination[] ) : Recipient
 	{method} +hashCode () : int
+	{method}  {static} +inOrder ( locale : Locale , destinations : List ) : Recipient
 	{method} +locale () : Locale
 	{method}  {static} +person ( locale : Locale , destinations : Destination[] ) : Recipient
 	{method} +policy () : DeliveryPolicy
@@ -742,11 +744,51 @@ class TorgNotificationsAutoConfiguration {
 	{method} ~notificationService ( channels : ObjectProvider , renderer : TemplateRenderer , profiles : SenderProfiles , executor : NotificationExecutor , events : ApplicationEventPublisher , observers : ObjectProvider ) : NotificationService
 	{method} ~notificationTemplateEngines () : NotificationTemplateEngines
 	{method} ~notificationTemplateRenderer ( localizer : MessageLocalizer , engines : NotificationTemplateEngines ) : TemplateRenderer
+	{method} ~userNotificationListener ( contacts : UserContactResolver , events : ApplicationEventPublisher , i18n : TorgI18nProperties ) : UserNotificationListener
 }
 
 
 class TorgNotificationsProperties {
 	{field} +requireChannel : boolean
+}
+
+
+class UserContact {
+	{field} -locale : Locale
+	{method} +destinations () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +locale () : Locale
+	{method} +toString () : String
+}
+
+
+interface UserContactResolver {
+	{method}  {abstract} +contactOf ( profileId : UUID ) : Optional
+}
+
+
+class UserNotificationListener {
+	{field} -defaultLocale : Locale
+	{field} {static} -log : Logger
+	{field} -publisher : ApplicationEventPublisher
+	{method} +onUserNotificationRequested ( event : UserNotificationRequested ) : void
+}
+
+
+class UserNotificationRequested {
+	{field} -profileId : UUID
+	{field} -reference : String
+	{field} -templateId : String
+	{field} -tenant : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +model () : TemplateModel
+	{method} +profileId () : UUID
+	{method} +reference () : String
+	{method} +templateId () : String
+	{method} +tenant () : String
+	{method} +toString () : String
 }
 
 
@@ -799,6 +841,9 @@ TorgNotificationsProperties -->  Delivery : delivery
 TorgNotificationsProperties -->  Discord : discord
 TorgNotificationsProperties -->  Mail : mail
 TorgNotificationsProperties -->  Templates : templates
+UserContact "1" o-- "0..*"  Destination : destinations
+UserNotificationListener *--  UserContactResolver : contacts
+UserNotificationRequested *--  TemplateModel : model
 
 hide methods
 

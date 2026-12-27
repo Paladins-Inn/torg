@@ -17,7 +17,6 @@ import de.paladinsinn.torg.dcis.domain.model.Mission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -39,10 +38,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JpaMissionPersistenceAdapterTest {
@@ -54,16 +53,15 @@ class JpaMissionPersistenceAdapterTest {
     void setUp() {
         repository = mock(MissionRepository.class);
         history = mock(HistoryPersistencePort.class);
-        adapter = new JpaMissionPersistenceAdapter(repository, new MissionEntityMapperImpl(), history);
+        adapter = new JpaMissionPersistenceAdapter(repository, new MissionEntityMapperImpl());
     }
 
     @Test
     void requiresAllCollaborators() {
         MissionEntityMapperImpl mapper = new MissionEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaMissionPersistenceAdapter(null, mapper, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaMissionPersistenceAdapter(repository, null, history));
-        assertThatNullPointerException().isThrownBy(() -> new JpaMissionPersistenceAdapter(repository, mapper, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaMissionPersistenceAdapter(null, mapper));
+        assertThatNullPointerException().isThrownBy(() -> new JpaMissionPersistenceAdapter(repository, null));
     }
 
     @Test
@@ -100,19 +98,19 @@ class JpaMissionPersistenceAdapterTest {
     }
 
     @Test
-    void savesANewMissionAndAppendsTheEntryOfTheChangeAfterIt() {
+    void savesANewMissionWithoutWritingHistory() {
         Mission mission = mission("Syn Mission", BASE, true, ALPHA);
         when(repository.findById(mission.getId())).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = entry(HistoryOwnerType.MISSION, mission.getId(), ORGA, "Created mission");
 
-        Mission saved = adapter.save(mission, entry);
+        Mission saved = adapter.save(mission);
 
         ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Mission> stored =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Mission.class);
-        InOrder order = inOrder(repository, history);
-        order.verify(repository).saveAndFlush(stored.capture());
-        order.verify(history).append(entry);
+        verify(repository).saveAndFlush(stored.capture());
+        // The history recorder writes the entry from the domain event of the use case (ADR-053).
+        verifyNoInteractions(history);
         assertThat(stored.getValue().getId()).isEqualTo(mission.getId());
         assertThat(stored.getValue().getVersion()).isNull();
         assertThat(stored.getValue().getPeriod()).isEqualTo("P3M");
@@ -128,7 +126,7 @@ class JpaMissionPersistenceAdapterTest {
         Mission changed = mission("Syn Renamed", BASE, false, BETA).toBuilder()
                 .id(id).version(1).created(BASE.plusDays(3)).build();
 
-        Mission saved = adapter.save(changed, entry(HistoryOwnerType.MISSION, id, ORGA, "Modified mission"));
+        Mission saved = adapter.save(changed);
 
         assertThat(stored.getVersion()).isEqualTo(4);
         assertThat(stored.getCreated()).isEqualTo(BASE.minusDays(1));
@@ -141,8 +139,7 @@ class JpaMissionPersistenceAdapterTest {
     void savesAMissionWithoutIdAsNewOne() {
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Mission saved = adapter.save(mission("Syn Mission", BASE, true, ALPHA).toBuilder().id(null).build(),
-                entry(HistoryOwnerType.MISSION, UUID.randomUUID(), ORGA, "Created mission"));
+        Mission saved = adapter.save(mission("Syn Mission", BASE, true, ALPHA).toBuilder().id(null).build());
 
         assertThat(saved.getName()).isEqualTo("Syn Mission");
         verify(repository, never()).findById(any());

@@ -10,6 +10,12 @@ build.
 
 NOTE: The DCIS uses the module for the notifications of arbitrations; see
 xref:dcis/administrators/notification-delivery.adoc[].
+The Torg Codex uses it for a failed background library sync of a user profile: set
+`torg.codex.user-notifications.enabled` (environment variable `TORG_CODEX_USER_NOTIFICATIONS_ENABLED`) to `true`,
+configure the sender profile `torg.notifications.tenants.codex.*` and a delivery channel, and set
+`TORG_CODEX_PUBLIC_BASE_URL` for the link to the sign-in.
+Both applications deliver to the preferred notification channel of the user profile first and to the other channel as
+the fallback.
 The confirmation of an email address or of a Discord ID of a user profile is planned.
 
 IMPORTANT: Both delivery channels are off by default.

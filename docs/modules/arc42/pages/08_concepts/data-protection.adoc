@@ -286,6 +286,23 @@ Without a session, it holds the `traceId` of the request.
 * It appears only in log lines, never in metric tags, span tags, the audit log, or the UI.
 * Signing out ends the session, and the next session gets a new correlation id.
 
+[[events-between-systems]]
+=== Events Between Systems ({adr-003})
+
+The events of `torg-events` carry the full state of their objects to the consuming systems, including names of
+commanders, judges, and parties, ratings, and the content of arbitrations. The
+xref:08_concepts/events-catalogue.adoc[Event Catalogue] lists every field.
+
+* Events never carry credentials, contact data, or session IDs: no email address, no Discord ID, no DriveThruRPG API
+  key, and no API key.
+* Events about user profiles carry only the UUID and the name. A deleted user profile sends only its UUID, and the
+  consumers MUST remove the name.
+* A consuming system MUST apply every `deleted` event and every later state, such as a pseudonym, to its copy.
+* Logs of the events contain the subscription, the CloudEvent type, `ce-id`, `ce-subject`, `ce-source`, and the
+  routing key, never the data. This also applies to the `ERROR` log of the dead letter handling.
+* The broker keeps a message only until it is consumed. A stream queue keeps its messages for its retention time, and
+  the parking queue keeps a failed message until an operator replays or deletes it.
+
 == Browser Session, CSRF, and CORS Protection ({adr-023}, {adr-024})
 
 All state-changing browser requests across both the reader UI and `/admin` surfaces (`POST /login`, `POST /logout`, `POST /library/reload`, `POST /notifications/ack`, `POST /admin/notifications/ack`, and future `/admin` forms) enforce:

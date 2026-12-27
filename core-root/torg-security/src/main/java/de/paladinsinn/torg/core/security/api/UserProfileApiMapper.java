@@ -8,6 +8,7 @@ package de.paladinsinn.torg.core.security.api;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -71,6 +72,7 @@ public interface UserProfileApiMapper {
                 manages ? full.version() : null, manages ? full.publiclyVisible() : null,
                 manages ? full.timeZone() : null, contact ? full.email() : null, contact ? full.discordId() : null,
                 contact && driveThruKey ? full.driveThruRpgKeyStored() : null,
+                contact ? full.preferredNotificationChannel() : null,
                 manages ? Map.copyOf(attributes) : null,
                 manages ? full.created() : null, manages ? full.modified() : null,
                 admin ? full.issuer() : null, admin ? full.subject() : null, admin ? full.locked() : null,
@@ -113,12 +115,20 @@ public interface UserProfileApiMapper {
 
     /**
      * @param body the body of the request.
-     * @return the changes; a blank time zone keeps the stored one.
+     * @return the changes; a blank time zone and an absent preferred notification channel keep the stored ones.
      */
     default UserProfileChanges toChanges(final UserProfileWriteDto body) {
         String zone = body.timeZone() == null || body.timeZone().isBlank() ? null : body.timeZone();
         return new UserProfileChanges(body.version(), body.name(), Boolean.TRUE.equals(body.publiclyVisible()), zone,
-                body.attributes());
+                body.attributes(), body.preferredNotificationChannel());
+    }
+
+    /**
+     * @param channel the preferred notification channel.
+     * @return its value in the API, for example {@code discord}; {@code null} without a preference.
+     */
+    default String channel(final NotificationChannelPreference channel) {
+        return channel == null ? null : channel.value();
     }
 
     /**

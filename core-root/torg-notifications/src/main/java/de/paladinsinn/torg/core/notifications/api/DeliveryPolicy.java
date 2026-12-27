@@ -12,6 +12,12 @@ public enum DeliveryPolicy {
      * destination is left only after it failed permanently or used up its attempts.
      */
     DIRECT_MESSAGE_FIRST,
+    /**
+     * Tries the destinations in their given order and stops at the first delivery; the order is the preference of the
+     * recipient, for example the preferred notification channel of a user profile. A destination is left only after it
+     * failed permanently or used up its attempts.
+     */
+    IN_ORDER,
     /** Delivers to every destination. */
     ALL
 }

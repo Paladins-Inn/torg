@@ -14,6 +14,7 @@ import lombok.ToString;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -91,6 +92,20 @@ public class HistoryEntry {
                 .data(data)
                 .created(OffsetDateTime.now(clock))
                 .build();
+    }
+
+    /**
+     * Checks the length of a text for an entry, for example the field {@code historyEntry} of a command (ADR-053).
+     *
+     * @param field the name of the field of the text.
+     * @param text  the text of an entry, may be {@code null}.
+     * @return the violation if the text is too long for an entry; empty otherwise.
+     */
+    public static List<Violation> violationsOf(final String field, final String text) {
+        if (text != null && text.strip().length() > MAX_DATA_LENGTH) {
+            return List.of(Violation.of(field, Violation.LENGTH, 1, MAX_DATA_LENGTH));
+        }
+        return List.of();
     }
 
     /**

@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefFilter;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 
 import java.util.Collection;
 import java.util.List;
@@ -55,12 +54,11 @@ public interface DebriefPersistencePort {
     Page<Debrief> search(String faction, DebriefFilter filter, UUID viewer, PageRequest request);
 
     /**
-     * Stores the debrief with its team and its history entry in one transaction: both are stored, or neither
-     * (ADR-053).
+     * Stores the debrief with its team. The use case publishes its domain event afterwards;
+     * the central history recorder writes the history entries in the same transaction (ADR-053).
      *
      * @param debrief the debrief to create or update.
-     * @param entry   the history entry of the change.
      * @return the persisted debrief.
      */
-    Debrief save(Debrief debrief, HistoryEntry entry);
+    Debrief save(Debrief debrief);
 }

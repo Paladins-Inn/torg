@@ -11,6 +11,7 @@ import de.paladinsinn.security.LibrarySyncProperties;
 import de.paladinsinn.security.LibrarySyncState;
 import de.paladinsinn.torg.codex.application.port.out.ClusterEvent;
 import de.paladinsinn.torg.codex.application.port.out.ClusterEventPort;
+import de.paladinsinn.torg.core.events.autoconfigure.TorgEventsAutoConfiguration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -192,12 +193,12 @@ class ClusterEventMessagingIT {
 
     /** One "replica": the messaging configuration plus the auto-configurations the transport needs. */
     @Configuration(proxyBeanMethods = false)
-    @Import({ClusterEventMessagingConfiguration.class, Collector.class})
+    @Import({ClusterEventMessagingConfiguration.class, ClusterEventConfiguration.class, Collector.class})
     @EnableConfigurationProperties(LibrarySyncProperties.class)
     @ImportAutoConfiguration({JacksonAutoConfiguration.class, RabbitAutoConfiguration.class,
             IntegrationAutoConfiguration.class, ContextFunctionCatalogAutoConfiguration.class,
             CloudEventsFunctionExtensionConfiguration.class,
-            BindingServiceConfiguration.class, FunctionConfiguration.class})
+            BindingServiceConfiguration.class, FunctionConfiguration.class, TorgEventsAutoConfiguration.class})
     static class ReplicaConfiguration {
     }
 

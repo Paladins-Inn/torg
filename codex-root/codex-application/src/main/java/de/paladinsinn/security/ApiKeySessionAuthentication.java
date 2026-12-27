@@ -108,7 +108,7 @@ public class ApiKeySessionAuthentication {
         String normalizedKey = apiKey.strip();
         DrivethruToken validatedToken = validateTokenWithObservation(normalizedKey);
         return establish(ApiKeyFingerprint.of(normalizedKey), validatedToken.sessionCopy(), channelId,
-                ApiKeyAuthenticationToken::authenticated, true, request, response);
+                ApiKeyAuthenticationToken::authenticated, true, request, response, null);
     }
 
     /**
@@ -136,6 +136,33 @@ public class ApiKeySessionAuthentication {
             final Function<DriveThruUserDetails, ? extends DriveThruReaderAuthentication> readerAuthentication,
             final HttpServletRequest request,
             final HttpServletResponse response) {
+        return authenticateStoredKey(apiKey, channelId, signIn, readerAuthentication, request, response, null);
+    }
+
+    /**
+     * Takes the DriveThruRPG key stored in a user profile into a sign-in that already happened, like
+     * {@link #authenticateStoredKey(String, String, Authentication, Function, HttpServletRequest, HttpServletResponse)},
+     * and starts the background run for the profile: a failure of the run also reaches the user by the preferred
+     * notification channel of the profile (ADR-055).
+     *
+     * @param apiKey               the decrypted key of the profile; it never leaves this call
+     * @param channelId            opaque session notification channel ID, or {@code null}
+     * @param signIn               the sign-in without the library
+     * @param readerAuthentication creates the sign-in with the reader details of the key
+     * @param request              current HTTP request
+     * @param response             current HTTP response
+     * @param profileId            the user profile of the sign-in; {@code null} for none
+     * @return the sign-in stored in the session: with the reader details, or {@code signIn} after a failure
+     */
+    @SuppressWarnings("java:S107") // the sign-in, the servlet objects, and the profile
+    public Authentication authenticateStoredKey(
+            final String apiKey,
+            final String channelId,
+            final Authentication signIn,
+            final Function<DriveThruUserDetails, ? extends DriveThruReaderAuthentication> readerAuthentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final UUID profileId) {
         if (driveThruRPGService == null || synchronizer == null) {
             contextRepository.saveSignIn(signIn, request, response);
             return signIn;
@@ -159,13 +186,14 @@ public class ApiKeySessionAuthentication {
             return signIn;
         }
         return establish(ApiKeyFingerprint.of(normalizedKey), validatedToken.sessionCopy(), channelId,
-                readerAuthentication, false, request, response);
+                readerAuthentication, false, request, response, profileId);
     }
 
     /**
      * Stores a reader sign-in with the cached or the initial ownership and starts the background run, or attaches to
-     * a run of the same key that is still active (ADR-023).
+     * a run of the same key that is still active (ADR-023). A run of a user profile carries the profile (ADR-055).
      */
+    @SuppressWarnings("java:S107") // the sign-in, the servlet objects, and the profile
     private Authentication establish(
             final ApiKeyFingerprint fingerprint,
             final DrivethruToken sessionToken,
@@ -173,7 +201,8 @@ public class ApiKeySessionAuthentication {
             final Function<DriveThruUserDetails, ? extends Authentication> readerAuthentication,
             final boolean rotateSession,
             final HttpServletRequest request,
-            final HttpServletResponse response) {
+            final HttpServletResponse response,
+            final UUID profileId) {
         Optional<DriveThruLibrarySynchronizer.CachedLibraryResolution> cachedOpt =
                 synchronizer.resolveCachedLibrary(fingerprint);
 
@@ -215,9 +244,19 @@ public class ApiKeySessionAuthentication {
         if (cachedOpt.isPresent()) {
             synchronizer.notifyCachedReady(effectiveChannelId);
         } else if (startRun) {
-            synchronizer.startRun(generationId, effectiveChannelId, fingerprint, sessionToken);
+            startRun(generationId, effectiveChannelId, fingerprint, sessionToken, profileId);
         }
         return initialAuthentication;
+    }
+
+    /** Starts the run; only a run of a user profile carries the profile (ADR-055). */
+    private void startRun(final UUID generationId, final String channelId, final ApiKeyFingerprint fingerprint,
+                          final DrivethruToken sessionToken, final UUID profileId) {
+        if (profileId == null) {
+            synchronizer.startRun(generationId, channelId, fingerprint, sessionToken);
+        } else {
+            synchronizer.startRun(generationId, channelId, fingerprint, sessionToken, profileId);
+        }
     }
 
     private static boolean isSameKey(final HttpSession session, final ApiKeyFingerprint fingerprint) {
