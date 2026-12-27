@@ -61,9 +61,10 @@ class OpenMasterIT {
             // the schema changesets (baseline, history of ADR-053, reports, factions, cosm of the factions, missions
             // and their relatives, the contract of the personnel file, user profiles, places of a briefing, consents of
             // the registrations, API keys, time zones, arbitrations, decision points, faction images, the starter of an
-            // arbitration), the version changeset of dcis-data-schema, the open data (four changesets), and the version
+            // arbitration, since when the owner owns an operative), the version changeset of
+            // dcis-data-schema, the open data (four changesets), and the version
             // changeset of dcis-data-open; the owner of the images waits, because torg_image is missing here
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("34");
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("36");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))

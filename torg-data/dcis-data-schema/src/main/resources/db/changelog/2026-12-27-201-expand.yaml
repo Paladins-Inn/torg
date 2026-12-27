@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The time since which the owner owns an operative, its creation or its last assignment (ADR-041). The owner reads the private entries of
+# the history only from this time on (ADR-053). The history itself is no source for this access rule: its entries are
+# texts, a user may write the text of an assignment, and an entry may be missing.
+# Expand only (ADR-011): the column is nullable. An empty value means that nobody owns the operative or that the time is
+# unknown, as for a row that an older version of the application writes; an unknown time gives the owner nothing more to
+# read. 2026-12-27-202-migrate fills the existing rows.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-27-201-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Stores since when the owner owns an operative (ADR-041).
+      changes:
+        - addColumn:
+            tableName: dcis_operative
+            columns:
+              - column:
+                  name: owner_since
+                  type: timestamp with time zone
+                  remarks: "The time since which the owner owns the operative; empty if it is unknown or nobody owns the operative."

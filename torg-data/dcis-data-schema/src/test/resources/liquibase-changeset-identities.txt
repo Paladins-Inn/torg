@@ -37,3 +37,5 @@ changelog/2026-12-26-004-migrate.yaml|2026-12-26-004-migrate|paladins-inn
 changelog/2026-12-26-005-migrate.yaml|2026-12-26-005-migrate|paladins-inn
 changelog/2026-12-27-001-expand.yaml|2026-12-27-001-expand|paladins-inn
 changelog/2026-12-27-101-migrate.yaml|2026-12-27-101-migrate|paladins-inn
+changelog/2026-12-27-201-expand.yaml|2026-12-27-201-expand|paladins-inn
+changelog/2026-12-27-202-migrate.yaml|2026-12-27-202-migrate|paladins-inn

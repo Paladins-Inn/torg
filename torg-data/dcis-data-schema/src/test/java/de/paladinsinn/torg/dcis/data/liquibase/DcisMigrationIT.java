@@ -70,7 +70,8 @@ class DcisMigrationIT {
                             "2026-12-24-100-expand", "2026-12-24-101-expand", "2026-12-24-400-expand",
                             "2026-12-24-401-expand", "2026-12-24-402-expand", "2026-12-24-700-expand",
                             "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
-                            "2026-12-27-001-expand", "dcis-data-version");
+                            "2026-12-27-001-expand", "2026-12-27-201-expand", "2026-12-27-202-migrate",
+                            "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",
@@ -86,7 +87,7 @@ class DcisMigrationIT {
             assertThat(columns(connection, "dcis_operative")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "xp", "money",
                     "description", "notes", "faction_slug", "cosm_slug", "occupation", "portrait_url",
-                    "owner_profile_id");
+                    "owner_profile_id", "owner_since");
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename IN ('dcis_faction', 'dcis_operative') ORDER BY indexname")).containsExactly(
                     "dcis_faction_pk", "dcis_faction_slug_uk", "dcis_operative_faction_idx",
