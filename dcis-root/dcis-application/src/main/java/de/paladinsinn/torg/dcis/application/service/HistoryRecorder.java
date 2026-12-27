@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.out.ProfileHistoryPort;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import lombok.NonNull;
@@ -33,7 +34,8 @@ import java.util.List;
  *     <li>The acting user profile of the event is the creator of every entry; {@code null} writes entries of the
  *     organisation.</li>
  *     <li>An entry of a user profile goes into the history of the shared profile of {@code torg-security}
- *     ({@link ProfileHistoryPort}, ADR-064); every other entry into the history of the DCIS.</li>
+ *     ({@link ProfileHistoryPort}, ADR-064); every other entry into the history of the DCIS. The entry of the changed
+ *     profile of a {@link UserProfileDataEvent} is stored as a change of the profile, the others as notes.</li>
  *     <li>An entry that pseudonymizes rewrites the entries of the former owner first (ADR-041).</li>
  * </ul>
  *
@@ -71,12 +73,19 @@ public class HistoryRecorder {
                 log.debug("Pseudonymized history entries. owner={}, count={}", requested.ownerId(), rewritten);
             }
             result.add(requested.ownerType() == HistoryOwnerType.USER_PROFILE
-                    ? profiles.append(entry)
+                    ? appendToProfile(event, entry)
                     : persistence.append(entry));
         }
         log.debug("Recorded history of a domain event. event={}, change={}, entries={}",
                 event.getClass().getSimpleName(), event.change(), result.size());
         return result;
+    }
+
+    /** The entry of the changed profile of a {@link UserProfileDataEvent} is a change of the profile; others notes. */
+    private HistoryEntry appendToProfile(final HistoryEvent event, final HistoryEntry entry) {
+        return event instanceof UserProfileDataEvent changed && changed.profile().getId().equals(entry.getOwnerId())
+                ? profiles.appendChange(entry)
+                : profiles.append(entry);
     }
 
     private String textOf(final EventHistoryEntry entry, final String text) {

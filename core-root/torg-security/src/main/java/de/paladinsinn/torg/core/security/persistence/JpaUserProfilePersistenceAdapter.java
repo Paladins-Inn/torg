@@ -133,6 +133,19 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     @Transactional
     public UserProfile save(final UserProfile profile, final ProfileHistoryEvent event) {
         // One transaction: the profile and the event of its change are stored together or not at all.
+        UserProfile result = store(profile);
+        history.saveAndFlush(historyMapper.toEntity(event));
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public UserProfile save(final UserProfile profile) {
+        // Joins the transaction of the caller, which writes the history event of the change in it (ADR-053).
+        return store(profile);
+    }
+
+    private UserProfile store(final UserProfile profile) {
         TorgUserProfileEntity entity;
         if (profile.getVersion() == null) {
             entity = mapper.toEntity(profile);
@@ -150,9 +163,7 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
             entity.getAttributes().putAll(attributes);
             log.debug("Updating user profile. id={}", entity.getId());
         }
-        UserProfile result = toDomain(repository.saveAndFlush(entity));
-        history.saveAndFlush(historyMapper.toEntity(event));
-        return result;
+        return toDomain(repository.saveAndFlush(entity));
     }
 
     @Override
@@ -164,10 +175,12 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
 
     @Override
     @Transactional
-    public int purge(final Instant now) {
-        int purged = repository.purge(now);
+    public List<UUID> purge(final Instant now) {
+        // The due rows stay locked until the commit, so the deleted rows are exactly the reported ones.
+        List<UUID> due = repository.lockPurgeDue(now);
+        int purged = due.isEmpty() ? 0 : repository.deleteByIds(due);
         log.info("Purged closed user profiles. count={}", purged);
-        return purged;
+        return List.copyOf(due);
     }
 
     private UserProfile toDomain(final TorgUserProfileEntity entity) {

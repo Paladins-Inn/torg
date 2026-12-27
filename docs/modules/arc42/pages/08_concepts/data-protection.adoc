@@ -295,8 +295,10 @@ xref:08_concepts/events-catalogue.adoc[Event Catalogue] lists every field.
 
 * Events never carry credentials, contact data, or session IDs: no email address, no Discord ID, no DriveThruRPG API
   key, and no API key.
-* Events about user profiles carry only the UUID and the name. A deleted user profile sends only its UUID, and the
-  consumers MUST remove the name.
+* Events about user profiles carry only the UUID and the name. The DCIS sends them for every profile, also for a
+  profile that is not publicly visible (decision of the user, 2026-12-27). The user name, the roles, the time zone,
+  the lifecycle, and the DCIS data of a profile, such as its blacklist, stay inside the DCIS. A deleted user profile
+  sends only its UUID, and the consumers MUST remove the name.
 * A consuming system MUST apply every `deleted` event and every later state, such as a pseudonym, to its copy.
 * Logs of the events contain the subscription, the CloudEvent type, `ce-id`, `ce-subject`, `ce-source`, and the
   routing key, never the data. This also applies to the `ERROR` log of the dead letter handling.

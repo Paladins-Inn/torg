@@ -49,4 +49,17 @@ class SharedProfileHistoryAdapterTest {
                 HistoryVisibility.PRIVATE));
         assertThatNullPointerException().isThrownBy(() -> new SharedProfileHistoryAdapter(null));
     }
+
+    @Test
+    void theEntryOfAChangeOfTheProfileBecomesAChangeWithItsVisibilityCreatorTextAndTime() {
+        ProfileHistoryPersistencePort history = mock(ProfileHistoryPersistencePort.class);
+        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.USER_PROFILE, PROFILE, CREATOR, HistoryType.PUBLIC,
+                "Modified user profile", CLOCK);
+
+        HistoryEntry result = new SharedProfileHistoryAdapter(history).appendChange(entry);
+
+        assertThat(result).isSameAs(entry);
+        verify(history).append(new ProfileHistoryEvent(entry.getId(), PROFILE, CREATOR, ProfileHistoryType.MODIFIED,
+                "Modified user profile", CLOCK.instant(), HistoryVisibility.PUBLIC));
+    }
 }

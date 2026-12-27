@@ -6,7 +6,11 @@
 @param MessageLocalizer t
 # ${t.localize("notification.arbitration.concluded.subject", model.name())}
 
+@if("judge".equals(model.role()))
+${t.localize("notification.arbitration.concluded.body.judge", model.name())}
+@else
 ${t.localize("notification.arbitration.concluded.body", model.name(), t.localize("arbitration.role." + model.role()))}
+@endif
 
 @if(model.link() != null)
 [${t.localize("notification.arbitration.link")}](${model.link().url()})

@@ -15,10 +15,12 @@ import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -219,5 +221,46 @@ class HistoryRecorderTest {
         List<HistoryEntry> result = recorder.record(event(ACTOR, null, entries));
 
         assertThat(result).extracting(HistoryEntry::getOwnerId).containsExactlyElementsOf(ids);
+    }
+
+    @Test
+    void theEntryOfTheChangedProfileOfAProfileEventIsAChangeAndOtherProfileEntriesAreNotes() {
+        when(profiles.appendChange(any())).thenAnswer(call -> call.getArgument(0));
+        UUID other = UUID.randomUUID();
+
+        List<HistoryEntry> result = recorder.record(new UserProfileDataEvent(DcisChange.UPDATED,
+                UserProfile.builder().id(PROFILE_ID).build(), EventHistory.of(ACTOR, null,
+                entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false),
+                entry(HistoryOwnerType.USER_PROFILE, other, false),
+                entry(HistoryOwnerType.MISSION, MISSION_ID, false))));
+
+        assertThat(result).hasSize(3);
+        verify(profiles).appendChange(result.get(0));
+        verify(profiles).append(result.get(1));
+        verify(persistence).append(result.get(2));
+        verify(profiles, never()).append(result.get(0));
+    }
+
+    @Test
+    void theEntryOfAProfileInAnotherEventIsANote() {
+        List<HistoryEntry> result = recorder.record(event(ACTOR, null,
+                entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false)));
+
+        verify(profiles).append(result.getFirst());
+        verify(profiles, never()).appendChange(any());
+    }
+
+    @Test
+    void aPortWithoutTheDistinctionStoresAChangeLikeAnyEntry() {
+        List<HistoryEntry> stored = new ArrayList<>();
+        ProfileHistoryPort port = entry -> {
+            stored.add(entry);
+            return entry;
+        };
+        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.USER_PROFILE, PROFILE_ID, ACTOR, HistoryType.PUBLIC,
+                "Synthetic change", CLOCK);
+
+        assertThat(port.appendChange(entry)).isSameAs(entry);
+        assertThat(stored).containsExactly(entry);
     }
 }

@@ -126,16 +126,17 @@ routing key and `.v1`; for example, `dcis.mission.created` has the type `de.pala
 | dcis.arbitration.deleted | An arbitration is deleted.
 | dcis.arbitration.judge-assigned | A judge is assigned (`ArbitrationJudgeAssigned`).
 | dcis.arbitration.without-judge | No judge is free (`ArbitrationWithoutJudge`).
-| dcis.arbitration.concluded | The first judgment is recorded (`ArbitrationConcluded`).
+| dcis.arbitration.concluded | The first judgment is recorded (`ArbitrationEvent` with the change `CONCLUDED`).
 
 .3+| User profiles
-| dcis.user-profile.created | A user profile is created at the first login.
-| dcis.user-profile.updated | The name of a user profile changes.
-| dcis.user-profile.deleted | A user profile is deleted.
+| dcis.user-profile.created | A user profile is created at the first login (`UserProfileCreated` of `torg-security`,
+  {adr-064}).
+| dcis.user-profile.updated | The name of a user profile changes (`UserProfileRenamed`).
+| dcis.user-profile.deleted | The purge deletes a closed user profile after its retention (`UserProfileDeleted`).
 |===
 
 The internal domain events `ArbitrationJudgeNeeded` and `JudgeRoleLost` stay inside the DCIS. The roles of a user
-profile are no part of its event.
+profile, its closing, and its DCIS data (the blacklist and the commander factions) are no part of its events.
 
 [[dcis-data]]
 === Data

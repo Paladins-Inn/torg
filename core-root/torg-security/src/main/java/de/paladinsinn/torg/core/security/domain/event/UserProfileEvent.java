@@ -9,10 +9,11 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A domain event of a user profile (ADR-064). It names ids and role names only, never a name, a contact, or the
- * OpenID Connect identity.
+ * A domain event of a user profile (ADR-064). It names ids, role names, and the name of the user only, never the user
+ * name, a contact, a key, or the OpenID Connect identity.
  */
-public sealed interface UserProfileEvent permits UserProfileRolesChanged, UserProfileClosed {
+public sealed interface UserProfileEvent permits UserProfileCreated, UserProfileRenamed, UserProfileRolesChanged,
+        UserProfileClosed, UserProfileDeleted {
     /**
      * @return the id of the profile.
      */

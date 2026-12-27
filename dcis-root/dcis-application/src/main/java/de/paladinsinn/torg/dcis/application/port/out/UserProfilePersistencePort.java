@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.application.port.out;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 
 import java.util.Collection;
@@ -61,16 +60,16 @@ public interface UserProfilePersistencePort {
     List<UserProfile> findAll(UserProfileSearch search);
 
     /**
-     * Stores the data that only the DCIS keeps (the blacklist and the commander factions) and the history entry of the
-     * change in one transaction: both are stored, or neither (ADR-053). The entry goes into the history of the shared
-     * profile with its type as visibility; the version of the shared profile grows, so a concurrent change of another
+     * Stores the data that only the DCIS keeps (the blacklist and the commander factions); joins the transaction of the
+     * use case. The use case publishes the domain event of the change in the same transaction, and the history
+     * recorder writes its entry into the history of the shared profile, so the change and its entry are stored together
+     * or not at all (ADR-053, ADR-064). The version of the shared profile grows, so a concurrent change of another
      * editor is refused (optimistic locking). Every other field of the profile is ignored: {@code torg-security} owns
      * it.
      *
      * @param profile the profile with the new blacklist and commander factions and the version the change read.
-     * @param entry   the history entry of the change.
      * @return the stored profile.
      * @throws java.util.NoSuchElementException if the shared profile does not exist.
      */
-    UserProfile save(UserProfile profile, HistoryEntry entry);
+    UserProfile save(UserProfile profile);
 }

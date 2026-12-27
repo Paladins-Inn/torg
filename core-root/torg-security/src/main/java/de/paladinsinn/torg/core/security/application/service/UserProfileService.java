@@ -38,6 +38,8 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import lombok.extern.slf4j.Slf4j;
 
@@ -68,7 +70,8 @@ import java.util.stream.Collectors;
  * <p>The extensions of the role policy ({@code RolePolicy.Rules}) add the self-service and the resignation of the owner,
  * the manager roles, the restore roles, the base role of a new profile at its first web login, the public profiles,
  * and the manual entries of the history with their visibility (ADR-053, ADR-056). Every change of the stored roles
- * publishes {@link UserProfileRolesChanged} in the transaction of the change.</p>
+ * publishes {@link UserProfileRolesChanged} in the transaction of the change, the creation of a profile at its first
+ * login {@link UserProfileCreated}, and a change of the name {@link UserProfileRenamed}.</p>
  */
 @Slf4j
 public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
@@ -88,7 +91,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     private final List<ProfileExtension> extensions;
     private final Clock clock;
     private final Supplier<UUID> ids;
-    /** Publishes the events of the changes of the roles in the transaction of the change. */
+    /** Publishes the events of the creation, the name, and the roles in the transaction of the change. */
     private final UserProfileEventPublisher events;
 
     /**
@@ -264,6 +267,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(toSave, event(id, caller, ProfileHistoryType.MODIFIED,
                 "changed: " + String.join(", ", changed)));
+        if (!Objects.equals(stored.getName(), toSave.getName())) {
+            events.publish(new UserProfileRenamed(id, toSave.getName(), caller.profileId(), clock.instant()));
+        }
         log.info("User profile changed. profile={}, fields={}, caller={}", id, changed, caller.logId());
         return result;
     }
@@ -576,6 +582,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
                     web ? identity.timeZone() : null, clock);
             persistence.save(created, ProfileHistoryEvent.of(ids.get(), profileId, profileId,
                     ProfileHistoryType.CREATED, "roles: " + names(roles), clock));
+            events.publish(new UserProfileCreated(profileId, created.getName(), clock.instant()));
             log.info("User profile created at sign-in. profile={}, roles={}, bearerToken={}", profileId, roles, !web);
         } else {
             profileId = stored.get().getId();

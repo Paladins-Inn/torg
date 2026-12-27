@@ -13,6 +13,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -66,6 +67,19 @@ public interface UserProfilePersistencePort {
     UserProfile save(UserProfile profile, ProfileHistoryEvent event);
 
     /**
+     * Stores a change of a stored profile whose history event the caller writes itself in the same transaction, with
+     * {@link ProfileHistoryPersistencePort#append} (ADR-053, ADR-064): for example the history recorder of an
+     * application that stores the data of its own of the profile. The method joins the transaction of the caller, so
+     * the change and its history event commit or fail together. The rules of {@link #save(UserProfile,
+     * ProfileHistoryEvent)} apply: optimistic locking and unique keys. The use cases of {@code torg-security} always
+     * store a change with its history event.
+     *
+     * @param profile the stored profile with the version the change read.
+     * @return the stored profile with its new version.
+     */
+    UserProfile save(UserProfile profile);
+
+    /**
      * Records the time of the last role check for an API key (ADR-061); changes neither the version nor the time of
      * the last change and writes no history event.
      *
@@ -79,7 +93,7 @@ public interface UserProfilePersistencePort {
      * everything that refers to them (cascade): roles, attributes, history, API keys, and link codes.
      *
      * @param now the current time.
-     * @return the number of deleted profiles.
+     * @return the ids of the deleted profiles, so the use case publishes their deletion.
      */
-    int purge(Instant now);
+    List<UUID> purge(Instant now);
 }

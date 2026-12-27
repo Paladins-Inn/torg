@@ -240,7 +240,7 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
         adapter.save(open.withRetentionHold(false, CLOCK), ProfileHistoryEvent.of(UUID.randomUUID(), open.getId(),
                 due.getId(), ProfileHistoryType.MODIFIED, null, CLOCK));
 
-        assertThat(adapter.purge(now())).isOne();
+        assertThat(adapter.purge(now())).containsExactly(due.getId());
 
         assertThat(adapter.findById(due.getId())).isEmpty();
         assertThat(adapter.findById(held.getId())).isPresent();
@@ -253,6 +253,20 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
                 .as("an event caused by a purged profile stays without its creator")
                 .anySatisfy(event -> assertThat(event.type()).isEqualTo(ProfileHistoryType.MODIFIED))
                 .allSatisfy(event -> assertThat(event.creatorProfileId()).isIn(open.getId(), null));
-        assertThat(adapter.purge(now())).isZero();
+        assertThat(adapter.purge(now())).isEmpty();
+    }
+
+    @Test
+    void aChangeWithoutHistoryEventGrowsTheVersionWritesNoEventAndRefusesStaleSaves() {
+        UserProfile stored = save(newProfile("syn-recorded"));
+
+        UserProfile changed = adapter.save(stored.withRetentionHold(true, CLOCK));
+
+        assertThat(changed.isRetentionHold()).isTrue();
+        assertThat(changed.getVersion()).isGreaterThan(stored.getVersion());
+        assertThat(history.findByProfile(stored.getId(), FIRST).totalElements())
+                .as("the caller writes the history event of the change").isOne();
+        assertThatThrownBy(() -> adapter.save(stored.withRetentionHold(false, CLOCK)))
+                .isInstanceOf(ConcurrentChangeException.class);
     }
 }

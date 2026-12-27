@@ -7,9 +7,8 @@ package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.UserProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -35,7 +34,7 @@ class UserProfileConfigurationNoticeTest {
         when(provider.getIfAvailable(any(Supplier.class))).thenAnswer(call ->
                 available != null ? available : ((Supplier<?>) call.getArgument(0)).get());
         return configuration.userProfileService(mock(UserProfilePersistencePort.class),
-                new HistoryService(mock(HistoryPersistencePort.class), (key, arguments) -> key, clock), clock,
+                mock(DcisEventPort.class), clock,
                 mock(CatalogReferencePort.class), provider);
     }
 

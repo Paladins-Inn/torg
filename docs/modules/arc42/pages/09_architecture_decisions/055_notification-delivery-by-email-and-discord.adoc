@@ -961,6 +961,9 @@ The DCIS is the first application that uses the module. It decouples itself from
 cases publish domain events ({adr-060}). The adapter `ArbitrationNotificationListener` in the package
 `de.paladinsinn.torg.dcis.notifications` listens to these events, reads the arbitration through its driven port and the
 active admins through the directory of the user profiles, and publishes one `UserNotificationRequested` per recipient.
+For a concluded and a deleted arbitration, it uses the state of `ArbitrationEvent` and its acting profile: the
+the claimants and the respondents are recipients, and the preceding judge only if the acting profile holds the role
+`ORGA` or `ADMIN`; each profile gets one message. The listener decides only who; the central listener decides how.
 The resolver `SharedProfileContacts` reads the shared user profiles of `torg-security` for the central listener
 (section <<user-notifications>>). The arbitration listener uses `@EventListener` and not
 `@TransactionalEventListener(phase = AFTER_COMMIT)`: the listener runs in the transaction of the use case and reads the
@@ -1156,6 +1159,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The DCIS notifies about a concluded and a deleted arbitration from the domain event `ArbitrationEvent`: the
+  claimants and the respondents, and the preceding judge only after a change of an orga or an admin ({adr-060}).
 | 2026-12-27
 | Notifications to users: the Spring event `UserNotificationRequested` names the recipient by the id of the user
   profile, and one central listener resolves the destinations through the SPI `UserContactResolver` of the

@@ -573,20 +573,22 @@ class ArbitrationMayStartDto {
 class ArbitrationNotificationListener {
 	{field} {static} -ARBITRATION_PATH : String
 	{field} {static} -NO_ROLE : String
+	{field} {static} -REFERENCE : String
 	{field} -arbitrations : ArbitrationPersistencePort
-	{field} -defaultLocale : Locale
-	{field} -discord : DiscordLink
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{field} -publisher : ApplicationEventPublisher
 	{method} -guarded ( arbitrationId : UUID , work : Runnable ) : void
+	{method} -isOrgaOrAdmin ( actor : UUID ) : boolean
 	{method} -linkTo ( arbitration : Arbitration ) : NotificationLink
+	{method} -notifyOutcome ( event : ArbitrationEvent , template : String , model : BiFunction ) : void
 	{method} -notifyParties ( arbitrationId : UUID , template : String , models : Function ) : void
-	{method} +onConcluded ( event : ArbitrationConcluded ) : void
+	{method} +onChanged ( event : ArbitrationEvent ) : void
 	{method} +onCreated ( event : ArbitrationCreated ) : void
 	{method} +onJudgeAssigned ( event : ArbitrationJudgeAssigned ) : void
 	{method} +onWithoutJudge ( event : ArbitrationWithoutJudge ) : void
-	{method} -request ( template : String , profile : UserProfile , model : TemplateModel , arbitrationId : UUID ) : void
+	{method} -outcomeRecipients ( arbitration : Arbitration , actor : UUID ) : Map
+	{method} -request ( template : String , profileId : UUID , model : TemplateModel , arbitrationId : UUID ) : void
 	{method}  {static} -roleOf ( party : ArbitrationParty ) : String
 }
 
@@ -760,7 +762,9 @@ class ArbitrationSummaryDto {
 class ArbitrationTemplates {
 	{field} {static} +CONCLUDED : String
 	{field} {static} +CREATED : String
+	{field} {static} +DELETED : String
 	{field} {static} +JUDGE_ASSIGNED : String
+	{field} {static} +ROLE_JUDGE : String
 	{field} {static} +WITHOUT_JUDGE : String
 }
 
@@ -859,6 +863,7 @@ class ArticlePagesController {
 
 class ArticleView {
 	{field} -html : String
+	{field} -language : String
 	{field} -languages : List
 	{field} -notice : String
 	{field} -title : String
@@ -866,6 +871,7 @@ class ArticleView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +html () : String
+	{method} +language () : String
 	{method} +languages () : List
 	{method} +notice () : String
 	{method} +title () : String
@@ -1534,6 +1540,7 @@ class CloudEventPublisher {
 	{field} {static} -log : Logger
 	{field} -publisher : ApplicationEventPublisher
 	{method} +on ( event : HistoryEvent ) : void
+	{method} +onUserProfile ( event : UserProfileEvent ) : void
 }
 
 
@@ -1699,13 +1706,15 @@ class DcisCloudEvents {
 	{method}  {static} -mission ( change : DcisChange , data : MissionData ) : Object
 	{method}  {static} -note ( change : DcisChange , data : NoteToOperativesData ) : Object
 	{method}  {static} +of ( event : HistoryEvent ) : Optional
+	{method}  {static} +of ( event : UserProfileEvent ) : Optional
 	{method}  {static} -operative ( change : DcisChange , data : OperativeData ) : Object
 	{method}  {static} -report ( change : DcisChange , data : ReportData ) : Object
 }
 
 
 class DcisNotificationConfiguration {
-	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , discord : DiscordLink , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties , i18n : TorgI18nProperties ) : ArbitrationNotificationListener
+	{method} +arbitrationNotificationListener ( arbitrations : ArbitrationPersistencePort , profiles : UserProfilePersistencePort , publisher : ApplicationEventPublisher , properties : DcisNotificationProperties ) : ArbitrationNotificationListener
+	{method} +sharedProfileContacts ( profiles : UserProfilePersistencePort ) : SharedProfileContacts
 }
 
 
@@ -1749,6 +1758,7 @@ class DcisSecurityConfig {
 	{field} {static} ~FACTION_FORM : String
 	{field} {static} ~FACTION_MAINTAINERS : String[]
 	{field} {static} ~FACTION_SELECTION : String
+	{field} {static} ~LOGIN_START : String
 	{field} {static} ~PUBLIC_API_READS : String[]
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
@@ -2600,6 +2610,17 @@ class DecisionPointWriteDto {
 	{method} +target () : OffsetDateTime
 	{method} +toString () : String
 	{method} +version () : Integer
+}
+
+
+class Deleted {
+	{field} -name : String
+	{field} -role : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +role () : String
+	{method} +toString () : String
 }
 
 
@@ -3593,6 +3614,7 @@ class Frame {
 	{method} +languageLinks () : List
 	{method} +languages () : List
 	{method} +listUrl () : String
+	{method} +loginReturnUrl () : String
 	{method} +loginUrl () : String
 	{method} +manager () : boolean
 	{method} +missionUrl ( id : Object ) : String
@@ -3779,8 +3801,10 @@ class HomePagesController {
 
 class HomeView {
 	{field} -articleHtml : String
+	{field} -articleLanguage : String
 	{field} -articleTitle : String
 	{method} +articleHtml () : String
+	{method} +articleLanguage () : String
 	{method} +articleTitle () : String
 	{method} +briefings () : HomeBriefingsView
 	{method} +calendar () : CalendarSectionView
@@ -5379,6 +5403,7 @@ class OutcomeRowView {
 
 class PageRequests {
 	{field} {static} -HX_REQUEST : String
+	{field} {static} +LOGIN_RETURN_TO : LoginReturnTo
 	{field} {static} -OTHER : List
 	{method}  {static} +isHtmx ( request : HttpServletRequest ) : boolean
 	{method}  {static} +isPage ( request : HttpServletRequest ) : boolean
@@ -6195,10 +6220,18 @@ class SharedProfileAuthorities {
 }
 
 
+class SharedProfileContacts {
+	{field} -profiles : UserProfilePersistencePort
+	{method} +contactOf ( profileId : UUID ) : Optional
+}
+
+
 class SharedProfileHistoryAdapter {
 	{field} -history : ProfileHistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
+	{method} +appendChange ( entry : HistoryEntry ) : HistoryEntry
+	{method} -store ( entry : HistoryEntry , type : ProfileHistoryType ) : HistoryEntry
 }
 
 
@@ -6209,7 +6242,6 @@ class SharedUserProfileDirectory {
 	{field} -history : ProfileHistoryPersistencePort
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
-	{method}  {static} -eventOf ( entry : HistoryEntry ) : ProfileHistoryEvent
 	{method} -filterOf ( search : UserProfileSearch ) : UserProfileFilter
 	{method} +find ( search : UserProfileSearch , request : PageRequest ) : Page
 	{method} +findAll ( search : UserProfileSearch ) : List
@@ -6217,7 +6249,7 @@ class SharedUserProfileDirectory {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method} +findByUserName ( userName : String ) : Optional
-	{method} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+	{method} +save ( profile : UserProfile ) : UserProfile
 	{method} -toDcis ( shared : List ) : List
 	{method} -toDcis ( shared : UserProfile ) : UserProfile
 }
@@ -6660,7 +6692,36 @@ class UserProfileConfiguration {
 	{method} +loginTimeZoneSource ( browserTimeZone : BrowserTimeZone ) : LoginTimeZoneSource
 	{method} +userProfileDirectory ( profiles : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , extensions : UserProfileExtensionPersistencePort , dcisClock : Clock ) : SharedUserProfileDirectory
 	{method} +userProfileExtensionAdapter ( blacklists : UserProfileBlacklistRepository , factions : UserProfileCommanderFactionRepository ) : JpaUserProfileExtensionAdapter
-	{method} +userProfileService ( persistence : UserProfilePersistencePort , history : HistoryService , dcisClock : Clock , catalog : CatalogReferencePort , arbitrations : ObjectProvider ) : UserProfileService
+	{method} +userProfileService ( persistence : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock , catalog : CatalogReferencePort , arbitrations : ObjectProvider ) : UserProfileService
+}
+
+
+class UserProfileCreatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : UserProfileData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class UserProfileData {
+	{field} -id : UUID
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class UserProfileDeletedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : UserProfileData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -6740,6 +6801,15 @@ class UserProfileTabsPagesController {
 	{method}  {static} -tab ( id : UUID , tab : String ) : String
 	{method} +updateBlacklist ( id : UUID , blacklist : List , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +updateCommanderFactions ( id : UUID , factions : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class UserProfileUpdatedV1 {
+	{method} +cloudEventSubject () : String
+	{method} +data () : UserProfileData
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -7191,6 +7261,8 @@ UserProfileActivitiesApiController *--  OperativeApiMapper : operativeMapper
 UserProfileActivitiesApiController *--  UserProfileActivityApiMapper : mapper
 UserProfileActivityApiMapperImpl ..|>  UserProfileActivityApiMapper
 UserProfileBlacklistDto "1" o-- "0..*"  BlacklistedProfileDto : blacklist
+UserProfileCreatedV1 *--  UserProfileData : data
+UserProfileDeletedV1 *--  UserProfileData : data
 UserProfileExtensionApiMapperImpl ..|>  UserProfileExtensionApiMapper
 UserProfileExtensionsApiController *--  UserProfileExtensionApiMapper : mapper
 UserProfilePagesExceptionHandler *--  DcisViewMapper : views
@@ -7198,6 +7270,7 @@ UserProfilePagesExceptionHandler *--  FactionSelection : selection
 UserProfileTabsPagesController *--  DcisViewMapper : views
 UserProfileTabsPagesController *--  FactionSelection : selection
 UserProfileTabsPagesController *--  FactionViewMapper : factionViews
+UserProfileUpdatedV1 *--  UserProfileData : data
 Week "1" o-- "0..*"  Day : days
 
 hide methods

@@ -853,9 +853,11 @@ interface HistoryCommand {
 
 
 class HistoryEntries {
+	{field} {static} ~COMMANDER_FACTIONS_CHANGED : String
 	{method}  {static} +action ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} -actionOf ( owner : HistoryOwner , action : HistoryAction , type : HistoryType , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} +change ( owner : HistoryOwner , action : HistoryAction ) : EventHistoryEntry
+	{method}  {static} +commanderFactions ( profile : UUID , added : Set , removed : Set ) : EventHistoryEntry
 	{method}  {static} +participation ( activity : HistoryOwner , action : HistoryAction , operative : UUID ) : EventHistoryEntry
 	{method}  {static} +privateAction ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
 	{method}  {static} +pseudonymization ( owner : HistoryOwner ) : EventHistoryEntry
@@ -919,6 +921,7 @@ interface HistoryQuery {
 class HistoryRecorder {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
+	{method} -appendToProfile ( event : HistoryEvent , entry : HistoryEntry ) : HistoryEntry
 	{method} +record ( event : HistoryEvent ) : List
 	{method} -textOf ( entry : EventHistoryEntry , text : String ) : String
 }
@@ -1563,6 +1566,7 @@ class ParticipantTile {
 
 interface ProfileHistoryPort {
 	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
+	{method} +appendChange ( entry : HistoryEntry ) : HistoryEntry
 }
 
 
@@ -1787,7 +1791,7 @@ interface UserProfilePersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
-	{method}  {abstract} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+	{method}  {abstract} +save ( profile : UserProfile ) : UserProfile
 }
 
 
@@ -1821,7 +1825,6 @@ class UserProfileSearch {
 
 class UserProfileService {
 	{field} {static} -BY_NAME : Comparator
-	{field} {static} ~COMMANDER_FACTIONS_CHANGED : String
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : UserProfilePolicy
@@ -1992,7 +1995,7 @@ TitleImages *--  ImageReferencePort : references
 TitleImages *--  OperativePortraitPort : images
 UserProfileService *--  ArbitrationBlacklistNotice : arbitrations
 UserProfileService *--  CatalogReferencePort : catalog
-UserProfileService *--  HistoryService : history
+UserProfileService *--  DcisEventPort : events
 UserProfileService *--  UserProfilePersistencePort : persistence
 UserProfileService ..|>  UserProfileCommand
 UserProfileService ..|>  UserProfileQuery

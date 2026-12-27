@@ -121,17 +121,27 @@ The specification leaves these questions open:
   * `ArbitrationJudgeNeeded(arbitration, excludedJudge)`: an arbitration needs a judge; the optional excluded judge
     never gets it. The same event serves the first assignment and the reassignment.
   * `JudgeRoleLost(judge)`: a user profile lost the role `JUDGE`.
-  * `ArbitrationCreated`, `ArbitrationJudgeAssigned`, `ArbitrationWithoutJudge`, and `ArbitrationConcluded` inform
-    later listeners, for example the notifications of {adr-055}: the new judge, the parties, and the admins when no
-    judge is free.
+  * `ArbitrationCreated`, `ArbitrationJudgeAssigned`, and `ArbitrationWithoutJudge` inform later listeners, for
+    example the notifications of {adr-055}: the parties, the new judge, and the admins when no judge is free.
   * `ArbitrationEvent(change, arbitration, history)`: every change of an arbitration with its full state and its
     history entries; the `HistoryRecorder` writes the entries ({adr-053}), and the events of the event catalogue
-    leave the DCIS from it ({adr-003}).
+    leave the DCIS from it ({adr-003}). The change `CONCLUDED` (the first judgment) and the change `DELETED` also
+    drive the notifications of {adr-055}, with the acting profile of `history`. There is no separate event for the
+    judgment, so each case notifies once.
 . **Notifications.** The adapter `ArbitrationNotificationListener` of the module `dcis` turns the events into
   notification requests of {adr-055}, if the switch `dcis.notifications.enabled` is on.
-  * `ArbitrationCreated` and `ArbitrationConcluded`: every active party.
+  * `ArbitrationCreated`: every active party.
   * `ArbitrationJudgeAssigned`: the new judge, whether the assignment was automatic or by an admin.
   * `ArbitrationWithoutJudge`: every active admin, because no judge is free.
+  * `ArbitrationEvent` with the change `CONCLUDED` (the first judgment) or `DELETED`: every active party with the
+    role claimant or respondent, also if that profile did the change. Witnesses, experts, and other parties get no
+    message. The message about a deletion has no link, because the arbitration is not reachable any more.
+  * The same events tell the preceding judge only if the acting profile (`history.actor()`) holds the role `ORGA` or
+    `ADMIN`. If the judge, a party, another user, or the organisation without a profile did the change, the judge is
+    not told; a judge who holds the role `ADMIN` as well is not told of the own change. An arbitration without a judge
+    tells no judge.
+  * A profile that appears more than once, for example as party and as judge, gets one notification with the role of
+    the party.
   * A user gets the Discord DM first and the email as the fallback. A user without a Discord ID and without an email
     address gets nothing. The messages name the arbitration and the role of the recipient, but not the claim or the
     judgment. The notifications of arbitrations have no opt-out: they are part of the procedure
@@ -207,6 +217,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The notifications for a concluded and a deleted arbitration follow `ArbitrationEvent` with the changes `CONCLUDED` and
+  `DELETED`: the claimants and the respondents, and the preceding judge only if an orga or an admin did the change. The
+  separate event `ArbitrationConcluded` is removed ({adr-055}).
 | 2026-12-27
 | Every change of an arbitration publishes `ArbitrationEvent` with its history; the history recorder writes the
   entries, and the events of the catalogue are sent to other systems ({adr-003}, {adr-053}).

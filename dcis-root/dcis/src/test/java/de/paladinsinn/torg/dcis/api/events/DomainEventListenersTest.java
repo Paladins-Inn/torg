@@ -7,9 +7,15 @@ package de.paladinsinn.torg.dcis.api.events;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
 import de.paladinsinn.torg.dcis.api.configuration.ArbitrationConfiguration;
 import de.paladinsinn.torg.dcis.api.configuration.DomainEventConfiguration;
+import de.paladinsinn.torg.dcis.api.events.cloud.EventData;
 import de.paladinsinn.torg.dcis.api.events.cloud.MissionPublishedV1;
+import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileCreatedV1;
+import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileUpdatedV1;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
@@ -82,6 +88,39 @@ class DomainEventListenersTest {
     }
 
     @Test
+    void theCloudEventPublisherPublishesTheLifecycleOfTheUserProfilesButNotTheirRoles() {
+        ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+        CloudEventPublisher cloud = new CloudEventPublisher(publisher);
+        UUID profile = UUID.fromString("90000000-0000-4000-8000-0000000000a9");
+
+        cloud.onUserProfile(new UserProfileClosed(profile, java.util.Set.of(), null, CLOCK.instant()));
+        verifyNoInteractions(publisher);
+
+        cloud.onUserProfile(new UserProfileRenamed(profile, "SYN Renamed", profile, CLOCK.instant()));
+        verify(publisher).publishEvent(new UserProfileUpdatedV1(new EventData.UserProfileData(profile,
+                "SYN Renamed")));
+    }
+
+    @Test
+    void theWiringPublishesTheCatalogueEventOfASharedProfileEvent() {
+        UUID profile = UUID.fromString("90000000-0000-4000-8000-0000000000aa");
+        ReceivedProfiles received = new ReceivedProfiles();
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(HistoryPersistencePort.class, () -> mock(HistoryPersistencePort.class));
+            context.registerBean(ProfileHistoryPersistencePort.class, () -> mock(ProfileHistoryPersistencePort.class));
+            context.registerBean("dcisClock", Clock.class, () -> CLOCK);
+            context.registerBean(ReceivedProfiles.class, () -> received);
+            context.register(ArbitrationConfiguration.class, DomainEventConfiguration.class);
+            context.refresh();
+
+            context.publishEvent(new UserProfileCreated(profile, "SYN Player", CLOCK.instant()));
+        }
+
+        assertThat(received.events).containsExactly(
+                new UserProfileCreatedV1(new EventData.UserProfileData(profile, "SYN Player")));
+    }
+
+    @Test
     void theWiringWritesTheHistorySynchronouslyAndPublishesTheCatalogueEvent() {
         HistoryPersistencePort history = mock(HistoryPersistencePort.class);
         ProfileHistoryPersistencePort profiles = mock(ProfileHistoryPersistencePort.class);
@@ -142,6 +181,16 @@ class DomainEventListenersTest {
     private static EventHistory history() {
         return EventHistory.of(ACTOR, null, EventHistoryEntry.of(HistoryOwnerType.MISSION, ID, HistoryType.PUBLIC,
                 "history.default.modified", true, HistoryOwnerType.MISSION));
+    }
+
+    /** Collects the published events of the user profiles. */
+    static class ReceivedProfiles {
+        private final List<Object> events = new ArrayList<>();
+
+        @EventListener
+        public void on(final UserProfileCreatedV1 event) {
+            events.add(event);
+        }
     }
 
     /** Collects the published events of the catalogue. */

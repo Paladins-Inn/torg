@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -94,6 +95,11 @@ class HistoryEventTest {
         check(OperativeEvent::new, Operative.builder().id(OWNER).build(), OperativeEvent::operative);
         check(FactionEvent::new, Faction.builder().id(OWNER).build(), FactionEvent::faction);
         check(FactionXpEvent::new, FactionXp.empty(OWNER, "syn-faction"), FactionXpEvent::account);
+    }
+
+    @Test
+    void theEventOfTheDcisDataOfAUserProfileCarriesChangeStateAndHistory() {
+        check(UserProfileDataEvent::new, UserProfile.builder().id(OWNER).build(), UserProfileDataEvent::profile);
     }
 
     @Test

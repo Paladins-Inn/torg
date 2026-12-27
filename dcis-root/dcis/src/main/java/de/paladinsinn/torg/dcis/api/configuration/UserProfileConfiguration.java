@@ -10,9 +10,9 @@ import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.dcis.api.profiles.SharedUserProfileDirectory;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileExtensionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.UserProfileService;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfileExtensionAdapter;
 import de.paladinsinn.torg.dcis.data.repository.UserProfileBlacklistRepository;
@@ -65,7 +65,7 @@ public class UserProfileConfiguration {
 
     /**
      * @param persistence  the directory of the profiles.
-     * @param history      the history use cases.
+     * @param events       the domain events of the changes; their listeners write the history (ADR-053).
      * @param dcisClock    the clock.
      * @param catalog      the known factions.
      * @param arbitrations notes a new blacklist entry in the arbitrations, once they are wired (ADR-060).
@@ -73,9 +73,9 @@ public class UserProfileConfiguration {
      */
     @Bean
     public UserProfileService userProfileService(
-            final UserProfilePersistencePort persistence, final HistoryService history, final Clock dcisClock,
+            final UserProfilePersistencePort persistence, final DcisEventPort events, final Clock dcisClock,
             final CatalogReferencePort catalog, final ObjectProvider<ArbitrationBlacklistNotice> arbitrations) {
-        return new UserProfileService(persistence, new UserProfilePolicy(), history, dcisClock, catalog,
+        return new UserProfileService(persistence, new UserProfilePolicy(), events, dcisClock, catalog,
                 arbitrations.getIfAvailable(() -> ArbitrationBlacklistNotice.NONE));
     }
 

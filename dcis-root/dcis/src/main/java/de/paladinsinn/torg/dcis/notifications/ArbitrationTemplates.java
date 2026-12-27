@@ -26,6 +26,11 @@ public final class ArbitrationTemplates {
     /** The template for the parties of a concluded arbitration. */
     public static final String CONCLUDED = "arbitration-concluded";
 
+    /** The template for the claimants, the respondents, and the judge of a deleted arbitration. */
+    public static final String DELETED = "arbitration-deleted";
+    /** The role of the preceding judge in {@link Concluded#role()} and {@link Deleted#role()}. */
+    public static final String ROLE_JUDGE = "judge";
+
     private ArbitrationTemplates() {
     }
 
@@ -54,9 +59,20 @@ public final class ArbitrationTemplates {
 
     /**
      * @param name the name of the arbitration.
-     * @param role the role of the recipient in the arbitration, as the suffix of {@code arbitration.role.<role>}.
+     * @param role the role of the recipient in the arbitration, as the suffix of {@code arbitration.role.<role>}, or
+     *             {@link #ROLE_JUDGE} for the preceding judge.
      * @param link the link to the arbitration; {@code null} without a base URL.
      */
     public record Concluded(String name, String role, NotificationLink link) implements TemplateModel {
+    }
+
+    /**
+     * The model has no link: a deleted arbitration is not reachable.
+     *
+     * @param name the name of the arbitration.
+     * @param role the role of the recipient in the arbitration, as the suffix of {@code arbitration.role.<role>}, or
+     *             {@link #ROLE_JUDGE} for the preceding judge.
+     */
+    public record Deleted(String name, String role) implements TemplateModel {
     }
 }

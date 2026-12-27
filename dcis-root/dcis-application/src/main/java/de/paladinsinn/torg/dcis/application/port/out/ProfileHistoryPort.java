@@ -23,4 +23,16 @@ public interface ProfileHistoryPort {
      * @return the stored entry.
      */
     HistoryEntry append(HistoryEntry entry);
+
+    /**
+     * Stores the entry of a change of the profile itself, for example of its blacklist, in the history of the shared
+     * profile; joins the transaction of the caller, which stored the change. By default it stores the entry like
+     * {@link #append}; the adapter of the shared profiles marks it as a change of the profile.
+     *
+     * @param entry the entry; its owner id is the id of the changed user profile, its type the visibility.
+     * @return the stored entry.
+     */
+    default HistoryEntry appendChange(final HistoryEntry entry) {
+        return append(entry);
+    }
 }

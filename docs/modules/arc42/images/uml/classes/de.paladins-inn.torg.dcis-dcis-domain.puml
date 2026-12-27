@@ -94,15 +94,6 @@ class ArbitrationBuilder {
 }
 
 
-class ArbitrationConcluded {
-	{field} -arbitration : UUID
-	{method} +arbitration () : UUID
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-}
-
-
 class ArbitrationCreated {
 	{field} -arbitration : UUID
 	{method} +arbitration () : UUID
@@ -1442,6 +1433,16 @@ class UserProfileBuilder {
 }
 
 
+class UserProfileDataEvent {
+	{method} +change () : DcisChange
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +history () : EventHistory
+	{method} +profile () : UserProfile
+	{method} +toString () : String
+}
+
+
 class UserProfilePolicy {
 	{field} {static} +BLACKLIST_SELF : String
 	{field} {static} +COMMANDER_ROLE_REQUIRED : String
@@ -1521,7 +1522,6 @@ Arbitration *--  ArbitrationSubject : subject
 ArbitrationBuilder "1" o-- "0..*"  ArbitrationBlock : blocklist
 ArbitrationBuilder "1" o-- "0..*"  ArbitrationParty : parties
 ArbitrationBuilder -->  ArbitrationSubject : subject
-ArbitrationConcluded ..|>  DcisEvent
 ArbitrationCreated ..|>  DcisEvent
 ArbitrationEvent *--  Arbitration : arbitration
 ArbitrationEvent *--  DcisChange : change
@@ -1606,6 +1606,10 @@ ReportEvent *--  Report : report
 ReportEvent ..|>  HistoryEvent
 UserProfile "1" o-- "0..*"  UserRole : roles
 UserProfileBuilder "1" o-- "0..*"  UserRole : roles
+UserProfileDataEvent *--  DcisChange : change
+UserProfileDataEvent *--  EventHistory : history
+UserProfileDataEvent *--  UserProfile : profile
+UserProfileDataEvent ..|>  HistoryEvent
 
 hide methods
 

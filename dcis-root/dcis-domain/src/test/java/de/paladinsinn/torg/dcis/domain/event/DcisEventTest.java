@@ -23,7 +23,6 @@ class DcisEventTest {
     void theEventsCarryTheirIds() {
         assertThat(new ArbitrationCreated(ARBITRATION).arbitration()).isEqualTo(ARBITRATION);
         assertThat(new ArbitrationWithoutJudge(ARBITRATION).arbitration()).isEqualTo(ARBITRATION);
-        assertThat(new ArbitrationConcluded(ARBITRATION).arbitration()).isEqualTo(ARBITRATION);
         assertThat(new JudgeRoleLost(JUDGE).judge()).isEqualTo(JUDGE);
         ArbitrationJudgeAssigned assigned = new ArbitrationJudgeAssigned(ARBITRATION, JUDGE, true);
         assertThat(assigned.judge()).isEqualTo(JUDGE);
@@ -40,7 +39,6 @@ class DcisEventTest {
     void theIdsAreMandatory() {
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationCreated(null));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationWithoutJudge(null));
-        assertThatNullPointerException().isThrownBy(() -> new ArbitrationConcluded(null));
         assertThatNullPointerException().isThrownBy(() -> new JudgeRoleLost(null));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationJudgeNeeded(null, JUDGE));
         assertThatNullPointerException().isThrownBy(() -> new ArbitrationJudgeAssigned(null, JUDGE, false));

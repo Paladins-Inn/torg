@@ -7,16 +7,12 @@ package de.paladinsinn.torg.dcis.api.profiles;
 
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
-import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileExtensionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import lombok.NonNull;
@@ -40,8 +36,9 @@ import java.util.UUID;
  * The adapter of the DCIS profile port over the shared user profiles of torg-security (ADR-056, ADR-064): the
  * anti-corruption layer of the DCIS. It reads the shared profiles with the persistence port of torg-security, which
  * checks no caller, and adds the blacklists and the commander factions of the DCIS tables. A change of the blacklist or
- * the commander factions stores the DCIS rows and the shared profile with the history event of the change in the
- * transaction of the use case: the version of the shared profile grows, so a concurrent change is refused.
+ * the commander factions stores the DCIS rows and the shared profile in the transaction of the use case, whose history
+ * recorder writes the history event of the change in the same transaction (ADR-053): the version of the shared profile
+ * grows, so a concurrent change is refused.
  *
  * <p>A search maps to the filter of torg-security: {@code everyone} lists every profile, without it only the public,
  * active profiles and the own profile of the caller; deactivated (closed) and locked profiles count only with
@@ -111,7 +108,7 @@ public class SharedUserProfileDirectory implements UserProfilePersistencePort {
     }
 
     @Override
-    public UserProfile save(final UserProfile profile, final HistoryEntry entry) {
+    public UserProfile save(final UserProfile profile) {
         de.paladinsinn.torg.core.security.domain.UserProfile stored = profiles.findById(profile.getId())
                 .orElseThrow(() -> new NoSuchElementException("No user profile " + profile.getId()));
         Long read = profile.getVersion() == null ? stored.getVersion() : Long.valueOf(profile.getVersion());
@@ -119,7 +116,7 @@ public class SharedUserProfileDirectory implements UserProfilePersistencePort {
         extensions.replaceCommanderFactions(profile.getId(), profile.getCommanderFactions());
         de.paladinsinn.torg.core.security.domain.UserProfile saved;
         try {
-            saved = profiles.save(stored.toBuilder().version(read).modified(clock.instant()).build(), eventOf(entry));
+            saved = profiles.save(stored.toBuilder().version(read).modified(clock.instant()).build());
         } catch (de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException concurrent) {
             log.info("DCIS data of user profile not stored: changed concurrently. profile={}", profile.getId());
             throw new ConcurrentChangeException(HistoryOwnerType.USER_PROFILE, profile.getId(), profile.getVersion(),
@@ -127,16 +124,6 @@ public class SharedUserProfileDirectory implements UserProfilePersistencePort {
         }
         log.debug("DCIS data of user profile stored. profile={}, version={}", profile.getId(), saved.getVersion());
         return SharedUserProfiles.toDcis(saved, profile.getBlacklist(), profile.getCommanderFactions());
-    }
-
-    /**
-     * The history entry of the DCIS becomes an event of the history of the shared profile: its type is the visibility
-     * of ADR-053, its creator and text stay.
-     */
-    private static ProfileHistoryEvent eventOf(final HistoryEntry entry) {
-        return new ProfileHistoryEvent(entry.getId(), entry.getOwnerId(), entry.getCreator(),
-                ProfileHistoryType.MODIFIED, entry.getData(), entry.getCreated().toInstant(),
-                HistoryVisibility.valueOf(entry.getType().name()));
     }
 
     private UserProfileFilter filterOf(final UserProfileSearch search) {

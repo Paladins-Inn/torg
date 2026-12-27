@@ -1060,9 +1060,11 @@ class JpaUserProfilePersistenceAdapter {
 	{method} +findByUserName ( userName : String ) : Optional
 	{method} -isEncrypted ( name : String ) : boolean
 	{method}  {static} ~matching ( filter : UserProfileFilter ) : Specification
-	{method} +purge ( now : Instant ) : int
+	{method} +purge ( now : Instant ) : List
 	{method} +recordRolesVerified ( id : UUID , verified : Instant ) : void
+	{method} +save ( profile : UserProfile ) : UserProfile
 	{method} +save ( profile : UserProfile , event : ProfileHistoryEvent ) : UserProfile
+	{method} -store ( profile : UserProfile ) : UserProfile
 	{method} -toDomain ( entity : TorgUserProfileEntity ) : UserProfile
 }
 
@@ -2073,10 +2075,11 @@ interface TorgUserProfileHistoryRepository {
 
 
 interface TorgUserProfileRepository {
+	{method}  {abstract} +deleteByIds ( ids : Collection ) : int
 	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
 	{method}  {abstract} +findFirstByDiscordIdDigestIn ( digests : Collection ) : Optional
-	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +lockPurgeDue ( now : Instant ) : List
 	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : int
 }
 
@@ -2344,6 +2347,32 @@ interface UserProfileCommand {
 }
 
 
+class UserProfileCreated {
+	{field} -name : String
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{method} +actorProfileId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
+class UserProfileDeleted {
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{method} +actorProfileId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
 class UserProfileDetailDto {
 	{field} -attributes : Map
 	{field} -closedAt : String
@@ -2593,8 +2622,9 @@ interface UserProfilePersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
 	{method}  {abstract} +findByUserName ( userName : String ) : Optional
-	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +purge ( now : Instant ) : List
 	{method}  {abstract} +recordRolesVerified ( id : UUID , verified : Instant ) : void
+	{method}  {abstract} +save ( profile : UserProfile ) : UserProfile
 	{method}  {abstract} +save ( profile : UserProfile , event : ProfileHistoryEvent ) : UserProfile
 }
 
@@ -2621,6 +2651,21 @@ interface UserProfileQuery {
 	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : SecurityCaller ) : Page
 	{method}  {abstract} +manualHistoryVisibilities ( id : UUID , caller : SecurityCaller ) : Set
 	{method}  {abstract} +visibleAttributes ( profile : UserProfile , caller : SecurityCaller ) : Map
+}
+
+
+class UserProfileRenamed {
+	{field} -actorProfileId : UUID
+	{field} -name : String
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{method} +actorProfileId () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +toString () : String
 }
 
 
@@ -3069,6 +3114,8 @@ UserProfileApiKeyPagesController *--  UserProfileWebSettings : settings
 UserProfileApiMapperImpl ..|>  UserProfileApiMapper
 UserProfileBuilder -->  NotificationChannelPreference : preferredNotificationChannel
 UserProfileClosed ..|>  UserProfileEvent
+UserProfileCreated ..|>  UserProfileEvent
+UserProfileDeleted ..|>  UserProfileEvent
 UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
 UserProfileEventPublisher *--  UserProfileEventPublisher : NONE
 UserProfileFilter *--  UserProfileFilter : ACTIVE
@@ -3089,6 +3136,7 @@ UserProfilePagesController *--  UserProfileViews : views
 UserProfilePagesController *--  UserProfileWebSettings : settings
 UserProfilePagesExceptionHandler *--  UserProfileWebSettings : settings
 UserProfilePolicy *--  ProfileExtensions : extensions
+UserProfileRenamed ..|>  UserProfileEvent
 UserProfileRolesChanged *--  RoleChangeCause : cause
 UserProfileRolesChanged ..|>  UserProfileEvent
 UserProfileService "1" o-- "0..*"  ProfileExtension : extensions

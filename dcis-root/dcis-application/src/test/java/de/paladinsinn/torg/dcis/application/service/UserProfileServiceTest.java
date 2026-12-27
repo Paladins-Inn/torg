@@ -9,20 +9,23 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.DcisEvent;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
@@ -30,7 +33,6 @@ import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -38,12 +40,14 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static de.paladinsinn.torg.dcis.application.service.EventAsserts.assertEvent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,18 +73,15 @@ class UserProfileServiceTest {
     private static final OperativeCaller ADMIN = caller("syn-admin", "HANDLER", "ADMIN");
     private static final PageRequest FIRST = new PageRequest(0, 10);
 
-    /** Texts as the English bundle has them, for example "Created user-profile". */
-    private static final HistoryTextPort TEXTS = (key, arguments) -> arguments.length == 0
-            ? key.substring(key.lastIndexOf('.') + 1)
-            : capitalized(key.substring(key.lastIndexOf('.') + 1)) + " " + arguments[0];
 
     @Mock
     private UserProfilePersistencePort persistence;
     @Mock
-    private HistoryPersistencePort historyPersistence;
-    @Mock
     private CatalogReferencePort catalog;
 
+    /** The published domain events; their listeners write the history (ADR-053). */
+    private final List<DcisEvent> published = new ArrayList<>();
+    private final DcisEventPort events = published::add;
     private UserProfileService service;
 
     /** A signed-in caller with the OpenID Connect identity of the profiles of {@link #profile}. */
@@ -93,14 +94,9 @@ class UserProfileServiceTest {
         return UUID.nameUUIDFromBytes(userName.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static String capitalized(final String word) {
-        return Character.toUpperCase(word.charAt(0)) + word.substring(1);
-    }
-
     @BeforeEach
     void setUp() {
-        service = new UserProfileService(persistence, new UserProfilePolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog);
+        service = new UserProfileService(persistence, new UserProfilePolicy(), events, CLOCK, catalog);
     }
 
     /** A handler profile with the given roles; the role HANDLER is no fixed role, so the fixture adds it. */
@@ -116,33 +112,33 @@ class UserProfileServiceTest {
         return profile;
     }
 
-    private ArgumentCaptor<HistoryEntry> savedEntry() {
-        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
-        verify(persistence).save(any(), entry.capture());
-        return entry;
+    /** The change was stored, and its one domain event carries the history entry. */
+    private UserProfileDataEvent savedEvent() {
+        verify(persistence).save(any());
+        assertThat(published).singleElement().isInstanceOf(UserProfileDataEvent.class);
+        return (UserProfileDataEvent) published.getFirst();
     }
 
     private void saveReturnsTheProfile() {
-        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
     void theConstructorRejectsMissingCollaborators() {
-        HistoryService history = new HistoryService(historyPersistence, TEXTS, CLOCK);
         UserProfilePolicy policy = new UserProfilePolicy();
 
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(null, policy, history, CLOCK, catalog));
+                () -> new UserProfileService(null, policy, events, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, null, history, CLOCK, catalog));
+                () -> new UserProfileService(persistence, null, events, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
                 () -> new UserProfileService(persistence, policy, null, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, policy, history, null, catalog));
+                () -> new UserProfileService(persistence, policy, events, null, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, policy, history, CLOCK, null));
+                () -> new UserProfileService(persistence, policy, events, CLOCK, null));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, policy, history, CLOCK, catalog, null));
+                () -> new UserProfileService(persistence, policy, events, CLOCK, catalog, null));
     }
 
     // --- reading ---------------------------------------------------------------------------------------------------
@@ -198,7 +194,7 @@ class UserProfileServiceTest {
                 .isInstanceOf(UserProfileNotFoundException.class);
         assertThatThrownBy(() -> service.blacklisted(profile.getId(), OperativeCaller.anonymous()))
                 .isInstanceOf(UserProfileNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -230,7 +226,7 @@ class UserProfileServiceTest {
                 .isInstanceOf(UserProfileNotFoundException.class);
         assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), null, 3, null, impostor))
                 .isInstanceOf(UserProfileNotFoundException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -316,11 +312,10 @@ class UserProfileServiceTest {
         assertThat(result.isPubliclyVisible()).isFalse();
         assertThat(result.getBlacklist()).containsExactly(blocked.getId());
         assertThat(result.getRoles()).containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.COMMANDER);
-        HistoryEntry entry = savedEntry().getValue();
-        assertThat(entry.getData()).isEqualTo("Modified user-profile");
-        assertThat(entry.getCreator()).isEqualTo(profileIdOf("syn-owner"));
-        assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
+        UserProfileDataEvent event = assertEvent(savedEvent(), DcisChange.UPDATED, profileIdOf("syn-owner"), null,
+                HistoryEntries.change(UserProfileQuery.historyOwner(result), HistoryAction.MODIFIED));
+        assertThat(event.profile()).isSameAs(result);
+        assertThat(event.history().entries().getFirst().ownerType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
     }
 
     @Test
@@ -336,7 +331,7 @@ class UserProfileServiceTest {
                 .isInstanceOfSatisfying(InvalidUserProfileException.class, invalid ->
                         assertThat(invalid.violationCodes()).containsExactly(
                                 Violation.of("blacklist", UserProfilePolicy.UNKNOWN_USER, hidden.getId())));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -347,7 +342,7 @@ class UserProfileServiceTest {
 
         service.updateBlacklist(profile.getId(), null, null, " Corrected. ", JUDGE);
 
-        assertThat(savedEntry().getValue().getData()).isEqualTo("Corrected.");
+        assertThat(savedEvent().history().text()).as("the recorder strips the text").isEqualTo(" Corrected. ");
     }
 
     @Test
@@ -358,7 +353,7 @@ class UserProfileServiceTest {
             assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(), 3, null, denied))
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -370,7 +365,7 @@ class UserProfileServiceTest {
                     assertThat(conflict.getType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
                     assertThat(conflict.getId()).isEqualTo(profile.getId());
                 });
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -386,7 +381,7 @@ class UserProfileServiceTest {
                                 Violation.of("blacklist", UserProfilePolicy.BLACKLIST_SELF),
                                 Violation.of("blacklist", UserProfilePolicy.UNKNOWN_USER, unknown),
                                 Violation.of("historyEntry", Violation.LENGTH, 1, HistoryEntry.MAX_DATA_LENGTH)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     // ---- the commander factions ----
@@ -403,9 +398,8 @@ class UserProfileServiceTest {
 
         assertThat(result.getCommanderFactions()).containsExactly("syn-alpha", "syn-beta");
         assertThat(result.getRoles()).isEqualTo(profile.getRoles());
-        ArgumentCaptor<HistoryEntry> entry = savedEntry();
-        assertThat(entry.getValue().getData()).isEqualTo(
-                UserProfileService.COMMANDER_FACTIONS_CHANGED.formatted("[syn-alpha, syn-beta]", "[]"));
+        assertEvent(savedEvent(), DcisChange.UPDATED, profileIdOf("syn-owner"), null,
+                HistoryEntries.commanderFactions(profile.getId(), Set.of("syn-alpha", "syn-beta"), Set.of()));
     }
 
     @Test
@@ -418,8 +412,8 @@ class UserProfileServiceTest {
         UserProfile result = service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), null, ADMIN);
 
         assertThat(result.getCommanderFactions()).containsExactly("syn-alpha");
-        assertThat(savedEntry().getValue().getData()).isEqualTo(
-                UserProfileService.COMMANDER_FACTIONS_CHANGED.formatted("[]", "[syn-gone]"));
+        assertEvent(savedEvent(), DcisChange.UPDATED, profileIdOf("syn-admin"), null,
+                HistoryEntries.commanderFactions(profile.getId(), Set.of(), Set.of("syn-gone")));
     }
 
     @Test
@@ -428,7 +422,7 @@ class UserProfileServiceTest {
 
         assertThat(service.updateCommanderFactions(profile.getId(), null, 3, OWNER)).isSameAs(profile);
         assertThat(service.updateCommanderFactions(profile.getId(), Set.of(), 3, OWNER)).isSameAs(profile);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -439,7 +433,7 @@ class UserProfileServiceTest {
             assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, denied))
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -448,7 +442,7 @@ class UserProfileServiceTest {
 
         assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, OWNER))
                 .isInstanceOf(InvalidUserProfileException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -458,7 +452,7 @@ class UserProfileServiceTest {
 
         assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-missing"), 3, OWNER))
                 .isInstanceOf(UnknownFactionException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test

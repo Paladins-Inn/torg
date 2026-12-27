@@ -18,7 +18,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeNeeded;

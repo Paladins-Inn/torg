@@ -31,6 +31,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -362,7 +364,8 @@ class UserProfileServiceRulesTest {
         assertThat(signedIn.roles()).containsExactlyInAnyOrder(Fixtures.HANDLER, Fixtures.COMMANDER);
         verify(idp).grant("sub-new", Fixtures.HANDLER);
         assertThat(savedEvent().data()).contains(Fixtures.HANDLER);
-        verifyNoInteractions(events);
+        verify(events).publish(any(UserProfileCreated.class));
+        verifyNoMoreInteractions(events);
     }
 
     @Test

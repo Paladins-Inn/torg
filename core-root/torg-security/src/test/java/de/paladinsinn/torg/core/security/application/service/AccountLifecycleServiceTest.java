@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.time.Period;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -121,7 +122,7 @@ class AccountLifecycleServiceTest {
 
     @Test
     void purgingDeletesDueAccountsAndExpiredCodes() {
-        when(profiles.purge(MovingClock.START)).thenReturn(2);
+        when(profiles.purge(MovingClock.START)).thenReturn(List.of(ID, UUID.randomUUID()));
         when(codes.purgeExpired(MovingClock.START)).thenReturn(5);
         assertThat(service.purge()).isEqualTo(2);
         verify(codes).purgeExpired(MovingClock.START);

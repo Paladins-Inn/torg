@@ -446,4 +446,14 @@ public final class EventData {
                     BlockData.of(arbitration.getBlocklist()));
         }
     }
+
+    /**
+     * The data of a user profile ({@code user-profile}): the id and the name only, without the common fields. Every
+     * other field of the profile stays inside the DCIS (decision of the user, 2026-12-27).
+     *
+     * @param id   the id of the user profile; also {@code ce-subject}.
+     * @param name the name of the user; {@code null} in a {@code deleted} event or if the profile has none.
+     */
+    public record UserProfileData(UUID id, String name) {
+    }
 }

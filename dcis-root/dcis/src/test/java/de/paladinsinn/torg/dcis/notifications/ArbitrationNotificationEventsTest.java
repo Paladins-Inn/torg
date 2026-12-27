@@ -8,10 +8,12 @@ package de.paladinsinn.torg.dcis.notifications;
 import de.paladinsinn.torg.core.notifications.api.UserNotificationRequested;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationWithoutJudge;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
@@ -69,13 +71,14 @@ class ArbitrationNotificationEventsTest {
     void theCreatedAndTheConcludedEventsRequestOneNotificationPerParty() {
         UUID claimant = UUID.randomUUID();
         UUID respondent = UUID.randomUUID();
-        when(arbitrations.findById(ARBITRATION)).thenReturn(Optional.of(Arbitration.builder().id(ARBITRATION)
+        Arbitration arbitration = Arbitration.builder().id(ARBITRATION)
                 .name("Syn arbitration").subject(ArbitrationSubject.judge(ARBITRATION))
                 .parties(List.of(ArbitrationParty.of(claimant, ArbitrationPartyRole.CLAIMANT),
-                        ArbitrationParty.of(respondent, ArbitrationPartyRole.RESPONDENT))).build()));
+                        ArbitrationParty.of(respondent, ArbitrationPartyRole.RESPONDENT))).build();
+        when(arbitrations.findById(ARBITRATION)).thenReturn(Optional.of(arbitration));
 
         listener.onCreated(new ArbitrationCreated(ARBITRATION));
-        listener.onConcluded(new ArbitrationConcluded(ARBITRATION));
+        listener.onChanged(new ArbitrationEvent(DcisChange.CONCLUDED, arbitration, EventHistory.of(null, null)));
 
         assertThat(requests()).extracting(UserNotificationRequested::profileId)
                 .containsExactly(claimant, respondent, claimant, respondent);

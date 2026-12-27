@@ -189,7 +189,10 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   and subject to `admin` only, and a profile that the caller may not see answers `404`. The default `false` keeps the
   Torg Codex as it is.
 . **History.** The history of a profile records its events: role changes, name changes, API keys, locks, and Discord
-  links. An entry names its creator, if there is one.
+  links. An entry names its creator, if there is one. A change of a profile and its history event are stored in one
+  transaction. The use cases of `torg-security` store both in one call. An application that stores data of its own of
+  a profile, such as the DCIS its blacklist, stores the change without a history event and writes the event in the
+  same transaction with its history recorder ({adr-053}).
 . **Visibility levels of the history.** Every history entry has one of the types of {adr-053}: `public`, `private`, or
   `secret`, with the same rules.
   * `public`: everyone who may see the history of the profile.
@@ -264,11 +267,18 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * `torg.security.roles.base-role-at-first-login`: the role that the first OIDC login of the web UI adds to a new
     profile. The application asks Keycloak for the group as well, best effort, as in {adr-056}. A later login never
     adds it again. The DCIS sets `handler`.
-. **Events of role changes and closing.** `torg-security` publishes a Spring event in the transaction of the change
-  when the roles of a profile change and when a profile is closed. It covers every path: a change, a resignation, a
-  reload, the synchronisation at a login, and the role check of an API key. An application listens to it with
-  `@EventListener`. The DCIS publishes `JudgeRoleLost` when a profile loses the role `judge` or a profile with that
-  role is closed ({adr-060}).
+. **Events of the profiles.** `torg-security` publishes a Spring event in the transaction of the change when the roles
+  of a profile change and when a profile is closed. It covers every path: a change, a resignation, a reload, the
+  synchronisation at a login, and the role check of an API key. An application listens to it with `@EventListener`.
+  The DCIS publishes `JudgeRoleLost` when a profile loses the role `judge` or a profile with that role is closed
+  ({adr-060}).
+  * `torg-security` also publishes `UserProfileCreated` when the first login creates a profile, `UserProfileRenamed`
+    when the name changes, and `UserProfileDeleted` for every profile that the purge deletes. The purge of the
+    persistence port reports the IDs of the deleted profiles for it.
+  * These events carry the ID and the name of the profile only (`UserProfileDeleted` the ID only), never the user
+    name, a contact, a key, or the OpenID Connect identity.
+  * The DCIS sends them as `dcis.user-profile.created`, `dcis.user-profile.updated`, and `dcis.user-profile.deleted`
+    with the ID and the name ({adr-003}, event catalogue).
 . **Role matrix of the DCIS.** The roles of the DCIS follow {adr-056}: `admin` grants and revokes every role, `orga`
   grants and revokes `judge` of other users, the owner sets `handler` and `commander` of the own profile, only the
   holder resigns `judge` or `orga`, and `judge` manages profiles but grants nothing.
@@ -482,6 +492,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Events of the creation, the change of the name, and the purge of a profile with its ID and name only; the DCIS sends
+  them as its events of the user profiles. An application stores a change of its own data of a profile without a
+  history event and writes the event in the same transaction.
 | 2026-12-27
 | Every login link names its page in the parameter `returnTo`. After an OIDC login, the browser returns to it, and an
   explicit page wins over a saved protected page. Without a page, every user lands on the start page.

@@ -11,12 +11,13 @@ import de.paladinsinn.torg.core.notifications.api.UserNotificationRequested;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationWithoutJudge;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
+import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import lombok.NonNull;
@@ -25,15 +26,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
  * Turns the domain events of the arbitrations into notification requests (ADR-055, ADR-060): the parties learn about a
- * new and a concluded arbitration, a new judge learns about the assignment, and the admins learn that no judge is free.
+ * new arbitration, a new judge learns about the assignment, the admins learn that no judge is free, and the
+ * claimants, the respondents, and the preceding judge learn that the arbitration is concluded or deleted.
  *
  * <p>The listener decides who gets which notification, never how: it publishes one {@link UserNotificationRequested}
  * per recipient with the id of the user profile. The central listener of {@code torg-notifications} resolves the
@@ -111,13 +116,60 @@ public class ArbitrationNotificationListener {
     }
 
     /**
-     * @param event the concluded arbitration; its parties are informed.
+     * Informs about the first judgment and about the deletion of an arbitration: the claimants and the respondents,
+     * also if one of them did the change, and the preceding judge only if an orga or an admin did the change. A
+     * judge, a party, or any other user who did the change does not notify the judge. Witnesses, experts, and other
+     * parties are not told. One profile gets one notification, even if it is a party and the judge: the role as party
+     * wins. Every other change is no concern of this listener.
+     *
+     * @param event the change of an arbitration with its state after the change and the acting profile.
      */
     @EventListener
-    public void onConcluded(final ArbitrationConcluded event) {
-        notifyParties(event.arbitration(), ArbitrationTemplates.CONCLUDED,
-                (arbitration) -> (party) -> new ArbitrationTemplates.Concluded(arbitration.getName(), roleOf(party),
-                        linkTo(arbitration)));
+    public void onChanged(final ArbitrationEvent event) {
+        switch (event.change()) {
+            case CONCLUDED -> notifyOutcome(event, ArbitrationTemplates.CONCLUDED,
+                    (arbitration, role) -> new ArbitrationTemplates.Concluded(arbitration.getName(), role,
+                            linkTo(arbitration)));
+            // A deleted arbitration is not reachable any more: the message has no link.
+            case DELETED -> notifyOutcome(event, ArbitrationTemplates.DELETED,
+                    (arbitration, role) -> new ArbitrationTemplates.Deleted(arbitration.getName(), role));
+            default -> {
+                // No other change of an arbitration notifies anybody.
+            }
+        }
+    }
+
+    private void notifyOutcome(final ArbitrationEvent event, final String template,
+                               final BiFunction<Arbitration, String, TemplateModel> model) {
+        Arbitration arbitration = event.arbitration();
+        guarded(arbitration.getId(), () -> outcomeRecipients(arbitration, event.history().actor())
+                .forEach((profile, role) -> request(template, profile, model.apply(arbitration, role),
+                        arbitration.getId())));
+    }
+
+    /**
+     * Decides who learns about the outcome: the claimants and the respondents, and the preceding judge if an orga or
+     * an admin did the change. A profile is listed once, with its role as party first.
+     */
+    private Map<UUID, String> outcomeRecipients(final Arbitration arbitration, final UUID actor) {
+        Map<UUID, String> recipients = new LinkedHashMap<>();
+        for (ArbitrationParty party : arbitration.getParties()) {
+            if (party.getRole() == ArbitrationPartyRole.CLAIMANT
+                    || party.getRole() == ArbitrationPartyRole.RESPONDENT) {
+                recipients.putIfAbsent(party.getProfile(), roleOf(party));
+            }
+        }
+        UUID judge = arbitration.getJudge();
+        if (judge != null && !judge.equals(actor) && isOrgaOrAdmin(actor)) {
+            recipients.putIfAbsent(judge, ArbitrationTemplates.ROLE_JUDGE);
+        }
+        return recipients;
+    }
+
+    /** {@code true} if the profile exists and holds the role {@code ORGA} or {@code ADMIN}; no actor is neither. */
+    private boolean isOrgaOrAdmin(final UUID actor) {
+        return actor != null && profiles.findById(actor)
+                .filter(profile -> profile.hasRole(UserRole.ORGA) || profile.hasRole(UserRole.ADMIN)).isPresent();
     }
 
     private void notifyParties(final UUID arbitrationId, final String template,

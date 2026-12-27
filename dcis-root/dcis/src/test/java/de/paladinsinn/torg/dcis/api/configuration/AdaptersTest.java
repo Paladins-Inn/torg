@@ -24,6 +24,7 @@ import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -231,6 +232,24 @@ class AdaptersTest {
                         "Declined operative " + operative,
                         "Unregistered operative " + operative,
                         "Debriefed operative " + operative);
+    }
+
+    @Test
+    void theChangesOfTheDcisDataOfAProfileKeepTheirEnglishTexts() {
+        UUID profile = UUID.fromString("90000000-0000-4000-8000-000000000004");
+        HistoryRecorder recorder = new HistoryRecorder(mock(HistoryPersistencePort.class), entry -> entry,
+                new EnglishHistoryTextAdapter(), Clock.systemUTC());
+        de.paladinsinn.torg.dcis.domain.model.UserProfile changed =
+                de.paladinsinn.torg.dcis.domain.model.UserProfile.builder().id(profile).build();
+
+        assertThat(recorder.record(new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
+                null, HistoryEntries.commanderFactions(profile, new java.util.TreeSet<>(Set.of("syn-beta",
+                        "syn-alpha")), Set.of())))).getFirst().getData())
+                .isEqualTo("Changed commander factions: added [syn-alpha, syn-beta]; removed []");
+        assertThat(recorder.record(new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
+                null, HistoryEntries.change(new HistoryOwner(HistoryOwnerType.USER_PROFILE, profile, profile),
+                        HistoryAction.MODIFIED)))).getFirst().getData())
+                .isEqualTo("Modified user profile");
     }
 
     @Test

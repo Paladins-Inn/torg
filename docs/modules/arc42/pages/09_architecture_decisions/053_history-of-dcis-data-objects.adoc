@@ -103,8 +103,10 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * `dcis-application`: the driving ports `HistoryQuery` and `HistoryCommand`, the driven ports
     `HistoryPersistencePort` and `ProfileHistoryPort`, the `HistoryService` (reads, manual entries, default texts),
     the default entries `HistoryEntries`, and the `HistoryRecorder`. The use cases publish events and call no history
-    writer. The use cases of the DCIS data of a user profile are the one exception: `torg-security` stores a change of
-    a profile only together with its history event ({adr-064}), so they pass the entry with the change.
+    writer. This includes the use cases of the DCIS data of a user profile (the blacklist and the commander factions):
+    they store the change through the persistence port of `torg-security` without a history event, and the recorder
+    writes the entry into the history of the shared profile in the same transaction ({adr-064}). The entry of the
+    changed profile has the type `MODIFIED`; other entries of user profiles have the type `NOTE`.
   * `dcis-domain`: the domain events with their history (`HistoryEvent`, `EventHistory`, `EventHistoryEntry`).
   * `dcis-data`: the JPA entity, the repository, the adapter, and the MapStruct mapper.
   * `dcis`: the REST controller, the JTE fragment, the synchronous listener `HistoryEventListener`, and the adapter
@@ -172,6 +174,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The use cases of the DCIS data of a user profile publish domain events as well; the history recorder writes their
+  entries into the history of the shared profile in the transaction of the change. The exception for these use cases
+  is gone.
 | 2026-12-27
 | The use cases publish domain events with the history of the change; one synchronous `HistoryRecorder` writes the
   entries of every object that takes part in the transaction of the change. The entries of user profiles go to the

@@ -21,8 +21,12 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -56,8 +60,9 @@ import java.util.stream.Collectors;
  * zone, the roles and their synchronisation with the identity provider, the lifecycle, the API keys, and the Discord
  * link. Its events of a lost role {@code judge} reach the arbitrations through the event adapter of the DCIS (ADR-060).
  * The visibility rules of this service are those of ADR-056, which {@code torg-security} applies with the DCIS
- * configuration as well ({@link UserProfileVisibility}). Every change writes its entry into the history of the shared
- * profile in the transaction of the change (ADR-053). Logs carry ids only, never names or email addresses (data
+ * configuration as well ({@link UserProfileVisibility}). Every change publishes the domain event
+ * {@link UserProfileDataEvent} in the transaction of the change; the history recorder writes its entry into the history
+ * of the shared profile in the same transaction (ADR-053). Logs carry ids only, never names or email addresses (data
  * protection concept).</p>
  *
  * @author klenkes74
@@ -66,9 +71,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class UserProfileService implements UserProfileQuery, UserProfileCommand {
-    /** The default text of the history entry of a change of the commander factions; arguments: added and removed. */
-    static final String COMMANDER_FACTIONS_CHANGED = "Changed commander factions: added %s; removed %s";
-
     private static final Comparator<UserProfile> BY_NAME = Comparator.comparing(
             (UserProfile profile) -> Objects.requireNonNullElse(profile.getName(), ""), String.CASE_INSENSITIVE_ORDER)
             .thenComparing(UserProfile::getId);
@@ -77,8 +79,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
     private final UserProfilePersistencePort persistence;
     @NonNull
     private final UserProfilePolicy policy;
+    /** The domain events of the changes; their listeners write the history (ADR-053). */
     @NonNull
-    private final HistoryService history;
+    private final DcisEventPort events;
     @NonNull
     private final Clock clock;
     @NonNull
@@ -92,15 +95,15 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
      *
      * @param persistence the directory of the profiles.
      * @param policy      the DCIS rules of the profiles.
-     * @param history     the history use cases.
+     * @param events      the domain events of the changes.
      * @param clock       the clock.
      * @param catalog     the known factions.
      */
     // Explicit constructor: it delegates to the generated constructor with a notice that notes nothing.
     public UserProfileService(
-            final UserProfilePersistencePort persistence, final UserProfilePolicy policy, final HistoryService history,
+            final UserProfilePersistencePort persistence, final UserProfilePolicy policy, final DcisEventPort events,
             final Clock clock, final CatalogReferencePort catalog) {
-        this(persistence, policy, history, clock, catalog, ArbitrationBlacklistNotice.NONE);
+        this(persistence, policy, events, clock, catalog, ArbitrationBlacklistNotice.NONE);
     }
 
     @Override
@@ -197,8 +200,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
         violations.addAll(HistoryEntry.violationsOf("historyEntry", historyEntry));
         reject(id, violations);
 
-        UserProfile result = persistence.save(toSave,
-                history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        UserProfile result = persistence.save(toSave);
+        events.publish(new UserProfileDataEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(),
+                historyEntry, HistoryEntries.change(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED))));
         Set<UUID> added = new HashSet<>(toSave.getBlacklist());
         added.removeAll(stored.getBlacklist());
         int kept = added.isEmpty() ? 0 : arbitrations.judgesStay(caller, id, added).size();
@@ -237,8 +241,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
             return stored;
         }
         UserProfile toSave = stored.withCommanderFactions(wanted, clock);
-        UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
-                HistoryAction.MODIFIED, COMMANDER_FACTIONS_CHANGED.formatted(added, removed), caller));
+        UserProfile result = persistence.save(toSave);
+        events.publish(new UserProfileDataEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(), null,
+                HistoryEntries.commanderFactions(id, added, removed))));
         log.info("Commander factions of user profile changed. profile={}, added={}, removed={}, caller={}",
                 id, added, removed, caller.logId());
         return result;

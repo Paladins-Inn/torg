@@ -8,17 +8,12 @@ package de.paladinsinn.torg.dcis.api.profiles;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileExtensionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
-import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
-import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import org.junit.jupiter.api.BeforeEach;
@@ -232,37 +227,27 @@ class SharedUserProfileDirectoryTest {
     }
 
     @Test
-    void aChangeStoresTheDataOfTheDcisAndTheHistoryEventWithTheReadVersion() {
+    void aChangeStoresTheDataOfTheDcisWithTheReadVersionAndLeavesTheHistoryToTheRecorder() {
         var stored = profile("syn-owner", "SYN Owner", "commander");
         when(shared.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(shared.save(any(), any())).thenAnswer(call -> {
+        when(shared.save(any())).thenAnswer(call -> {
             de.paladinsinn.torg.core.security.domain.UserProfile saved = call.getArgument(0);
             return saved.toBuilder().version(saved.getVersion() + 1).build();
         });
         UUID blocked = UUID.randomUUID();
         UserProfile changed = SharedUserProfiles.toDcis(stored, Set.of(blocked), Set.of("syn-faction"));
-        UUID creator = UUID.randomUUID();
-        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.USER_PROFILE, stored.getId(), creator,
-                HistoryType.PRIVATE, "Changed the blacklist", CLOCK);
 
-        UserProfile result = directory.save(changed, entry);
+        UserProfile result = directory.save(changed);
 
         verify(extensions).replaceBlacklist(stored.getId(), Set.of(blocked));
         verify(extensions).replaceCommanderFactions(stored.getId(), Set.of("syn-faction"));
         ArgumentCaptor<de.paladinsinn.torg.core.security.domain.UserProfile> saved =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.core.security.domain.UserProfile.class);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(shared).save(saved.capture(), event.capture());
+        verify(shared).save(saved.capture());
+        verify(shared, never()).save(any(), any());
         assertThat(saved.getValue().getVersion()).isEqualTo(4L);
         assertThat(saved.getValue().getModified()).isEqualTo(NOW);
         assertThat(saved.getValue().getRoles()).containsExactly("commander");
-        assertThat(event.getValue().id()).isEqualTo(entry.getId());
-        assertThat(event.getValue().profileId()).isEqualTo(stored.getId());
-        assertThat(event.getValue().creatorProfileId()).isEqualTo(creator);
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.MODIFIED);
-        assertThat(event.getValue().visibility()).isEqualTo(HistoryVisibility.PRIVATE);
-        assertThat(event.getValue().data()).isEqualTo("Changed the blacklist");
-        assertThat(event.getValue().created()).isEqualTo(NOW);
         assertThat(result.getVersion()).isEqualTo(5);
         assertThat(result.getBlacklist()).containsExactly(blocked);
         assertThat(result.getCommanderFactions()).containsExactly("syn-faction");
@@ -272,14 +257,13 @@ class SharedUserProfileDirectoryTest {
     void aChangeWithoutVersionUsesTheStoredVersion() {
         var stored = profile("syn-owner", "SYN Owner");
         when(shared.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(shared.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(shared.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        directory.save(SharedUserProfiles.toDcis(stored, Set.of(), Set.of()).toBuilder().version(null).build(),
-                HistoryEntry.of(HistoryOwnerType.USER_PROFILE, stored.getId(), null, HistoryType.PUBLIC, "x", CLOCK));
+        directory.save(SharedUserProfiles.toDcis(stored, Set.of(), Set.of()).toBuilder().version(null).build());
 
         ArgumentCaptor<de.paladinsinn.torg.core.security.domain.UserProfile> saved =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.core.security.domain.UserProfile.class);
-        verify(shared).save(saved.capture(), any());
+        verify(shared).save(saved.capture());
         assertThat(saved.getValue().getVersion()).isEqualTo(4L);
     }
 
@@ -287,13 +271,11 @@ class SharedUserProfileDirectoryTest {
     void aConcurrentChangeOfTheSharedProfileIsRefusedLikeOneOfTheDcis() {
         var stored = profile("syn-owner", "SYN Owner");
         when(shared.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(shared.save(any(), any())).thenThrow(new de.paladinsinn.torg.core.security.application.port.in
+        when(shared.save(any())).thenThrow(new de.paladinsinn.torg.core.security.application.port.in
                 .ConcurrentChangeException(stored.getId(), 3L, 4L));
         UserProfile read = SharedUserProfiles.toDcis(stored, Set.of(), Set.of()).toBuilder().version(3).build();
-        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.USER_PROFILE, stored.getId(), null, HistoryType.PUBLIC,
-                "x", CLOCK);
 
-        assertThatThrownBy(() -> directory.save(read, entry))
+        assertThatThrownBy(() -> directory.save(read))
                 .isInstanceOfSatisfying(ConcurrentChangeException.class, conflict -> {
                     assertThat(conflict.getType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
                     assertThat(conflict.getId()).isEqualTo(stored.getId());
@@ -301,18 +283,16 @@ class SharedUserProfileDirectoryTest {
 
         var unversioned = stored.toBuilder().version(null).build();
         when(shared.findById(stored.getId())).thenReturn(Optional.of(unversioned));
-        assertThatThrownBy(() -> directory.save(read, entry)).isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> directory.save(read)).isInstanceOf(ConcurrentChangeException.class);
     }
 
     @Test
     void aChangeOfAMissingProfileStoresNothing() {
         UserProfile missing = SharedUserProfiles.toDcis(profile("syn-gone", "SYN Gone"), Set.of(), Set.of());
         when(shared.findById(missing.getId())).thenReturn(Optional.empty());
-        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.USER_PROFILE, missing.getId(), null, HistoryType.PUBLIC,
-                "x", CLOCK);
 
-        assertThatThrownBy(() -> directory.save(missing, entry)).isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> directory.save(missing)).isInstanceOf(NoSuchElementException.class);
         verify(extensions, never()).replaceBlacklist(any(), any());
-        verify(shared, never()).save(any(), any());
+        verify(shared, never()).save(any());
     }
 }

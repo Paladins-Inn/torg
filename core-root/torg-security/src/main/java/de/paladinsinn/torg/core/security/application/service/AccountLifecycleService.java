@@ -17,6 +17,7 @@ import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileDeleted;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.Period;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -32,7 +34,8 @@ import java.util.function.Supplier;
  * The account lifecycle of the user profiles (data protection concept, ADR-064): closing, retention hold, and purging
  * after the retention. The operational entry point calls the methods without caller, whose history events have no
  * creator; the web calls the methods with caller, which check the caller. Closing an account publishes
- * {@link UserProfileClosed} in the transaction of the closing.
+ * {@link UserProfileClosed} in the transaction of the closing, and the purge publishes one {@link UserProfileDeleted}
+ * per deleted profile in the transaction of the purge.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -50,7 +53,7 @@ public class AccountLifecycleService implements AccountLifecycle {
     private final Clock clock;
     @NonNull
     private final Supplier<UUID> ids;
-    /** Publishes the closing of an account. */
+    /** Publishes the closing and the deletion of an account. */
     @NonNull
     private final UserProfileEventPublisher events;
 
@@ -142,9 +145,10 @@ public class AccountLifecycleService implements AccountLifecycle {
     @Override
     public int purge() {
         Instant now = clock.instant();
-        int purged = profiles.purge(now);
+        List<UUID> purged = profiles.purge(now);
+        purged.forEach(id -> events.publish(new UserProfileDeleted(id, now)));
         int expiredCodes = codes.purgeExpired(now);
-        log.info("Accounts purged. profiles={}, expiredLinkCodes={}", purged, expiredCodes);
-        return purged;
+        log.info("Accounts purged. profiles={}, expiredLinkCodes={}", purged.size(), expiredCodes);
+        return purged.size();
     }
 }

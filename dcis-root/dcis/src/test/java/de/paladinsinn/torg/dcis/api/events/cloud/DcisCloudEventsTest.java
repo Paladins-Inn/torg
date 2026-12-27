@@ -8,6 +8,12 @@ package de.paladinsinn.torg.dcis.api.events.cloud;
 import de.paladinsinn.torg.core.events.api.CloudEventSubject;
 import de.paladinsinn.torg.core.events.api.CloudEventType;
 import de.paladinsinn.torg.core.events.registry.CloudEventTypeScanner;
+import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileDeleted;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
@@ -21,6 +27,7 @@ import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
+import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
@@ -41,12 +48,14 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.Report;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
@@ -77,7 +86,7 @@ class DcisCloudEventsTest {
                     HistoryOwnerType.MISSION));
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** The routing keys of the event catalogue of the DCIS, without the user profiles (not sent yet). */
+    /** The routing keys of the event catalogue of the DCIS. */
     private static final Set<String> CATALOGUE = Set.of(
             "dcis.operative.created", "dcis.operative.updated", "dcis.operative.deleted",
             "dcis.note-to-operatives.created", "dcis.note-to-operatives.updated", "dcis.note-to-operatives.deleted",
@@ -89,7 +98,8 @@ class DcisCloudEventsTest {
             "dcis.debrief.created", "dcis.debrief.updated", "dcis.debrief.deleted",
             "dcis.report.created", "dcis.report.updated", "dcis.report.deleted", "dcis.report.registration-changed",
             "dcis.arbitration.created", "dcis.arbitration.updated", "dcis.arbitration.deleted",
-            "dcis.arbitration.judge-assigned", "dcis.arbitration.without-judge", "dcis.arbitration.concluded");
+            "dcis.arbitration.judge-assigned", "dcis.arbitration.without-judge", "dcis.arbitration.concluded",
+            "dcis.user-profile.created", "dcis.user-profile.updated", "dcis.user-profile.deleted");
 
     @Test
     void everyClassMatchesARoutingKeyOfTheCatalogueAndItsType() {
@@ -135,6 +145,41 @@ class DcisCloudEventsTest {
     void theAreasWithoutCatalogueEntriesSendNothing() {
         assertThat(DcisCloudEvents.of(new FactionEvent(DcisChange.CREATED, Faction.builder().id(ID).build(),
                 HISTORY))).isEmpty();
+    }
+
+    @Test
+    void theUserProfilesSendTheirIdAndNameOnly() {
+        Instant now = NOW.toInstant();
+
+        assertThat(DcisCloudEvents.of(new UserProfileCreated(PROFILE_A, "SYN Player", now)))
+                .contains(new UserProfileCreatedV1(new EventData.UserProfileData(PROFILE_A, "SYN Player")));
+        assertThat(DcisCloudEvents.of(new UserProfileRenamed(PROFILE_A, "SYN Renamed", ACTOR, now)))
+                .contains(new UserProfileUpdatedV1(new EventData.UserProfileData(PROFILE_A, "SYN Renamed")));
+        assertThat(DcisCloudEvents.of(new UserProfileDeleted(PROFILE_A, now)))
+                .contains(new UserProfileDeletedV1(new EventData.UserProfileData(PROFILE_A, null)));
+
+        JsonNode data = JSON.valueToTree(DcisCloudEvents.of(new UserProfileCreated(PROFILE_A, "SYN Player", now))
+                .orElseThrow());
+        assertThat(data.size()).as("only the id and the name").isEqualTo(2);
+        assertThat(data.get("name").asString()).isEqualTo("SYN Player");
+        assertThat(data.get("id").asString()).isEqualTo(PROFILE_A.toString());
+        assertThat(List.of(new UserProfileCreated(PROFILE_A, "SYN Player", now),
+                new UserProfileRenamed(PROFILE_A, "SYN Renamed", ACTOR, now), new UserProfileDeleted(PROFILE_A, now)))
+                .map(event -> ((CloudEventSubject) DcisCloudEvents.of(event).orElseThrow()).cloudEventSubject())
+                .containsOnly(PROFILE_A.toString());
+        assertThat(JSON.valueToTree(DcisCloudEvents.of(new UserProfileDeleted(PROFILE_A, now)).orElseThrow())
+                .get("name").isNull()).isTrue();
+    }
+
+    @Test
+    void theRolesTheClosingAndTheDcisDataOfAProfileSendNothing() {
+        Instant now = NOW.toInstant();
+
+        assertThat(DcisCloudEvents.of(new UserProfileRolesChanged(PROFILE_A, Set.of("judge"), Set.of(),
+                RoleChangeCause.CHANGED, ACTOR, now))).isEmpty();
+        assertThat(DcisCloudEvents.of(new UserProfileClosed(PROFILE_A, Set.of("judge"), ACTOR, now))).isEmpty();
+        assertThat(DcisCloudEvents.of(new UserProfileDataEvent(DcisChange.UPDATED,
+                UserProfile.builder().id(PROFILE_A).build(), HISTORY))).isEmpty();
     }
 
     @Test

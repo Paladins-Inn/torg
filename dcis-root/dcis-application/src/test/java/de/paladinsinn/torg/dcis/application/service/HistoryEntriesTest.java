@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -156,5 +157,17 @@ class HistoryEntriesTest {
         constructor.setAccessible(true);
 
         assertThat(constructor.newInstance()).isNotNull();
+    }
+
+    @Test
+    void theChangeOfTheCommanderFactionsNamesTheAddedAndTheRemovedFactions() {
+        EventHistoryEntry entry = HistoryEntries.commanderFactions(ID, Set.of("syn-alpha"), Set.of("syn-gone"));
+
+        assertThat(entry.ownerType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
+        assertThat(entry.ownerId()).isEqualTo(ID);
+        assertThat(entry.visibility()).isEqualTo(HistoryType.PUBLIC);
+        assertThat(entry.textKey()).isEqualTo("history.profile.commander_factions_changed");
+        assertThat(entry.replaceable()).isFalse();
+        assertThat(entry.arguments()).containsExactly(Set.of("syn-alpha"), Set.of("syn-gone"));
     }
 }

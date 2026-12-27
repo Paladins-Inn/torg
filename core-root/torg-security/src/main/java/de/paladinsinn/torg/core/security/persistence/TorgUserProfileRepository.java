@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -52,14 +53,23 @@ public interface TorgUserProfileRepository extends JpaRepository<TorgUserProfile
     int recordRolesVerified(@Param("id") UUID id, @Param("verified") Instant verified);
 
     /**
-     * Deletes the closed profiles that are not on hold and whose purge time has come; the database deletes the rows
-     * that refer to them ({@code ON DELETE CASCADE}).
+     * Finds and locks the closed profiles that are not on hold and whose purge time has come; the lock holds until the
+     * end of the transaction, so no change takes a found profile off the purge.
      *
      * @param now the current time.
+     * @return the ids of the profiles to purge.
+     */
+    @Query(value = "SELECT id FROM torg_user_profile WHERE closed_at IS NOT NULL AND retention_hold = false"
+            + " AND purge_after IS NOT NULL AND purge_after <= :now FOR UPDATE", nativeQuery = true)
+    List<UUID> lockPurgeDue(@Param("now") Instant now);
+
+    /**
+     * Deletes the profiles; the database deletes the rows that refer to them ({@code ON DELETE CASCADE}).
+     *
+     * @param ids the ids of the profiles; not empty.
      * @return the number of deleted profiles.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "DELETE FROM torg_user_profile WHERE closed_at IS NOT NULL AND retention_hold = false"
-            + " AND purge_after IS NOT NULL AND purge_after <= :now", nativeQuery = true)
-    int purge(@Param("now") Instant now);
+    @Query(value = "DELETE FROM torg_user_profile WHERE id IN (:ids)", nativeQuery = true)
+    int deleteByIds(@Param("ids") Collection<UUID> ids);
 }

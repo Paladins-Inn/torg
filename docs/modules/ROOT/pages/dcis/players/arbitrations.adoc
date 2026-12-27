@@ -64,8 +64,17 @@ The messages name the arbitration and your role and link to its page; they never
 | An arbitration is created | Every party
 | A preceding judge is assigned, by the DCIS or by an admin | The new preceding judge
 | No judge is free of conflicts | Every active admin, who assigns a judge by hand
-| The judgment is recorded | Every party
+| The judgment is recorded for the first time | Every claimant and respondent, and the preceding judge if an orga or an
+admin recorded the judgment
+| An arbitration is deleted | Every claimant and respondent, and the preceding judge if an orga or an admin deleted it
 |===
+
+The claimants and respondents get the message about the judgment or the deletion even if they did the change
+themselves.
+The preceding judge gets no message if the judge, a party, or any other user did the change.
+Witnesses, experts, and other parties get no message about these two events.
+A change of an existing judgment sends no message.
+The message about a deleted arbitration has no link, because you cannot open the arbitration any more.
 
 You cannot switch these notifications off, because they are part of the arbitration.
 If you do not want them, remove the email address and the Discord ID from your profile; you then see the arbitration

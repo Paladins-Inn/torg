@@ -18,7 +18,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeNeeded;
@@ -495,13 +494,13 @@ class ArbitrationServiceTest {
         assertThat(result.isConcluded()).isTrue();
         assertThat(result.getJudgment()).isEqualTo("SYN judgment");
         assertThat(savedEntry().getData()).isEqualTo("Concluded arbitration");
-        assertThat(events.published).containsExactly(new ArbitrationConcluded(arbitration.getId()));
+        assertThat(events.published).isEmpty();
 
         Arbitration replaced = service.conclude(arbitration.getId(), "SYN corrected", null, null, ADMIN);
 
         assertThat(replaced.getJudgment()).isEqualTo("SYN corrected");
         assertThat(savedEntry().getData()).isEqualTo("Modified arbitration");
-        assertThat(events.published).hasSize(1);
+        assertThat(events.published).isEmpty();
     }
 
     @Test

@@ -20,8 +20,10 @@ import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
+import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
+import de.paladinsinn.torg.dcis.domain.event.DcisChange;
+import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationWithoutJudge;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
@@ -185,12 +187,12 @@ class ArbitrationNotificationListenerTest {
         UserProfile both = known(profile(EMAIL, DISCORD, false));
         UserProfile mailOnly = known(profile(EMAIL, " ", false));
         UserProfile discordOnly = known(profile(null, DISCORD, false));
-        when(arbitrations.findById(ARBITRATION)).thenReturn(Optional.of(arbitration(
+        Arbitration concluded = arbitration(
                 ArbitrationParty.of(both.getId(), ArbitrationPartyRole.CLAIMANT),
                 ArbitrationParty.of(mailOnly.getId(), ArbitrationPartyRole.RESPONDENT),
-                ArbitrationParty.of(discordOnly.getId(), ArbitrationPartyRole.OTHER))));
+                ArbitrationParty.of(discordOnly.getId(), ArbitrationPartyRole.RESPONDENT));
 
-        listener.onConcluded(new ArbitrationConcluded(ARBITRATION));
+        listener.onChanged(new ArbitrationEvent(DcisChange.CONCLUDED, concluded, EventHistory.of(null, null)));
 
         List<NotificationRequest> sent = requests();
         assertThat(sent).hasSize(3).allSatisfy(request ->
@@ -286,7 +288,8 @@ class ArbitrationNotificationListenerTest {
         UUID judge = UUID.randomUUID();
 
         listener.onCreated(new ArbitrationCreated(ARBITRATION));
-        listener.onConcluded(new ArbitrationConcluded(ARBITRATION));
+        listener.onChanged(new ArbitrationEvent(DcisChange.CONCLUDED, arbitration(),
+                EventHistory.of(null, null)));
         listener.onWithoutJudge(new ArbitrationWithoutJudge(ARBITRATION));
         listener.onJudgeAssigned(new ArbitrationJudgeAssigned(ARBITRATION, judge, true));
         when(arbitrations.findById(ARBITRATION)).thenReturn(Optional.of(arbitration()));

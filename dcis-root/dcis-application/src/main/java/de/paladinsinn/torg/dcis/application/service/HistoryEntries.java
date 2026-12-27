@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,7 +24,24 @@ import java.util.UUID;
  * @since 4.1.0
  */
 public final class HistoryEntries {
+    /** The message key of the change of the commander factions; arguments: the added and the removed factions. */
+    static final String COMMANDER_FACTIONS_CHANGED = "history.profile.commander_factions_changed";
+
     private HistoryEntries() {
+    }
+
+    /**
+     * The {@code public} entry of a change of the commander factions of a user profile, for example
+     * {@code Changed commander factions: added [syn-alpha]; removed []} (ADR-056).
+     *
+     * @param profile the id of the user profile.
+     * @param added   the added factions, sorted.
+     * @param removed the removed factions, sorted.
+     * @return the entry.
+     */
+    public static EventHistoryEntry commanderFactions(
+            final UUID profile, final Set<String> added, final Set<String> removed) {
+        return text(HistoryOwnerType.USER_PROFILE, profile, COMMANDER_FACTIONS_CHANGED, false, added, removed);
     }
 
     /**

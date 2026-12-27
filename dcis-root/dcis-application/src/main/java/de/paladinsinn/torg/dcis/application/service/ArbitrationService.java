@@ -24,7 +24,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
-import de.paladinsinn.torg.dcis.domain.event.ArbitrationConcluded;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationCreated;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationEvent;
 import de.paladinsinn.torg.dcis.domain.event.ArbitrationJudgeAssigned;
@@ -254,9 +253,6 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         Arbitration result = persistence.save(toSave);
         publish(first ? DcisChange.CONCLUDED : DcisChange.UPDATED, result, HistoryOwner.of(toSave),
                 first ? HistoryAction.CONCLUDED : HistoryAction.MODIFIED, historyEntry, caller);
-        if (first) {
-            events.publish(new ArbitrationConcluded(id));
-        }
         log.info("Arbitration concluded. arbitration={}, replaced={}, caller={}", id, !first, caller.logId());
         return result;
     }
