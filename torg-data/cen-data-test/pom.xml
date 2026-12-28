@@ -18,7 +18,7 @@
   <artifactId>cen-data-test</artifactId>
   <!-- Follows the version of cen-root: release-please sets it with each release of cen-root
        (ADR-047, ADR-048). -->
-  <version>0.1.1</version>
+  <version>0.1.2-SNAPSHOT</version>
   <name>cen-data-test</name>
   <description>Synthetic test data of Core Earth News (CEN), the test master changelog, and the synthetic article of the about page (ADR-047, ADR-054, ADR-065). Test scope only; it contains no code.</description>
 
