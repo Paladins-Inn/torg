@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v4.0.0...dcis-data-schema/v4.1.0) (2026-12-28)
+
+
+### Features
+
+* **data:** mark the legal entries of the history of the DCIS ([9baf8e1](https://github.com/Paladins-Inn/torg/commit/9baf8e1ed2473f7a58b59e7542371c3d530c7efc))
+* **data:** store the consent to the naming of an operative in the DCIS ([c0cee8b](https://github.com/Paladins-Inn/torg/commit/c0cee8b903459b8291d5047c1687d9fd9f6033e6))
+
+
+### Bugfixes
+
+* **data:** let an arbitration of the DCIS lose the user profile that started it ([64c46d7](https://github.com/Paladins-Inn/torg/commit/64c46d7a8c8f98404c4af7d9f64cd93a165df527))
+* **data:** make the user profile the owner of the images of the DCIS ([cc2ed3e](https://github.com/Paladins-Inn/torg/commit/cc2ed3e39045d4555f5314cb24fe8323deeedd1d))
+* **data:** store since when a user profile owns an operative of the DCIS ([0eb7cce](https://github.com/Paladins-Inn/torg/commit/0eb7ccebf2579fa9ce09589d1d085cc93fef4a44))
+* **dcis:** derive no time of an assignment from the texts of the history ([82c8ce5](https://github.com/Paladins-Inn/torg/commit/82c8ce50ef2292715cd7332b72459cf41419080c))
+
 ## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-schema/v3.0.0...dcis-data-schema/v4.0.0) (2026-12-26)
 
 
