@@ -24,9 +24,9 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The tiles of the main page of Core Earth News in the browser (ADR-058, ADR-065): each earlier decision point has a
- * third of the width, the lead article the full width, and a section four columns on a desktop, two on a tablet, and one
- * on a phone. The page never scrolls sideways, and a tile is one link for the mouse and the keyboard.
+ * The tiles of the main page of Core Earth News in the browser (ADR-058, ADR-065): each decision point has a third
+ * of the width, the lead article the full width, and the other areas have four columns on a desktop, two on
+ * a tablet, and one on a phone. The page never scrolls sideways, and a tile is one link for the mouse and the keyboard.
  */
 class NewsTilesUiIT extends CenUiTestSupport {
     private static final String HOME = "/?faction=" + CenNewsData.FACTION;
@@ -51,7 +51,7 @@ class NewsTilesUiIT extends CenUiTestSupport {
 
     @ParameterizedTest
     @EnumSource(UiDevice.class)
-    void everySectionHasTheSameGridAcrossTheFullWidth(final UiDevice device) {
+    void everyAreaOfTilesHasTheSameGridAcrossTheFullWidth(final UiDevice device) {
         Page page = open(device, HOME);
         int columns = switch (device) {
             case PHONE -> 1;
@@ -59,26 +59,25 @@ class NewsTilesUiIT extends CenUiTestSupport {
             case DESKTOP -> 4;
         };
 
-        for (String area : List.of("mission", "note-to-operatives", "report", "briefing", "operative")) {
+        for (String area : List.of("activities", "note-to-operatives")) {
             Locator grid = page.locator("#cen-section-" + area + " + .cen-tiles");
             assertThat(box(grid, "width")).as(area).isCloseTo(box(page.locator(LEAD), "width"), PIXEL);
             assertThat(box(tiles(page, area).first(), "width")).as(area).isCloseTo(column(grid, columns), PIXEL);
-        }
-        for (String area : List.of("mission", "note-to-operatives")) {
-            assertThat(tiles(page, area)).hasCount(CenNewsData.TILES);
             LayoutRules.assertColumns(tiles(page, area), columns);
         }
+        assertThat(tiles(page, "activities")).hasCount(8);
+        assertThat(tiles(page, "note-to-operatives")).hasCount(4);
         // the tiles of a row are equally high, with and without a title image
-        Locator missions = page.locator("#cen-section-mission + .cen-tiles .cen-teaser");
+        Locator activities = page.locator("#cen-section-activities + .cen-tiles .cen-teaser");
         for (int index = 1; index < columns; index++) {
-            assertThat(box(missions.nth(index), "height")).isCloseTo(box(missions.first(), "height"), PIXEL);
+            assertThat(box(activities.nth(index), "height")).isCloseTo(box(activities.first(), "height"), PIXEL);
         }
-        assertThat(page.locator("#cen-section-mission + .cen-tiles .cen-teaser-image img")).not().hasCount(0);
+        assertThat(page.locator("#cen-section-activities + .cen-tiles .cen-teaser-image img")).not().hasCount(0);
     }
 
     @ParameterizedTest
     @EnumSource(value = UiDevice.class, names = {"TABLET", "DESKTOP"})
-    void anEarlierDecisionPointKeepsItsThirdOfTheWidth(final UiDevice device) {
+    void aDecisionPointKeepsItsThirdOfTheWidth(final UiDevice device) {
         Page page = open(device, HOME);
         Locator points = page.locator(ROW + " > li");
         double third = column(page.locator(ROW), 3);
@@ -121,7 +120,7 @@ class NewsTilesUiIT extends CenUiTestSupport {
 
         LayoutRules.assertNoHorizontalOverflow(page);
         if (width == REFLOW_WIDTH) {
-            LayoutRules.assertColumns(tiles(page, "mission"), 1);
+            LayoutRules.assertColumns(tiles(page, "activities"), 1);
             LayoutRules.assertInsideViewport(page.locator(LEAD));
         }
     }
@@ -140,8 +139,12 @@ class NewsTilesUiIT extends CenUiTestSupport {
             assertThat((String) links.nth(index).evaluate("e => getComputedStyle(e, '::after').outlineStyle"))
                     .isEqualTo("solid");
             page.keyboard().press("Tab");
+            if ((Boolean) page.evaluate("() => document.activeElement.closest('.cen-more') !== null")) {
+                page.keyboard().press("Tab");
+            }
         }
-        links.first().focus();
+        // the links to further articles stand between the areas, so the order of the tab key has them too
+        page.locator(ROW + " .cen-teaser a").first().focus();
         page.keyboard().press("Enter");
         page.waitForURL(Pattern.compile("/news/"));
         assertThat(page.locator("h1")).hasText("SYN-NEWS Decision Point 3");

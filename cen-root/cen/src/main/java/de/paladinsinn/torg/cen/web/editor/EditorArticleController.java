@@ -496,7 +496,7 @@ public class EditorArticleController {
     }
 
     private ResponseEntity<String> error(final HttpStatus status, final Submission sent, final String key) {
-        CenFrame frame = frames.frame(sent.request(), sent.locale(), null, null, false);
+        CenFrame frame = frames.frame(sent.request(), sent.locale(), null, null);
         return ResponseEntity.status(status).contentType(TEXT).body(frame.t().text(key));
     }
 

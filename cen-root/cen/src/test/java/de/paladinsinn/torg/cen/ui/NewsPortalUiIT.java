@@ -20,15 +20,16 @@ import org.assertj.core.data.Offset;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The public pages of Core Earth News in the browser on every device (ADR-058, ADR-065): the layout of the main page
- * (the row of three decision points, the lead article across the full width, the sections, stacked on a phone,
- * no sideways scrolling, also at 320 CSS px), the news ticker with its pause button and without movement for reduced
- * motion (WCAG 2.2.2), the faction switch, the language switch, and the detail page. With the Maven profile
+ * (the areas one below the other, the lead article across the full width, the decision points stacked on a phone, no
+ * sideways scrolling, also at 320 CSS px), the news ticker with its pause button and without movement for reduced
+ * motion (WCAG 2.2.2), the category navigation, the language switch, and the detail page. With the Maven profile
  * {@code ui-screenshots}, the layout test writes the screenshots of the user documentation.
  */
 class NewsPortalUiIT extends CenUiTestSupport {
@@ -68,10 +69,11 @@ class NewsPortalUiIT extends CenUiTestSupport {
         assertThat(width(lead)).isCloseTo(width(page.locator(".cen-row")), Offset.offset(1.0));
         Locator sections = page.locator(SECTIONS);
         assertThat(sections).hasCount(CenNewsData.SECTIONS);
-        // the sections stand one below the other; NewsTilesUiIT checks the tiles inside
+        // the areas stand one below the other; NewsTilesUiIT checks the tiles inside
         LayoutRules.assertColumns(sections, 1);
-        // the order from top to bottom: ticker, row, lead, sections
-        List<Double> tops = List.of(TICKER, ".cen-row", ".cen-lead", ".cen-sections").stream()
+        // the order from top to bottom: ticker, rumours, lead, decision points, missions and reports, briefings
+        List<Double> tops = Stream.of(TICKER, "#cen-section-note-to-operatives", ".cen-lead",
+                        "#cen-section-decision-point", "#cen-section-activities", ".cen-briefings")
                 .map(selector -> ((Number) page.locator(selector)
                         .evaluate("e => e.getBoundingClientRect().top")).doubleValue())
                 .toList();
@@ -131,15 +133,19 @@ class NewsPortalUiIT extends CenUiTestSupport {
 
     @ParameterizedTest
     @EnumSource(UiDevice.class)
-    void theReaderSwitchesTheFactionAndTheLanguageInTheBanner(final UiDevice device) {
-        Page page = open(device, HOME);
-
-        page.locator(".cen-faction-link[href='/?faction=synthetic-faction']").click();
-        page.waitForURL(ending("/?faction=synthetic-faction"));
+    void theReaderOpensACategoryAndSwitchesTheLanguageInTheBannerWithTheFaction(final UiDevice device) {
+        Page page = open(device, "/?faction=synthetic-faction");
         assertThat(page.locator("body")).hasClass(Pattern.compile("cen-faction-synthetic-faction"));
-        assertThat(page.locator(".cen-faction-link[aria-current='page']")).hasAttribute("href",
-                "/?faction=synthetic-faction");
+        assertThat(page.locator(".cen-category-link")).hasCount(5);
+        assertThat(page.locator(".cen-category-link[aria-current]")).hasCount(0);
+
+        page.locator(".cen-category-link").getByText("Decision points").click();
+        page.waitForURL(ending("/category/decision-point?faction=synthetic-faction"));
+        assertThat(page.locator("body")).hasClass(Pattern.compile("cen-faction-synthetic-faction"));
+        assertThat(page.locator(".cen-category-link[aria-current='page']")).hasText("Decision points");
         LayoutRules.assertNoHorizontalOverflow(page);
+        page.locator(".cen-brand").click();
+        page.waitForURL(ending("/?faction=synthetic-faction"));
 
         page.getByRole(AriaRole.LINK,
                 new Page.GetByRoleOptions().setName("Deutsch")).click();

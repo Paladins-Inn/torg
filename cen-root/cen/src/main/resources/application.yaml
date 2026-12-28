@@ -268,6 +268,8 @@ cen:
     cron: ${CEN_PROFILE_PURGE_CRON:0 30 3 * * *}
   dcis-base-url: ${CEN_DCIS_BASE_URL:https://dcis.example.org}
   codex-base-url: ${CEN_CODEX_BASE_URL:https://codex.example.org}
+  # The public page with the state of the system; the footer links it. Empty: no link.
+  status-url: ${CEN_STATUS_URL:}
 
 ---
 # Profile matrix of the optional infrastructure (ADR-003, ADR-027, ADR-039), the same as in the DCIS.

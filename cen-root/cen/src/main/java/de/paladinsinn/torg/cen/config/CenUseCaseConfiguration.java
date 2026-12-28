@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.UUID;
 
@@ -194,7 +195,8 @@ public class CenUseCaseConfiguration {
     public NewsQueryService cenNewsQuery(final ArticlePersistencePort articles, final SourcePersistencePort sources,
                                          final FactionCatalogue factions, final Clock clock,
                                          final CenProperties properties) {
-        return new NewsQueryService(articles, sources, factions, clock, properties.getTicker().getSize());
+        return new NewsQueryService(articles, sources, factions, clock, properties.getTicker().getSize(),
+                new SecureRandom());
     }
 
     /**

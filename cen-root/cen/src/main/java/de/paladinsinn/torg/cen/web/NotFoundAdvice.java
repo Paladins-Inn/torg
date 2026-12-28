@@ -23,7 +23,7 @@ import java.util.Objects;
  * in the frame of the site with the status of the exception (ADR-065). It applies to the pages of the readers, of the
  * editors, and of the administrators.
  */
-@ControllerAdvice(assignableTypes = {NewsController.class, InfoArticleController.class,
+@ControllerAdvice(assignableTypes = {NewsController.class, CategoryController.class, InfoArticleController.class,
     EditorWorkListController.class, EditorArticleController.class, SystemInformationAdminController.class})
 public class NotFoundAdvice {
     /** The template of the page. */
@@ -50,8 +50,7 @@ public class NotFoundAdvice {
     public String notFound(final ResponseStatusException exception, final Locale locale,
                            final HttpServletRequest request, final HttpServletResponse response, final Model model) {
         response.setStatus(exception.getStatusCode().value());
-        var frame = frames.frame(request, locale, null, frames.knownOrNull(request.getParameter(CenFrames.FACTION)),
-                false);
+        var frame = frames.frame(request, locale, null, frames.knownOrNull(request.getParameter(CenFrames.FACTION)));
         model.addAttribute("page", new NotFoundPage(frame.withTitle(frame.t().text("not-found.title"))));
         return VIEW;
     }

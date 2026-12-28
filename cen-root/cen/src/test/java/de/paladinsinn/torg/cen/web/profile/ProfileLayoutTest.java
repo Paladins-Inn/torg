@@ -63,7 +63,7 @@ class ProfileLayoutTest {
         MockHttpServletRequest request = request("GET", "/user-profile/1", true);
         request.setParameter("faction", "syn-faction");
         when(frames.knownOrNull("syn-faction")).thenReturn("syn-faction");
-        when(frames.frame(request, Locale.GERMAN, "SYN Title", "syn-faction", false)).thenReturn(frame);
+        when(frames.frame(request, Locale.GERMAN, "SYN Title", "syn-faction")).thenReturn(frame);
 
         assertThat(ProfileLayout.frame(PAGE)).isSameAs(frame);
     }

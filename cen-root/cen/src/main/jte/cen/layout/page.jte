@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The page frame of Core Earth News (ADR-065), shared by the pages of the readers and of the editors: skip link,
-     banner with the site name, the language bar, and the faction navigation, one main landmark, and the footer. The
+     banner with the site name, the language bar, and the category navigation, one main landmark, and the footer. The
      body carries the faction as CSS class (cen-faction-<slug>) that selects the design tokens of cen.css; the default
      theme is neutral (concept accessability.adoc, WCAG 2.1 AA). The bar of the system information (ADR-059) stands
      above the banner and stays at the top of the screen while the page scrolls; without a message it is missing. Every message about a
@@ -71,10 +71,10 @@
             <div class="cen-banner-actions">@template.cen.fragments.accountMenu(account = frame.account(), t = t)</div>
         @endif
     </div>
-    <nav class="cen-faction-nav" aria-label="${t.text("nav.factions")}">
-        <ul class="cen-faction-list container-lg">
-            @for(var faction : frame.factions())
-                <li><a class="cen-faction-link" href="${faction.href()}" aria-current="${faction.current() ? "page" : null}">${faction.label()}</a></li>
+    <nav class="cen-category-nav" aria-label="${t.text("nav.categories")}">
+        <ul class="cen-category-list container-lg">
+            @for(var category : frame.categories())
+                <li><a class="cen-category-link" href="${category.href()}" aria-current="${category.current() ? "page" : null}">${category.label()}</a></li>
             @endfor
         </ul>
     </nav>

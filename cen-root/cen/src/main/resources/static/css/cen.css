@@ -160,7 +160,7 @@ html:has(.cen-system-information) {
     }
 }
 
-/* Banner: the site name, the language bar, and the faction navigation. */
+/* Banner: the site name, the language bar, and the category navigation. */
 .cen-banner {
     --cen-focus: var(--cen-focus-on-accent);
     background: var(--cen-accent);
@@ -199,7 +199,7 @@ html:has(.cen-system-information) {
 }
 
 .cen-language-list,
-.cen-faction-list,
+.cen-category-list,
 .cen-footer-links {
     display: flex;
     flex-wrap: wrap;
@@ -233,11 +233,11 @@ html:has(.cen-system-information) {
     border-color: var(--cen-accent-text);
 }
 
-.cen-faction-nav {
+.cen-category-nav {
     background: var(--cen-nav-background);
 }
 
-.cen-faction-list {
+.cen-category-list {
     gap: 0 1.25rem;
     margin-inline: auto;
     padding-inline: 0.75rem;
@@ -245,7 +245,7 @@ html:has(.cen-system-information) {
     padding-bottom: 0.5rem;
 }
 
-.cen-body .cen-faction-link {
+.cen-body .cen-category-link {
     color: var(--cen-accent-text);
     display: inline-block;
     padding: 0.25rem 0;
@@ -253,12 +253,12 @@ html:has(.cen-system-information) {
     border-bottom: 3px solid transparent;
 }
 
-.cen-body .cen-faction-link:hover {
+.cen-body .cen-category-link:hover {
     text-decoration: underline;
 }
 
-/* The current faction is marked by an underline bar and bold text, not by colour alone. */
-.cen-faction-link[aria-current="page"] {
+/* The current category is marked by an underline bar and bold text, not by colour alone. */
+.cen-category-link[aria-current="page"] {
     font-weight: 700;
     border-bottom-color: var(--cen-accent-text);
 }
@@ -546,7 +546,7 @@ html:has(.cen-system-information) {
 }
 
 /*
- * The row of the earlier decision points and the tiles of a section are lists in a grid. The empty marker hides the
+ * The row of the decision points and the tiles of a section are lists in a grid. The empty marker hides the
  * bullets and keeps the list for screen readers; VoiceOver ignores a list with "list-style: none".
  */
 .cen-row,
@@ -563,11 +563,6 @@ html:has(.cen-system-information) {
 .cen-tiles > li {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-}
-
-.cen-row-section,
-.cen-lead {
-    margin-bottom: 1.25rem;
 }
 
 /* The lead article: one tile across the full width, on wide screens with the image beside the text. */
@@ -612,12 +607,11 @@ html:has(.cen-system-information) {
     }
 }
 
-/* The sections below the lead article, one below the other, each across the full width. */
+/* The areas of the main page, one below the other, each across the full width. */
 .cen-sections {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
-    margin-top: 2rem;
 }
 
 .cen-section {
@@ -640,6 +634,169 @@ html:has(.cen-system-information) {
 
 .cen-empty {
     color: var(--cen-muted);
+}
+
+/* The links to further articles below the tiles; their height is a comfortable target (WCAG 2.5.8). */
+.cen-more,
+.cen-briefings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin: 0.75rem 0 0;
+}
+
+.cen-more {
+    justify-content: flex-end;
+}
+
+.cen-more a,
+.cen-briefings a {
+    display: inline-block;
+    padding: 0.25rem 0;
+}
+
+.cen-briefings {
+    margin-top: 0;
+    font-size: 0.875rem;
+}
+
+/* The category pages: the heading with the switch between the views, the list, and the calendar. */
+.cen-category-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.cen-category-header .cen-page-title {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.cen-view-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cen-month-list {
+    margin-bottom: 1rem;
+}
+
+.cen-body .cen-view-link {
+    display: inline-block;
+    padding: 0.25rem 0.625rem;
+    border: 2px solid var(--cen-accent);
+    border-radius: 4px;
+    color: var(--cen-heading);
+    text-decoration: none;
+}
+
+/* The shown view is marked by the filled look, not by a hue alone. */
+.cen-body .cen-view-link:hover,
+.cen-body .cen-view-link[aria-current="true"] {
+    background: var(--cen-accent);
+    color: var(--cen-accent-text);
+}
+
+.cen-tiles + .cen-pager,
+.cen-entries + .cen-pager {
+    margin-top: 1.25rem;
+}
+
+.cen-entries {
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
+}
+
+.cen-teaser.cen-teaser-entry {
+    border-width: 0 0 1px;
+}
+
+.cen-teaser-entry .cen-teaser-body {
+    padding: 0.75rem 0;
+}
+
+.cen-calendar {
+    display: none;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.cen-calendar th,
+.cen-calendar td {
+    border: 1px solid var(--cen-rule);
+    padding: 0.375rem;
+}
+
+.cen-calendar td {
+    height: 5.5rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.cen-calendar ul,
+.cen-calendar-days,
+.cen-calendar-days ul {
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
+}
+
+.cen-calendar li,
+.cen-calendar-days ul li {
+    margin-top: 0.25rem;
+}
+
+.cen-calendar li {
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+
+.cen-calendar-number {
+    font-weight: 700;
+}
+
+.cen-calendar .cen-calendar-other {
+    background: var(--cen-surface);
+    color: var(--cen-muted);
+}
+
+.cen-calendar .cen-calendar-other .cen-calendar-number {
+    font-weight: 400;
+}
+
+.cen-calendar .cen-calendar-today {
+    outline: 3px solid var(--cen-accent);
+    outline-offset: -3px;
+}
+
+.cen-calendar-days > li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--cen-rule);
+    overflow-wrap: anywhere;
+}
+
+.cen-calendar-days > .cen-calendar-today {
+    border-left: 4px solid var(--cen-accent);
+    padding-left: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+    .cen-calendar {
+        display: table;
+    }
+
+    .cen-calendar-days {
+        display: none;
+    }
 }
 
 /* The detail page in the shared article fragment of torg-content (ADR-054). */

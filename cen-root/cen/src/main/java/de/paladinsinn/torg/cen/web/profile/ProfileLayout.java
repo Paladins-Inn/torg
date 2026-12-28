@@ -45,7 +45,7 @@ public final class ProfileLayout {
         CenFrames frames = context.getBean(CenFrames.class);
         String faction = frames.knownOrNull(request.getParameter(CenFrames.FACTION));
         if ("GET".equals(request.getMethod())) {
-            return frames.frame(request, page.t().locale(), page.title(), faction, false);
+            return frames.frame(request, page.t().locale(), page.title(), faction);
         }
         return frames.frame(request, page.t().locale(), page.title(), faction,
                 formPage(request.getRequestURI().substring(request.getContextPath().length())), Map.of());

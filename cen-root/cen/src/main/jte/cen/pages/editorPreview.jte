@@ -9,11 +9,11 @@
 @template.cen.layout.page(frame = frame, head = @`<meta name="robots" content="noindex">`, content = @`
     <p class="cen-info">${t.text("editor.preview.note")}</p>
     @template.cen.fragments.articleBody(page = page.article())
-    <section class="cen-lead" aria-labelledby="cen-preview-lead">
-        <h2 id="cen-preview-lead" class="cen-section-title">${t.text("editor.preview.lead")}</h2>
-        @template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-lead")
-    </section>
     <div class="cen-sections">
+        <section class="cen-lead" aria-labelledby="cen-preview-lead">
+            <h2 id="cen-preview-lead" class="cen-section-title">${t.text("editor.preview.lead")}</h2>
+            @template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-lead")
+        </section>
         <section class="cen-section" aria-labelledby="cen-preview-row">
             <h2 id="cen-preview-row" class="cen-section-title">${t.text("editor.preview.row")}</h2>
             <ul class="cen-row">

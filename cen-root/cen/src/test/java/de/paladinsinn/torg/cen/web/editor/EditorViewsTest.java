@@ -43,7 +43,7 @@ class EditorViewsTest {
                 .variants(Map.of("de", new ArticleVariant("de", "SYN", "SYN", "SYN"))).build();
         SourceObject source = SourceObject.builder().ref(ref).name(" ").newsConsent(true).xp(7).outcome("GOOD").build();
         CenFrame page = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "/cen", "SYN", "synthetic-faction",
-                List.of(), List.of(), null, null);
+                List.of(), List.of(), null, null, null);
         EditorViews views = new EditorViews(mock(ArticleEditorQuery.class), mock(EditorImages.class),
                 mock(UserTime.class));
 

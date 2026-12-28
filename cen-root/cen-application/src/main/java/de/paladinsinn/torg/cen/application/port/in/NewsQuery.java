@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.cen.application.port.in;
 
+import de.paladinsinn.torg.cen.domain.SourceKind;
+
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +28,31 @@ public interface NewsQuery {
      * @return the main page of the faction; empty for an unknown faction.
      */
     Optional<MainPageView> mainPage(String faction, String language);
+
+    /**
+     * Reads a page of the released articles of a kind, the latest release first. The decision points include the default
+     * articles of {@code delphi-council}.
+     *
+     * @param faction  the slug of the faction of the page.
+     * @param kind     the kind.
+     * @param language the language of the reader.
+     * @param page     the page, starting at 1; a page that does not exist becomes the nearest one.
+     * @return the articles of the page; empty for an unknown faction.
+     */
+    Optional<CategoryView> category(String faction, SourceKind kind, String language, int page);
+
+    /**
+     * Reads the released articles of a kind whose date ({@link ArticleTeaser#date()}) lies in a period, the earliest
+     * first.
+     *
+     * @param faction  the slug of the faction of the page.
+     * @param kind     the kind.
+     * @param language the language of the reader.
+     * @param from     the start of the period.
+     * @param to       the end of the period, not included.
+     * @return the articles; empty for an unknown faction.
+     */
+    Optional<List<ArticleTeaser>> calendar(String faction, SourceKind kind, String language, Instant from, Instant to);
 
     /**
      * Reads a released article. A released article of {@code delphi-council} about a decision point MAY be read with

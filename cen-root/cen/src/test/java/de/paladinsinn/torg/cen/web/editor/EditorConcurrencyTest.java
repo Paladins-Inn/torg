@@ -71,9 +71,9 @@ class EditorConcurrencyTest {
                 new EditorCallerFactory(new FactionCatalogue(List.of("delphi-council", "synthetic-faction"))), images,
                 views, mock(NewsViews.class), frames);
         CenFrame frame = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "", null, "synthetic-faction",
-                List.of(), List.of(), null, null);
+                List.of(), List.of(), null, null, null);
         when(frames.frame(any(), any(), any(), any(), any(), any())).thenReturn(frame);
-        when(frames.frame(any(), any(), any(), any(), eq(false))).thenReturn(frame);
+        when(frames.frame(any(), any(), any(), any())).thenReturn(frame);
         request = new MockHttpServletRequest();
         request.setAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName(),
                 new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "syn"));

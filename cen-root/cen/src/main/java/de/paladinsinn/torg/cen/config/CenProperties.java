@@ -29,7 +29,7 @@ public class CenProperties {
     /** The default largest number of ticker items. */
     public static final int DEFAULT_TICKER_SIZE = 20;
 
-    /** The slugs of the factions of the DCIS, in the order of the navigation; MUST contain {@code delphi-council}. */
+    /** The slugs of the factions of the DCIS, in the order of the lists of the editors; MUST contain {@code delphi-council}. */
     private List<String> factions = new ArrayList<>(List.of("delphi-council"));
 
     /** The drafts. */
@@ -46,6 +46,9 @@ public class CenProperties {
 
     /** The public base URL of the Torg Codex for the check of the Torg Codex links. */
     private String codexBaseUrl = "https://codex.example.org";
+
+    /** The URL of the page with the state of the system for the footer; the footer has no link without one. */
+    private String statusUrl = "";
 
     /** The drafts. */
     @Getter

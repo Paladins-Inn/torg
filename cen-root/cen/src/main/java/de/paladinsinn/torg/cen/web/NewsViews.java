@@ -7,6 +7,7 @@ package de.paladinsinn.torg.cen.web;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleDetailView;
 import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
+import de.paladinsinn.torg.cen.application.port.in.CategoryView;
 import de.paladinsinn.torg.cen.application.port.in.MainPageView;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
@@ -14,6 +15,7 @@ import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.article.ArticleRenderContext;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.content.image.web.ImageRendition;
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -49,6 +53,9 @@ public class NewsViews {
     static final int TICKER_MIN_SECONDS = 20;
     /** The aspect ratio of the title images on every page. */
     static final double TITLE_IMAGE_ASPECT = 16.0 / 9;
+
+    /** The part of the id of the heading of the missions and reports. */
+    private static final String ACTIVITIES = "activities";
 
     private final ArticleRenderer renderer;
     private final UserTime time;
@@ -87,17 +94,78 @@ public class NewsViews {
                 .map(item -> new TickerEntry(kind(t, item.kind()), item.name()))
                 .toList();
         int seconds = Math.max(TICKER_MIN_SECONDS, TICKER_SECONDS_PER_ENTRY * ticker.size());
-        Map<UUID, Image> stored = titleImages(news);
-        Function<ArticleTeaser, TeaserView> tile = teaser -> teaser(frame, teaser,
-                id -> Optional.ofNullable(stored.get(id)));
-        List<TeaserView> points = news.decisionPoints().stream().map(tile).toList();
-        TeaserView lead = news.lead() == null ? null : tile.apply(news.lead());
-        List<SectionView> sections = news.sections().stream()
-                .map(section -> new SectionView(section.kind().area(), t.text("section." + section.kind().area()),
-                        section.articles().stream().map(tile).toList()))
-                .toList();
+        Function<ArticleTeaser, TeaserView> tile = tiles(frame, Stream.of(Stream.ofNullable(news.lead()),
+                news.notes().stream(), news.decisionPoints().stream(), news.activities().stream())
+                .flatMap(Function.identity()));
         return new HomePage(frame, t.text("home.title", t.label(CenFrames.FACTION, news.faction())), ticker, seconds,
-                points, lead, sections);
+                section(frame, SourceKind.NOTE_TO_OPERATIVES, news.notes().stream().map(tile).toList(), news.more()),
+                news.lead() == null ? null : tile.apply(news.lead()),
+                section(frame, SourceKind.DECISION_POINT, news.decisionPoints().stream().map(tile).toList(),
+                        news.more()),
+                new SectionView(ACTIVITIES, t.text("home.activities"), news.activities().stream().map(tile).toList(),
+                        Stream.of(SourceKind.MISSION, SourceKind.REPORT)
+                                .flatMap(kind -> more(frame, kind, news.more())).toList()),
+                news.briefings() ? frame.categoryUrl(SourceKind.BRIEFING.area()) : null);
+    }
+
+    /** The area of the main page with the articles of one kind. */
+    private static SectionView section(final CenFrame frame, final SourceKind kind, final List<TeaserView> teasers,
+                                       final Set<SourceKind> more) {
+        return new SectionView(kind.area(), frame.t().text(CenFrames.SECTION + kind.area()), teasers,
+                more(frame, kind, more).toList());
+    }
+
+    /** The link to the category page of the kind, if it has articles that are not on the main page. */
+    private static Stream<SectionView.More> more(final CenFrame frame, final SourceKind kind,
+                                                 final Set<SourceKind> more) {
+        return more.contains(kind) ? Stream.of(new SectionView.More(frame.t().text("more." + kind.area()),
+                frame.categoryUrl(kind.area()))) : Stream.empty();
+    }
+
+    /**
+     * The tiles or the list of a category. The framings of all title images come from one query.
+     *
+     * @param frame  the page frame.
+     * @param kind   the kind of the category.
+     * @param layout the shown view.
+     * @param found  the articles of the page.
+     * @param urlOf  the address of a page.
+     * @return the model of the category page.
+     */
+    public CategoryPage category(final CenFrame frame, final SourceKind kind, final CategoryLayout layout,
+                                 final CategoryView found, final IntFunction<String> urlOf) {
+        Function<ArticleTeaser, TeaserView> tile = tiles(frame, found.articles().stream());
+        return new CategoryPage(frame, layout, layouts(frame, kind, layout),
+                found.articles().stream().map(tile).toList(),
+                PagerLinks.of(found.page(), found.pages(), urlOf), null);
+    }
+
+    /**
+     * @param frame    the page frame.
+     * @param kind     the kind of the category.
+     * @param calendar the calendar.
+     * @return the model of the category page with the calendar.
+     */
+    public CategoryPage category(final CenFrame frame, final SourceKind kind, final CalendarView calendar) {
+        return new CategoryPage(frame, CategoryLayout.CALENDAR, layouts(frame, kind, CategoryLayout.CALENDAR),
+                List.of(), null, calendar);
+    }
+
+    private static List<CategoryPage.ViewLink> layouts(final CenFrame frame, final SourceKind kind,
+                                                       final CategoryLayout shown) {
+        return Arrays.stream(CategoryLayout.values()).map(layout -> new CategoryPage.ViewLink(
+                frame.t().text("view." + layout.value()), layout.icon(), layoutUrl(frame, kind, layout),
+                layout == shown)).toList();
+    }
+
+    /**
+     * @param frame  the page frame.
+     * @param kind   the kind of the category.
+     * @param layout a view.
+     * @return the category page in the view.
+     */
+    static String layoutUrl(final CenFrame frame, final SourceKind kind, final CategoryLayout layout) {
+        return frame.categoryUrl(kind.area()) + "&" + CategoryController.VIEW + "=" + layout.value();
     }
 
     /**
@@ -142,10 +210,23 @@ public class NewsViews {
         Image image = titleImage(teaser.titleImage(), stored);
         // The title image is known to be stored, so the rendering of the text needs no query for it.
         List<UUID> known = image == null ? List.of() : List.of(image.getId());
-        return new TeaserView(ctx + "/news/" + teaser.articleId() + "?" + CenFrames.FACTION + "=" + frame.faction(),
-                kind(t, teaser.kind()), teaser.language(), other, teaser.title(),
+        return new TeaserView(href(frame, teaser), kind(t, teaser.kind()), teaser.language(), other,
+                teaser.title(),
                 html(teaser.teaser(), CenArticleImageResolver.STORED_IMAGES, known, ctx),
                 image(ctx, image, teaser.titleImageAlt()), date(teaser.released()), iso(teaser.released()));
+    }
+
+    /**
+     * @param frame  the page frame.
+     * @param teaser an article.
+     * @return the entry of the article in the calendar.
+     */
+    static CalendarView.Entry entry(final CenFrame frame, final ArticleTeaser teaser) {
+        return new CalendarView.Entry(teaser.title(), teaser.language(), href(frame, teaser));
+    }
+
+    private static String href(final CenFrame frame, final ArticleTeaser teaser) {
+        return frame.ctx() + "/news/" + teaser.articleId() + "?" + CenFrames.FACTION + "=" + frame.faction();
     }
 
     /**
@@ -165,13 +246,12 @@ public class NewsViews {
         return t.text("kind." + kind.area());
     }
 
-    /** The size and the framing of the title images of the lead article, the row, and the sections, in one query. */
-    private Map<UUID, Image> titleImages(final MainPageView news) {
-        Set<UUID> ids = Stream.of(Stream.ofNullable(news.lead()), news.decisionPoints().stream(),
-                        news.sections().stream().flatMap(section -> section.articles().stream()))
-                .flatMap(Function.identity()).map(ArticleTeaser::titleImage).filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        return images.findAllDetails(ids).stream().collect(Collectors.toMap(Image::getId, Function.identity()));
+    /** The tile of each of the articles; the sizes and the framings of all title images come from one query. */
+    private Function<ArticleTeaser, TeaserView> tiles(final CenFrame frame, final Stream<ArticleTeaser> articles) {
+        Set<UUID> ids = articles.map(ArticleTeaser::titleImage).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<UUID, Image> stored = images.findAllDetails(ids).stream()
+                .collect(Collectors.toMap(Image::getId, Function.identity()));
+        return article -> teaser(frame, article, id -> Optional.ofNullable(stored.get(id)));
     }
 
     /** The title image; {@code null} without one and for an image that is not stored any more. */

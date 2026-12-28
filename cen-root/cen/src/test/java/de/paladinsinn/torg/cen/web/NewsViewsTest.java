@@ -7,8 +7,8 @@ package de.paladinsinn.torg.cen.web;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleDetailView;
 import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
+import de.paladinsinn.torg.cen.application.port.in.CategoryView;
 import de.paladinsinn.torg.cen.application.port.in.MainPageView;
-import de.paladinsinn.torg.cen.application.port.in.NewsSection;
 import de.paladinsinn.torg.cen.application.port.in.TickerItem;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
@@ -58,7 +58,7 @@ class NewsViewsTest {
         when(time.date(any(Instant.class))).thenReturn("20 Dec 2026");
         views = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))), time, images);
         frame = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "/cen", "Title", "delphi-council", List.of(),
-                List.of(), null, null);
+                List.of(), null, null, null);
     }
 
     private static ArticleTeaser teaser(final String language, final boolean fallback, final UUID image,
@@ -102,7 +102,7 @@ class NewsViewsTest {
                 "![own](image:" + OWN + ") ![foreign](image:" + FOREIGN + ") <iframe src=x></iframe>", OWN,
                 "SYN alt", List.of(OWN), null, RELEASED);
         CenFrame german = new CenFrame(WebTestTexts.texts().forLocale(Locale.GERMAN), "", "Head",
-                "synthetic-faction", List.of(), List.of(), null, null);
+                "synthetic-faction", List.of(), List.of(), null, null, null);
 
         NewsArticleView view = views.article(german, article).article();
 
@@ -135,14 +135,15 @@ class NewsViewsTest {
     }
 
     @Test
-    void theMainPageHasTheHeadingTheTickerAndTheSections() {
+    void theMainPageHasTheHeadingTheTickerTheAreasAndTheLinksToFurtherArticles() {
         List<TickerItem> ticker = IntStream.range(0, 5)
                 .mapToObj(index -> new TickerItem(SourceKind.NOTE_TO_OPERATIVES, UUID.randomUUID(), "Name " + index,
                         null))
                 .toList();
-        MainPageView news = new MainPageView("delphi-council", ticker, List.of(teaser("en", false, OWN, RELEASED)),
-                teaser("en", false, OWN, RELEASED),
-                List.of(new NewsSection(SourceKind.OPERATIVE, List.of(teaser("en", false, null, RELEASED)))));
+        ArticleTeaser teaser = teaser("en", false, OWN, RELEASED);
+        MainPageView news = new MainPageView("delphi-council", ticker, List.of(teaser), teaser,
+                List.of(teaser, teaser), List.of(teaser, teaser, teaser),
+                Set.of(SourceKind.NOTE_TO_OPERATIVES, SourceKind.REPORT, SourceKind.MISSION), true);
 
         HomePage page = views.home(frame, news);
 
@@ -150,12 +151,25 @@ class NewsViewsTest {
         assertThat(page.ticker()).first().isEqualTo(new TickerEntry("Rumour", "Name 0"));
         assertThat(page.tickerSeconds()).isEqualTo(30);
         assertThat(page.lead()).isNotNull();
-        assertThat(page.decisionPoints()).hasSize(1);
-        assertThat(page.sections()).singleElement().satisfies(section -> {
-            assertThat(section.area()).isEqualTo("operative");
-            assertThat(section.title()).isEqualTo("Heroic operatives");
+        assertThat(page.notes()).satisfies(section -> {
+            assertThat(section.area()).isEqualTo("note-to-operatives");
+            assertThat(section.title()).isEqualTo("Rumours");
             assertThat(section.teasers()).hasSize(1);
+            assertThat(section.more()).containsExactly(new SectionView.More("More rumours",
+                    "/cen/category/note-to-operatives?faction=delphi-council"));
         });
+        assertThat(page.decisionPoints()).satisfies(section -> {
+            assertThat(section.title()).isEqualTo("Decision points");
+            assertThat(section.teasers()).hasSize(2);
+            assertThat(section.more()).isEmpty();
+        });
+        assertThat(page.activities()).satisfies(section -> {
+            assertThat(section.title()).isEqualTo("Missions and reports");
+            assertThat(section.teasers()).hasSize(3);
+            assertThat(section.more()).extracting(SectionView.More::label)
+                    .containsExactly("More missions", "More reports");
+        });
+        assertThat(page.briefings()).isEqualTo("/cen/category/briefing?faction=delphi-council");
     }
 
     @Test
@@ -167,12 +181,13 @@ class NewsViewsTest {
         ArticleTeaser own = teaser("en", false, OWN, RELEASED);
 
         HomePage page = tiles.home(frame, new MainPageView("delphi-council", List.of(), List.of(own), own,
-                List.of(new NewsSection(SourceKind.MISSION, List.of(own, teaser("en", false, null, RELEASED),
-                        teaser("en", false, FOREIGN, RELEASED))))));
+                List.of(own), List.of(own, teaser("en", false, null, RELEASED),
+                        teaser("en", false, FOREIGN, RELEASED)), Set.of(), false));
 
         assertThat(page.lead().image().src()).isEqualTo("/cen/images/" + OWN);
-        assertThat(page.decisionPoints().getFirst().image()).isEqualTo(page.lead().image());
-        assertThat(page.sections().getFirst().teasers()).extracting(TeaserView::image)
+        assertThat(page.decisionPoints().teasers().getFirst().image()).isEqualTo(page.lead().image());
+        assertThat(page.notes().teasers().getFirst().image()).isEqualTo(page.lead().image());
+        assertThat(page.activities().teasers()).extracting(TeaserView::image)
                 .containsExactly(page.lead().image(), null, null);
         // the image inside a teaser text needs no query either
         assertThat(page.lead().html()).contains("<img src=\"/cen/images/" + OWN + "\"");
@@ -183,9 +198,42 @@ class NewsViewsTest {
     @Test
     void anEmptyMainPageHasNoLeadAndTheShortestTicker() {
         HomePage page = views.home(frame, new MainPageView("delphi-council", Collections.emptyList(), List.of(), null,
-                List.of()));
+                List.of(), List.of(), Set.of(), false));
 
         assertThat(page.lead()).isNull();
+        assertThat(page.briefings()).isNull();
+        assertThat(page.notes().teasers()).isEmpty();
         assertThat(page.tickerSeconds()).isEqualTo(NewsViews.TICKER_MIN_SECONDS);
+    }
+
+    @Test
+    void aCategoryHasItsTilesThePagerAndTheSwitchWithOneQueryForTheImages() {
+        ImageQuery images = mock(ImageQuery.class);
+        when(images.findAllDetails(any())).thenReturn(List.of(Image.builder().id(OWN).build()));
+        NewsViews tiles = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))),
+                mock(UserTime.class), images);
+
+        CategoryPage page = tiles.category(frame, SourceKind.MISSION, CategoryLayout.LIST,
+                new CategoryView(List.of(teaser("en", false, OWN, RELEASED), teaser("en", false, FOREIGN, RELEASED)),
+                        2, 3), number -> "/page/" + number);
+
+        assertThat(page.layout()).isEqualTo(CategoryLayout.LIST);
+        assertThat(page.teasers()).hasSize(2);
+        assertThat(page.paging().previousUrl()).isEqualTo("/page/1");
+        assertThat(page.paging().nextUrl()).isEqualTo("/page/3");
+        assertThat(page.calendar()).isNull();
+        assertThat(page.views()).extracting(CategoryPage.ViewLink::label).containsExactly("Tiles", "List", "Calendar");
+        assertThat(page.views()).filteredOn(CategoryPage.ViewLink::current).extracting(CategoryPage.ViewLink::href)
+                .containsExactly("/cen/category/mission?faction=delphi-council&view=list");
+        assertThat(page.views()).extracting(CategoryPage.ViewLink::icon).doesNotHaveDuplicates();
+        verify(images).findAllDetails(Set.of(OWN, FOREIGN));
+        verifyNoMoreInteractions(images);
+    }
+
+    @Test
+    void anUnknownViewIsShownAsTiles() {
+        assertThat(CategoryLayout.of("calendar")).isEqualTo(CategoryLayout.CALENDAR);
+        assertThat(CategoryLayout.of("CALENDAR")).isEqualTo(CategoryLayout.TILES);
+        assertThat(CategoryLayout.of(null)).isEqualTo(CategoryLayout.TILES);
     }
 }

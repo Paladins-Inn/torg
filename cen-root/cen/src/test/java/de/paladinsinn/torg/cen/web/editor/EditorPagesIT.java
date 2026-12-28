@@ -808,7 +808,10 @@ class EditorPagesIT {
 
         assertThat(article(preview, "cen-article ")).isEqualTo(article(page("/news/" + draft.id()), "cen-article "));
         assertThat(article(preview, "cen-teaser cen-teaser-compact"))
-                .isEqualTo(article(page("/?faction=synthetic-faction"), "cen-teaser cen-teaser-compact"));
+                .isEqualTo(article(page("/category/mission?faction=synthetic-faction"), "cen-teaser cen-teaser-compact"));
+        // the latest release is the lead article of the main page
+        assertThat(article(preview, "cen-teaser cen-teaser-lead"))
+                .isEqualTo(article(page("/?faction=synthetic-faction"), "cen-teaser cen-teaser-lead"));
         assertThat(count(preview, "class=\"cen-teaser cen-teaser-(lead|row|compact)\"")).isEqualTo(3);
     }
 

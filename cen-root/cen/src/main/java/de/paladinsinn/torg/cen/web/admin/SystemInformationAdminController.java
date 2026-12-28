@@ -243,7 +243,7 @@ public class SystemInformationAdminController {
     }
 
     private CenFrame frame(final HttpServletRequest request) {
-        CenFrame frame = frames.frame(request, time.locale(), null, null, false);
+        CenFrame frame = frames.frame(request, time.locale(), null, null);
         return frame.withTitle(frame.t().text("system-information.title"));
     }
 

@@ -27,7 +27,7 @@ public class CenProfileWebConfiguration {
     /**
      * @param messages the texts of the UI.
      * @return the names of the factions for the roles {@code editor/<faction-slug>}: the text {@code faction.<slug>} of
-     *         the faction navigation; a faction without a text shows its slug.
+     *         the pages; a faction without a text shows its slug.
      */
     @Bean
     public RoleScopeNames cenFactionNames(final MessageSource messages) {

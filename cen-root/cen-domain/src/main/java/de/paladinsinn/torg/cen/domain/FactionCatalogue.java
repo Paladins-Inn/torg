@@ -23,7 +23,7 @@ public final class FactionCatalogue {
     private final List<String> slugs;
 
     /**
-     * @param slugs the slugs of the factions, in the order of the navigation.
+     * @param slugs the slugs of the factions, in the order of the lists of the editors.
      * @throws IllegalArgumentException if a slug is malformed or {@value #DEFAULT} is missing.
      */
     public FactionCatalogue(final List<String> slugs) {

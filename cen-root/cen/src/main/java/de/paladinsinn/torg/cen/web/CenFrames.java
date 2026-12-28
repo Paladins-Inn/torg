@@ -6,7 +6,9 @@
 package de.paladinsinn.torg.cen.web;
 
 import de.paladinsinn.torg.cen.application.port.in.NewsQuery;
+import de.paladinsinn.torg.cen.config.CenProperties;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
@@ -19,10 +21,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * Builds the {@link CenFrame} of a page (ADR-044, ADR-065): the texts of the language of the request, the faction
+ * Builds the {@link CenFrame} of a page (ADR-044, ADR-065): the texts of the language of the request, the category
  * navigation, and the language bar. The links of the language bar lead to the same page and keep the parameter
  * {@code faction} of a known faction; they need no JavaScript. Every page carries the bar of the system information
  * (ADR-059) and, for a signed-in user, the links to the own pages and the own profile.
@@ -33,6 +37,11 @@ public class CenFrames {
     public static final String FACTION = "faction";
     /** The query parameter that switches the language (torg-i18n). */
     public static final String LANGUAGE = "lang";
+    /** The start of the message keys with the names of the categories. */
+    static final String SECTION = "section.";
+    /** The categories of the navigation, in their order; the main page links the briefings. */
+    private static final List<SourceKind> CATEGORIES = List.of(SourceKind.NOTE_TO_OPERATIVES,
+            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT, SourceKind.OPERATIVE);
     /** The flags of torg-content (ADR-054). */
     private static final String FLAGS = "/torg/flags/";
 
@@ -40,39 +49,42 @@ public class CenFrames {
     private final MessageLocalizer texts;
     private final SystemInformationBar bar;
     private final AccountMenus accounts;
+    private final String statusUrl;
 
     /**
-     * @param news     the public pages, the source of the factions.
-     * @param texts    the texts of the UI.
-     * @param bar      the bar of the system information.
-     * @param accounts the entries of the banner for a signed-in user.
+     * @param news       the public pages, the source of the factions.
+     * @param texts      the texts of the UI.
+     * @param bar        the bar of the system information.
+     * @param accounts   the entries of the banner for a signed-in user.
+     * @param properties the configuration with the URL of the status page.
      */
     public CenFrames(final NewsQuery news, final MessageLocalizer texts, final SystemInformationBar bar,
-                     final AccountMenus accounts) {
+                     final AccountMenus accounts, final CenProperties properties) {
         this.news = Objects.requireNonNull(news, "news");
         this.texts = Objects.requireNonNull(texts, "texts");
         this.bar = Objects.requireNonNull(bar, "bar");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
+        this.statusUrl = Optional.ofNullable(properties.getStatusUrl()).filter(Predicate.not(String::isBlank))
+                .orElse(null);
     }
 
     /**
-     * @param request     the request.
-     * @param locale      the language of the page.
-     * @param title       the title of the page.
-     * @param faction     the faction whose design the page uses; {@code null} for {@code delphi-council}.
-     * @param factionHome whether the page is the main page of the faction.
+     * @param request the request.
+     * @param locale  the language of the page.
+     * @param title   the title of the page.
+     * @param faction the faction whose design the page uses; {@code null} for {@code delphi-council}.
      * @return the frame of the page.
      */
     public CenFrame frame(final HttpServletRequest request, final Locale locale, final String title,
-                          final String faction, final boolean factionHome) {
+                          final String faction) {
         String requested = knownOrNull(request.getParameter(FACTION));
-        return frame(request, locale, title, faction, factionHome, request.getRequestURI(),
+        return build(request, locale, title, faction, request.getRequestURI(),
                 requested == null ? Map.of() : Map.of(FACTION, requested));
     }
 
     /**
-     * The frame of a page that answers a form: its own address takes no GET request, so the links of the language bar
-     * lead to another page.
+     * The frame of a page whose links of the language bar do not follow from its own address: a page that answers a form,
+     * because its address takes no GET request, or a page that keeps more parameters than the faction.
      *
      * @param request the request.
      * @param locale  the language of the page.
@@ -84,20 +96,14 @@ public class CenFrames {
      */
     public CenFrame frame(final HttpServletRequest request, final Locale locale, final String title,
                           final String faction, final String path, final Map<String, String> query) {
-        return frame(request, locale, title, faction, false, request.getContextPath() + path, query);
+        return build(request, locale, title, faction, request.getContextPath() + path, query);
     }
 
-    private CenFrame frame(final HttpServletRequest request, final Locale locale, final String title,
-                           final String faction, final boolean factionHome, final String address,
-                           final Map<String, String> query) {
+    private CenFrame build(final HttpServletRequest request, final Locale locale, final String title,
+                           final String faction, final String address, final Map<String, String> query) {
         MessageLocalizer t = texts.forLocale(locale);
         String ctx = request.getContextPath();
         String theme = faction == null ? FactionCatalogue.DEFAULT : faction;
-        List<String> known = news.factions();
-        List<FactionLink> factions = known.stream()
-                .map(slug -> new FactionLink(slug, t.label(FACTION, slug), ctx + "/?" + FACTION + "=" + encode(slug),
-                        factionHome && slug.equals(theme)))
-                .toList();
         String kept = query.entrySet().stream().map(entry -> entry.getKey() + "=" + encode(entry.getValue()) + "&")
                 .collect(Collectors.joining());
         String base = address + "?" + kept + LANGUAGE + "=";
@@ -110,8 +116,15 @@ public class CenFrames {
                     return new LanguageLink(tag, label, base + tag, flagUrl(ctx, tag), current);
                 })
                 .toList();
-        return new CenFrame(t, ctx, title, theme, factions, languages, bar.forLocale(t.locale()).orElse(null),
-                accounts.of(request, t, theme));
+        return new CenFrame(t, ctx, title, theme, categories(t, ctx, theme), languages,
+                bar.forLocale(t.locale()).orElse(null), accounts.of(request, t, theme), statusUrl);
+    }
+
+    private static List<CategoryLink> categories(final MessageLocalizer t, final String ctx, final String faction) {
+        return CATEGORIES.stream().map(SourceKind::area)
+                .map(area -> new CategoryLink(area, t.text(SECTION + area), CenFrame.categoryUrl(ctx, area, faction),
+                        false))
+                .toList();
     }
 
     /**

@@ -60,7 +60,7 @@ public class NewsController {
         String slug = faction == null ? FactionCatalogue.DEFAULT : faction;
         var page = news.mainPage(slug, locale.getLanguage())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var frame = frames.frame(request, locale, null, slug, true);
+        var frame = frames.frame(request, locale, null, slug);
         model.addAttribute("page", views.home(frame.withTitle(frame.t().label(CenFrames.FACTION, slug)), page));
         return HOME_TEMPLATE;
     }
@@ -81,7 +81,7 @@ public class NewsController {
                           final Locale locale, final HttpServletRequest request, final Model model) {
         var article = news.article(id, faction, locale.getLanguage())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var frame = frames.frame(request, locale, article.title(), article.faction(), false);
+        var frame = frames.frame(request, locale, article.title(), article.faction());
         model.addAttribute("page", views.article(frame, article));
         return ARTICLE_TEMPLATE;
     }

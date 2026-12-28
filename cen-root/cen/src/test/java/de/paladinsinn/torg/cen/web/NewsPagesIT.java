@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.regex.Matcher;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The public pages of Core Earth News with the synthetic news of {@link CenNewsData} (ADR-065): the structure of the
  * main page, the sanitised Markdown of teasers and texts, the images of an article, the language fallback, the
- * navigation of the factions and languages, the file-based articles of the footer, and the page of a missing page.
+ * navigation of the categories and languages, the file-based articles of the footer, and the page of a missing page.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -39,6 +40,9 @@ class NewsPagesIT {
 
     @Autowired
     private WebApplicationContext context;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private MockMvc mvc;
 
@@ -73,7 +77,7 @@ class NewsPagesIT {
     }
 
     @Test
-    void theMainPageHasTheTickerTheRowTheLeadAndTheSectionsInThisOrder() throws Exception {
+    void theMainPageHasTheTickerTheRumoursTheLeadTheDecisionPointsAndTheMissionsAndReportsInThisOrder() throws Exception {
         String html = page("/", "en-GB");
 
         assertThat(count(html, "<h1[ >]")).isEqualTo(1);
@@ -81,23 +85,48 @@ class NewsPagesIT {
                 "href=\"#cen-main\"", "<header class=\"cen-banner\"", "<main id=\"cen-main\"",
                 "<footer class=\"cen-footer\"");
         int ticker = html.indexOf("class=\"cen-ticker\"");
-        int row = html.indexOf("class=\"cen-row\"");
+        int notes = html.indexOf("id=\"cen-section-note-to-operatives\"");
         int lead = html.indexOf("class=\"cen-lead\"");
-        int sections = html.indexOf("class=\"cen-sections\"");
-        assertThat(ticker).isPositive().isLessThan(row);
-        assertThat(row).isLessThan(lead);
-        assertThat(lead).isLessThan(sections);
+        int row = html.indexOf("id=\"cen-section-decision-point\"");
+        int activities = html.indexOf("id=\"cen-section-activities\"");
+        int briefings = html.indexOf("class=\"cen-briefings\"");
+        assertThat(ticker).isPositive().isLessThan(notes);
+        assertThat(notes).isLessThan(lead);
+        assertThat(lead).isLessThan(row);
+        assertThat(row).isLessThan(activities);
+        assertThat(activities).isLessThan(briefings);
 
-        String rowHtml = html.substring(row, lead);
+        assertThat(html.substring(notes, lead)).contains(">Rumours</h2>",
+                "<a href=\"/category/note-to-operatives?faction=delphi-council\">More rumours</a>");
+        assertThat(count(html.substring(notes, lead), "<article class=\"cen-teaser ")).isEqualTo(4);
+        String rowHtml = html.substring(row, activities);
         assertThat(count(rowHtml, "<article class=\"cen-teaser cen-teaser-row\"")).isEqualTo(3);
         assertThat(count(rowHtml, "cen-teaser-image\" style=\"[^\"]*\">\\s*<img src=\"/images/" + CenNewsData.IMAGE
                 + "\" alt=\"\"")).isEqualTo(3);
-        // second-latest first, the oldest of the four last
-        assertThat(rowHtml.indexOf("SYN-NEWS Decision Point 3")).isLessThan(rowHtml.indexOf(CenNewsData.ROW_TITLE));
-        assertThat(html.substring(lead, sections)).contains(CenNewsData.LEAD_TITLE, "cen-teaser-lead",
+        // the latest one besides the lead article first; cen-data-test has an older one, so a link leads to more
+        assertThat(rowHtml).containsSubsequence("SYN-NEWS Decision Point 3", CenNewsData.ROW_TITLE,
+                "<a href=\"/category/decision-point?faction=delphi-council\">More decision points</a>")
+                .doesNotContain(CenNewsData.LEAD_TITLE);
+        assertThat(html.substring(lead, row)).contains(CenNewsData.LEAD_TITLE, "cen-teaser-lead",
                 "href=\"/news/" + CenNewsData.LEAD + "?faction=delphi-council\"");
-        assertThat(count(html.substring(sections), "<h2 id=\"cen-section-")).isEqualTo(CenNewsData.SECTIONS);
-        assertThat(html.substring(sections)).contains(CenNewsData.SECTION_MISSION, "Heroic operatives");
+        String mixed = html.substring(activities, briefings);
+        assertThat(count(mixed, "<article class=\"cen-teaser ")).isEqualTo(8);
+        assertThat(mixed).contains("Missions and reports", "SYN-NEWS Mission Tile 5", "SYN-NEWS Report Tile 1",
+                "<a href=\"/category/mission?faction=delphi-council\">More missions</a>",
+                "<a href=\"/category/report?faction=delphi-council\">More reports</a>")
+                .doesNotContain(CenNewsData.SECTION_MISSION);
+        assertThat(html.substring(briefings)).contains(
+                "<a href=\"/category/briefing?faction=delphi-council\">Read the briefings</a>");
+        assertThat(html).doesNotContain("SYN-NEWS Section Briefing", "SYN-NEWS Section Operative");
+    }
+
+    @Test
+    @Transactional
+    void aMainPageWithoutArticlesSaysSo() throws Exception {
+        jdbc.update("UPDATE cen_article SET state = 'WITHDRAWN' WHERE state = 'RELEASED'");
+
+        assertThat(page("/", "en-GB")).contains("No news has been released yet.")
+                .doesNotContain("class=\"cen-sections\"", "<article");
     }
 
     @Test
@@ -145,17 +174,23 @@ class NewsPagesIT {
     }
 
     @Test
-    void theBannerHasTheFactionNavigationAndTheLanguageBar() throws Exception {
+    void theBannerHasTheCategoryNavigationAndTheLanguageBar() throws Exception {
         String html = page("/?faction=synthetic-faction", "en-GB");
 
         assertThat(html).contains("cen-faction-synthetic-faction",
-                "href=\"/?faction=synthetic-faction\" aria-current=\"page\">",
-                "href=\"/?faction=delphi-council\"",
+                "<nav class=\"cen-category-nav\" aria-label=\"Categories\">",
+                "href=\"/category/note-to-operatives?faction=synthetic-faction\">Rumours</a>",
+                "href=\"/category/decision-point?faction=synthetic-faction\">Decision points</a>",
+                "href=\"/category/mission?faction=synthetic-faction\">Missions</a>",
+                "href=\"/category/report?faction=synthetic-faction\">Reports</a>",
+                "href=\"/category/operative?faction=synthetic-faction\">Heroic operatives</a>",
                 "href=\"/?faction=synthetic-faction&amp;lang=de\" lang=\"de\"",
-                "hreflang=\"de\"", "alt=\"Deutsch\"", "src=\"/torg/flags/de.svg\"", "aria-current=\"true\"");
+                "hreflang=\"de\"", "alt=\"Deutsch\"", "src=\"/torg/flags/de.svg\"", "aria-current=\"true\"")
+                .doesNotContain("href=\"/?faction=delphi-council\"");
         assertThat(page("/?lang=de", "en-GB")).contains("<html lang=\"de\"", "Nachrichten: Delphi Council");
-        // a detail page is no main page of a faction
-        assertThat(page(LEAD, "en-GB")).doesNotContainPattern("class=\"cen-faction-link\"[^>]*aria-current");
+        // only a category page marks a category
+        assertThat(page(LEAD, "en-GB")).contains("class=\"cen-category-link\"")
+                .doesNotContainPattern("class=\"cen-category-link\"[^>]*aria-current");
     }
 
     @Test
@@ -182,7 +217,9 @@ class NewsPagesIT {
         String home = page("/", "en-GB");
         assertThat(home).contains("/articles/about?faction=delphi-council", "/articles/imprint?faction=delphi-council",
                 "/articles/data-protection?faction=delphi-council",
-                "/articles/terms-of-service?faction=delphi-council", "/articles/changelog?faction=delphi-council");
+                "/articles/terms-of-service?faction=delphi-council", "/articles/changelog?faction=delphi-council",
+                "<a href=\"https://status.example.org/cen\" target=\"_blank\" rel=\"noopener noreferrer\">System Status"
+                        + "<span class=\"visually-hidden\"> (opens in a new tab)</span></a>");
 
         assertThat(page("/articles/imprint?faction=synthetic-faction", "de"))
                 .contains("Impressum", "cen-faction-synthetic-faction", "rel=\"alternate\" hreflang=\"de\"")
@@ -195,7 +232,9 @@ class NewsPagesIT {
 
     @Test
     void aMissingPageShowsThePageNotFoundInTheFrame() throws Exception {
-        for (String path : new String[] {"/?faction=unknown-faction", "/news/" + CenNewsData.article(9).toString()
+        for (String path : new String[] {"/?faction=unknown-faction", "/category/mission?faction=unknown-faction",
+            "/category/mission?view=calendar&faction=unknown-faction", "/category/unknown", "/category/MISSION",
+            "/news/" + CenNewsData.article(9).toString()
                 .replace("5e", "5f"), "/articles/no-such-article"}) {
             String html = mvc.perform(get(path).header("Accept-Language", "en-GB"))
                     .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();

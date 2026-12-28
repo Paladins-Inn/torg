@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 
@@ -95,10 +96,9 @@ class ArticleEditingPageTest {
         service.saveContent(EDITOR, draft.id(), 1, DE, IMAGE);
         service.release(EDITOR, draft.id(), 2);
         NewsQueryService news = new NewsQueryService(articles, sources, FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), 5);
+                Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
         assertThat(preview.detail()).isEqualTo(news.article(draft.id(), null, "de").orElseThrow());
-        assertThat(preview.teaser()).isEqualTo(news.mainPage(FACTION, "de").orElseThrow().sections().getFirst()
-                .articles().getFirst());
+        assertThat(preview.teaser()).isEqualTo(news.mainPage(FACTION, "de").orElseThrow().lead());
         assertThat(preview.teaser().titleImageAlt()).isEqualTo("SYN Bild");
     }
 
@@ -137,7 +137,7 @@ class ArticleEditingPageTest {
         service.release(EDITOR, draft.id(), 0);
         service.saveContent(EDITOR, draft.id(), 1, new ArticleVariant("fr", "SYN Titre", "", ""), null);
         NewsQueryService news = new NewsQueryService(articles, sources, FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), 5);
+                Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
 
         assertThat(news.article(draft.id(), null, "fr").orElseThrow()).satisfies(view -> {
             assertThat(view.language()).isEqualTo("en");

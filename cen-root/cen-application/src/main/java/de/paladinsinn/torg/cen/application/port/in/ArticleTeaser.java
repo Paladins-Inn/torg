@@ -13,8 +13,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * The teaser of a released article on the main page (ADR-065). The teaser is Markdown; the page renders it through
- * the sanitising Markdown pipeline of {@code torg-content} before it reaches a template.
+ * The teaser of a released article on the main page and the category pages (ADR-065). The teaser
+ * is Markdown; the page renders it through the sanitising Markdown pipeline of {@code torg-content} before it reaches a
+ * template.
  *
  * @param articleId        the id of the article.
  * @param faction          the faction of the article; {@code delphi-council} for the default article of a decision
@@ -46,5 +47,12 @@ public record ArticleTeaser(UUID articleId, String faction, SourceKind kind, Str
         return new ArticleTeaser(article.id(), article.faction(), article.source().kind(), variant.language(),
                 resolved.fallback(), variant.title(), variant.teaser(), article.titleImage(), variant.titleImageAlt(),
                 happened, article.released());
+    }
+
+    /**
+     * @return the date of the article in the calendar: the time of the happening, or else the time of the release.
+     */
+    public Instant date() {
+        return happened == null ? released : happened;
     }
 }

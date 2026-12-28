@@ -65,8 +65,8 @@ public class CenSecurityConfig {
      * file-based articles (ADR-054).
      */
     static final String[] PUBLIC_PAGES = {
-        "/", "/news/*", "/articles/*", "/images/**", "/css/**", "/js/**", "/webjars/**", "/torg/**", "/brand/**",
-        "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error"
+        "/", "/news/*", "/category/*", "/articles/*", "/images/**", "/css/**", "/js/**",
+        "/webjars/**", "/torg/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/manifest.webmanifest", "/error"
     };
 
     /**

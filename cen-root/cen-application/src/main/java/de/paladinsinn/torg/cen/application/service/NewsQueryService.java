@@ -7,9 +7,9 @@ package de.paladinsinn.torg.cen.application.service;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleDetailView;
 import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
+import de.paladinsinn.torg.cen.application.port.in.CategoryView;
 import de.paladinsinn.torg.cen.application.port.in.MainPageView;
 import de.paladinsinn.torg.cen.application.port.in.NewsQuery;
-import de.paladinsinn.torg.cen.application.port.in.NewsSection;
 import de.paladinsinn.torg.cen.application.port.in.TickerItem;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -32,24 +33,35 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The public pages of Core Earth News (ADR-065). Only released articles become teasers and detail views, and the
  * ticker shows only names of source objects that the DCIS shows publicly.
  */
 public class NewsQueryService implements NewsQuery {
-    /** The kinds of the column sections, in their order. */
-    public static final List<SourceKind> SECTION_KINDS = List.of(SourceKind.MISSION, SourceKind.NOTE_TO_OPERATIVES,
-            SourceKind.REPORT, SourceKind.BRIEFING, SourceKind.OPERATIVE);
-    /** The number of teasers above the lead article. */
-    public static final int DECISION_POINT_TEASERS = 3;
+    /** The number of notes to operatives on the main page. */
+    public static final int NOTES = 4;
+    /** The number of decision points on the main page. */
+    public static final int DECISION_POINTS = 3;
+    /** The number of missions and reports together on the main page. */
+    public static final int ACTIVITIES = 8;
+    /** The kinds with an area of their own on the main page. */
+    private static final Set<SourceKind> MAIN_PAGE_KINDS = Set.of(SourceKind.NOTE_TO_OPERATIVES,
+            SourceKind.DECISION_POINT, SourceKind.MISSION, SourceKind.REPORT);
+    /** The latest release first; the id makes the order total, so the pages of a category never overlap. */
+    private static final Comparator<ArticleTeaser> BY_RELEASE = Comparator
+            .comparing(ArticleTeaser::released, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
+            .thenComparing(ArticleTeaser::articleId);
 
     private final ArticlePersistencePort articles;
     private final SourcePersistencePort sources;
     private final FactionCatalogue factions;
     private final Clock clock;
     private final int tickerSize;
+    private final RandomGenerator random;
 
     /**
      * @param articles   the articles.
@@ -57,14 +69,17 @@ public class NewsQueryService implements NewsQuery {
      * @param factions   the faction catalogue.
      * @param clock      the clock.
      * @param tickerSize the largest number of ticker items.
+     * @param random     the source of the random choice of the notes to operatives; requests use it in parallel.
      */
     public NewsQueryService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
-                            final FactionCatalogue factions, final Clock clock, final int tickerSize) {
+                            final FactionCatalogue factions, final Clock clock, final int tickerSize,
+                            final RandomGenerator random) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.sources = Objects.requireNonNull(sources, "sources");
         this.factions = Objects.requireNonNull(factions, "factions");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.tickerSize = tickerSize;
+        this.random = Objects.requireNonNull(random, "random");
     }
 
     @Override
@@ -77,37 +92,56 @@ public class NewsQueryService implements NewsQuery {
         if (!factions.contains(faction)) {
             return Optional.empty();
         }
-        List<Article> own = articles.findByFactionAndState(faction, ArticleState.RELEASED);
-        List<Article> points = new ArrayList<>(own.stream().filter(NewsQueryService::isDecisionPoint).toList());
-        points.addAll(defaultDecisionPoints(faction, points));
+        List<Article> readable = readable(faction);
         List<Article> drafts = articles.findByFactionAndState(faction, ArticleState.DRAFT).stream()
                 .filter(article -> article.source().kind().isTickerKind()).toList();
+        Map<SourceRef, SourceObject> known = load(Stream.concat(readable.stream(), drafts.stream()).toList());
 
-        List<Article> all = new ArrayList<>(own);
-        all.addAll(points);
-        all.addAll(drafts);
-        Map<SourceRef, SourceObject> known = load(all);
+        List<ArticleTeaser> teasers = teasers(readable, known, language);
+        ArticleTeaser lead = teasers.isEmpty() ? null : teasers.getFirst();
+        List<ArticleTeaser> rest = teasers.stream().skip(1).toList();
 
-        List<ArticleTeaser> pointTeasers = points.stream()
-                .flatMap(article -> teaser(article, known, language).stream())
-                .sorted(Comparator.comparing(ArticleTeaser::happened, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(ArticleTeaser::released, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
-        ArticleTeaser lead = pointTeasers.isEmpty() ? null : pointTeasers.getFirst();
-        List<ArticleTeaser> row = pointTeasers.stream().skip(1).limit(DECISION_POINT_TEASERS).toList();
+        List<ArticleTeaser> notes = new ArrayList<>(ofKinds(rest, SourceKind.NOTE_TO_OPERATIVES).toList());
+        Collections.shuffle(notes, random);
+        notes = notes.stream().limit(NOTES).toList();
+        // The sort is stable, so decision points of the same time keep the order of their release.
+        List<ArticleTeaser> points = ofKinds(rest, SourceKind.DECISION_POINT)
+                .sorted(Comparator.comparing(ArticleTeaser::happened, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(DECISION_POINTS).toList();
+        List<ArticleTeaser> activities = ofKinds(rest, SourceKind.MISSION, SourceKind.REPORT)
+                .limit(ACTIVITIES).toList();
 
-        List<NewsSection> sections = new ArrayList<>();
-        for (SourceKind kind : SECTION_KINDS) {
-            List<ArticleTeaser> teasers = own.stream().filter(article -> article.source().kind() == kind)
-                    .flatMap(article -> teaser(article, known, language).stream())
-                    .sorted(Comparator.comparing(ArticleTeaser::released,
-                            Comparator.nullsLast(Comparator.reverseOrder())))
-                    .toList();
-            if (!teasers.isEmpty()) {
-                sections.add(new NewsSection(kind, teasers));
-            }
+        Set<UUID> shown = Stream.of(notes, points, activities).flatMap(List::stream).map(ArticleTeaser::articleId)
+                .collect(Collectors.toSet());
+        Set<SourceKind> more = rest.stream().filter(teaser -> !shown.contains(teaser.articleId()))
+                .map(ArticleTeaser::kind).filter(MAIN_PAGE_KINDS::contains).collect(Collectors.toSet());
+        return Optional.of(new MainPageView(faction, ticker(drafts, known), notes, lead, points, activities, more,
+                teasers.stream().anyMatch(teaser -> teaser.kind() == SourceKind.BRIEFING)));
+    }
+
+    @Override
+    public Optional<CategoryView> category(final String faction, final SourceKind kind, final String language,
+                                           final int page) {
+        return factions.contains(faction)
+                ? Optional.of(CategoryView.of(released(faction, kind, language), page)) : Optional.empty();
+    }
+
+    @Override
+    public Optional<List<ArticleTeaser>> calendar(final String faction, final SourceKind kind, final String language,
+                                                  final Instant from, final Instant to) {
+        if (!factions.contains(faction)) {
+            return Optional.empty();
         }
-        return Optional.of(new MainPageView(faction, ticker(drafts, known), row, lead, sections));
+        return Optional.of(released(faction, kind, language).stream()
+                .filter(teaser -> teaser.date() != null && !teaser.date().isBefore(from) && teaser.date().isBefore(to))
+                .sorted(Comparator.comparing(ArticleTeaser::date))
+                .toList());
+    }
+
+    /** The released articles of a kind on the pages of a faction, the latest release first. */
+    private List<ArticleTeaser> released(final String faction, final SourceKind kind, final String language) {
+        List<Article> found = readable(faction).stream().filter(article -> article.source().kind() == kind).toList();
+        return teasers(found, load(found), language);
     }
 
     @Override
@@ -138,15 +172,20 @@ public class NewsQueryService implements NewsQuery {
                 .noneMatch(other -> other.faction().equals(faction) && other.state() == ArticleState.RELEASED);
     }
 
-    private List<Article> defaultDecisionPoints(final String faction, final List<Article> own) {
+    /**
+     * The released articles of the faction, and the default articles of the decision points that it has no released
+     * article of its own about.
+     */
+    private List<Article> readable(final String faction) {
+        List<Article> own = articles.findByFactionAndState(faction, ArticleState.RELEASED);
         if (FactionCatalogue.DEFAULT.equals(faction)) {
-            return List.of();
+            return own;
         }
         Set<SourceRef> covered = own.stream().map(Article::source).collect(Collectors.toSet());
-        return articles.findByFactionAndState(FactionCatalogue.DEFAULT, ArticleState.RELEASED).stream()
-                .filter(NewsQueryService::isDecisionPoint)
-                .filter(article -> !covered.contains(article.source()))
-                .toList();
+        return Stream.concat(own.stream(),
+                articles.findByFactionAndState(FactionCatalogue.DEFAULT, ArticleState.RELEASED).stream()
+                        .filter(NewsQueryService::isDecisionPoint)
+                        .filter(article -> !covered.contains(article.source()))).toList();
     }
 
     private List<TickerItem> ticker(final List<Article> drafts, final Map<SourceRef, SourceObject> known) {
@@ -165,11 +204,20 @@ public class NewsQueryService implements NewsQuery {
                 .collect(Collectors.toMap(SourceObject::ref, Function.identity()));
     }
 
-    private static Optional<ArticleTeaser> teaser(final Article article, final Map<SourceRef, SourceObject> known,
-                                                  final String language) {
-        SourceObject source = known.get(article.source());
-        Instant happened = source == null ? null : source.happened();
-        return article.readerVariant(language).map(resolved -> ArticleTeaser.of(article, resolved, happened));
+    /** The teasers of the articles with a variant for the reader, the latest release first. */
+    private static List<ArticleTeaser> teasers(final List<Article> list, final Map<SourceRef, SourceObject> known,
+                                               final String language) {
+        return list.stream().flatMap(article -> {
+            SourceObject source = known.get(article.source());
+            Instant happened = source == null ? null : source.happened();
+            return article.readerVariant(language).map(resolved -> ArticleTeaser.of(article, resolved, happened))
+                    .stream();
+        }).sorted(BY_RELEASE).toList();
+    }
+
+    private static Stream<ArticleTeaser> ofKinds(final List<ArticleTeaser> teasers, final SourceKind... kinds) {
+        Set<SourceKind> wanted = Set.of(kinds);
+        return teasers.stream().filter(teaser -> wanted.contains(teaser.kind()));
     }
 
     private static boolean isDecisionPoint(final Article article) {

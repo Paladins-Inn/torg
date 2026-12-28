@@ -20,6 +20,7 @@ torg:
       test: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
 
 cen:
+  status-url: https://status.example.org/cen
   # The tests start the purge of closed user profiles themselves; the schedule stays off, so it never runs against the
   # synthetic test data (ADR-064).
   profile-purge:

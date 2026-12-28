@@ -21,8 +21,10 @@ import java.util.UUID;
 
 /**
  * Synthetic news of the main page of {@code delphi-council} for the web and UI tests (concept {@code testing.adoc}):
- * four released decision points with a title image (the latest is the lead article, the others fill the row of three),
- * released articles of each section kind, with several missions and rumours, of which only some have a title image, two
+ * four released decision points with a title image (the latest one is released last, so it is the lead article, and the
+ * others fill the row of three),
+ * released articles of each other kind, with several missions, rumours, and reports, more than the main page shows, of
+ * which only some have a title image, two
  * published source objects with drafts for the news ticker, an image that no article attaches, and the images of the
  * articles. The text of the lead article holds Markdown with a script, an image of the article, the foreign image, and a link to the DCIS, so the tests see the
  * sanitising. The lead article has an English and a German variant; all others only English.
@@ -52,18 +54,24 @@ public final class CenNewsData {
     public static final String TICKER_MISSION = "SYN-NEWS Ticker Mission";
     /** The name of the note to operatives in the ticker. */
     public static final String TICKER_NOTE = "SYN-NEWS Ticker Rumour";
-    /** The headline of the released mission in the sections. */
+    /** The headline of the first released mission, which the main page does not show. */
     public static final String SECTION_MISSION = "SYN-NEWS Section Mission";
     /** The number of decision points with a released article. */
     public static final int DECISION_POINTS = 4;
-    /** The number of section kinds with a released article. */
-    public static final int SECTIONS = 5;
-    /** The number of tiles of the section of the missions, and of the section of the notes to operatives. */
+    /** The number of areas of tiles on the main page: rumours, decision points, and missions with reports. */
+    public static final int SECTIONS = 3;
+    /** The number of tiles of the main page: four rumours, the lead article, three decision points, and eight others. */
+    public static final int MAIN_PAGE_TILES = 16;
+    /** The number of released missions, of released notes to operatives, and of released reports. */
     public static final int TILES = 6;
     /** The alternative text of the title images of the additional tiles. */
     public static final String TILE_ALT = "SYN-NEWS painted landscape";
 
     private static final int FIRST_TILE = 10;
+    /** The number before the articles of {@link #fill}. */
+    private static final int FILLED = 100;
+    private static final int DAYS_BETWEEN_TILES = 4;
+    private static final int SECONDS_PER_ARTICLE = 60;
     private static final int IMAGE_WIDTH = 960;
     private static final int IMAGE_HEIGHT = 640;
 
@@ -119,6 +127,7 @@ public final class CenNewsData {
 
         tiles(jdbc, "MISSION", "Mission", FIRST_TILE);
         tiles(jdbc, "NOTE_TO_OPERATIVES", "Rumour", FIRST_TILE + TILES);
+        tiles(jdbc, "REPORT", "Report", FIRST_TILE + 2 * TILES);
 
         source(jdbc, "MISSION", id(0x4, 1), TICKER_MISSION, "2026-12-21T12:00:00Z", Boolean.TRUE, false);
         draft(jdbc, id(0x5, 1), "MISSION", id(0x4, 1));
@@ -141,12 +150,28 @@ public final class CenNewsData {
         jdbc.update("DELETE FROM torg_image WHERE id::text LIKE ?", like);
     }
 
+    /**
+     * Adds released articles without a title image, so a category has several pages.
+     *
+     * @param jdbc  the database.
+     * @param kind  the kind of the sources, for example {@code OPERATIVE}.
+     * @param count the number of articles, below 100; the last one is the latest release.
+     */
+    public static void fill(final JdbcTemplate jdbc, final String kind, final int count) {
+        for (int number = FILLED + 1; number <= FILLED + count; number++) {
+            source(jdbc, kind, id(0x3, number), "SYN-NEWS Filler " + number, "2026-11-01T12:00:00Z", null, false);
+            released(jdbc, number, kind, id(0x3, number), "SYN-NEWS Filler " + number, "SYN-NEWS filler.",
+                    "SYN-NEWS text.");
+        }
+    }
+
     /** Further tiles of a section with teasers of different length; every third one has no title image. */
     private static void tiles(final JdbcTemplate jdbc, final String kind, final String name, final int first) {
         for (int index = 1; index < TILES; index++) {
             int number = first + index;
             String title = "SYN-NEWS " + name + " Tile " + index + (index % 2 == 0 ? " With a Longer Headline" : "");
-            source(jdbc, kind, id(0x3, number), title, "2026-12-01T12:00:00Z",
+            source(jdbc, kind, id(0x3, number), title,
+                    String.format("2026-12-%02dT12:00:00Z", 1 + index * DAYS_BETWEEN_TILES),
                     "MISSION".equals(kind) ? Boolean.TRUE : null, false);
             released(jdbc, number, kind, id(0x3, number), title,
                     "SYN-NEWS teaser of a tile. ".repeat(1 + index % 4).strip(), "SYN-NEWS text.");
@@ -222,7 +247,9 @@ public final class CenNewsData {
                                  final String title, final String teaser, final String text) {
         UUID id = article(number);
         boolean decisionPoint = "DECISION_POINT".equals(kind);
-        Timestamp released = Timestamp.from(RELEASED.plusSeconds(number * 60L));
+        // the lead article is the latest release
+        long order = number == DECISION_POINTS ? FILLED + 100L : number;
+        Timestamp released = Timestamp.from(RELEASED.plusSeconds(order * SECONDS_PER_ARTICLE));
         jdbc.update("INSERT INTO cen_article (id, version, faction_slug, source_kind, source_id, state, edited, created,"
                         + " modified, released, title_image_id) VALUES (?, 0, ?, ?, ?, 'RELEASED', true, ?, ?, ?, ?)",
                 id, FACTION, kind, source, released, released, released, decisionPoint ? IMAGE : null);

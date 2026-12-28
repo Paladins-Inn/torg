@@ -62,7 +62,7 @@ public class InfoArticleController {
                           final Locale locale, final HttpServletRequest request, final Model model) {
         var article = articles.viewBySlug(slug, locale)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var frame = frames.frame(request, locale, article.title(), frames.knownOrNull(faction), false);
+        var frame = frames.frame(request, locale, article.title(), frames.knownOrNull(faction));
         String notice = ArticleLanguage.differs(article.language(), locale)
                 ? frame.t().text("article.language-unavailable", locale.getDisplayLanguage(locale),
                         article.language().getDisplayLanguage(locale))
