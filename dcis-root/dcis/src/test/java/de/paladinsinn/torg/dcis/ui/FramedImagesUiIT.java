@@ -180,6 +180,8 @@ class FramedImagesUiIT extends DcisUiTestSupport {
         page.keyboard().press("ArrowRight");
         assertThat(page.locator("#f-symbol-mode-frame")).isChecked();
         assertThat(page.locator("#f-symbol-stage cropper-canvas")).isAttached();
+        // The script fills in the default frame a moment after the canvas; typing at that moment would mix both values.
+        assertThat(page.locator("#f-symbol-crop-height")).hasValue("80");
         page.locator("#f-symbol-crop-x").fill("50");
         page.locator("#f-symbol-crop-y").fill("25");
         page.locator("#f-symbol-crop-width").fill("50");
