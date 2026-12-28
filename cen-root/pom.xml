@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.cen</groupId>
   <artifactId>cen-root</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>cen-root</name>
   <description>Core Earth News (CEN) - self-contained news portal (ADR-065)</description>
