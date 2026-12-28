@@ -51,7 +51,9 @@ Both applications also need the same developer-facing API documentation (Swagger
     `spring-cloud-contract-dependencies` itself;
   * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
     libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
-    ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support;
+    ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support. The event publication
+    registry of Spring Modulith (`spring-modulith-starter-jpa`) is no part of it: no application uses the registry or
+    has its table;
   * Liquibase in scope `test` only: the applications use `spring-boot-starter-liquibase` in their tests. They get the
     test master changelog and the synthetic data from the dependency `<system>-data-test` ({adr-047}). The parent
     adds no test resource directory of another module;
@@ -74,8 +76,8 @@ Both applications also need the same developer-facing API documentation (Swagger
 
 == Consequences
 
-* `dcis` inherits libraries that only the Torg Codex uses (JTE, Quartz, mail, Spring Modulith JPA, Spring
-  Cloud Contract). This is accepted for the sake of one consistent build; the auto-configurations stay inactive or
+* `dcis` inherits libraries that only the Torg Codex uses (JTE, Quartz, mail, Spring Cloud
+  Contract). This is accepted for the sake of one consistent build; the auto-configurations stay inactive or
   use in-memory defaults as long as `dcis` does not configure them.
 * Swagger UI (`/swagger-ui.html`) and the generated OpenAPI document (`/v3/api-docs`) are available in both
   applications on the application port and open without authentication. They document `/api/**` and, in the Torg
@@ -108,6 +110,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The parent no longer brings the event publication registry of Spring Modulith, which no application used.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16

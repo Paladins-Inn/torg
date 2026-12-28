@@ -60,8 +60,8 @@ applicationEventPublisher.publishEvent(new UserCreatedEvent(id, "Alice"));
 
 A listener that works after the commit is a plain `@EventListener`. It registers a transaction synchronisation. The toasts
 ({adr-024}), the published events ({adr-003}), and the history ({adr-053}) do this. `@TransactionalEventListener` MUST NOT
-be used: the event publication registry of Spring Modulith is on the class path of the applications and would store
-each event of such a listener in a table that they do not have.
+be used: an event publication registry, such as the one of Spring Modulith, would store each event of such a listener.
+The applications have no such registry ({adr-039}).
 
 The callback of the commit still holds the database connection. A listener MUST NOT open a new transaction in it: with a
 small pool, it would wait for a connection that it blocks itself. The `HistoryWriter` of `torg-security` shows the way

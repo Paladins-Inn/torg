@@ -301,13 +301,11 @@
       <groupId>net.ttddyy.observation</groupId>
       <artifactId>datasource-micrometer-spring-boot</artifactId>
     </dependency>
+    <!-- Without spring-modulith-starter-jpa: no application uses its event publication registry or has its table
+         (ADR-039). -->
     <dependency>
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.modulith</groupId>
-      <artifactId>spring-modulith-starter-jpa</artifactId>
     </dependency>
 
     <dependency>

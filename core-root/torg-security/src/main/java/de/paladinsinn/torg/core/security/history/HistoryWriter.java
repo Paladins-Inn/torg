@@ -117,8 +117,8 @@ public class HistoryWriter {
             store(List.of(task));
             return;
         }
-        // No @TransactionalEventListener: the event publication registry of Spring Modulith, which is on the class path of
-        // the applications, would store every event of such a listener in a table that they do not have.
+        // No @TransactionalEventListener: an event publication registry on the class path of an application, for example of
+        // Spring Modulith, would store every event of such a listener in the database of the application.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(final int status) {
