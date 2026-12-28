@@ -100,7 +100,8 @@ The following table describes these modules.
   `ImageFieldTexts` from the bundle `i18n/torg-images`) and its script `/torg/js/image-field.js` give the forms of
   the applications an upload with drag-and-drop and paste ({adr-042}).
   The framing of an image (focal point or frame) is stored with it; `ImageFramingForm` reads it from the form, and
-  `ImageRendition` with `torg/images/framedImage.jte` shows the region of a use as CSS ({adr-042}).
+  `ImageRendition` with `torg/images/framedImage.jte` shows the region of a use as CSS. `FramedImages`
+  reads the framings of all images of a page with one query ({adr-042}).
   `SafeRemoteImageFetcher` imports an image from another website once, guarded against server-side request forgery;
   `TorgRemoteImageImportAutoConfiguration` wires it only with `torg.images.remote-import.enabled` and Apache
   HttpClient 5 on the class path of the application ({adr-042}).

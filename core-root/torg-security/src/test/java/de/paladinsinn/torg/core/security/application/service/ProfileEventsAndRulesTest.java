@@ -40,6 +40,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -77,7 +78,7 @@ class ProfileEventsAndRulesTest {
 
     private UserProfileEvent published() {
         ArgumentCaptor<UserProfileEvent> event = ArgumentCaptor.forClass(UserProfileEvent.class);
-        verify(events).publish(event.capture());
+        verify(events, atLeastOnce()).publish(event.capture());
         return event.getValue();
     }
 

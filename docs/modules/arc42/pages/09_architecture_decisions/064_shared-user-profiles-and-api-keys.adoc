@@ -364,6 +364,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * `torg-security` also publishes `UserProfileCreated` when the first login creates a profile, `UserProfileRenamed`
     when the name changes, and `UserProfileDeleted` for every profile that the purge deletes. The purge of the
     persistence port reports the IDs of the deleted profiles for it.
+  * Every other change of a profile, its connections, its API keys, or its history publishes `UserProfileChanged` with
+    the type of its history event and the profile of the user who made it. The toasts about the result of an action come
+    from these events ({adr-024}).
   * These events carry the ID and the name of the profile only (`UserProfileDeleted` the ID only), never the user
     name, a contact, a key, or the OpenID Connect identity.
   * The DCIS sends them as `dcis.user-profile.created`, `dcis.user-profile.updated`, and `dcis.user-profile.deleted`
@@ -602,6 +605,9 @@ The following table lists the changes of this ADR ({adr-001}).
   not available, the roles of the token alone no longer count for a bearer token or a login. A change in the
   Keycloak admin console still reaches the profile only at a login, a reload, with a newer token, or at the role check
   of an API key.
+| 2026-12-27
+| Every change of a profile, its connections, its API keys, or its history publishes an event, and the toasts of the
+  profile pages come from the events ({adr-024}).
 | 2026-12-27
 | The role form offers the scopes of a closed list as choices instead of a text field. An application MAY hide the API
   keys on the profile pages (`torg.security.web.api-keys.enabled`). Core Earth News uses the shared profile pages

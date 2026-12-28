@@ -87,7 +87,13 @@
                         @for(var image : images.images())
                             <figure class="col-12 col-sm-6 col-lg-4 mb-0">
                                 <div class="card h-100"><div class="card-body">
-                                    <img class="img-fluid dcis-faction-image" src="${image.src()}" alt="${image.alt()}">
+                                    <%-- Only the symbol image shows its focal point or frame; a logo and a favicon stay whole. --%>
+                                    !{var rendition = image.image() == null ? null : image.image().rendition(de.paladinsinn.torg.dcis.web.model.ImageUse.SYMBOL.aspect());}
+                                    @if(rendition != null)
+                                        @template.torg.images.framedImage(rendition = rendition, src = image.src(), alt = image.alt(), boxClass = "dcis-faction-symbol")
+                                    @else
+                                        <img class="img-fluid dcis-faction-image" src="${image.src()}" alt="${image.alt()}">
+                                    @endif
                                     <figcaption class="mt-2">
                                         <strong>${image.legend()}</strong>
                                         @if(!image.alt().isEmpty())<br><span class="text-muted">${image.alt()}</span>@endif

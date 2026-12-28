@@ -78,19 +78,19 @@ public class NoteViewMapper {
     }
 
     /**
-     * @param ctx  the context path.
-     * @param note the note.
+     * @param frame the layout data.
+     * @param note  the note.
      * @return the tile of the note.
      */
-    public NoteTile tile(final String ctx, final NoteToOperatives note) {
+    public NoteTile tile(final Frame frame, final NoteToOperatives note) {
         return new NoteTile(
-                ctx + NotePagesController.LIST + "/" + note.getId(),
+                frame.url(NotePagesController.LIST + "/" + note.getId()),
                 note.getName(),
                 factionNames(note),
                 time.date(note.getPublishDate()),
                 time.date(note.getStart()) + " – " + time.date(note.getEnd()),
                 note.isDeleted(),
-                PortraitUrls.resolve(note.getImageUrl(), ctx));
+                frame.image(note.getImageUrl()));
     }
 
     /**
@@ -106,7 +106,7 @@ public class NoteViewMapper {
         return new NoteListView(frame, filter.text(), filter.includeDeleted(),
                 DeletedEntries.mayInclude(caller),
                 NoteToOperativesVisibility.canManage(caller), list + "/new", list,
-                page.content().stream().map(note -> tile(frame.ctx(), note)).toList(),
+                page.content().stream().map(note -> tile(frame, note)).toList(),
                 Paging.of(page, number -> pageUrl(list, filter, number)));
     }
 
@@ -144,7 +144,7 @@ public class NoteViewMapper {
                 String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
                 note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
                 base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
-                frame.ctx() + NotePagesController.LIST, PortraitUrls.resolve(note.getImageUrl(), frame.ctx()));
+                frame.ctx() + NotePagesController.LIST, frame.image(note.getImageUrl()));
     }
 
     /**

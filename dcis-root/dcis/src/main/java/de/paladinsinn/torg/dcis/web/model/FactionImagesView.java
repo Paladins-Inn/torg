@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 import java.util.List;
 
 /**
@@ -24,7 +26,9 @@ public record FactionImagesView(List<Shown> images, boolean canEdit, String edit
      * @param alt       the alternative text; empty if none is given.
      * @param sourceUrl the URL of an imported image, only for {@code ORGA} and {@code ADMIN}; {@code null} for an upload
      *                  and for every other viewer.
+     * @param image     the image with its framing for the symbol image (ADR-042); {@code null} for a logo and a favicon,
+     *                  which show whole.
      */
-    public record Shown(String legend, String src, String alt, String sourceUrl) {
+    public record Shown(String legend, String src, String alt, String sourceUrl, FramedImage image) {
     }
 }

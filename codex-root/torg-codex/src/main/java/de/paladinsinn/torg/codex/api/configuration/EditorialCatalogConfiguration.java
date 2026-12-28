@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.api.configuration;
 
+import de.paladinsinn.drivethru.adapter.out.event.SpringDomainEventPublisherAdapter;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
@@ -43,6 +44,7 @@ import de.paladinsinn.torg.codex.domain.model.Vehicle;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -103,11 +105,12 @@ public class EditorialCatalogConfiguration {
     EditorialCatalogService editorialCatalog(EditorialSources sources, ObjectProvider<EditorialPermissionsPort> permissions,
                                              ObjectProvider<EditorialActorPort> actors, EditorialCatalogWritePort writer,
                                              EditorialReferenceLookup references,
-                                             EditorialRelationships relationships, EditorialTags editorialTags) {
+                                             EditorialRelationships relationships, EditorialTags editorialTags,
+                                             ApplicationEventPublisher publisher) {
         return new EditorialCatalogService(sources, grants(permissions), actors.getIfAvailable(() -> Optional::empty),
                 writer, references, relationships,
                 editorialMarkupValidator(references))
-                .withTags(editorialTags);
+                .withTags(editorialTags).withEvents(new SpringDomainEventPublisherAdapter(publisher));
     }
 
     /** Shared markup check of editorial drafts and saves, resolving references through the reference lookup. */

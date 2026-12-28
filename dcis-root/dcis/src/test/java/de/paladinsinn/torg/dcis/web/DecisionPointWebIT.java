@@ -136,8 +136,7 @@ class DecisionPointWebIT {
             String detail = page(LIST + "/" + rated + "/rows", login(role));
             assertThat(detail).as(role).contains("id=\"dcis-tab-evaluation\"")
                     .doesNotContain("id=\"dcis-tab-rows\"", "id=\"dcis-pane-operatives\"", "/rate\"");
-            mvc.perform(get(LIST + "/" + unrated).with(login(role))).andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", NOT_FOUND));
+            mvc.perform(get(LIST + "/" + unrated).with(login(role))).andExpect(Notices.notFound());
             mvc.perform(get(LIST + "/" + rated + "/operatives").header("HX-Request", "true").with(login(role)))
                     .andExpect(status().isForbidden());
             mvc.perform(get(LIST + "/new").with(login(role))).andExpect(status().isForbidden());

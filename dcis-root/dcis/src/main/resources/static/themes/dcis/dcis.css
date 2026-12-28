@@ -934,8 +934,16 @@ body.dcis-theme.dcis-cosm-tharkold,
     border: 1px solid rgba(0, 0, 0, 0.15);
 }
 
-/* The title image at the top of the detail page of a mission, a report, or a note to operatives. */
-.dcis-title-image img {
+/*
+ * The title image at the top of the detail page of a mission, a report, a note to operatives, or a decision point. An
+ * uploaded image shows its framing in a box of 16:9 (ADR-042); an external image has no framing.
+ */
+.dcis-title-image.torg-framed-image {
+    max-width: calc(16rem * 16 / 9);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.dcis-title-image:not(.torg-framed-image) img {
     width: 100%;
     max-height: 16rem;
     object-fit: cover;
@@ -1030,6 +1038,13 @@ body.dcis-theme.dcis-cosm-tharkold,
     max-height: 12rem;
     object-fit: contain;
 }
+
+/* The symbol image with its framing (ADR-042), as high as the other images of the faction. */
+.dcis-faction-symbol {
+    max-width: calc(12rem * 16 / 9);
+}
+
+/*
  * The pie charts of the evaluation of a decision point (ADR-062): server-generated SVG that scales with the width of
  * its figure and never grows wider than the page, so a phone shows it without horizontal scrolling.
  */

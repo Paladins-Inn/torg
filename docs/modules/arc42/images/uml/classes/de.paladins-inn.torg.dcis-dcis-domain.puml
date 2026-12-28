@@ -757,6 +757,18 @@ class HistoryEntry {
 }
 
 
+class HistoryEntryAdded {
+	{field} -actor : UUID
+	{field} -ownerId : UUID
+	{method} +actor () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownerId () : UUID
+	{method} +ownerType () : HistoryOwnerType
+	{method} +toString () : String
+}
+
+
 class HistoryEntryBuilder {
 	{field} -created : OffsetDateTime
 	{field} -creator : UUID
@@ -1592,6 +1604,8 @@ FactionXpEvent *--  FactionXp : account
 FactionXpEvent ..|>  HistoryEvent
 HistoryEntry *--  HistoryOwnerType : ownerType
 HistoryEntry *--  HistoryType : type
+HistoryEntryAdded *--  HistoryOwnerType : ownerType
+HistoryEntryAdded ..|>  DcisEvent
 HistoryEntryBuilder -->  HistoryOwnerType : ownerType
 HistoryEntryBuilder -->  HistoryType : type$value
 HistoryEvent ..|>  DcisEvent

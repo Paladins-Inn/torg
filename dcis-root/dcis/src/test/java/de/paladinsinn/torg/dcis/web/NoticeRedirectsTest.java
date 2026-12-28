@@ -5,11 +5,14 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.dcis.web.model.Notice;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +28,7 @@ class NoticeRedirectsTest {
     private static MockHttpServletRequest request(final String method, final String path) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, "/dcis" + path);
         request.setContextPath("/dcis");
-        return request;
+        return ToastContext.in(request);
     }
 
     @Test
@@ -39,6 +42,18 @@ class NoticeRedirectsTest {
     }
 
     @Test
+    void aSignedInUserWithoutASessionGetsTheCodeInTheRedirect() {
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "x"));
+        try {
+            NoticeRedirects.notFound(request("GET", "/briefings/x"), response);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        assertThat(response.getHeader("Location")).isEqualTo("/dcis/?notice=not-found");
+    }
+
+    @Test
     void htmxGetsTheOriginalStatusAndTheHeaderOfItsRedirect() {
         MockHttpServletRequest request = request("GET", "/operative/x/briefings");
         request.addHeader("HX-Request", "true");
@@ -46,7 +61,7 @@ class NoticeRedirectsTest {
         assertThat(NoticeRedirects.notFound(request, response)).isNull();
 
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isEqualTo(Notice.NOT_FOUND.trigger());
+        assertThat(response.getHeader(UserToasts.HX_TRIGGER)).contains("\"code\":\"not-found\"");
         assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isNull();
         assertThat(response.getHeader("Location")).isNull();
     }
@@ -82,7 +97,7 @@ class NoticeRedirectsTest {
         NoticeRedirects.notFound(request, response);
 
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isEqualTo(Notice.NOT_FOUND.trigger());
+        assertThat(response.getHeader(UserToasts.HX_TRIGGER)).contains("\"code\":\"not-found\"");
         assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isNull();
         assertThat(response.getHeader("Location")).isNull();
     }

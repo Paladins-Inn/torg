@@ -255,6 +255,32 @@ class DecisionPointPagesControllerTest {
     }
 
     @Test
+    void theFramingIsStoredForAnUploadAndForTheUnchangedImageOnly() {
+        UUID other = UUID.fromString("00000000-0000-4000-8000-00000000d0b4");
+        DecisionPoint framed = point.toBuilder().image(IMAGE).build();
+        List<String> factionSlugs = List.of("alpha");
+        when(images.choose(eq("/images/" + IMAGE), any())).thenReturn(Optional.of(IMAGE));
+        when(images.choose(eq("/images/" + other), any())).thenReturn(Optional.of(other));
+        when(command.update(any(), any(), any(), any())).thenAnswer(call -> call.getArgument(1));
+        when(command.create(any(), any(), any())).thenAnswer(call -> call.getArgument(0));
+
+        // A stored image chosen for a decision point without image, and one that replaces another image.
+        controller.edit(ID, input(null, "/images/" + IMAGE, null, null, factionSlugs), auth, request, response, model);
+        when(query.findById(ID, false, ORGA)).thenReturn(Optional.of(framed));
+        controller.edit(ID, input(null, "/images/" + other, null, null, factionSlugs), auth, request, response, model);
+        controller.create(input(null, "/images/" + IMAGE, null, null, factionSlugs), auth, request, response, model);
+        verify(imageFields, never()).frame(any(), any(), anyBoolean(), any());
+
+        controller.edit(ID, input(null, "/images/" + IMAGE, null, null, factionSlugs), auth, request, response, model);
+        verify(imageFields).frame("image", IMAGE, false, ORGA);
+
+        when(imageFields.resolve(any(), any(), anyBoolean(), any(), any()))
+                .thenReturn(new ImageFields.Image(null, other));
+        controller.edit(ID, input(null, null, null, null, factionSlugs), auth, request, response, model);
+        verify(imageFields).frame("image", other, true, ORGA);
+    }
+
+    @Test
     void aDateThatIsNoDateAndTheViolationsOfTheUseCaseShowTheFormAgain() {
         when(query.newDecisionPoint(null)).thenReturn(point);
         doThrow(new InvalidDecisionPointException(List.of(Violation.of("name", Violation.REQUIRED))))

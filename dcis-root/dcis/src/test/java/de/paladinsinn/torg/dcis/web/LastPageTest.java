@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.web;
 
-import de.paladinsinn.torg.dcis.web.model.Notice;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,33 +33,33 @@ class LastPageTest {
     }
 
     private static String lastPage(final String referer) {
-        return LastPage.withNotice(request(referer), Notice.NOT_FOUND).orElse(null);
+        return LastPage.of(request(referer)).orElse(null);
     }
 
     @Test
-    void aPageOfThisSiteIsTheLastPageWithTheNotification() {
+    void aPageOfThisSiteIsTheLastPage() {
         assertThat(lastPage("https://dcis.example.invalid/dcis/briefings"))
-                .isEqualTo("/briefings?notice=not-found");
+                .isEqualTo("/briefings");
         assertThat(lastPage("https://DCIS.example.invalid:443/dcis/missions?q=raid&page=2"))
-                .isEqualTo("/missions?q=raid&page=2&notice=not-found");
+                .isEqualTo("/missions?q=raid&page=2");
         assertThat(lastPage("https://dcis.example.invalid/dcis/"))
-                .isEqualTo("/?notice=not-found");
+                .isEqualTo("/");
     }
 
     @Test
-    void anOldNotificationOfTheLastPageIsReplacedAndNeverRepeated() {
+    void anOldNotificationOfTheLastPageIsNeverRepeated() {
         assertThat(lastPage("https://dcis.example.invalid/dcis/missions?notice=not-found"))
-                .isEqualTo("/missions?notice=not-found");
+                .isEqualTo("/missions");
         assertThat(lastPage("https://dcis.example.invalid/dcis/missions?q=a&notice=login-required&&notice&page=2"))
-                .isEqualTo("/missions?q=a&page=2&notice=not-found");
+                .isEqualTo("/missions?q=a&page=2");
         assertThat(lastPage("https://dcis.example.invalid/dcis/missions?%6Eotice=x&q=b"))
-                .isEqualTo("/missions?q=b&notice=not-found");
+                .isEqualTo("/missions?q=b");
     }
 
     @Test
     void thePathIsNormalisedAndStaysBelowTheContextPath() {
         assertThat(lastPage("https://dcis.example.invalid/dcis/missions/../briefings"))
-                .isEqualTo("/briefings?notice=not-found");
+                .isEqualTo("/briefings");
         assertThat(lastPage("https://dcis.example.invalid/dcis/../other/missions")).isNull();
     }
 
@@ -69,12 +68,12 @@ class LastPageTest {
         MockHttpServletRequest plain = request("http://dcis.example.invalid/dcis/missions");
         plain.setScheme("http");
         plain.setServerPort(80);
-        assertThat(LastPage.withNotice(plain, Notice.NOT_FOUND)).contains("/missions?notice=not-found");
+        assertThat(LastPage.of(plain)).contains("/missions");
 
         MockHttpServletRequest local = request("http://dcis.example.invalid:8080/dcis/missions");
         local.setScheme("http");
         local.setServerPort(8080);
-        assertThat(LastPage.withNotice(local, Notice.NOT_FOUND)).contains("/missions?notice=not-found");
+        assertThat(LastPage.of(local)).contains("/missions");
     }
 
     @ParameterizedTest

@@ -25,7 +25,12 @@ final class Notices {
 
     /** @return the redirect of a page that does not exist. */
     static ResultMatcher notFound() {
-        return redirect("/?notice=not-found");
+        // The toast of a signed-in user waits in the session; a visitor gets the code in the address (ADR-024).
+        return result -> {
+            String location = String.valueOf(result.getResponse().getRedirectedUrl());
+            (location.contains("notice=") ? redirect("/?notice=not-found") : Toasts.redirect("/", "not-found"))
+                    .match(result);
+        };
     }
 
     private static ResultMatcher redirect(final String target) {

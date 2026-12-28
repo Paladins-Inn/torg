@@ -12,7 +12,10 @@
      live             the id of the live region of the layout.
      main             the id of the main landmark, which takes the focus of the last closed toast.
      requestFailures  whether the script shows a toast for a failed htmx request; false if the application does.
-     toasts           the toasts of the page; null for none. --%>
+     toasts           further toasts of the application; null for none.
+
+     The region takes the toasts of the user (UserToasts): those of the request and those that a redirect kept for this
+     page. They are rendered visible, so they show without JavaScript. --%>
 @param String id
 @param String storageKey
 @param boolean history
@@ -33,5 +36,8 @@
      data-text-failed-title="${text.apply("messages.request-failed.title")}"
      data-text-failed="${text.apply("messages.request-failed.text")}"
      data-text-bell="${text.apply("messages.bell")}" data-text-unread="${text.apply("messages.bell.unread")}">
+    @for(var toast : de.paladinsinn.torg.core.content.message.UserToasts.forPage(java.util.Locale.forLanguageTag(text.apply("messages.language"))))
+        @template.torg.messages.toast(toast = toast, text = text)
+    @endfor
     @if(toasts != null)${toasts}@endif
 </div>

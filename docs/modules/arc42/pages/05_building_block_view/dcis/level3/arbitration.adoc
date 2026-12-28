@@ -105,9 +105,11 @@ with the toast `arbitration-judge-conflict`, which names no reason.
 | The history fragment ({adr-053}).
 |===
 
-* Every successful change leads back with a toast: `arbitration-saved`, `arbitration-deleted`, or
-  `arbitration-restored` ({adr-024}).
-* A rejected form answers `422` and shows the errors in an alert; the fields with an error carry `aria-invalid`.
+* Every successful change leads back with a toast: `arbitration-saved`, `arbitration-deleted`,
+  `arbitration-restored`, `arbitration-concluded`, `arbitration-judge-assigned`, or `arbitration-blocklist-saved`
+  ({adr-024}).
+* A rejected form answers `422` and shows the errors in an alert, whose entries link to the fields. The fields with
+  an error carry `aria-invalid` and name the error text through `aria-describedby`.
   After an HTMX swap of the list, the number of found arbitrations goes to the live region
   (concept xref:08_concepts/accessability.adoc[Accessibility]).
 * Times show in the time zone of the user ({adr-044}).

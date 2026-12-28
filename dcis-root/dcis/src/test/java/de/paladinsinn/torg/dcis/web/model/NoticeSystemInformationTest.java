@@ -11,15 +11,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NoticeSystemInformationTest {
     @Test
-    void theNotificationsOfTheSystemInformationLeadToTheirPageAsToasts() {
-        assertThat(Notice.of("system-information-saved")).contains(Notice.SYSTEM_INFORMATION_SAVED);
-        assertThat(Notice.of("system-information-deleted")).contains(Notice.SYSTEM_INFORMATION_DELETED);
+    void aConflictLeadsToThePageAsAToastAndTheResultsAreNoNotifications() {
         assertThat(Notice.of("system-information-conflict")).contains(Notice.SYSTEM_INFORMATION_CONFLICT);
-        assertThat(Notice.SYSTEM_INFORMATION_SAVED.at(Frame.SYSTEM_INFORMATION))
-                .isEqualTo("/admin/system-information?notice=system-information-saved");
-        assertThat(Notice.SYSTEM_INFORMATION_SAVED.path()).isEqualTo("/?notice=system-information-saved");
+        assertThat(Notice.SYSTEM_INFORMATION_CONFLICT.at(Frame.SYSTEM_INFORMATION))
+                .isEqualTo("/admin/system-information?notice=system-information-conflict");
+        assertThat(Notice.SYSTEM_INFORMATION_CONFLICT.at("/x?tab=a"))
+                .isEqualTo("/x?tab=a&notice=system-information-conflict");
         assertThat(Notice.SYSTEM_INFORMATION_CONFLICT.severity().autoHide()).isFalse();
-        assertThat(Notice.SYSTEM_INFORMATION_SAVED.severity().autoHide()).isTrue();
-        assertThat(Notice.SYSTEM_INFORMATION_DELETED.inPlace()).isFalse();
+        // The result of an action comes from its event (ADR-024), so no address can show one.
+        assertThat(Notice.of("system-information-saved")).isEmpty();
+        assertThat(Notice.of("system-information-deleted")).isEmpty();
     }
 }

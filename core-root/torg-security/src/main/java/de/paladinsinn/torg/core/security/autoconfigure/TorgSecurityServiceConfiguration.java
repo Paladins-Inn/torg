@@ -113,12 +113,12 @@ public class TorgSecurityServiceConfiguration {
             @Qualifier(TorgSecurityAutoConfiguration.LINK_CODE_DIGEST) final SecretDigest codeDigest,
             @Qualifier(TorgSecurityAutoConfiguration.DISCORD_ID_DIGEST) final SecretDigest discordIdDigest,
             final TorgSecurityProperties properties, final ObjectProvider<Clock> clock,
-            final BeanFactory beanFactory) {
+            final ObjectProvider<UserProfileEventPublisher> events, final BeanFactory beanFactory) {
         return transactional(DiscordLinkService.builder()
                 .profiles(profiles).codes(codes).access(access).codeDigest(codeDigest)
                 .discordIdDigest(discordIdDigest)
                 .linkCodeLifetime(properties.getProfile().getLinkCodeLifetime())
-                .random(new SecureRandom()).clock(clock(clock)).ids(ids())
+                .random(new SecureRandom()).clock(clock(clock)).ids(ids()).events(events(events))
                 .build(), beanFactory);
     }
 

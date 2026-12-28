@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.web.model.Notice;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.View;
@@ -45,6 +46,17 @@ final class PageSupport {
     static String redirect(final HttpServletRequest request, final String path) {
         request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
         return "redirect:" + path;
+    }
+
+    /**
+     * @param request the request.
+     * @param path    the target below the context path.
+     * @param notice  the notification that the target shows as a toast, for example a conflict; never the result of an
+     *                action, whose toast comes from its domain event (ADR-024).
+     * @return the redirect that answers a POST with 303.
+     */
+    static String redirect(final HttpServletRequest request, final String path, final Notice notice) {
+        return redirect(request, NoticeRedirects.announce(request, notice, path));
     }
 
     /**

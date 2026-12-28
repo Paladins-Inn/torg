@@ -7,10 +7,13 @@ package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
+import de.paladinsinn.torg.codex.application.port.in.EditorialEntrySaved;
 import de.paladinsinn.torg.codex.application.port.out.EditorialActorPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.out.EditorialReferenceLookup;
+import de.paladinsinn.torg.codex.domain.event.DomainEvent;
+import de.paladinsinn.torg.codex.domain.event.DomainEventPublisher;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
@@ -73,18 +76,22 @@ public class EditorialCatalogService implements EditorialCatalog {
     /** The tags of catalog entries (ADR-035); {@code withTags} returns these use cases with other tags. */
     @With
     private final EditorialTags tags;
+    /** The publisher of the saved entries; {@code withEvents} returns these use cases with a publisher. */
+    @With
+    private final DomainEventPublisher events;
 
     /**
-     * Editorial use cases without tag assignments; see {@code withTags}.
+     * Editorial use cases without tag assignments and without events; see {@code withTags} and {@code withEvents}.
      *
-     * <p>Explicit constructor: it sets the default {@link EditorialTags#NONE}, which Lombok cannot express.
+     * <p>Explicit constructor: it sets the defaults, which Lombok cannot express.
      */
     public EditorialCatalogService(EditorialSources sources, EditorialPermissionsPort permissions,
                                    EditorialActorPort actors, EditorialCatalogWritePort writer,
                                    EditorialReferenceLookup references,
                                    EditorialRelationships relationships, EditorialMarkupValidator markupValidator) {
         this(sources, permissions, actors, writer, references, relationships, markupValidator,
-                EditorialTags.NONE);
+                EditorialTags.NONE, event -> {
+                });
     }
 
     /**
@@ -157,6 +164,8 @@ public class EditorialCatalogService implements EditorialCatalog {
         } catch (EditorialCatalogWritePort.RejectedWriteException rejected) {
             throw rejected();
         }
+        events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
+                new EditorialEntrySaved(draft.area().slug(), id, true, actor)));
         CatalogEntry created = EditorialFields.withId(draft.proposed(), id);
         return record(created, stored(draft.area(), created), 0L);
     }
@@ -180,6 +189,8 @@ public class EditorialCatalogService implements EditorialCatalog {
         } catch (EditorialCatalogWritePort.RejectedWriteException rejected) {
             throw rejected();
         }
+        events.publish(new DomainEvent<>(EditorialEntrySaved.TYPE,
+                new EditorialEntrySaved(draft.area().slug(), id, false, actor)));
         return record(draft.proposed(), stored(draft.area(), draft.proposed()), revision);
     }
 

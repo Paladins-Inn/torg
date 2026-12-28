@@ -8,6 +8,8 @@ package de.paladinsinn.torg.cen.architecture;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import de.paladinsinn.torg.core.application.message.ActionToasts;
+import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -74,5 +76,17 @@ class CenArchitectureTest {
     void thePersistenceAdaptersLiveInTheAdapterPackage() {
         classes().that().resideInAPackage("de.paladinsinn.torg.cen.data..").and().haveSimpleNameEndingWith("Adapter")
                 .should().resideInAPackage("de.paladinsinn.torg.cen.data.adapter..").check(CLASSES);
+    }
+
+    /** The toast about the result of an action comes from the listener of its domain event, never from the action. */
+    @Test
+    void onlyTheListenersOfTheEventsAskForTheToastOfAResult() {
+        noClasses().that().haveSimpleNameNotEndingWith("ToastListener")
+                .and().resideOutsideOfPackages(UserToastRequested.class.getPackageName(),
+                        "de.paladinsinn.torg.core.content.message")
+                .should().dependOnClassesThat().belongToAnyOf(ActionToasts.class)
+                .orShould().accessField(UserToastRequested.Severity.class, "SUCCESS")
+                .because("ADR-024: a result follows the commit of the action")
+                .check(CLASSES);
     }
 }

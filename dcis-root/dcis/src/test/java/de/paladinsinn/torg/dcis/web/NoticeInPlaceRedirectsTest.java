@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.dcis.web.model.Notice;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -23,12 +24,12 @@ class NoticeInPlaceRedirectsTest {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/dcis" + path);
         request.setContextPath("/dcis");
         request.addHeader("HX-Request", "true");
-        return request;
+        return ToastContext.in(request);
     }
 
     private static void assertInPlace(final MockHttpServletResponse response) {
         assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isEqualTo(Notice.NOT_FOUND.trigger());
+        assertThat(response.getHeader(UserToasts.HX_TRIGGER)).contains("\"code\":\"not-found\"");
         assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isNull();
         assertThat(response.getHeader("Location")).isNull();
         assertThat(response.getContentLength()).isZero();
@@ -74,6 +75,6 @@ class NoticeInPlaceRedirectsTest {
 
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isEqualTo("/dcis/?notice=login-required");
-        assertThat(response.getHeader(NoticeRedirects.HX_TRIGGER)).isNull();
+        assertThat(response.getHeader(UserToasts.HX_TRIGGER)).isNull();
     }
 }

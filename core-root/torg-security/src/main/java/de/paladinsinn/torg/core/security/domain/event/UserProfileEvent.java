@@ -13,7 +13,7 @@ import java.util.UUID;
  * name, a contact, a key, or the OpenID Connect identity.
  */
 public sealed interface UserProfileEvent permits UserProfileCreated, UserProfileRenamed, UserProfileRolesChanged,
-        UserProfileLocked, UserProfileClosed, UserProfileDeleted {
+        UserProfileLocked, UserProfileClosed, UserProfileDeleted, UserProfileChanged {
     /**
      * @return the id of the profile.
      */

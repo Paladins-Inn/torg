@@ -117,6 +117,28 @@ class DefaultSystemInformationAuthorResolver {
 }
 
 
+class FramedImage {
+	{field} -id : UUID
+	{field} -src : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +page () : FramedImages
+	{method} +rendition ( aspect : double ) : ImageRendition
+	{method} +src () : String
+	{method} +toString () : String
+}
+
+
+class FramedImages {
+	{field} -found : Map
+	{field} -images : ImageQuery
+	{field} -pending : Set
+	{method} +of ( src : String , id : UUID ) : FramedImage
+	{method} ~rendition ( id : UUID , aspect : double ) : ImageRendition
+}
+
+
 interface HostResolver {
 	{method}  {abstract} +resolve ( host : String ) : InetAddress[]
 }
@@ -214,6 +236,7 @@ class ImageEntityMapperImpl {
 
 interface ImageEntityRepository {
 	{method}  {abstract} +findDetailsById ( id : UUID ) : Optional
+	{method}  {abstract} +findDetailsByIdIn ( ids : Collection ) : List
 	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
 }
 
@@ -408,6 +431,7 @@ class InvalidTimestampException {
 
 class JpaImagePersistenceAdapter {
 	{method} +deleteById ( id : UUID ) : void
+	{method} +findAllDetails ( ids : Collection ) : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findDetails ( id : UUID ) : Optional
 	{method} +replaceOwner ( owner : String , replacement : String ) : int
@@ -601,6 +625,13 @@ class SystemInformationController {
 	{method}  {static} -requireAdmin ( caller : SystemInformationCaller ) : void
 	{method} ~unauthenticated () : ResponseEntity
 	{method} +withdraw ( authentication : Authentication ) : ResponseEntity
+}
+
+
+class SystemInformationDeleted {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -820,6 +851,13 @@ class SystemInformationRow {
 }
 
 
+class SystemInformationSaved {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class SystemInformationSummaryDto {
 	{field} -archived : String
 	{field} -author : String
@@ -879,6 +917,18 @@ class SystemInformationTextField {
 class SystemInformationTexts {
 	{field} {static} +BUNDLE : String
 	{method}  {static} +forLocale ( locale : Locale ) : Function
+}
+
+
+class SystemInformationToastListener {
+	{field} {static} -CODES : List
+	{field} {static} +CONFLICT : String
+	{field} {static} +DELETED : String
+	{field} {static} +SAVED : String
+	{field} -publisher : ApplicationEventPublisher
+	{method} +on ( event : SystemInformationDeleted ) : void
+	{method} +on ( event : SystemInformationSaved ) : void
+	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
 }
 
 
@@ -1004,6 +1054,12 @@ class TorgImagesProperties {
 }
 
 
+class TorgMessagesAutoConfiguration {
+	{method} ~torgUserToastConfigurer ( toasts : UserToasts ) : WebMvcConfigurer
+	{method} ~torgUserToasts ( texts : ObjectProvider , clock : ObjectProvider ) : UserToasts
+}
+
+
 class TorgRemoteImageImportAutoConfiguration {
 	{field} {static} ~HTTP_CLIENT : String
 	{method} +torgPublicAddressPolicy ( properties : RemoteImageImportProperties ) : PublicAddressPolicy
@@ -1016,7 +1072,8 @@ class TorgSystemInformationAutoConfiguration {
 	{method} ~torgSystemInformationFormTimes () : SystemInformationFormTimes
 	{method} ~torgSystemInformationPersistenceAdapter ( repository : SystemInformationEntityRepository ) : JpaSystemInformationPersistenceAdapter
 	{method} ~torgSystemInformationPolicy ( properties : TorgSystemInformationProperties ) : SystemInformationPolicy
-	{method} ~torgSystemInformationUseCases ( persistence : SystemInformationPersistencePort , policy : SystemInformationPolicy , bar : SystemInformationBar , transactionManager : PlatformTransactionManager , clock : ObjectProvider ) : TransactionalSystemInformationUseCases
+	{method} ~torgSystemInformationToastListener ( publisher : ApplicationEventPublisher ) : SystemInformationToastListener
+	{method} ~torgSystemInformationUseCases ( persistence : SystemInformationPersistencePort , policy : SystemInformationPolicy , bar : SystemInformationBar , transactionManager : PlatformTransactionManager , clock : ObjectProvider , publisher : ApplicationEventPublisher ) : TransactionalSystemInformationUseCases
 	{method} ~torgSystemInformationViews ( renderer : ObjectProvider , policy : SystemInformationPolicy , times : SystemInformationFormTimes , clock : ObjectProvider ) : SystemInformationViews
 }
 
@@ -1038,6 +1095,7 @@ class TorgSystemInformationProperties {
 class TransactionalSystemInformationUseCases {
 	{field} -afterWrite : SystemInformationChangeListener
 	{field} -command : SystemInformationCommand
+	{field} -events : Consumer
 	{field} -query : SystemInformationQuery
 	{field} -reads : TransactionTemplate
 	{field} -writes : TransactionTemplate
@@ -1053,6 +1111,33 @@ class TransactionalSystemInformationUseCases {
 }
 
 
+class UserToasts {
+	{field} {static} +EVENT : String
+	{field} {static} +HX_TRIGGER : String
+	{field} {static} ~LIFETIME : Duration
+	{field} {static} ~REQUEST_ATTRIBUTE : String
+	{field} {static} ~SESSION_ATTRIBUTE : String
+	{field} -clock : Clock
+	{field} -json : JsonMapper
+	{field} {static} -log : Logger
+	{field} -texts : List
+	{method}  {static} -add ( request : HttpServletRequest , toast : UserToastRequested ) : void
+	{method} +answer ( request : HttpServletRequest , response : HttpServletResponse , locale : Locale ) : void
+	{method}  {static} -collect ( toast : UserToastRequested ) : void
+	{method}  {static} +find ( request : HttpServletRequest ) : Optional
+	{method}  {static} +forPage ( locale : Locale ) : List
+	{method} +keep ( request : HttpServletRequest , target : String ) : boolean
+	{method}  {static} -normalized ( path : String ) : String
+	{method} +on ( toast : UserToastRequested ) : void
+	{method}  {static} +publish ( request : HttpServletRequest , toast : UserToastRequested ) : Optional
+	{method}  {static} -requested ( request : HttpServletRequest ) : List
+	{method} -take ( request : HttpServletRequest ) : List
+	{method} -takeWaiting ( session : HttpSession , path : String ) : List
+	{method} -views ( toasts : List , locale : Locale ) : List
+	{method}  {static} -waiting ( session : HttpSession ) : ArrayList
+}
+
+
 class UtcTimestamps {
 	{method}  {static} +format ( value : OffsetDateTime ) : String
 	{method}  {static} +parse ( field : String , value : String ) : OffsetDateTime
@@ -1065,6 +1150,7 @@ ArticleRenderContext *--  ArticleRenderContext : EMPTY
 ArticleRenderer "1" o-- "0..*"  ArticleImageResolver : resolvers
 DateOnlySystemInformationFormTimes ..|>  SystemInformationFormTimes
 DefaultSystemInformationAuthorResolver ..|>  SystemInformationAuthorResolver
+FramedImage *--  FramedImages : page
 HostResolver *--  HostResolver : SYSTEM
 ImageArticleImageResolver ..|>  ArticleImageResolver
 ImageCallerResolver *--  ImageCallerResolver : PRINCIPAL_NAME

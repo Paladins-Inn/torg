@@ -46,13 +46,13 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -206,8 +206,7 @@ class ArbitrationWebIT {
     void aStrangerAndAnAnonymousVisitorSeeNothing() throws Exception {
         String name = arbitrations.findById(id).orElseThrow().getName();
         mvc.perform(get(detail()).with(as(stranger)))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", containsString("notice=not-found")));
+                .andExpect(Notices.notFound());
         mvc.perform(get(detail() + "/history").with(as(stranger)))
                 .andExpect(status().isSeeOther());
         mvc.perform(get(LIST).with(as(stranger)))
@@ -215,8 +214,7 @@ class ArbitrationWebIT {
                 .andExpect(content().string(not(containsString(name))));
         mvc.perform(get(LIST + "/new").queryParam("type", "JUDGE").queryParam("id", id.toString())
                         .with(as(stranger)))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", containsString("notice=not-found")));
+                .andExpect(Notices.notFound());
         mvc.perform(post(detail() + "/edit").with(as(stranger)).with(csrf()).param("name", "x"))
                 .andExpect(status().isSeeOther());
         mvc.perform(get(detail())).andExpect(status().is3xxRedirection());
@@ -238,7 +236,7 @@ class ArbitrationWebIT {
         mvc.perform(post(LIST + "/new").with(as(claimant)).with(csrf()).param("type", "JUDGE")
                         .param("subject", id.toString()).param("name", "SYN Challenge").param("claim", "Bias."))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", containsString("notice=arbitration-saved")));
+                .andExpect(Toasts.redirect(startsWith(LIST + "/"), "arbitration-saved"));
         List<UUID> started = jdbc.queryForList("SELECT id FROM dcis_arbitration WHERE subject_id = ?", UUID.class,
                 id);
         assertThat(started).hasSize(1);
@@ -256,8 +254,7 @@ class ArbitrationWebIT {
                 .andExpect(content().string(not(containsString(detail() + "/edit\""))));
         mvc.perform(post(detail() + "/blocklist/remove").with(as(otherJudge)).with(csrf())
                         .param("first", claimant.getId().toString()).param("second", respondent.getId().toString()))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-blocklist-saved"));
         assertThat(arbitrations.findById(id).orElseThrow().getBlocklist()).isEmpty();
         // A judge who is a party never changes the blocklist.
         mvc.perform(post(detail() + "/blocklist").with(as(respondent)).with(csrf())
@@ -275,8 +272,7 @@ class ArbitrationWebIT {
                         .param("party", claimant.getId().toString(), respondent.getId().toString())
                         .param("partyRole", "CLAIMANT", "RESPONDENT")
                         .param("newParty", stranger.getId().toString()).param("newPartyRole", "WITNESS"))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-saved"));
         Arbitration renamed = arbitrations.findById(id).orElseThrow();
         assertThat(renamed.getName()).isEqualTo("SYN Renamed");
         assertThat(renamed.isParty(stranger.getId())).isTrue();
@@ -284,8 +280,7 @@ class ArbitrationWebIT {
         mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf()).param("version", String.valueOf(stale))
                         .param("name", "SYN Stale").param("claim", "Stale.")
                         .param("party", claimant.getId().toString()).param("partyRole", "CLAIMANT"))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-conflict"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-conflict"));
         assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo("SYN Renamed");
 
         mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
@@ -294,8 +289,7 @@ class ArbitrationWebIT {
                 .andExpect(content().string(containsString("aria-invalid=\"true\"")));
         mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
                         String.valueOf(version())).param("judgment", "SYN judgment."))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-concluded"));
         assertThat(arbitrations.findById(id).orElseThrow().isConcluded()).isTrue();
         mvc.perform(get(LIST).with(as(judge)))
                 .andExpect(content().string(not(containsString("SYN Renamed"))));
@@ -312,12 +306,10 @@ class ArbitrationWebIT {
         // A judge who is a party is barred; the toast names no reason.
         mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
                         .param("judge", respondent.getId().toString()).param("version", String.valueOf(version())))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-judge-conflict"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-judge-conflict"));
         mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
                         .param("judge", otherJudge.getId().toString()).param("version", String.valueOf(version())))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-saved"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-judge-assigned"));
         assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isEqualTo(otherJudge.getId());
         mvc.perform(post(detail() + "/judge").with(as(judge)).with(csrf())
                         .param("judge", judge.getId().toString()))
@@ -326,16 +318,14 @@ class ArbitrationWebIT {
                 .andExpect(status().isForbidden());
 
         mvc.perform(post(detail() + "/delete").with(as(admin)).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(LIST + "?notice=arbitration-deleted"));
+                .andExpect(Toasts.redirect(LIST, "arbitration-deleted"));
         assertThat(arbitrations.findById(id).orElseThrow().isDeleted()).isTrue();
         mvc.perform(get(detail()).with(as(claimant))).andExpect(status().isSeeOther());
         mvc.perform(get(detail()).with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(detail() + "/restore")));
         mvc.perform(post(detail() + "/restore").with(as(admin)).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(detail() + "?notice=arbitration-restored"));
+                .andExpect(Toasts.redirect(detail(), "arbitration-restored"));
         assertThat(arbitrations.findById(id).orElseThrow().isDeleted()).isFalse();
         // Deleting an arbitration that does not exist behaves as if it succeeded.
         mvc.perform(post(LIST + "/" + UUID.randomUUID() + "/delete").with(as(admin)).with(csrf()))

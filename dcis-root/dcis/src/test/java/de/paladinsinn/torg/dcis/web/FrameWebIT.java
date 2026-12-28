@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
@@ -105,7 +106,7 @@ class FrameWebIT {
             mvc.perform(get(path).with(login("frame-player", "PLAYER")).header("HX-Request", "true")
                             .header("Referer", "http://localhost/briefings"))
                     .andExpect(status().isNotFound())
-                    .andExpect(header().string(NoticeRedirects.HX_TRIGGER, Notice.NOT_FOUND.trigger()))
+                    .andExpect(header().string(UserToasts.HX_TRIGGER, containsString("\"code\":\"not-found\"")))
                     .andExpect(header().doesNotExist(NoticeRedirects.HX_REDIRECT))
                     .andExpect(content().string(""));
         }
@@ -133,7 +134,7 @@ class FrameWebIT {
                         + "\" hx-swap=\"none\" hx-push-url=\"false\"")));
         mvc.perform(get(briefing).with(login(COMMANDER, "COMMANDER")).header("HX-Request", "true"))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string(NoticeRedirects.HX_TRIGGER, Notice.NOT_FOUND.trigger()));
+                .andExpect(header().string(UserToasts.HX_TRIGGER, containsString("\"code\":\"not-found\"")));
         // a manager opens the deleted briefing as before
         mvc.perform(get("/briefings").queryParam("includeDeleted", "true").with(login("it-judge", "JUDGE")))
                 .andExpect(status().isOk())

@@ -896,6 +896,7 @@ class EditorialCatalogService {
 	{field} {static} -BY_ID : Set
 	{field} {static} -CHIEF_ONLY : Set
 	{field} {static} -OUT_OF_SCOPE : String
+	{field} -events : DomainEventPublisher
 	{method} -actor () : UUID
 	{method}  {static} -area ( area : String ) : CatalogArea
 	{method} +choices ( area : String , query : ChoiceQuery ) : Page
@@ -923,6 +924,7 @@ class EditorialCatalogService {
 	{method} -stored ( area : CatalogArea , saved : CatalogEntry ) : CatalogEntry
 	{method} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
 	{method} +validate ( area : String , record : UUID , change : Change ) : void
+	{method} +withEvents ( events : DomainEventPublisher ) : EditorialCatalogService
 	{method} +withTags ( tags : EditorialTags ) : EditorialCatalogService
 }
 
@@ -949,6 +951,22 @@ class EditorialDraftPreview {
 	{field} -policy : CatalogAccessPolicy
 	{method} +preview ( area : String , record : UUID , change : Change , owned : Set ) : Rendering
 	{method} -sections ( draft : CatalogEntry , owned : Set ) : List
+}
+
+
+class EditorialEntrySaved {
+	{field} {static} +TYPE : String
+	{field} -area : String
+	{field} -created : boolean
+	{field} -editor : UUID
+	{field} -entry : UUID
+	{method} +area () : String
+	{method} +created () : boolean
+	{method} +editor () : UUID
+	{method} +entry () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 

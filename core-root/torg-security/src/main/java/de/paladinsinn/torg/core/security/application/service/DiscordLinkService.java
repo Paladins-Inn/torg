@@ -14,6 +14,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDenied
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.LinkCode;
 import de.paladinsinn.torg.core.security.domain.LinkCodeSecret;
@@ -22,6 +23,7 @@ import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import lombok.Builder;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +65,9 @@ public class DiscordLinkService implements DiscordLink {
     private final Clock clock;
     @NonNull
     private final Supplier<UUID> ids;
+    @NonNull
+    @Builder.Default
+    private final UserProfileEventPublisher events = UserProfileEventPublisher.NONE;
 
     @Override
     public IssuedLinkCode issueCode(final UUID profileId, final SecurityCaller caller) {
@@ -129,6 +134,8 @@ public class DiscordLinkService implements DiscordLink {
         }
         UserProfile result = profiles.save(profile.withDiscordId(null, null, clock), ProfileHistoryEvent.of(
                 ids.get(), profileId, caller.profileId(), ProfileHistoryType.DISCORD_UNLINKED, null, clock));
+        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.DISCORD_UNLINKED, caller.profileId(),
+                clock.instant()));
         log.info("Discord account unlinked. profile={}, caller={}", profileId, caller.logId());
         return result;
     }

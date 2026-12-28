@@ -120,7 +120,7 @@ public class ReportViewMapper {
         return new ActivityView("report", t.text("activity.type.report"),
                 frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), time.date(report.getDate()), null,
                 null, null, successLabel(report.getSuccess()), factionLabel(report.getFaction()), false,
-                report.isDeleted(), PortraitUrls.resolve(report.getImageUrl(), frame.ctx()));
+                report.isDeleted(), frame.image(report.getImageUrl()));
     }
 
     /**
@@ -210,10 +210,10 @@ public class ReportViewMapper {
                 time.date(report.getDate()), successLabel(report.getSuccess()), successClass(report.getSuccess()),
                 t.date(report.getCreated()), t.date(report.getModified()),
                 report.isDeleted() ? t.date(report.getDeleted()) : null,
-                note.map(found -> notes.tile(frame.ctx(), found)).orElse(null), team, registerable, edit,
+                note.map(found -> notes.tile(frame, found)).orElse(null), team, registerable, edit,
                 activeTab, errors, base + "/edit", base + "/delete", base + "/restore", base + "/team",
                 base + "/history", frame.ctx() + ReportPagesController.LIST,
-                PortraitUrls.resolve(report.getImageUrl(), frame.ctx()));
+                frame.image(report.getImageUrl()));
     }
 
     @SuppressWarnings("java:S107") // the data of one tile; a parameter object would only hide it

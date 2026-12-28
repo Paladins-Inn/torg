@@ -94,14 +94,15 @@ class ProfileLifecycleEventsTest {
     }
 
     @Test
-    void aChangeOfTheNamePublishesTheNewNameAndOtherChangesPublishNothing() {
+    void aChangeOfTheNamePublishesTheNewNameAndOtherChangesDoNot() {
         own("Syn Own");
 
         service.update(OWN_ID, changes("Syn Own", true), OWNER);
-        assertThat(published).as("only the visibility changed").isEmpty();
+        assertThat(published).as("only the visibility changed").noneMatch(UserProfileRenamed.class::isInstance);
 
         service.update(OWN_ID, changes("Syn Renamed", false), OWNER);
-        assertThat(published).singleElement().isInstanceOfSatisfying(UserProfileRenamed.class, renamed -> {
+        assertThat(published).filteredOn(UserProfileRenamed.class::isInstance).singleElement()
+                .isInstanceOfSatisfying(UserProfileRenamed.class, renamed -> {
             assertThat(renamed.profileId()).isEqualTo(OWN_ID);
             assertThat(renamed.name()).isEqualTo("Syn Renamed");
             assertThat(renamed.actorProfileId()).isEqualTo(OWN_ID);

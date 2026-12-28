@@ -219,7 +219,7 @@ class SystemInformationAdminIT {
 
         MockHttpSession session = new MockHttpSession();
         mvc.perform(form("/new", TEXT).session(session)).andExpect(redirectedUrl(BASE));
-        assertThat(page(get(BASE).with(ADMIN).session(session), 200)).contains("data-torg-message=\"success\">The system information is saved.<",
+        assertThat(page(get(BASE).with(ADMIN).session(session), 200)).contains("data-torg-toast-code=\"system-information.notice.saved\"", "The system information is saved.",
                 TEXT, "syn-admin", "bootstrap.bundle.min.js", "action=\"" + BASE + "/delete\"");
         // the result shows once
         assertThat(page(get(BASE).with(ADMIN).session(session), 200)).doesNotContain("is saved.");

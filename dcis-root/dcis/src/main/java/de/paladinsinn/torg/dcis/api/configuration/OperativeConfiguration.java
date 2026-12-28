@@ -100,8 +100,9 @@ public class OperativeConfiguration {
      *         of the entries.
      */
     @Bean
-    public HistoryService historyService(final HistoryPersistencePort history, final Clock dcisClock) {
-        return new HistoryService(history, new EnglishHistoryTextAdapter(), dcisClock);
+    public HistoryService historyService(final HistoryPersistencePort history, final Clock dcisClock,
+            final DcisEventPort events) {
+        return new HistoryService(history, new EnglishHistoryTextAdapter(), dcisClock, events);
     }
 
     /**

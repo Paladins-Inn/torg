@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 /**
  * The read-only detail page. {@code owner} and {@code notes} are {@code null} unless the viewer may see them.
  *
@@ -22,7 +24,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param owner       the name of the user profile that owns the operative, or the organisation; only for the owner,
  *                    ORGA, JUDGE, and ADMIN (ADR-041).
  * @param notes       the internal notes; only for privileged users.
- * @param portraitSrc the portrait source, {@code null} for none.
+ * @param portrait    the portrait source, {@code null} for none.
  * @param canEdit     whether the viewer may edit the operative; never for a pseudonymized, retired operative.
  * @param editUrl     the edit page.
  * @param historyUrl  the history fragment, loaded by the History tab (ADR-053).
@@ -49,7 +51,7 @@ public record DetailView(
         String description,
         String owner,
         String notes,
-        String portraitSrc,
+        FramedImage portrait,
         boolean canEdit,
         String editUrl,
         String historyUrl,

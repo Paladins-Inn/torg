@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 import java.util.List;
 
 /**
@@ -17,7 +19,7 @@ import java.util.List;
  * @param name             the name.
  * @param shortDescription the short description.
  * @param longTextHtml     the world history as sanitised HTML; {@code null} without a long text.
- * @param imageSrc         the image as the browser loads it; {@code null} without an image.
+ * @param image            the image as the browser loads it; {@code null} without an image.
  * @param earliestStart    the localised earliest start.
  * @param target           the localised target time.
  * @param state            the slug of the state.
@@ -39,7 +41,7 @@ import java.util.List;
  * @param errors           the localised errors of the last action.
  */
 public record DecisionPointDetailView(Frame frame, String id, String url, String name, String shortDescription,
-                                      String longTextHtml, String imageSrc, String earliestStart, String target,
+                                      String longTextHtml, FramedImage image, String earliestStart, String target,
                                       String state, String stateLabel, String rated, String factions, boolean deleted,
                                       List<AwardRow> awards, EvaluationView evaluation, String activeTab,
                                       LinkListView missions, LinkListView reports, LinkListView notes,

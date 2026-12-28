@@ -43,7 +43,7 @@ class FactionImagePagesControllerByIdTest {
     private final Authentication auth = mock(Authentication.class);
     private final FactionImagePagesController controller = new FactionImagePagesController(query, command, callers,
             mock(FactionSelection.class), mock(DcisViewMapper.class), mock(FactionViewMapper.class),
-            mock(FactionImageViewMapper.class));
+            mock(FactionImageViewMapper.class), mock(ImageFields.class));
 
     @Test
     void anUnknownFactionIsNotFound() {

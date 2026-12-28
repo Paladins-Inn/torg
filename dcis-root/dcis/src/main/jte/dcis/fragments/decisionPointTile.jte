@@ -6,7 +6,7 @@
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
 
 <div class="dcis-tile dcis-decision-point-tile card position-relative" data-state="${tile.state()}">
-    @template.dcis.fragments.tileImage(src = tile.imageSrc())
+    @template.dcis.fragments.tileImage(image = tile.image())
     <div class="card-body">
         <div class="mb-1">
             <span class="badge text-bg-dark"><i class="bi bi-signpost-split me-1" aria-hidden="true"></i>${t.text("decision-point.badge")}</span>

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 import java.util.List;
 
 /**
@@ -18,7 +20,7 @@ import java.util.List;
  *                  bulletin board.
  * @param validity  the formatted start and end of the validity.
  * @param deleted   whether the note is deleted.
- * @param imageSrc  the title image as the browser loads it; {@code null} if the note has none.
+ * @param image     the title image as the browser loads it; {@code null} if the note has none.
  */
 public record NoteTile(
         String url,
@@ -27,6 +29,10 @@ public record NoteTile(
         String published,
         String validity,
         boolean deleted,
-        String imageSrc
+        FramedImage image
 ) {
+    /** @return the address of the image as the browser loads it; {@code null} without an image. */
+    public String imageSrc() {
+        return image == null ? null : image.src();
+    }
 }

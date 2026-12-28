@@ -33,7 +33,7 @@
 
     <div class="tab-content">
     <div class="tab-pane fade ${teamTab ? "" : "show active"}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
-        @template.dcis.fragments.titleImage(src = view.imageSrc())
+        @template.dcis.fragments.titleImage(image = view.image())
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-8">
                 <dl class="row dcis-facts">

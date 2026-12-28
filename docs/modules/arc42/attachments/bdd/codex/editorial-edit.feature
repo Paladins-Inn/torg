@@ -24,3 +24,14 @@ Feature: Update a catalog record
     When The editor saves the changes
     Then The save is rejected with status 412 and nothing is saved
     And The form offers a link to the saved version
+
+  Scenario: Seeing that an entry is saved
+    Given An authorised record exists
+    When The editor saves valid changes
+    Then The page of the record shows one success toast "The entry is saved."
+    And A reload of the page shows no second toast
+
+  Scenario: Going from the error summary to the field
+    Given The change violates a rule at a field
+    When The editor saves it and follows the entry of the error summary
+    Then The field takes the focus, also if the Preview tab was open

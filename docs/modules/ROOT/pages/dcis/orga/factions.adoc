@@ -36,6 +36,9 @@ A large image for articles, for example the home page (see <<images-in-articles>
 
 Every image is PNG, JPEG, or WebP and at most 1 MiB large.
 
+The detail page of the faction cuts the symbol image to its focal point or frame. The pages always show a logo and a
+favicon whole, so these two have no framing. An article shows the whole symbol image.
+
 === Changing the Images
 
 Only orga users and admins change the images.
@@ -46,8 +49,14 @@ Only orga users and admins change the images.
   can also drag a file onto the image, paste a copied image, or drag an image from another browser tab, which enters
   its URL.
 . Enter an **Alternative text** for each image. It describes the image for people who cannot see it.
+. For the symbol image, choose the focal point or the frame with **Framing**, as for
+  xref:dcis/players/missions-briefings.adoc#title-images[Title Images]. An image from another website has no framing
+  until you edit the images again.
 . To remove an image, select **Remove the image**.
 . Select **Save**.
+
+.The Images of a Faction
+image::dcis/factions/images-framing-orga-desktop.png[The form with the logo, the favicon, and the symbol image of a faction, and the frame on the symbol image, on a desktop screen, as seen by an orga user]
 
 The page shows a preview of each stored image. If an image breaks a rule, the page shows the error at the image and
 keeps your input. All changes of one save write one entry in the history of the faction.

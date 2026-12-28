@@ -610,6 +610,11 @@ class Csrf {
 }
 
 
+class CurrentProfile {
+	{method}  {static} +is ( profileId : UUID ) : boolean
+}
+
+
 class DetailView {
 	{field} -closeOwn : String
 	{field} -closeOwnHint : String
@@ -678,6 +683,7 @@ class DiscordLinkService {
 	{field} -linkCodeLifetime : Duration
 	{field} {static} -log : Logger
 	{field} -random : SecureRandom
+	{method}  {static} -$default$events () : UserProfileEventPublisher
 	{method}  {static} +builder () : DiscordLinkServiceBuilder
 	{method} +confirm ( code : String , discordUserId : String ) : UUID
 	{method} +discordIdOf ( profileId : UUID ) : Optional
@@ -689,6 +695,7 @@ class DiscordLinkService {
 
 class DiscordLinkServiceBuilder {
 	{field} -clock : Clock
+	{field} -events$set : boolean
 	{field} -ids : Supplier
 	{field} -linkCodeLifetime : Duration
 	{field} -random : SecureRandom
@@ -698,6 +705,7 @@ class DiscordLinkServiceBuilder {
 	{method} +codeDigest ( codeDigest : SecretDigest ) : DiscordLinkServiceBuilder
 	{method} +codes ( codes : LinkCodePersistencePort ) : DiscordLinkServiceBuilder
 	{method} +discordIdDigest ( discordIdDigest : SecretDigest ) : DiscordLinkServiceBuilder
+	{method} +events ( events : UserProfileEventPublisher ) : DiscordLinkServiceBuilder
 	{method} +ids ( ids : Supplier ) : DiscordLinkServiceBuilder
 	{method} +linkCodeLifetime ( linkCodeLifetime : Duration ) : DiscordLinkServiceBuilder
 	{method} +profiles ( profiles : UserProfilePersistencePort ) : DiscordLinkServiceBuilder
@@ -2071,7 +2079,7 @@ class TorgSecurityServiceConfiguration {
 	{method}  {static} -ids () : Supplier
 	{method} ~torgAccountLifecycleService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , purgeHooks : ObjectProvider , beanFactory : BeanFactory ) : AccountLifecycleService
 	{method} ~torgApiKeyService ( persistence : ApiKeyPersistencePort , profiles : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , access : ProfileAccess , format : ApiKeyFormat , digest : SecretDigest , lifetime : ApiKeyLifetime , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : ApiKeyService
-	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , beanFactory : BeanFactory ) : DiscordLinkService
+	{method} ~torgDiscordLinkService ( profiles : UserProfilePersistencePort , codes : LinkCodePersistencePort , access : ProfileAccess , codeDigest : SecretDigest , discordIdDigest : SecretDigest , properties : TorgSecurityProperties , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : DiscordLinkService
 	{method} ~torgUserProfileService ( persistence : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , identityProvider : IdentityProviderRolePort , policy : UserProfilePolicy , access : ProfileAccess , extensions : ObjectProvider , clock : ObjectProvider , events : ObjectProvider , beanFactory : BeanFactory ) : UserProfileService
 	{method}  {static} ~transactional ( service : Object , beanFactory : BeanFactory ) : Object
 }
@@ -2121,6 +2129,7 @@ class TorgSecurityWebConfiguration {
 	{method} ~torgUserProfileApiKeyPagesController ( query : ApiKeyQuery , command : ApiKeyCommand , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings , time : UserTime ) : UserProfileApiKeyPagesController
 	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
 	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler
+	{method} ~torgUserProfileToastListener ( publisher : ApplicationEventPublisher ) : UserProfileToastListener
 	{method} ~torgUserProfileViews ( access : ProfileAccess , lifetime : ApiKeyLifetime , settings : UserProfileWebSettings , time : UserTime , extensions : ObjectProvider , clock : ObjectProvider , messages : ObjectProvider , scopeNames : ObjectProvider ) : UserProfileViews
 	{method} ~torgUserProfileWebSettings ( properties : TorgSecurityWebProperties , securityProperties : ObjectProvider ) : UserProfileWebSettings
 }
@@ -2414,6 +2423,20 @@ class UserProfileBuilder {
 	{method} +toString () : String
 	{method} +userName ( userName : String ) : UserProfileBuilder
 	{method} +version ( version : Long ) : UserProfileBuilder
+}
+
+
+class UserProfileChanged {
+	{field} -actorProfileId : UUID
+	{field} -occurredAt : Instant
+	{field} -profileId : UUID
+	{method} +actorProfileId () : UUID
+	{method} +change () : ProfileHistoryType
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +occurredAt () : Instant
+	{method} +profileId () : UUID
+	{method} +toString () : String
 }
 
 
@@ -2732,13 +2755,8 @@ class UserProfilePagesController {
 	{method} +changeRoles ( id : UUID , roles : List , version : Long , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +close ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , errors : List , code : IssuedLinkCode ) : String
-	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : Boolean , visibilityOffered : String , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-}
-
-
 	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , violations : List , code : IssuedLinkCode ) : String
-	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : boolean , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : Boolean , visibilityOffered : String , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -2902,6 +2920,7 @@ class UserProfileService {
 	{method} +addHistoryEntry ( id : UUID , visibility : HistoryVisibility , data : String , requester : SecurityCaller ) : ProfileHistoryEvent
 	{method} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
 	{method} -changeRolesNow ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
+	{method} -changed ( id : UUID , change : ProfileHistoryType , caller : SecurityCaller ) : void
 	{method}  {static} -changedFields ( stored : UserProfile , changed : UserProfile ) : List
 	{method}  {static} -checkVersion ( stored : UserProfile , version : Long ) : void
 	{method}  {static} -common ( first : Set , second : Set ) : Set
@@ -2984,6 +3003,16 @@ class UserProfileTexts {
 	{method} +role ( role : String ) : String
 	{method} +role ( role : String , names : RoleScopeNames ) : String
 	{method} +text ( key : String , args : Object[] ) : String
+}
+
+
+class UserProfileToastListener {
+	{field} {static} ~CLOSED : String
+	{field} {static} ~PREFIX : String
+	{field} -toasts : Consumer
+	{method}  {static} -code ( event : UserProfileEvent ) : Optional
+	{method} +on ( event : UserProfileEvent ) : void
+	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
 }
 
 
@@ -3197,12 +3226,14 @@ DiscordLinkService *--  LinkCodePersistencePort : codes
 DiscordLinkService *--  ProfileAccess : access
 DiscordLinkService *--  SecretDigest : codeDigest
 DiscordLinkService *--  SecretDigest : discordIdDigest
+DiscordLinkService *--  UserProfileEventPublisher : events
 DiscordLinkService *--  UserProfilePersistencePort : profiles
 DiscordLinkService ..|>  DiscordLink
 DiscordLinkServiceBuilder -->  LinkCodePersistencePort : codes
 DiscordLinkServiceBuilder -->  ProfileAccess : access
 DiscordLinkServiceBuilder -->  SecretDigest : codeDigest
 DiscordLinkServiceBuilder -->  SecretDigest : discordIdDigest
+DiscordLinkServiceBuilder -->  UserProfileEventPublisher : events$value
 DiscordLinkServiceBuilder -->  UserProfilePersistencePort : profiles
 EncryptedStringConverter *--  FieldEncryption : encryption
 FamilyChoice "1" o-- "0..*"  RoleChoice : roles
@@ -3306,6 +3337,8 @@ UserProfileApiKeyPagesController *--  UserProfileViews : views
 UserProfileApiKeyPagesController *--  UserProfileWebSettings : settings
 UserProfileApiMapperImpl ..|>  UserProfileApiMapper
 UserProfileBuilder -->  NotificationChannelPreference : preferredNotificationChannel
+UserProfileChanged *--  ProfileHistoryType : change
+UserProfileChanged ..|>  UserProfileEvent
 UserProfileClosed ..|>  UserProfileEvent
 UserProfileCreated ..|>  UserProfileEvent
 UserProfileDeleted ..|>  UserProfileEvent
@@ -3344,6 +3377,8 @@ UserProfileService *--  UserProfilePolicy : policy
 UserProfileService ..|>  UserProfileCommand
 UserProfileService ..|>  UserProfileLogin
 UserProfileService ..|>  UserProfileQuery
+UserProfileToastListener "1" o-- "0..*"  ProfileHistoryType : CHANGES
+UserProfileToastListener "1" o-- "0..*"  RoleChangeCause : ROLES
 UserProfileViews "1" o-- "0..*"  ProfileExtension : extensions
 UserProfileViews *--  ApiKeyLifetime : lifetime
 UserProfileViews *--  ProfileAccess : access

@@ -36,7 +36,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -61,7 +60,6 @@ class SystemInformationAdminController {
     static final String PATH = "/admin/system-information";
     static final int PAGE_SIZE = 20;
     private static final String MODEL = "page";
-    private static final String FLASH = "systemInformationNotice";
     private static final String ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
     private static final String TITLE = "System information";
     private static final int PAGE_WINDOW = 2;
@@ -93,7 +91,7 @@ class SystemInformationAdminController {
     @GetMapping(PATH)
     String overview(final Model model, final HttpServletRequest request) {
         admin();
-        var chrome = chrome(model, request);
+        var chrome = chrome(request);
         var current = query.findCurrent().map(message -> views.detail(message, time::dateTime, edit(message),
                 PATH + "/current/delete", "/admin", csrfParameter(chrome), csrfToken(chrome))).orElse(null);
         model.addAttribute(MODEL, new SystemInformationPages.Overview(chrome, text, current));
@@ -108,7 +106,7 @@ class SystemInformationAdminController {
         var rows = result.content().stream()
                 .map(message -> views.row(message, time::dateTime, PATH + "/" + message.getId(), edit(message)))
                 .toList();
-        model.addAttribute(MODEL, new SystemInformationPages.History(chrome(model, request), text, rows, pager(result)));
+        model.addAttribute(MODEL, new SystemInformationPages.History(chrome(request), text, rows, pager(result)));
         return "admin/pages/systemInformationHistory";
     }
 
@@ -116,7 +114,7 @@ class SystemInformationAdminController {
     String detail(@PathVariable final UUID id, final Model model, final HttpServletRequest request) {
         var caller = admin();
         var message = query.findById(id, caller).orElseThrow(() -> new SystemInformationNotFoundException(id));
-        var chrome = chrome(model, request);
+        var chrome = chrome(request);
         var view = views.detail(message, time::dateTime, edit(message), PATH + "/current/delete",
                 message.isCurrent() ? PATH : PATH + "/history", csrfParameter(chrome), csrfToken(chrome));
         model.addAttribute(MODEL, new SystemInformationPages.Detail(chrome, text, view));
@@ -132,14 +130,13 @@ class SystemInformationAdminController {
 
     @PostMapping(PATH)
     String publish(@ModelAttribute final SystemInformationForm form, final BindingResult binding, final Model model,
-                   final HttpServletRequest request, final HttpServletResponse response,
-                   final RedirectAttributes redirect) {
+                   final HttpServletRequest request, final HttpServletResponse response) {
         var caller = admin();
         var problems = dateProblems(binding);
         if (problems.isEmpty()) {
             try {
                 command.publish(views.draft(form, time.zone(), null), caller);
-                return saved(request, redirect, PATH);
+                return redirect(request, PATH);
             } catch (InvalidSystemInformationException invalid) {
                 problems = invalid.violations();
             }
@@ -159,7 +156,7 @@ class SystemInformationAdminController {
     @PostMapping(PATH + ID)
     String edit(@PathVariable final UUID id, @ModelAttribute final SystemInformationForm form,
                 final BindingResult binding, final Model model, final HttpServletRequest request,
-                final HttpServletResponse response, final RedirectAttributes redirect) {
+                final HttpServletResponse response) {
         var caller = admin();
         var original = query.findById(id, caller).orElseThrow(() -> new SystemInformationNotFoundException(id));
         var problems = dateProblems(binding);
@@ -168,7 +165,7 @@ class SystemInformationAdminController {
             try {
                 var changed = command.edit(id, form.getVersion(),
                         views.draft(form, time.zone(), original), caller);
-                return saved(request, redirect, changed.isCurrent() ? PATH : action);
+                return redirect(request, changed.isCurrent() ? PATH : action);
             } catch (InvalidSystemInformationException invalid) {
                 problems = invalid.violations();
             } catch (SystemInformationConflictException conflict) {
@@ -183,12 +180,11 @@ class SystemInformationAdminController {
     }
 
     @PostMapping(PATH + "/current/delete")
-    String delete(final HttpServletRequest request, final RedirectAttributes redirect) {
+    String delete(final HttpServletRequest request) {
         var caller = admin();
         if (command.withdraw(caller).isEmpty()) {
             throw new SystemInformationNotFoundException(new UUID(0, 0));
         }
-        redirect.addFlashAttribute(FLASH, text.apply("system-information.notice.deleted"));
         return redirect(request, PATH);
     }
 
@@ -209,15 +205,10 @@ class SystemInformationAdminController {
     private String form(final Model model, final HttpServletRequest request, final String heading,
                         final String action, final SystemInformationForm form,
                         final List<SystemInformationViolation> problems) {
-        var chrome = chrome(model, request);
+        var chrome = chrome(request);
         var view = views.formView(form, action, PATH, problems, text, csrfParameter(chrome), csrfToken(chrome));
         model.addAttribute(MODEL, new SystemInformationPages.Form(chrome, text, heading, view));
         return "admin/pages/systemInformationForm";
-    }
-
-    private String saved(final HttpServletRequest request, final RedirectAttributes redirect, final String target) {
-        redirect.addFlashAttribute(FLASH, text.apply("system-information.notice.saved"));
-        return redirect(request, target);
     }
 
     /** A change answers with "303 See Other", so the browser loads the target with GET. */
@@ -235,10 +226,7 @@ class SystemInformationAdminController {
         return caller;
     }
 
-    private EditorialViews.Chrome chrome(final Model model, final HttpServletRequest request) {
-        if (model.asMap().get(FLASH) instanceof String notice) {
-            notifications.addRequestToast(request, NotificationSeverity.SUCCESS, TITLE, notice);
-        }
+    private EditorialViews.Chrome chrome(final HttpServletRequest request) {
         return chromes.of(TITLE, request);
     }
 

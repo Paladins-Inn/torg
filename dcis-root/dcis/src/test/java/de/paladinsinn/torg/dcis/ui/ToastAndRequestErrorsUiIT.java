@@ -95,7 +95,8 @@ class ToastAndRequestErrorsUiIT extends DcisUiTestSupport {
         page.route("**/operative?*", route -> {
             if (route.request().headers().containsKey("hx-request")) {
                 route.fulfill(new Route.FulfillOptions().setStatus(404)
-                        .setHeaders(Map.of("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}")));
+                        .setHeaders(Map.of("HX-Trigger", "{\"torg:toasts\":{\"toasts\":[{\"severity\":\"info\",\"code\":\"not-found\","
+                                + "\"title\":\"Information\",\"text\":\"The page you asked for does not exist.\"}]}}")));
             } else {
                 route.resume();
             }

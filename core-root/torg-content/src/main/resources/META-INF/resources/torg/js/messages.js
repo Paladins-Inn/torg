@@ -18,6 +18,8 @@
  * - An element with data-torg-message="<severity>" (and optionally data-torg-message-title) becomes a toast when the
  *   page loads and after an htmx swap. Without JavaScript it stays in the page as text. On a page that shows the text
  *   itself, the element carries the attribute hidden.
+ * - An answer to an htmx request brings its toasts with the event torg:toasts (header HX-Trigger, detail.toasts), which
+ *   UserToasts of torg-content writes.
  * - A failed htmx request that shows nothing (an error answer that is not swapped, a network error, or a timeout) shows
  *   an error toast, unless its target reports failures itself ([data-reports-failures]) or the region switches it off.
  *
@@ -52,6 +54,7 @@
     var ANNOUNCE_DELAY_MS = 150;
     var BELL_RING_MS = 1900;
     var WIDE = '(min-width: 992px)';
+    var TOASTS_EVENT = 'torg:toasts';
     var ICONS = {
         info: 'bi-info-circle-fill',
         success: 'bi-check-circle-fill',
@@ -485,6 +488,9 @@
     // htmx fires htmx:finally:request after every request, when the swap of the hx-status rules is known.
     function failedWithoutSwap(ctx) {
         var status = ctx.response ? ctx.response.status : 0;
+        if (String((ctx.hx && ctx.hx.trigger) || '').indexOf(TOASTS_EVENT) >= 0) {
+            return false;
+        }
         if (status >= 400) {
             return String(ctx.swap || '').trim().split(/\s+/)[0] === 'none';
         }
@@ -508,6 +514,11 @@
     document.addEventListener('htmx:after:swap', function () {
         showPending();
         convertMessages();
+    });
+
+    // The toasts of an answer to an htmx request (header HX-Trigger).
+    document.addEventListener(TOASTS_EVENT, function (event) {
+        ((event.detail && event.detail.toasts) || []).forEach(show);
     });
 
     document.addEventListener('torg:announce', function (event) {

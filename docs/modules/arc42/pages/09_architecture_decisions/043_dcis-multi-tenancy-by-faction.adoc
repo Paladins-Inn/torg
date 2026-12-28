@@ -103,7 +103,8 @@ different factions must be separated, but a single user may act in several facti
   * The links of the teasers lead to detail pages that need a login.
   * The bulletin board has no REST endpoint. It is a part of the UI only, so the API contract does not change.
 . **Pages that need a login or do not exist, and a failed login, lead to a page with a notice.** The UI answers such
-  a request with a redirect (303) to a page with the request parameter `notice`.
+  a request with a redirect (303) to a page with the request parameter `notice`. The toast of a signed-in user waits in
+  the session instead ({adr-024}), so the address carries no parameter.
   * The page shows the notice as a toast ({adr-024}). The code of the notice is one of a fixed list; the page never
     shows free text from the request, and it needs no session to show the notification.
   * A page that needs a login leads to `/?notice=login-required`. The toast offers a login button. After the login,
@@ -152,6 +153,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| The notice of a signed-in user waits in the session instead of the address ({adr-024}).
 | 2026-12-27
 | The faction is sent with the button **Switch** next to the select box instead of on change of the select box.
 | 2026-12-27

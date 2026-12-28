@@ -332,6 +332,22 @@ class MessagesTest {
         }
 
         @Test
+        void theToastsOfAnHtmxAnswerShowAndTheFailureOfTheRequestAddsNone() {
+            Page page = open(UiDevice.DESKTOP, true, "<button id=\"b\">b</button>");
+            page.evaluate("() => document.getElementById('b').dispatchEvent(new CustomEvent('torg:toasts', {bubbles: true,"
+                    + " detail: {toasts: [{severity: 'success', code: 'saved', title: 'Success', text: '<b>Saved</b>'},"
+                    + " {severity: 'warning', code: 'limit', title: 'Warning', text: 'Limit'}]}}))");
+            page.evaluate("() => document.dispatchEvent(new CustomEvent('torg:toasts'))");
+            page.evaluate("() => document.dispatchEvent(new CustomEvent('htmx:finally:request', {detail: {ctx: {"
+                    + "swap: 'none', response: {status: 404}, hx: {trigger: '{\"torg:toasts\":{}}'}}}}))");
+
+            assertThat(page.locator(".torg-toast-success[data-torg-toast-code='saved'] .torg-toast-text"))
+                    .hasText("<b>Saved</b>");
+            assertThat(page.locator(".toast.show")).hasCount(2);
+            assertThat(page.locator(ASIDE_BELL + " [data-notification-entry]")).hasCount(2);
+        }
+
+        @Test
         void anApplicationCanDropAToastAndHearsOfAShownOne() {
             Page page = open(UiDevice.DESKTOP, true, "");
             page.evaluate("() => { window.shown = [];"

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.dcis.api.events.ActionToastListener;
 import de.paladinsinn.torg.dcis.api.events.CloudEventPublisher;
 import de.paladinsinn.torg.dcis.api.events.HistoryEventListener;
 import de.paladinsinn.torg.dcis.api.profiles.SharedProfileHistoryAdapter;
@@ -62,5 +63,14 @@ public class DomainEventConfiguration {
     @Bean
     public CloudEventPublisher cloudEventPublisher(final ApplicationEventPublisher publisher) {
         return new CloudEventPublisher(publisher);
+    }
+
+    /**
+     * @param publisher the publisher of the Spring events.
+     * @return the listener that turns the domain events into toasts for the user who acted (ADR-024).
+     */
+    @Bean
+    public ActionToastListener actionToastListener(final ApplicationEventPublisher publisher) {
+        return new ActionToastListener(publisher);
     }
 }

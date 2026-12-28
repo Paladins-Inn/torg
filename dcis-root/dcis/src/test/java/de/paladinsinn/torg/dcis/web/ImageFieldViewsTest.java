@@ -83,7 +83,8 @@ class ImageFieldViewsTest {
         assertThat(view.urlHint()).isEqualTo(t.text("decision-point.image.stored.hint"));
         assertThat(view.urlDrop()).isFalse();
         assertThat(view.removable()).isTrue();
-        assertThat(view.hasFraming()).as("the decision point stores no framing").isFalse();
+        assertThat(view.framingName()).isEqualTo("imageFraming");
+        assertThat(view.aspectRatios()).containsExactly("16:9", "4:3", "1:1");
     }
 
     @Test

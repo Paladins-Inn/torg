@@ -7,6 +7,8 @@ package de.paladinsinn.torg.core.application.image;
 
 import de.paladinsinn.torg.core.domain.image.Image;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,5 +25,16 @@ public interface ImageQuery {
      */
     default Optional<Image> findDetails(final UUID id) {
         return findById(id);
+    }
+
+    /**
+     * The size and the framing of several images at once, for a page with many images (ADR-042).
+     *
+     * @param ids the images.
+     * @return the stored images in any order, each like the answer of {@link #findDetails(UUID)}; a missing image is
+     *         left out.
+     */
+    default List<Image> findAllDetails(final Collection<UUID> ids) {
+        return ids.stream().map(this::findDetails).flatMap(Optional::stream).toList();
     }
 }

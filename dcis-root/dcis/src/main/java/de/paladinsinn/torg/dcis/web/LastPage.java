@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  *     <li>Its path is not the path of the request itself, which would lead back to the same answer.</li>
  * </ul>
  * The result is a path below the context path, never an absolute URL, so it cannot lead to another site. The query
- * of the last page stays; a {@code notice} parameter in it is replaced by the new notification, never repeated.
+ * of the last page stays; a {@code notice} parameter in it is dropped, so an old notification is never repeated.
  */
 final class LastPage {
     private static final int HTTP_PORT = 80;
@@ -40,14 +40,12 @@ final class LastPage {
 
     /**
      * @param request the request.
-     * @param notice  the notification that the last page shows.
-     * @return the path of the last page below the context path, with the notification; empty if the request names
-     *         no last page that counts.
+     * @return the path of the last page below the context path; empty if the request names no last page that counts.
      */
-    static Optional<String> withNotice(final HttpServletRequest request, final Notice notice) {
+    static Optional<String> of(final HttpServletRequest request) {
         return referer(request)
                 .filter(uri -> sameOrigin(uri, request))
-                .flatMap(uri -> page(uri, request).map(path -> path + query(uri.getRawQuery(), notice)));
+                .flatMap(uri -> page(uri, request).map(path -> path + query(uri.getRawQuery())));
     }
 
     private static Optional<URI> referer(final HttpServletRequest request) {
@@ -88,11 +86,11 @@ final class LastPage {
         return Optional.of(path);
     }
 
-    private static String query(final String rawQuery, final Notice notice) {
+    private static String query(final String rawQuery) {
         String kept = rawQuery == null ? "" : Arrays.stream(rawQuery.split("&"))
                 .filter(parameter -> !parameter.isEmpty() && !isNotice(parameter))
                 .collect(Collectors.joining("&"));
-        return "?" + (kept.isEmpty() ? "" : kept + "&") + Notice.PARAMETER + "=" + notice.code();
+        return kept.isEmpty() ? "" : "?" + kept;
     }
 
     private static boolean isNotice(final String parameter) {

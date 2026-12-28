@@ -97,21 +97,35 @@ public class ImageFields {
     public Image resolve(final String field, final String url, final MultipartFile file, final boolean remove,
                          final OperativeCaller caller, final List<String> errors) {
         Image image = resolve(url, file, remove, caller, errors);
-        Optional<UUID> target = Optional.ofNullable(image.uploaded())
-                .or(() -> image.url() == null ? Optional.empty() : ImageUrls.idOf(image.url()));
+        Optional.ofNullable(image.uploaded())
+                .or(() -> image.url() == null ? Optional.empty() : ImageUrls.idOf(image.url()))
+                .ifPresent(target -> frame(field, target, image.uploaded() != null, caller));
+        return image;
+    }
+
+    /**
+     * Stores the framing that the shared image field sent with the inputs {@code <field>Framing*} (ADR-042). Without
+     * framing inputs (no JavaScript) the stored framing stays. A framing of an image of another user is ignored, because
+     * the image function refuses it.
+     *
+     * @param field    the prefix of the input names, for example {@code image} or {@code symbol}.
+     * @param target   the image: the one that the field previews.
+     * @param uploaded whether this request uploaded the image.
+     * @param caller   the user.
+     */
+    public void frame(final String field, final UUID target, final boolean uploaded, final OperativeCaller caller) {
         Optional<ImageFraming> framing = currentParameters()
                 .flatMap(parameters -> ImageFramingForm.read(parameters, field + "Framing"));
-        if (target.isPresent() && framing.isPresent()) {
-            try {
-                images.frame(target.get(), framing.get(), image.uploaded() == null ? ImageCallers.of(caller)
-                        : ImageCallers.of(caller).forOwnUpload());
-                log.debug("Image framed. image={}, mode={}, caller={}", target.get(), framing.get().mode(),
-                        caller.logId());
-            } catch (ImageAccessDeniedException foreign) {
-                log.info("Framing of a foreign image ignored. image={}, caller={}", target.get(), caller.logId());
-            }
+        if (framing.isEmpty()) {
+            return;
         }
-        return image;
+        try {
+            images.frame(target, framing.get(), uploaded ? ImageCallers.of(caller).forOwnUpload()
+                    : ImageCallers.of(caller));
+            log.debug("Image framed. image={}, mode={}, caller={}", target, framing.get().mode(), caller.logId());
+        } catch (ImageAccessDeniedException foreign) {
+            log.info("Framing of a foreign image ignored. image={}, caller={}", target, caller.logId());
+        }
     }
 
     /** @return the parameters of the current request; empty outside a request. */

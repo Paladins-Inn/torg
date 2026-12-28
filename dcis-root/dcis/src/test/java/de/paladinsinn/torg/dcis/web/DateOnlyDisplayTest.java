@@ -92,7 +92,7 @@ class DateOnlyDisplayTest {
         NoteToOperatives note = ReportsWebFixtures.note().toBuilder().publishDate(EVENING).start(EVENING)
                 .period(java.time.Period.ofDays(2)).build();
 
-        var tile = mapper.tile("/ctx", note);
+        var tile = mapper.tile(frame, note);
 
         assertThat(tile.published()).isEqualTo("15 Mar 2026");
         assertThat(tile.validity()).startsWith("15 Mar 2026 – ").doesNotContain(":");

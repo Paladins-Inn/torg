@@ -41,7 +41,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -84,7 +83,6 @@ class SystemInformationAdminControllerTest {
     private ExtendedModelMap model;
     private MockHttpServletRequest request;
     private MockHttpServletResponse response;
-    private RedirectAttributesModelMap redirect;
     private CsrfViewModel csrf;
 
     @BeforeEach
@@ -108,7 +106,6 @@ class SystemInformationAdminControllerTest {
         model = new ExtendedModelMap();
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
-        redirect = new RedirectAttributesModelMap();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
     }
 
@@ -179,14 +176,12 @@ class SystemInformationAdminControllerTest {
     }
 
     @Test
-    void aSavedChangeIsConfirmedWithAToastOnThePageOfTheRedirect() {
-        model.addAttribute("systemInformationNotice", "The system information is saved.");
+    void thePageShowsNoToastOfItsOwnBecauseTheEventOfTheChangeAsksForIt() {
         when(query.findCurrent()).thenReturn(java.util.Optional.empty());
 
         controller.overview(model, request);
 
-        verify(notifications).addRequestToast(request, NotificationSeverity.SUCCESS, "System information",
-                "The system information is saved.");
+        org.mockito.Mockito.verifyNoInteractions(notifications);
     }
 
     @Test
@@ -199,7 +194,7 @@ class SystemInformationAdminControllerTest {
                 .isInstanceOf(SystemInformationAccessDeniedException.class);
         assertThatThrownBy(() -> controller.newForm(model, request))
                 .isInstanceOf(SystemInformationAccessDeniedException.class);
-        assertThatThrownBy(() -> controller.delete(request, redirect))
+        assertThatThrownBy(() -> controller.delete(request))
                 .isInstanceOf(SystemInformationAccessDeniedException.class);
 
         assertThat(controller.denied(model, request, response)).isEqualTo("admin/pages/catalogDenied");
@@ -285,7 +280,7 @@ class SystemInformationAdminControllerTest {
                 .isInstanceOf(SystemInformationNotFoundException.class);
         assertThatThrownBy(() -> controller.editForm(ID, model, request))
                 .isInstanceOf(SystemInformationNotFoundException.class);
-        assertThatThrownBy(() -> controller.edit(ID, form(null, null), noErrors(), model, request, response, redirect))
+        assertThatThrownBy(() -> controller.edit(ID, form(null, null), noErrors(), model, request, response))
                 .isInstanceOf(SystemInformationNotFoundException.class);
 
         assertThat(controller.notFound(model, request, response)).isEqualTo("admin/pages/catalogNotFound");
@@ -326,13 +321,11 @@ class SystemInformationAdminControllerTest {
         var published = ArgumentCaptor.forClass(SystemInformationDraft.class);
         when(command.publish(published.capture(), eq(ADMIN))).thenReturn(message(SystemInformationStatus.CURRENT));
 
-        var target = controller.publish(form("2026-12-25", "2026-12-26"), noErrors(), model, request, response,
-                redirect);
+        var target = controller.publish(form("2026-12-25", "2026-12-26"), noErrors(), model, request, response);
 
         assertThat(target).isEqualTo("redirect:/admin/system-information");
         assertThat(published.getValue().start()).isEqualTo(OffsetDateTime.parse("2026-12-24T23:00:00Z"));
         assertThat(published.getValue().end()).isEqualTo(OffsetDateTime.parse("2026-12-26T22:59:59Z"));
-        assertThat(redirect.getFlashAttributes().get("systemInformationNotice")).isEqualTo("The system information is saved.");
     }
 
     @Test
@@ -340,19 +333,17 @@ class SystemInformationAdminControllerTest {
         when(command.publish(any(), eq(ADMIN))).thenThrow(new InvalidSystemInformationException(List.of(
                 new SystemInformationViolation("texts.en", SystemInformationViolation.REQUIRED, "required"))));
 
-        var target = controller.publish(form(null, null), noErrors(), model, request, response, redirect);
+        var target = controller.publish(form(null, null), noErrors(), model, request, response);
 
         assertThat(target).isEqualTo("admin/pages/systemInformationForm");
         assertThat(response.getStatus()).isEqualTo(422);
         SystemInformationPages.Form page = page();
         assertThat(page.form().texts().getFirst().error()).isEqualTo("This value is required.");
-        assertThat(redirect.getFlashAttributes()).isEmpty();
     }
 
     @Test
     void anInvalidDateIsRejectedWithoutCallingTheUseCase() {
-        var target = controller.publish(form(null, null), errors("startDate", "endDate"), model, request, response,
-                redirect);
+        var target = controller.publish(form(null, null), errors("startDate", "endDate"), model, request, response);
 
         assertThat(target).isEqualTo("admin/pages/systemInformationForm");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -370,14 +361,13 @@ class SystemInformationAdminControllerTest {
         when(command.edit(eq(ID), eq(3L), draft.capture(), eq(ADMIN))).thenReturn(original);
 
         // The date of the message is unchanged, so its exact timestamp stays.
-        var target = controller.edit(ID, form("2026-12-24", null), noErrors(), model, request, response, redirect);
+        var target = controller.edit(ID, form("2026-12-24", null), noErrors(), model, request, response);
 
         assertThat(target).isEqualTo("redirect:/admin/system-information");
         assertThat(draft.getValue().start()).isEqualTo(original.getStart());
-        assertThat(redirect.getFlashAttributes()).containsKey("systemInformationNotice");
 
         when(command.edit(eq(ID), eq(3L), any(), eq(ADMIN))).thenReturn(message(SystemInformationStatus.ARCHIVED));
-        assertThat(controller.edit(ID, form(null, null), noErrors(), model, request, response, redirect))
+        assertThat(controller.edit(ID, form(null, null), noErrors(), model, request, response))
                 .isEqualTo("redirect:/admin/system-information/" + ID);
     }
 
@@ -387,7 +377,7 @@ class SystemInformationAdminControllerTest {
         when(command.edit(eq(ID), any(), any(), eq(ADMIN))).thenThrow(new InvalidSystemInformationException(List.of(
                 new SystemInformationViolation("end", SystemInformationViolation.PERIOD, "period"))));
 
-        var target = controller.edit(ID, form(null, null), noErrors(), model, request, response, redirect);
+        var target = controller.edit(ID, form(null, null), noErrors(), model, request, response);
 
         assertThat(target).isEqualTo("admin/pages/systemInformationForm");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -400,7 +390,7 @@ class SystemInformationAdminControllerTest {
     void anInvalidDateOfAChangeIsRejectedWithoutCallingTheUseCase() {
         when(query.findById(ID, ADMIN)).thenReturn(java.util.Optional.of(message(SystemInformationStatus.CURRENT)));
 
-        var target = controller.edit(ID, form(null, null), errors("endDate"), model, request, response, redirect);
+        var target = controller.edit(ID, form(null, null), errors("endDate"), model, request, response);
 
         assertThat(target).isEqualTo("admin/pages/systemInformationForm");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -412,7 +402,7 @@ class SystemInformationAdminControllerTest {
         when(query.findById(ID, ADMIN)).thenReturn(java.util.Optional.of(message(SystemInformationStatus.CURRENT)));
         when(command.edit(eq(ID), any(), any(), eq(ADMIN))).thenThrow(new SystemInformationConflictException("changed"));
 
-        var target = controller.edit(ID, form(null, null), noErrors(), model, request, response, redirect);
+        var target = controller.edit(ID, form(null, null), noErrors(), model, request, response);
 
         assertThat(target).isEqualTo("admin/pages/systemInformationForm");
         assertThat(response.getStatus()).isEqualTo(409);
@@ -424,9 +414,8 @@ class SystemInformationAdminControllerTest {
     void theCurrentMessageIsDeletedAndTheDeletionConfirmedAfterTheRedirect() {
         when(command.withdraw(ADMIN)).thenReturn(java.util.Optional.of(message(SystemInformationStatus.ARCHIVED)));
 
-        assertThat(controller.delete(request, redirect)).isEqualTo("redirect:/admin/system-information");
+        assertThat(controller.delete(request)).isEqualTo("redirect:/admin/system-information");
 
-        assertThat(redirect.getFlashAttributes().get("systemInformationNotice")).isEqualTo("The system information is deleted.");
         assertThat(request.getAttribute(org.springframework.web.servlet.View.RESPONSE_STATUS_ATTRIBUTE))
                 .isEqualTo(org.springframework.http.HttpStatus.SEE_OTHER);
     }
@@ -435,6 +424,6 @@ class SystemInformationAdminControllerTest {
     void deletingWithoutACurrentMessageEndsInTheNotFoundPage() {
         when(command.withdraw(ADMIN)).thenReturn(java.util.Optional.empty());
 
-        assertThatThrownBy(() -> controller.delete(request, redirect)).isInstanceOf(SystemInformationNotFoundException.class);
+        assertThatThrownBy(() -> controller.delete(request)).isInstanceOf(SystemInformationNotFoundException.class);
     }
 }

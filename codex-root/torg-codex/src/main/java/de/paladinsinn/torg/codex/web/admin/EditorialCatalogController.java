@@ -128,7 +128,7 @@ public class EditorialCatalogController {
         try {
             var record = catalog.create(area, EditorialForms.change(form, catalog.fields(area, null)));
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
-            return "redirect:" + BASE + area + "/" + record.summary().id() + "?saved=1";
+            return "redirect:" + BASE + area + "/" + record.summary().id();
         } catch (EditorialCatalogException failure) {
             if (failure.reason() == EditorialCatalogException.Reason.UNAVAILABLE) {
                 return unavailable(model, request, response);
@@ -180,13 +180,10 @@ public class EditorialCatalogController {
 
     @GetMapping(BASE + "{area}/{id}")
     public String edit(@PathVariable String area, @PathVariable UUID id,
-                       @RequestParam(name = "saved", required = false) String saved, Model model,
-                       HttpServletRequest request, HttpServletResponse response) {
+                       Model model, HttpServletRequest request, HttpServletResponse response) {
         try {
             var record = catalog.read(area, id);
-            List<EditorialViews.Message> messages = saved == null ? List.of()
-                    : List.of(new EditorialViews.Message("success", "Saved.", List.of()));
-            model.addAttribute(MODEL, page(record, String.valueOf(record.revision()), null, messages, saved != null,
+            model.addAttribute(MODEL, page(record, String.valueOf(record.revision()), null, List.of(), false,
                     null, request));
             return EDIT;
         } catch (EditorialCatalogException failure) {
@@ -207,7 +204,7 @@ public class EditorialCatalogController {
             catalog.update(area, id, Long.parseLong(revision), change);
             // Post/Redirect/Get with 303 so a reload never resubmits the save.
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
-            return "redirect:" + BASE + area + "/" + id + "?saved=1";
+            return "redirect:" + BASE + area + "/" + id;
         } catch (EditorialCatalogException failure) {
             return retry(area, id, form, failure, new Exchange(model, request, response));
         }

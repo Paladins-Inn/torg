@@ -166,7 +166,7 @@ public class SystemInformationPagesController {
         var caller = admin(authentication);
         try {
             command.publish(views.draft(form, userTime.zone(), null), systemCaller(caller));
-            return PageSupport.redirect(request, Notice.SYSTEM_INFORMATION_SAVED.at(BASE));
+            return PageSupport.redirect(request, BASE);
         } catch (InvalidSystemInformationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", form(frame(request, caller), "new", form, NEW, BASE,
@@ -210,14 +210,14 @@ public class SystemInformationPagesController {
         var target = BASE + "/" + id;
         try {
             command.edit(id, form.getVersion(), views.draft(form, userTime.zone(), original), systemCaller(caller));
-            return PageSupport.redirect(request, Notice.SYSTEM_INFORMATION_SAVED.at(target));
+            return PageSupport.redirect(request, target);
         } catch (InvalidSystemInformationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", form(frame(request, caller), "", form, target + "/edit", target,
                     invalid.violations()));
             return VIEW;
         } catch (SystemInformationConflictException conflict) {
-            return PageSupport.redirect(request, Notice.SYSTEM_INFORMATION_CONFLICT.at(target));
+            return PageSupport.redirect(request, target, Notice.SYSTEM_INFORMATION_CONFLICT);
         }
     }
 
@@ -236,7 +236,7 @@ public class SystemInformationPagesController {
         if (command.withdraw(systemCaller(caller)).isEmpty()) {
             return NoticeRedirects.notFound(request, response);
         }
-        return PageSupport.redirect(request, Notice.SYSTEM_INFORMATION_DELETED.at(BASE));
+        return PageSupport.redirect(request, BASE);
     }
 
     private SystemInformation find(final UUID id, final OperativeCaller caller) {

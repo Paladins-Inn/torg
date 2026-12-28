@@ -192,7 +192,10 @@ Below the preview, **Framing** sets how pages cut an uploaded image; the stored 
 * **Frame**: move and resize the frame on the image, or enter its position and size in percent of the image. The
   buttons set the aspect ratio of the frame.
 
-The portrait of an operative has the same framing. An image given as address of another website has no framing.
+The portrait of an operative, the image of a world history, and the symbol image of a faction have the same framing.
+Every page shows the chosen part: a tile and the detail page of a mission, a report, a note, or a world history in the
+aspect ratio 16:9, a portrait in 4:3 on a tile and in 3:4 on the detail page. An image given as address of another
+website has no framing.
 
 If the DCIS rejects the form for another reason, it deletes the file that you uploaded, so no orphan stays behind.
 

@@ -61,8 +61,12 @@ messages.
 
 Every page of the UI shows a notification as a shared toast of `torg-content` ({adr-020}, {adr-024}). The layout
 `dcis/layout/page.jte` holds the toast region `#dcis-toast-container` at the top centre of the content column: right
-of the desktop sidebar, and below the top bar on small screens. The request parameter `notice` names the
-notification by its code; `Frame.notice()` carries it to the layout.
+of the desktop sidebar, and below the top bar on small screens. `UserToasts` of `torg-content` collects the toasts of a signed-in user from
+events and delivers them ({adr-024}). For a visitor who is not signed in, the request parameter `notice` names the
+notification by its code, and `Frame.notice()` carries it to the layout.
+
+`ActionToastListener` turns the domain events into the toasts about the result of an action. The classes that detect a
+missing page, a denied access, or a conflict ask for their toast with `Notice.event()`.
 
 [cols="<.<2m,<.<2m,<.<6a" frame="topbot", grid="rows"]
 |===
@@ -80,24 +84,34 @@ notification by its code; `Frame.notice()` carries it to the layout.
 | WARNING
 | `notice.login-failed`. A visitor who is not signed in gets the button **Log in**.
 
-| system-information-saved
-| INFO
-| `notice.system-information-saved`. The page of the system information shows it after saving ({adr-059}).
-
-| system-information-deleted
-| INFO
-| `notice.system-information-deleted`. The page of the current message shows it after deleting.
+| system-information.notice.saved, system-information.notice.deleted
+| SUCCESS
+| The texts of `torg-content` ({adr-059}).
 
 | system-information-conflict
 | WARNING
 | `notice.system-information-conflict`. Another admin changed the message after the form was opened.
+
+| <object>-saved, <object>-deleted, <object>-restored
+| SUCCESS
+| `notice.<code>`, for example "The briefing is saved.". The objects are `mission`, `briefing`, `debrief`, `report`,
+`note`, `decision-point`, and `arbitration`. `operative` has only `operative-saved`, and `faction` cannot be restored.
+
+| Other results of an action
+| SUCCESS
+| `notice.<code>`, for example `operative-registered`, `decision-point-rated`, `faction-xp-saved`, or
+`history-entry-added`. `ActionToastListener` holds the full list.
+
+| user-profile.<code>
+| SUCCESS
+| The texts of `torg-security` for the shared profile pages ({adr-064}).
 |===
 
 * The text comes from the bundles by the code (`notice.<code>`), the title by the severity
   (`notice.severity.<severity>`). The page never shows free text from the request, and an unknown code shows no toast.
-  The notification needs no session.
-* An `INFO` toast uses the dark brand colour of the DCIS (`--dcis-brand-bg`) and closes itself after `6000` ms. A
-  `WARNING` toast is amber and stays until it is closed. Every toast has a close button with a label from the
+  The notification of a visitor who is not signed in needs no session.
+* An `INFO` toast uses the dark brand colour of the DCIS (`--dcis-brand-bg`). A `SUCCESS` toast is green. Both close
+  themselves after `6000` ms. A `WARNING` toast is amber and stays until it is closed. Every toast has a close button with a label from the
   shared bundle `i18n/torg-messages`.
 * A toast has no live role of its own. `messages.js` announces its title and text once through the live region
   `#dcis-live`, so a screen reader does not hear it twice.
@@ -106,10 +120,11 @@ notification by its code; `Frame.notice()` carries it to the layout.
   and its slide-in animation is off under `prefers-reduced-motion`.
 * `dcis.js` removes the parameter `notice` from the address once the page shows the toast, so a reload does not show
   it again. The language links do not carry the parameter on.
-* A notification that an HTMX request shows in place (`Notice.inPlace()`, only `not-found`) has a template in the
-  layout: the toast (`data-dcis-toast-template`) and the text of the error mark (`data-dcis-mark-template`,
-  `notice.not-found.mark`). `dcis.notice(code)` clones the toast into the toast region, and
-  `dcis.markError(source, target, code)` sets the error mark.
+* The answer to an HTMX request carries its toasts in the header `HX-Trigger` with the event `torg:toasts`, and
+  `messages.js` shows them. For a code with a text of an error mark in the layout (`data-dcis-mark-template`, for example
+  `notice.not-found.mark`), `dcis.markError(source, target, code)` sets the error mark.
+* A failed HTMX request without such an answer shows the toast `request-failed` from its template in the layout
+  (`data-dcis-toast-template`), which `dcis.notice(code)` clones into the toast region.
 
 * The bell lists the toasts of the current tab for signed-in users: at most 20 entries in the session storage below
   `torg.dcis.notificationHistory`. A page for a visitor who is not signed in clears them.
@@ -209,8 +224,8 @@ redirect cannot lead to another site. The query of the last page stays; a parame
   tell whether the object exists.
 * An HTMX request stays on its page. The page of the fragment is still open, and loading it again could repeat the
   failing request without end, for example for a tab that loads its fragment at once. The answer is `404` without a
-  body and with the header `HX-Trigger: {"dcis-notice":{"code":"not-found"}}`; the layout swaps nothing for a `4xx`
-  answer. `dcis.js` handles the event `dcis-notice`: it shows the toast `not-found` and puts an error mark with an
+  body and with the toast in the header `HX-Trigger`; the layout swaps nothing for a `4xx`
+  answer. `messages.js` shows the toast `not-found`, and `dcis.js` puts an error mark with an
   icon and the text `notice.not-found.mark` at the affected place. That is the element that the answer would have
   filled, for example the slot of a tab; otherwise it is the element of the request, which then refers to the mark
   with `aria-describedby` (and gets `aria-invalid="true"` if it is a form field). A second failure replaces the mark.

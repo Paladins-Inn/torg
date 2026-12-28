@@ -27,7 +27,8 @@ The sidebar has two ways to the profiles:
   `https://<dcis-host>/user-profile/me`.
 
 The profile pages are the shared profile pages of the Torg Platform ({adr-064}): the {codex} and the DCIS show the same
-details, roles, API keys, and history, and the DCIS adds its own tabs.
+details, roles, API keys, and history, and the DCIS adds its own tabs. After each successful change, a message at the top
+of the page says what happened, for example **The profile is saved.**
 
 The details page of a profile has the following tabs:
 

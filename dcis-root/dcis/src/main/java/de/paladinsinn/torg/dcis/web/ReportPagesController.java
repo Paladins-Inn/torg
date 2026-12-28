@@ -654,7 +654,7 @@ public class ReportPagesController {
     private RelatedTileView related(final Frame frame, final UUID note, final OperativeCaller caller) {
         NoteTile tile = note == null ? null
                 : noteQuery.findByIdForRequest(note, null, DeletedEntries.mayInclude(caller), caller)
-                .map(found -> notes.tile(frame.ctx(), found)).orElse(null);
+                .map(found -> notes.tile(frame, found)).orElse(null);
         return new RelatedTileView(t, null, tile);
     }
 

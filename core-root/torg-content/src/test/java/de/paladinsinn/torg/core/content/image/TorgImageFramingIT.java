@@ -11,6 +11,9 @@ import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.domain.image.ImageFramingMode;
 import de.paladinsinn.torg.core.content.imagetest.ImagesTestApplication;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +26,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -53,6 +58,8 @@ class TorgImageFramingIT {
     private ImageQuery query;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private EntityManagerFactory entityManagers;
 
     @Test
     void theFramingColumnsAreNullable() {
@@ -102,6 +109,27 @@ class TorgImageFramingIT {
         assertThat(details.getFraming()).isEqualTo(framing);
         assertThat(details.getData()).isNull();
         assertThat(query.findDetails(java.util.UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void theDetailsOfSeveralImagesNeedOneQueryAndNoData() {
+        var caller = new ImageCaller("jane", false);
+        var first = command.upload(PNG, caller);
+        var second = command.upload(PNG, caller);
+        var framing = ImageFraming.of(ImageFramingMode.FOCAL_POINT, 0.25, 0.75, null, null, null, null);
+        command.frame(second.getId(), framing, caller);
+        Statistics statistics = entityManagers.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        var details = query.findAllDetails(List.of(first.getId(), second.getId(), UUID.randomUUID()));
+
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+        statistics.setStatisticsEnabled(false);
+        assertThat(details).hasSize(2).allSatisfy(image -> assertThat(image.getData()).isNull());
+        assertThat(details).filteredOn(image -> image.getId().equals(second.getId())).singleElement()
+                .satisfies(image -> assertThat(image.getFraming()).isEqualTo(framing));
+        assertThat(query.findAllDetails(List.of())).isEmpty();
     }
 
     @Test

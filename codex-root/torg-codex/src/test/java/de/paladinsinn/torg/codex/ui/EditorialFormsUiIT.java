@@ -126,6 +126,26 @@ class EditorialFormsUiIT extends CodexUiTestSupport {
                 .contains("field-name-problem");
     }
 
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void aSavedEntryShowsOneToastAndAnEntryOfTheHistory(final UiDevice device) {
+        String toast = "document.querySelectorAll('#admin-toast-container [data-torg-toast-code=\\'editorial-entry-saved\\']')";
+        Page page = open(EDITOR_A_B, device, "/admin/catalog/spells/" + SPELL);
+        ready(page);
+        page.fill("#field-name", "SYN " + device);
+        page.click("#editorial-save");
+        page.waitForLoadState();
+
+        await(page, toast + ".length === 1");
+        assertThat(js(page, toast + "[0].textContent")).contains("The entry is saved.");
+        await(page, "document.querySelector('[data-notification-bell] [data-notification-entry]').textContent"
+                + ".includes('The entry is saved.')");
+        assertThat(savedName()).isEqualTo("SYN " + device);
+        page.reload();
+        ready(page);
+        assertThat(js(page, toast + ".length")).isEqualTo("0");
+    }
+
     private static void ready(final Page page) {
         page.waitForFunction("() => document.readyState === 'complete' && window.htmx"
                 + " && document.getElementById('field-publications').tomselect"

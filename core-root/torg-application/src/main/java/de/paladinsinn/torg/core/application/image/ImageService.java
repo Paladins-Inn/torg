@@ -15,7 +15,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -87,6 +89,11 @@ public class ImageService implements ImageCommand, ImageQuery {
     @Override
     public Optional<Image> findDetails(UUID id) {
         return persistence.findDetails(id);
+    }
+
+    @Override
+    public List<Image> findAllDetails(final Collection<UUID> ids) {
+        return persistence.findAllDetails(ids);
     }
 
     static String sha256(byte[] data) {

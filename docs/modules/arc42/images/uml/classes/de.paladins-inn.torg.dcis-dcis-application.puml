@@ -2019,6 +2019,7 @@ HistoryRecorder *--  HistoryTextPort : texts
 HistoryRecorder *--  ProfileHistoryPort : profiles
 HistoryService "1" o-- "0..*"  HistoryAction : OPERATIVE_ACTIONS
 HistoryService "1" o-- "0..*"  HistoryAction : REGISTRATION_ACTIONS
+HistoryService *--  DcisEventPort : events
 HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand

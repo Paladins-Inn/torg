@@ -439,6 +439,13 @@ public class DecisionPointPagesController {
                 DecisionPoint saved = stored == null
                         ? command.create(changes, input.historyEntry(), caller)
                         : command.update(stored.getId(), changes, input.historyEntry(), caller);
+                if (upload.uploaded() != null) {
+                    imageFields.frame(DecisionPointImages.FIELD, upload.uploaded(), true, caller);
+                } else if (stored != null && stored.getImage() != null
+                        && stored.getImage().equals(saved.getImage())) {
+                    // The form previews the stored image; another image chosen by its id keeps its own framing.
+                    imageFields.frame(DecisionPointImages.FIELD, stored.getImage(), false, caller);
+                }
                 return PageSupport.redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidDecisionPointException invalid) {
                 fieldErrors.addAll(invalid.violationCodes(), t);

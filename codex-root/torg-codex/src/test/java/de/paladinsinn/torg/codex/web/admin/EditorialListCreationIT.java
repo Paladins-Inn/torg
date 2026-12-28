@@ -86,7 +86,7 @@ class EditorialListCreationIT extends EditorialTestSupport {
             var created = post(editor, BASE + kind.area(), "values.name", name, "values.publications", A,
                     "values.text", "Created.");
             assertThat(created.getStatus()).as(created.getContentAsString()).isEqualTo(303);
-            UUID id = UUID.fromString(created.getRedirectedUrl().replaceAll("^.*/([0-9a-f-]{36})\\?saved=1$", "$1"));
+            UUID id = UUID.fromString(created.getRedirectedUrl().replaceAll("^.*/([0-9a-f-]{36})$", "$1"));
             assertThat(products(kind, id)).as(kind.area()).containsExactly(A);
             assertThat(audits(id, actor)).as(kind.area()).containsExactly("create");
 

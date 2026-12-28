@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldTexts;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.domain.model.FactionImageKind;
 import de.paladinsinn.torg.dcis.web.model.FactionImageField;
 import de.paladinsinn.torg.dcis.web.model.FormErrors;
 
@@ -141,6 +142,7 @@ public final class ImageFieldViews {
                 .uploadLabel(t.text("image.upload")).uploadHint(t.text("image.upload.hint"))
                 .urlLabel(t.text("decision-point.image.stored")).urlHint(t.text("decision-point.image.stored.hint"))
                 .urlType("text").urlPlaceholder("/images/…").removeLabel(t.text("image.remove"))
+                .framingName("imageFraming").aspectRatios(TITLE_ASPECTS)
                 .previewClass(TITLE_PREVIEW).error(invalidImage(t, errors)).urlError(fieldErrors.errorText("f-image-url"))
                 .build();
     }
@@ -150,11 +152,13 @@ public final class ImageFieldViews {
      * @param field     one image of the image form of a faction.
      * @param urlImport whether the shared image import is enabled; without it the field has no URL input.
      * @return the field of the image: upload, URL of another website that the server downloads once, removal, and
-     *         alternative text (ADR-042, ADR-043).
+     *         alternative text (ADR-042, ADR-043). Only the symbol image has a framing, because the pages show a logo
+     *         and a favicon whole.
      */
     public static ImageFieldView faction(final MessageLocalizer t, final FactionImageField field,
                                          final boolean urlImport) {
         String kind = field.kind();
+        boolean symbol = FactionImageKind.SYMBOL.getSlug().equals(kind);
         return ImageFieldView.builder().id("f-" + kind).fileName(kind + "File")
                 .urlName(urlImport ? kind + "Url" : null)
                 .removeName(kind + "Remove").altName(kind + "Alt").url(field.url()).src(field.src())
@@ -164,6 +168,7 @@ public final class ImageFieldViews {
                 .removeLabel(t.text("factions.images.remove")).altLabel(t.text("factions.images.alt"))
                 .altHint(t.text("factions.images.alt.hint")).accept(field.accept())
                 .previewClass("dcis-image-preview dcis-faction-image-preview").error(field.error())
+                .framingName(symbol ? "symbolFraming" : null).aspectRatios(symbol ? TITLE_ASPECTS : null)
                 .altError(field.altError()).build();
     }
 

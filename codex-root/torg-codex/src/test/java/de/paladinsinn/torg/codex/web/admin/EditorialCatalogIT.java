@@ -648,7 +648,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
 
     private static UUID createdId(String area, MockHttpServletResponse response) {
         assertThat(response.getStatus()).as("create %s", area).isEqualTo(303);
-        var matcher = Pattern.compile("^/admin/catalog/" + Pattern.quote(area) + "/([0-9a-f-]{36})\\?saved=1$")
+        var matcher = Pattern.compile("^/admin/catalog/" + Pattern.quote(area) + "/([0-9a-f-]{36})$")
                 .matcher(response.getRedirectedUrl());
         assertThat(matcher.matches()).as("redirect %s", response.getRedirectedUrl()).isTrue();
         return UUID.fromString(matcher.group(1));

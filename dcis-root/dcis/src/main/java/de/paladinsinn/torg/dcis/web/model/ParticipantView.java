@@ -5,12 +5,14 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 /**
  * A participant of a briefing or a report as tile with portrait.
  *
  * @param url          the page of the operative.
  * @param name         the name of the operative.
- * @param portraitSrc  the resolved portrait URL; {@code null} for the placeholder.
+ * @param portrait     the resolved portrait URL; {@code null} for the placeholder.
  * @param clearance    the symbol and name of the clearance level.
  * @param cosm         the cosm badge.
  * @param occupation   the occupation; may be {@code null}.
@@ -23,7 +25,7 @@ package de.paladinsinn.torg.dcis.web.model;
 public record ParticipantView(
         String url,
         String name,
-        String portraitSrc,
+        FramedImage portrait,
         String clearance,
         CosmBadge cosm,
         String occupation,
@@ -33,4 +35,8 @@ public record ParticipantView(
         String factionLabel,
         boolean retired
 ) {
+    /** @return the address of the image as the browser loads it; {@code null} without an image. */
+    public String portraitSrc() {
+        return portrait == null ? null : portrait.src();
+    }
 }

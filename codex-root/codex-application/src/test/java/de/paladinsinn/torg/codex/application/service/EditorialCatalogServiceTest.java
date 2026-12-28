@@ -14,6 +14,7 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.RelationDe
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Summary;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalogException.Reason;
+import de.paladinsinn.torg.codex.application.port.in.EditorialEntrySaved;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialDetail;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialPage;
@@ -25,6 +26,7 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialRelationshipLooku
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.domain.event.DomainEvent;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -265,6 +268,25 @@ class EditorialCatalogServiceTest {
         when(writer.create(eq(CatalogArea.PUBLICATION), any(), any(), eq(ACTOR))).thenReturn(CREATED);
         var publication = catalog.create("publications", change("codexId", "sourcebook-new", "name", "New Book"));
         assertThat(publication.summary()).isEqualTo(new Summary("publications", CREATED, "New Book"));
+    }
+
+    @Test
+    void everySavedEntryPublishesItsEventAndARefusedOneNone() {
+        List<DomainEvent<?>> published = new ArrayList<>();
+        catalog = catalog.withEvents(published::add);
+        when(writer.create(eq(CatalogArea.PUBLICATION), any(), any(), eq(ACTOR))).thenReturn(CREATED)
+                .thenThrow(new EditorialCatalogWritePort.ConflictException("name"));
+        when(writer.update(eq(CatalogArea.SPELL), any(), eq(3L), any(), eq(ACTOR))).thenReturn(4L);
+        Change book = change("codexId", "sourcebook-new", "name", "New Book");
+
+        catalog.create("publications", book);
+        catalog.update("spells", fireball.id(), 3, change("text", "Hotter."));
+        failure(() -> catalog.create("publications", book));
+
+        assertThat(published).extracting(DomainEvent::type).containsOnly(EditorialEntrySaved.TYPE);
+        assertThat(published).extracting(event -> (Object) event.payload()).containsExactly(
+                new EditorialEntrySaved("publications", CREATED, true, ACTOR),
+                new EditorialEntrySaved("spells", fireball.id(), false, ACTOR));
     }
 
     @Test

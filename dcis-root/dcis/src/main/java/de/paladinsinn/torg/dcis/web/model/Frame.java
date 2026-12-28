@@ -5,16 +5,22 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.article.ArticleLanguage;
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+import de.paladinsinn.torg.core.content.image.web.FramedImages;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.security.security.LoginReturnTo;
+import de.paladinsinn.torg.dcis.support.PortraitUrls;
 import de.paladinsinn.torg.dcis.web.PageRequests;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -43,6 +49,7 @@ import java.util.stream.Collectors;
  * @param systemInformation the bar of the system information above the content (ADR-059), for every visitor;
  *                    {@code null} without a message in its time window.
  * @param admin       whether the user is an administrator and sees the admin menu (the role {@code ADMIN} only).
+ * @param images      the images of the page, which read their framings together (ADR-042).
  */
 public record Frame(
         MessageLocalizer t,
@@ -60,8 +67,11 @@ public record Frame(
         Notice notice,
         boolean manager,
         SystemInformationBarView systemInformation,
-        boolean admin
+        boolean admin,
+        FramedImages images
 ) {
+    /** The images of a page without the image function: none has a framing (ADR-042). */
+    public static final ImageQuery NO_FRAMINGS = id -> Optional.empty();
     /** The path of the home page. */
     public static final String HOME = "/";
     /** The path of the admin pages of the system information (ADR-059); they are for the role ADMIN only. */
@@ -99,7 +109,8 @@ public record Frame(
     public static final String FLAGS = "/torg/flags";
 
     /**
-     * The layout data of a page without a bar of the system information and for a user who is no administrator.
+     * The layout data of a page without a bar of the system information, for a user who is no administrator, and
+     * without framings: every image shows as it is.
      *
      * @param t          the localizer for every visible text.
      * @param ctx        the context path, prefixed to every absolute URL.
@@ -116,13 +127,13 @@ public record Frame(
      * @param notice     the notification that the page shows; {@code null} for none.
      * @param manager    whether the user reads deleted entries.
      */
-    // Explicit constructor: it is a record overload that fills the system information and the admin flag.
+    // Explicit constructor: it is a record overload that fills the system information, the admin flag, and the images.
     public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
                  final List<Option> factions, final List<Option> languages, final boolean signedIn,
                  final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
                  final List<Option> keptParams, final Notice notice, final boolean manager) {
         this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
-                notice, manager, null, false);
+                notice, manager, null, false, new FramedImages(NO_FRAMINGS));
     }
 
     /**
@@ -205,6 +216,17 @@ public record Frame(
 
     private static String encode(final String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * An image of the page, for a use with its framing ({@link ImageUse}, ADR-042).
+     *
+     * @param url the stored address: {@code /images/<id>} of an uploaded image, or an external {@code https} address;
+     *            {@code null} for no image.
+     * @return the image with its address below the context path; {@code null} without an image.
+     */
+    public FramedImage image(final String url) {
+        return images.of(PortraitUrls.resolve(url, ctx), ImageUrls.idOf(url).orElse(null));
     }
 
     /**

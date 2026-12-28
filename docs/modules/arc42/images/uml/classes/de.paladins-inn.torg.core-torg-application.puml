@@ -1,5 +1,11 @@
 @startuml
 
+class ActionToasts {
+	{field} {static} -LOG : Logger
+	{method}  {static} +publish ( publisher : Consumer , code : Supplier ) : void
+}
+
+
 interface ArticleQuery {
 	{method}  {abstract} +findAll () : List
 	{method}  {abstract} +findAll ( language : Locale ) : List
@@ -71,6 +77,7 @@ interface ImageCommand {
 
 interface ImagePersistencePort {
 	{method}  {abstract} +deleteById ( id : UUID ) : void
+	{method} +findAllDetails ( ids : Collection ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method} +findDetails ( id : UUID ) : Optional
 	{method}  {abstract} +replaceOwner ( owner : String , replacement : String ) : int
@@ -79,6 +86,7 @@ interface ImagePersistencePort {
 
 
 interface ImageQuery {
+	{method} +findAllDetails ( ids : Collection ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method} +findDetails ( id : UUID ) : Optional
 }
@@ -89,6 +97,7 @@ class ImageService {
 	{field} -policy : ImagePolicy
 	{method} +delete ( id : UUID , caller : ImageCaller ) : void
 	{method}  {static} ~digest ( algorithm : String , data : byte[] ) : String
+	{method} +findAllDetails ( ids : Collection ) : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findDetails ( id : UUID ) : Optional
 	{method} +frame ( id : UUID , framing : ImageFraming , caller : ImageCaller ) : void
@@ -133,6 +142,14 @@ interface RemoteImageImport {
 
 class RemoteImageImportException {
 	{field} {static} -serialVersionUID : long
+}
+
+
+enum Severity {
+	{field} +ERROR
+	{field} +INFO
+	{field} +SUCCESS
+	{field} +WARNING
 }
 
 
@@ -236,6 +253,25 @@ class SystemInformationService {
 }
 
 
+interface ToastTexts {
+	{method}  {abstract} +text ( code : String , arguments : List , locale : Locale ) : Optional
+}
+
+
+class UserToastRequested {
+	{field} {static} -CODE : Pattern
+	{field} -arguments : List
+	{field} -code : String
+	{method} +arguments () : List
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( severity : Severity , code : String , arguments : Object[] ) : UserToastRequested
+	{method} +severity () : Severity
+	{method} +toString () : String
+}
+
+
 
 
 ArticleQueryService *--  ArticleRepositoryPort : repository
@@ -251,6 +287,7 @@ SystemInformationService *--  SystemInformationChangeListener : listener
 SystemInformationService *--  SystemInformationPersistencePort : persistence
 SystemInformationService ..|>  SystemInformationCommand
 SystemInformationService ..|>  SystemInformationQuery
+UserToastRequested *--  Severity : severity
 
 hide methods
 

@@ -49,7 +49,13 @@ Click *Log in* in the sidebar. You sign in with the single sign-on of the Torgan
 back to the page on which you clicked *Log in*. If you go straight to the login address instead, you land on the home
 page. After logging in the sidebar
 also offers *Notes to Operatives*, *Briefings*, and *Log out*, and the button with your name opens your own profile.
-The bell next to it lists the last notifications of the browser tab. The button **Register New Operative** sits
+The bell next to it lists the last notifications of the browser tab. After each successful action, for example saving a
+form or registering an operative, a green message at the top of the page says what happened. It closes itself after six
+seconds and stays in the list behind the bell.
+
+If the DCIS refuses a form, the list of the errors stands above the form. Click an error to go to its field.
+
+The button **Register New Operative** sits
 in the title bar of the list of operatives. A new operative belongs to the faction that is selected in the sidebar, and
 it keeps this faction.
 Your first login creates your user profile (xref:dcis/players/user-profiles.adoc[]).

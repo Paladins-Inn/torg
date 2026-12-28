@@ -1,5 +1,20 @@
 @startuml
 
+class ActionToastListener {
+	{field} {static} -ACTIONS : Map
+	{field} {static} -ARBITRATION : Map
+	{field} {static} -COMMON : Map
+	{field} {static} ~HISTORY_ENTRY_ADDED : String
+	{field} {static} -OPERATIVE : Map
+	{field} {static} -REGISTRATION : Map
+	{field} -publisher : ApplicationEventPublisher
+	{method}  {static} -action ( action : HistoryAction , special : Map , object : String ) : String
+	{method}  {static} ~code ( event : HistoryEvent ) : Optional
+	{method} +on ( event : HistoryEntryAdded ) : void
+	{method} +on ( event : HistoryEvent ) : void
+}
+
+
 class ActivityListView {
 	{field} -calendarUrl : String
 	{field} -id : String
@@ -49,7 +64,7 @@ class ActivityView {
 	{field} -date : String
 	{field} -deleted : boolean
 	{field} -factionLabel : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -location : String
 	{field} -name : String
 	{field} -statusCss : String
@@ -66,6 +81,7 @@ class ActivityView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +factionLabel () : String
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +imageSrc () : String
 	{method} +location () : String
 	{method} +name () : String
@@ -786,6 +802,7 @@ class ArbitrationUseCaseConfiguration {
 
 
 class ArbitrationViewMapper {
+	{field} {static} -DETAIL_FIELD_IDS : Map
 	{field} {static} -FIELD_IDS : Map
 	{field} {static} +PAGE_SIZE : int
 	{field} {static} ~PARTIES : String
@@ -794,6 +811,7 @@ class ArbitrationViewMapper {
 	{method}  {static} -blank ( value : String ) : String
 	{method}  {static} +changes ( input : ArbitrationFormInput , stored : Arbitration ) : Arbitration
 	{method} +detail ( frame : Frame , arbitration : Arbitration , caller : OperativeCaller , judges : List , mayStart : Predicate , judgmentInput : String , errors : List ) : ArbitrationDetailView
+	{method} +detailFieldErrors ( invalid : InvalidDataException ) : FormErrors
 	{method}  {static} +draft ( input : ArbitrationFormInput , subject : ArbitrationSubject ) : Arbitration
 	{method} +editForm ( frame : Frame , arbitration : Arbitration , candidates : List , input : ArbitrationFormInput , invalid : InvalidDataException ) : ArbitrationFormView
 	{method} +errors ( invalid : InvalidDataException ) : List
@@ -1785,12 +1803,19 @@ class DcisSecurityConfig {
 }
 
 
+class DcisToastTexts {
+	{field} -t : MessageLocalizer
+	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
+}
+
+
 class DcisViewMapper {
 	{field} {static} ~ADMIN_ROLE : String
 	{field} {static} ~NO_CREATOR : String
 	{field} {static} +PAGE_SIZE : int
 	{field} -factionQuery : FactionQuery
 	{field} -history : HistoryQuery
+	{field} -images : ImageQuery
 	{field} -ownProfiles : OwnProfiles
 	{field} -systemInformation : ObjectProvider
 	{field} -t : MessageLocalizer
@@ -2174,7 +2199,7 @@ class DecisionPointDetailView {
 	{field} -errors : List
 	{field} -factions : String
 	{field} -id : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -longTextHtml : String
 	{field} -name : String
 	{field} -rated : String
@@ -2196,7 +2221,7 @@ class DecisionPointDetailView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +id () : String
-	{method} +imageSrc () : String
+	{method} +image () : FramedImage
 	{method} +longTextHtml () : String
 	{method} +missions () : LinkListView
 	{method} +name () : String
@@ -2486,7 +2511,7 @@ class DecisionPointSummaryDto {
 class DecisionPointTileView {
 	{field} -deleted : boolean
 	{field} -factions : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -name : String
 	{field} -shortDescription : String
 	{field} -state : String
@@ -2497,6 +2522,7 @@ class DecisionPointTileView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : String
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +imageSrc () : String
 	{method} +name () : String
 	{method} +shortDescription () : String
@@ -2579,6 +2605,7 @@ class DecisionPointViewMapper {
 	{method} -factionNames ( slugs : Set ) : String
 	{method} -factionOptions ( selected : Set ) : List
 	{method} +form ( frame : Frame , point : DecisionPoint , create : boolean , input : DecisionPointFormInput , errors : List ) : DecisionPointFormView
+	{method}  {static} -image ( frame : Frame , point : DecisionPoint ) : FramedImage
 	{method} -links ( htmlId : String , empty : String , rows : List , page : Page , url : String ) : LinkListView
 	{method} +list ( frame : Frame , text : String , faction : String , state : DecisionPointState , deleted : boolean , page : Page , stateOf : Function , caller : OperativeCaller ) : DecisionPointListView
 	{method} +missions ( frame : Frame , id : UUID , page : Page ) : LinkListView
@@ -2680,7 +2707,7 @@ class DetailView {
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -owner : String
-	{field} -portraitSrc : String
+	{field} -portrait : FramedImage
 	{field} -reactivateUrl : String
 	{field} -retiredAt : String
 	{field} -status : String
@@ -2705,7 +2732,7 @@ class DetailView {
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method} +owner () : String
-	{method} +portraitSrc () : String
+	{method} +portrait () : FramedImage
 	{method} +reactivateUrl () : String
 	{method} +retiredAt () : String
 	{method} +status () : String
@@ -2825,6 +2852,7 @@ class DiscordSecurityConfig {
 
 
 class DomainEventConfiguration {
+	{method} +actionToastListener ( publisher : ApplicationEventPublisher ) : ActionToastListener
 	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
 	{method} +historyEventListener ( recorder : HistoryRecorder ) : HistoryEventListener
 	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
@@ -3225,6 +3253,7 @@ class FactionImagePagesController {
 	{method} +form ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +formBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
+	{method} -frameSymbol ( before : FactionImage , after : FactionImage , file : MultipartFile , caller : OperativeCaller ) : void
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
 	{method} +save ( id : UUID , params : Map , logoFile : MultipartFile , faviconFile : MultipartFile , symbolFile : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -3552,12 +3581,12 @@ class FormErrors {
 	{method} +addAll ( violations : List , t : MessageLocalizer ) : void
 	{method} +css ( id : String ) : String
 	{method} +describedBy ( id : String , hint : String ) : String
+	{method} +errorText ( id : String ) : String
 	{method} +invalid ( id : String ) : String
 	{method} +link ( message : String , id : String ) : void
 	{method} +links () : Map
 	{method} +links ( others : Map ) : Map
 	{method}  {static} +none () : FormErrors
-	{method} +text ( id : String ) : String
 }
 
 
@@ -3636,6 +3665,7 @@ class Frame {
 	{field} {static} +LANGUAGE : String
 	{field} {static} +MISSIONS : String
 	{field} {static} +NOTES_TO_OPERATIVES : String
+	{field} {static} +NO_FRAMINGS : ImageQuery
 	{field} {static} +OPERATIVES : String
 	{field} {static} +OWN_USER_PROFILE : String
 	{field} {static} +REPORTS : String
@@ -3645,6 +3675,7 @@ class Frame {
 	{field} -ctx : String
 	{field} -currentUrl : String
 	{field} -faction : String
+	{field} -images : FramedImages
 	{field} -manager : boolean
 	{field} -privileged : boolean
 	{field} -signedIn : boolean
@@ -3670,6 +3701,8 @@ class Frame {
 	{method} -flagUrl ( language : Option ) : String
 	{method} +hashCode () : int
 	{method} +homeUrl () : String
+	{method} +image ( url : String ) : FramedImage
+	{method} +images () : FramedImages
 	{method} +keptParams () : List
 	{method} +languageLinks () : List
 	{method} +languages () : List
@@ -3954,8 +3987,18 @@ class ImageFields {
 	{field} -t : MessageLocalizer
 	{method}  {static} -currentParameters () : Optional
 	{method} +discard ( image : Image , caller : OperativeCaller ) : void
+	{method} +frame ( field : String , target : UUID , uploaded : boolean , caller : OperativeCaller ) : void
 	{method} +resolve ( url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
 	{method} +resolve ( field : String , url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
+}
+
+
+enum ImageUse {
+	{field} +PORTRAIT
+	{field} +PORTRAIT_TILE
+	{field} +SYMBOL
+	{field} +TILE
+	{field} +TITLE
 }
 
 
@@ -4341,7 +4384,7 @@ class MissionDetailView {
 	{field} -factions : String
 	{field} -goodSuccessCriteria : String
 	{field} -id : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -name : String
 	{field} -outstandingSuccessCriteria : String
 	{field} -period : String
@@ -4367,7 +4410,7 @@ class MissionDetailView {
 	{method} +goodSuccessCriteria () : String
 	{method} +hashCode () : int
 	{method} +id () : String
-	{method} +imageSrc () : String
+	{method} +image () : FramedImage
 	{method} +name () : String
 	{method} +operatives () : List
 	{method} +outstandingSuccessCriteria () : String
@@ -4587,7 +4630,7 @@ class MissionSummaryDto {
 class MissionTileView {
 	{field} -deleted : boolean
 	{field} -factions : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -name : String
 	{field} -published : boolean
 	{field} -start : String
@@ -4596,6 +4639,7 @@ class MissionTileView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : String
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +imageSrc () : String
 	{method} +name () : String
 	{method} +published () : boolean
@@ -4665,7 +4709,7 @@ class NoteDetailView {
 	{field} -factions : List
 	{field} -historyUrl : String
 	{field} -id : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -internalNote : String
 	{field} -listUrl : String
 	{field} -modified : String
@@ -4691,7 +4735,7 @@ class NoteDetailView {
 	{method} +hashCode () : int
 	{method} +historyUrl () : String
 	{method} +id () : String
-	{method} +imageSrc () : String
+	{method} +image () : FramedImage
 	{method} +internalNote () : String
 	{method} +listUrl () : String
 	{method} +modified () : String
@@ -4854,7 +4898,7 @@ class NoteReportsView {
 class NoteTile {
 	{field} -deleted : boolean
 	{field} -factions : List
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -name : String
 	{field} -published : String
 	{field} -url : String
@@ -4863,6 +4907,7 @@ class NoteTile {
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +imageSrc () : String
 	{method} +name () : String
 	{method} +published () : String
@@ -4944,7 +4989,7 @@ class NoteViewMapper {
 	{method} -inputOf ( note : NoteToOperatives ) : NoteFormInput
 	{method} +list ( frame : Frame , filter : NoteToOperativesFilter , caller : OperativeCaller , page : Page ) : NoteListView
 	{method}  {static} -pageUrl ( list : String , filter : NoteToOperativesFilter , page : int ) : String
-	{method} +tile ( ctx : String , note : NoteToOperatives ) : NoteTile
+	{method} +tile ( frame : Frame , note : NoteToOperatives ) : NoteTile
 	{method} +time () : UserTime
 }
 
@@ -4952,26 +4997,22 @@ class NoteViewMapper {
 enum Notice {
 	{field} +ACCESS_DENIED_ADMIN
 	{field} +ARBITRATION_CONFLICT
-	{field} +ARBITRATION_DELETED
 	{field} +ARBITRATION_JUDGE_CONFLICT
 	{field} +ARBITRATION_JUDGE_STAYS
-	{field} +ARBITRATION_RESTORED
-	{field} +ARBITRATION_SAVED
 	{field} +LOGIN_FAILED
 	{field} +LOGIN_REQUIRED
 	{field} +NOT_FOUND
 	{field} +REQUEST_FAILED
 	{field} +SYSTEM_INFORMATION_CONFLICT
-	{field} +SYSTEM_INFORMATION_DELETED
-	{field} +SYSTEM_INFORMATION_SAVED
 }
 
 
 class NoticeRedirects {
 	{field} {static} +HX_REDIRECT : String
-	{field} {static} +HX_TRIGGER : String
 	{field} {static} -log : Logger
 	{method}  {static} +accessDeniedAdmin ( request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} ~announce ( request : HttpServletRequest , notice : Notice , path : String ) : String
+	{method}  {static} -inPlace ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , status : HttpStatus ) : void
 	{method}  {static} +notFound ( request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method}  {static} +send ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , status : HttpStatus ) : void
 	{method}  {static} -send ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , path : String , status : HttpStatus ) : void
@@ -5023,7 +5064,7 @@ class OperativeConfiguration {
 	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository ) : JpaFactionPersistenceAdapter
 	{method} +factionService ( persistence : FactionPersistencePort , catalog : CatalogReferencePort , events : DcisEventPort , dcisClock : Clock ) : FactionService
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
-	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
+	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock , events : DcisEventPort ) : HistoryService
 	{method} +operativeOwnerService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , titleImages : TitleImages , events : DcisEventPort , dcisClock : Clock ) : OperativeOwnerService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
@@ -5552,7 +5593,7 @@ class ParticipantView {
 	{field} -factionLabel : String
 	{field} -name : String
 	{field} -occupation : String
-	{field} -portraitSrc : String
+	{field} -portrait : FramedImage
 	{field} -retired : boolean
 	{field} -statusCss : String
 	{field} -statusLabel : String
@@ -5565,6 +5606,7 @@ class ParticipantView {
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +occupation () : String
+	{method} +portrait () : FramedImage
 	{method} +portraitSrc () : String
 	{method} +retired () : boolean
 	{method} +statusCss () : String
@@ -5941,7 +5983,7 @@ class ReportDetailView {
 	{field} -faction : String
 	{field} -historyUrl : String
 	{field} -id : String
-	{field} -imageSrc : String
+	{field} -image : FramedImage
 	{field} -listUrl : String
 	{field} -modified : String
 	{field} -name : String
@@ -5965,7 +6007,7 @@ class ReportDetailView {
 	{method} +hashCode () : int
 	{method} +historyUrl () : String
 	{method} +id () : String
-	{method} +imageSrc () : String
+	{method} +image () : FramedImage
 	{method} +listUrl () : String
 	{method} +modified () : String
 	{method} +name () : String
@@ -6392,12 +6434,14 @@ class SharedUserProfiles {
 
 class Shown {
 	{field} -alt : String
+	{field} -image : FramedImage
 	{field} -legend : String
 	{field} -sourceUrl : String
 	{field} -src : String
 	{method} +alt () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +image () : FramedImage
 	{method} +legend () : String
 	{method} +sourceUrl () : String
 	{method} +src () : String
@@ -6611,7 +6655,7 @@ class Tile {
 	{field} -clearance : String
 	{field} -name : String
 	{field} -occupation : String
-	{field} -portraitSrc : String
+	{field} -portrait : FramedImage
 	{field} -retired : boolean
 	{field} -url : String
 	{method} +clearance () : String
@@ -6620,7 +6664,7 @@ class Tile {
 	{method} +hashCode () : int
 	{method} +name () : String
 	{method} +occupation () : String
-	{method} +portraitSrc () : String
+	{method} +portrait () : FramedImage
 	{method} +retired () : boolean
 	{method} +toString () : String
 	{method} +url () : String
@@ -7185,6 +7229,7 @@ FactionImagePagesController *--  DcisViewMapper : views
 FactionImagePagesController *--  FactionImageViewMapper : images
 FactionImagePagesController *--  FactionSelection : selection
 FactionImagePagesController *--  FactionViewMapper : factions
+FactionImagePagesController *--  ImageFields : imageFields
 FactionImagesFormView "1" o-- "0..*"  FactionImageField : fields
 FactionImagesFormView *--  Frame : frame
 FactionImagesView "1" o-- "0..*"  Shown : images

@@ -9,5 +9,7 @@
  * {@code bell.jte}, and {@code profileRow.jte} take the texts of
  * {@link de.paladinsinn.torg.core.content.message.MessageTexts}; the script {@code /torg/js/messages.js} and the
  * stylesheet {@code /torg/css/messages.css} belong to them.
+ * {@link de.paladinsinn.torg.core.content.message.UserToasts} delivers the toasts that the listeners of the domain
+ * events and the web layer ask for with {@code UserToastRequested}.
  */
 package de.paladinsinn.torg.core.content.message;

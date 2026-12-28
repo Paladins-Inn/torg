@@ -181,11 +181,9 @@ public class UserProfileTabsPagesController {
             return "dcis/pages/profileBlacklistForm";
         }
         boolean judgeStays = !added.isEmpty() && !query.arbitrationsKeepingJudge(id, added, caller).isEmpty();
-        String target = judgeStays
-                ? Notice.ARBITRATION_JUDGE_STAYS.at(path(id, null)) + "&" + TAB + "="
-                        + DcisProfileExtension.TAB_BLACKLIST
-                : tab(id, DcisProfileExtension.TAB_BLACKLIST);
-        return PageSupport.redirect(request, target);
+        String target = tab(id, DcisProfileExtension.TAB_BLACKLIST);
+        return judgeStays ? PageSupport.redirect(request, target, Notice.ARBITRATION_JUDGE_STAYS)
+                : PageSupport.redirect(request, target);
     }
 
     /**

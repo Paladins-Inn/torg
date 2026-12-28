@@ -10,6 +10,8 @@ import de.paladinsinn.torg.core.domain.image.Image;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +37,13 @@ public class JpaImagePersistenceAdapter implements ImagePersistencePort {
     @Transactional(readOnly = true)
     public Optional<Image> findDetails(UUID id) {
         return repository.findDetailsById(id).map(mapper::fromDetails).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Image> findAllDetails(final Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : repository.findDetailsByIdIn(ids).stream().map(mapper::fromDetails)
+                .map(mapper::toDomain).toList();
     }
 
     @Override

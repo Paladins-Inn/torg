@@ -7,7 +7,7 @@
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
 
 <div class="dcis-tile dcis-note-tile card position-relative">
-    @template.dcis.fragments.tileImage(src = tile.imageSrc())
+    @template.dcis.fragments.tileImage(image = tile.image())
     <div class="card-body">
         <div class="mb-1">
             <span class="badge text-bg-dark"><i class="bi bi-envelope-paper me-1" aria-hidden="true"></i>${t.text("nto.badge")}</span>

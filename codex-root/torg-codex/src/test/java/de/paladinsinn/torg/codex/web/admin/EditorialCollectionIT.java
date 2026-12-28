@@ -225,7 +225,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         var created = post(editor, BASE + "power-lists", "values.name", "collections Empty powers",
                 "values.publications", A, "relationships.powers.add", extra("power-a2").toString());
         assertThat(created.getStatus()).isEqualTo(303);
-        UUID list = UUID.fromString(created.getRedirectedUrl().replaceAll("^.*/([0-9a-f-]{36})\\?saved=1$", "$1"));
+        UUID list = UUID.fromString(created.getRedirectedUrl().replaceAll("^.*/([0-9a-f-]{36})$", "$1"));
         assertThat(members("torg_power_list_entries", "power_id", list)).containsExactly(extra("power-a2"));
         assertThat(save(editor, "power-lists", list, revision(open(editor, "power-lists", list)),
                 "relationships.powers.remove", extra("power-a2").toString()).getStatus()).isEqualTo(303);

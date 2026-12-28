@@ -7,6 +7,8 @@ package de.paladinsinn.torg.core.application.image;
 
 import de.paladinsinn.torg.core.domain.image.Image;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,17 @@ public interface ImagePersistencePort {
      */
     default Optional<Image> findDetails(final UUID id) {
         return findById(id);
+    }
+
+    /**
+     * Reads the size and the framing of several images. An adapter SHOULD use one query and not load the binary data.
+     *
+     * @param ids the images.
+     * @return the stored images in any order, each like the answer of {@link #findDetails(UUID)}; a missing image is
+     *         left out.
+     */
+    default List<Image> findAllDetails(final Collection<UUID> ids) {
+        return ids.stream().map(this::findDetails).flatMap(Optional::stream).toList();
     }
 
     void deleteById(UUID id);

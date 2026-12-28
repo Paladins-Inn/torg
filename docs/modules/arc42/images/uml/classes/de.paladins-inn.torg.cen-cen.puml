@@ -1103,12 +1103,10 @@ class StoredText {
 class SystemInformationAdminController {
 	{field} {static} -BASE : String
 	{field} {static} -BY_ID : String
-	{field} {static} -CONFLICT : String
 	{field} {static} -DELETE : String
 	{field} {static} -EDIT : String
 	{field} {static} -PAGE : String
 	{field} {static} ~PAGE_SIZE : int
-	{field} {static} -RESULT : String
 	{field} {static} ~VIEW : String
 	{field} -callers : SecurityCallerFactory
 	{field} -command : SystemInformationCommand
@@ -1117,20 +1115,19 @@ class SystemInformationAdminController {
 	{field} -time : UserTime
 	{field} -views : SystemInformationViews
 	{method} -caller ( authentication : Authentication ) : SystemInformationCaller
-	{method} +create ( form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , redirect : RedirectAttributes ) : String
+	{method} +create ( form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +current ( request : HttpServletRequest , model : Model ) : String
 	{method}  {static} -dates ( binding : BindingResult ) : List
-	{method} +delete ( authentication : Authentication , redirect : RedirectAttributes ) : String
+	{method} +delete ( authentication : Authentication ) : String
 	{method} -detail ( frame : CenFrame , message : SystemInformation , back : String ) : SystemInformationDetailView
 	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +edit ( id : UUID , form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , redirect : RedirectAttributes ) : String
+	{method} +edit ( id : UUID , form : SystemInformationForm , binding : BindingResult , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -find ( id : UUID , authentication : Authentication ) : SystemInformation
 	{method} -form ( model : Model , frame : CenFrame , tab : Tab , action : String , cancel : String , form : SystemInformationForm , violations : List ) : String
 	{method} -frame ( request : HttpServletRequest ) : CenFrame
 	{method} +history ( page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +newForm ( request : HttpServletRequest , model : Model ) : String
-	{method}  {static} -redirect ( redirect : RedirectAttributes , result : String , target : String ) : String
 	{method} -show ( model : Model , frame : CenFrame , tab : Tab , detail : SystemInformationDetailView ) : String
 	{method} -texts () : Function
 	{method}  {static} -url ( frame : CenFrame , message : SystemInformation ) : String
@@ -1140,19 +1137,15 @@ class SystemInformationAdminController {
 class SystemInformationPage {
 	{field} -detail : SystemInformationDetailView
 	{field} -form : SystemInformationFormView
-	{field} -message : String
 	{field} -rows : List
-	{field} -severity : ToastSeverity
 	{field} -text : Function
 	{method} +detail () : SystemInformationDetailView
 	{method} +equals ( o : Object ) : boolean
 	{method} +form () : SystemInformationFormView
 	{method} +frame () : CenFrame
 	{method} +hashCode () : int
-	{method} +message () : String
 	{method} +paging () : Paging
 	{method} +rows () : List
-	{method} +severity () : ToastSeverity
 	{method} +tab () : Tab
 	{method} +text () : Function
 	{method} +toString () : String

@@ -83,8 +83,9 @@ class FactionImageViewMapperTest {
         FactionImagesView view = mapper.images(frame, faction(), new OperativeCaller("orga", Set.of("ORGA")));
 
         assertThat(view.images()).containsExactly(
-                new FactionImagesView.Shown("Logo", "/ctx/images/" + LOGO, "SYN logo", null),
-                new FactionImagesView.Shown("Symbol image", "/ctx/images/" + SYMBOL, "", SOURCE));
+                new FactionImagesView.Shown("Logo", "/ctx/images/" + LOGO, "SYN logo", null, null),
+                new FactionImagesView.Shown("Symbol image", "/ctx/images/" + SYMBOL, "", SOURCE,
+                        frame.image("/images/" + SYMBOL)));
         assertThat(view.canEdit()).isTrue();
         assertThat(view.editUrl()).isEqualTo("/ctx/factions/syn-faction/images");
         FactionImagesView anonymous = mapper.images(frame, faction(), OperativeCaller.anonymous());

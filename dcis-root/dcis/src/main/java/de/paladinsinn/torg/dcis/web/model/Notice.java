@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import de.paladinsinn.torg.core.content.message.ToastAction;
 import de.paladinsinn.torg.core.content.message.ToastSeverity;
 import de.paladinsinn.torg.core.content.message.ToastView;
@@ -14,9 +15,10 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * The notifications that a page shows as a toast after a redirect: the request parameter {@code notice} names one of
- * them by its code. The codes are a fixed list; an unknown code shows nothing, and no free text ever reaches the page.
- * The parameter needs no session, so an anonymous visitor gets the notification without one (ADR-043, ADR-024).
+ * The notifications of the DCIS that are not the result of an action (ADR-024): the class that detects the reason asks
+ * for the toast with {@link #event()}. The codes are a fixed list, and no free text ever reaches the page. A visitor
+ * without a session gets the notification with the request parameter {@code notice} of the redirect, which names it by
+ * its code (ADR-043); an unknown code shows nothing.
  */
 public enum Notice {
     /** A page needs a login. */
@@ -25,18 +27,8 @@ public enum Notice {
     NOT_FOUND("not-found", Severity.INFO),
     /** The login at the identity provider did not succeed. */
     LOGIN_FAILED("login-failed", Severity.WARNING),
-    /** The system information is saved (ADR-059). */
-    SYSTEM_INFORMATION_SAVED("system-information-saved", Severity.INFO),
-    /** The current system information is deleted (ADR-059). */
-    SYSTEM_INFORMATION_DELETED("system-information-deleted", Severity.INFO),
     /** Another administrator changed the system information in the meantime (ADR-059). */
     SYSTEM_INFORMATION_CONFLICT("system-information-conflict", Severity.WARNING),
-    /** An arbitration is started or saved (ADR-060). */
-    ARBITRATION_SAVED("arbitration-saved", Severity.INFO),
-    /** An arbitration is deleted (ADR-060). */
-    ARBITRATION_DELETED("arbitration-deleted", Severity.INFO),
-    /** A deleted arbitration is restored (ADR-060). */
-    ARBITRATION_RESTORED("arbitration-restored", Severity.INFO),
     /** Another user changed the arbitration after the user opened it (ADR-060). */
     ARBITRATION_CONFLICT("arbitration-conflict", Severity.WARNING),
     /** The judge that an admin chose is barred from the arbitration; the text names no reason (ADR-060). */
@@ -53,11 +45,6 @@ public enum Notice {
 
     /** The request parameter that carries the code. */
     public static final String PARAMETER = "notice";
-    /**
-     * The event that the header {@code HX-Trigger} of an HTMX answer fires on the element of the request; its detail
-     * names the notification by its {@code code}, and {@code dcis.js} shows its toast without leaving the page.
-     */
-    public static final String EVENT = "dcis-notice";
 
     private final String code;
     private final Severity severity;
@@ -122,11 +109,10 @@ public enum Notice {
     }
 
     /**
-     * @return the value of the header {@code HX-Trigger} that shows the notification in place: the event
-     *         {@value #EVENT} with the code as detail.
+     * @return the request for the toast, which {@code torg-content} delivers.
      */
-    public String trigger() {
-        return "{\"" + EVENT + "\":{\"code\":\"" + code + "\"}}";
+    public UserToastRequested event() {
+        return UserToastRequested.of(UserToastRequested.Severity.valueOf(severity.name()), code);
     }
 
     /**
@@ -137,11 +123,11 @@ public enum Notice {
     }
 
     /**
-     * @param path a path below the context path, without query.
+     * @param path a path below the context path, with or without a query.
      * @return the path with the notification, so the page shows its toast.
      */
     public String at(final String path) {
-        return path + "?" + PARAMETER + "=" + code;
+        return path + (path.indexOf('?') < 0 ? "?" : "&") + PARAMETER + "=" + code;
     }
 
     /**

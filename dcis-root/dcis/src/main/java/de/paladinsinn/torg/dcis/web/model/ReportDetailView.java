@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 import java.util.List;
 
 /**
@@ -34,7 +36,7 @@ import java.util.List;
  * @param teamUrl      the base of the team actions.
  * @param historyUrl   the history fragment.
  * @param listUrl      the list page.
- * @param imageSrc     the title image as the browser loads it; {@code null} if there is none.
+ * @param image        the title image as the browser loads it; {@code null} if there is none.
  */
 public record ReportDetailView(
         Frame frame,
@@ -61,6 +63,6 @@ public record ReportDetailView(
         String teamUrl,
         String historyUrl,
         String listUrl,
-        String imageSrc
+        FramedImage image
 ) {
 }

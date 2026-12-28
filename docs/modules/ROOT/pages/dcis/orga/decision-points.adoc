@@ -23,10 +23,15 @@ Only **ORGA** and **ADMIN** create, change, rate, delete, and restore world hist
 5. Write the story in Markdown. It may stay empty until you rate the world history.
 6. Optionally upload an image, or enter the address `/images/<id>` or the id of an image that is stored already. You
    can also drag the file onto the field or paste a copied image, as for
-   xref:dcis/players/missions-briefings.adoc#title-images[Title Images].
+   xref:dcis/players/missions-briefings.adoc#title-images[Title Images]. With **Framing**, you choose the focal point or
+   the frame that the pages show, for a new image and for the stored one. An image that you choose by its address or id
+   keeps the framing that it has already.
 7. Click **Save**.
 
 The factions of a rated world history no longer change.
+
+.The Form of a World History
+image::dcis/decision-points/form-image-orga-desktop.png[The form of a world history with its title image and the framing below it, on which a marker shows the focal point, on a desktop screen, as seen by an orga user]
 
 === Rating a World History
 

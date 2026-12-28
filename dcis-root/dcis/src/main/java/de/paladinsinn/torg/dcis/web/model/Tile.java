@@ -5,12 +5,14 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 /**
  * An operative in the list.
  *
  * @param url         the detail page.
  * @param name        the name.
- * @param portraitSrc the portrait source, {@code null} for none.
+ * @param portrait    the portrait source, {@code null} for none.
  * @param clearance   the clearance, e.g. "α - Alpha".
  * @param cosm        the cosm as badge.
  * @param occupation  the occupation, {@code null} for none.
@@ -19,7 +21,7 @@ package de.paladinsinn.torg.dcis.web.model;
 public record Tile(
         String url,
         String name,
-        String portraitSrc,
+        FramedImage portrait,
         String clearance,
         CosmBadge cosm,
         String occupation,

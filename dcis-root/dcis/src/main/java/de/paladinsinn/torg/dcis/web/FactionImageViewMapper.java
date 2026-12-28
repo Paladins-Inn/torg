@@ -65,7 +65,8 @@ public class FactionImageViewMapper {
                     FactionImage image = faction.image(kind);
                     // Only ORGA and ADMIN see where an imported image came from.
                     return new FactionImagesView.Shown(legend(kind), src(frame, image),
-                            image.alt() == null ? "" : image.alt(), caller.isPrivileged() ? image.sourceUrl() : null);
+                            image.alt() == null ? "" : image.alt(), caller.isPrivileged() ? image.sourceUrl() : null,
+                            kind == FactionImageKind.SYMBOL ? frame.image(ImageUrls.urlOf(image.imageId())) : null);
                 })
                 .toList();
         return new FactionImagesView(shown, caller.isPrivileged(), frame.factionPageUrl(faction.getSlug())

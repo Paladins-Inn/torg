@@ -198,9 +198,9 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
             assertThat(browser.eval("document.getElementById('field-text').value")).endsWith("Native save.");
             assertThat(text(3)).isEqualTo(formatted);
             browser.eval("document.getElementById('editorial-save').click()");
-            // Without JavaScript the message stays in the page (ADR-024).
+            // The server renders the toast visible, so it shows without JavaScript (ADR-024).
             browser.await("document.readyState === 'complete'"
-                    + " && document.querySelector('[data-torg-message=\"success\"]')");
+                    + " && document.querySelector('[data-torg-toast-code=\"editorial-entry-saved\"].show')");
             assertThat(text(3)).isEqualTo(formatted + "\n\nNative save.");
         }
     }

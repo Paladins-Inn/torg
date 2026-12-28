@@ -14,7 +14,6 @@ import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
-import de.paladinsinn.torg.dcis.support.PortraitUrls;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
@@ -60,7 +59,7 @@ public class TileViewMapper {
         return new ParticipantView(
                 frame.ctx() + Frame.OPERATIVES + "/" + tile.operative(),
                 tile.name(),
-                PortraitUrls.resolve(tile.portraitUrl(), frame.ctx()),
+                frame.image(tile.portraitUrl()),
                 clearance(tile.clearance()),
                 CosmBadge.of(tile.cosm(), t.label("cosm", tile.cosm())),
                 tile.occupation(),

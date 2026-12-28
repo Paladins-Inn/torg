@@ -31,7 +31,7 @@
 
     <div class="tab-content">
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
-        @template.dcis.fragments.titleImage(src = view.imageSrc())
+        @template.dcis.fragments.titleImage(image = view.image())
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("nto.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
             <dt class="col-sm-3">${t.text("nto.factions")}</dt>

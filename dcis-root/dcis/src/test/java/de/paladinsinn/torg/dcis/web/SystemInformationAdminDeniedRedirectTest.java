@@ -53,10 +53,10 @@ class SystemInformationAdminDeniedRedirectTest {
     void anHtmxRequestStaysOnItsPageWithTheTrigger() {
         var response = new MockHttpServletResponse();
 
-        handler.forbidden(new SystemInformationAccessDeniedException("no"), request(null, true), response);
+        handler.forbidden(new SystemInformationAccessDeniedException("no"), ToastContext.in(request(null, true)), response);
 
         assertThat(response.getStatus()).isEqualTo(403);
-        assertThat(response.getHeader("HX-Trigger")).isEqualTo(Notice.ACCESS_DENIED_ADMIN.trigger());
+        assertThat(response.getHeader("HX-Trigger")).contains("\"code\":\"access-denied-admin\"");
     }
 
     @Test

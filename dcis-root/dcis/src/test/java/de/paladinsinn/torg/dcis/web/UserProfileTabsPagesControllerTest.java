@@ -167,7 +167,7 @@ class UserProfileTabsPagesControllerTest {
 
         String target = controller.updateBlacklist(ID, List.of(SEEN, NEW), 4, "Text", auth, request, response, model);
 
-        assertThat(target).isEqualTo("redirect:" + PROFILE + "?notice=arbitration-judge-stays&tab=blacklist");
+        assertThat(target).isEqualTo("redirect:" + PROFILE + "?tab=blacklist&notice=arbitration-judge-stays");
         verify(command).updateBlacklist(ID, Set.of(SEEN, NEW), 4, "Text", owner);
     }
 

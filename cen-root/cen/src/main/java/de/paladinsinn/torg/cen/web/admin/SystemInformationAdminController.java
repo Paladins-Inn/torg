@@ -11,12 +11,14 @@ import de.paladinsinn.torg.cen.web.CenFrame;
 import de.paladinsinn.torg.cen.web.CenFrames;
 import de.paladinsinn.torg.cen.web.Paging;
 import de.paladinsinn.torg.cen.web.admin.SystemInformationPage.Tab;
+import de.paladinsinn.torg.core.application.message.UserToastRequested;
+import de.paladinsinn.torg.core.content.message.UserToasts;
+import de.paladinsinn.torg.core.content.systeminformation.SystemInformationToastListener;
 import de.paladinsinn.torg.core.application.systeminformation.InvalidSystemInformationException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCaller;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationConflictException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
-import de.paladinsinn.torg.core.content.message.ToastSeverity;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationForm;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationTexts;
@@ -43,7 +45,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.UUID;
@@ -67,10 +68,8 @@ public class SystemInformationAdminController {
 
     private static final String BASE = AccountMenus.SYSTEM_INFORMATION;
     private static final String PAGE = "page";
-    private static final String RESULT = "systemInformationResult";
     private static final String DELETE = BASE + "/delete";
     private static final String EDIT = "/edit";
-    private static final String CONFLICT = "system-information.notice.conflict";
     private static final String BY_ID =
             "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
 
@@ -84,7 +83,7 @@ public class SystemInformationAdminController {
 
     /**
      * @param request the request.
-     * @param model   the model with the result of the last action.
+     * @param model   the model.
      * @return the page of the current message, or the page that offers to create one.
      */
     @GetMapping
@@ -109,7 +108,7 @@ public class SystemInformationAdminController {
         var rows = found.content().stream()
                 .map(message -> views.row(message, time::dateTime, url(frame, message), url(frame, message) + EDIT))
                 .toList();
-        model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, null, null, rows,
+        model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, rows,
                 Paging.of(found.page() + 1, found.totalPages(),
                         number -> frame.ctx() + Tab.HISTORY.path() + "?page=" + number)));
         return VIEW;
@@ -119,7 +118,7 @@ public class SystemInformationAdminController {
      * @param id             the id of the message, current or old.
      * @param authentication the signed-in admin.
      * @param request        the request.
-     * @param model          the model with the result of the last action.
+     * @param model          the model.
      * @return the page of the message.
      */
     @GetMapping(BY_ID)
@@ -148,18 +147,17 @@ public class SystemInformationAdminController {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @param redirect       the result for the next page.
      * @return a redirect to the current message, or the form with its errors.
      */
     @PostMapping("/new")
     public String create(@ModelAttribute("form") final SystemInformationForm form, final BindingResult binding,
                          final Authentication authentication, final HttpServletRequest request,
-                         final HttpServletResponse response, final Model model, final RedirectAttributes redirect) {
+                         final HttpServletResponse response, final Model model) {
         List<SystemInformationViolation> violations = dates(binding);
         if (violations.isEmpty()) {
             try {
                 command.publish(views.draft(form, time.zone(), null), caller(authentication));
-                return redirect(redirect, "system-information.notice.saved", BASE);
+                return "redirect:" + BASE;
             } catch (InvalidSystemInformationException invalid) {
                 violations = invalid.violations();
             }
@@ -191,7 +189,6 @@ public class SystemInformationAdminController {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @param redirect       the result for the next page.
      * @return a redirect to the message, also after a change of another admin in the meantime, or the form with its
      *         errors.
      */
@@ -199,19 +196,20 @@ public class SystemInformationAdminController {
     @SuppressWarnings("java:S107") // the arguments of a form post of Spring MVC
     public String edit(@PathVariable("id") final UUID id, @ModelAttribute("form") final SystemInformationForm form,
                        final BindingResult binding, final Authentication authentication,
-                       final HttpServletRequest request, final HttpServletResponse response, final Model model,
-                       final RedirectAttributes redirect) {
+                       final HttpServletRequest request, final HttpServletResponse response, final Model model) {
         SystemInformation original = find(id, authentication);
         String target = BASE + "/" + id;
         List<SystemInformationViolation> violations = dates(binding);
         if (violations.isEmpty()) {
             try {
                 command.edit(id, form.getVersion(), views.draft(form, time.zone(), original), caller(authentication));
-                return redirect(redirect, "system-information.notice.saved", target);
+                return "redirect:" + target;
             } catch (InvalidSystemInformationException invalid) {
                 violations = invalid.violations();
             } catch (SystemInformationConflictException conflict) {
-                return redirect(redirect, CONFLICT, target);
+                UserToasts.publish(request, UserToastRequested.of(UserToastRequested.Severity.WARNING,
+                        SystemInformationToastListener.CONFLICT));
+                return "redirect:" + target;
             }
         }
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
@@ -222,15 +220,14 @@ public class SystemInformationAdminController {
      * Deletes the current message; it stays stored as an old message.
      *
      * @param authentication the signed-in admin.
-     * @param redirect       the result for the next page.
      * @return a redirect to the page of the current message; {@code 404} without a current message.
      */
     @PostMapping("/delete")
-    public String delete(final Authentication authentication, final RedirectAttributes redirect) {
+    public String delete(final Authentication authentication) {
         if (command.withdraw(caller(authentication)).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return redirect(redirect, "system-information.notice.deleted", BASE);
+        return "redirect:" + BASE;
     }
 
     private SystemInformation find(final UUID id, final Authentication authentication) {
@@ -262,11 +259,7 @@ public class SystemInformationAdminController {
 
     private String show(final Model model, final CenFrame frame, final Tab tab,
                         final SystemInformationDetailView detail) {
-        Function<String, String> texts = texts();
-        String result = (String) model.getAttribute(RESULT);
-        model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab,
-                result == null ? null : texts.apply(result),
-                CONFLICT.equals(result) ? ToastSeverity.WARNING : ToastSeverity.SUCCESS, detail, null, null, null));
+        model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), tab, detail, null, null, null));
         return VIEW;
     }
 
@@ -274,15 +267,10 @@ public class SystemInformationAdminController {
                         final String cancel, final SystemInformationForm form,
                         final List<SystemInformationViolation> violations) {
         Function<String, String> texts = texts();
-        model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab, null, null, null,
+        model.addAttribute(PAGE, new SystemInformationPage(frame, texts, tab, null,
                 views.formView(form, frame.ctx() + action, frame.ctx() + cancel, violations, texts,
                         frame.account().csrfName(), frame.account().csrfToken()), null, null));
         return VIEW;
-    }
-
-    private static String redirect(final RedirectAttributes redirect, final String result, final String target) {
-        redirect.addFlashAttribute(RESULT, result);
-        return "redirect:" + target;
     }
 
     /** A date field that holds no date; the browser never sends one, another client may. */

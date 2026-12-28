@@ -57,11 +57,10 @@ class SystemInformationAdminAccessWebIT {
         for (String role : ROLES) {
             var user = users.get("it-admin-access-" + role.toLowerCase());
             mvc.perform(get(BASE).with(user.login(role)).header(HttpHeaders.REFERER, "http://localhost/operative"))
-                    .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", Notice.ACCESS_DENIED_ADMIN.at("/operative")));
+                    .andExpect(Toasts.redirect("/operative", "access-denied-admin"));
             mvc.perform(get(BASE + "/history").with(user.login(role)))
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", Notice.ACCESS_DENIED_ADMIN.path()));
+                    .andExpect(Toasts.redirect("/", "access-denied-admin"));
         }
     }
 

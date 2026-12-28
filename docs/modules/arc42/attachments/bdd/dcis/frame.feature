@@ -74,3 +74,31 @@ Feature: Frame of the DCIS pages
     Then the detail page is not loaded and the list stays
     And the page shows the toast that the page does not exist
     And the tile shows an error mark with an icon and a text
+
+  Scenario Outline: Seeing the result of a successful action
+    Given a user is logged in
+    When the user successfully <action>
+    Then the next page shows one success toast that says what happened, for example "The briefing is saved."
+    And the toast names no object
+    And the list behind the bell has an entry with the same text
+    And a reload of the page and the back button show no second toast
+
+    Examples:
+      | action                                                                      |
+      | saves the form of an operative, a mission, a briefing, or a debrief         |
+      | saves the form of a report, a note to operatives, or a faction              |
+      | saves the form of a decision point or an arbitration                        |
+      | deletes or restores one of these objects                                    |
+      | registers, adds, confirms, declines, or unregisters an operative            |
+      | rates a decision point or changes the XP balance or the images of a faction |
+
+  Scenario: Seeing that a history entry is added
+    Given a user is logged in and may add an entry to the history of an object
+    When the user adds an entry
+    Then the history shows the new entry without loading the page again
+    And the page shows one success toast
+
+  Scenario: Seeing the result of an action without JavaScript
+    Given the browser of the user runs no JavaScript
+    When the user successfully saves a form
+    Then the next page shows the message

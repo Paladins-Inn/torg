@@ -87,12 +87,13 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      dismissal of decision 4.
    * `INFO` toasts use the dark brand colour of the DCIS (`--dcis-brand-bg`, the colour of the sidebar) with white
      text (WCAG AA). The red stays free for errors.
-   * The notifications are the notices of a redirect ({adr-043}): the server renders them into the page from a fixed
-     code, with the text from the bundles ({adr-044}), and visible, so they show without JavaScript. The DCIS has no
-     SSE stream, no buffer, and no acknowledgement. Signed-in users have the notification history of decision 8.
+   * The server renders the notifications into the page from a fixed code, with the text from the bundles ({adr-044}),
+     and visible, so they show without JavaScript. They come from events (decision 9). A visitor who is not signed in
+     gets the code in the redirect ({adr-043}). The DCIS has no SSE stream and no acknowledgement. Signed-in users have
+     the notification history of decision 8.
    * An HTMX request that finds nothing, or an object that the user may not see, stays on its page. The answer is
-     `404` with the header `HX-Trigger` and the event `dcis-notice`, which names the fixed code. The page shows the
-     toast from a template of the shared layout and puts an error mark with an icon and a text at the affected place:
+     `404` with the toast in the header `HX-Trigger` (decision 9). The page shows the
+     toast and puts an error mark with an icon and a text at the affected place:
      the element that the answer would have filled, otherwise the element of the request. The answer is the same for
      a missing object and for one that the user may not see.
    * Every other failed HTMX request (a server error, a network error, or another client error) shows the `WARNING`
@@ -139,6 +140,32 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      the request or stored in the session. A changed name therefore shows on the next page of every session and on
      every replica.
 
+9. **Toasts from Events**:
+   * An action never creates a toast. The toast about the result of an action comes from the domain event of the action.
+     One listener per bounded context maps the type of the event and the kind of the change to a fixed code: the DCIS
+     and the Torg Codex have one each, and `torg-security` and the system information bring one for the applications
+     that use them. An ArchUnit rule enforces this.
+   * A message that is no action, for example a missing page, a denied access, or an edit conflict, has no domain event.
+     The class that detects it publishes the same event `UserToastRequested` with a severity, a fixed code, and
+     arguments. The page escapes the arguments, and no text comes from the request.
+   * `torg-application` holds the event and the port for the texts (`ToastTexts`), and `torg-content` holds the one
+     component that delivers the toasts (`UserToasts`).
+   * A toast counts after the commit, in the thread of the request. A change that is rolled back shows
+     nothing, and a listener that runs after the commit can ask for a toast as well. A failure to show a toast is logged
+     as `WARN` and never reaches the action.
+   * Only the user who acted gets the toast. An event of a job, of another system, or of another user shows nothing.
+   * One request shows at most one `SUCCESS` toast, so the consequences of an action show none of their own. A change
+     that changes nothing has no event and no toast.
+   * A page that is rendered in the same request shows its toasts at once. A redirect keeps them in the session for the
+     path that it leads to, for at most two minutes. The answer to an HTMX request carries them in the header
+     `HX-Trigger` with the event `torg:toasts`. Each toast is delivered once: a reload and the back button show none.
+   * The path keeps the toasts of actions in parallel tabs apart, unless both actions lead to the same page.
+   * All replicas share the waiting toasts where the session store is Redis ({adr-027}).
+   * The component creates no session. A visitor who is not signed in gets the code in the redirect.
+   * The text names no object, so it does not reveal whether an object exists.
+   * The Torg Codex shows these toasts in the same toast region as those of its notification channel. They do not take
+     the channel, because its live stream would show them on the page that the user is leaving.
+
 == Benefits for {system}
 
 * **Zero Polling Overhead & Instant Delivery**: Idle open browser tabs generate zero periodic HTTP requests while live notifications arrive immediately on Spring Event publication.
@@ -182,6 +209,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-27
+| Added decision 9: toasts come from events, and one shared component delivers them. Changed decision 7: the DCIS names
+the notifications in the redirect only for visitors who are not signed in.
 | 2026-12-27
 | Added decision 8: the toast, the notification history, and the row of the profile button and the bell are shared parts
 of `torg-content`; every message about a result is a toast; the profile button shows the name of the user profile.

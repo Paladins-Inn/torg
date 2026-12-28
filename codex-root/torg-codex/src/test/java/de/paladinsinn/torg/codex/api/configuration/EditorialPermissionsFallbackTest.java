@@ -74,7 +74,8 @@ class EditorialPermissionsFallbackTest {
         EditorialCatalogService catalog = configuration.editorialCatalog(mock(EditorialSources.class), noPermissions,
                 noActors, writer, mock(EditorialReferenceLookup.class),
                 mock(EditorialRelationships.class),
-                EditorialTags.NONE);
+                EditorialTags.NONE,
+                event -> { });
 
         assertThatThrownBy(() -> catalog.fields(CatalogArea.SPELL.slug(), null))
                 .isInstanceOfSatisfying(EditorialCatalogException.class,

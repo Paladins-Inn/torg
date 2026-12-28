@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -100,8 +101,7 @@ class SystemInformationWebIT {
         mvc.perform(post(BASE + "/new").with(admin()).with(csrf())
                         .param("texts[en]", english).param("texts[de]", german)
                         .param("startDate", start).param("endDate", end))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.SYSTEM_INFORMATION_SAVED.at(BASE)));
+                .andExpect(Toasts.redirect(BASE, "system-information.notice.saved"));
     }
 
     /** The main content of the page: the bar above it shows the current message on every page. */
@@ -141,9 +141,15 @@ class SystemInformationWebIT {
         create("First message", "Erste Nachricht", "", "");
         String current = page(BASE);
         assertThat(current).contains("First message").contains("system-information-delete-modal");
-        mvc.perform(get(BASE).with(admin()).queryParam("notice", Notice.SYSTEM_INFORMATION_SAVED.code()))
+        // The page of the redirect shows the toast that waited in the session, once.
+        MockHttpSession session = (MockHttpSession) mvc.perform(post(BASE + "/new").with(admin()).with(csrf())
+                .param("texts[en]", "First message").param("texts[de]", "Erste Nachricht")).andReturn().getRequest()
+                .getSession(false);
+        mvc.perform(get(BASE).with(admin()).session(session))
                 .andExpect(content().string(containsString("The system information is saved.")))
-                .andExpect(content().string(containsString("data-torg-toast-code=\"system-information-saved\"")));
+                .andExpect(content().string(containsString("data-torg-toast-code=\"system-information.notice.saved\"")));
+        mvc.perform(get(BASE).with(admin()).session(session))
+                .andExpect(content().string(not(containsString("The system information is saved."))));
 
         // a new message replaces the current one, which becomes an old message
         create("Second message", "Zweite Nachricht", "", "");
@@ -151,16 +157,14 @@ class SystemInformationWebIT {
         assertThat(page(BASE + "/history")).contains("First message").doesNotContain("Second message");
 
         mvc.perform(post(BASE + "/delete").with(admin()).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.SYSTEM_INFORMATION_DELETED.at(BASE)));
+                .andExpect(Toasts.redirect(BASE, "system-information.notice.deleted"));
         assertThat(page(BASE)).contains("There is no current system information.");
         assertThat(page(BASE + "/history")).contains("Second message").contains("First message");
         mvc.perform(get("/operative")).andExpect(content().string(not(containsString(BAR))));
 
         // nothing to delete any more
         mvc.perform(post(BASE + "/delete").with(admin()).with(csrf()))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.NOT_FOUND.path()));
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -181,8 +185,7 @@ class SystemInformationWebIT {
         mvc.perform(post(BASE + "/" + id + "/edit").with(admin()).with(csrf())
                         .param("version", version.group(1)).param("texts[en]", "Corrected old message")
                         .param("texts[de]", "Alte Nachricht"))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.SYSTEM_INFORMATION_SAVED.at(BASE + "/" + id)));
+                .andExpect(Toasts.redirect(BASE + "/" + id, "system-information.notice.saved"));
         assertThat(page(BASE + "/" + id)).contains("Corrected old message");
         // it stays an old message, and the current message stays current
         assertThat(page(BASE)).contains("New message");
@@ -191,8 +194,7 @@ class SystemInformationWebIT {
         // a change with an outdated version shows the conflict as a toast
         mvc.perform(post(BASE + "/" + id + "/edit").with(admin()).with(csrf())
                         .param("version", version.group(1)).param("texts[en]", "Stale change"))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.SYSTEM_INFORMATION_CONFLICT.at(BASE + "/" + id)));
+                .andExpect(Toasts.redirect(BASE + "/" + id, "system-information-conflict"));
         assertThat(page(BASE + "/" + id)).doesNotContain("Stale change");
     }
 
@@ -224,8 +226,7 @@ class SystemInformationWebIT {
     @Test
     void anUnknownMessageLeadsBackWithTheNotificationNotFound() throws Exception {
         mvc.perform(get(BASE + "/" + UUID.randomUUID()).with(admin()))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.NOT_FOUND.path()));
+                .andExpect(Notices.notFound());
         mvc.perform(get(BASE + "/" + UUID.randomUUID() + "/edit").with(admin()))
                 .andExpect(status().isSeeOther());
     }
@@ -235,16 +236,14 @@ class SystemInformationWebIT {
         for (String path : new String[] {BASE, BASE + "/history", BASE + "/new", BASE + "/" + UUID.randomUUID(),
                 BASE + "/" + UUID.randomUUID() + "/edit"}) {
             // A signed-in user who is no admin goes back with the toast (F38), here to the home page without a referer.
-            mvc.perform(get(path).with(player())).andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", Notice.ACCESS_DENIED_ADMIN.path()));
+            mvc.perform(get(path).with(player())).andExpect(Toasts.redirect("/", "access-denied-admin"));
             mvc.perform(get(path)).andExpect(status().isSeeOther())
                     .andExpect(header().string("Location", Notice.LOGIN_REQUIRED.path()));
         }
         mvc.perform(post(BASE + "/new").with(player()).with(csrf()).param("texts[en]", "Nope"))
-                .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.ACCESS_DENIED_ADMIN.path()));
-        mvc.perform(post(BASE + "/delete").with(player()).with(csrf())).andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", Notice.ACCESS_DENIED_ADMIN.path()));
+                .andExpect(Toasts.redirect("/", "access-denied-admin"));
+        mvc.perform(post(BASE + "/delete").with(player()).with(csrf()))
+                .andExpect(Toasts.redirect("/", "access-denied-admin"));
         mvc.perform(post(BASE + "/new").with(admin()).param("texts[en]", "No token"))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/operative")).andExpect(content().string(not(containsString(BAR))));

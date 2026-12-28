@@ -11,7 +11,6 @@ import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingTeaser;
 import de.paladinsinn.torg.dcis.application.port.in.NoteTeaser;
-import de.paladinsinn.torg.dcis.support.PortraitUrls;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
 import de.paladinsinn.torg.dcis.web.model.CalendarView;
@@ -67,7 +66,7 @@ public class HomeViewMapper {
         return teasers.stream()
                 .map(note -> new NoteTile(frame.url(Frame.NOTES_TO_OPERATIVES) + "/" + note.id(), note.name(),
                         List.of(), null, time.date(note.start()) + " – " + time.date(note.end()), false,
-                        PortraitUrls.resolve(note.imageUrl(), frame.ctx())))
+                        frame.image(note.imageUrl())))
                 .toList();
     }
 

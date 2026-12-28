@@ -12,9 +12,9 @@
  *   history of the tab. dcis.announce(text) passes a short status message to its live region. After an HTMX swap, a
  *   newly inserted element with data-announce announces its text, for example the number of found entries; the
  *   elements of the loaded page announce nothing.
- * - An HTMX request that the server answers with the event dcis-notice (header HX-Trigger, for example a missing
- *   object) stays on its page: dcis.notice(code) shows the toast of the notification from its template in the layout,
- *   and dcis.markError(source, target, code) puts an error mark with icon and text at the element of the request.
+ * - An HTMX request that the server answers with the event torg:toasts (header HX-Trigger, for example a missing
+ *   object) stays on its page: messages.js shows the toasts, and dcis.markError(source, target, code) puts an error mark
+ *   with icon and text at the element of the request if the layout has the text of a mark for the code.
  * - Any other failed HTMX request (a server error, a network error, or another client error) shows the toast
  *   request-failed and its error mark the same way (A11Y-19).
  * - After an HTMX swap, htmx restores the focus on a control with an id. When the focused control was inside the
@@ -24,7 +24,7 @@
 (function () {
     'use strict';
 
-    var NOTICE_EVENT = 'dcis-notice';
+    var TOASTS_EVENT = 'torg:toasts';
     var REQUEST_FAILED = 'request-failed';
     var CODE = /^[a-z][a-z-]*$/;
 
@@ -241,12 +241,12 @@
     // A failed request that the server does not answer with its own notification (A11Y-19): the answer of an error
     // status, or a network error or timeout; a request that the page aborted reports nothing. An answer that leads
     // elsewhere (HX-Redirect, HX-Location, HX-Refresh, for example the login of an ended session) reports nothing
-    // either, and neither does an answer with the event dcis-notice, which shows its own notification.
+    // either, and neither does an answer with the event torg:toasts, which brings its own messages.
     document.addEventListener('htmx:response:error', function (event) {
         var ctx = event.detail && event.detail.ctx;
         var hx = ctx && ctx.hx ? ctx.hx : {};
         if (hx.redirect || hx.location || hx.refresh === 'true'
-                || (hx.trigger && String(hx.trigger).indexOf(NOTICE_EVENT) >= 0)) {
+                || (hx.trigger && String(hx.trigger).indexOf(TOASTS_EVENT) >= 0)) {
             return;
         }
         requestFailed(ctx);
@@ -263,12 +263,10 @@
             event.preventDefault();
         }
     });
-    document.addEventListener(NOTICE_EVENT, function (event) {
-        var code = event.detail && event.detail.code;
-        if (!notice(code)) {
-            return;
-        }
+    document.addEventListener(TOASTS_EVENT, function (event) {
         var source = event.target && event.target.nodeType === 1 ? event.target : null;
-        markError(source, source ? requestTargets.get(source) : null, code);
+        ((event.detail && event.detail.toasts) || []).forEach(function (toast) {
+            markError(source, source ? requestTargets.get(source) : null, toast.code);
+        });
     });
 })();

@@ -265,7 +265,7 @@ class ReportsTemplatesTest {
         StringOutput output = new StringOutput();
         engine.render("dcis/pages/reportForm.jte", Map.<String, Object>of(
                 "view", reports.form(frame(true), null, null, List.of(note()), COMMANDER, "Cora Commander", List.of()),
-                RelatedTileView.ATTRIBUTE, new RelatedTileView(t, null, notes.tile("/ctx", note()))), output);
+                RelatedTileView.ATTRIBUTE, new RelatedTileView(t, null, notes.tile(frame(true), note()))), output);
         String html = output.toString();
 
         // the date reloads the notes, the select and the reload of the options reload the tile beside the fields
@@ -284,12 +284,12 @@ class ReportsTemplatesTest {
 
     @Test
     void theRelatedTileFragmentShowsTheMissionTheNoteOrNothing() {
-        MissionTileView mission = new MissionTileView("/ctx/missions/m", "SYN Mission", "/ctx/images/x", "start",
+        MissionTileView mission = new MissionTileView("/ctx/missions/m", "SYN Mission", frame(true).image("/images/x"), "start",
                 true, "Delphi Council", false);
 
         assertThat(renderRelated(new RelatedTileView(t, mission, null))).contains("dcis-mission-tile")
                 .contains("href=\"/ctx/missions/m\"").contains("src=\"/ctx/images/x\"");
-        assertThat(renderRelated(new RelatedTileView(t, null, notes.tile("/ctx", note())))).contains("dcis-note-tile");
+        assertThat(renderRelated(new RelatedTileView(t, null, notes.tile(frame(true), note())))).contains("dcis-note-tile");
         assertThat(renderRelated(new RelatedTileView(t, null, null)).isBlank()).isTrue();
     }
 

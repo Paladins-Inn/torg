@@ -1393,7 +1393,7 @@ class EditorialCatalogApiController {
 
 class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
-	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
+	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , relationships : EditorialRelationships , editorialTags : EditorialTags , publisher : ApplicationEventPublisher ) : EditorialCatalogService
 	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
 	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService , catalogAccessPolicy : CatalogAccessPolicy , conditionalBlockProcessor : ConditionalBlockProcessor ) : EditorialDraftPreview
@@ -1434,7 +1434,7 @@ class EditorialCatalogController {
 	{method} +create ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +creation ( area : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -creationPage ( area : String , draft : MultiValueMap , messages : List , preview : Preview , request : HttpServletRequest ) : EditPage
-	{method} +edit ( area : String , id : UUID , saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +edit ( area : String , id : UUID , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +home () : String
 	{method} +home ( authentication : Authentication , profilePages : String ) : String
@@ -1468,6 +1468,16 @@ class EditorialCatalogController {
 	{method}  {static} -unavailable ( failure : EditorialCatalogException , fields : List ) : Preview
 	{method} -unavailable ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -window ( area : String , id : UUID , form : MultiValueMap , exchange : Exchange ) : String
+}
+
+
+class EditorialToastListener {
+	{field} {static} ~CREATED : String
+	{field} {static} ~SAVED : String
+	{field} {static} -TEXTS : Map
+	{field} -publisher : ApplicationEventPublisher
+	{method} +on ( event : DomainEvent ) : void
+	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
 }
 
 

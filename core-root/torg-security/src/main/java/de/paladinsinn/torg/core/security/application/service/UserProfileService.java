@@ -38,6 +38,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileLocked;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRenamed;
@@ -285,6 +286,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(toSave, event(id, caller, ProfileHistoryType.MODIFIED,
                 "changed: " + String.join(", ", changed)));
+        changed(id, ProfileHistoryType.MODIFIED, caller);
         if (!Objects.equals(stored.getName(), toSave.getName())) {
             events.publish(new UserProfileRenamed(id, toSave.getName(), caller.profileId(), clock.instant()));
         }
@@ -345,6 +347,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(stored.lock(clock), event(id, caller, ProfileHistoryType.LOCKED, null));
         events.publish(new UserProfileLocked(id, caller.profileId(), clock.instant()));
+        changed(id, ProfileHistoryType.LOCKED, caller);
         log.info("User profile locked. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -358,6 +361,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(stored.unlock(clock),
                 event(id, caller, ProfileHistoryType.UNLOCKED, null));
+        changed(id, ProfileHistoryType.UNLOCKED, caller);
         log.info("User profile unlocked. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -381,6 +385,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(stored.reopen(clock),
                 event(id, caller, ProfileHistoryType.RESTORED, null));
+        changed(id, ProfileHistoryType.RESTORED, caller);
         log.info("User profile restored. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -453,6 +458,10 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             compensate(stored.getId(), stored.getSubject(), before);
             throw failure;
         }
+    }
+
+    private void changed(final UUID id, final ProfileHistoryType change, final SecurityCaller caller) {
+        events.publish(new UserProfileChanged(id, change, caller.profileId(), clock.instant()));
     }
 
     private void rolesChanged(final UserProfile stored, final Set<String> after, final RoleChangeCause cause,
@@ -529,6 +538,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         reject(id, policy.violationsOfDriveThruRpgApiKey(key));
         UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(key, clock),
                 event(id, caller, ProfileHistoryType.DRIVETHRU_KEY_SET, null));
+        changed(id, ProfileHistoryType.DRIVETHRU_KEY_SET, caller);
         log.info("DriveThruRPG API key of user profile stored. profile={}", id);
         return result;
     }
@@ -541,6 +551,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
         UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(null, clock),
                 event(id, caller, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, null));
+        changed(id, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, caller);
         log.info("DriveThruRPG API key of user profile removed. profile={}", id);
         return result;
     }
@@ -568,6 +579,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         reject(id, violations);
         ProfileHistoryEvent result = history.append(new ProfileHistoryEvent(ids.get(), profile.getId(),
                 caller.profileId(), ProfileHistoryType.NOTE, data.strip(), clock.instant(), visibility));
+        changed(id, ProfileHistoryType.NOTE, caller);
         log.info("History entry added. profile={}, entry={}, visibility={}, caller={}", id, result.id(), visibility,
                 caller.logId());
         return result;

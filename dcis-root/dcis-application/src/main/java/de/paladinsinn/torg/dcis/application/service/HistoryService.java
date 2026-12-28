@@ -15,8 +15,10 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.domain.event.HistoryEntryAdded;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -79,6 +81,20 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
     private final HistoryTextPort texts;
     @NonNull
     private final Clock clock;
+    @NonNull
+    private final DcisEventPort events;
+
+    /**
+     * A history that publishes no events.
+     *
+     * @param persistence the persistence of the entries.
+     * @param texts       the default texts.
+     * @param clock       the clock.
+     */
+    // Explicit constructor: the events are optional.
+    public HistoryService(final HistoryPersistencePort persistence, final HistoryTextPort texts, final Clock clock) {
+        this(persistence, texts, clock, DcisEventPort.NONE);
+    }
 
     @Override
     public Page<HistoryEntry> history(
@@ -256,6 +272,7 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
 
         HistoryEntry result = persistence.append(
                 HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), type, data.strip(), clock));
+        events.publish(new HistoryEntryAdded(owner.type(), owner.id(), caller.profileId()));
         log.info("History entry added. owner={}, entry={}, type={}, caller={}",
                 owner, result.getId(), type, caller.logId());
         return result;

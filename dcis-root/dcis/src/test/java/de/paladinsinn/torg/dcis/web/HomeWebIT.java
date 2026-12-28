@@ -206,11 +206,11 @@ class HomeWebIT {
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER"))).andExpect(Notices.notFound());
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("HX-Request", "true"))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().string("HX-Trigger", containsString("\"code\":\"not-found\"")))
                 .andExpect(header().doesNotExist("HX-Redirect"));
         mvc.perform(get("/articles/no-such-article").header("HX-Request", "true"))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().string("HX-Trigger", containsString("\"code\":\"not-found\"")))
                 .andExpect(header().doesNotExist("HX-Redirect"));
         // pages that are not public ask for the login first, also unknown ones
         mvc.perform(get("/no-such-page")).andExpect(Notices.loginRequired());
@@ -232,11 +232,11 @@ class HomeWebIT {
         // an unknown path and an unknown object give the identical answer: no existence leak
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("Referer", lastPage))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl("/briefings?mine=true&notice=not-found"));
+                .andExpect(Toasts.redirect("/briefings?mine=true", "not-found"));
         mvc.perform(get("/briefings/" + UUID.randomUUID()).with(login("home-player", "PLAYER"))
                         .header("Referer", lastPage))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl("/briefings?mine=true&notice=not-found"));
+                .andExpect(Toasts.redirect("/briefings?mine=true", "not-found"));
         mvc.perform(get("/briefings").queryParam("mine", "true").queryParam("notice", "not-found")
                         .with(login("home-player", "PLAYER")))
                 .andExpect(status().isOk())
@@ -251,7 +251,7 @@ class HomeWebIT {
         mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("HX-Request", "true")
                         .header("Referer", lastPage))
                 .andExpect(status().isNotFound())
-                .andExpect(header().string("HX-Trigger", "{\"dcis-notice\":{\"code\":\"not-found\"}}"))
+                .andExpect(header().string("HX-Trigger", containsString("\"code\":\"not-found\"")))
                 .andExpect(header().doesNotExist("HX-Redirect"));
     }
 

@@ -6,14 +6,8 @@
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
 
 <a class="dcis-tile dcis-participant-tile card text-decoration-none" href="${tile.url()}">
-    <div class="dcis-portrait dcis-portrait-thumb">
-        @if(tile.portraitSrc() != null)
-            <img src="${tile.portraitSrc()}" alt="${t.text("portrait.alt", tile.name())}"
-                 referrerpolicy="no-referrer" loading="lazy">
-        @else
-            <i class="bi bi-person-badge" aria-hidden="true"></i>
-        @endif
-    </div>
+    @template.dcis.fragments.portrait(image = tile.portrait(), alt = t.text("portrait.alt", tile.name()),
+        use = de.paladinsinn.torg.dcis.web.model.ImageUse.PORTRAIT_TILE, cssClass = "dcis-portrait-thumb")
     <div class="card-body">
         <h3 class="h6 card-title mb-1">${tile.name()}
             @if(tile.retired())<span class="badge text-bg-secondary ms-1">${t.label("status", "retired")}</span>@endif

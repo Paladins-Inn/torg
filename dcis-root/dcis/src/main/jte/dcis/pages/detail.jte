@@ -35,13 +35,8 @@
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
     <div class="row g-4 mb-4">
         <div class="col-12 col-md-4 col-lg-3">
-            <div class="dcis-portrait dcis-portrait-large">
-                @if(view.portraitSrc() != null)
-                    <img src="${view.portraitSrc()}" alt="${t.text("portrait.alt", view.name())}" referrerpolicy="no-referrer">
-                @else
-                    <i class="bi bi-person-badge" aria-hidden="true"></i>
-                @endif
-            </div>
+            @template.dcis.fragments.portrait(image = view.portrait(), alt = t.text("portrait.alt", view.name()),
+                use = de.paladinsinn.torg.dcis.web.model.ImageUse.PORTRAIT, cssClass = "dcis-portrait-large")
         </div>
         <div class="col-12 col-md-8 col-lg-9">
             <dl class="row dcis-facts">

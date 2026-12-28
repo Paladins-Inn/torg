@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +29,19 @@ public interface ImageEntityRepository extends JpaRepository<ImageEntity, UUID> 
                    i.cropWidth as cropWidth, i.cropHeight as cropHeight
               from ImageEntity i where i.id = :id""")
     Optional<ImageDetails> findDetailsById(@Param("id") UUID id);
+
+    /**
+     * Reads the size and the framing of several images with one query and without their binary data.
+     *
+     * @param ids the images.
+     * @return the details of the stored images.
+     */
+    @Query("""
+            select i.id as id, i.width as width, i.height as height, i.framingMode as framingMode,
+                   i.focalX as focalX, i.focalY as focalY, i.cropX as cropX, i.cropY as cropY,
+                   i.cropWidth as cropWidth, i.cropHeight as cropHeight
+              from ImageEntity i where i.id in :ids""")
+    List<ImageDetails> findDetailsByIdIn(@Param("ids") Collection<UUID> ids);
 
     /**
      * Gives every image of an owner another owner without reading the binary data.

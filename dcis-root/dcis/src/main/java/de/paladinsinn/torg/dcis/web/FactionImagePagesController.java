@@ -57,6 +57,8 @@ import java.util.function.Function;
  *     imports it once;</li>
  *     <li>else the image stays and only its alternative text changes.</li>
  * </ul>
+ *
+ * <p>The symbol image also has a framing (inputs {@code symbolFraming*}); a logo and a favicon always show whole.</p>
  */
 @Slf4j
 @Controller
@@ -72,6 +74,7 @@ public class FactionImagePagesController {
     private final DcisViewMapper views;
     private final FactionViewMapper factions;
     private final FactionImageViewMapper images;
+    private final ImageFields imageFields;
 
     /**
      * @param id             the id of the faction.
@@ -167,6 +170,7 @@ public class FactionImagePagesController {
         InvalidFactionException invalid;
         try {
             Faction saved = save.apply(changes(stored, params, files));
+            frameSymbol(stored.getSymbol(), saved.getSymbol(), files[FactionImageKind.SYMBOL.ordinal()], caller);
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
             return "redirect:" + FactionPagesController.LIST + "/" + saved.getSlug();
         } catch (InvalidFactionException e) {
@@ -182,6 +186,21 @@ public class FactionImagePagesController {
                 params.get("historyEntry"), invalid, factions.name(stored)));
         model.addAttribute(FormErrors.ATTRIBUTE, images.fieldErrors(invalid));
         return VIEW;
+    }
+
+    /**
+     * Stores the framing of the symbol image, the only faction image that a page cuts (ADR-042): of an upload or of the
+     * unchanged image, which the form previews. An image imported from another website starts without framing.
+     */
+    private void frameSymbol(final FactionImage before, final FactionImage after, final MultipartFile file,
+                             final OperativeCaller caller) {
+        if (after == null) {
+            return;
+        }
+        boolean uploaded = file != null && !file.isEmpty();
+        if (uploaded || before != null && before.imageId().equals(after.imageId())) {
+            imageFields.frame(FactionImageKind.SYMBOL.getSlug(), after.imageId(), uploaded, caller);
+        }
     }
 
     /** Reads the changes from the inputs; the order of the files is the order of the kinds. */

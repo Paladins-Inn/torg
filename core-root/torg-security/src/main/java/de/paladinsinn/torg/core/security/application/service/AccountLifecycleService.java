@@ -17,6 +17,7 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfilePurgeHo
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileDeleted;
 import lombok.NonNull;
@@ -162,6 +163,8 @@ public class AccountLifecycleService implements AccountLifecycle {
         UserProfile result = profiles.save(stored.withRetentionHold(held, clock), ProfileHistoryEvent.of(ids.get(),
                 id, caller.profileId(), held ? ProfileHistoryType.RETENTION_HOLD_SET
                         : ProfileHistoryType.RETENTION_HOLD_RELEASED, null, clock));
+        events.publish(new UserProfileChanged(id, held ? ProfileHistoryType.RETENTION_HOLD_SET
+                : ProfileHistoryType.RETENTION_HOLD_RELEASED, caller.profileId(), clock.instant()));
         log.info("Retention hold changed. profile={}, held={}, caller={}", id, held, caller.logId());
         return result;
     }

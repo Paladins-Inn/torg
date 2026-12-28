@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
@@ -109,9 +110,14 @@ public class DecisionPointViewMapper {
      */
     public DecisionPointTileView tile(final Frame frame, final DecisionPoint point, final DecisionPointState state) {
         return new DecisionPointTileView(frame.decisionPointUrl(point.getId()), point.getName(),
-                point.getShortDescription(), DecisionPointImages.url(point.getImage(), frame.ctx()),
+                point.getShortDescription(), image(frame, point),
                 t.date(point.getTarget()), factionNames(point.getFactions()), state.getSlug(), stateLabel(state),
                 point.isDeleted());
+    }
+
+    /** The image of the decision point with its framing (ADR-042); {@code null} without an image. */
+    private static FramedImage image(final Frame frame, final DecisionPoint point) {
+        return frame.image(DecisionPointImages.url(point.getImage(), ""));
     }
 
     /**
@@ -204,7 +210,7 @@ public class DecisionPointViewMapper {
                 : renderer.render(point.getLongText());
         return new DecisionPointDetailView(frame, point.getId().toString(), frame.decisionPointUrl(point.getId()),
                 point.getName(), point.getShortDescription(), longText,
-                DecisionPointImages.url(point.getImage(), frame.ctx()), t.date(point.getEarliestStart()),
+                image(frame, point), t.date(point.getEarliestStart()),
                 t.date(point.getTarget()), parts.state().getSlug(), stateLabel(parts.state()),
                 point.isRated() ? t.date(point.getRated()) : null, factionNames(point.getFactions()),
                 point.isDeleted(), awards, evaluation(point.getId(), parts.evaluation()), parts.activeTab(),

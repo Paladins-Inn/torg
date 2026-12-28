@@ -311,7 +311,7 @@ class CommanderActivitiesUiIT extends DcisUiTestSupport {
 
         // A debrief that the user may not see leads to the home page with the notification not-found, like a missing
         // one: the DCIS answers 303, and the browser loads the home page (web-home.adoc).
-        assertRedirectedToTheHomePage(response, Kind.DEBRIEF.detail(DcisUiData.DEBRIEF), NOT_FOUND_HOME);
+        assertRedirectedToTheHomePage(response, Kind.DEBRIEF.detail(DcisUiData.DEBRIEF), "/");
         LayoutRules.assertVisible(page.locator(NOT_FOUND_NOTICE));
         LayoutRules.assertAbsent(Kind.DEBRIEF.known(page));
     }

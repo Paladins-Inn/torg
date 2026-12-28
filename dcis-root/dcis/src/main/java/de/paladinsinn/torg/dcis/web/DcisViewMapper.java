@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.content.image.web.FramedImages;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
@@ -79,6 +81,8 @@ public class DcisViewMapper {
     private ObjectProvider<SystemInformationBar> systemInformation;
     /** The own profile of the caller; absent in the tests of the view models. */
     private OwnProfiles ownProfiles;
+    /** The framings of the images (ADR-042); without the image function, every image shows as it is. */
+    private ImageQuery images = Frame.NO_FRAMINGS;
 
     /**
      * @param bar the bar of the system information, if the function is on.
@@ -96,6 +100,15 @@ public class DcisViewMapper {
     @Autowired(required = false)
     void setUserProfiles(final UserProfileQuery profiles) {
         this.ownProfiles = new OwnProfiles(profiles);
+    }
+
+    /**
+     * @param images the read use case of the image function.
+     */
+    // Setter injection: the constructor of this class is the one of its tests.
+    @Autowired(required = false)
+    void setImages(final ImageQuery images) {
+        this.images = images;
     }
 
     /**
@@ -127,7 +140,8 @@ public class DcisViewMapper {
                 caller.isPrivileged(), userName(request, caller),
                 caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
                 request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null),
-                DeletedEntries.mayInclude(caller), systemInformationBar(), caller.roles().contains(ADMIN_ROLE));
+                DeletedEntries.mayInclude(caller), systemInformationBar(), caller.roles().contains(ADMIN_ROLE),
+                new FramedImages(images));
     }
 
     /** The name of the own profile (ADR-056); an HTMX request renders no sidebar and needs no query for it. */
@@ -177,7 +191,7 @@ public class DcisViewMapper {
         return new Tile(
                 frame.operativeUrl(operative.getId()),
                 operative.getName(),
-                PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
+                frame.image(operative.getPortraitUrl()),
                 clearanceLabel(operative.getClearance()),
                 CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())),
                 operative.getOccupation(),
@@ -233,7 +247,7 @@ public class DcisViewMapper {
                 operative.getDescription(),
                 OperativeVisibility.canSeeOwner(operative, caller) ? ownerOf(operative) : null,
                 OperativeVisibility.canSeeNotes(operative, caller) ? operative.getNotes() : null,
-                PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
+                frame.image(operative.getPortraitUrl()),
                 // A pseudonymized, retired operative accepts only its reactivation (ADR-041).
                 !operative.isFrozen() && OperativeVisibility.canEdit(operative, caller), base + "/edit",
                 base + "/history",

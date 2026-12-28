@@ -176,7 +176,7 @@ class ArbitrationPagesControllerTest {
         String view = controller.create(startInput("DEBRIEF", SUBJECT.toString()), as("HANDLER"), request,
                 new MockHttpServletResponse(), new ExtendedModelMap());
 
-        assertThat(view).isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+        assertThat(view).isEqualTo("redirect:/arbitrations/" + ID);
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
         ArgumentCaptor<Arbitration> draft = ArgumentCaptor.forClass(Arbitration.class);
         verify(command).create(draft.capture(), isNull(), any(OperativeCaller.class));
@@ -221,7 +221,7 @@ class ArbitrationPagesControllerTest {
 
         assertThat(controller.edit(ID, editInput(), as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         doThrow(invalid()).when(command).update(any(), any(), any(), any());
         assertThat(controller.edit(ID, editInput(), as("JUDGE"), new MockHttpServletRequest(), rejected,
                 new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationForm");
@@ -240,7 +240,7 @@ class ArbitrationPagesControllerTest {
 
         assertThat(controller.conclude(ID, "Decided", 4, " ", as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         verify(command).conclude(eq(ID), eq("Decided"), eq(4), isNull(), any());
         doThrow(invalid()).when(command).conclude(any(), any(), any(), any(), any());
         assertThat(controller.conclude(ID, null, 4, "Entry", as("JUDGE"), new MockHttpServletRequest(), rejected,
@@ -259,9 +259,9 @@ class ArbitrationPagesControllerTest {
     @Test
     void deleteAndRestoreLeadToTheirToasts() {
         assertThat(controller.delete(ID, as("ADMIN"), new MockHttpServletRequest()))
-                .isEqualTo("redirect:/arbitrations?notice=arbitration-deleted");
+                .isEqualTo("redirect:/arbitrations");
         assertThat(controller.restore(ID, as("ADMIN"), new MockHttpServletRequest()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-restored");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         verify(command).delete(eq(ID), any());
         verify(command).restore(eq(ID), any());
     }
@@ -274,7 +274,7 @@ class ArbitrationPagesControllerTest {
 
         assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         verify(command).assignJudge(ID, JUDGE, 4, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf).from(as("ADMIN")));
         doThrow(new ArbitrationJudgeConflictException(ID)).when(command).assignJudge(any(), any(), any(), any());
         assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
@@ -298,14 +298,14 @@ class ArbitrationPagesControllerTest {
 
         assertThat(controller.addBlock(ID, PROFILE.toString(), JUDGE.toString(), as("JUDGE"),
                 new MockHttpServletRequest(), new MockHttpServletResponse(), new ExtendedModelMap()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         verify(command).addBlock(eq(ID), eq(PROFILE), eq(JUDGE), any());
         doThrow(invalid()).when(command).addBlock(any(), any(), any(), any());
         assertThat(controller.addBlock(ID, null, null, as("JUDGE"), new MockHttpServletRequest(), rejected,
                 new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationDetail");
         assertThat(rejected.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
         assertThat(controller.removeBlock(ID, PROFILE.toString(), "x", as("JUDGE"), new MockHttpServletRequest()))
-                .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-saved");
+                .isEqualTo("redirect:/arbitrations/" + ID);
         verify(command).removeBlock(eq(ID), eq(PROFILE), isNull(), any());
         verify(profiles, never()).list(any(), any(), any());
     }

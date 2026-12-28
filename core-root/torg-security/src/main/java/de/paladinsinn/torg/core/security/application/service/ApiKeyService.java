@@ -33,6 +33,7 @@ import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import lombok.Builder;
 import lombok.NonNull;
@@ -140,6 +141,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         ApiKey stored = persistence.create(key, event(profileId, caller.profileId(),
                 ProfileHistoryType.API_KEY_CREATED, "prefix: " + key.getPrefix() + "; roles: " + names(key.getRoles())
                         + "; expires: " + key.getExpires()));
+        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_CREATED, caller.profileId(),
+                clock.instant()));
         log.info("API key created. profile={}, key={}, prefix={}, roles={}, expires={}", profileId, stored.getId(),
                 stored.getPrefix(), stored.getRoles(), stored.getExpires());
         return new IssuedApiKey(stored, secret.value());
@@ -186,6 +189,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
                                 + names(changed.getRoles()) + "; expires: " + changed.getExpires() + "; rate limit: "
                                 + (changed.isRateLimited() ? changed.getRateLimit() + "/min" : "unlimited")))
                 .orElseThrow(() -> new ApiKeyNotFoundException(keyId));
+        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_CHANGED, caller.profileId(),
+                clock.instant()));
         log.info("API key changed. profile={}, key={}, roles={}, expires={}, rateLimit={}", profileId, keyId,
                 stored.getRoles(), stored.getExpires(), stored.getRateLimit());
         return stored;
@@ -198,6 +203,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         ApiKey key = keyOf(profileId, keyId);
         persistence.delete(key, event(profileId, caller.profileId(), ProfileHistoryType.API_KEY_REVOKED,
                 "prefix: " + key.getPrefix()));
+        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_REVOKED, caller.profileId(),
+                clock.instant()));
         log.info("API key revoked. profile={}, key={}, prefix={}", profileId, keyId, key.getPrefix());
     }
 

@@ -127,3 +127,24 @@ Feature: Editing a user profile
     Given a user is logged in with a user profile
     When the user saves the profile with a time zone that is not in the list
     Then the form shows a validation error and the time zone stays unchanged
+
+  Scenario Outline: Seeing the result of a change of a user profile
+    Given a user is logged in and may change the user profile
+    When the user <action> and the change succeeds
+    Then the page of the user profile shows one success toast that says what happened
+    And a reload of the page shows no second toast
+
+    Examples:
+      | action                                                    |
+      | saves the form of the profile                             |
+      | saves or removes the DriveThruRPG API key                 |
+      | removes the link to Discord                               |
+      | saves, resigns, or reloads roles                          |
+      | locks, unlocks, closes, or restores the profile           |
+      | sets or releases the retention hold                       |
+      | creates, changes, or revokes an API key                   |
+      | saves the blacklist or the factions of a commander        |
+
+  Scenario: Opening an address with an unknown message
+    Given a user opens a user profile with an unknown code of a message in the address
+    Then the page shows no toast

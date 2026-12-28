@@ -189,7 +189,7 @@ public class BriefingViewMapper {
      */
     public MissionTileView missionTile(final Frame frame, final Mission mission) {
         return new MissionTileView(frame.missionUrl(mission.getId()), mission.getName(),
-                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()), dates.time().date(mission.getStart()),
+                frame.image(mission.getImageUrl()), dates.time().date(mission.getStart()),
                 mission.isPublished(), factionNames(mission.getFactions()), mission.isDeleted());
     }
 
@@ -241,7 +241,7 @@ public class BriefingViewMapper {
                 MissionVisibility.canManage(caller), MissionVisibility.canDelete(caller) && !mission.isDeleted(), assign,
                 BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
                 !caller.isAnonymous(), missionBriefings(frame, mission.getId(), briefings), operatives, commanders,
-                assignable, errors, PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
+                assignable, errors, frame.image(mission.getImageUrl()));
     }
 
     /**

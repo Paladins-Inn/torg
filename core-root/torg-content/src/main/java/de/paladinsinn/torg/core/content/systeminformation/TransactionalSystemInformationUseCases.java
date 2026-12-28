@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -25,7 +26,8 @@ import java.util.function.Supplier;
  * {@link SystemInformationCommand} read and write. So replacing the current message archives the former one and stores
  * the new one atomically, whether the application lists the package of the service for the use-case transactions or
  * not; a surrounding transaction is joined. After a write has completed, the listener is told again, so that a memo
- * of the bar that was filled while the transaction ran is dropped as well.
+ * of the bar that was filled while the transaction ran is dropped as well. The event of the change
+ * is published at the same time, so a rolled back change has none.
  */
 public class TransactionalSystemInformationUseCases implements SystemInformationQuery, SystemInformationCommand {
     private final SystemInformationQuery query;
@@ -33,24 +35,45 @@ public class TransactionalSystemInformationUseCases implements SystemInformation
     private final TransactionTemplate reads;
     private final TransactionTemplate writes;
     private final SystemInformationChangeListener afterWrite;
+    private final Consumer<Object> events;
 
     /**
      * @param query              the read use cases.
      * @param command            the write use cases.
      * @param transactionManager the transaction manager of the application.
      * @param afterWrite         told after every completed write use case.
+     * @param events             gets the event of every completed write use case, after its commit.
      */
     // Explicit constructor: the transaction templates are derived from the transaction manager.
     public TransactionalSystemInformationUseCases(final SystemInformationQuery query,
                                                   final SystemInformationCommand command,
                                                   final PlatformTransactionManager transactionManager,
-                                                  final SystemInformationChangeListener afterWrite) {
+                                                  final SystemInformationChangeListener afterWrite,
+                                                  final Consumer<Object> events) {
         this.query = query;
         this.command = command;
         this.reads = new TransactionTemplate(transactionManager);
         this.reads.setReadOnly(true);
         this.writes = new TransactionTemplate(transactionManager);
         this.afterWrite = afterWrite;
+        this.events = events;
+    }
+
+    /**
+     * Use cases that publish no events.
+     *
+     * @param query              the read use cases.
+     * @param command            the write use cases.
+     * @param transactionManager the transaction manager of the application.
+     * @param afterWrite         told after every completed write use case.
+     */
+    // Explicit constructor: the events are optional.
+    public TransactionalSystemInformationUseCases(final SystemInformationQuery query,
+                                                  final SystemInformationCommand command,
+                                                  final PlatformTransactionManager transactionManager,
+                                                  final SystemInformationChangeListener afterWrite) {
+        this(query, command, transactionManager, afterWrite, event -> {
+        });
     }
 
     @Override
@@ -75,18 +98,24 @@ public class TransactionalSystemInformationUseCases implements SystemInformation
 
     @Override
     public SystemInformation publish(final SystemInformationDraft draft, final SystemInformationCaller caller) {
-        return write(() -> command.publish(draft, caller));
+        SystemInformation result = write(() -> command.publish(draft, caller));
+        events.accept(new SystemInformationSaved());
+        return result;
     }
 
     @Override
     public SystemInformation edit(final UUID id, final Long version, final SystemInformationDraft draft,
                                   final SystemInformationCaller caller) {
-        return write(() -> command.edit(id, version, draft, caller));
+        SystemInformation result = write(() -> command.edit(id, version, draft, caller));
+        events.accept(new SystemInformationSaved());
+        return result;
     }
 
     @Override
     public Optional<SystemInformation> withdraw(final SystemInformationCaller caller) {
-        return write(() -> command.withdraw(caller));
+        Optional<SystemInformation> result = write(() -> command.withdraw(caller));
+        result.ifPresent(deleted -> events.accept(new SystemInformationDeleted()));
+        return result;
     }
 
     private <T> T read(final Supplier<T> useCase) {

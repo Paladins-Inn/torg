@@ -21,12 +21,14 @@ import de.paladinsinn.torg.core.security.web.RoleScopeNames;
 import de.paladinsinn.torg.core.security.web.UserProfileApiKeyPagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesExceptionHandler;
+import de.paladinsinn.torg.core.security.web.UserProfileToastListener;
 import de.paladinsinn.torg.core.security.web.UserProfileViews;
 import de.paladinsinn.torg.core.security.web.UserProfileWebSettings;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -92,6 +94,12 @@ public class TorgSecurityWebConfiguration {
     @Bean
     UserProfilePagesExceptionHandler torgUserProfilePagesExceptionHandler(final UserProfileWebSettings settings) {
         return new UserProfilePagesExceptionHandler(settings);
+    }
+
+    /** The toasts about the changes of a profile, for the user who made them (ADR-024). */
+    @Bean
+    UserProfileToastListener torgUserProfileToastListener(final ApplicationEventPublisher publisher) {
+        return new UserProfileToastListener(publisher::publishEvent);
     }
 
     /**

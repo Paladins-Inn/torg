@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -29,10 +30,11 @@ class NoticeInPlaceTest {
     }
 
     @Test
-    void theTriggerFiresTheEventWithTheCode() {
-        assertThat(Notice.EVENT).isEqualTo("dcis-notice");
-        assertThat(Notice.NOT_FOUND.trigger()).isEqualTo("{\"dcis-notice\":{\"code\":\"not-found\"}}");
-        assertThat(Notice.LOGIN_REQUIRED.trigger()).isEqualTo("{\"dcis-notice\":{\"code\":\"login-required\"}}");
+    void theEventCarriesTheSeverityAndTheCode() {
+        assertThat(Notice.NOT_FOUND.event())
+                .isEqualTo(UserToastRequested.of(UserToastRequested.Severity.INFO, "not-found"));
+        assertThat(Notice.LOGIN_FAILED.event())
+                .isEqualTo(UserToastRequested.of(UserToastRequested.Severity.WARNING, "login-failed"));
     }
 
     @Test

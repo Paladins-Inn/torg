@@ -31,7 +31,7 @@ class FrameLoginReturnTest {
         assertThat(frame("/ctx/operative", List.of(new Option("q", "a b", false), new Option("page", "2", false)),
                 Notice.NOT_FOUND).loginReturnUrl())
                 .isEqualTo(LOGIN + "?returnTo=%2Foperative%3Fq%3Da%2Bb%26page%3D2");
-        assertThat(frame("/ctx/", List.of(), Notice.ARBITRATION_SAVED).loginReturnUrl())
+        assertThat(frame("/ctx/", List.of(), Notice.ARBITRATION_CONFLICT).loginReturnUrl())
                 .isEqualTo(LOGIN + "?returnTo=%2F");
     }
 

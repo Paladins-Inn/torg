@@ -64,7 +64,8 @@ as a service or a shared table.
 . **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain), and Core Earth
   News in its editor area ({adr-065}).
 . **Details without the data.** `ImageQuery.findDetails` reads the size and the framing of an image without its binary
-  data. A page that shows framed images uses it.
+  data. `ImageQuery.findAllDetails` reads them for several images with one query. A page collects its images in
+  `FramedImages`, which uses this query, so a list never needs a query for each image.
 . **Shared image field.** `torg-content` ships the image field of the forms as template source
   `torg/images/imageField.jte` ({adr-054}) with the view `ImageFieldView`, the texts `ImageFieldTexts` (bundle
   `i18n/torg-images` in four languages, {adr-044}), and the script `/torg/js/image-field.js`. Every application uses
@@ -128,6 +129,14 @@ as a service or a shared table.
     upload. If another data object uses the image, the former owner keeps it, and the operative gets a copy with the same
     framing that belongs to the new owner, because the owner of an image may delete it. An image of a third user stays as
     it is.
+. **Framed uses of the DCIS.** Every page of the DCIS shows an uploaded image with the region of its framing.
+  * The portrait of an operative has the aspect ratio 4:3 on a tile and 3:4 on the detail page.
+  * The title image of a mission, a report, a note to operatives, and a decision point has the aspect ratio 16:9.
+  * The symbol image of a faction has the aspect ratio 16:9 on the detail page of the faction.
+  * A logo and a favicon are always shown whole, because a cut would destroy them; their fields offer no framing. An
+    image in an article is a use without an aspect ratio and is shown whole as well.
+  * An external image has no framing and fills its box.
+  * A form stores a framing only for the image that it previews: a new upload or the unchanged stored image.
 . **Images of the factions.** A faction of the DCIS has three optional images: a logo, a favicon, and a large symbol
   image. Only `ORGA` and `ADMIN` change them, like the other fields of a faction ({adr-043}).
   * Each image is a copy in the image function, never a link: the faction stores the image id, the source URL, and an
@@ -170,6 +179,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Every page of the DCIS shows the region of the framing, except for logos, favicons, and images in articles. The size
+and the framing of several images are read with one query.
 | 2026-12-27
 | The portrait of an assigned operative that another data object uses is copied for the new owner instead of handed over.
 | 2026-12-27

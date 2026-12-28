@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImage;
+
 import java.util.List;
 
 /**
@@ -34,7 +36,7 @@ import java.util.List;
  * @param commanders         the commanders of the mission.
  * @param assignableFactions the factions that are not assigned yet.
  * @param errors             the localised errors of the last action.
- * @param imageSrc           the title image as the browser loads it; {@code null} if there is none.
+ * @param image              the title image as the browser loads it; {@code null} if there is none.
  */
 public record MissionDetailView(
         Frame frame,
@@ -61,7 +63,7 @@ public record MissionDetailView(
         List<Link> commanders,
         List<Option> assignableFactions,
         List<String> errors,
-        String imageSrc
+        FramedImage image
 ) {
     /**
      * @return the base URL of the mission, the target of its actions.

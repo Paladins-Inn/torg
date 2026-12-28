@@ -186,7 +186,7 @@ public class ArbitrationPagesController {
         try {
             Arbitration created = command.create(ArbitrationViewMapper.draft(input, subject), input.historyEntry(),
                     caller);
-            return PageSupport.redirect(request, Notice.ARBITRATION_SAVED.at(LIST + "/" + created.getId()));
+            return PageSupport.redirect(request, LIST + "/" + created.getId());
         } catch (InvalidArbitrationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute(MODEL_VIEW, arbitrations.startForm(frame(request, caller), subject, input, invalid));
@@ -300,7 +300,7 @@ public class ArbitrationPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.delete(id, callers.from(authentication));
-        return PageSupport.redirect(request, Notice.ARBITRATION_DELETED.at(LIST));
+        return PageSupport.redirect(request, LIST);
     }
 
     /**
@@ -317,7 +317,7 @@ public class ArbitrationPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.restore(id, callers.from(authentication));
-        return PageSupport.redirect(request, Notice.ARBITRATION_RESTORED.at(LIST + "/" + id));
+        return PageSupport.redirect(request, LIST + "/" + id);
     }
 
     /**
@@ -347,7 +347,7 @@ public class ArbitrationPagesController {
             command.assignJudge(id, ArbitrationViewMapper.uuid(judge).orElse(null), version, caller);
             return saved(request, id);
         } catch (ArbitrationJudgeConflictException barred) {
-            return PageSupport.redirect(request, Notice.ARBITRATION_JUDGE_CONFLICT.at(LIST + "/" + id));
+            return PageSupport.redirect(request, LIST + "/" + id, Notice.ARBITRATION_JUDGE_CONFLICT);
         } catch (InvalidArbitrationException invalid) {
             return rejected(id, caller, request, response, model, null, invalid);
         } catch (ConcurrentChangeException changed) {
@@ -456,11 +456,11 @@ public class ArbitrationPagesController {
     }
 
     private static String saved(final HttpServletRequest request, final UUID id) {
-        return PageSupport.redirect(request, Notice.ARBITRATION_SAVED.at(LIST + "/" + id));
+        return PageSupport.redirect(request, LIST + "/" + id);
     }
 
     private static String conflict(final HttpServletRequest request, final UUID id) {
-        return PageSupport.redirect(request, Notice.ARBITRATION_CONFLICT.at(LIST + "/" + id));
+        return PageSupport.redirect(request, LIST + "/" + id, Notice.ARBITRATION_CONFLICT);
     }
 
     private Frame frame(final HttpServletRequest request, final OperativeCaller caller) {

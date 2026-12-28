@@ -10,9 +10,6 @@
 !{var text = page.text();}
 @template.cen.layout.page(frame = frame, content = @`
     <h1 class="cen-page-title">${frame.title()}</h1>
-    @if(page.message() != null)
-        <p class="cen-info" data-torg-message="${page.severity().key()}">${page.message()}</p>
-    @endif
     <nav aria-label="${frame.title()}">
         <ul class="cen-language-tabs">
             @for(var tab : de.paladinsinn.torg.cen.web.admin.SystemInformationPage.Tab.values())

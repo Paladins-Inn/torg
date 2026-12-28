@@ -10,7 +10,7 @@
 @param boolean locked = false
 
 <div class="dcis-tile dcis-activity-tile dcis-activity-report card position-relative">
-    @template.dcis.fragments.tileImage(src = tile.imageSrc())
+    @template.dcis.fragments.tileImage(image = tile.image())
     <div class="card-body">
         <div class="mb-1">
             <span class="badge dcis-badge-report"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>${tile.typeLabel()}</span>

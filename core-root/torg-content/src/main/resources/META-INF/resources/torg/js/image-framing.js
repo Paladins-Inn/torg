@@ -332,6 +332,10 @@ class Framing {
         selection.addEventListener('blur', () => selection.removeAttribute('keyboard'));
         selection.addEventListener('change', (event) => {
             const {x, y, width: w, height: h} = event.detail;
+            if (!(w > 0 && h > 0)) {
+                // A new selection reports an empty frame before it gets the values, for example after a resize.
+                return;
+            }
             if (x < 0 || y < 0 || x + w > this.size.width + 0.5 || y + h > this.size.height + 0.5) {
                 event.preventDefault();
                 return;

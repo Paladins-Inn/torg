@@ -45,7 +45,7 @@ class NoteViewMapperTest {
 
     @Test
     void aTileNamesTheFactionsAndTheValidity() {
-        var tile = mapper.tile("/ctx", note());
+        var tile = mapper.tile(frame, note());
 
         assertThat(tile.url()).isEqualTo("/ctx/notes-to-operatives/" + NOTE_ID);
         assertThat(tile.factions()).containsExactly("Delphi Council", "Tpi");
@@ -145,8 +145,8 @@ class NoteViewMapperTest {
 
     @Test
     void theNoteTileShowsTheTitleImageOnlyWhenSet() {
-        assertThat(mapper.tile("/ctx", note().toBuilder().imageUrl("/images/x").build()).imageSrc())
+        assertThat(mapper.tile(frame, note().toBuilder().imageUrl("/images/x").build()).imageSrc())
                 .isEqualTo("/ctx/images/x");
-        assertThat(mapper.tile("/ctx", note()).imageSrc()).isNull();
+        assertThat(mapper.tile(frame, note()).imageSrc()).isNull();
     }
 }
