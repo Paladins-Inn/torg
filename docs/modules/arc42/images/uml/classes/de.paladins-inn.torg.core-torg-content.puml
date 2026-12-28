@@ -585,7 +585,7 @@ class SafeRemoteImageFetcher {
 	{method} +close () : void
 	{method}  {static} -close ( response : ClassicHttpResponse ) : void
 	{method}  {static} -discard ( request : HttpGet , response : ClassicHttpResponse ) : void
-	{method}  {static} -failure ( e : IOException ) : RemoteImageImportException
+	{method}  {static} -failure ( e : Exception ) : RemoteImageImportException
 	{method} +fetch ( url : String ) : byte[]
 	{method} -get ( uri : URI , deadline : long , remaining : long ) : Result
 	{method}  {static} -isRedirect ( status : int ) : boolean

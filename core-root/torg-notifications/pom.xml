@@ -25,7 +25,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <jte.version>3.2.5</jte.version>
     <flexmark.version>0.64.8</flexmark.version>
-    <owasp-java-html-sanitizer.version>20261110.1</owasp-java-html-sanitizer.version>
+    <owasp-java-html-sanitizer.version>20261223.1</owasp-java-html-sanitizer.version>
     <greenmail.version>2.1.18</greenmail.version>
     <wiremock.version>3.13.3</wiremock.version>
   </properties>

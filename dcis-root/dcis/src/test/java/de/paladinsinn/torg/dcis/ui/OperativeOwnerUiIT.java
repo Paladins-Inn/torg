@@ -9,6 +9,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import de.paladinsinn.torg.core.test.ui.LayoutRules;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
+import de.paladinsinn.torg.core.test.ui.UiSelects;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,14 @@ class OperativeOwnerUiIT extends DcisUiTestSupport {
         jdbc.update("DELETE FROM dcis_operative WHERE id = ?", OWNERLESS);
     }
 
+    /** With more than 20 profiles the select box becomes a searchable picker (ADR-034); the helper operates both. */
+    private static void chooseHandlerB(final Page page) {
+        Locator owner = page.locator("#f-owner");
+        String id = DcisUiData.PROFILE_HANDLER_B.toString();
+        UiSelects.choose(owner, owner.locator("option[value='" + id + "']").textContent().strip());
+        assertThat(UiSelects.chosenValues(owner)).containsExactly(id);
+    }
+
     @Test
     void aJudgeSeesThePlayerOfAnOperative() {
         Page page = open(DcisPersonas.JUDGE, DESKTOP, OPERATIVE + DcisUiData.OPERATIVE_A1);
@@ -69,10 +78,7 @@ class OperativeOwnerUiIT extends DcisUiTestSupport {
         page.locator("a[href$='" + OPERATIVE + OWNERLESS + "/owner']").click();
         page.waitForURL(url -> url.endsWith(OPERATIVE + OWNERLESS + "/owner"));
         LayoutRules.assertVisible(page.locator("#f-owner").locator("xpath=.."));
-        // With more than 20 profiles the select box becomes a searchable picker (ADR-034); the form sends the value of
-        // the select box either way.
-        page.evaluate("id => { document.querySelector('#f-owner').value = id; }",
-                DcisUiData.PROFILE_HANDLER_B.toString());
+        chooseHandlerB(page);
         page.locator("#dcis-main form button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(OPERATIVE + OWNERLESS));
 
@@ -85,8 +91,7 @@ class OperativeOwnerUiIT extends DcisUiTestSupport {
     @Test
     void anOrgaAssignsAndFindsTheOwnerByTheUuidOfTheHistory() {
         Page page = open(DcisPersonas.ORGA, DESKTOP, OPERATIVE + OWNERLESS + "/owner");
-        page.evaluate("id => { document.querySelector('#f-owner').value = id; }",
-                DcisUiData.PROFILE_HANDLER_B.toString());
+        chooseHandlerB(page);
         page.locator("#dcis-main form button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(OPERATIVE + OWNERLESS));
 
