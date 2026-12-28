@@ -21,7 +21,7 @@ public class ConditionalBlockProcessor {
     private static final String OPEN = "<IF:(!?)([a-z0-9-]+)>";
     private static final String CLOSE = "</IF>";
     private static final Pattern IF_BLOCK = Pattern.compile(OPEN + "([\\s\\S]*?)" + CLOSE);
-    private static final Pattern TOKEN = Pattern.compile(OPEN + "|" + CLOSE + "|(?i:<\\s*/?\\s*IF\\b)");
+    private static final Pattern TOKEN = Pattern.compile(OPEN + "|" + CLOSE + "|(?i:<\\s*+(?:/\\s*+)?IF\\b)");
 
     /**
      * Finds all dependencies in uncensored source. Legacy syntax for which the reader has no

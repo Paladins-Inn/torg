@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -103,7 +104,7 @@ public class KeycloakAdminRoleAdapter implements IdentityProviderRolePort {
                              final String clientSecret, final RoleGroupMapping mapping, final Clock clock,
                              final int pageSize) {
         this.client = Objects.requireNonNull(client, "client");
-        String realm = Objects.requireNonNull(issuer, "issuer").replaceAll("/+$", "");
+        String realm = StringUtils.trimTrailingCharacter(Objects.requireNonNull(issuer, "issuer"), '/');
         int index = realm.lastIndexOf("/realms/");
         if (index < 0) {
             throw new IllegalArgumentException("The issuer is no Keycloak realm URL.");

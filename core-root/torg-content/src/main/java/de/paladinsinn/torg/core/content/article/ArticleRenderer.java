@@ -46,7 +46,7 @@ public class ArticleRenderer {
     private static final Pattern BULLET_POINT = Pattern.compile("^• ", Pattern.MULTILINE);
     /** The URL of an image of the shared image function below an optional context path. */
     private static final Pattern LOCAL_IMAGE = Pattern.compile(
-            "(?:/[A-Za-z0-9._~-]+)*/images/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+            "(?:/(?!images/)[A-Za-z0-9._~-]++)*+/images/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     /**
      * A language tag after BCP 47 for the attribute {@code lang}: a language of two or three letters and up to eight
      * subtags of two to eight letters or digits, for example {@code de}, {@code en-GB}, or {@code sr-Latn}. The

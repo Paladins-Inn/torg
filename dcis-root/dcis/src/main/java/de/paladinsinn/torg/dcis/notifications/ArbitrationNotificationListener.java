@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.util.StringUtils;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -208,7 +209,8 @@ public class ArbitrationNotificationListener {
         if (base == null || base.isBlank()) {
             return null;
         }
-        return new NotificationLink(base.strip().replaceAll("/+$", "") + ARBITRATION_PATH + arbitration.getId());
+        return new NotificationLink(StringUtils.trimTrailingCharacter(base.strip(), '/') + ARBITRATION_PATH
+                + arbitration.getId());
     }
 
     private static String roleOf(final ArbitrationParty party) {

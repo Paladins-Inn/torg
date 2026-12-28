@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.util.StringUtils;
 
 /**
  * Tells a user profile about a failed background library sync by its preferred notification channel (ADR-023,
@@ -54,6 +55,6 @@ public class LibrarySyncUserNotifications {
         if (base == null || base.isBlank()) {
             return null;
         }
-        return new NotificationLink(base.strip().replaceAll("/+$", "") + SIGN_IN_PATH);
+        return new NotificationLink(StringUtils.trimTrailingCharacter(base.strip(), '/') + SIGN_IN_PATH);
     }
 }
