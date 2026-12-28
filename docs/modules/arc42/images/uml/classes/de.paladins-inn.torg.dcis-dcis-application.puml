@@ -954,6 +954,7 @@ class HistoryService {
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
 	{method} -defaultTexts () : Predicate
 	{method} ~eraseTypedTexts ( operative : HistoryOwner ) : int
+	{method} ~erasedFor ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -historySince ( owner : HistoryOwner , type : HistoryType , deleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean

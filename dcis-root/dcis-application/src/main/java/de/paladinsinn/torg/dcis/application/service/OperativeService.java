@@ -437,6 +437,11 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
                     stored.getId(), caller.logId());
             throw new OperativePseudonymizedException(stored.getFaction(), stored.getId());
         }
+        if (!history.allowedTypes(caller).isEmpty() && history.erasedFor(stored, caller)) {
+            log.info("History entry denied: the operative was deleted at the same moment. operative={}, caller={}",
+                    stored.getId(), caller.logId());
+            throw new OperativePseudonymizedException(stored.getFaction(), stored.getId());
+        }
         return history.add(HistoryOwner.of(stored), type, data, caller);
     }
 

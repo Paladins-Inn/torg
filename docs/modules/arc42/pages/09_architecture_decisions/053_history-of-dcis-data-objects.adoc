@@ -85,15 +85,18 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     An entry of an operative that was pseudonymized after the event gets its default text instead of a typed one. An
     entry of a creator whose user profile was purged gets its default text and no creator. A purged user profile gets no
     entry. A deletion or a purge that starts at the same time waits for the entry and then erases it.
+  * A manual entry of an operative takes the same locks before it is stored. It has no default text, so the DCIS refuses
+    it if the operative was deleted at the same moment and the deletion erased the texts of this user, or if the user
+    adds no entry to a deleted operative. It also refuses the entry of a purged user profile.
   * The order of the listeners does not matter: toasts about the result and published events depend only on the commit
     of the action, never on the entries.
   * Jobs and consumers of messages write their entries in the same way, before the next action. A transaction that no
     use case surrounds hands its entries to another thread.
   * There is no outbox. If the process ends between the commit and the writing, the entry is missing without a trace.
     The project owner accepts this gap.
-  * No `@TransactionalEventListener` is used. The event publication registry of Spring Modulith is on the class path and
-    would store each event of such a listener in a table that the DCIS does not have. The writer registers a transaction
-    synchronisation instead, like the toasts and the published events.
+  * No `@TransactionalEventListener` is used. The writer registers a transaction synchronisation instead, like the
+    toasts and the published events, because an event publication registry, such as the one of Spring Modulith, would
+    store each event of such a listener.
 . **Legal entries have no gaps.** A legal entry records the beginning or the end of a declaration with a legal effect. It
   is the exception to decision 5.
   * It comes from the event as well: the use case marks the entry in its event as legal.
@@ -262,6 +265,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| A manual entry of an operative takes the same locks as the entries of the events, so it keeps no text after a deletion
+  or a purge at the same moment.
 | 2026-12-28
 | Every entry comes from an event and follows the commit of the action in a transaction of its own: the history never
   prevents an action. A missing entry is repeated, logged, counted, and shown as a toast. New legal entries stay in the

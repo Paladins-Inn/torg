@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
@@ -22,6 +23,7 @@ import de.paladinsinn.torg.dcis.domain.event.HistoryEntryAdded;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -202,6 +204,27 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
         log.info("Erased the texts of the owner in the history of a deleted operative. operative={}, count={}",
                 operative.id(), count);
         return count;
+    }
+
+    /**
+     * Locks the user profile of the caller and an operative until the end of the transaction, as the
+     * {@link HistoryRecorder} does for the entries of the events, so that a deletion or a purge that starts now finds the
+     * manual entry of the caller. One that already runs is waited for.
+     *
+     * @param operative the operative as the caller found it.
+     * @param caller    the user who adds a manual entry.
+     * @return {@code true} if the entry would bring something back: the user profile of the caller was purged, or the
+     *         operative was deleted meanwhile and the caller is its owner, whose texts the deletion erased, or may add
+     *         no entry to a deleted operative.
+     */
+    boolean erasedFor(final Operative operative, final OperativeCaller caller) {
+        // First the profile, then the operative: the purge locks them in the same order.
+        if (caller.profileId() != null && !persistence.lockProfiles(Set.of(caller.profileId())).isEmpty()) {
+            return true;
+        }
+        return persistence.lockErasedOperative(operative.getId(), operative.getVersion())
+                && (caller.owns(operative.getOwner())
+                || !OperativeVisibility.canAddHistory(operative.pseudonymize(clock), caller));
     }
 
     /**

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -40,6 +41,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -199,5 +201,52 @@ class OperativeServiceVersionAndHistoryTest {
 
         assertThatThrownBy(() -> service.addHistory(stored, HistoryType.PUBLIC, "Syn note", ORGA))
                 .isInstanceOf(OperativeNotFoundException.class);
+    }
+
+    /** A deletion that ran at the same moment (ADR-053): what it erased never comes back with a late entry. */
+    @Test
+    void anEntryAfterADeletionAtTheSameMomentIsRefusedWhereItsTextWouldHaveBeenErased() {
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(historyPersistence.lockErasedOperative(stored.getId(), 3)).thenReturn(true);
+        OperativeCaller owningAdmin = new OperativeCaller("syn-owner", Set.of("ADMIN"), OWNER_ID);
+        OperativeCaller otherHandler = new OperativeCaller("syn-handler", Set.of("HANDLER"),
+                UUID.fromString("00000000-0000-4000-8000-0000000000d6"));
+
+        for (OperativeCaller caller : new OperativeCaller[] {OWNER, owningAdmin, otherHandler}) {
+            assertThatThrownBy(() -> service.addHistory(stored, HistoryType.PUBLIC, "Syn note", caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+        }
+        verify(historyPersistence, never()).append(any(HistoryEntry.class));
+
+        when(historyPersistence.append(any(HistoryEntry.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        assertThat(service.addHistory(stored, HistoryType.PUBLIC, "Syn note", ADMIN).getData())
+                .as("an admin adds entries to a deleted operative too").isEqualTo("Syn note");
+    }
+
+    @Test
+    void anEntryLocksTheProfileOfItsCreatorBeforeTheOperativeAndAPurgedProfileAddsNone() {
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(historyPersistence.append(any(HistoryEntry.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.addHistory(stored, HistoryType.PUBLIC, "Syn note", OWNER);
+
+        InOrder order = inOrder(historyPersistence);
+        order.verify(historyPersistence).lockProfiles(Set.of(OWNER_ID));
+        order.verify(historyPersistence).lockErasedOperative(stored.getId(), 3);
+        order.verify(historyPersistence).append(any(HistoryEntry.class));
+
+        when(historyPersistence.lockProfiles(Set.of(OWNER_ID))).thenReturn(Set.of(OWNER_ID));
+        assertThatThrownBy(() -> service.addHistory(stored, HistoryType.PUBLIC, "Syn note", OWNER))
+                .isInstanceOf(OperativePseudonymizedException.class);
+    }
+
+    @Test
+    void aCallerWithoutAUserProfileIsStillDenied() {
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        OperativeCaller nameless = new OperativeCaller("syn-orga", Set.of("ORGA"));
+
+        assertThatThrownBy(() -> service.addHistory(stored, HistoryType.PRIVATE, "Syn note", nameless))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(historyPersistence, never()).lockProfiles(any());
     }
 }
