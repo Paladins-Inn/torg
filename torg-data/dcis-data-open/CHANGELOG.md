@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v4.0.0...dcis-data-open/v4.1.0) (2026-12-28)
+
+
+### Features
+
+* **data:** mark the legal entries of the history of the DCIS ([9baf8e1](https://github.com/Paladins-Inn/torg/commit/9baf8e1ed2473f7a58b59e7542371c3d530c7efc))
+* **data:** store the consent to the naming of an operative in the DCIS ([c0cee8b](https://github.com/Paladins-Inn/torg/commit/c0cee8b903459b8291d5047c1687d9fd9f6033e6))
+* **dcis:** rename the factions of Aysle and add the Followers of Balance ([dddc10b](https://github.com/Paladins-Inn/torg/commit/dddc10bc625005592baa3f55fb4e1308ce63d886))
+
+
+### Bugfixes
+
+* **data:** add the faction Followers of Balance without a precondition on a table ([9a97c9d](https://github.com/Paladins-Inn/torg/commit/9a97c9d21a451ead86557f7ad9f146376d006669))
+* **data:** let an arbitration of the DCIS lose the user profile that started it ([64c46d7](https://github.com/Paladins-Inn/torg/commit/64c46d7a8c8f98404c4af7d9f64cd93a165df527))
+* **data:** make the user profile the owner of the images of the DCIS ([cc2ed3e](https://github.com/Paladins-Inn/torg/commit/cc2ed3e39045d4555f5314cb24fe8323deeedd1d))
+* **data:** store since when a user profile owns an operative of the DCIS ([0eb7cce](https://github.com/Paladins-Inn/torg/commit/0eb7ccebf2579fa9ce09589d1d085cc93fef4a44))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([4dbbb21](https://github.com/Paladins-Inn/torg/commit/4dbbb2127be803697329e3598225d71477393e6c))
+
 ## [4.0.0](https://github.com/Paladins-Inn/torg/compare/dcis-data-open/v3.0.0...dcis-data-open/v4.0.0) (2026-12-26)
 
 
