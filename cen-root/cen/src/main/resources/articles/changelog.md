@@ -1,4 +1,10 @@
-# Changelog
+---
+title: "Changelog"
+id: b6a1d2c3-4e5f-4a7b-8c9d-0e1f2a3b4c5d
+---
+
+All notable changes of Core Earth News. release-please writes the entries of each release from the Conventional
+Commits (ADR-048).
 
 ## [0.1.0](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.0-SNAPSHOT...cen/v0.1.0) (2026-12-28)
 
@@ -28,11 +34,3 @@
 * use the new releases of the dependencies ([ec7eade](https://github.com/Paladins-Inn/torg/commit/ec7eade05376a009e5f69e6604afa14c14032c31))
 * use the new releases of the dependencies ([40f8938](https://github.com/Paladins-Inn/torg/commit/40f8938cc3f5aeb30c2578edb4b72f262c0e7663))
 * use the new releases of the dependencies ([7b19a8d](https://github.com/Paladins-Inn/torg/commit/7b19a8d768bfe83499bf403990a5f5e88513786e))
-
----
-title: "Changelog"
-id: b6a1d2c3-4e5f-4a7b-8c9d-0e1f2a3b4c5d
----
-
-All notable changes of Core Earth News. release-please writes the entries of each release from the Conventional
-Commits (ADR-048).
