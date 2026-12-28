@@ -60,7 +60,7 @@ class SearchableSelectsUiIT extends DcisUiTestSupport {
     /** A long select that opts out of the enhancement. */
     private static final String OPT_OUT_PROBE = "<label for=\"probe-out\">Probe</label><select id=\"probe-out\""
             + " name=\"probe\" data-searchable=\"false\">" + PROBE_OPTIONS + "</select>";
-    private static final String LIVE_CONTROLS = "() => window.dcisSearchableSelects.instances.size";
+    private static final String LIVE_CONTROLS = "() => window.TorgSearchableSelects.instances.size";
 
     /** A required text field before the required select, in a form that the browser validates. */
     private static final String TEXT_FIRST_PROBE = "<form id=\"probe-form\" action=\"#\"><label for=\"probe-text\">"
@@ -351,14 +351,14 @@ class SearchableSelectsUiIT extends DcisUiTestSupport {
     @Test
     void theScriptRegistersItselfOnlyOnce() {
         Page page = open(DcisPersonas.COMMANDER, DESKTOP, NEW_REPORT);
-        page.evaluate("() => { window.dcisSearchableSelects.marker = 'first'; }");
+        page.evaluate("() => { window.TorgSearchableSelects.marker = 'first'; }");
         int live = ((Number) page.evaluate(LIVE_CONTROLS)).intValue();
 
         // htmx runs the scripts of a restored page again.
-        page.addScriptTag(new Page.AddScriptTagOptions().setUrl(url("/js/searchable-selects.js")));
+        page.addScriptTag(new Page.AddScriptTagOptions().setUrl(url("/torg/js/searchable-selects.js")));
         page.evaluate(INJECT, REQUIRED_PROBE);
 
-        assertThat(page.evaluate("() => window.dcisSearchableSelects.marker")).isEqualTo("first");
+        assertThat(page.evaluate("() => window.TorgSearchableSelects.marker")).isEqualTo("first");
         assertThat(((Number) page.evaluate(LIVE_CONTROLS)).intValue()).isEqualTo(live + 1);
     }
 }

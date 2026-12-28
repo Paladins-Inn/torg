@@ -51,6 +51,9 @@
          release version in GitHub Packages already. -->
     <torg.deploy.skip.core>false</torg.deploy.skip.core>
     <maven.deploy.skip>${torg.deploy.skip.core}</maven.deploy.skip>
+    <!-- Tom Select for the shared searchable select boxes (ADR-034). The only place of its version: torg-content brings
+         the WebJar to the applications. -->
+    <tom-select.version>2.7.0</tom-select.version>
   </properties>
 
   <!-- The versions of the modules of this component come from its BOM (ADR-048). -->
@@ -62,6 +65,18 @@
         <version>${project.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.webjars.npm</groupId>
+        <artifactId>tom-select</artifactId>
+        <version>${tom-select.version}</version>
+        <exclusions>
+          <!-- dist/js/tom-select.complete.min.js bundles @orchidjs/sifter and unicode-variants (ADR-034). -->
+          <exclusion>
+            <groupId>*</groupId>
+            <artifactId>*</artifactId>
+          </exclusion>
+        </exclusions>
       </dependency>
     </dependencies>
   </dependencyManagement>

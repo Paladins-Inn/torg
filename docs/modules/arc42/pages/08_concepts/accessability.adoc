@@ -658,8 +658,8 @@ text area, and the only visible sign of the focus is the caret.
 `/torg/js/searchable-selects.js` of `torg-content`, with its texts in the bundle `i18n/torg-searchable-selects`
 ({adr-034}). The editor of the Torg Codex creates its controls through it: the chosen entries in the name of the search
 field, names of the remove buttons, a hint, a count of matching entries through `#codex-live`, and the description,
-the invalid state, and the required state of the select. The texts stay English ({adr-044}). Tests:
-`SearchableSelectsScriptTest` (torg-content), `EditorialFormsUiIT`.
+the invalid state, and the required state of the select. The texts stay English ({adr-044}). The DCIS uses the same
+script instead of its own copy since 2026-12-28. Tests: `SearchableSelectsScriptTest` (torg-content), `EditorialFormsUiIT`.
 |WCAG |3.3.1 (A); 4.1.2 (A); 4.1.3 (AA)
 |Evidence |*Source*; *Runtime* for the spoken output
 |Affected source |`static/themes/admin/editorial-editor.js`; `jte/admin/fragments/selectControl.jte`
@@ -989,13 +989,13 @@ by design; it states no conformance and no implementation status.
 === Searchable Select Boxes
 
 Every select box with more than `20` entries is searchable with Tom Select ({adr-034}). Shorter select boxes stay
-native, and so does a select box with `data-searchable="false"`, such as the hour of a briefing. The DCIS adds the
-following to Tom Select (item `A11Y-11`, 2026-12-23):
+native, and so does a select box with `data-searchable="false"`, such as the hour of a briefing. The shared
+script of `torg-content` and the DCIS add the following to Tom Select (item `A11Y-11`, 2026-12-23):
 
-.What Tom Select provides and what the DCIS adds
+.What Tom Select provides and what the Torg Platform adds
 [cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
-| Topic | Tom Select 2.7 | Added by the DCIS (`searchable-selects.js`, `dcis.css`)
+| Topic | Tom Select 2.7 | Added by the shared script (`searchable-selects.js`) and by the DCIS (`dcis.css`)
 
 | Keyboard
 | The search field is in the tab order, and the original select box leaves it. Typing filters the list, the arrow keys

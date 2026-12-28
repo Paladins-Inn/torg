@@ -8,6 +8,7 @@
 
 !{var t = frame.t();}
 !{var messages = de.paladinsinn.torg.core.content.message.MessageTexts.forLocale(t.locale());}
+!{var selects = de.paladinsinn.torg.core.content.text.SearchableSelectTexts.forLocale(t.locale());}
 <!DOCTYPE html>
 <html lang="${t.languageTag()}">
 <head>
@@ -96,12 +97,12 @@
 <script src="${frame.ctx()}/torg/js/image-field.js" defer></script>
 <%-- The framing of the shared image field (focal point or frame, Cropper.js 2 from the WebJar cropperjs, ADR-042). --%>
 <script type="module" src="${frame.ctx()}/torg/js/image-framing.js"></script>
-<%-- Select boxes with more than 20 entries become searchable (ADR-034); the texts of the control come from the bundles,
-     with the placeholder {0} for the number of matches and the name of a chosen entry. --%>
+<%-- Select boxes with more than 20 entries become searchable (torg-content, ADR-034); the script fills the placeholder
+     {0} of its texts with the number of matches or the name of a chosen entry. --%>
 <script src="${frame.ctx()}/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
-<script src="${frame.ctx()}/js/searchable-selects.js" data-hint="${t.text("select.search.hint")}"
-        data-results="${t.text("select.search.results", "{0}")}" data-no-results="${t.text("select.search.no-results")}"
-        data-remove="${t.text("select.search.remove", "{0}")}"></script>
+<script src="${frame.ctx()}/torg/js/searchable-selects.js" data-hint="${selects.apply("searchable-selects.hint")}"
+        data-results="${selects.apply("searchable-selects.results")}" data-no-results="${selects.apply("searchable-selects.no-results")}"
+        data-remove="${selects.apply("searchable-selects.remove")}"></script>
 <%-- The shared toasts and the notification history (ADR-024). --%>
 <script src="${frame.ctx()}/torg/js/messages.js"></script>
 <script src="${frame.ctx()}/js/dcis.js"></script>

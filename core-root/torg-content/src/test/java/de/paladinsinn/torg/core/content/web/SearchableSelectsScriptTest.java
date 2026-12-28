@@ -8,6 +8,7 @@ package de.paladinsinn.torg.core.content.web;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import de.paladinsinn.torg.core.content.text.SearchableSelectTexts;
 import de.paladinsinn.torg.core.test.i18n.ResourceBundleCompleteness;
 import de.paladinsinn.torg.core.test.ui.UiBrowser;
 import de.paladinsinn.torg.core.test.ui.UiDevice;
@@ -15,7 +16,7 @@ import de.paladinsinn.torg.core.test.ui.UiTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -31,15 +32,25 @@ import static org.assertj.core.api.Assertions.assertThat;
  * of an application with its own texts, settings, and announce hook. The bundle has the texts in all four languages.
  */
 class SearchableSelectsScriptTest {
-    private static final String BUNDLE = "i18n/torg-searchable-selects";
+    private static final String BUNDLE = SearchableSelectTexts.BUNDLE;
     private static final String BASE = "http://torg.test/";
     private static final String SCRIPT = "META-INF/resources/torg/js/searchable-selects.js";
-    private static final String TOM_SELECT = "META-INF/resources/webjars/tom-select/2.7.0/dist/js/tom-select.complete.min.js";
+    private static final String TOM_SELECT = "META-INF/resources/webjars/tom-select/*/dist/js/tom-select.complete.min.js";
 
     @Test
     void theBundleIsCompleteInAllFourLanguages() {
         assertThat(ResourceBundleCompleteness.problems(BUNDLE,
                 List.of(Locale.GERMAN, Locale.forLanguageTag("es"), Locale.FRENCH), List.of())).isEmpty();
+    }
+
+    @Test
+    void theTextsComeInTheLanguageOfTheLayoutWithTheirPlaceholders() {
+        assertThat(SearchableSelectTexts.forLocale(Locale.FRENCH).apply("searchable-selects.results"))
+                .isEqualTo("Entrées correspondantes : {0}");
+        assertThat(SearchableSelectTexts.forLocale(null).apply("searchable-selects.hint"))
+                .isEqualTo("Type to filter the list.");
+        assertThat(SearchableSelectTexts.forLocale(Locale.JAPANESE).apply("searchable-selects.syn"))
+                .isEqualTo("searchable-selects.syn");
     }
 
     @Nested
@@ -237,7 +248,8 @@ class SearchableSelectsScriptTest {
     private static void serveScript(final Route route, final String resource) {
         try {
             route.fulfill(new Route.FulfillOptions().setStatus(200).setContentType("application/javascript; charset=utf-8")
-                    .setBody(new ClassPathResource(resource).getContentAsString(StandardCharsets.UTF_8)));
+                    .setBody(new PathMatchingResourcePatternResolver().getResources("classpath*:" + resource)[0]
+                            .getContentAsString(StandardCharsets.UTF_8)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

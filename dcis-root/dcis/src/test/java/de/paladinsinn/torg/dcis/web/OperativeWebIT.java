@@ -367,7 +367,7 @@ class OperativeWebIT {
     void theLayoutLoadsThePublicAssetsOfTheSearchableSelects() throws Exception {
         String js = "/webjars/tom-select/dist/js/tom-select.complete.min.js";
         String css = "/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css";
-        String script = "/js/searchable-selects.js";
+        String script = "/torg/js/searchable-selects.js";
 
         mvc.perform(get(LIST))
                 .andExpect(status().isOk())

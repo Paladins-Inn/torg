@@ -88,6 +88,11 @@ class ArticleRenderer {
 }
 
 
+class BundleTexts {
+	{method}  {static} +forLocale ( baseName : String , locale : Locale ) : Function
+}
+
+
 class ClassPathArticleRepository {
 	{field} {static} +CACHE : String
 	{field} {static} -EXTENSION : String
@@ -566,6 +571,12 @@ class SafeRemoteImageFetcher {
 	{method} -publicAddresses ( host : String ) : InetAddress[]
 	{method} -read ( response : ClassicHttpResponse , deadline : long ) : Result
 	{method}  {static} -resolveLocation ( base : URI , location : String ) : URI
+}
+
+
+class SearchableSelectTexts {
+	{field} {static} +BUNDLE : String
+	{method}  {static} +forLocale ( locale : Locale ) : Function
 }
 
 

@@ -51,9 +51,10 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
     Its texts are English like the rest of the Torg Codex UI ({adr-044}), and the number of matching entries is
     announced through the one live region of the layout.
 . **One shared script for accessible searchable select boxes.** The script `/torg/js/searchable-selects.js` of
-  `torg-content` is the one implementation for both applications. Its texts come from the data attributes of its
-  script tag, which the application fills from the bundle `i18n/torg-searchable-selects` of `torg-content`; without
-  them, the English texts apply. An application can set an announce function, which then announces the number of
+  `torg-content` is the one implementation for all applications. `torg-content` also brings the WebJar of Tom Select, so
+  its version has one place, `core-root/pom.xml`. The texts of the script come from the data attributes of its
+  script tag, which the application fills from the bundle `i18n/torg-searchable-selects` of `torg-content`
+  (`SearchableSelectTexts`); without them, the English texts apply. An application can set an announce function, which then announces the number of
   matching entries instead of the status of the control. With `data-auto="false"`, the application creates each
   control itself through `TorgSearchableSelects.enhance(select, settings)`; the rules of the accessible additions
   below apply in both modes.
@@ -120,6 +121,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The DCIS uses the shared script and its bundle too. `torg-content` brings the WebJar of Tom Select, so its version has
+  one place.
 | 2026-12-27
 | The accessible searchable select boxes move into the shared script `/torg/js/searchable-selects.js` of
   `torg-content` with the bundle `i18n/torg-searchable-selects`; the Torg Codex editor uses it in its manual mode.
