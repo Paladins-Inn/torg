@@ -17,7 +17,7 @@
 
   <groupId>de.paladins-inn.torg.cen</groupId>
   <artifactId>cen</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>cen</name>
   <description>Core Earth News (CEN) Spring Boot application: wiring, the subscription of the DCIS events, the security,
     and the web UI of the self-contained news portal (ADR-065).</description>

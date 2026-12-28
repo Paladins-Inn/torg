@@ -1,3 +1,34 @@
+# Changelog
+
+## [0.1.0](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.0-SNAPSHOT...cen/v0.1.0) (2026-12-28)
+
+
+### Features
+
+* **cen:** add the self-contained system Core Earth News ([23ecfe8](https://github.com/Paladins-Inn/torg/commit/23ecfe88a0e62cfe0d05593b3d2ccc117182e28c))
+* **cen:** show the articles of the main page as tiles with their title images ([e974738](https://github.com/Paladins-Inn/torg/commit/e974738373699e30e7e135135cd6d56a1fff6ff3))
+* **cen:** show the message of every change that one click of an editor made ([e25c417](https://github.com/Paladins-Inn/torg/commit/e25c417f6ec1ea8be2e5b94581fd36f0923ac632))
+* **cen:** start the main page with rumours and the latest article, and add category pages ([d5c78a5](https://github.com/Paladins-Inn/torg/commit/d5c78a5147073361047baa59e6219008c4701755))
+* keep deleted operatives with their handler and end revoked roles in running sessions ([0674ade](https://github.com/Paladins-Inn/torg/commit/0674adeaa1b13235c2747f605857528c13e247f2))
+* name operatives in Core Earth News only with the consent of their handler ([d375093](https://github.com/Paladins-Inn/torg/commit/d37509336781f097d7bff18846d9fde248445e9c))
+* purge closed user profiles with one shared scheduled job ([2e1f7ee](https://github.com/Paladins-Inn/torg/commit/2e1f7eee418e4c5f11f7f620e4c3c3b0a02a931a))
+* respect the consent for every link and send all consents again ([5caf11c](https://github.com/Paladins-Inn/torg/commit/5caf11c8d14b96ac3c2cee4446dc77e1d1b5b8bc))
+* share the messages to users and the profile button, and own images by the user profile ([d28d738](https://github.com/Paladins-Inn/torg/commit/d28d738151f4bca15fad7a277dc932ce685da0c2))
+* show uploaded images with their framing and confirm every action with a toast ([4d62624](https://github.com/Paladins-Inn/torg/commit/4d62624e16c9e7a7b42c84057ece0c3b8996553c))
+* write every history entry from its event and never let it prevent an action ([3a2ff87](https://github.com/Paladins-Inn/torg/commit/3a2ff873029be44dba4a3947d8ed94f75b34add6))
+
+
+### Bugfixes
+
+* **cen:** call the section of the notes to operatives Rumours ([660215c](https://github.com/Paladins-Inn/torg/commit/660215cca82830c6bb569bc4fffa837aab56a592))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([ec7eade](https://github.com/Paladins-Inn/torg/commit/ec7eade05376a009e5f69e6604afa14c14032c31))
+* use the new releases of the dependencies ([40f8938](https://github.com/Paladins-Inn/torg/commit/40f8938cc3f5aeb30c2578edb4b72f262c0e7663))
+* use the new releases of the dependencies ([7b19a8d](https://github.com/Paladins-Inn/torg/commit/7b19a8d768bfe83499bf403990a5f5e88513786e))
+
 ---
 title: "Changelog"
 id: b6a1d2c3-4e5f-4a7b-8c9d-0e1f2a3b4c5d
