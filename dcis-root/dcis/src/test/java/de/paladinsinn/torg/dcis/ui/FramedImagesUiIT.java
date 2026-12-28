@@ -217,6 +217,25 @@ class FramedImagesUiIT extends DcisUiTestSupport {
         assertThat(page.locator("#f-symbol-crop-height")).hasValue("37.5");
     }
 
+    /** The observer types at the moment when the frame appears, before the script fills in the default frame. */
+    @Test
+    void aValueTypedWhileTheFrameIsBuiltStays() {
+        Page page = open(DcisPersonas.ORGA, UiDevice.DESKTOP, "/factions/" + DcisUiData.FACTION_SLUG + "/images");
+        page.locator("#f-symbol-file").setInputFiles(new FilePayload("symbol.png", "image/png", PNG));
+        page.evaluate("() => { const stage = document.querySelector('#f-symbol-stage');"
+                + " new MutationObserver((changes, observer) => {"
+                + " if (!stage.querySelector('cropper-canvas')) { return; } observer.disconnect();"
+                + " const input = document.querySelector('#f-symbol-crop-x'); input.value = '50';"
+                + " input.dispatchEvent(new Event('input', {bubbles: true})); }).observe(stage, {childList: true}); }");
+        page.locator("#f-symbol-mode-focal").focus();
+        page.keyboard().press("ArrowRight");
+
+        assertThat(page.locator("#f-symbol-crop-width")).hasValue("50");
+        assertThat(page.locator("#f-symbol-crop-x")).hasValue("50");
+        assertThat(page.locator("#f-symbol-crop-y")).hasValue("10");
+        assertThat(page.locator("#f-symbol-crop-height")).hasValue("80");
+    }
+
     @Test
     void theFormOfTheFactionFitsAWidthOf320Pixels() {
         jdbc.update("update dcis_faction set symbol_image_id = ? where slug = ?", image, DcisUiData.FACTION_SLUG);

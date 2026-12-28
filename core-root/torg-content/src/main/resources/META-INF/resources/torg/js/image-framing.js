@@ -350,7 +350,7 @@ class Framing {
         if (this.value('crop-width') && this.value('crop-height')) {
             window.requestAnimationFrame(() => this.selectionFromInputs());
         } else {
-            window.requestAnimationFrame(() => this.resetFrame(false));
+            window.requestAnimationFrame(() => this.completeFrame());
         }
     }
 
@@ -372,6 +372,21 @@ class Framing {
         } finally {
             this.syncing = false;
         }
+    }
+
+    /** The default frame for the values that are still empty: the user may have typed some while the frame was built. */
+    completeFrame() {
+        const margin = (1 - DEFAULT_COVERAGE) / 2 * 100;
+        [['crop-x', 'crop-width'], ['crop-y', 'crop-height']].forEach(([start, length]) => {
+            const typed = this.value(length);
+            if (this.value(start) == null) {
+                this.setValue(start, typed == null ? margin : clamp(margin, 0, Math.max(0, 100 - typed)));
+            }
+            if (typed == null) {
+                this.setValue(length, clamp(100 - this.value(start), 0, DEFAULT_COVERAGE * 100));
+            }
+        });
+        this.selectionFromInputs();
     }
 
     resetFrame(announceIt) {
