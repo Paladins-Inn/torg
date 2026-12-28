@@ -7,6 +7,14 @@ package de.paladinsinn.torg.cen;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -14,9 +22,9 @@ import java.util.UUID;
 /**
  * Synthetic news of the main page of {@code delphi-council} for the web and UI tests (concept {@code testing.adoc}):
  * four released decision points with a title image (the latest is the lead article, the others fill the row of three),
- * one released article of each section kind, two published source objects with drafts for the news ticker, and two
- * images: the image of the articles and a foreign image that no article attaches. The text of the lead article holds
- * Markdown with a script, an image of the article, the foreign image, and a link to the DCIS, so the tests see the
+ * released articles of each section kind, with several missions and rumours, of which only some have a title image, two
+ * published source objects with drafts for the news ticker, an image that no article attaches, and the images of the
+ * articles. The text of the lead article holds Markdown with a script, an image of the article, the foreign image, and a link to the DCIS, so the tests see the
  * sanitising. The lead article has an English and a German variant; all others only English.
  *
  * <p>The data is inserted before the first test of a class and removed after its last test, because the PostgreSQL
@@ -50,15 +58,15 @@ public final class CenNewsData {
     public static final int DECISION_POINTS = 4;
     /** The number of section kinds with a released article. */
     public static final int SECTIONS = 5;
+    /** The number of tiles of the section of the missions, and of the section of the notes to operatives. */
+    public static final int TILES = 6;
+    /** The alternative text of the title images of the additional tiles. */
+    public static final String TILE_ALT = "SYN-NEWS painted landscape";
 
-    /** The smallest valid PNG: one transparent pixel. */
-    private static final byte[] PNG = {
-        (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, (byte) 0xc4,
-        (byte) 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, (byte) 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
-        0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, (byte) 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, (byte) 0xae,
-        0x42, 0x60, (byte) 0x82
-    };
+    private static final int FIRST_TILE = 10;
+    private static final int IMAGE_WIDTH = 960;
+    private static final int IMAGE_HEIGHT = 640;
+
     private static final Instant RELEASED = Instant.parse("2026-12-20T10:00:00Z");
 
     private CenNewsData() {
@@ -109,6 +117,9 @@ public final class CenNewsData {
                     "SYN-NEWS teaser of " + titles[index] + ".", "SYN-NEWS text of " + titles[index] + ".");
         }
 
+        tiles(jdbc, "MISSION", "Mission", FIRST_TILE);
+        tiles(jdbc, "NOTE_TO_OPERATIVES", "Rumour", FIRST_TILE + TILES);
+
         source(jdbc, "MISSION", id(0x4, 1), TICKER_MISSION, "2026-12-21T12:00:00Z", Boolean.TRUE, false);
         draft(jdbc, id(0x5, 1), "MISSION", id(0x4, 1));
         source(jdbc, "NOTE_TO_OPERATIVES", id(0x4, 2), TICKER_NOTE, "2026-12-22T12:00:00Z", null, false);
@@ -130,15 +141,70 @@ public final class CenNewsData {
         jdbc.update("DELETE FROM torg_image WHERE id::text LIKE ?", like);
     }
 
+    /** Further tiles of a section with teasers of different length; every third one has no title image. */
+    private static void tiles(final JdbcTemplate jdbc, final String kind, final String name, final int first) {
+        for (int index = 1; index < TILES; index++) {
+            int number = first + index;
+            String title = "SYN-NEWS " + name + " Tile " + index + (index % 2 == 0 ? " With a Longer Headline" : "");
+            source(jdbc, kind, id(0x3, number), title, "2026-12-01T12:00:00Z",
+                    "MISSION".equals(kind) ? Boolean.TRUE : null, false);
+            released(jdbc, number, kind, id(0x3, number), title,
+                    "SYN-NEWS teaser of a tile. ".repeat(1 + index % 4).strip(), "SYN-NEWS text.");
+            if (index % 3 != 0) {
+                UUID image = id(0x1, number);
+                image(jdbc, image);
+                titleImage(jdbc, article(number), image);
+                jdbc.update("UPDATE cen_article_variant SET title_image_alt = ? WHERE article_id = ?", TILE_ALT,
+                        article(number));
+            }
+        }
+    }
+
+    /**
+     * Gives an article of this data a title image.
+     *
+     * @param jdbc    the database.
+     * @param article the article.
+     * @param image   the stored image.
+     */
+    public static void titleImage(final JdbcTemplate jdbc, final UUID article, final UUID image) {
+        jdbc.update("INSERT INTO cen_article_image (article_id, image_id, position) VALUES (?, ?, 0)", article, image);
+        jdbc.update("UPDATE cen_article SET title_image_id = ? WHERE id = ?", image, article);
+    }
+
+    /** A synthetic landscape; its colours follow from the id, so the images of a page differ. */
+    private static byte[] landscape(final UUID id) {
+        float hue = (id.getLeastSignificantBits() & 0xff) * 0.13f;
+        BufferedImage image = new BufferedImage(IMAGE_WIDTH, IMAGE_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setPaint(new GradientPaint(0, 0, Color.getHSBColor(hue, 0.55f, 0.45f), 0, IMAGE_HEIGHT,
+                Color.getHSBColor(hue + 0.12f, 0.45f, 0.95f)));
+        graphics.fillRect(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
+        graphics.setColor(Color.getHSBColor(hue + 0.15f, 0.2f, 1f));
+        graphics.fillOval(620, 150, 130, 130);
+        graphics.setColor(Color.getHSBColor(hue + 0.02f, 0.5f, 0.4f));
+        graphics.fillPolygon(new int[] {0, 260, 520, 760, 960, 960, 0}, new int[] {470, 210, 440, 260, 420, 640, 640}, 7);
+        graphics.setColor(Color.getHSBColor(hue, 0.6f, 0.22f));
+        graphics.fillPolygon(new int[] {0, 180, 430, 700, 960, 960, 0}, new int[] {540, 480, 560, 450, 530, 640, 640}, 7);
+        graphics.dispose();
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            ImageIO.write(image, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static UUID id(final int group, final int number) {
         return UUID.fromString(String.format("%s%04x-4000-8000-%012x", ID_PREFIX, group, number));
     }
 
     private static void image(final JdbcTemplate jdbc, final UUID id) {
-        jdbc.update("INSERT INTO torg_image (id, owner_name, content_type, size_bytes, sha256, created, data)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?)", id, "syn-news", "image/png", PNG.length,
+        byte[] png = landscape(id);
+        jdbc.update("INSERT INTO torg_image (id, owner_name, content_type, size_bytes, sha256, created, data, width,"
+                        + " height) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", id, "syn-news", "image/png", png.length,
                 id.toString().replace("-", "").substring(0, 32) + id.toString().replace("-", "").substring(0, 32),
-                Timestamp.from(RELEASED), PNG);
+                Timestamp.from(RELEASED), png, IMAGE_WIDTH, IMAGE_HEIGHT);
     }
 
     private static void source(final JdbcTemplate jdbc, final String kind, final UUID id, final String name,

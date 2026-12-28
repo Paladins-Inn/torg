@@ -8,7 +8,7 @@ package de.paladinsinn.torg.cen.web;
 import java.util.List;
 
 /**
- * A column section of the main page (ADR-065), for example the missions.
+ * A section of the main page with its grid of tiles (ADR-065), for example the missions.
  *
  * @param area    the area of the kind, for example {@code mission}; part of the id of the heading.
  * @param title   the heading in the language of the page.

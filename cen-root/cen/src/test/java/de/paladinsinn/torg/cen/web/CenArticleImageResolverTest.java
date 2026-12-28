@@ -61,6 +61,22 @@ class CenArticleImageResolverTest {
     }
 
     @Test
+    void imagesThatAreKnownToBeStoredNeedNoQuery() {
+        CenArticleImageResolver unasked = new CenArticleImageResolver(id -> {
+            throw new AssertionError("The image " + id + " was read.");
+        });
+        ArticleRenderContext context = new ArticleRenderContext("",
+                Map.of(CenArticleImageResolver.STORED_IMAGES, CenArticleImageResolver.allowed(List.of(OWN))));
+        ArticleRenderContext none = new ArticleRenderContext("",
+                Map.of(CenArticleImageResolver.STORED_IMAGES, CenArticleImageResolver.allowed(List.of())));
+
+        assertThat(unasked.resolve(reference(OWN), context)).contains(new ArticleImage(OWN, null));
+        assertThat(unasked.resolve(reference(FOREIGN), context)).isEmpty();
+        assertThat(unasked.resolve(reference(OWN), none)).isEmpty();
+        assertThat(unasked.resolve(new ArticleImageReference("image", ""), none)).isEmpty();
+    }
+
+    @Test
     void aRenderingWithoutTheListResolvesEveryStoredImage() {
         assertThat(resolver.resolve(reference(FOREIGN), ArticleRenderContext.EMPTY))
                 .contains(new ArticleImage(FOREIGN, null));

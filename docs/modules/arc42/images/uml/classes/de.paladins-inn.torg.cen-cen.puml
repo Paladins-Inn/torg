@@ -144,7 +144,9 @@ class CenApplication {
 
 class CenArticleImageResolver {
 	{field} {static} +IMAGES : String
+	{field} {static} +STORED_IMAGES : String
 	{method}  {static} +allowed ( images : Collection ) : String
+	{method}  {static} -names ( images : String , reference : ArticleImageReference ) : boolean
 	{method} +resolve ( reference : ArticleImageReference , context : ArticleRenderContext ) : Optional
 }
 
@@ -878,11 +880,14 @@ class NewsViews {
 	{method} +article ( frame : CenFrame , article : ArticleDetailView ) : ArticlePage
 	{method} -date ( value : Instant ) : String
 	{method} +home ( frame : CenFrame , news : MainPageView ) : HomePage
-	{method} ~html ( markdown : String , images : Collection , ctx : String ) : String
-	{method} -image ( ctx : String , image : UUID , alt : String ) : TitleImageView
+	{method} -html ( markdown : String , attribute : String , images : Collection , ctx : String ) : String
+	{method}  {static} -image ( ctx : String , image : Image , alt : String ) : TitleImageView
 	{method}  {static} -iso ( value : Instant ) : String
 	{method}  {static} -kind ( t : MessageLocalizer , kind : SourceKind ) : String
 	{method} +teaser ( frame : CenFrame , teaser : ArticleTeaser ) : TeaserView
+	{method} -teaser ( frame : CenFrame , teaser : ArticleTeaser , stored : Function ) : TeaserView
+	{method}  {static} -titleImage ( image : UUID , stored : Function ) : Image
+	{method} -titleImages ( news : MainPageView ) : Map
 	{method} +withFramings ( framings : Map ) : NewsViews
 }
 

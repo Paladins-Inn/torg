@@ -422,16 +422,42 @@ html:has(.cen-system-information) {
     }
 }
 
-/* Teasers. */
+/*
+ * Teasers are tiles: the title image if there is one, the kind and the date, the headline, and the teaser text. The tiles
+ * of a row have the same height. The link of the headline covers the tile, so the image and the free area open the
+ * article too; the teaser text lies above it, so its own links work and its text can be selected.
+ */
 .cen-teaser {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
     min-width: 0;
+    border: 1px solid var(--cen-rule);
+    background: var(--cen-background);
+}
+
+/* A tile without an image starts with a bar, so it looks complete beside tiles with one. */
+.cen-teaser:not(:has(> .cen-teaser-media)) {
+    border-top: 4px solid var(--cen-accent);
+}
+
+/* The headline is the link, so the tile reacts only where a click opens the article. */
+.cen-teaser:has(.cen-teaser-title a:hover) {
+    border-color: var(--cen-accent);
+    box-shadow: 0 0 0 1px var(--cen-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cen-teaser {
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
 }
 
 .cen-teaser-body {
+    flex: 1 1 auto;
     min-width: 0;
+    padding: 0.75rem 1rem 1rem;
 }
 
 .cen-teaser-meta {
@@ -461,7 +487,7 @@ html:has(.cen-system-information) {
     overflow-wrap: anywhere;
 }
 
-/* A headline is a link of its own; it is identified as a heading and underlined on hover and focus. */
+/* A headline is a link; it is identified as a heading and underlined on hover and focus. */
 .cen-body .cen-teaser-title a {
     color: var(--cen-heading);
     text-decoration: none;
@@ -474,6 +500,32 @@ html:has(.cen-system-information) {
 .cen-teaser-title a:hover,
 .cen-teaser-title a:focus-visible {
     text-decoration: underline;
+}
+
+.cen-teaser .cen-teaser-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* The focus ring surrounds the tile, the target of the link. */
+.cen-body .cen-teaser .cen-teaser-title a:focus-visible {
+    outline: none;
+}
+
+.cen-teaser .cen-teaser-title a:focus-visible::after {
+    outline: 3px solid var(--cen-focus);
+    outline-offset: 2px;
+}
+
+.cen-teaser-text {
+    position: relative;
+    z-index: 1;
+}
+
+.cen-teaser-text img {
+    max-width: 100%;
+    height: auto;
 }
 
 .cen-teaser-text,
@@ -493,28 +545,32 @@ html:has(.cen-system-information) {
     background: var(--cen-surface);
 }
 
-/* The row of the earlier decision points: three columns, stacked on phones. */
-.cen-row {
+/*
+ * The row of the earlier decision points and the tiles of a section are lists in a grid. The empty marker hides the
+ * bullets and keeps the list for screen readers; VoiceOver ignores a list with "list-style: none".
+ */
+.cen-row,
+.cen-tiles {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
+    gap: 1.25rem;
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
 }
 
-@media (min-width: 48rem) {
-    .cen-row {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+.cen-row > li,
+.cen-tiles > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
-/* The lead article across all columns. */
+.cen-row-section,
 .cen-lead {
-    border-top: 1px solid var(--cen-rule);
-    border-bottom: 1px solid var(--cen-rule);
-    padding: 1.5rem 0;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
 }
 
+/* The lead article: one tile across the full width, on wide screens with the image beside the text. */
 .cen-teaser-lead .cen-teaser-title {
     font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem);
 }
@@ -523,20 +579,45 @@ html:has(.cen-system-information) {
     font-size: 1.125rem;
 }
 
-@media (min-width: 48rem) {
-    .cen-teaser-lead {
-        display: grid;
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        gap: 1.5rem;
-        align-items: start;
+@media (min-width: 36rem) {
+    .cen-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-/* The column sections below the lead article. */
+/* Each decision point keeps its third of the width, also if there are fewer than three. */
+@media (min-width: 48rem) {
+    .cen-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cen-teaser-lead {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .cen-teaser-lead .cen-teaser-media {
+        flex: 0 0 60%;
+        min-width: 0;
+    }
+
+    .cen-teaser-lead .cen-teaser-body {
+        padding: 1.25rem 1.5rem 1.5rem;
+    }
+}
+
+@media (min-width: 62rem) {
+    .cen-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* The sections below the lead article, one below the other, each across the full width. */
 .cen-sections {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
 }
 
 .cen-section {
@@ -553,13 +634,7 @@ html:has(.cen-system-information) {
     margin-bottom: 0.75rem;
 }
 
-.cen-section .cen-teaser + .cen-teaser {
-    border-top: 1px solid var(--cen-rule);
-    padding-top: 0.75rem;
-    margin-top: 0.75rem;
-}
-
-.cen-section .cen-teaser-title {
+.cen-teaser-compact .cen-teaser-title {
     font-size: 1.0625rem;
 }
 

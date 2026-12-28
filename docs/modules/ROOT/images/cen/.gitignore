@@ -7,6 +7,7 @@
 !.gitignore
 
 # --- Unignored screenshots: the documentation references each of them ---
+!news/home-reader-desktop.png
 !editor/work-list-editor-desktop.png
 !editor/article-editor-desktop.png
 !editor/own-profile-editor-desktop.png

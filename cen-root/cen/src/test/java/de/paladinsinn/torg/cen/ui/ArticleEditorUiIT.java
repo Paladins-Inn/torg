@@ -277,7 +277,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator(".cen-article-image img")).hasAttribute("style", previewStyle);
         assertThat(previewStyle).contains("top:0%");
         page.locator(".cen-brand").click();
-        assertThat(page.locator("#cen-section-mission + .cen-teaser")).containsText("SYN-ED new teaser.");
+        assertThat(page.locator("#cen-section-mission + .cen-tiles .cen-teaser")).containsText("SYN-ED new teaser.");
     }
 
     @ParameterizedTest

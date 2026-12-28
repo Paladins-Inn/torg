@@ -11,16 +11,20 @@
     @template.cen.fragments.articleBody(page = page.article())
     <section class="cen-lead" aria-labelledby="cen-preview-lead">
         <h2 id="cen-preview-lead" class="cen-section-title">${t.text("editor.preview.lead")}</h2>
-        @template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-lead", image = true)
+        @template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-lead")
     </section>
     <div class="cen-sections">
         <section class="cen-section" aria-labelledby="cen-preview-row">
             <h2 id="cen-preview-row" class="cen-section-title">${t.text("editor.preview.row")}</h2>
-            @template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-row", image = true)
+            <ul class="cen-row">
+                <li>@template.cen.fragments.teaser(teaser = page.teaser(), variant = "cen-teaser-row")</li>
+            </ul>
         </section>
         <section class="cen-section" aria-labelledby="cen-preview-section">
             <h2 id="cen-preview-section" class="cen-section-title">${t.text("editor.preview.section")}</h2>
-            @template.cen.fragments.teaser(teaser = page.teaser())
+            <ul class="cen-tiles">
+                <li>@template.cen.fragments.teaser(teaser = page.teaser())</li>
+            </ul>
         </section>
     </div>
 `)

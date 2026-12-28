@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.cen.web;
 
 /**
- * A teaser of the main page (ADR-065), ready for the template: the teaser text is already sanitised HTML.
+ * A teaser of the main page, shown as a tile (ADR-065), ready for the template: the teaser text is already sanitised HTML.
  *
  * @param href          the detail page of the article, with the faction of the page.
  * @param kind          the kind of the source in the language of the page, for example {@code Mission}.

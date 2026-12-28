@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The public pages of Core Earth News in the browser on every device (ADR-058, ADR-065): the layout of the main page
- * (the row of three decision points, the lead article across all columns, the column sections, stacked on a phone,
+ * (the row of three decision points, the lead article across the full width, the sections, stacked on a phone,
  * no sideways scrolling, also at 320 CSS px), the news ticker with its pause button and without movement for reduced
  * motion (WCAG 2.2.2), the faction switch, the language switch, and the detail page. With the Maven profile
  * {@code ui-screenshots}, the layout test writes the screenshots of the user documentation.
@@ -68,13 +68,8 @@ class NewsPortalUiIT extends CenUiTestSupport {
         assertThat(width(lead)).isCloseTo(width(page.locator(".cen-row")), Offset.offset(1.0));
         Locator sections = page.locator(SECTIONS);
         assertThat(sections).hasCount(CenNewsData.SECTIONS);
-        int columns = ((Number) sections.evaluateAll(
-                "els => new Set(els.map(e => Math.round(e.getBoundingClientRect().left))).size")).intValue();
-        if (device == UiDevice.PHONE) {
-            assertThat(columns).isEqualTo(1);
-        } else {
-            assertThat(columns).isGreaterThan(1);
-        }
+        // the sections stand one below the other; NewsTilesUiIT checks the tiles inside
+        LayoutRules.assertColumns(sections, 1);
         // the order from top to bottom: ticker, row, lead, sections
         List<Double> tops = List.of(TICKER, ".cen-row", ".cen-lead", ".cen-sections").stream()
                 .map(selector -> ((Number) page.locator(selector)

@@ -26,12 +26,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -153,6 +156,28 @@ class NewsViewsTest {
             assertThat(section.title()).isEqualTo("Heroic operatives");
             assertThat(section.teasers()).hasSize(1);
         });
+    }
+
+    @Test
+    void theTilesOfAllPartsOfTheMainPageReadTheirTitleImagesWithOneQuery() {
+        ImageQuery images = mock(ImageQuery.class);
+        when(images.findAllDetails(any())).thenReturn(List.of(Image.builder().id(OWN).build()));
+        NewsViews tiles = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))),
+                mock(UserTime.class), images);
+        ArticleTeaser own = teaser("en", false, OWN, RELEASED);
+
+        HomePage page = tiles.home(frame, new MainPageView("delphi-council", List.of(), List.of(own), own,
+                List.of(new NewsSection(SourceKind.MISSION, List.of(own, teaser("en", false, null, RELEASED),
+                        teaser("en", false, FOREIGN, RELEASED))))));
+
+        assertThat(page.lead().image().src()).isEqualTo("/cen/images/" + OWN);
+        assertThat(page.decisionPoints().getFirst().image()).isEqualTo(page.lead().image());
+        assertThat(page.sections().getFirst().teasers()).extracting(TeaserView::image)
+                .containsExactly(page.lead().image(), null, null);
+        // the image inside a teaser text needs no query either
+        assertThat(page.lead().html()).contains("<img src=\"/cen/images/" + OWN + "\"");
+        verify(images).findAllDetails(Set.of(OWN, FOREIGN));
+        verifyNoMoreInteractions(images);
     }
 
     @Test

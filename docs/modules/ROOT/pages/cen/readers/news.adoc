@@ -16,17 +16,21 @@ Council. From top to bottom, it shows the following parts.
   navigation. The logo leads back to the main page of the faction.
 . **News ticker.** The names of new notes to operatives, missions, and decision points that the DCIS already shows
   publicly and that the editors of the faction have not written about yet. The ticker shows names only.
-. **Earlier decision points.** A row of three teasers with small images: the second-latest decision point and the two
-  before it. On a phone, the three teasers stand one below the other.
-. **Lead article.** The latest decision point with its image and its teaser, across the whole width.
+. **Earlier decision points.** The second-latest decision point and the two before it, each in a third of the width. On
+  a phone, the three tiles stand one below the other.
+. **Lead article.** The latest decision point, across the whole width. On a phone, the text stands below the image.
 . **Sections.** The released articles about missions, notes to operatives, reports, briefings, and heroic operatives,
-  each kind in a column of its own. On a phone, the sections stand one below the other.
+  each kind in a section of its own. A section shows four tiles side by side on a wide screen, two on a tablet, and one
+  on a phone.
+
+image::cen/news/home-reader-desktop.png[The main page with the news ticker, three tiles of earlier decision points, the lead article across the whole width, and the sections with up to four tiles side by side, on a desktop screen]
 
 A decision point belongs to the whole campaign. A faction without its own article about a decision point shows the
 article of the Delphi Council.
 
-A teaser shows the kind of the article, its release date, the headline, and the teaser text. The headline opens the
-article. A teaser that is not available in the language of the page names the language in which it is shown, for
+Each article is a tile with its title image, its kind, its release date, the headline, and a short text, the teaser. An
+article without a title image has a tile without an image. A click on the headline or on the image opens the article.
+With the keyboard, the **Tab** key moves from tile to tile, and **Enter** opens the article. A teaser that is not available in the language of the page names the language in which it is shown, for
 example *In English*.
 
 [[news-ticker, News Ticker]]

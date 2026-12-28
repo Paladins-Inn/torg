@@ -30,6 +30,12 @@ import java.util.stream.Collectors;
 public class CenArticleImageResolver extends ImageArticleImageResolver {
     /** The context attribute with the ids of the images that the rendered text may show, separated by commas. */
     public static final String IMAGES = "cen.images";
+    /**
+     * The context attribute with the ids of images that the rendered text may show and that are known to be stored, in
+     * the form of {@link #IMAGES}, which it replaces. The resolver reads no image for it, so a page with many teasers
+     * needs no query for each image.
+     */
+    public static final String STORED_IMAGES = "cen.stored-images";
 
     /**
      * @param images the read use case of the images.
@@ -40,7 +46,7 @@ public class CenArticleImageResolver extends ImageArticleImageResolver {
 
     /**
      * @param images the images that a text may show.
-     * @return the value of the context attribute {@value #IMAGES}.
+     * @return the value of the context attribute {@value #IMAGES} or {@value #STORED_IMAGES}.
      */
     public static String allowed(final Collection<UUID> images) {
         return images.stream().map(UUID::toString).collect(Collectors.joining(","));
@@ -48,11 +54,18 @@ public class CenArticleImageResolver extends ImageArticleImageResolver {
 
     @Override
     public Optional<ArticleImage> resolve(final ArticleImageReference reference, final ArticleRenderContext context) {
-        Optional<String> allowed = context.attribute(IMAGES);
-        if (allowed.isPresent() && !Arrays.asList(allowed.get().split(",")).contains(
-                reference.path().toLowerCase(Locale.ROOT))) {
+        Optional<String> stored = context.attribute(STORED_IMAGES);
+        if (stored.isPresent()) {
+            return stored.filter(images -> names(images, reference)).filter(images -> !images.isEmpty())
+                    .map(images -> new ArticleImage(UUID.fromString(reference.path()), null));
+        }
+        if (context.attribute(IMAGES).filter(images -> !names(images, reference)).isPresent()) {
             return Optional.empty();
         }
         return super.resolve(reference, context);
+    }
+
+    private static boolean names(final String images, final ArticleImageReference reference) {
+        return Arrays.asList(images.split(",")).contains(reference.path().toLowerCase(Locale.ROOT));
     }
 }

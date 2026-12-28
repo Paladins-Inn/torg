@@ -220,10 +220,19 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 
 . **Main page.** Per faction, the main page shows from top to bottom: the title; a news ticker of the notes to
   operatives, missions, and decision points that are public in the DCIS and whose article of the faction is still a
-  draft; a row of three teasers with small images of the second-latest released decision point and its two
-  predecessors; the latest released decision point with its teaser as the lead article across all columns; and below
-  it, in several columns, the released articles of missions, notes to operatives, reports, briefings, and operatives.
-  The order of the decision points is the time of the happening.
+  draft; a row with the second-latest released decision point and its two predecessors; the latest released decision
+  point as the lead article; and below it, one section for each kind, the released articles of missions, notes to
+  operatives, reports, briefings, and operatives. The order of the decision points is the time of the happening.
+. **Tiles.** The main page shows every article as a tile, not as a line of a list: the title image if there is one, the
+  kind, the release date, the headline, and the teaser as short text. A tile without a title image shows no
+  placeholder. The tiles of a row have the same height.
+  * Each decision point of the row has a third of the width, also if there are fewer than three.
+  * The lead article is one tile across the full width. On wide screens, the image stands beside the text.
+  * Each section spans the full width. Its tiles stand in a grid with four columns on wide screens, two on tablets, and
+    one on phones.
+  * The headline is the only link of the tile to the article, and its click area covers the tile except the teaser. So
+    the links of the teaser work, and its text can be selected.
+  * The row and each grid are lists for screen readers.
 . **Public in the DCIS.** The ticker shows only names, and only of source objects that the DCIS shows publicly: a
   published mission, a rated decision point, and a note to operatives after its publish date. A source object that
   is deleted in the DCIS is never shown in the ticker.
@@ -234,8 +243,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   OWASP sanitiser of the file-based articles render them ({adr-054}), not the markup pipeline of the Torg Codex. A
   text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
   images, and any other reference keeps its alternative text.
-. **Title images.** The lead article, the row of the decision points, and the detail page show the title image in the
-  aspect ratio 16:9 with its focal point or frame ({adr-042}) and the alternative text of the shown variant.
+. **Title images.** Every tile and the detail page show the title image in the aspect ratio 16:9 with its focal point or
+  frame ({adr-042}) and the alternative text of the shown variant. The main page reads the framings of all its title
+  images with one query. The number of queries MUST NOT grow with the number of images.
 . **Page frame.** Every page has the bar of the system information (see System Information) and a banner with the site
   name, the language bar ({adr-044}), and the faction navigation, which marks the main page of the current faction
   with `aria-current`. For a signed-in user, the banner of every page also links the pages of the
@@ -497,4 +507,7 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-27
 | The faction editor groups are a scoped role group `editor` of `torg-security` with the faction catalogue as its
   closed list of scopes; CEN maps no groups itself anymore.
+| 2026-12-28
+| Project owner decision: the main page shows tiles instead of columns with lists. Every tile shows the title image, the
+  sections stand one below the other with up to four columns, and one query reads all framings.
 |===
