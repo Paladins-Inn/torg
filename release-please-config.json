@@ -182,7 +182,6 @@
     "cen-root": {
       "release-type": "maven",
       "component": "cen",
-      "release-as": "0.1.0",
       "extra-files": [
         {
           "type": "xml",
@@ -204,7 +203,6 @@
     "torg-data/cen-data-schema": {
       "release-type": "maven",
       "component": "cen-data-schema",
-      "release-as": "0.1.0",
       "extra-files": [
         {
           "type": "generic",
@@ -216,7 +214,6 @@
     "torg-data/cen-data-open": {
       "release-type": "maven",
       "component": "cen-data-open",
-      "release-as": "0.1.0",
       "extra-files": [
         {
           "type": "generic",
