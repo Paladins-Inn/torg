@@ -275,7 +275,8 @@ The blocks in detail:
 | Container image, see <<step-image>>.
 
 | `env`
-| `env` holds non-secret settings only: the CORS origin and the location of the articles.
+| `env` holds non-secret settings only: the CORS origin, the location of the articles, and, optionally, the status page
+  of the footer (<<status-url>>).
   `SPRING_PROFILES_ACTIVE` is not needed; the chart sets `SPRING_PROFILES_INCLUDE`.
 
 | `serviceAccount`
@@ -328,6 +329,21 @@ The chart always sets `LOGGING_LEVEL_ROOT=WARN`.
 Add a more specific logger level to `env` if you want the `INFO` completion messages of the
 xref:arc42:09_architecture_decisions/022_logging-policy.adoc[logging policy], for example
 `LOGGING_LEVEL_DE_PALADINSINN=INFO`.
+
+[[status-url]]
+The footer of every page links a status page when the variable `TORG_CODEX_STATUS_URL` (property
+`torg.codex.status-url`) names one.
+The link **System Status** opens the address in a new tab and carries a visually hidden note about it.
+Without a value, the footer shows no link.
+Earlier releases linked a fixed status page.
+An installation that wants to keep the link MUST set the variable in `env`:
+
+[source,yaml]
+----
+env:
+- name: TORG_CODEX_STATUS_URL
+  value: https://status.example.org/torg-codex
+----
 
 [[step-environment]]
 === 3.1 Spring configuration files in /etc/spring

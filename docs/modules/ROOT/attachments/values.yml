@@ -29,6 +29,9 @@ env:
   value: *uri
 - name: TORG_CODEX_ARTICLES_LOCATION
   value: file:/data/articles/
+# Optional: the footer links this status page in a new tab. Without the variable, the footer shows no link.
+# - name: TORG_CODEX_STATUS_URL
+#   value: https://status.example.org/torg-codex
 
 serviceAccount:
   create: true

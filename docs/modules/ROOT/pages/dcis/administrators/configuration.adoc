@@ -1,6 +1,6 @@
 = Configuration of the DCIS
 include::partial$config.adoc[]
-:description: The configuration of the DCIS in Kubernetes and outside: the profiles of the Helm chart, the field encryption torg.encryption, the options of torg.security, and the purge of closed user profiles.
+:description: The configuration of the DCIS in Kubernetes and outside: the profiles of the Helm chart, the field encryption torg.encryption, the options of torg.security, the status page of the footer, and the purge of closed user profiles.
 
 This page lists the configuration that the DCIS needs for the shared user profiles, roles, API keys, and the Discord
 link ({adr-064}), and how the Helm chart `microservice` supplies it ({adr-027}).
@@ -154,6 +154,28 @@ You normally change none of them; the table shows what the DCIS sets.
 | keycloak.timeout
 | The timeout of the calls of the service account (default `5s`).
 |===
+
+[[status-url, Status Page in the Footer]]
+== Status Page in the Footer
+
+The footer of every page links a status page when the setting `dcis.status-url` names one.
+The link **System Status** opens the address in a new tab.
+It carries a visually hidden note about the new tab in the language of the page.
+Without a value, the footer shows no link.
+
+[cols="2,1,3",options="header"]
+|===
+| Property | Default | Meaning
+
+| `dcis.status-url` (`DCIS_STATUS_URL`)
+| empty
+| The address of the status page, for example a public dashboard of your monitoring.
+An empty value shows no link.
+|===
+
+Earlier releases linked a fixed status page.
+An installation that wants to keep the link MUST set `DCIS_STATUS_URL`, for example in the `env` block of the values
+file of the chart.
 
 [[profile-purge, Purge of Closed User Profiles]]
 == Purge of Closed User Profiles

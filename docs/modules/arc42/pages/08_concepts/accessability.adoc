@@ -357,7 +357,6 @@ before the `h1` in both.
 * Torg Codex: the button **Toggle navigation** has no `aria-expanded`. The opened sidebar is a named dialog, and Escape
   returns the focus to the button.
 * Torg Codex: up to 36 icons per page have no `aria-hidden="true"`; DCIS: up to three on the pages of an operative.
-* Torg Codex and DCIS: the link **System Status** does not say that it opens a new tab.
 |Effect |Lists of landmarks hold unclear entries, and the state of the menu button is not told.
 |Reproduce |Open `/articles/imprint` and list the landmarks.
 |Recommendation |Name the second bar "Language of the article", and take the labels from the resource bundles. Not planned.
@@ -539,7 +538,8 @@ The items keep their identifiers, because tests and ADRs refer to them. "Checked
 | A11Y-20 | Lists as live regions | Resolved | Swapped lists announce one short text. The preview announces "Preview
   updated."
 | <<a11y-21>> | Heading skips | Open, not planned | Still there.
-| <<a11y-22>> | Landmarks, icons, and labels | Open, not planned | Still there; it affects CEN too.
+| <<a11y-22>> | Landmarks, icons, and labels | Open, not planned | Still there; it affects CEN too. The link
+  **System Status** names the new tab.
 | A11Y-23 | Heading of the sign-in page | Resolved | No contrast violation in the scan and in the measurement.
 | A11Y-24 | Game tokens | Resolved | `role="img"` with a name on the tokens of three pages. Rest: <<a11y-49>>.
 | A11Y-25 | Icon in the credits | Resolved | The source has `alt=""`. The local build does not ship the article.
