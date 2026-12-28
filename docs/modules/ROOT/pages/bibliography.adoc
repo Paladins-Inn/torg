@@ -326,6 +326,9 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 | [[w3c01,W3C ACCESSIBILITY GUIDELINES]]W3C ACCESSIBILITY GUIDELINES
 | 'Web Content Accessibility Guidelines (WCAG) 2.1', W3C, [Online]. Available: https://www.w3.org/TR/WCAG21/.
 
+| [[w3c02,W3C ACCESSIBILITY GUIDELINES 2.2]]W3C ACCESSIBILITY GUIDELINES 2.2
+| 'Web Content Accessibility Guidelines (WCAG) 2.2', W3C, [Online]. Available: https://www.w3.org/TR/WCAG22/.
+
 | [[wiki01,WIKI01]]WIKI01
 | 'Attribute-based access control', Wikipedia, [Online]. Available: https://en.wikipedia.org/wiki/Attribute-based_access_control
 

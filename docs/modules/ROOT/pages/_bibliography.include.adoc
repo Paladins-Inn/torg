@@ -20,6 +20,7 @@
 :scs: xref:torg:ROOT:bibliography.adoc#scs[&uparrow;SCS]
 :baeldung01: xref:torg:ROOT:bibliography.adoc#baeldung01[&uparrow;BAELDUNG01]
 :w3c01: xref:torg:ROOT:bibliography.adoc#w3c01[&uparrow;W3C Accessibility Guidelines]
+:w3c02: xref:torg:ROOT:bibliography.adoc#w3c02[&uparrow;W3C Accessibility Guidelines 2.2]
 :wiki01: xref:torg:ROOT:bibliography.adoc#wiki01[&uparrow;WIKI01]
 :flexmark: xref:torg:ROOT:bibliography.adoc#flexmark[&uparrow;FLEXMARK-JAVA]
 :owasp-java-html: xref:torg:ROOT:bibliography.adoc#owasp-java-html[&uparrow;OWASP-JAVA-HTML]
