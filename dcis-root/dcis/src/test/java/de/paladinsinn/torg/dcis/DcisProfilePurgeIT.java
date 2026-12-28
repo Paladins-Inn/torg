@@ -6,8 +6,8 @@
 package de.paladinsinn.torg.dcis;
 
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeJob;
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeSchedule;
+import de.paladinsinn.torg.core.security.purge.ProfilePurgeJob;
+import de.paladinsinn.torg.core.security.purge.ProfilePurgeSchedule;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeOwnerCommand;

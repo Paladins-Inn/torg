@@ -310,7 +310,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   scope on every command and query of the editor.
 . **CSRF and API keys.** The editor, admin, and profile pages use CSRF protection. CEN has no REST API and no API keys.
 . **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
-  in each transaction, like the job of the DCIS ({adr-064}): `cen.profile-purge.enabled` (on by default) and
+  in each transaction, with the shared job of `torg-security` ({adr-064}): `cen.profile-purge.enabled` (on by default) and
   `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user profile that
   owns an uploaded image ({adr-042}) and the author of a system information. The purge hook of CEN replaces the owner of the
   images with `[deleted]`; the images stay, because they belong to their articles. The author of a system information
@@ -476,6 +476,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The purge of the user profiles uses the shared job of `torg-security` ({adr-064}).
 | 2026-12-28
 | Only the pseudonymisation replaces the notice `SOURCE_CONSENT_ENDED`. The DCIS repeats the event of a changed consent.
 | 2026-12-27

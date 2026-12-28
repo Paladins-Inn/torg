@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis;
 
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeJob;
+import de.paladinsinn.torg.core.security.purge.ProfilePurgeJob;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;

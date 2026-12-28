@@ -124,8 +124,8 @@ earlier releases became user profiles with the same UUID; their display name bec
   keeps the profile beyond the deadline. Deleting a profile deletes its roles, extension fields, history, link codes,
   and API keys with it.
 * **Former editorial identities.** The table `torg_editorial_identity` keeps the name, issuer, and subject of the
-  migrated profiles until its contract release. The purge of a profile deletes its row in the same transaction. The job
-  `editorial-account-purge` also deletes the rows of profiles that were purged earlier, but only a row that is itself
+  migrated profiles until its contract release. The purge of a profile deletes its row in the same transaction. The
+  scheduled job also deletes the rows of profiles that were purged earlier, but only a row that is itself
   past the deadline, not on hold, and belongs to no user profile ({adr-064}).
 
 ==== External key and secret configuration
@@ -184,37 +184,20 @@ editorial identity.
 | `--torg.codex.job.account=<local UUID>`
 | Removes the hold; the original deadline applies again.
 
-| `editorial-account-purge`
+| `editorial-account-purge` (deprecated)
 | none (an account argument is rejected)
 | Deletes, in one transaction, every closed, unheld profile whose deadline has passed together with its audit rows, the data of the profile, and its former editorial identity. Afterwards, it deletes the former identities of profiles that were purged earlier. Catalog content stays unchanged.
 |===
 
 Restrict job execution and the database credentials to authorized operators.
-Run close, hold and release as ad-hoc Kubernetes Jobs; schedule the purge daily at 03:17 (cluster time zone):
+Run close, hold, and release as ad-hoc Kubernetes Jobs.
 
-[source,yaml]
-----
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: torg-codex-editorial-account-purge
-spec:
-  schedule: "17 3 * * *"
-  concurrencyPolicy: Forbid
-  jobTemplate:
-    spec:
-      backoffLimit: 2
-      template:
-        spec:
-          restartPolicy: Never
-          containers:
-            - name: purge
-              image: quay.io/paladins-inn/torg-codex:<release>
-              args: ["--torg.codex.job=editorial-account-purge"]
-              envFrom:
-                - secretRef:
-                    name: torg-codex-database
-----
+The Torg Codex purges the closed profiles itself: the scheduled job of `torg-security` runs in every replica, daily at
+03:30 UTC by default ({adr-064}). `torg.codex.profile-purge.enabled` (`TORG_CODEX_PROFILE_PURGE_ENABLED`) switches it
+off, and `torg.codex.profile-purge.cron` (`TORG_CODEX_PROFILE_PURGE_CRON`) sets its schedule.
+
+The command-line job `editorial-account-purge` is deprecated. It stays usable for one release, so an existing CronJob
+keeps working next to the scheduled job. Remove such a CronJob from the deployment.
 
 ==== Responsibilities
 
@@ -234,9 +217,9 @@ spec:
 | Data protection contact (legal hold or the owner's written agreement, and its end)
 | Platform operator
 
-| `editorial-account-purge`
+| Purge
 | Scheduled; no manual decision
-| `torg-codex-editorial-account-purge` CronJob; the platform operator watches its failures
+| The scheduled job of the application; the platform operator watches its failures in the log
 
 | Audit review
 | Data protection contact or an incident investigation
@@ -260,7 +243,7 @@ assigned per deployment and are recorded outside this repository.
 . If a lawsuit is ongoing or expected, or the owner agreed in writing, apply
   `editorial-account-hold`; release it with `editorial-account-release` when the
   reason ends.
-. The scheduled `editorial-account-purge` deletes the identity and its audit
+. The scheduled purge deletes the identity and its audit
   together three years after closure unless a hold applies. Afterwards no local
   link remains; a later login of the same IdP identity creates a new account with
   a new UUID and no connection to the deleted audit.

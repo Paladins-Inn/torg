@@ -198,7 +198,6 @@ class CenImageConfiguration {
 
 class CenProfilePurgeConfiguration {
 	{method} +cenProfilePurgeHook ( images : ImageCommand ) : CenProfilePurgeHook
-	{method} +cenProfilePurgeJob ( accounts : AccountLifecycle ) : ProfilePurgeJob
 }
 
 
@@ -1013,13 +1012,6 @@ class ProfileLayout {
 }
 
 
-class ProfilePurgeJob {
-	{field} -accounts : AccountLifecycle
-	{field} {static} -log : Logger
-	{method} +run () : Result
-}
-
-
 class ReportCreatedV1 {
 }
 
@@ -1042,19 +1034,6 @@ class ReportRegistrationChangedV1 {
 
 
 class ReportUpdatedV1 {
-}
-
-
-class Result {
-	{field} -due : int
-	{field} -failed : int
-	{field} -purged : int
-	{method} +due () : int
-	{method} +equals ( o : Object ) : boolean
-	{method} +failed () : int
-	{method} +hashCode () : int
-	{method} +purged () : int
-	{method} +toString () : String
 }
 
 

@@ -150,6 +150,13 @@ torg:
       precompiled: true
       package-name: gg.jte.generated.notifications
   codex:
+    # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless it
+    # is on retention hold, each in a transaction of its own; several replicas may run the job at the same time. The same
+    # run deletes the expired link codes and the former editorial identities of purged profiles. It runs only with user
+    # profiles (profile "sso"). On by default; cron in UTC.
+    profile-purge:
+      enabled: ${TORG_CODEX_PROFILE_PURGE_ENABLED:true}
+      cron: ${TORG_CODEX_PROFILE_PURGE_CRON:0 30 3 * * *}
     # Notifications to users by the preferred notification channel of their profile (ADR-055): only a failed
     # background library sync of a user profile (ADR-023). Off by default: nothing is sent, and no delivery channel is
     # needed. On: the sender profile torg.notifications.tenants.<tenant> and a channel are needed. base-url is the
@@ -190,6 +197,10 @@ torg:
     # function is switched on only with the profile "sso" (document below): without it the Torg Codex runs without
     # OIDC, profiles, and admin surfaces, and reading anonymously or with the DriveThruRPG key works as before.
     enabled: false
+    # The scheduled purge of closed user profiles; see torg.codex.profile-purge below.
+    profile-purge:
+      enabled: ${torg.codex.profile-purge.enabled}
+      cron: ${torg.codex.profile-purge.cron}
     roles:
       # The role groups below kp.sso.role-group-parent (ADR-025, ADR-064): /<parent>/admin, /<parent>/chief-editor,
       # and /<parent>/editors/<codex-id>, which grants ROLE_EDITOR_<codex-id>.

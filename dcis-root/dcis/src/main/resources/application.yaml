@@ -248,6 +248,10 @@ torg:
   # a current key the DCIS does not start (fail closed).
   security:
     enabled: true
+    # The scheduled purge of closed user profiles (ADR-064); see dcis.profile-purge below.
+    profile-purge:
+      enabled: ${dcis.profile-purge.enabled}
+      cron: ${dcis.profile-purge.cron}
     roles:
       # The role groups below kp.sso.role-group-parent (ADR-056): /<parent>/handler, /<parent>/commander, /<parent>/orga,
       # /<parent>/judge, and /<parent>/admin; no scoped role groups.

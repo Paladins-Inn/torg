@@ -54,10 +54,10 @@ import java.util.stream.Collectors;
 @ConditionalOnProperty(prefix = TorgSecurityProperties.PREFIX, name = "enabled", havingValue = "true")
 @EnableConfigurationProperties({TorgSecurityProperties.class, TorgEncryptionProperties.class, KpSsoProperties.class})
 // The persistence of the profiles, API keys, link codes, and history: entity and repository scans and adapters;
-// the use cases in their transactions; the Spring Security building blocks and the Keycloak adapter (no security
-// filter chain).
+// the use cases in their transactions; the scheduled purge of closed profiles; the Spring Security building blocks and
+// the Keycloak adapter (no security filter chain).
 @Import({TorgSecurityPersistenceConfiguration.class, TorgHistoryConfiguration.class,
-        TorgSecurityServiceConfiguration.class,
+        TorgSecurityServiceConfiguration.class, TorgProfilePurgeConfiguration.class,
         TorgSecuritySpringSecurityConfiguration.class, TorgSecurityWebConfiguration.class,
         TorgSecurityApiConfiguration.class})
 public class TorgSecurityAutoConfiguration {

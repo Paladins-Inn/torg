@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
@@ -26,14 +27,15 @@ public final class DcisConfigurationFiles {
 
     /**
      * @param file the name of the file, for example {@code application.yaml}.
-     * @return the binder over the first document of the file.
+     * @return the binder over the first document of the file; it resolves placeholders.
      */
     public static Binder binder(final String file) {
         try {
             List<PropertySource<?>> documents = new YamlPropertySourceLoader().load(file, new ClassPathResource(file));
             StandardEnvironment environment = new StandardEnvironment();
             environment.getPropertySources().addFirst(documents.getFirst());
-            return new Binder(ConfigurationPropertySources.get(environment));
+            return new Binder(ConfigurationPropertySources.get(environment),
+                    new PropertySourcesPlaceholdersResolver(environment));
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }

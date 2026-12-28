@@ -7,16 +7,17 @@ package de.paladinsinn.torg.cen.profiles;
 
 import de.paladinsinn.torg.cen.EditorNewsData;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
-import de.paladinsinn.torg.cen.config.CenProfilePurgeConfiguration;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
-import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.core.security.autoconfigure.TorgSecurityProperties;
+import de.paladinsinn.torg.core.security.purge.ProfilePurgeJob;
+import de.paladinsinn.torg.core.security.purge.ProfilePurgeSchedule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 /**
  * The purge of closed user profiles in CEN (ADR-064, ADR-065) end to end on PostgreSQL: a due profile is deleted, and
@@ -37,6 +37,10 @@ import static org.mockito.Mockito.mock;
 class CenProfilePurgeIT {
     @Autowired
     private ProfilePurgeJob job;
+    @Autowired
+    private ObjectProvider<ProfilePurgeSchedule> schedule;
+    @Autowired
+    private TorgSecurityProperties security;
     @Autowired
     private ImageCommand images;
     @Autowired
@@ -89,7 +93,7 @@ class CenProfilePurgeIT {
         UUID image = image(due);
         List<UUID> others = kept.stream().map(this::image).toList();
 
-        assertThat(job.run()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
+        assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
 
         assertThat(count(due)).isZero();
         assertThat(owner(image)).isEqualTo(CenProfilePurgeHook.DELETED_OWNER);
@@ -97,18 +101,12 @@ class CenProfilePurgeIT {
             assertThat(count(kept.get(index))).isEqualTo(1);
             assertThat(owner(others.get(index))).isEqualTo(kept.get(index).toString());
         }
-        assertThat(job.run()).isEqualTo(new ProfilePurgeJob.Result(0, 0, 0));
+        assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(0, 0, 0));
     }
 
     @Test
-    void theSwitchTurnsTheScheduledJobOff() {
-        ApplicationContextRunner runner = new ApplicationContextRunner()
-                .withUserConfiguration(CenProfilePurgeConfiguration.class)
-                .withBean(AccountLifecycle.class, () -> mock(AccountLifecycle.class))
-                .withBean(ImageCommand.class, () -> mock(ImageCommand.class));
-
-        runner.run(context -> assertThat(context).hasSingleBean(ProfilePurgeJob.class));
-        runner.withPropertyValues("cen.profile-purge.enabled=false").run(context -> assertThat(context)
-                .doesNotHaveBean(ProfilePurgeJob.class).hasSingleBean(CenProfilePurgeHook.class));
+    void thePropertiesOfCenSwitchAndPlanTheSharedSchedule() {
+        assertThat(schedule.getIfAvailable()).isNull();
+        assertThat(security.getProfilePurge().getCron()).isEqualTo("0 30 3 * * *");
     }
 }

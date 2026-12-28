@@ -608,10 +608,15 @@ A publication editor gets only the entries of the publications of its groups; a 
   them after a removal in Keycloak.
   An admin can lock the profile, which refuses its API keys at once.
   Close the account in {codex} when the person leaves.
-* *Account jobs*: closing, holding, releasing, and purging accounts are one-off jobs
-  (`--torg.codex.job=editorial-account-close|hold|release|purge`).
-  The commands, the CronJob for the daily purge, and the audit reviewer role are documented in
-  xref:arc42:08_concepts/data-protection.adoc[].
+* *Account jobs*: closing, holding, and releasing accounts are one-off jobs
+  (`--torg.codex.job=editorial-account-close|hold|release`).
+  The commands and the audit reviewer role are documented in xref:arc42:08_concepts/data-protection.adoc[].
+* *Purge*: {codex} deletes a closed account three years after its closing, unless it is on retention hold.
+  A scheduled job runs daily at 03:30 UTC in every replica.
+  Set `TORG_CODEX_PROFILE_PURGE_CRON` for another schedule (Spring cron expression with seconds, in UTC), or
+  `TORG_CODEX_PROFILE_PURGE_ENABLED=false` to switch it off.
+  The former job `--torg.codex.job=editorial-account-purge` still works in this release; remove its CronJob from your
+  deployment.
 * *Adding a publication*: grant it to its editors on their profile pages; {codex} creates the group
   `/torg-codex/editors/<codex-id>` if it is missing.
   {codex} needs no other change in Keycloak.

@@ -5,12 +5,9 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
+import de.paladinsinn.torg.core.security.application.port.out.ProfilePurgeCleanup;
 import de.paladinsinn.torg.dcis.api.profiles.DcisProfilePurgeHook;
 import de.paladinsinn.torg.dcis.api.profiles.FormerProfilePurgeHook;
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeJob;
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeProperties;
-import de.paladinsinn.torg.dcis.api.profiles.ProfilePurgeSchedule;
 import de.paladinsinn.torg.dcis.application.port.in.ProfilePurgeCommand;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.FormerProfilePort;
@@ -21,24 +18,20 @@ import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFormerProfileAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaProfileReferenceAdapter;
 import jakarta.persistence.EntityManager;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 
 /**
- * Wires the purge of closed user profiles (ADR-064): the purge hook of the DCIS, which pseudonymizes the DCIS data of
- * a profile before {@code torg-security} deletes it (ADR-041, ADR-053), the purge hook that deletes the copy of the
- * profile in the former tables, and the scheduled job that purges the due
- * profiles one by one ({@code dcis.profile-purge.*}).
+ * Wires the steps of the DCIS in the purge of closed user profiles (ADR-064): the purge hook that pseudonymizes the DCIS
+ * data of a profile before {@code torg-security} deletes it (ADR-041, ADR-053), and the purge hook and the cleanup of
+ * the former tables. The scheduled job itself comes from {@code torg-security}; {@code dcis.profile-purge.*} configures it.
  *
  * @author klenkes74
  * @since 4.1.0
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(ProfilePurgeProperties.class)
 public class ProfilePurgeConfiguration {
     /**
      * Registered as bean so its {@code @Transactional} methods are proxied.
@@ -96,29 +89,14 @@ public class ProfilePurgeConfiguration {
     }
 
     /**
-     * @param accounts       the account lifecycle of {@code torg-security}.
+     * The copies whose profile was purged before the purge deleted the copy too; after the first run, it finds nothing.
+     * The release that drops the former tables removes this step.
+     *
      * @param formerProfiles the former tables of the DCIS.
-     * @param dcisClock      the clock.
-     * @return one run of the purge.
+     * @return the step of the DCIS at the end of a run of the scheduled purge.
      */
     @Bean
-    public ProfilePurgeJob profilePurgeJob(final AccountLifecycle accounts, final FormerProfilePort formerProfiles,
-                                           final Clock dcisClock) {
-        return new ProfilePurgeJob(accounts, formerProfiles, dcisClock);
-    }
-
-    /**
-     * Off with {@code dcis.profile-purge.enabled=false}.
-     *
-     * @param job        the purge.
-     * @param properties the schedule.
-     * @return the running schedule; the context closes it at shutdown.
-     */
-    @Bean(destroyMethod = "close")
-    @ConditionalOnProperty(prefix = "dcis.profile-purge", name = "enabled", havingValue = "true",
-            matchIfMissing = true)
-    public ProfilePurgeSchedule profilePurgeSchedule(final ProfilePurgeJob job,
-                                                     final ProfilePurgeProperties properties) {
-        return new ProfilePurgeSchedule(job, properties.getCron());
+    public ProfilePurgeCleanup formerProfileCleanup(final FormerProfilePort formerProfiles) {
+        return new ProfilePurgeCleanup("former-profiles", formerProfiles::deleteExpired);
     }
 }

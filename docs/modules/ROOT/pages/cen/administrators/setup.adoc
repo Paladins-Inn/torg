@@ -76,7 +76,7 @@ first administrator in Keycloak; every further role can be granted on the profil
 
 The first login creates a user profile. A closed profile is deleted after three years, unless it is on retention hold.
 A daily job deletes the due profiles. It first replaces the profile as the owner of its uploaded images with
-`[deleted]`; the images stay in their articles.
+`[deleted]`; the images stay in their articles. The same run deletes the link codes that expired without use.
 
 [cols="2,1,2",options="header"]
 |===

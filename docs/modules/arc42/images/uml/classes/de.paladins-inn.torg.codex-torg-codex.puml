@@ -2849,6 +2849,11 @@ class ProfileLayout {
 }
 
 
+class ProfilePurgeConfiguration {
+	{method} ~formerIdentityCleanup ( formerIdentities : FormerIdentityPort ) : ProfilePurgeCleanup
+}
+
+
 class ProfileTimeZoneProvider {
 	{field} -own : OwnProfiles
 	{method} +timeZoneId ( request : HttpServletRequest ) : Optional

@@ -3,19 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.dcis.api.profiles;
+package de.paladinsinn.torg.core.security.purge;
 
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
-import de.paladinsinn.torg.dcis.api.configuration.ProfilePurgeConfiguration;
-import de.paladinsinn.torg.dcis.application.port.in.ProfilePurgeCommand;
-import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
-import de.paladinsinn.torg.dcis.application.port.out.FormerProfilePort;
-import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
-import de.paladinsinn.torg.dcis.application.port.out.ProfileReferencePort;
-import de.paladinsinn.torg.dcis.application.service.TitleImages;
-import jakarta.persistence.EntityManager;
+import de.paladinsinn.torg.core.security.application.port.out.ProfilePurgeCleanup;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -26,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.ToIntFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -38,19 +30,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The scheduled purge of closed user profiles of the DCIS (ADR-064): each due profile is purged on its own, a failure
- * stops neither the run nor the other profiles, and the schedule runs the job in UTC until it is closed.
+ * The scheduled purge of closed user profiles (ADR-064): each due profile is purged on its own, a failure stops neither
+ * the run nor the other parts, and the schedule runs the job in UTC until it is closed.
  */
+@SuppressWarnings("unchecked")
 class ProfilePurgeJobTest {
     private static final UUID FIRST = UUID.fromString("00000000-0000-4000-8000-0000000000b1");
     private static final UUID SECOND = UUID.fromString("00000000-0000-4000-8000-0000000000b2");
     private static final UUID THIRD = UUID.fromString("00000000-0000-4000-8000-0000000000b3");
-
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2030-01-31T10:00:00Z"), ZoneOffset.UTC);
 
     private final AccountLifecycle accounts = mock(AccountLifecycle.class);
-    private final FormerProfilePort formerProfiles = mock(FormerProfilePort.class);
-    private final ProfilePurgeJob job = new ProfilePurgeJob(accounts, formerProfiles, CLOCK);
+    private final ToIntFunction<Instant> cleanup = mock(ToIntFunction.class);
+    private final ToIntFunction<Instant> other = mock(ToIntFunction.class);
+    private final List<ProfilePurgeCleanup> cleanups = List.of(new ProfilePurgeCleanup("syn-first", cleanup),
+            new ProfilePurgeCleanup("syn-second", other));
+    private final ProfilePurgeJob job = new ProfilePurgeJob(accounts, cleanups, CLOCK);
 
     @Test
     void everyDueProfileIsPurgedOnItsOwnAndAFailureIsCounted() {
@@ -95,43 +90,28 @@ class ProfilePurgeJobTest {
     }
 
     @Test
-    void theFormerCopiesOfPurgedProfilesGoAtLastAndAFailureDoesNotStopTheRun() {
+    void theStepsOfTheApplicationRunAtLastAndAFailureDoesNotStopTheNextOne() {
         when(accounts.findPurgeDue()).thenReturn(List.of(FIRST));
         when(accounts.purge(FIRST)).thenReturn(true);
-        when(formerProfiles.deleteExpired(CLOCK.instant())).thenReturn(2)
+        when(cleanup.applyAsInt(CLOCK.instant())).thenReturn(2)
                 .thenThrow(new IllegalStateException("syn failure"));
 
         assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
-        InOrder order = inOrder(accounts, formerProfiles);
+        InOrder order = inOrder(accounts, cleanup);
         order.verify(accounts).purge(FIRST);
         order.verify(accounts).purgeExpiredLinkCodes();
-        order.verify(formerProfiles).deleteExpired(CLOCK.instant());
+        order.verify(cleanup).applyAsInt(CLOCK.instant());
 
         assertThat(job.purge()).isEqualTo(new ProfilePurgeJob.Result(1, 1, 0));
-        verify(formerProfiles, times(2)).deleteExpired(CLOCK.instant());
+        verify(cleanup, times(2)).applyAsInt(CLOCK.instant());
+        verify(other, times(2)).applyAsInt(CLOCK.instant());
     }
 
     @Test
-    void theHookOfTheFormerTablesDeletesTheCopyOfTheProfile() {
-        when(formerProfiles.delete(FIRST)).thenReturn(1);
-
-        new FormerProfilePurgeHook(formerProfiles).beforePurge(FIRST);
-
-        verify(formerProfiles).delete(FIRST);
-        assertThatNullPointerException().isThrownBy(() -> new FormerProfilePurgeHook(null));
-    }
-
-    @Test
-    void theHookPseudonymizesTheProfileThroughTheUseCase() {
-        ProfilePurgeCommand command = mock(ProfilePurgeCommand.class);
-
-        new DcisProfilePurgeHook(command).beforePurge(FIRST);
-
-        verify(command).pseudonymizeForPurge(FIRST);
-        assertThatNullPointerException().isThrownBy(() -> new DcisProfilePurgeHook(null));
-        assertThatNullPointerException().isThrownBy(() -> new ProfilePurgeJob(null, formerProfiles, CLOCK));
+    void theJobNeedsItsCollaborators() {
+        assertThatNullPointerException().isThrownBy(() -> new ProfilePurgeJob(null, cleanups, CLOCK));
         assertThatNullPointerException().isThrownBy(() -> new ProfilePurgeJob(accounts, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new ProfilePurgeJob(accounts, formerProfiles, null));
+        assertThatNullPointerException().isThrownBy(() -> new ProfilePurgeJob(accounts, cleanups, null));
     }
 
     @Test
@@ -146,29 +126,5 @@ class ProfilePurgeJobTest {
         }
         assertThat(schedule.isRunning()).isFalse();
         assertThatIllegalArgumentException().isThrownBy(() -> new ProfilePurgeSchedule(() -> { }, "not a cron"));
-    }
-
-    @Test
-    void theConfigurationWiresTheUseCaseTheHookTheJobAndTheSchedule() {
-        ProfilePurgeConfiguration configuration = new ProfilePurgeConfiguration();
-        ProfilePurgeProperties properties = new ProfilePurgeProperties();
-        assertThat(properties.isEnabled()).isTrue();
-        assertThat(properties.getCron()).isEqualTo(ProfilePurgeProperties.DEFAULT_CRON);
-
-        assertThat(configuration.profileReferenceAdapter(mock(EntityManager.class))).isNotNull();
-        ProfilePurgeCommand command = configuration.profilePurgeService(mock(OperativePersistencePort.class),
-                new TitleImages(mock(OperativePortraitPort.class), mock(ImageReferencePort.class)),
-                DcisEventPort.NONE, mock(ProfileReferencePort.class), Clock.systemUTC());
-        assertThat(configuration.dcisProfilePurgeHook(command)).isNotNull();
-        assertThat(configuration.formerProfileAdapter(mock(EntityManager.class))).isNotNull();
-        assertThat(configuration.formerProfilePurgeHook(formerProfiles)).isNotNull();
-        ProfilePurgeJob configured = configuration.profilePurgeJob(accounts, formerProfiles, CLOCK);
-        properties.setCron("0 0 4 * * *");
-        ProfilePurgeSchedule schedule = configuration.profilePurgeSchedule(configured, properties);
-        try {
-            assertThat(schedule.isRunning()).isTrue();
-        } finally {
-            schedule.close();
-        }
     }
 }

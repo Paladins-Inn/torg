@@ -64,6 +64,9 @@ public class TorgSecurityProperties {
     /** Who sees the profiles of others besides the roles of the role policy (ADR-056). */
     private Visibility visibility = new Visibility();
 
+    /** The scheduled purge of closed user profiles (ADR-064). */
+    private ProfilePurge profilePurge = new ProfilePurge();
+
     /** The role catalogue of the application. */
     @Getter
     @Setter
@@ -182,6 +185,22 @@ public class TorgSecurityProperties {
          * (ADR-061); changing it invalidates every stored key.
          */
         private String digestContext = DEFAULT_API_KEY_DIGEST_CONTEXT;
+    }
+
+    /** The scheduled purge of closed user profiles and of expired link codes. */
+    @Getter
+    @Setter
+    public static class ProfilePurge {
+        /** The default schedule: every day at 03:30 UTC. */
+        public static final String DEFAULT_CRON = "0 30 3 * * *";
+
+        /**
+         * The switch of the schedule. On by default, because the data protection concept requires the deletion after
+         * the retention. Off: closed profiles and expired link codes stay until the schedule is switched on again.
+         */
+        private boolean enabled = true;
+        /** The schedule as Spring cron expression (second, minute, hour, day of month, month, day of week) in UTC. */
+        private String cron = DEFAULT_CRON;
     }
 
     /** The user profiles. */

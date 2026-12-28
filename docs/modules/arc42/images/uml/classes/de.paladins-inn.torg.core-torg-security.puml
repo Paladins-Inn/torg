@@ -1685,6 +1685,43 @@ class ProfilePageFragment {
 }
 
 
+class ProfilePurge {
+	{field} {static} +DEFAULT_CRON : String
+	{field} +cron : String
+	{field} +enabled : boolean
+}
+
+
+class ProfilePurgeCleanup {
+	{field} -action : ToIntFunction
+	{field} -name : String
+	{method} +action () : ToIntFunction
+	{method} +cleanUp ( now : Instant ) : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class ProfilePurgeJob {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} -cleanUp ( step : ProfilePurgeCleanup ) : void
+	{method} +purge () : Result
+	{method} -purgeProfiles () : Result
+	{method} +run () : void
+}
+
+
+class ProfilePurgeSchedule {
+	{field} {static} -log : Logger
+	{field} -scheduler : ThreadPoolTaskScheduler
+	{method} +close () : void
+	{method} +isRunning () : boolean
+}
+
+
 class ProfileSessionState {
 	{field} {static} +DEFAULT_CAPACITY : int
 	{field} {static} +DEFAULT_FAILURE_GRACE : Duration
@@ -1728,6 +1765,19 @@ class ProfileUnavailableFilter {
 
 class PublicVisibility {
 	{field} +enabled : boolean
+}
+
+
+class Result {
+	{field} -due : int
+	{field} -failed : int
+	{field} -purged : int
+	{method} +due () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +failed () : int
+	{method} +hashCode () : int
+	{method} +purged () : int
+	{method} +toString () : String
 }
 
 
@@ -2103,6 +2153,12 @@ interface TorgLinkCodeRepository {
 	{method}  {abstract} +deleteByProfile ( profileId : UUID , purpose : String ) : int
 	{method}  {abstract} +deleteExpired ( now : Instant ) : int
 	{method}  {abstract} +findFirstByCodeDigestInAndPurpose ( digests : Collection , purpose : String ) : Optional
+}
+
+
+class TorgProfilePurgeConfiguration {
+	{method} ~torgProfilePurgeJob ( accounts : AccountLifecycle , cleanups : ObjectProvider , clock : ObjectProvider ) : ProfilePurgeJob
+	{method} ~torgProfilePurgeSchedule ( job : ProfilePurgeJob , properties : TorgSecurityProperties ) : ProfilePurgeSchedule
 }
 
 
@@ -3402,6 +3458,8 @@ ProfileHistoryListener *--  ProfileHistoryRecorder : recorder
 ProfileHistoryRecorder "1" o-- "0..*"  ProfileHistoryType : ROLE_TYPES
 ProfileHistoryRecorder "1" o-- "0..*"  RoleChangeCause : ROLE_TYPES
 ProfileHistoryRecorder *--  ProfileHistoryPersistencePort : history
+ProfilePurgeJob "1" o-- "0..*"  ProfilePurgeCleanup : cleanups
+ProfilePurgeJob *--  AccountLifecycle : accounts
 ProfileSessionState *--  RoleCatalogue : catalogue
 ProfileSessionState *--  SecurityCallerFactory : callers
 ProfileSessionState *--  UserProfileQuery : query
@@ -3420,6 +3478,7 @@ Rules *--  Rules : NONE
 SecurityCallerFactory *--  RoleCatalogue : catalogue
 TorgSecurityProperties -->  ApiKeys : apiKeys
 TorgSecurityProperties -->  Profile : profile
+TorgSecurityProperties -->  ProfilePurge : profilePurge
 TorgSecurityProperties -->  RolePolicy : rolePolicy
 TorgSecurityProperties -->  Roles : roles
 TorgSecurityProperties -->  Visibility : visibility
