@@ -111,6 +111,7 @@ public final class NoticeRedirects {
      * @param response the response, not committed yet.
      * @return {@code null}: the response is complete.
      */
+    @SuppressWarnings("java:S3516") // null tells Spring MVC that the response is complete: no view is rendered
     public static String accessDeniedAdmin(final HttpServletRequest request, final HttpServletResponse response) {
         if (PageRequests.isHtmx(request)) {
             inPlace(request, response, Notice.ACCESS_DENIED_ADMIN, HttpStatus.FORBIDDEN);

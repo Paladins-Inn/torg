@@ -152,6 +152,7 @@ public class KeycloakAdminRoleAdapter implements IdentityProviderRolePort {
 
     @Override
     public Set<String> replaceRoles(final String subject, final Set<String> roles) {
+        Objects.requireNonNull(roles, "roles");
         Set<String> wanted = mapping.catalogue().knownOf(roles);
         if (wanted.size() != roles.size()) {
             throw new IllegalArgumentException("A role is not in the role catalogue.");

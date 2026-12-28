@@ -16,11 +16,12 @@ import org.springframework.web.client.RestClient;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * The inputs of the adapter (ADR-056, ADR-064): the issuer may end in any number of slashes, and stripping them MUST
- * work as before without time that grows with their number. The stubs are those of
+ * work as before without time that grows with their number; the roles to set are required. The stubs are those of
  * {@link KeycloakAdminRoleAdapterTest}.
  */
 @WireMockTest
@@ -42,5 +43,13 @@ class KeycloakAdminRoleAdapterInputTest {
         String issuer = wm.getHttpBaseUrl() + "/realms/syn-admin" + "/".repeat(100_000) + "x";
 
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> assertThat(adapter(issuer)).isNotNull());
+    }
+
+    @Test
+    void theRolesToSetAreRequired(final WireMockRuntimeInfo wm) {
+        KeycloakAdminRoleAdapter adapter = adapter(wm.getHttpBaseUrl() + "/realms/syn-admin");
+
+        assertThatNullPointerException().isThrownBy(() -> adapter.replaceRoles("sub-chief", null))
+                .withMessage("roles");
     }
 }

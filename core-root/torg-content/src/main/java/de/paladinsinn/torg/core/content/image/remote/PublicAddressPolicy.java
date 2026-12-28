@@ -99,6 +99,7 @@ public class PublicAddressPolicy {
      * @param address the address of the network.
      * @param prefix  the length of the prefix in bits.
      */
+    @SuppressWarnings("java:S6218") // private record that is never compared, hashed, or printed
     private record Network(byte[] address, int prefix) {
         private static final int BITS_PER_BYTE = 8;
         private static final int BYTE_MASK = 0xFF;

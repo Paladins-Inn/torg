@@ -136,9 +136,10 @@ public final class RolePolicy {
             if (!catalogue.families().contains(family)) {
                 throw new IllegalArgumentException("The role policy names an unknown family: " + entry);
             }
-            return entry;
+        } else {
+            requireKnown(entry);
         }
-        return requireKnown(entry);
+        return entry;
     }
 
     /**

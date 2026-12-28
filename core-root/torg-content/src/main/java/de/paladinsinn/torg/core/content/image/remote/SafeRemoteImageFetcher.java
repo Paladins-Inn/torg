@@ -350,6 +350,7 @@ public class SafeRemoteImageFetcher implements RemoteImageImport, Closeable {
      * @param data     the image; {@code null} for a redirect.
      * @param location the target of a redirect; {@code null} for an image.
      */
+    @SuppressWarnings("java:S6218") // private record that is never compared, hashed, or printed
     private record Result(byte[] data, String location) {
     }
 }
