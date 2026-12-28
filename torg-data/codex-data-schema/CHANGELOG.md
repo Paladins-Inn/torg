@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.2](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.1...codex-data-schema/v3.0.2) (2026-12-28)
+
+
+### Bugfixes
+
+* **data:** make the user profile the owner of the images of the Torg Codex ([dae7332](https://github.com/Paladins-Inn/torg/commit/dae7332062b5073862ebe2a7ff3718be2f389011))
+* **data:** ship the new columns of the images and the user profiles with the schema of the Torg Codex ([3d11d45](https://github.com/Paladins-Inn/torg/commit/3d11d45bb67e19ae1609ee48b9d7e77fc2c19b4c))
+
 ## [3.0.1](https://github.com/Paladins-Inn/torg/compare/codex-data-schema/v3.0.0...codex-data-schema/v3.0.1) (2026-12-26)
 
 
