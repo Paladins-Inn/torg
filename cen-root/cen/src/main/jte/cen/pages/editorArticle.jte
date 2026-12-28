@@ -5,8 +5,8 @@
      cen-editor.js adds the Markdown editor, the drop of images into the text, the insertion at the cursor, the link
      search, and the warning about unsaved text.
 
-     The result of an action, a concurrent change, and a notice about the source are toasts (ADR-024). The error summary,
-     the question before a deletion, and the box of a concurrent change with the stored text stay in the page and take
+     The results of the actions come from events and stand in the toast region of the layout, one for each change; a
+     concurrent change and a notice about the source are toasts as well (ADR-024). The error summary, the question before a deletion, and the box of a concurrent change with the stored text stay in the page and take
      the focus (data-cen-focus). The box of the notice stays as well, because it holds the button that acknowledges it.
      The fields carry the language of the variant.
 
@@ -36,25 +36,19 @@
             </ul>
         </div>
     @endif
-    @if(page.conflict())
+    @if(page.conflict() != null)
         <div class="cen-alert" id="cen-conflict" tabindex="-1" data-cen-focus role="group" aria-labelledby="cen-conflict-heading">
             <h2 id="cen-conflict-heading">${t.text("editor.conflict.title")}</h2>
+            <p data-torg-message="warning" data-torg-message-title="${t.text("editor.conflict.title")}">${page.conflict()}</p>
             @if(page.stored() != null)
-                <p data-torg-message="warning" data-torg-message-title="${t.text("editor.conflict.title")}">${t.text("editor.conflict.text")}</p>
                 <details open>
                     <summary>${t.text("editor.conflict.stored")}</summary>
                     @template.cen.fragments.storedText(t = t, prefix = "cen-stored", stored = page.stored())
                 </details>
-            @else
-                <p data-torg-message="warning" data-torg-message-title="${t.text("editor.conflict.title")}">${t.text("editor.conflict.same-text")}</p>
             @endif
         </div>
     @endif
-    @if(page.message() != null)
-        <%-- A message about unsaved text stays until the editor closes it. --%>
-        <p class="cen-info" data-torg-message="${page.unsaved() ? "warning" : "success"}">${page.message()}</p>
-    @endif
-    @if(page.notice() != null && page.message() == null && page.errors().isEmpty() && !page.conflict())
+    @if(page.notice() != null && !page.result() && page.errors().isEmpty() && page.conflict() == null)
         <div hidden data-torg-message="warning" data-torg-message-title="${t.text("editor.notice")}">${page.notice()}</div>
     @endif
     <nav aria-label="${t.text("editor.languages")}">

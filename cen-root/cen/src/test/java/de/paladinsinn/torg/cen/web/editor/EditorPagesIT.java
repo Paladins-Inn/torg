@@ -38,6 +38,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -339,7 +340,7 @@ class EditorPagesIT {
         assertThat(stored().variants().get("fr").text()).isEqualTo("a\nb");
         String html = mvc.perform(get("/editor/articles/" + draft.id() + "?language=fr").session(session).with(EDITOR)
                 .header("Accept-Language", "en-GB")).andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("data-torg-message=\"success\">The article is saved.<", "SYN Titre");
+        assertThat(html).contains("torg-toast-success", "The article is saved.", "SYN Titre");
     }
 
     @Test
@@ -430,7 +431,7 @@ class EditorPagesIT {
 
         String html = answer(unsaved("/withdraw", 1), 200);
 
-        assertThat(html).contains(UNSAVED, "The article is withdrawn. Your text in the form is not saved yet.",
+        assertThat(html).contains(UNSAVED, "The article is withdrawn.", "Your text in the form is not saved yet.",
                 "name=\"version\" value=\"2\"", "data-cen-unsaved=\"true\"", "id=\"cen-release\"");
         assertThat(stored().state()).isEqualTo(ArticleState.WITHDRAWN);
         assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
@@ -527,7 +528,7 @@ class EditorPagesIT {
         assertThat(stored().version()).isEqualTo(2);
         String html = mvc.perform(get("/editor/articles/" + draft.id() + "?language=de").session(session).with(EDITOR)
                 .header("Accept-Language", "en-GB")).andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("data-torg-message=\"success\"", "The text in this language is deleted.")
+        assertThat(html).contains("torg-toast-success", "The text in this language is deleted.")
                 .doesNotContain(UNSAVED, "SYN Titel", "id=\"cen-delete-variant\"", "data-cen-unsaved=");
         assertThat(count(html, "not yet written")).isEqualTo(3);
     }
@@ -541,7 +542,7 @@ class EditorPagesIT {
         String html = answer((MockMultipartHttpServletRequestBuilder) deletion("de", "confirm")
                 .param("titleImage", image.toString()), 200);
 
-        assertThat(html).contains("The text in this language is deleted. Your text in the form is not saved yet.",
+        assertThat(html).contains("The text in this language is deleted.", "Your text in the form is not saved yet.",
                 "data-cen-unsaved=\"true\"").doesNotContain(UNSAVED);
         assertThat(stored().variants()).containsOnlyKeys("en");
         assertThat(stored().titleImage()).isNull();
@@ -596,7 +597,7 @@ class EditorPagesIT {
         second.file(file(PNG)).param("titleImage", first.toString()).param("titleImageAlt", "SYN-ED alt");
 
         String added = answer(second, 200);
-        assertThat(added).contains(UNSAVED, "The image is added. Your text in the form is not saved yet.",
+        assertThat(added).contains(UNSAVED, "The image is added.", "Your text in the form is not saved yet.",
                 "Remove image 2", "value=\"SYN-ED alt\"", "value=\"" + first + "\" checked");
 
         MockMultipartHttpServletRequestBuilder framed = unchanged("/acknowledge", 2);
@@ -669,6 +670,81 @@ class EditorPagesIT {
         invalid.file(file(new byte[] {1, 2}));
         assertThat(answer(invalid, 422)).contains("The image was not accepted.");
         assertThat(stored().images()).hasSize(1);
+    }
+
+    // The messages of one click (ADR-024): one for each stored change, in the order of the changes
+
+    /** The toasts of the page: the severity and the end of the code. */
+    private static List<String> toasts(final String html) {
+        return Pattern.compile("torg-toast-(\\w+) border-0.*?data-torg-toast-code=\"editor\\.message\\.([^\"]+)\"",
+                Pattern.DOTALL).matcher(html).results().map(found -> found.group(1) + " " + found.group(2)).toList();
+    }
+
+    @Test
+    void oneClickShowsTheMessageOfEveryChangeOnce() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        redirected((MockMultipartHttpServletRequestBuilder) unsaved("/release", 0).file(file(PNG)).session(session), "en");
+
+        String path = "/editor/articles/" + draft.id();
+        String html = mvc.perform(get(path + "?language=en").session(session).with(EDITOR)).andReturn().getResponse()
+                .getContentAsString();
+        assertThat(toasts(html)).containsExactly("success image-added", "success saved", "success released");
+        assertThat(html).containsSubsequence("data-bs-delay=\"6000\"", "data-bs-delay=\"12000\"",
+                "data-bs-delay=\"18000\"");
+        assertThat(toasts(mvc.perform(get(path).session(session).with(EDITOR)).andReturn().getResponse()
+                .getContentAsString())).isEmpty();
+    }
+
+    @Test
+    void aRefusedReleaseShowsTheStoredChangesAndTheError() throws Exception {
+        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/release", 0), "SYN", "SYN", "")
+                .file(file(PNG)), 422);
+
+        assertThat(toasts(html)).containsExactly("success image-added", "success saved");
+        assertThat(html).contains("Enter an article text.", "name=\"version\" value=\"2\"");
+        assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
+        assertThat(toasts(answer(text(form("/save", 2), "x".repeat(201), "", ""), 422))).isEmpty();
+    }
+
+    @Test
+    void aTextThatIsNotStoredBesideAnotherChangeHasItsOwnWarning() throws Exception {
+        Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
+        redirected(unchanged("/release", 0), "en");
+        String linked = "SYN-ED " + link(hero);
+
+        String html = answer((MockMultipartHttpServletRequestBuilder) text(form("/save", 1), "SYN-ED Mission",
+                "SYN-ED teaser.", linked).file(file(PNG)), 422);
+
+        assertThat(toasts(html)).containsExactly("success image-added", "warning unsaved");
+        assertThat(html).contains(linked, "Remove the link", "name=\"version\" value=\"2\"");
+        assertThat(stored().images()).hasSize(1);
+        assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
+        assertThat(toasts(answer(text(form("/save", 2), "SYN-ED Mission", "SYN-ED teaser.", linked), 422)))
+                .as("nothing is stored").isEmpty();
+    }
+
+    @Test
+    void aConflictAfterAStoredChangeDoesNotClaimThatNothingWasSaved() throws Exception {
+        UUID image = upload(0);
+        articles.save(stored().noticed(SourceNotice.SOURCE_CHANGED, Instant.now()));
+        MockMultipartHttpServletRequestBuilder release = unchanged("/release", 1);
+        release.param("framing-" + image + "Mode", "FOCAL_POINT").param("framing-" + image + "FocalX", "12.5");
+
+        String html = answer(release, 409);
+
+        assertThat(toasts(html)).containsExactly("success saved");
+        assertThat(html).contains("Only the part that the other messages name was saved.")
+                .doesNotContain("Nothing was saved.");
+        assertThat(stored().state()).isEqualTo(ArticleState.IN_EDIT);
+    }
+
+    @Test
+    void aCancelledDeletionIsAHint() throws Exception {
+        MockMultipartHttpServletRequestBuilder cancelled = unchanged("/delete-variant", 0);
+        cancelled.param("deletion", "cancel");
+
+        assertThat(toasts(answer(cancelled, 200))).containsExactly("info variant-kept");
+        assertThat(toasts(answer(deletion("en", "cancel"), 200))).containsExactly("warning variant-kept");
     }
 
     // Links

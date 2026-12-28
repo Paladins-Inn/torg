@@ -91,6 +91,16 @@ class ArticleBuilder {
 }
 
 
+class ArticleChanged {
+	{field} -article : UUID
+	{method} +article () : UUID
+	{method} +change () : Change
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class ArticleFilter {
 	{field} -faction : String
 	{field} -notice : boolean
@@ -157,6 +167,17 @@ class ArticleVariant {
 	{method} +titleImageAlt () : String
 	{method} +toString () : String
 	{method} +withoutTitleImageAlt () : ArticleVariant
+}
+
+
+enum Change {
+	{field} +IMAGE_ADDED
+	{field} +IMAGE_REMOVED
+	{field} +NOTICE_ACKNOWLEDGED
+	{field} +RELEASED
+	{field} +SAVED
+	{field} +VARIANT_DELETED
+	{field} +WITHDRAWN
 }
 
 
@@ -366,6 +387,7 @@ ArticleBuilder "1" o-- "0..*"  SourceRef : linkedOperatives
 ArticleBuilder -->  ArticleState : state
 ArticleBuilder -->  SourceNotice : notice
 ArticleBuilder -->  SourceRef : source
+ArticleChanged *--  Change : change
 ArticleFilter *--  ArticleState : state
 ArticleFilter *--  SourceKind : kind
 ArticleRuleException "1" o-- "0..*"  SourceRef : operatives

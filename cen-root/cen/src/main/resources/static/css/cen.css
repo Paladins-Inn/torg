@@ -791,6 +791,8 @@ html:has(.cen-system-information) {
 .cen-alert {
     background: var(--cen-alert-background);
     color: var(--cen-alert-text);
+    /* An error may name a long address. */
+    overflow-wrap: anywhere;
 }
 
 .cen-alert h2 {
@@ -1198,8 +1200,36 @@ html:has(.cen-system-information) {
 }
 
 /* The toasts stand below the bar of the system information and never cover its message. */
+body {
+    --cen-toast-top: 3.5rem;
+}
+
+body:has(.cen-system-information) {
+    --cen-toast-top: min(30vh, 10rem);
+}
+
 body:has(.cen-system-information) .torg-toast-region {
-    top: min(30vh, 10rem);
+    top: var(--cen-toast-top);
+}
+
+/* Several toasts never cover the action bar of the editing page, which stands at the lower edge of a screen with more than
+   30rem: they scroll in the space above it. */
+@media (min-height: 30.01rem) {
+    body:has(.cen-action-bar) .torg-toast-region {
+        max-height: calc(100vh - var(--cen-toast-top) - 9rem);
+        overflow-y: auto;
+    }
+}
+
+/* Until messages.js shows them, so also without JavaScript, the toasts are part of the page: nobody could close them there,
+   and they would cover the content for good. */
+body .torg-toast-region:has(> [data-toast-init="pending"]) {
+    position: static !important;
+    max-width: 28rem;
+    max-height: none;
+    width: auto;
+    margin-inline: auto;
+    transform: none;
 }
 
 /*

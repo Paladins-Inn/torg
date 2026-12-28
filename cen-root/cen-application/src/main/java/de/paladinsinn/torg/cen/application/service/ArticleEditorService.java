@@ -16,6 +16,7 @@ import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
@@ -30,6 +31,8 @@ import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.LinkPolicy;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged.Change;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -49,7 +52,8 @@ import java.util.stream.Collectors;
 
 /**
  * The use cases of the editors (ADR-065). Every command and query checks the scope of the editor: an article of a
- * faction that the editor does not edit answers like a missing one.
+ * faction that the editor does not edit answers like a missing one. Every command that stored its change publishes one
+ * {@link ArticleChanged}; a refused command publishes none.
  */
 @Slf4j
 public class ArticleEditorService implements ArticleEditorCommand, ArticleEditorQuery {
@@ -63,6 +67,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     private final Clock clock;
     private final Duration expiry;
     private final OperativeLinkReader reader;
+    private final ArticleEventPort events;
 
     /**
      * @param articles the articles.
@@ -72,10 +77,12 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
      * @param clock    the clock.
      * @param expiry   the lifetime of unedited drafts ({@code cen.drafts.expiry}), for the work list.
      * @param articleLinks the links of the rendered variants.
+     * @param events   the events of the changes.
      */
     public ArticleEditorService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
                                 final FactionCatalogue factions, final LinkPolicy links, final Clock clock,
-                                final Duration expiry, final ArticleLinks articleLinks) {
+                                final Duration expiry, final ArticleLinks articleLinks,
+                                final ArticleEventPort events) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.sources = Objects.requireNonNull(sources, "sources");
         this.factions = Objects.requireNonNull(factions, "factions");
@@ -83,19 +90,20 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         this.clock = Objects.requireNonNull(clock, "clock");
         this.expiry = Objects.requireNonNull(expiry, "expiry");
         this.reader = new OperativeLinkReader(articleLinks);
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     @Override
     public Article saveVariant(final EditorCaller caller, final UUID article, final int version,
                                final ArticleVariant variant) {
-        return change(caller, article, version,
+        return change(Change.SAVED, caller, article, version,
                 (current, now) -> withoutNewNames(current, reader.read(current.withVariant(variant, now))));
     }
 
     @Override
     public Article saveContent(final EditorCaller caller, final UUID article, final int version,
                                final ArticleVariant variant, final UUID titleImage) {
-        return change(caller, article, version,
+        return change(Change.SAVED, caller, article, version,
                 (current, now) -> withoutNewNames(current,
                         reader.read(current.withTitleImage(titleImage, now).withVariant(variant, now))));
     }
@@ -103,29 +111,31 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     @Override
     public Article deleteVariant(final EditorCaller caller, final UUID article, final int version,
                                  final String language) {
-        return change(caller, article, version, (current, now) -> reader.read(current.withoutVariant(language, now)));
+        return change(Change.VARIANT_DELETED, caller, article, version,
+                (current, now) -> reader.read(current.withoutVariant(language, now)));
     }
 
     @Override
     public Article attachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
         Objects.requireNonNull(image, "image");
-        return change(caller, article, version, (current, now) -> current.attachImage(image, now));
+        return change(Change.IMAGE_ADDED, caller, article, version, (current, now) -> current.attachImage(image, now));
     }
 
     @Override
     public Article detachImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
         Objects.requireNonNull(image, "image");
-        return change(caller, article, version, (current, now) -> current.detachImage(image, now));
+        return change(Change.IMAGE_REMOVED, caller, article, version,
+                (current, now) -> current.detachImage(image, now));
     }
 
     @Override
     public Article setTitleImage(final EditorCaller caller, final UUID article, final int version, final UUID image) {
-        return change(caller, article, version, (current, now) -> current.withTitleImage(image, now));
+        return change(Change.SAVED, caller, article, version, (current, now) -> current.withTitleImage(image, now));
     }
 
     @Override
     public Article release(final EditorCaller caller, final UUID article, final int version) {
-        return change(caller, article, version, (current, now) -> {
+        return change(Change.RELEASED, caller, article, version, (current, now) -> {
             Article released = reader.read(current.release(now));
             requireConsents(released, released.namedOperatives());
             return released;
@@ -134,12 +144,12 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
 
     @Override
     public Article withdraw(final EditorCaller caller, final UUID article, final int version) {
-        return change(caller, article, version, Article::withdraw);
+        return change(Change.WITHDRAWN, caller, article, version, Article::withdraw);
     }
 
     @Override
     public Article acknowledgeNotice(final EditorCaller caller, final UUID article, final int version) {
-        return change(caller, article, version, Article::acknowledgeNotice);
+        return change(Change.NOTICE_ACKNOWLEDGED, caller, article, version, Article::acknowledgeNotice);
     }
 
     @Override
@@ -244,7 +254,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         return new DcisLinkOption(source.ref().kind(), source.ref().id(), source.name(), links.dcisUrl(source.ref()));
     }
 
-    private Article change(final EditorCaller caller, final UUID id, final int version,
+    private Article change(final Change change, final EditorCaller caller, final UUID id, final int version,
                            final BiFunction<Article, Instant, Article> command) {
         Article current = articles.findById(id).filter(found -> caller.mayEdit(found.faction()))
                 .orElseThrow(() -> new ArticleNotFoundException(id));
@@ -253,6 +263,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         }
         Article saved = articles.save(command.apply(current, clock.instant()));
         log.info("Article changed. article={} state={} profile={}", id, saved.state(), caller.profileId());
+        events.publish(new ArticleChanged(id, change));
         return saved;
     }
 

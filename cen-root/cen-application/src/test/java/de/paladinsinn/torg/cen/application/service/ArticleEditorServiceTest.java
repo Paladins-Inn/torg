@@ -23,12 +23,15 @@ import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRecord;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged.Change;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -51,6 +54,7 @@ class ArticleEditorServiceTest {
     private static final EditorCaller NOBODY = new EditorCaller(null, false, Set.of());
     private static final ArticleVariant EN = new ArticleVariant("en", "SYN Title", "SYN teaser", "SYN text");
 
+    private final List<ArticleChanged> events = new ArrayList<>();
     private InMemoryStores.Articles articles;
     private InMemoryStores.Sources sources;
     private ArticleEditorService service;
@@ -61,7 +65,7 @@ class ArticleEditorServiceTest {
         articles = new InMemoryStores.Articles();
         sources = new InMemoryStores.Sources();
         service = new ArticleEditorService(articles, sources, FACTIONS, LINKS, Clock.fixed(NOW, ZoneOffset.UTC),
-                java.time.Duration.ofDays(30), InMemoryStores.LINKS);
+                java.time.Duration.ofDays(30), InMemoryStores.LINKS, events::add);
         SourceRef ref = new SourceRef(SourceKind.MISSION, new UUID(0, 1));
         sources.save(new SourceRecord(SourceObject.builder().ref(ref).version(1).name("SYN Mission").build(), NOW));
         draft = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", ref, EN, NOW.minusSeconds(60)));
@@ -90,6 +94,34 @@ class ArticleEditorServiceTest {
 
         articles.put(articles.findById(draft.id()).orElseThrow().noticed(SourceNotice.SOURCE_CHANGED, NOW));
         assertThat(service.acknowledgeNotice(SYNTHETIC, draft.id(), 6).notice()).isNull();
+    }
+
+    @Test
+    void everyStoredChangePublishesItsEventAndARefusedOneNone() {
+        UUID image = UUID.randomUUID();
+        ArticleVariant german = new ArticleVariant("de", "SYN Titel", "SYN Anriss", "SYN Text");
+        service.attachImage(SYNTHETIC, draft.id(), 0, image);
+        service.saveContent(SYNTHETIC, draft.id(), 1, german, image);
+        service.release(SYNTHETIC, draft.id(), 2);
+        service.setTitleImage(SYNTHETIC, draft.id(), 3, null);
+        service.detachImage(SYNTHETIC, draft.id(), 4, image);
+        service.deleteVariant(SYNTHETIC, draft.id(), 5, "de");
+        service.withdraw(SYNTHETIC, draft.id(), 6);
+        articles.put(articles.findById(draft.id()).orElseThrow().noticed(SourceNotice.SOURCE_CHANGED, NOW));
+        service.acknowledgeNotice(SYNTHETIC, draft.id(), 7);
+        service.saveVariant(SYNTHETIC, draft.id(), 8, german);
+
+        assertThat(events).extracting(ArticleChanged::change).containsExactly(Change.IMAGE_ADDED, Change.SAVED,
+                Change.RELEASED, Change.SAVED, Change.IMAGE_REMOVED, Change.VARIANT_DELETED, Change.WITHDRAWN,
+                Change.NOTICE_ACKNOWLEDGED, Change.SAVED);
+        assertThat(events).extracting(ArticleChanged::article).containsOnly(draft.id());
+
+        events.clear();
+        assertThatThrownBy(() -> service.withdraw(ALL, draft.id(), 9)).isInstanceOf(ArticleRuleException.class);
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), 0))
+                .isInstanceOf(ConcurrentArticleChangeException.class);
+        assertThatThrownBy(() -> service.release(NOBODY, draft.id(), 9)).isInstanceOf(ArticleNotFoundException.class);
+        assertThat(events).isEmpty();
     }
 
     @Test

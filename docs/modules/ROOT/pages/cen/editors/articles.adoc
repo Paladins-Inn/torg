@@ -24,6 +24,19 @@ xref:cen/editors/user-profile.adoc[your user profile].
 The result of an action appears as a message at the top of the screen, for example **The article is saved.** Such a
 message disappears after six seconds. A warning or an error stays until you close it.
 
+One click can make several changes. The page then shows one message for each of them, in the order of the changes. For
+example, **Save and release** with a new image shows the following messages.
+
+. **The image is added.**
+. **The article is saved.**
+. **The article is released and appears on the main page.**
+
+These messages disappear one after the other, six seconds apart. A message stays while the mouse pointer or the focus is
+on it. If one step is refused, you see the messages of the steps that were done, and a list of the errors names the reason.
+
+The warning **Your text in the form is not saved yet.** means that another change was stored, but not your text. Correct
+the errors if the page shows any, and save again.
+
 The bell directly beside the button with your name lists the last 20 messages of the browser tab. A number on the bell
 counts the messages that you have not seen in the list yet. The list ends when you sign out or when another user signs
 in.

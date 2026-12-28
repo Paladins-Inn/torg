@@ -22,7 +22,7 @@ import java.util.Objects;
  * @param actions     the actions that the state allows.
  * @param publicUrl   the public page of a released article, or {@code null}.
  * @param notice      the notice about the source object, or {@code null}.
- * @param message     the result of the last action, or {@code null}.
+ * @param result      whether the page shows toasts about an action; the notice is no toast beside them.
  * @param errors      the errors of the form.
  * @param languages   the languages with their variants.
  * @param form        the content of the form.
@@ -34,17 +34,17 @@ import java.util.Objects;
  * @param links       the matches of the DCIS link search without JavaScript, or {@code null}.
  * @param linkQuery   the searched name.
  * @param codexLink   the input of a Torg Codex link.
- * @param conflict    whether the article changed since the editor read it.
+ * @param conflict    what a change of the article since the editor read it means; {@code null} without one.
  * @param stored      the stored text after a concurrent change; {@code null} if it equals that of the form.
  * @param original    the English variant beside a translation, or {@code null}.
  * @param deletion    the deletion of the stored text in the language of the form, or {@code null} if there is none.
  * @param source      the facts of the source object.
  */
 public record EditArticlePage(EditorFrame frame, String path, String heading, String state, Actions actions,
-                              String publicUrl, String notice, String message, List<FieldError> errors,
+                              String publicUrl, String notice, boolean result, List<FieldError> errors,
                               List<LanguageTab> languages, ArticleForm form, boolean unsaved,
                               MarkdownEditorView teaser, MarkdownEditorView text, List<ImageItem> images, ImageFieldView newImage,
-                              LinkResults links, String linkQuery, CodexLink codexLink, boolean conflict,
+                              LinkResults links, String linkQuery, CodexLink codexLink, String conflict,
                               StoredText stored, StoredText original, Deletion deletion,
                               SourceFacts source) {
     /**

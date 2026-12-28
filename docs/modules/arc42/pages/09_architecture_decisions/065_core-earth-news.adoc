@@ -364,16 +364,25 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 . **Toasts.** Every message about a result or a state is a toast of the shared messages of `torg-content` ({adr-024}):
   the results of the actions of the editing page and of the admin pages, a concurrent change, a notice about the
   source, and an inserted link or image. A toast takes no focus; the one live region of the page announces it.
+. **Messages from events.** Every use case of the editor publishes the event `ArticleChanged` after it stored its change:
+  saved, text deleted, image added, image removed, released, withdrawn, or notice acknowledged. `ArticleToastListener`
+  makes the toast from it after the commit. The event stays inside CEN.
+. **Every change of a click.** One click can make several changes, for example **Save and release** with a new image. The
+  page shows the message of each stored change once, in the order of the changes (`torg.messages.all-results`,
+  {adr-024}). If a step is refused, the messages of the steps before it still show, and the refusal is an error in the
+  page.
+. **Unsaved form.** If a click stores a change but not the text of the form, a `WARNING` toast of its own says so.
 . **Messages in the page.** An error stands at its field and in the linked summary, which takes the focus. The stored
   text of a concurrent change, the sent text of a deleted article, the button that acknowledges a notice, an empty
   state, and the bar of the system information stay in the page.
-. **Without JavaScript.** The messages stand in the page as text.
+. **Without JavaScript.** The messages stand in the page as text above the content and cover nothing.
 . **History of the tab.** The bell lists the last messages of the browser tab for every user with a user profile. The
   history belongs to the profile of the login, and the next user of the tab does not see it ({adr-024}). A reader has
   no bell.
 . **Banner.** The profile button with the name of the profile and the bell stand directly side by side in the banner
   of every page. Together, they have the width of one of the other buttons.
-. **Place.** The toasts stand at the top of the screen, below the bar of the system information.
+. **Place.** The toasts stand at the top of the screen, below the bar of the system information. They never cover the
+  action bar of the editing page: more toasts than fit scroll above it.
 
 === Editor Pages
 
@@ -391,8 +400,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   it. Every other action changes only its own part and gives unsaved text back in the form; it never publishes it.
 . **Question before a deletion.** The deletion of a variant needs two requests of the same form: the first one shows the
   question on the page, and the second one deletes. Until then, no unsaved text is lost.
-. **Concurrent changes.** Every action sends the version that the editor saw. After a concurrent change, nothing is
-  saved. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
+. **Concurrent changes.** Every action sends the version that the editor saw. After a concurrent change, nothing more is
+  saved. If the click stored a part before, the page says so and shows the message of this part. The page answers with the status `409`, keeps the text of the editor in the form, and shows the stored text
   beside it; saving again replaces the stored text. If the article is gone, the answer gives the text back.
 . **Version check in the persistence.** The persistence adapter compares the version of every changed article with the
   stored one, so the check does not depend on the transaction of the caller. The expiry job deletes a draft only in the
@@ -498,6 +507,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-28
 | The pages that load htmx send the CSRF token with the shared script of `torg-security` ({adr-064}).
+| 2026-12-28
+| The messages of the editing page come from the event `ArticleChanged`. One click shows the message of every change that
+  it stored, and a form that is not stored has a warning of its own.
 | 2026-12-28
 | The purge of the user profiles uses the shared job of `torg-security` ({adr-064}).
 | 2026-12-28

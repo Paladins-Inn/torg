@@ -62,21 +62,34 @@ public class EditorViews {
      * What a rendering of the editing page shows besides the stored article.
      *
      * @param form      the content of the form.
-     * @param message   the result of the last action, or {@code null}.
      * @param errors    the errors of the form.
+     * @param result    whether the page shows toasts about an action.
      * @param conflict  whether the article changed concurrently, so the page shows the stored text beside the form.
      * @param deletion  whether the page asks before it deletes the text in the language of the form.
      * @param linkQuery the searched name of a DCIS object without JavaScript, or {@code null}.
      * @param codexLink the input of a Torg Codex link.
      */
-    record Rendering(ArticleForm form, String message, List<FieldError> errors, boolean conflict, boolean deletion,
+    record Rendering(ArticleForm form, List<FieldError> errors, boolean result, boolean conflict, boolean deletion,
                      String linkQuery, CodexLink codexLink) {
-        static Rendering of(final ArticleForm form, final String message, final List<FieldError> errors) {
-            return new Rendering(form, message, errors, false, false, null, CodexLink.EMPTY);
+        static Rendering of(final ArticleForm form, final List<FieldError> errors) {
+            return links(form, errors, null, CodexLink.EMPTY);
         }
 
         static Rendering deletion(final ArticleForm form) {
-            return new Rendering(form, null, List.of(), false, true, null, CodexLink.EMPTY);
+            return new Rendering(form, List.of(), false, false, true, null, CodexLink.EMPTY);
+        }
+
+        static Rendering conflict(final ArticleForm form) {
+            return new Rendering(form, List.of(), false, true, false, null, CodexLink.EMPTY);
+        }
+
+        static Rendering links(final ArticleForm form, final List<FieldError> errors, final String linkQuery,
+                               final CodexLink codexLink) {
+            return new Rendering(form, errors, false, false, false, linkQuery, codexLink);
+        }
+
+        Rendering withResult(final boolean shown) {
+            return new Rendering(form, errors, shown, conflict, deletion, linkQuery, codexLink);
         }
     }
 
@@ -178,20 +191,29 @@ public class EditorViews {
         }
         ArticleVariant stored = article.variants().get(form.language());
         ArticleVariant english = article.variants().get(ArticleLanguage.DEFAULT);
+        EditArticlePage.StoredText other = rendering.conflict() && stored != null && !form.hasTextOf(stored)
+                ? storedText(stored) : null;
         return new EditArticlePage(frame, path, heading(t, view), t.text("editor.state-hint." + state.name()),
                 new EditArticlePage.Actions(!released, released),
                 released ? ctx + "/news/" + article.id() + "?" + CenFrames.FACTION + "=" + article.faction() : null,
-                notice(t, article.notice()), rendering.message(), rendering.errors(),
+                notice(t, article.notice()), rendering.result(), rendering.errors(),
                 languages(t, ctx, path, article, form),
                 form, !form.matches(article) || images.anyChanged(form.framings()),
                 teaser(t, form, rendering.errors()), text(t, form, rendering.errors()), items,
                 newImage(t, imageUrl, rendering.errors()),
                 rendering.linkQuery() == null ? null : links(t, caller, rendering.linkQuery()),
                 Objects.toString(rendering.linkQuery(), ""), rendering.codexLink(),
-                rendering.conflict(),
-                rendering.conflict() && stored != null && !form.hasTextOf(stored) ? storedText(stored) : null,
+                rendering.conflict() ? conflict(t, rendering, other != null) : null, other,
                 ArticleLanguage.DEFAULT.equals(form.language()) || english == null ? null : storedText(english),
                 deletion(t, stored, rendering.deletion()), facts(t, view));
+    }
+
+    /** What a concurrent change means: a request with a result stored a part of its changes before. */
+    private static String conflict(final MessageLocalizer t, final Rendering rendering, final boolean otherText) {
+        if (rendering.result()) {
+            return t.text("editor.conflict.partly");
+        }
+        return t.text(otherText ? "editor.conflict.text" : "editor.conflict.same-text");
     }
 
     /** The deletion of the stored text in the language of the form; {@code null} if there is none. */

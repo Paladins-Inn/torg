@@ -75,7 +75,7 @@ class ArticleEditorService {
 	{method} +article ( caller : EditorCaller , article : UUID ) : Optional
 	{method} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
 	{method} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
-	{method} -change ( caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
+	{method} -change ( change : Change , caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
 	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
 	{method} +dcisUrl ( source : SourceRef ) : String
 	{method} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
@@ -93,6 +93,11 @@ class ArticleEditorService {
 	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
 	{method} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
 	{method} -withoutNewNames ( before : Article , after : Article ) : Article
+}
+
+
+interface ArticleEventPort {
+	{method}  {abstract} +publish ( event : ArticleChanged ) : void
 }
 
 
@@ -394,6 +399,7 @@ class WorkList {
 
 
 
+ArticleEditorService *--  ArticleEventPort : events
 ArticleEditorService *--  ArticlePersistencePort : articles
 ArticleEditorService *--  SourcePersistencePort : sources
 ArticleEditorService ..|>  ArticleEditorCommand

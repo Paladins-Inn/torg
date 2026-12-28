@@ -163,6 +163,10 @@ torg:
     remote-import:
       enabled: true
       blocked-networks: ${CEN_IMAGE_IMPORT_BLOCKED_NETWORKS:}
+  # One click of an editor can add an image, save the form, and release the article: the page shows the message of each
+  # change (ADR-024, ADR-065).
+  messages:
+    all-results: true
   articles:
     # Directory with further articles besides classpath*:articles/*.md; in the cluster the mounted data image:
     # file:/data/articles/ (ADR-047, ADR-054). It holds the article "about".

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
@@ -46,17 +48,20 @@ public class EditorImages {
     private final ImageCommand command;
     private final ImageQuery query;
     private final RemoteImageImport remote;
+    private final ArticleEventPort events;
 
     /**
      * @param command the write use cases of the images.
      * @param query   the read use case of the images.
      * @param remote  the import from other websites, if it is enabled.
+     * @param events  the events of the changes of the articles.
      */
     public EditorImages(final ImageCommand command, final ImageQuery query,
-                        final ObjectProvider<RemoteImageImport> remote) {
+                        final ObjectProvider<RemoteImageImport> remote, final ArticleEventPort events) {
         this.command = Objects.requireNonNull(command, "command");
         this.query = Objects.requireNonNull(query, "query");
         this.remote = remote.getIfAvailable();
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     /**
@@ -139,15 +144,18 @@ public class EditorImages {
     }
 
     /**
-     * Stores the changed framings of the images of an article. The caller checked the scope of the editor.
+     * Stores the changed framings of the images of an article. The caller checked the scope of the editor. The shared image
+     * function knows no article, so this class publishes the change of the article.
      *
+     * @param article  the id of the article.
      * @param framings the framings of the form by image, only of images of the article.
      * @param editor   the ID of the user profile of the editor; {@code null} without a profile.
      */
-    void frame(final Map<UUID, ImageFraming> framings, final String editor) {
+    void frame(final UUID article, final Map<UUID, ImageFraming> framings, final String editor) {
         framings.forEach((image, framing) -> {
             if (isChanged(image, framing)) {
                 command.frame(image, framing, new ImageCaller(editor, true));
+                events.publish(new ArticleChanged(article, ArticleChanged.Change.SAVED));
             }
         });
     }

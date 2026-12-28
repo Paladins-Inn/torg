@@ -447,7 +447,7 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         page.locator("#cen-delete-variant").click();
         page.locator("#cen-delete-variant-confirm").click();
 
-        assertThat(page.locator("[data-torg-message='success']")).hasText("The text in this language is deleted.");
+        assertThat(toast(page, "success", "The text in this language is deleted.")).isVisible();
         assertThat(page.locator(".cen-language-tab[href$='language=de']")).hasText("not yet written");
         assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
     }

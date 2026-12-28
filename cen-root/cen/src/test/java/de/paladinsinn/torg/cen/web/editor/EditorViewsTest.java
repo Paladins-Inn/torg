@@ -50,7 +50,7 @@ class EditorViewsTest {
         EditArticlePage model = views.article(new EditorCaller(null, true, Set.of()),
                 new EditorFrame(page, "_csrf", "syn", "/cen/editor"),
                 new EditorArticleView(article, source, "https://dcis.example.org/operative/1"),
-                EditorViews.Rendering.of(ArticleForm.of(article, "fr"), null, List.of()), "");
+                EditorViews.Rendering.of(ArticleForm.of(article, "fr"), List.of()), "");
 
         assertThat(model.source().facts()).extracting(EditArticlePage.Fact::name, EditArticlePage.Fact::value)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Kind", "Operative"),

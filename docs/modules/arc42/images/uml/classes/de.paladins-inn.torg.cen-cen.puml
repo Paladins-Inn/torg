@@ -111,6 +111,18 @@ class ArticlePage {
 }
 
 
+class ArticleToastListener {
+	{field} {static} -CODES : Map
+	{field} {static} ~KEPT : String
+	{field} {static} -PREFIX : String
+	{field} {static} ~UNSAVED : String
+	{field} -publisher : ApplicationEventPublisher
+	{field} -texts : MessageLocalizer
+	{method} +on ( event : ArticleChanged ) : void
+	{method} +text ( code : String , arguments : List , locale : Locale ) : Optional
+}
+
+
 class BriefingCreatedV1 {
 }
 
@@ -250,7 +262,8 @@ class CenSecurityConfig {
 
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
-	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks ) : ArticleEditorService
+	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks , events : ArticleEventPort ) : ArticleEditorService
+	{method} +cenArticleEvents ( publisher : ApplicationEventPublisher ) : ArticleEventPort
 	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
 	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
 	{method} +cenClock () : Clock
@@ -382,21 +395,21 @@ class Drafts {
 
 
 class EditArticlePage {
-	{field} -conflict : boolean
+	{field} -conflict : String
 	{field} -heading : String
 	{field} -linkQuery : String
-	{field} -message : String
 	{field} -newImage : ImageFieldView
 	{field} -notice : String
 	{field} -path : String
 	{field} -publicUrl : String
+	{field} -result : boolean
 	{field} -state : String
 	{field} -teaser : MarkdownEditorView
 	{field} -text : MarkdownEditorView
 	{field} -unsaved : boolean
 	{method} +actions () : Actions
 	{method} +codexLink () : CodexLink
-	{method} +conflict () : boolean
+	{method} +conflict () : String
 	{method} +deletion () : Deletion
 	{method} +describedBy ( hint : String , field : String ) : String
 	{method} +equals ( o : Object ) : boolean
@@ -410,12 +423,12 @@ class EditArticlePage {
 	{method} +languages () : List
 	{method} +linkQuery () : String
 	{method} +links () : LinkResults
-	{method} +message () : String
 	{method} +newImage () : ImageFieldView
 	{method} +notice () : String
 	{method} +original () : StoredText
 	{method} +path () : String
 	{method} +publicUrl () : String
+	{method} +result () : boolean
 	{method} +source () : SourceFacts
 	{method} +state () : String
 	{method} +stored () : StoredText
@@ -433,9 +446,7 @@ class EditorArticleController {
 	{field} {static} -DELETION_RULES : Set
 	{field} {static} ~GONE : String
 	{field} {static} ~IMAGE : String
-	{field} {static} -IMAGE_ADDED : String
 	{field} {static} -LANGUAGE : String
-	{field} {static} ~MESSAGE : String
 	{field} {static} -PAGE : String
 	{field} {static} ~PREVIEW : String
 	{field} {static} -TEXT : MediaType
@@ -444,9 +455,10 @@ class EditorArticleController {
 	{field} -editor : ArticleEditorCommand
 	{method} +acknowledge ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +addImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
+	{method}  {static} -ask ( sent : Submission , severity : Severity , code : String ) : void
 	{method} -attach ( sent : Submission , version : int , image : UUID ) : Article
-	{method} -change ( sent : Submission , message : String , command : Command ) : ModelAndView
-	{method} -change ( sent : Submission , message : String , command : Command , left : UnaryOperator ) : ModelAndView
+	{method} -change ( sent : Submission , command : Command ) : ModelAndView
+	{method} -change ( sent : Submission , command : Command , left : UnaryOperator ) : ModelAndView
 	{method} -conflict ( sent : Submission ) : ModelAndView
 	{method} +deleteVariant ( id : UUID , answer : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +edit ( id : UUID , language : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
@@ -455,13 +467,15 @@ class EditorArticleController {
 	{method} -frame ( request : HttpServletRequest , locale : Locale , view : EditorArticleView , language : String ) : EditorFrame
 	{method} -gone ( sent : Submission ) : ModelAndView
 	{method} +inlineImage ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : Object
+	{method} -isStored ( form : ArticleForm , article : Article ) : boolean
 	{method}  {static} -language ( code : String ) : String
 	{method} +links ( id : UUID , linkQuery : String , codexUrl : String , codexText : String , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method}  {static} -missing ( errors : List , t : MessageLocalizer , field : String , value : String ) : void
 	{method} -page ( sent : Submission , view : EditorArticleView , rendering : Rendering , status : HttpStatus ) : ModelAndView
+	{method} -page ( sent : Submission , view : EditorArticleView , rendering : Rendering , status : HttpStatus , imageAdded : boolean ) : ModelAndView
 	{method}  {static} ~path ( article : UUID ) : String
 	{method} +preview ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
-	{method}  {static} -redirect ( sent : Submission , message : String ) : ModelAndView
+	{method}  {static} -redirect ( sent : Submission ) : ModelAndView
 	{method} -refused ( sent : Submission , version : int , rule : ArticleRuleException ) : ModelAndView
 	{method} +release ( id : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
 	{method} +removeImage ( id : UUID , image : UUID , authentication : Authentication , request : HttpServletRequest , locale : Locale ) : ModelAndView
@@ -505,6 +519,7 @@ class EditorImages {
 	{field} {static} -ROUNDING : double
 	{field} {static} ~URL : String
 	{field} -command : ImageCommand
+	{field} -events : ArticleEventPort
 	{field} {static} -log : Logger
 	{field} -query : ImageQuery
 	{field} -remote : RemoteImageImport
@@ -512,7 +527,7 @@ class EditorImages {
 	{method} ~delete ( image : UUID , editor : String ) : void
 	{method}  {static} -differ ( first : Double , second : Double ) : boolean
 	{method} -fetch ( url : String ) : byte[]
-	{method} ~frame ( framings : Map , editor : String ) : void
+	{method} ~frame ( article : UUID , framings : Map , editor : String ) : void
 	{method} ~framing ( image : UUID ) : ImageFraming
 	{method} -isChanged ( image : UUID , framing : ImageFraming ) : boolean
 	{method}  {static} ~read ( request : HttpServletRequest ) : NewImage
@@ -539,6 +554,7 @@ class EditorViews {
 	{field} -articles : ArticleEditorQuery
 	{field} -time : UserTime
 	{method} ~article ( caller : EditorCaller , frame : EditorFrame , view : EditorArticleView , rendering : Rendering , imageUrl : String ) : EditArticlePage
+	{method}  {static} -conflict ( t : MessageLocalizer , rendering : Rendering , otherText : boolean ) : String
 	{method} -date ( value : Instant ) : String
 	{method}  {static} -deletion ( t : MessageLocalizer , stored : ArticleVariant , asked : boolean ) : Deletion
 	{method} -entry ( frame : EditorFrame , article : EditorArticleSummary ) : Entry

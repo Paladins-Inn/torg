@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
+import de.paladinsinn.torg.cen.domain.event.ArticleChanged;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
@@ -23,6 +24,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockMultipartHttpServletRequest;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,10 +42,12 @@ import static org.mockito.Mockito.when;
 /** The images of the editing page: a new image by file or address, its refusals, and the changed framings (ADR-042). */
 class EditorImagesTest {
     private static final UUID ID = new UUID(0, 1);
+    private static final UUID ARTICLE = new UUID(0, 2);
     private static final String URL = "https://example.org/a.png";
     private static final ImageFraming STORED = ImageFraming.of(ImageFramingMode.FRAME, 0.3333, 0.5, 0.1, 0.2, 0.3, 0.4);
 
     private final ImageCommand command = mock(ImageCommand.class);
+    private final List<ArticleChanged> events = new ArrayList<>();
 
     private EditorImages images(final ImageFraming stored, final RemoteImageImport remote) {
         ImageQuery query = id -> Optional.of(Image.builder().id(id).framing(stored).build());
@@ -51,7 +55,8 @@ class EditorImagesTest {
         if (remote != null) {
             beans.addBean("remote", remote);
         }
-        return new EditorImages(command, query, beans.getBeanProvider(RemoteImageImport.class));
+        return new EditorImages(command, query, beans.getBeanProvider(RemoteImageImport.class),
+                events::add);
     }
 
     private static EditorImages.NewImage url(final ImageFraming framing) {
@@ -144,9 +149,10 @@ class EditorImagesTest {
         EditorImages images = images(STORED, null);
 
         assertThat(images.anyChanged(Map.of(ID, framing))).isTrue();
-        images.frame(Map.of(ID, framing), "syn");
+        images.frame(ARTICLE, Map.of(ID, framing), "syn");
 
         verify(command).frame(ID, framing, new ImageCaller("syn", true));
+        assertThat(events).containsExactly(new ArticleChanged(ARTICLE, ArticleChanged.Change.SAVED));
     }
 
     @Test
@@ -154,12 +160,13 @@ class EditorImagesTest {
         ImageFraming rounded = ImageFraming.of(ImageFramingMode.FRAME, 0.333, 0.5, 0.1, 0.2, 0.3, 0.4);
         EditorImages images = images(STORED, null);
 
-        images.frame(Map.of(ID, rounded), "syn");
+        images.frame(ARTICLE, Map.of(ID, rounded), "syn");
 
         assertThat(images.anyChanged(Map.of(ID, rounded))).isFalse();
         assertThat(images(null, null).anyChanged(Map.of(ID, ImageFraming.CENTRE))).isFalse();
         assertThat(images.anyChanged(Map.of())).isFalse();
         verify(command, never()).frame(any(), any(), any());
+        assertThat(events).isEmpty();
         assertThat(List.of(images.framing(ID), images(null, null).framing(ID)))
                 .containsExactly(STORED, ImageFraming.CENTRE);
     }

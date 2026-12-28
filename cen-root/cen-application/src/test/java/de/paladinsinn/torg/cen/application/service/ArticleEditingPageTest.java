@@ -60,7 +60,8 @@ class ArticleEditingPageTest {
         sources = new InMemoryStores.Sources();
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         service = new ArticleEditorService(articles, sources, FACTIONS,
-                new LinkPolicy("https://dcis.example.org", "https://codex.example.org"), clock, Duration.ofDays(30), InMemoryStores.LINKS);
+                new LinkPolicy("https://dcis.example.org", "https://codex.example.org"), clock, Duration.ofDays(30), InMemoryStores.LINKS,
+                event -> { });
         SourceRef ref = new SourceRef(SourceKind.MISSION, new UUID(0, 1));
         sources.save(new SourceRecord(SourceObject.builder().ref(ref).version(1).name("SYN Mission")
                 .happened(HAPPENED).build(), NOW));

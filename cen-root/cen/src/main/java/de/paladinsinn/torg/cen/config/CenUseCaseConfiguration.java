@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.config;
 import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
@@ -27,6 +28,7 @@ import de.paladinsinn.torg.cen.links.RenderedArticleLinks;
 import de.paladinsinn.torg.cen.links.UnreadArticleLinks;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ResourceBundleMessageSource;
@@ -148,6 +150,17 @@ public class CenUseCaseConfiguration {
     }
 
     /**
+     * The events reach their listeners synchronously, in the thread and the transaction of the use case.
+     *
+     * @param publisher the publisher of the local events.
+     * @return the events of the changes of the articles.
+     */
+    @Bean
+    public ArticleEventPort cenArticleEvents(final ApplicationEventPublisher publisher) {
+        return publisher::publishEvent;
+    }
+
+    /**
      * @param articles the articles.
      * @param sources  the source copies.
      * @param factions the faction catalogue.
@@ -155,6 +168,7 @@ public class CenUseCaseConfiguration {
      * @param clock    the clock.
      * @param properties the configuration, for the lifetime of the drafts.
      * @param articleLinks the links of the rendered articles.
+     * @param events   the events of the changes.
      * @return the use cases of the editors.
      */
     @Bean
@@ -162,9 +176,10 @@ public class CenUseCaseConfiguration {
                                                  final SourcePersistencePort sources,
                                                  final FactionCatalogue factions, final LinkPolicy links,
                                                  final Clock clock, final CenProperties properties,
-                                                 final ArticleLinks articleLinks) {
+                                                 final ArticleLinks articleLinks,
+                                                 final ArticleEventPort events) {
         return new ArticleEditorService(articles, sources, factions, links, clock,
-                properties.getDrafts().getExpiry(), articleLinks);
+                properties.getDrafts().getExpiry(), articleLinks, events);
     }
 
     /**

@@ -21,6 +21,9 @@ import de.paladinsinn.torg.cen.security.EditorCallerFactory;
 import de.paladinsinn.torg.cen.web.CenFrame;
 import de.paladinsinn.torg.cen.web.CenFrames;
 import de.paladinsinn.torg.cen.web.NewsViews;
+import de.paladinsinn.torg.core.application.message.UserToastRequested;
+import de.paladinsinn.torg.core.application.message.UserToastRequested.Severity;
+import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +40,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.support.RequestContextUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -65,6 +67,10 @@ import java.util.function.UnaryOperator;
  *
  * <p>The deletion of the text in one language asks for a confirmation on the page itself, so it needs no JavaScript. It
  * discards the text of the form with the stored one; until the confirmation, nothing is lost.</p>
+ *
+ * <p>The messages about the stored changes come from the events of the use cases ({@link ArticleToastListener}, ADR-024),
+ * one for each change, also if a later step of the same click is refused. This class only asks for the messages that are
+ * no change: a form that is not stored beside another change, and a cancelled deletion.</p>
  */
 @Controller
 @RequestMapping("/editor/articles/{id}")
@@ -78,8 +84,6 @@ public class EditorArticleController {
     static final String GONE = "cen/pages/editorGone";
     /** The template of an image that was dropped into the text. */
     static final String IMAGE = "cen/fragments/imageItem";
-    /** The flash attribute with the key of the message after a redirect. */
-    static final String MESSAGE = "cenMessage";
 
     private static final String PAGE = "page";
     private static final String LANGUAGE = "language";
@@ -89,7 +93,6 @@ public class EditorArticleController {
     /** The codes of {@link ArticleRuleException} with a text of their own below {@code editor.error}. */
     private static final Set<String> DELETION_RULES = Set.of(ArticleRuleException.NO_VARIANT,
             ArticleRuleException.LAST_VARIANT, ArticleRuleException.LAST_COMPLETE);
-    private static final String IMAGE_ADDED = "editor.message.image-added";
     private static final MediaType TEXT = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
 
     private final ArticleEditorQuery articles;
@@ -170,12 +173,8 @@ public class EditorArticleController {
         EditorArticleView view = articles.article(caller, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         ArticleForm form = ArticleForm.of(view.article(), language(language));
-        Map<String, ?> flash = RequestContextUtils.getInputFlashMap(request);
-        String key = flash == null ? null : Objects.toString(flash.get(MESSAGE), null);
-        EditorFrame frame = frame(request, locale, view, form.language());
-        String message = key == null ? null : frame.page().t().text(key);
-        return new ModelAndView(VIEW, PAGE,
-                views.article(caller, frame, view, EditorViews.Rendering.of(form, message, List.of()), ""));
+        return new ModelAndView(VIEW, PAGE, views.article(caller, frame(request, locale, view, form.language()), view,
+                EditorViews.Rendering.of(form, List.of()).withResult(UserToasts.waitFor(request)), ""));
     }
 
     /**
@@ -222,7 +221,7 @@ public class EditorArticleController {
             }
         }
         if (!errors.isEmpty()) {
-            return page(sent, sent.view(), EditorViews.Rendering.of(form, null, errors), HttpStatus.UNPROCESSABLE_CONTENT);
+            return page(sent, sent.view(), EditorViews.Rendering.of(form, errors), HttpStatus.UNPROCESSABLE_CONTENT);
         }
         int version = form.version();
         try {
@@ -234,11 +233,11 @@ public class EditorArticleController {
                 version = editor.saveContent(sent.caller(), sent.id(), version, form.variant(), form.titleImage())
                         .version();
             }
-            images.frame(form.framings(), sent.owner());
+            images.frame(sent.id(), form.framings(), sent.owner());
             if (release) {
                 editor.release(sent.caller(), sent.id(), version);
             }
-            return redirect(sent, release ? "editor.message.released" : "editor.message.saved");
+            return redirect(sent);
         } catch (ArticleRuleException rule) {
             return refused(sent, version, rule);
         }
@@ -296,8 +295,12 @@ public class EditorArticleController {
         } else {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.state")));
         }
-        return page(sent, view, EditorViews.Rendering.of(form.withVersion(version), null, errors),
-                HttpStatus.UNPROCESSABLE_CONTENT);
+        boolean partlyStored = UserToasts.waitFor(sent.request());
+        if (partlyStored && !isStored(form, view.article())) {
+            ask(sent, Severity.WARNING, ArticleToastListener.UNSAVED);
+        }
+        return page(sent, view, EditorViews.Rendering.of(form.withVersion(version), errors),
+                HttpStatus.UNPROCESSABLE_CONTENT, partlyStored);
     }
 
     private static void missing(final List<FieldError> errors, final MessageLocalizer t, final String field,
@@ -319,7 +322,7 @@ public class EditorArticleController {
     @PostMapping("/withdraw")
     public ModelAndView withdraw(@PathVariable("id") final UUID id, final Authentication authentication,
                                  final HttpServletRequest request, final Locale locale) {
-        return run(submission(id, authentication, request, locale), sent -> change(sent, "editor.message.withdrawn",
+        return run(submission(id, authentication, request, locale), sent -> change(sent,
                 () -> editor.withdraw(sent.caller(), id, sent.form().version())));
     }
 
@@ -335,7 +338,7 @@ public class EditorArticleController {
     @PostMapping("/acknowledge")
     public ModelAndView acknowledge(@PathVariable("id") final UUID id, final Authentication authentication,
                                     final HttpServletRequest request, final Locale locale) {
-        return run(submission(id, authentication, request, locale), sent -> change(sent, "editor.message.acknowledged",
+        return run(submission(id, authentication, request, locale), sent -> change(sent,
                 () -> editor.acknowledgeNotice(sent.caller(), id, sent.form().version())));
     }
 
@@ -359,7 +362,7 @@ public class EditorArticleController {
         return run(submission(id, authentication, request, locale), sent -> {
             ArticleForm form = sent.form();
             if (CONFIRM.equals(answer)) {
-                return change(sent, "editor.message.variant-deleted",
+                return change(sent,
                         () -> editor.deleteVariant(sent.caller(), id, form.version(), form.language()),
                         ArticleForm::withoutText);
             }
@@ -368,8 +371,8 @@ public class EditorArticleController {
                 return conflict(sent);
             }
             if (CANCEL.equals(answer)) {
-                return page(sent, sent.view(), EditorViews.Rendering.of(form,
-                        frame(sent).page().t().text("editor.message.variant-kept"), List.of()), HttpStatus.OK);
+                ask(sent, isStored(form, stored) ? Severity.INFO : Severity.WARNING, ArticleToastListener.KEPT);
+                return page(sent, sent.view(), EditorViews.Rendering.of(form, List.of()), HttpStatus.OK);
             }
             return stored.deletionProblem(form.language())
                     .map(code -> refused(sent, form.version(), new ArticleRuleException(code)))
@@ -389,7 +392,7 @@ public class EditorArticleController {
     @PostMapping("/images")
     public ModelAndView addImage(@PathVariable("id") final UUID id, final Authentication authentication,
                                  final HttpServletRequest request, final Locale locale) {
-        return run(submission(id, authentication, request, locale), sent -> change(sent, IMAGE_ADDED,
+        return run(submission(id, authentication, request, locale), sent -> change(sent,
                 () -> attach(sent, sent.form().version(), images.store(EditorImages.read(request), sent.owner()))));
     }
 
@@ -411,7 +414,7 @@ public class EditorArticleController {
             if (!sent.view().article().images().contains(image)) {
                 return conflict(sent);
             }
-            return change(sent, "editor.message.image-removed", () -> {
+            return change(sent, () -> {
                 Article changed = editor.detachImage(sent.caller(), id, sent.form().version(), image);
                 images.delete(image, sent.owner());
                 return changed;
@@ -425,12 +428,12 @@ public class EditorArticleController {
         Article run();
     }
 
-    private ModelAndView change(final Submission sent, final String message, final Command command) {
-        return change(sent, message, command, UnaryOperator.identity());
+    private ModelAndView change(final Submission sent, final Command command) {
+        return change(sent, command, UnaryOperator.identity());
     }
 
     /** Runs the command; {@code left} is what the command leaves of the form. */
-    private ModelAndView change(final Submission sent, final String message, final Command command,
+    private ModelAndView change(final Submission sent, final Command command,
                                 final UnaryOperator<ArticleForm> left) {
         Article changed;
         try {
@@ -439,22 +442,32 @@ public class EditorArticleController {
             return refused(sent, sent.form().version(), rule);
         } catch (ImageInputException refused) {
             MessageLocalizer t = frame(sent).page().t();
-            return page(sent, sent.view(), EditorViews.Rendering.of(sent.form(), null,
+            return page(sent, sent.view(), EditorViews.Rendering.of(sent.form(),
                     List.of(new FieldError(refused.getField(), t.text(refused.getKey())))),
                     HttpStatus.UNPROCESSABLE_CONTENT);
         }
         ArticleForm form = left.apply(sent.form()).rebased(changed);
-        if (form.matches(changed) && !images.anyChanged(form.framings())) {
-            return redirect(sent, message);
+        if (isStored(form, changed)) {
+            return redirect(sent);
         }
-        MessageLocalizer t = frame(sent).page().t();
+        ask(sent, Severity.WARNING, ArticleToastListener.UNSAVED);
         EditorArticleView view = new EditorArticleView(changed, sent.view().source(), sent.view().dcisUrl());
-        return page(sent, view, EditorViews.Rendering.of(form,
-                t.text(message) + " " + t.text("editor.message.unsaved"), List.of()), HttpStatus.OK);
+        return page(sent, view, EditorViews.Rendering.of(form, List.of()), HttpStatus.OK,
+                changed.images().size() > sent.view().article().images().size());
+    }
+
+    private boolean isStored(final ArticleForm form, final Article article) {
+        return form.matches(article) && !images.anyChanged(form.framings());
+    }
+
+    /** Asks for the toast of a message that is no change; a change has an event instead. */
+    private static void ask(final Submission sent, final Severity severity, final String code) {
+        UserToasts.publish(sent.request(), UserToastRequested.of(severity, code));
     }
 
     /**
-     * Stores an image that was dropped on the Markdown editor or pasted into it. The page keeps its unsaved text.
+     * Stores an image that was dropped on the Markdown editor or pasted into it. The page keeps its unsaved text, and its
+     * script names the result: the answer is no page, so it shows no toast of the event.
      *
      * @param id             the id of the article.
      * @param authentication the authentication of the editor.
@@ -511,8 +524,7 @@ public class EditorArticleController {
             List<FieldError> errors = valid || codexUrl.isBlank() ? List.of() : List.of(new FieldError(
                     FieldError.CODEX_URL, frame(sent).page().t().text("editor.error.codex-link")));
             CodexLink codex = new CodexLink(codexUrl, codexText, valid ? MarkdownLinks.link(codexText, codexUrl) : null);
-            return page(sent, sent.view(), new EditorViews.Rendering(sent.form(), null, errors, false, false,
-                            linkQuery, codex),
+            return page(sent, sent.view(), EditorViews.Rendering.links(sent.form(), errors, linkQuery, codex),
                     errors.isEmpty() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT);
         });
     }
@@ -534,7 +546,7 @@ public class EditorArticleController {
             EditorFrame frame = frame(sent);
             List<FieldError> errors = tooLong(frame.page().t(), form);
             if (!errors.isEmpty()) {
-                return page(sent, sent.view(), EditorViews.Rendering.of(form, null, errors),
+                return page(sent, sent.view(), EditorViews.Rendering.of(form, errors),
                         HttpStatus.UNPROCESSABLE_CONTENT);
             }
             var preview = articles.preview(sent.caller(), id, form.variant(), form.titleImage())
@@ -560,17 +572,25 @@ public class EditorArticleController {
 
     private ModelAndView page(final Submission sent, final EditorArticleView view,
                               final EditorViews.Rendering rendering, final HttpStatus status) {
+        return page(sent, view, rendering, status, false);
+    }
+
+    /**
+     * The address of a new image stays in its field until the image is added. An image is the first change of a request,
+     * so a refused request with a message about a change added it.
+     */
+    private ModelAndView page(final Submission sent, final EditorArticleView view,
+                              final EditorViews.Rendering rendering, final HttpStatus status,
+                              final boolean imageAdded) {
         EditorFrame frame = frame(sent.request(), sent.locale(), view, sent.form().language());
-        // The address of a new image stays in its field until the image is added.
-        boolean added = Objects.toString(rendering.message(), "").startsWith(frame.page().t().text(IMAGE_ADDED));
-        String imageUrl = added ? "" : EditorImages.read(sent.request()).url();
-        ModelAndView page = new ModelAndView(VIEW, PAGE, views.article(sent.caller(), frame, view, rendering, imageUrl));
+        String imageUrl = imageAdded ? "" : EditorImages.read(sent.request()).url();
+        ModelAndView page = new ModelAndView(VIEW, PAGE, views.article(sent.caller(), frame, view,
+                rendering.withResult(UserToasts.waitFor(sent.request())), imageUrl));
         page.setStatus(status);
         return page;
     }
 
-    private static ModelAndView redirect(final Submission sent, final String message) {
-        RequestContextUtils.getOutputFlashMap(sent.request()).put(MESSAGE, message);
+    private static ModelAndView redirect(final Submission sent) {
         return new ModelAndView("redirect:" + path(sent.id()) + "?" + LANGUAGE + "=" + sent.form().language());
     }
 
@@ -579,8 +599,8 @@ public class EditorArticleController {
         if (view == null) {
             return gone(sent);
         }
-        return page(sent, view, new EditorViews.Rendering(sent.form().rebased(view.article()), null, List.of(), true,
-                false, null, CodexLink.EMPTY), HttpStatus.CONFLICT);
+        return page(sent, view, EditorViews.Rendering.conflict(sent.form().rebased(view.article())),
+                HttpStatus.CONFLICT, UserToasts.waitFor(sent.request()));
     }
 
     private ModelAndView gone(final Submission sent) {
