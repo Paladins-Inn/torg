@@ -106,9 +106,14 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
             final PageRequest request,
             final OperativeCaller caller) {
         boolean deleted = DeletedEntries.require(includeDeleted, caller, owner.id());
-        boolean controls = !readsAll(caller) && controls(owner, caller);
+        boolean owns = !readsAll(caller) && caller.owns(owner.controller());
+        boolean controls = owns && (!owner.sinceUnknown() || isFirstController(owner));
+        if (owns && !controls) {
+            // Somebody else may have controlled the data object until now.
+            return historySince(owner, OffsetDateTime.now(clock), type, deleted, request, caller);
+        }
         if (controls && owner.controllerSince() != null) {
-            return historySince(owner, type, deleted, request, caller);
+            return historySince(owner, owner.controllerSince(), type, deleted, request, caller);
         }
         Set<HistoryType> visible = EnumSet.of(HistoryType.PUBLIC);
         UUID privateCreator = null;
@@ -140,23 +145,21 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
     }
 
     /**
-     * Whether the caller controls the data object. An owner of an operative without a known time counts only if the
-     * history shows nobody before; otherwise they read like every other user: the public entries without creators and
-     * the own private ones.
+     * An owner of an operative without a known time counts as its first owner only if the history shows nobody before;
+     * otherwise they read the history as if they had taken the operative over just now.
      */
-    private boolean controls(final HistoryOwner owner, final OperativeCaller caller) {
-        return caller.owns(owner.controller()) && (!owner.sinceUnknown()
-                || persistence.isFirstController(owner.type(), owner.id(), owner.controller()));
+    private boolean isFirstController(final HistoryOwner owner) {
+        return persistence.isFirstController(owner.type(), owner.id(), owner.controller());
     }
 
     /**
      * The history for a user who took the data object over (ADR-041): every public entry, the private entries since then,
-     * and the own private entries. The creators of older entries stay hidden, because they name the former owners.
+     * the own private entries, and every private legal entry, because the present owner checks the consents of the
+     * operative (ADR-053). The creators of older entries stay hidden, because they name the former owners.
      */
     private Page<HistoryEntry> historySince(
-            final HistoryOwner owner, final HistoryType type, final boolean deleted, final PageRequest request,
-            final OperativeCaller caller) {
-        OffsetDateTime since = owner.controllerSince();
+            final HistoryOwner owner, final OffsetDateTime since, final HistoryType type, final boolean deleted,
+            final PageRequest request, final OperativeCaller caller) {
         boolean everyPublic = type == null || type == HistoryType.PUBLIC;
         Set<HistoryType> types = everyPublic ? EnumSet.of(HistoryType.PUBLIC) : EnumSet.noneOf(HistoryType.class);
         log.debug("Loading history since the assignment. owner={}, type={}, page={}", owner, type, request.page());

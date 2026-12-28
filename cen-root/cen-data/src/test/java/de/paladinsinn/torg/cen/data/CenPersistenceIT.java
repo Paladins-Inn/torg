@@ -304,12 +304,65 @@ class CenPersistenceIT {
         sources.save(new SourceRecord(about, NOW));
         SourceRef mission = about.ref();
         Article article = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", mission,
-                new ArticleVariant("en", "SYN", "SYN", "[x](https://dcis.example.org/OPERATIVE/"
-                        + refused.ref().id().toString().toUpperCase(java.util.Locale.ROOT) + ")"), NOW));
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW).withLinkedOperatives(Set.of(refused.ref())));
         assertThat(articles.findLinkingTo(refused.ref())).containsExactly(article);
         assertThat(articles.findLinkingTo(allowed.ref())).isEmpty();
-        assertThat(sources.deleteWithoutArticlesReceivedBefore(NOW.plusSeconds(1))).isEqualTo(1);
+        assertThat(sources.deleteWithoutArticlesReceivedBefore(NOW.plusSeconds(1))).isZero();
         assertThat(sources.find(refused.ref())).as("an article links to it").isPresent();
-        assertThat(sources.find(allowed.ref())).isEmpty();
+        assertThat(sources.find(allowed.ref())).as("its consent exists").isPresent();
+    }
+
+    /** A repeated event would be a new object without the copy, and the DCIS repeats a consent for one day only. */
+    @Test
+    void theRetentionKeepsEveryOperativeWithAConsent() {
+        SourceObject allowed = source(SourceKind.OPERATIVE, "SYN Hero").toBuilder().newsConsent(true).build();
+        SourceObject refused = source(SourceKind.OPERATIVE, "SYN Hero").toBuilder().newsConsent(false).build();
+        SourceObject report = source(SourceKind.REPORT, "SYN Report");
+        List.of(allowed, refused, report).forEach(source -> sources.save(new SourceRecord(source, NOW)));
+
+        assertThat(sources.deleteWithoutArticlesReceivedBefore(NOW.plusSeconds(1))).isEqualTo(2);
+
+        assertThat(sources.find(allowed.ref())).isPresent();
+        assertThat(sources.find(refused.ref())).isEmpty();
+    }
+
+    @Test
+    void anOperativeWithoutAStoredDecisionIsNotOffered() {
+        SourceObject hero = source(SourceKind.OPERATIVE, "SYN Hero").toBuilder().newsConsent(true).name("SYN Hero")
+                .build();
+        sources.save(new SourceRecord(hero, NOW));
+        assertThat(sources.search("syn hero", List.of("synthetic"), NOW, 20)).containsExactly(hero);
+        jdbc.update("UPDATE cen_source SET news_consent = NULL WHERE source_id = ?", hero.ref().id());
+        assertThat(sources.search("syn hero", List.of("synthetic"), NOW, 20)).isEmpty();
+    }
+
+    @Test
+    void theLinksOfAFormerArticleAreUnreadUntilItIsSaved() {
+        SourceObject about = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(about, NOW));
+        Article article = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", about.ref(),
+                new ArticleVariant("en", "SYN", "SYN", "SYN"), NOW));
+        assertThat(articles.findWithUnreadLinks()).isEmpty();
+        assertThat(articles.lockWithUnreadLinks(article.id())).isEmpty();
+
+        jdbc.update("UPDATE cen_article SET linked_operatives = NULL");
+        assertThat(articles.findWithUnreadLinks()).containsExactly(article.id());
+        Article unread = articles.lockWithUnreadLinks(article.id()).orElseThrow();
+        assertThat(unread).isEqualTo(article);
+        articles.save(unread);
+        assertThat(articles.findWithUnreadLinks()).isEmpty();
+    }
+
+    @Test
+    void aLockReadsTheCopyWithTheEndOfItsConsent() {
+        SourceObject hero = source(SourceKind.OPERATIVE, "SYN Hero");
+        SourceRecord ended = new SourceRecord(hero, NOW.plusSeconds(5), NOW);
+        sources.save(ended);
+        assertThat(sources.lock(hero.ref())).contains(ended);
+        assertThat(sources.find(hero.ref())).contains(ended);
+        assertThat(sources.lockAll(List.of(hero.ref(), new SourceRef(SourceKind.OPERATIVE, UUID.randomUUID()))))
+                .containsExactly(hero);
+        assertThat(sources.lockAll(List.of())).isEmpty();
+        assertThat(sources.lock(new SourceRef(SourceKind.MISSION, hero.ref().id()))).isEmpty();
     }
 }

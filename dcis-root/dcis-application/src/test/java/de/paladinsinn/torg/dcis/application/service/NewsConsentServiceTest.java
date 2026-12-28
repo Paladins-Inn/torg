@@ -29,6 +29,7 @@ import de.paladinsinn.torg.dcis.domain.event.DcisEvent;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentHoldChanged;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentRepetitionPlanned;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.NewsConsentEvidence;
@@ -528,5 +529,27 @@ class NewsConsentServiceTest {
         commands.retire(FACTION, operative.getId(), owner);
         assertThat(ports.plans).isEmpty();
         assertThat(NewsConsentChange.values()).hasSize(7);
+    }
+
+    @Test
+    void onlyAnAdminLetsEveryConsentBeSentAgain() {
+        grant();
+        clock.now = NOW.plus(Duration.ofDays(30));
+        ports.plans.clear();
+        ports.consented = Set.of(operative.getId());
+        events.clear();
+        for (OperativeCaller other : List.of(owner, JUDGE, OperativeCaller.anonymous(),
+                new OperativeCaller("syn-orga", Set.of("ORGA"), UUID.randomUUID()))) {
+            assertThatThrownBy(() -> repeats.repeatAll(other)).isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        assertThat(ports.plans).isEmpty();
+        assertThat(events).isEmpty();
+        assertThat(repeats.repeatAll(ADMIN)).isEqualTo(1);
+        assertThat(repeats.repeatAll(ADMIN)).as("idempotent").isEqualTo(1);
+        assertThat(events).containsOnly(new NewsConsentRepetitionPlanned(1, ADMIN_ID));
+        assertThat(repeats.findDue()).as("at once").containsExactly(operative.getId());
+        assertThat(repeats.repeat(operative.getId())).isTrue();
+        assertThat(ports.plans.get(operative.getId()).next()).isEqualTo(clock.now.plus(Duration.ofHours(2)));
+        assertThat(ports.evidences).as("no consent changes").hasSize(1);
     }
 }

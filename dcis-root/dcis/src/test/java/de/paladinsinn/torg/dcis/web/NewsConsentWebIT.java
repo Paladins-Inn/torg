@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.dcis.OperativeRace;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
@@ -23,8 +24,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
@@ -58,6 +61,8 @@ class NewsConsentWebIT {
     private UserProfileLogin profileLogin;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private PlatformTransactionManager transactions;
     private MockMvc mvc;
     private TestUserProfiles.Users users;
     private String run;
@@ -168,6 +173,22 @@ class NewsConsentWebIT {
                 .andExpect(content().string(containsString("Declaration 2026-12-28, English")));
     }
 
+    /** The page of the history follows the same rule as the REST API (ADR-053). */
+    @Test
+    void theNewHandlerReadsTheFormerConsentsButNotWhoGaveThem() throws Exception {
+        grant();
+        UUID bob = user("bob").profileId();
+        user("bob").login("HANDLER");
+        jdbc.update("UPDATE torg_user_profile SET name = 'SYN Former' WHERE id = ?", user("alice").profileId());
+        jdbc.update("UPDATE dcis_operative SET owner_profile_id = ?, owner_since = now() WHERE id = ?", bob,
+                operative.getId());
+        mvc.perform(get(url + "/history").with(login("bob", "HANDLER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Granted the consent to be named in Core Earth News")))
+                .andExpect(content().string(not(containsString("SYN Former"))));
+        mvc.perform(get(url + "/history").with(login("carol", "HANDLER")))
+                .andExpect(content().string(not(containsString("Granted the consent"))));
+    }
+
     @ParameterizedTest
     @CsvSource({"admin, 403, 303, true", "orga, 403, 403, true", "judge, 403, 403, true", "commander, 403, 403, false",
             "handler, 403, 403, false"})
@@ -238,5 +259,42 @@ class NewsConsentWebIT {
                 .andExpect(content().string(containsString("id=\"f-profile-error\"")));
         mvc.perform(get(EVIDENCE).queryParam("operative", UUID.randomUUID().toString()).with(admin))
                 .andExpect(content().string(containsString("No evidences found.")));
+    }
+
+    /** Somebody edits the operative while its handler closes the account, which ends the consent. */
+    @Test
+    void theClosingOfTheAccountBesideAChangeOfTheOperativeIsAConflict() throws Exception {
+        grant();
+        UUID profile = user("alice").profileId();
+        MvcResult answer = OperativeRace.during(transactions, jdbc, operative.getId(),
+                () -> mvc.perform(post("/user-profile/" + profile + "/close").with(alice()).with(csrf())).andReturn());
+        assertThat(answer.getResponse().getStatus()).isEqualTo(409);
+        assertThat(answer.getResponse().getContentAsString()).contains("Changed concurrently");
+        assertThat(jdbc.queryForObject("SELECT closed_at IS NULL FROM torg_user_profile WHERE id = ?", Boolean.class,
+                profile)).as("the account stays open").isTrue();
+        assertThat(consented()).isTrue();
+    }
+
+    @Test
+    void onlyAnAdminLetsTheConsentsBeSentAgain() throws Exception {
+        grant();
+        jdbc.update("DELETE FROM dcis_news_consent_repeat WHERE operative_id = ?", operative.getId());
+        String entries = "SELECT count(*) FROM history_entry WHERE owner_id = ?";
+        Integer before = jdbc.queryForObject(entries, Integer.class, operative.getId());
+        for (String role : new String[] {"HANDLER", "ORGA", "JUDGE", "COMMANDER"}) {
+            mvc.perform(post(EVIDENCE + "/repetition").with(login(role.toLowerCase(java.util.Locale.ROOT), role))
+                    .with(csrf())).andExpect(status().isForbidden());
+        }
+        RequestPostProcessor admin = login("admin", "ADMIN");
+        mvc.perform(post(EVIDENCE + "/repetition").with(admin)).andExpect(status().isForbidden());
+        String planned = "SELECT count(*) FROM dcis_news_consent_repeat WHERE operative_id = ? AND next_at <= now()";
+        assertThat(jdbc.queryForObject(planned, Integer.class, operative.getId())).isZero();
+        mvc.perform(get(EVIDENCE).queryParam("lang", "de").with(admin))
+                .andExpect(content().string(containsString("Alle Einwilligungen erneut senden")));
+        String list = EVIDENCE + "?operative=" + operative.getId() + "&profile=&page=1";
+        mvc.perform(post(EVIDENCE + "/repetition").with(admin).with(csrf()).param("returnTo", list))
+                .andExpect(Toasts.redirect(list, "news-consent-repetition-planned"));
+        assertThat(jdbc.queryForObject(planned, Integer.class, operative.getId())).isOne();
+        assertThat(jdbc.queryForObject(entries, Integer.class, operative.getId())).as("no history").isEqualTo(before);
     }
 }

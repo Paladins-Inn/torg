@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentHoldChanged;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentRepetitionPlanned;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
@@ -100,6 +101,16 @@ public class ActionToastListener {
         if (CurrentProfile.is(event.actor())) {
             ActionToasts.publish(publisher::publishEvent, () -> Optional.of(
                     event.held() ? "news-consent-evidence-held" : "news-consent-evidence-released"));
+        }
+    }
+
+    /**
+     * @param event the repetition of the events of all consents, started by an admin.
+     */
+    @EventListener
+    public void on(final NewsConsentRepetitionPlanned event) {
+        if (CurrentProfile.is(event.actor())) {
+            ActionToasts.publish(publisher::publishEvent, () -> Optional.of("news-consent-repetition-planned"));
         }
     }
 

@@ -28,6 +28,14 @@ public interface NewsConsentRepeatPort {
     void plan(UUID operative, Instant changed, Instant next);
 
     /**
+     * Plans the repetitions for every operative with a consent; each plan replaces an earlier one.
+     *
+     * @param now the time that the repetitions count from; the first one is due at once.
+     * @return the number of operatives with a consent.
+     */
+    int planAll(Instant now);
+
+    /**
      * @param now the time of the run.
      * @return the ids of the operatives with a due repetition.
      */

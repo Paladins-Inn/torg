@@ -1,6 +1,6 @@
 = Consents to the Naming in Core Earth News
 include::partial$config.adoc[]
-:description: Withdrawing the consent of a handler on request, reading the evidences of the consents, and holding their deletion.
+:description: Withdrawing the consent of a handler on request, the evidences of the consents, and sending all consents again.
 
 Core Earth News names an operative only with the consent of its handler ({adr-041}). Only the handler grants the consent.
 This page describes what administrators do.
@@ -31,3 +31,24 @@ it afterwards. During a legal dispute, click **Hold the deletion** at the eviden
 administrator clicks **Lift the hold**.
 
 The hold protects the evidence only. To keep the user profile as well, set the retention hold on its page.
+
+[[repetition, Sending the Consents Again]]
+== Sending the Consents Again
+
+Core Earth News learns the consents only from the events of the DCIS. The DCIS sends the event of a changed consent again
+for one day. Core Earth News therefore does not know an older consent in the following cases:
+
+* Core Earth News starts for the first time.
+* The database of Core Earth News was migrated to the version with the consents, or restored from an older backup.
+* Core Earth News did not receive events for more than one day.
+
+Then send all consents again:
+
+. Make sure that Core Earth News runs.
+. Click **Evidences of consents** in the admin menu.
+. Click **Send all consents again**.
+
+The first events leave within a few minutes, and the DCIS repeats them like after a change. You can click the button
+again at any time. No consent changes, and the history of the operatives gets no entry. The log names the number of
+operatives. The property `dcis.news-consent.repeat.enabled` MUST be `true`; see
+xref:dcis/administrators/configuration.adoc[].

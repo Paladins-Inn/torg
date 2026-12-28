@@ -12,6 +12,18 @@
     </div>
     <p>${t.text("news-consent.evidence.hint")}</p>
 
+    <section class="mb-4" aria-labelledby="dcis-news-consent-repetition">
+        <h2 class="h5" id="dcis-news-consent-repetition">${t.text("news-consent.repetition.heading")}</h2>
+        <p id="dcis-news-consent-repetition-hint">${t.text("news-consent.repetition.hint")}</p>
+        <form method="post" action="${view.frame().url(de.paladinsinn.torg.dcis.web.model.Frame.NEWS_CONSENT_EVIDENCE + "/repetition")}">
+            @if(csrf != null)
+                <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+            @endif
+            <input type="hidden" name="returnTo" value="${view.returnTo()}">
+            <button type="submit" class="btn btn-outline-secondary" aria-describedby="dcis-news-consent-repetition-hint"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>${t.text("news-consent.repetition.submit")}</button>
+        </form>
+    </section>
+
     @template.dcis.fragments.errors(errors = view.errors(), t = t, fields = fieldErrors.links(), heading = t.text("news-consent.evidence.errors"))
 
     <form method="get" action="${view.frame().url(de.paladinsinn.torg.dcis.web.model.Frame.NEWS_CONSENT_EVIDENCE)}" class="row g-2 align-items-end mb-4" novalidate>

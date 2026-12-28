@@ -26,7 +26,8 @@ public::
 private::
   Visible to `ADMIN`, `JUDGE`, `ORGA`, the creator of this entry, and the user who controls the data object that
   this history entry belongs to.
-  The owner of an assigned operative sees the entries from the time of the assignment on, and the own ones ({adr-053}).
+  The owner of an assigned operative sees the entries from the time of the assignment on, the own ones, and every legal
+  entry ({adr-053}).
 secret::
     Visible to `ADMIN`, `JUDGE` and `ORGA` only.
 

@@ -200,7 +200,8 @@ The data of an operative names its owner only by the UUID of the user profile. I
 the issuer or subject of the identity, or contact data. The former owner of an assignment and the acting user are never
 published. The evidence of a consent, the version of its declaration, and the reason of its end stay inside the DCIS. The
 field `newsConsent` is an addition to version 1 of the data. The DCIS sends the event `updated` of a changed consent
-again every 2 h for 24 h, with the present state and version of the operative ({adr-041}). A receiver MUST ignore an event
+again every 2 h for 24 h, with the present state and version of the operative ({adr-041}). An admin starts the same
+repetition for all operatives with a consent, for example for a new receiver. A receiver MUST ignore an event
 with a lower version than the one that it has processed. A pseudonymized operative sends `updated` with its pseudonymized
 state: the pseudonym, no description, and no portrait. A receiver MUST recognise it by `pseudonymized`, never by a missing
 owner. A retired operative sends `deleted` with the time of the retirement in `deleted`.

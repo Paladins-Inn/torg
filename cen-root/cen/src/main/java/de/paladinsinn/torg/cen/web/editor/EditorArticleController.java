@@ -288,7 +288,7 @@ public class EditorArticleController {
         } else if (ArticleRuleException.OPERATIVE_CONSENT.equals(rule.getCode())) {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.operative-consent")));
         } else if (ArticleRuleException.LINK_CONSENT.equals(rule.getCode())) {
-            Set<SourceRef> shown = Article.linkedOperatives(List.of(form.variant()));
+            Set<SourceRef> shown = articles.linkedOperatives(form.variant());
             // The links may be in another language than the shown one, so the error names each of them.
             rule.getOperatives().forEach(operative -> errors.add(new FieldError(
                     shown.contains(operative) ? FieldError.TEXT : FieldError.PAGE,

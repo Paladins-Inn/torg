@@ -60,11 +60,11 @@ class OperativeConsentTest {
 
     @Test
     void theLinksOfEveryLanguageCount() {
-        String link = "[x](https://dcis.example/operative/" + ID.toString().toUpperCase(java.util.Locale.ROOT) + "?tab=1)";
         assertThat(article(MISSION, "no link").namedOperatives()).isEmpty();
-        assertThat(article(MISSION, "Syn Runner without a link").linkedOperatives()).isEmpty();
-        assertThat(article(MISSION, "text " + link).namedOperatives()).containsExactly(OPERATIVE);
-        assertThat(article(MISSION, "text", link).linkedOperatives()).as("only in German").containsExactly(OPERATIVE);
+        assertThat(article(MISSION, "text").withLinkedOperatives(Set.of(OPERATIVE)).namedOperatives())
+                .containsExactly(OPERATIVE);
+        assertThat(article(MISSION, "text").withLinkedOperatives(Set.of(OPERATIVE)).toBuilder().linkedOperatives(null)
+                .build().linkedOperatives()).isEmpty();
         assertThat(article(OPERATIVE, "text").namedOperatives()).containsExactly(OPERATIVE);
         assertThat(article(OPERATIVE, "text").linkedOperatives()).isEmpty();
     }
@@ -82,5 +82,32 @@ class OperativeConsentTest {
                 .isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
         assertThat(new ArticleRuleException(ArticleRuleException.LINK_CONSENT, List.of(OPERATIVE)).getOperatives())
                 .containsExactly(OPERATIVE);
+    }
+
+    @Test
+    void aReturnedConsentTellsWhatTheNoticeHid() {
+        Article draft = article(MISSION, "text").noticed(SourceNotice.SOURCE_CONSENT_ENDED, NOW);
+        assertThat(draft.consentReturned(false, NOW.plusSeconds(1)).notice()).as("rendered again").isNull();
+        assertThat(draft.consentReturned(true, NOW).notice()).isEqualTo(SourceNotice.SOURCE_DELETED);
+        Article released = draft.toBuilder().state(ArticleState.RELEASED).build();
+        assertThat(released.consentReturned(false, NOW.plusSeconds(1))).satisfies(article -> {
+            assertThat(article.notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+            assertThat(article.modified()).isEqualTo(NOW.plusSeconds(1));
+            assertThat(article.state()).isEqualTo(ArticleState.RELEASED);
+        });
+        assertThat(released.consentReturned(true, NOW).notice()).isEqualTo(SourceNotice.SOURCE_DELETED);
+    }
+
+    @Test
+    void theCopyRemembersWhenTheConsentEnded() {
+        SourceObject allowed = operative().newsConsent(true).build();
+        SourceObject refused = operative().newsConsent(false).build();
+        SourceRecord first = new SourceRecord(allowed, NOW);
+        assertThat(first.consentEnded()).isNull();
+        SourceRecord ended = first.next(refused, NOW.plusSeconds(1));
+        assertThat(ended.consentEnded()).isEqualTo(ended.received()).isEqualTo(NOW.plusSeconds(1));
+        assertThat(ended.next(refused, NOW.plusSeconds(2))).isEqualTo(
+                new SourceRecord(refused, NOW.plusSeconds(2), NOW.plusSeconds(1)));
+        assertThat(ended.next(allowed, NOW.plusSeconds(3)).consentEnded()).isNull();
     }
 }

@@ -1077,6 +1077,17 @@ class NewsConsentRepetition {
 }
 
 
+class NewsConsentRepetitionPlanned {
+	{field} -actor : UUID
+	{field} -operatives : int
+	{method} +actor () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operatives () : int
+	{method} +toString () : String
+}
+
+
 class NoteToOperatives {
 	{field} {static} +DEFAULT_PERIOD : Period
 	{field} -created : OffsetDateTime
@@ -1747,6 +1758,7 @@ MissionEvent *--  EventHistory : history
 MissionEvent *--  Mission : mission
 MissionEvent ..|>  HistoryEvent
 NewsConsentHoldChanged ..|>  DcisEvent
+NewsConsentRepetitionPlanned ..|>  DcisEvent
 NoteToOperativesEvent *--  DcisChange : change
 NoteToOperativesEvent *--  EventHistory : history
 NoteToOperativesEvent *--  NoteToOperatives : note

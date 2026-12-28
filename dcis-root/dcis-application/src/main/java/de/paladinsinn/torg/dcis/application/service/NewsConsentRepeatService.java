@@ -6,11 +6,15 @@
 package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentRepeatCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.NewsConsentRepeatPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentRepetitionPlanned;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.NewsConsentRepetition;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -26,7 +30,7 @@ import java.util.UUID;
 
 /**
  * Sends the events of changed consents again (ADR-041). The event carries the state of the operative at the time of the
- * repetition and no history: a repetition is no change.
+ * repetition and no history: a repetition is no change. An admin starts the repetition for all consents.
  *
  * @author klenkes74
  * @since 4.2.0
@@ -64,5 +68,17 @@ public class NewsConsentRepeatService implements NewsConsentRepeatCommand {
         events.publish(new OperativeEvent(DcisChange.UPDATED, present, EventHistory.of(null, null)));
         log.info("Event of a news consent sent again. operative={}, consent={}", operative, present.hasNewsConsent());
         return true;
+    }
+
+    @Override
+    public int repeatAll(final OperativeCaller caller) {
+        if (!OperativeVisibility.canSeeNewsConsentEvidence(caller)) {
+            log.info("Repetition of the news consents denied: the caller is no admin. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), null);
+        }
+        int count = repeats.planAll(clock.instant());
+        events.publish(new NewsConsentRepetitionPlanned(count, caller.profileId()));
+        log.info("Events of all news consents are sent again. operatives={}, caller={}", count, caller.logId());
+        return count;
     }
 }

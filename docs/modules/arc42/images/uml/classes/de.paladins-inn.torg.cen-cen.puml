@@ -250,7 +250,9 @@ class CenSecurityConfig {
 
 class CenUseCaseConfiguration {
 	{field} {static} +DRAFT_BUNDLE : String
-	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties ) : ArticleEditorService
+	{method} +cenArticleEditor ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , links : LinkPolicy , clock : Clock , properties : CenProperties , articleLinks : ArticleLinks ) : ArticleEditorService
+	{method} +cenArticleLinkService ( articles : ArticlePersistencePort , sources : SourcePersistencePort , links : ArticleLinks , clock : Clock ) : ArticleLinkService
+	{method} +cenArticleLinks ( renderer : ArticleRenderer ) : ArticleLinks
 	{method} +cenClock () : Clock
 	{method} +cenDcisEventListener ( ingestion : SourceEventCommand , mapper : DcisEventMapper ) : DcisEventListener
 	{method} +cenDraftTemplates () : DraftTemplates
@@ -259,7 +261,8 @@ class CenUseCaseConfiguration {
 	{method} +cenFactionCatalogue ( properties : CenProperties ) : FactionCatalogue
 	{method} +cenLinkPolicy ( properties : CenProperties ) : LinkPolicy
 	{method} +cenNewsQuery ( articles : ArticlePersistencePort , sources : SourcePersistencePort , factions : FactionCatalogue , clock : Clock , properties : CenProperties ) : NewsQueryService
-	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock ) : SourceIngestionService
+	{method} +cenSourceIngestion ( sources : SourcePersistencePort , articles : ArticlePersistencePort , templates : DraftTemplates , factions : FactionCatalogue , clock : Clock , links : ArticleLinks ) : SourceIngestionService
+	{method} +cenUnreadArticleLinks ( links : ArticleLinkCommand ) : UnreadArticleLinks
 }
 
 
@@ -987,6 +990,14 @@ class ProfileLayout {
 }
 
 
+class RenderedArticleLinks {
+	{field} {static} -HREF : Pattern
+	{field} {static} -WITHOUT_IMAGES : ArticleRenderContext
+	{field} -renderer : ArticleRenderer
+	{method} +addresses ( variant : ArticleVariant ) : List
+}
+
+
 class ReportCreatedV1 {
 }
 
@@ -1170,6 +1181,12 @@ class TitleImageView {
 	{method} +rendition () : ImageRendition
 	{method} +src () : String
 	{method} +toString () : String
+}
+
+
+class UnreadArticleLinks {
+	{field} -links : ArticleLinkCommand
+	{method} +afterSingletonsInstantiated () : void
 }
 
 

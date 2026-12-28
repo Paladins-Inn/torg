@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 27. Dezember 2026
+Stand: 28. Dezember 2026
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -242,9 +242,9 @@ Dafür gilt:
    anderer Personen in dem Agenten hat und dass er mindestens 16 Jahre alt ist.
    Ohne diese Erklärung gibt es keine Einwilligung.
    Den Wortlaut und seine Version enthält die [Datenschutzerklärung](/articles/data-protection).
-1. Die Einwilligung umfasst die Nennung in allen Artikeln, die erstellt werden, solange sie besteht, gleich ob der
+1. Die Einwilligung umfasst die Nennung in allen Artikeln, die veröffentlicht werden, solange sie besteht, gleich ob der
    Artikel von dem Agenten, einer Mission, einem Bericht oder einer Notiz an Agenten handelt.
-   Core Earth News prüft sie auch bei der Veröffentlichung eines Artikels.
+   Core Earth News prüft sie bei der Veröffentlichung eines Artikels.
 1. Der Führungsoffizier kann die Einwilligung jederzeit im DCIS widerrufen.
    Ein Admin schaltet sie auf seinen Wunsch aus.
    Der Widerruf gilt für die Zukunft: **Bereits veröffentlichte Artikel bleiben bestehen.**

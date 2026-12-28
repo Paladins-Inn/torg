@@ -169,13 +169,15 @@ class HistoryServiceTest {
         Operative operative = Operative.newFor(OWNER_ID, CLOCK);
         HistoryOwner unknown = HistoryOwner.of(operative.toBuilder().id(owner.id()).ownerSince(null).build());
         HistoryEntry foreign = entry(OTHER_ID, OffsetDateTime.now(CLOCK));
-        when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC), OWNER_ID, false,
-                PAGE)).thenReturn(new Page<>(List.of(foreign), 0, 20, 1));
+        HistoryEntry legal = foreign.toBuilder().created(foreign.getCreated().minusDays(1)).legal(true).build();
+        when(persistence.findForController(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC),
+                OWNER_ID, foreign.getCreated(), false, PAGE))
+                .thenReturn(new Page<>(List.of(legal), 0, 20, 1));
         when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.of(HistoryType.PUBLIC,
                 HistoryType.PRIVATE), null, false, PAGE)).thenReturn(new Page<>(List.of(foreign), 0, 20, 1));
 
         assertThat(service.history(unknown, null, false, PAGE, OWNER).content())
-                .extracting(HistoryEntry::getCreator).as("like every other reader").containsOnlyNulls();
+                .extracting(HistoryEntry::getCreator).as("like a new owner").containsOnlyNulls();
 
         when(persistence.isFirstController(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID)).thenReturn(true);
         assertThat(service.history(unknown, null, false, PAGE, OWNER).content())

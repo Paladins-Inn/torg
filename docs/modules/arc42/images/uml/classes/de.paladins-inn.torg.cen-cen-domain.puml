@@ -1,7 +1,6 @@
 @startuml
 
 class Article {
-	{field} {static} -OPERATIVE_LINK : Pattern
 	{field} -created : Instant
 	{field} -edited : boolean
 	{field} -faction : String
@@ -16,6 +15,7 @@ class Article {
 	{method} +attachImage ( image : UUID , now : Instant ) : Article
 	{method}  {static} +builder () : ArticleBuilder
 	{method} +completeVariants () : List
+	{method} +consentReturned ( sourceDeleted : boolean , now : Instant ) : Article
 	{method} +created () : Instant
 	{method} +deletionProblem ( language : String ) : Optional
 	{method} +detachImage ( image : UUID , now : Instant ) : Article
@@ -31,7 +31,6 @@ class Article {
 	{method} +isExpired ( now : Instant , expiry : Duration ) : boolean
 	{method} +isUneditedDraft () : boolean
 	{method} +linkedOperatives () : Set
-	{method}  {static} +linkedOperatives ( variants : Collection ) : Set
 	{method} +modified () : Instant
 	{method} +namedOperatives () : Set
 	{method} +notice () : SourceNotice
@@ -51,6 +50,7 @@ class Article {
 	{method} +variantFor ( language : String ) : Optional
 	{method} +variants () : Map
 	{method} +version () : int
+	{method} +withLinkedOperatives ( operatives : Set ) : Article
 	{method} +withTitleImage ( image : UUID , now : Instant ) : Article
 	{method} +withVariant ( variant : ArticleVariant , now : Instant ) : Article
 	{method} +withdraw ( now : Instant ) : Article
@@ -77,6 +77,7 @@ class ArticleBuilder {
 	{method} +faction ( faction : String ) : ArticleBuilder
 	{method} +id ( id : UUID ) : ArticleBuilder
 	{method} +images ( images : List ) : ArticleBuilder
+	{method} +linkedOperatives ( linkedOperatives : Set ) : ArticleBuilder
 	{method} +modified ( modified : Instant ) : ArticleBuilder
 	{method} +notice ( notice : SourceNotice ) : ArticleBuilder
 	{method} +released ( released : Instant ) : ArticleBuilder
@@ -196,6 +197,16 @@ class LinkPolicy {
 	{method}  {static} -parse ( value : String ) : URI
 	{method}  {static} -port ( uri : URI ) : int
 	{method}  {static} -trimmed ( value : String ) : String
+}
+
+
+class OperativeLinks {
+	{field} {static} -OPERATIVE : String
+	{method}  {static} -decoded ( segment : String ) : String
+	{method}  {static} -id ( segment : String ) : Optional
+	{method}  {static} +in ( addresses : Collection ) : Set
+	{method}  {static} -operative ( address : String ) : Optional
+	{method}  {static} -segments ( address : String ) : Deque
 }
 
 
@@ -321,9 +332,12 @@ class SourceObjectBuilder {
 
 
 class SourceRecord {
+	{field} -consentEnded : Instant
 	{field} -received : Instant
+	{method} +consentEnded () : Instant
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +next ( next : SourceObject , now : Instant ) : SourceRecord
 	{method} +received () : Instant
 	{method} +source () : SourceObject
 	{method} +toString () : String
@@ -343,10 +357,12 @@ class SourceRef {
 
 
 Article "1" o-- "0..*"  ArticleVariant : variants
+Article "1" o-- "0..*"  SourceRef : linkedOperatives
 Article *--  ArticleState : state
 Article *--  SourceNotice : notice
 Article *--  SourceRef : source
 ArticleBuilder "1" o-- "0..*"  ArticleVariant : variants
+ArticleBuilder "1" o-- "0..*"  SourceRef : linkedOperatives
 ArticleBuilder -->  ArticleState : state
 ArticleBuilder -->  SourceNotice : notice
 ArticleBuilder -->  SourceRef : source

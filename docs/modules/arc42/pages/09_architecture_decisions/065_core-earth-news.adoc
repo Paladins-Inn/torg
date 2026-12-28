@@ -67,7 +67,7 @@ and write the text, the teaser, and the images. Readers do not sign in.
   states, the notices of source changes, the expiry rule, the faction catalogue, the link rules, and the editor scope.
 
 | cen-application
-| The driving ports (`*Command`, `*Query`), the driven ports (`*PersistencePort`, `DraftTemplates`), the framework-free
+| The driving ports (`*Command`, `*Query`), the driven ports (`*PersistencePort`, `DraftTemplates`, `ArticleLinks`), the framework-free
   use-case services, and the view models of the public pages and of the editor.
 
 | cen-data
@@ -90,7 +90,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
 
 . **Start version.** The first release of `cen-root`, `cen-data-schema`, and `cen-data-open` is `0.1.0` ({adr-048}).
 . **No update rules before 1.0.0.** Until the release `1.0.0` of `cen-root`, CEN follows no update rules:
-** Schema changes need no expand and contract across deployments ({adr-011}).
+** Schema changes need no expand and contract across deployments ({adr-011}). CEN stops while its schema is migrated: no
+   instance of the former version runs beside the database updater or the new version.
 ** Incompatible versions of the user interface, the events, and the schema are not maintained in parallel.
 ** On an instruction of the project owner, the Liquibase changelogs of CEN MAY be squashed or changed without regard
    to the checksums and identities of applied changesets ({adr-047}). The guard files of the changelogs change with
@@ -142,7 +143,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
   source object creates a draft for each of its factions that the faction catalogue lists; a decision point creates
   a draft for every faction of the catalogue. A draft has one variant in `en`, rendered from the templates of the
   resource bundle `i18n/cen-drafts`. A source object of no listed faction gets no draft.
-. **Consent for operatives.** CEN uses an operative only while its handler consents to the naming ({adr-041}). The field
+. **Consent for operatives.** CEN uses an operative only while its handler consents to the naming ({adr-041}). The consent
+  covers the articles that are published while it exists, so the release of an article is the check that counts. The field
   `newsConsent` of the last event decides; a missing field means no consent.
 ** Without a consent, the source copy holds only the ID, the version, the factions, the times, the flag `pseudonymized`,
    and the missing consent. It gets no draft, and the link picker does not offer it.
@@ -150,12 +152,25 @@ and write the text, the teaser, and the images. Readers do not sign in.
    has no article about it. This also applies to a new consent after a withdrawal.
 ** An article depends on the consent for an operative if it is about the operative, or if one of its language variants has
    a DCIS link to the operative. An operative without a source copy counts as an operative without a consent.
+** Only a link that readers can follow counts, whatever its Markdown looks like. The port `ArticleLinks` takes the
+   addresses from the rendered and sanitised HTML of the pages. The domain decodes and normalises their paths and
+   recognises `/operative/<id>`.
+** The article stores the ids of these operatives (column `linked_operatives`). The release, the notices, and the
+   retention use this column only, so they always agree. For an article without a stored value, the application reads the
+   links when it starts, before it receives events or requests.
 ** An article MUST NOT be released without the consent for each operative that it depends on. A change that adds such a
    link to a released article is refused. The check uses the source copies and never the notice.
+** The check locks the source copies of the operatives until the change is stored (`FOR SHARE`), and an event locks the
+   copy before it looks for articles. So either the event finds the new link, or the editor sees the end of the consent.
 ** When a consent ends, CEN reduces the copy and deletes the unedited draft about the operative. Every other article that
    depends on the consent keeps its state and its text and gets the notice `SOURCE_CONSENT_ENDED`. A released article
    stays released, and an editor MAY change or withdraw it.
-** A new consent removes the notice `SOURCE_CONSENT_ENDED`.
+** The copy stores when the consent ended. An event without a consent also gives the notice to an article that links to the
+   operative, has no such notice, and did not change since then. A notice that an editor acknowledged does not come back.
+** A new consent replaces the notice `SOURCE_CONSENT_ENDED`, because this notice hid every other change: by
+   `SOURCE_DELETED` if the source object of the article is deleted, else by `SOURCE_CHANGED`. An unedited draft gets no
+   `SOURCE_CHANGED`, because its text follows the source. The article can be released. The same applies to the first event
+   of an unknown operative with a consent.
 ** CEN does not recognise the name of an operative without a link. The editor is responsible for it, and the editing page
    says so.
 ** Operatives that CEN stored before it knew the consent count as operatives without a consent. CEN applies the rules for
@@ -163,7 +178,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
 . **Idempotency.** The listener of `torg-events` receives the event data without the CloudEvent attribute `id`, so CEN
   detects repeated deliveries by the state: an event whose `version` is lower than the stored one is stale, and an
   event whose publishable fields are equal to the stored copy (SHA-256 fingerprint) is a repetition. Both change
-  nothing.
+  nothing, apart from a missing notice about the end of a consent. CEN cuts the times of an event to microseconds, the
+  precision of the database, before it compares them.
 . **States.** An article has one of the following states.
 +
 [cols="<.<1m,<.<4a", options="header", frame="topbot", grid="rows"]
@@ -217,7 +233,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   new draft from later events.
 . **Retention of source copies.** The same job deletes a source copy that has no article any more when its last event
   is older than `cen.sources.retention` (default `P90D`). A later event of the object starts again with a new copy and
-  new drafts. The job keeps the copy of an operative while an article links to the operative.
+  new drafts. The job keeps the copy of an operative while an article links to the operative or its consent exists.
 
 === Factions
 
@@ -465,6 +481,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   the former name.
 * Events are sent without an outbox ({adr-003}). If the event of a withdrawal is lost, CEN keeps the consent until the
   DCIS sends the event again ({adr-041}).
+* CEN learns the consents that are older than its first start only after an admin of the DCIS sends all consents again
+  ({adr-041}).
 * The idempotency by state instead of by `ce-id` repeats the processing of a repeated event with changed content only
   when the DCIS really changed the object, so the result is the same.
 
@@ -478,6 +496,10 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-28
 | The purge of the user profiles uses the shared job of `torg-security` ({adr-064}).
+| 2026-12-28
+| The links to operatives come from the rendered text and are stored with the article. Locks order the check of an editor
+  and the event of a withdrawal. A new consent replaces the notice `SOURCE_CONSENT_ENDED` instead of removing it. The
+  retention keeps every operative with a consent. CEN stops during its migration.
 | 2026-12-28
 | Only the pseudonymisation replaces the notice `SOURCE_CONSENT_ENDED`. The DCIS repeats the event of a changed consent.
 | 2026-12-27

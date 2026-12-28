@@ -93,3 +93,17 @@ A daily job deletes the due profiles. It first replaces the profile as the owner
 
 The database updater MUST apply the schema of `cen-data-schema` before the rollout. It creates the tables of the
 system information too; without them, Core Earth News does not start.
+
+[[update, Update]]
+== Update
+
+Until the version `1.0.0`, Core Earth News stops while its database is migrated ({adr-065}). Never run two versions side by
+side:
+
+. Scale Core Earth News to zero pods, or use the deployment strategy `Recreate`.
+. Run the database updater.
+. Start the new version. Its first start reads the links of the existing articles and takes a little longer.
+
+After the first start, and after the update to the version with the consents for operatives, an administrator of the DCIS
+MUST xref:dcis/administrators/news-consents.adoc#repetition[send all consents again]. Otherwise Core Earth News treats the
+operatives as operatives without a consent.

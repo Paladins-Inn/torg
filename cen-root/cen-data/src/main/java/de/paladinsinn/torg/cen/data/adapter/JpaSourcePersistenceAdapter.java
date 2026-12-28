@@ -42,8 +42,17 @@ public class JpaSourcePersistenceAdapter implements SourcePersistencePort {
 
     @Override
     public Optional<SourceRecord> find(final SourceRef ref) {
-        return repository.findById(key(ref))
-                .map(entity -> new SourceRecord(mapper.toDomain(entity), entity.getReceived()));
+        return repository.findById(key(ref)).map(this::record);
+    }
+
+    @Override
+    @Transactional
+    public Optional<SourceRecord> lock(final SourceRef ref) {
+        return repository.lockByKey(key(ref)).map(this::record);
+    }
+
+    private SourceRecord record(final SourceEntity entity) {
+        return new SourceRecord(mapper.toDomain(entity), entity.getReceived(), entity.getConsentEnded());
     }
 
     @Override
@@ -57,6 +66,7 @@ public class JpaSourcePersistenceAdapter implements SourcePersistencePort {
         });
         mapper.update(record.source(), entity);
         entity.setReceived(record.received());
+        entity.setConsentEnded(record.consentEnded());
         repository.save(entity);
     }
 
@@ -66,6 +76,16 @@ public class JpaSourcePersistenceAdapter implements SourcePersistencePort {
             return List.of();
         }
         return repository.findByKeyIn(refs.stream().map(JpaSourcePersistenceAdapter::key).toList()).stream()
+                .map(mapper::toDomain).toList();
+    }
+
+    @Override
+    @Transactional
+    public List<SourceObject> lockAll(final Collection<SourceRef> refs) {
+        if (refs.isEmpty()) {
+            return List.of();
+        }
+        return repository.lockByKeyIn(refs.stream().map(JpaSourcePersistenceAdapter::key).toList()).stream()
                 .map(mapper::toDomain).toList();
     }
 

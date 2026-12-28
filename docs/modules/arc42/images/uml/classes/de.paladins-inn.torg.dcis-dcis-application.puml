@@ -950,15 +950,15 @@ class HistoryService {
 	{field} {static} -log : Logger
 	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +allowedTypes ( caller : OperativeCaller ) : Set
-	{method} -controls ( owner : HistoryOwner , caller : OperativeCaller ) : boolean
 	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
 	{method} -defaultTexts () : Predicate
 	{method} ~eraseTypedTexts ( operative : HistoryOwner ) : int
 	{method} ~erasedFor ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
-	{method} -historySince ( owner : HistoryOwner , type : HistoryType , deleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -historySince ( owner : HistoryOwner , since : OffsetDateTime , type : HistoryType , deleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
 	{method}  {static} -isErasable ( entry : HistoryEntry ) : boolean
+	{method} -isFirstController ( owner : HistoryOwner ) : boolean
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
 	{method} -registrationText ( action : HistoryAction , type : HistoryOwnerType ) : Pattern
 }
@@ -1240,6 +1240,7 @@ class NewsConsentRecorder {
 interface NewsConsentRepeatCommand {
 	{method}  {abstract} +findDue () : List
 	{method}  {abstract} +repeat ( operative : UUID ) : boolean
+	{method}  {abstract} +repeatAll ( caller : OperativeCaller ) : int
 }
 
 
@@ -1247,6 +1248,7 @@ interface NewsConsentRepeatPort {
 	{method}  {abstract} +find ( operative : UUID ) : Optional
 	{method}  {abstract} +findDue ( now : Instant ) : List
 	{method}  {abstract} +plan ( operative : UUID , changed : Instant , next : Instant ) : void
+	{method}  {abstract} +planAll ( now : Instant ) : int
 	{method}  {abstract} +take ( operative : UUID , due : Instant , next : Instant ) : boolean
 }
 
@@ -1257,6 +1259,7 @@ class NewsConsentRepeatService {
 	{field} -repetition : NewsConsentRepetition
 	{method} +findDue () : List
 	{method} +repeat ( operative : UUID ) : boolean
+	{method} +repeatAll ( caller : OperativeCaller ) : int
 }
 
 

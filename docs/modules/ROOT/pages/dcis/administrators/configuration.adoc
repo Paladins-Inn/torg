@@ -260,3 +260,16 @@ An instance of the old version would write the old tables after the copy, so no 
 while the database updater runs.
 Use the strategy `Recreate`, or scale the DCIS to zero pods, for this one rollout; the downtime is a few minutes.
 Owners of API keys of the first version create new keys; every other key keeps working ({adr-064}).
+
+[[rollout-news-consent, Rollout of the Consents]]
+=== Rollout of the Consents
+
+The first release with the consents to the naming in Core Earth News needs the deployment strategy `Recreate` for its one
+rollout ({adr-041}). An instance of the former version does not know the consents. If it runs beside the new version, it
+assigns or deletes an operative, or closes an account, without ending the consent.
+
+. Set the strategy to `Recreate`, or scale the DCIS to zero pods.
+. Roll out the release.
+. Set the strategy back to its former value.
+
+After the first start of Core Earth News, xref:dcis/administrators/news-consents.adoc#repetition[send all consents again].

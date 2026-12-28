@@ -58,7 +58,18 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
 
     @Override
     public List<Article> findLinkingTo(final SourceRef operative) {
-        return repository.findLinkingTo("/operative/" + operative.id()).stream().map(mapper::toDomain).toList();
+        return repository.findLinkingTo(operative.id()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public List<UUID> findWithUnreadLinks() {
+        return repository.findWithUnreadLinks();
+    }
+
+    @Override
+    @Transactional
+    public Optional<Article> lockWithUnreadLinks(final UUID id) {
+        return repository.lockWithUnreadLinks(id).map(mapper::toDomain);
     }
 
     @Override

@@ -942,3 +942,10 @@ include::attachment$bdd/dcis/operative-news-consent.feature[lines=344..347,inden
 ----
 include::attachment$bdd/dcis/operative-news-consent.feature[lines=350..354,indent=0]
 ----
+
+==== Sending all consents again
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=356..370,indent=0]
+----

@@ -96,7 +96,8 @@ public interface HistoryPersistencePort {
 
     /**
      * Pages the entries of a data object for its controlling user who took it over from somebody else (ADR-041), newest
-     * first, with the names of the user profiles of their creators.
+     * first, with the names of the user profiles of their creators. The {@code private} legal entries are returned
+     * whatever their time and their creator.
      *
      * @param ownerType      the kind of the data object.
      * @param ownerId        the id of the data object.

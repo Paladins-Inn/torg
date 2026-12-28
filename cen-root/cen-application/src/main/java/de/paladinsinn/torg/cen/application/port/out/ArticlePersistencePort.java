@@ -33,9 +33,24 @@ public interface ArticlePersistencePort {
 
     /**
      * @param operative the key of an operative.
-     * @return the articles of all factions with a language variant that links to the page of the operative in the DCIS.
+     * @return the articles of all factions with a language variant that links to the page of the operative in the DCIS
+     *         ({@link Article#linkedOperatives()}).
      */
     List<Article> findLinkingTo(SourceRef operative);
+
+    /**
+     * @return the ids of the articles that were stored before their links to operatives were.
+     */
+    List<UUID> findWithUnreadLinks();
+
+    /**
+     * Reads an article whose links are not read yet and holds it until the end of the transaction. A parallel call waits
+     * and then finds nothing.
+     *
+     * @param id the id of the article.
+     * @return the article; empty if its links are read or it is gone.
+     */
+    Optional<Article> lockWithUnreadLinks(UUID id);
 
     /**
      * Finds a page of the work list, sorted by the state in the order of {@link ArticleState}, then the latest change

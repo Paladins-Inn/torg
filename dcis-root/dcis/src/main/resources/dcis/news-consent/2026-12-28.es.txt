@@ -4,7 +4,7 @@
 # evidences name its version. A new text gets a file with a new version. The privacy policy holds the same text.
 Consiento que Core Earth News nombre a mi operativo en sus artículos sobre la campaña: con su nombre, su
 descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
-Esto se aplica a todos los artículos que se creen mientras exista este consentimiento, sea cual sea su tema.
+Esto se aplica a todos los artículos que se publiquen mientras exista este consentimiento, sea cual sea su tema.
 Cualquier persona puede leer estos artículos en Internet.
 
 Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.

@@ -10,7 +10,7 @@ import lombok.Builder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +19,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * An article of one faction about one source object (ADR-065). The article is immutable; every command returns a new
@@ -45,16 +43,14 @@ import java.util.regex.Pattern;
  * @param titleImage the title image, one of {@code images}, or {@code null}.
  * @param images     the ids of the attached images of the shared image function, in their order.
  * @param variants   the language variants by language code.
+ * @param linkedOperatives the operatives that a language variant links to, as readers can follow the links; a name
+ *                         without a link is not recognised. The use cases set them whenever a variant changes.
  */
 @Builder(toBuilder = true)
 public record Article(UUID id, int version, String faction, SourceRef source, ArticleState state, boolean edited,
                       SourceNotice notice, Instant created, Instant modified, Instant released, Instant withdrawn,
-                      UUID titleImage, List<UUID> images, Map<String, ArticleVariant> variants) {
-    /** A link to the page of an operative in the DCIS, whatever its scheme and its host are written like. */
-    private static final Pattern OPERATIVE_LINK = Pattern.compile(
-            "/operative/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", Pattern.CASE_INSENSITIVE);
-
-
+                      UUID titleImage, List<UUID> images, Map<String, ArticleVariant> variants,
+                      Set<SourceRef> linkedOperatives) {
     /**
      * Checks the mandatory parts and copies the collections.
      */
@@ -65,28 +61,16 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         Objects.requireNonNull(state, "state");
         images = images == null ? List.of() : List.copyOf(images);
         variants = variants == null ? Map.of() : Map.copyOf(variants);
+        linkedOperatives = linkedOperatives == null ? Set.of()
+                : Collections.unmodifiableSet(new LinkedHashSet<>(linkedOperatives));
     }
 
     /**
-     * @return the operatives that a language variant links to (ADR-065). A name without a link is not recognised.
+     * @param operatives the operatives that the language variants link to.
+     * @return the article with these operatives; nothing else changes.
      */
-    public Set<SourceRef> linkedOperatives() {
-        return linkedOperatives(sortedVariants());
-    }
-
-    /**
-     * @param variants language variants, stored or not.
-     * @return the operatives that they link to.
-     */
-    public static Set<SourceRef> linkedOperatives(final Collection<ArticleVariant> variants) {
-        Set<SourceRef> linked = new LinkedHashSet<>();
-        for (ArticleVariant variant : variants) {
-            Matcher links = OPERATIVE_LINK.matcher(String.join("\n", variant.title(), variant.teaser(), variant.text()));
-            while (links.find()) {
-                linked.add(new SourceRef(SourceKind.OPERATIVE, UUID.fromString(links.group(1))));
-            }
-        }
-        return linked;
+    public Article withLinkedOperatives(final Set<SourceRef> operatives) {
+        return toBuilder().linkedOperatives(operatives).build();
     }
 
     /**
@@ -98,7 +82,7 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         if (source.kind() == SourceKind.OPERATIVE) {
             named.add(source);
         }
-        named.addAll(linkedOperatives());
+        named.addAll(linkedOperatives);
         return named;
     }
 
@@ -115,7 +99,7 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
     public static Article draft(final UUID id, final String faction, final SourceRef source,
                                 final ArticleVariant variant, final Instant now) {
         return new Article(id, 0, faction, source, ArticleState.DRAFT, false, null, now, now, null, null, null,
-                List.of(), Map.of(variant.language(), variant));
+                List.of(), Map.of(variant.language(), variant), Set.of());
     }
 
     /**
@@ -350,6 +334,20 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         boolean stays = this.notice == SourceNotice.SOURCE_PSEUDONYMIZED
                 || this.notice == SourceNotice.SOURCE_CONSENT_ENDED && notice != SourceNotice.SOURCE_PSEUDONYMIZED;
         return toBuilder().notice(stays ? this.notice : notice).modified(now).build();
+    }
+
+    /**
+     * Replaces the notice {@code SOURCE_CONSENT_ENDED} when every named operative has a consent again. That notice hid
+     * every other change of the source, so the editor learns that the source is deleted or may have changed. The text of
+     * an unedited draft follows its source, so it needs no notice about a change.
+     *
+     * @param sourceDeleted whether the source object of the article is deleted.
+     * @param now           the current time.
+     * @return the article with the other notice.
+     */
+    public Article consentReturned(final boolean sourceDeleted, final Instant now) {
+        SourceNotice next = isUneditedDraft() ? null : SourceNotice.SOURCE_CHANGED;
+        return toBuilder().notice(sourceDeleted ? SourceNotice.SOURCE_DELETED : next).modified(now).build();
     }
 
     /**

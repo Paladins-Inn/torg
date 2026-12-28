@@ -112,6 +112,15 @@ class NewsConsentFixture implements NewsConsentEvidencePersistencePort, NewsCons
         plans.put(operative, new Plan(changed, next));
     }
 
+    /** The operatives with a consent. */
+    Set<UUID> consented = Set.of();
+
+    @Override
+    public int planAll(final Instant now) {
+        consented.forEach(operative -> plan(operative, now, now));
+        return consented.size();
+    }
+
     @Override
     public List<UUID> findDue(final Instant now) {
         return plans.entrySet().stream().filter(plan -> !plan.getValue().next().isAfter(now)).map(Map.Entry::getKey)

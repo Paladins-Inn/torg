@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.out.NewsConsentRepeatPort;
-import de.paladinsinn.torg.dcis.data.model.NewsConsentRepeat;
 import de.paladinsinn.torg.dcis.data.repository.NewsConsentRepeatRepository;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -35,11 +34,13 @@ public class JpaNewsConsentRepeatAdapter implements NewsConsentRepeatPort {
     @Override
     @Transactional
     public void plan(final UUID operative, final Instant changed, final Instant next) {
-        NewsConsentRepeat plan = new NewsConsentRepeat();
-        plan.setOperative(operative);
-        plan.setChanged(changed);
-        plan.setNext(next);
-        repository.saveAndFlush(plan);
+        repository.plan(operative, changed, next);
+    }
+
+    @Override
+    @Transactional
+    public int planAll(final Instant now) {
+        return repository.planAll(now);
     }
 
     @Override

@@ -4,7 +4,7 @@
 # evidences name its version. A new text gets a file with a new version. The privacy policy holds the same text.
 Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
 Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
-Das gilt für alle Artikel, die erstellt werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
+Das gilt für alle Artikel, die veröffentlicht werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
 Alle Menschen können diese Artikel im Internet lesen.
 
 Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.

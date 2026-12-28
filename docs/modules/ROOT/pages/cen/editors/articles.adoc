@@ -110,7 +110,6 @@ title image empties the field in all other languages.
 * **Torg Codex:** Paste the address of a page in the Torg Codex, enter the text of the link, and click **Check and
   insert the link**. Core Earth News accepts only addresses of the Torg Codex.
 
-[[release, Preview, Release, and Withdrawal]]
 [[consent, Consent for Operatives]]
 == Consent for Operatives
 
@@ -124,9 +123,12 @@ Name an operative only with the consent of its handler. The handler gives the co
 
 When a consent ends, an article that nobody edited is deleted. Every other article about the operative or with a link to it
 gets the notice **The handler of an operative no longer consents to its naming**. A released article stays public: decide
-whether you change or withdraw it. The notice goes when the handler consents again. If you acknowledge it, you still need
-the consent for the next release.
+whether you change or withdraw it. If you acknowledge the notice, you still need the consent for the next release.
 
+When the handler consents again, you can release the article. The notice then says that the source has changed or was
+deleted, because you did not see such changes before. Check the text, and acknowledge the notice.
+
+[[release, Preview, Release, and Withdrawal]]
 == Preview, Release, and Withdrawal
 
 . Click **Preview**. A new tab shows the article and its teasers as readers will see them. The preview saves nothing.

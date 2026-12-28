@@ -379,6 +379,22 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+  /api/news-consent-evidence/repetition:
+    post:
+      operationId: repeatNewsConsents
+      tags: [news-consent]
+      summary: >-
+        Sends the event of every operative with a consent again, for example after the first start of Core Earth News. The
+        first events leave within a few minutes. A second call starts the repetition again. No history entry is written.
+        ADMIN only. Needs a bearer token.
+      responses:
+        '200':
+          description: The repetition is planned.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/NewsConsentRepetition'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
   /api/news-consent-evidence/{id}/hold:
     put:
       operationId: holdNewsConsentEvidence
@@ -559,7 +575,7 @@ components:
     NewsConsentForbidden:
       description: >-
         Only the owner grants a consent, only the owner and ADMIN withdraw it, only the owner, ORGA, JUDGE, and ADMIN read
-        it, and only ADMIN reads and holds the evidences.
+        it, and only ADMIN reads and holds the evidences and sends the consents again.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -697,6 +713,12 @@ components:
         profileDeleted: {type: string, format: date-time}
         deleteAfter: {type: string, format: date-time, description: The end of the retention; absent while the user profile exists.}
         heldSince: {type: string, format: date-time, description: The time since which the deletion is held.}
+    NewsConsentRepetition:
+      type: object
+      additionalProperties: false
+      required: [operatives]
+      properties:
+        operatives: {type: integer, minimum: 0, description: The number of operatives with a consent.}
     NewsConsentEvidencePage:
       type: object
       additionalProperties: false

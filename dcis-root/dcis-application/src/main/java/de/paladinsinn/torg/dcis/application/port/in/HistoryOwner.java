@@ -27,7 +27,8 @@ import java.util.UUID;
  * @param controller the id of the user profile that controls the data object (for an operative: its owner); may see
  *                   its private entries. {@code null} if nobody controls it.
  * @param controllerSince the time since which the user controls the data object: the user reads private entries only
- *                   from then on and sees no creator of older entries. {@code null} without such a limit.
+ *                   from then on, apart from the own and the legal ones, and sees no creator of older entries. {@code
+ *                   null} without such a limit.
  * @param sinceUnknown whether the limit exists but its time is unknown, so the user controls the history only if the
  *                   history shows that nobody controlled the data object before (ADR-053).
  */

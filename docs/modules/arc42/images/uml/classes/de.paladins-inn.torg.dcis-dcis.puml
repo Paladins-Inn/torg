@@ -14,6 +14,7 @@ class ActionToastListener {
 	{method} +on ( event : HistoryEntryAdded ) : void
 	{method} +on ( event : HistoryEvent ) : void
 	{method} +on ( event : NewsConsentHoldChanged ) : void
+	{method} +on ( event : NewsConsentRepetitionPlanned ) : void
 	{method}  {static} -operativeCode ( event : OperativeEvent , action : HistoryAction ) : String
 }
 
@@ -4816,9 +4817,11 @@ class NewsConsentEvidenceApiController {
 	{field} -callers : OperativeCallerFactory
 	{field} -command : NewsConsentEvidenceCommand
 	{field} -query : NewsConsentEvidenceQuery
+	{field} -repeats : NewsConsentRepeatCommand
 	{method} +hold ( id : UUID , authentication : Authentication ) : ResponseEntity
 	{method} +list ( operative : UUID , profile : UUID , page : int , size : int , authentication : Authentication ) : NewsConsentEvidencePageDto
 	{method} +release ( id : UUID , authentication : Authentication ) : ResponseEntity
+	{method} +repeat ( authentication : Authentication ) : NewsConsentRepetitionDto
 }
 
 
@@ -4877,10 +4880,12 @@ class NewsConsentEvidencePagesController {
 	{field} -callers : OperativeCallerFactory
 	{field} -command : NewsConsentEvidenceCommand
 	{field} -query : NewsConsentEvidenceQuery
+	{field} -repeats : NewsConsentRepeatCommand
 	{field} -t : MessageLocalizer
 	{method} +hold ( id : UUID , held : boolean , returnTo : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} -id ( field : String , value : String , errors : FormErrors ) : UUID
 	{method} +list ( operative : String , profile : String , page : int , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +repeat ( returnTo : String , authentication : Authentication , request : HttpServletRequest ) : String
 }
 
 
@@ -5000,6 +5005,15 @@ class NewsConsentProperties {
 class NewsConsentPurgeHook {
 	{field} -evidences : NewsConsentEvidenceCommand
 	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
+class NewsConsentRepetitionDto {
+	{field} -operatives : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operatives () : int
+	{method} +toString () : String
 }
 
 
@@ -6190,6 +6204,14 @@ class ProfileCommanderFactionsView {
 }
 
 
+class ProfileConcurrentChangeAdvice {
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} {static} -log : Logger
+	{method} +concurrentChange ( exception : ConcurrentChangeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
 class ProfileLayout {
 	{method}  {static} +frame () : Frame
 	{method}  {static} +historyOwner () : String
@@ -6771,6 +6793,7 @@ class SharedProfileHistoryAdapter {
 class SharedProfileLegalEntryAdvice {
 	{field} {static} -log : Logger
 	{field} -t : MessageLocalizer
+	{method} +concurrentChange ( exception : ConcurrentChangeException ) : ResponseEntity
 	{method} +legalEntryNotWritten ( exception : LegalEntryNotWrittenException ) : ResponseEntity
 }
 
@@ -7772,6 +7795,8 @@ ProfileBlacklistFormView *--  Frame : frame
 ProfileCommanderFactionsFormView *--  CommanderFactionsView : factions
 ProfileCommanderFactionsFormView *--  Frame : frame
 ProfileCommanderFactionsView *--  CommanderFactionsView : factions
+ProfileConcurrentChangeAdvice *--  DcisViewMapper : views
+ProfileConcurrentChangeAdvice *--  FactionSelection : selection
 RejectedFormException *--  Reason : reason
 RelatedTileView *--  MissionTileView : mission
 RelatedTileView *--  NoteTile : note

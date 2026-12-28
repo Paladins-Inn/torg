@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 27 December 2026
+As of: 28 December 2026
 
 This privacy policy informs you which personal data is processed when you use the services of the Torg Platform,
 for which purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -430,6 +430,7 @@ You then have no rights on it any more.
   Only orgas, judges, admins, and the present owner see this entry.
 * The new owner sees the public entries from before the assignment, but neither the private entries nor who wrote the
   entries, except for entries that they wrote themselves.
+  Of the private entries, they also see those about the beginning and the end of the consents, without their creator.
 * After the assignment, you see only the public entries and the private entries that you wrote.
 * The histories of both user profiles get an entry with the ID of the operative.
 * A portrait that you uploaded belongs to the new owner afterwards.
@@ -499,14 +500,14 @@ For keeping data because of a lawsuit, Art. 17(3)(e) GDPR.
 ### Your consent: your operative in Core Earth News
 
 > **In short:** Core Earth News may name your operative only if you allow it.
-> Without your permission, no article about it is created.
+> Without your permission, it publishes no article about it.
 > You can withdraw the permission at any time.
 > Articles that are released by then remain.
 
 **What you allow:** Core Earth News may name your operative in all articles about the campaign, for example in an article
 about it, about a mission, about a report, or about a note to operatives.
 All readers see the released articles, even without an account.
-The consent covers all articles that are created while it exists.
+The consent covers all articles that are published while it exists.
 
 **How you consent:**
 
@@ -557,7 +558,7 @@ English:
 
 > I consent to Core Earth News naming my operative in its articles about the campaign: with name, description,
 > faction, and experience points, and with a link to its page in the DCIS.
-> This applies to all articles that are created while this consent exists, whatever they are about.
+> This applies to all articles that are published while this consent exists, whatever they are about.
 > Everybody can read these articles on the internet.
 >
 > I warrant that I hold all necessary rights to the texts and images of the operative.
@@ -575,7 +576,7 @@ German:
 <blockquote lang="de">
 <p>Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
 Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
-Das gilt für alle Artikel, die erstellt werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
+Das gilt für alle Artikel, die veröffentlicht werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
 Alle Menschen können diese Artikel im Internet lesen.</p>
 <p>Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
 Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
@@ -591,7 +592,7 @@ French:
 <blockquote lang="fr">
 <p>J’accepte que Core Earth News nomme mon agent dans ses articles sur la campagne : avec son nom, sa
 description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
-Cela vaut pour tous les articles créés tant que ce consentement existe, quel que soit leur sujet.
+Cela vaut pour tous les articles publiés tant que ce consentement existe, quel que soit leur sujet.
 Tout le monde peut lire ces articles sur Internet.</p>
 <p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
@@ -607,7 +608,7 @@ Spanish:
 <blockquote lang="es">
 <p>Consiento que Core Earth News nombre a mi operativo en sus artículos sobre la campaña: con su nombre, su
 descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
-Esto se aplica a todos los artículos que se creen mientras exista este consentimiento, sea cual sea su tema.
+Esto se aplica a todos los artículos que se publiquen mientras exista este consentimiento, sea cual sea su tema.
 Cualquier persona puede leer estos artículos en Internet.</p>
 <p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
@@ -622,12 +623,13 @@ perfil y del operativo, mi nombre y mi dirección de correo electrónico.</p>
 
 The beginning and the end of every consent are recorded in the history of the operative.
 Only orgas, judges, admins, the present handler of the operative, and the creator of the entry see these entries; after an
-assignment, the new handler sees only the entries from the assignment on.
+assignment, the new handler also sees the older ones of these entries, but not who created them.
 
 In addition, the DCIS stores an evidence of every consent: the times of the beginning and the end, the internal IDs (UUIDs)
 of your user profile and of the operative, the version and the language of the declaration, and your name and your email
 address at the time of the consent.
 The email address is stored encrypted.
+If your user profile has no email address, you can consent anyway; the evidence then holds none.
 Only admins see the evidence.
 
 **The evidence remains even when your user profile is deleted.**
@@ -713,8 +715,9 @@ Only editors see drafts and copies.
 When editors search for a link, they see the names of the data objects of their factions and of the public data objects of
 all factions, but operatives only with a consent.
 
-When you delete your operative in the DCIS (see "Pseudonymisation of operatives"), Core Earth News replaces the name in
-its copy with the pseudonym and removes the description and the address of the portrait.
+When you delete your operative in the DCIS (see "Pseudonymisation of operatives"), Core Earth News removes the name, the
+description, the experience points, and the address of the portrait from its copy.
+The copy then holds no name at all, not even the pseudonym.
 Core Earth News deletes a draft that nobody has edited yet.
 Core Earth News does not change edited, released, and withdrawn articles itself: the editors get the notice that the data
 of a person was removed, and they check the text.
@@ -732,6 +735,7 @@ You can object to processing under point (f) (see "Your Rights").\
 **Storage period:** A draft that nobody edits is deleted 30 days after its last change; drafts about decision points
 remain without a fixed time limit.
 A copy without an article is deleted 90 days after the last message of the DCIS.
+The copy of an operative stays, however, while an article links to the operative or its consent exists.
 Edited, released, and withdrawn articles remain with their copy without a fixed time limit.
 When your consent for an operative ends, the unedited draft about it and its data in the copy are deleted as soon as Core
 Earth News processes the message of the DCIS.
@@ -954,7 +958,8 @@ be in a third country, which we cannot influence.
 * User profile in Core Earth News with its history: as long as the account exists; deletion three years after closing.
 * Drafts in Core Earth News that nobody edits: 30 days after the last change; drafts about decision points without a fixed
   time limit.
-* Copies of the DCIS data in Core Earth News without an article: 90 days after the last message of the DCIS.
+* Copies of the DCIS data in Core Earth News without an article: 90 days after the last message of the DCIS; the copy of
+  an operative stays while an article links to the operative or its consent exists.
 * Edited articles, their images, and the system information in Core Earth News: without a fixed time limit.
 * Objects marked as deleted: pseudonymisation and deletion within 14 days as soon as the campaign no longer needs
   them.

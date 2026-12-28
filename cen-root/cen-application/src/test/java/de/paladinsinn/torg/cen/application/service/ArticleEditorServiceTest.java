@@ -61,7 +61,7 @@ class ArticleEditorServiceTest {
         articles = new InMemoryStores.Articles();
         sources = new InMemoryStores.Sources();
         service = new ArticleEditorService(articles, sources, FACTIONS, LINKS, Clock.fixed(NOW, ZoneOffset.UTC),
-                java.time.Duration.ofDays(30));
+                java.time.Duration.ofDays(30), InMemoryStores.LINKS);
         SourceRef ref = new SourceRef(SourceKind.MISSION, new UUID(0, 1));
         sources.save(new SourceRecord(SourceObject.builder().ref(ref).version(1).name("SYN Mission").build(), NOW));
         draft = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", ref, EN, NOW.minusSeconds(60)));
@@ -300,5 +300,14 @@ class ArticleEditorServiceTest {
         assertThat(service.dcisLinks(SYNTHETIC, "SYN Hero", 10)).as("the link picker").isEmpty();
         operative(1, true);
         assertThat(service.dcisLinks(SYNTHETIC, "SYN Hero", 10)).hasSize(1);
+    }
+
+    @Test
+    void theLinksOfAVariantAreReadBeforeItIsStored() {
+        UUID hero = UUID.randomUUID();
+        assertThat(service.linkedOperatives(linking("de", hero))).extracting(SourceRef::id).containsExactly(hero);
+        service.saveVariant(ALL, draft.id(), 0, linking("de", hero));
+        assertThat(articles.findById(draft.id()).orElseThrow().linkedOperatives()).hasSize(1);
+        assertThat(service.deleteVariant(ALL, draft.id(), 1, "de").linkedOperatives()).isEmpty();
     }
 }

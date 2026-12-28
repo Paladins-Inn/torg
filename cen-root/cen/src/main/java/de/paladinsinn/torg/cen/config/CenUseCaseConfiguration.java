@@ -5,12 +5,15 @@
 
 package de.paladinsinn.torg.cen.config;
 
+import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.application.service.ArticleEditorService;
+import de.paladinsinn.torg.cen.application.service.ArticleLinkService;
 import de.paladinsinn.torg.cen.application.service.ExpiryService;
 import de.paladinsinn.torg.cen.application.service.NewsQueryService;
 import de.paladinsinn.torg.cen.application.service.SourceIngestionService;
@@ -20,6 +23,9 @@ import de.paladinsinn.torg.cen.drafts.MessageSourceDraftTemplates;
 import de.paladinsinn.torg.cen.events.DcisEventListener;
 import de.paladinsinn.torg.cen.events.DcisEventMapper;
 import de.paladinsinn.torg.cen.jobs.ExpiryJob;
+import de.paladinsinn.torg.cen.links.RenderedArticleLinks;
+import de.paladinsinn.torg.cen.links.UnreadArticleLinks;
+import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -84,14 +90,47 @@ public class CenUseCaseConfiguration {
      * @param templates the draft templates.
      * @param factions  the faction catalogue.
      * @param clock     the clock.
+     * @param links     the links of the rendered articles.
      * @return the ingestion of the DCIS events.
      */
     @Bean
     public SourceIngestionService cenSourceIngestion(final SourcePersistencePort sources,
                                                      final ArticlePersistencePort articles,
                                                      final DraftTemplates templates, final FactionCatalogue factions,
-                                                     final Clock clock) {
-        return new SourceIngestionService(sources, articles, templates, factions, clock, UUID::randomUUID);
+                                                     final Clock clock, final ArticleLinks links) {
+        return new SourceIngestionService(sources, articles, templates, factions, clock, UUID::randomUUID, links);
+    }
+
+    /**
+     * @param renderer the renderer of the pages.
+     * @return the links of the rendered articles.
+     */
+    @Bean
+    public ArticleLinks cenArticleLinks(final ArticleRenderer renderer) {
+        return new RenderedArticleLinks(renderer);
+    }
+
+    /**
+     * @param articles the articles.
+     * @param sources  the source copies.
+     * @param links    the links of the rendered articles.
+     * @param clock    the clock.
+     * @return the use case that reads the links of the articles stored before their links were.
+     */
+    @Bean
+    public ArticleLinkService cenArticleLinkService(final ArticlePersistencePort articles,
+                                                    final SourcePersistencePort sources, final ArticleLinks links,
+                                                    final Clock clock) {
+        return new ArticleLinkService(articles, sources, links, clock);
+    }
+
+    /**
+     * @param links the use case.
+     * @return the step of the start that reads the missing links.
+     */
+    @Bean
+    public UnreadArticleLinks cenUnreadArticleLinks(final ArticleLinkCommand links) {
+        return new UnreadArticleLinks(links);
     }
 
     /**
@@ -115,15 +154,17 @@ public class CenUseCaseConfiguration {
      * @param links    the link rules.
      * @param clock    the clock.
      * @param properties the configuration, for the lifetime of the drafts.
+     * @param articleLinks the links of the rendered articles.
      * @return the use cases of the editors.
      */
     @Bean
     public ArticleEditorService cenArticleEditor(final ArticlePersistencePort articles,
                                                  final SourcePersistencePort sources,
                                                  final FactionCatalogue factions, final LinkPolicy links,
-                                                 final Clock clock, final CenProperties properties) {
+                                                 final Clock clock, final CenProperties properties,
+                                                 final ArticleLinks articleLinks) {
         return new ArticleEditorService(articles, sources, factions, links, clock,
-                properties.getDrafts().getExpiry());
+                properties.getDrafts().getExpiry(), articleLinks);
     }
 
     /**

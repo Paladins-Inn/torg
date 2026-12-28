@@ -12,6 +12,7 @@ import de.paladinsinn.torg.cen.domain.SourceRef;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -76,4 +77,10 @@ public interface ArticleEditorQuery {
      * @return the address of its page in the DCIS.
      */
     String dcisUrl(SourceRef source);
+
+    /**
+     * @param variant a language variant, stored or not.
+     * @return the operatives that readers of the variant can follow a link to.
+     */
+    Set<SourceRef> linkedOperatives(ArticleVariant variant);
 }

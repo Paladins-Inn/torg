@@ -108,4 +108,8 @@ public class SourceEntity {
 
     @Column(name = "received", nullable = false)
     private Instant received;
+
+    /** The time of the event that ended the consent for an operative; {@code null} otherwise. */
+    @Column(name = "consent_ended")
+    private Instant consentEnded;
 }

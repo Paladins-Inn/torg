@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentHoldChanged;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentRepetitionPlanned;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -69,6 +70,15 @@ class NewsConsentToastTest {
         assertThat(ActionToastListener.code(event(null, owners))).contains("operative-owner-assigned");
         assertThat(ActionToastListener.code(event(NewsConsentChange.ENDED_BY_ASSIGNMENT, owners)))
                 .contains("operative-owner-assigned");
+    }
+
+    @Test
+    void theRepetitionOfAllConsentsHasAToastForTheAdminWhoStartedIt() {
+        listener.on(new NewsConsentRepetitionPlanned(3, UUID.randomUUID()));
+        assertThat(published).isEmpty();
+        listener.on(new NewsConsentRepetitionPlanned(3, ACTOR));
+        assertThat(published).hasSize(1);
+        assertThat(published.toString()).contains("news-consent-repetition-planned");
     }
 
     @Test

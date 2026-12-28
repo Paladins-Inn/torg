@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.application.service;
 
+import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
@@ -20,12 +21,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -35,6 +39,10 @@ import java.util.stream.Stream;
 final class InMemoryStores {
     private InMemoryStores() {
     }
+
+    /** The addresses of the Markdown links of the text, as if it were rendered. */
+    static final ArticleLinks LINKS = variant -> Pattern.compile("\\]\\(([^)]*)\\)").matcher(variant.text()).results()
+            .map(found -> found.group(1)).toList();
 
     /** The source copies. */
     static final class Sources implements SourcePersistencePort {
@@ -57,6 +65,16 @@ final class InMemoryStores {
         }
 
         @Override
+        public Optional<SourceRecord> lock(final SourceRef ref) {
+            return find(ref);
+        }
+
+        @Override
+        public List<SourceObject> lockAll(final Collection<SourceRef> refs) {
+            return findAll(refs);
+        }
+
+        @Override
         public List<SourceObject> search(final String text, final Collection<String> factions, final Instant now,
                                          final int limit) {
             return records.values().stream().map(SourceRecord::source)
@@ -75,6 +93,8 @@ final class InMemoryStores {
     /** The articles; a save increments the version like the persistence adapter. */
     static class Articles implements ArticlePersistencePort {
         final Map<UUID, Article> articles = new LinkedHashMap<>();
+        /** The articles whose links are not read yet. */
+        final Set<UUID> unread = new HashSet<>();
 
         @Override
         public Optional<Article> findById(final UUID id) {
@@ -89,6 +109,16 @@ final class InMemoryStores {
         @Override
         public List<Article> findLinkingTo(final SourceRef operative) {
             return articles.values().stream().filter(article -> article.linkedOperatives().contains(operative)).toList();
+        }
+
+        @Override
+        public List<UUID> findWithUnreadLinks() {
+            return List.copyOf(unread);
+        }
+
+        @Override
+        public Optional<Article> lockWithUnreadLinks(final UUID id) {
+            return unread.remove(id) ? findById(id) : Optional.empty();
         }
 
         @Override

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentHoldChanged;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentRepetitionPlanned;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -128,6 +129,13 @@ class NewsConsentModelTest {
         assertThat(new NewsConsentHoldChanged(OWNER, true, null).held()).isTrue();
         assertThatThrownBy(() -> new NewsConsentHoldChanged(null, true, OWNER))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void aPlannedRepetitionNamesTheNumberOfOperatives() {
+        NewsConsentRepetitionPlanned event = new NewsConsentRepetitionPlanned(3, OWNER);
+        assertThat(event.operatives()).isEqualTo(3);
+        assertThat(event.actor()).isEqualTo(OWNER);
     }
 
     @Test

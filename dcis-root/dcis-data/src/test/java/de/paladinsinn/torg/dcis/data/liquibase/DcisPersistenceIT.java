@@ -40,6 +40,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -490,6 +491,30 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(history.findForController(HistoryOwnerType.OPERATIVE, id, EnumSet.noneOf(HistoryType.class),
                 PLAYER_A, since, false, new PageRequest(0, 50)).content()).extracting(HistoryEntry::getData)
                 .containsExactly("later", "assignment", "own of the first time");
+    }
+
+    /** The legal entries of former owners belong to the pages and to the count of the present owner (ADR-053). */
+    @Test
+    void theControllerFindsEveryPrivateLegalEntryOnThePagesAndInTheCount() {
+        UUID id = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Legal").build()).getId();
+        OffsetDateTime since = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        for (int number = 1; number <= 5; number++) {
+            history.append(entry(id, PLAYER_B, HistoryType.PRIVATE, "legal " + number, since.minusDays(number))
+                    .toBuilder().legal(true).build());
+            history.append(entry(id, PLAYER_B, HistoryType.PRIVATE, "private " + number, since.minusDays(number)));
+        }
+        history.append(entry(id, PLAYER_B, HistoryType.SECRET, "secret", since.minusDays(1)).toBuilder().legal(true)
+                .build());
+
+        List<String> found = new ArrayList<>();
+        for (int page = 0; page < 3; page++) {
+            var result = history.findForController(HistoryOwnerType.OPERATIVE, id, EnumSet.noneOf(HistoryType.class),
+                    PLAYER_A, since, false, new PageRequest(page, 2));
+            assertThat(result.totalElements()).isEqualTo(5);
+            result.content().forEach(entry -> found.add(entry.getData()));
+        }
+        assertThat(found).containsExactly("legal 1", "legal 2", "legal 3", "legal 4", "legal 5");
+        assertThat(texts(id, EnumSet.of(HistoryType.PUBLIC), PLAYER_A, false)).as("another reader").isEmpty();
     }
 
     @Test

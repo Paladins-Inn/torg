@@ -80,3 +80,19 @@ Feature: Ending the consent to name an operative
     When The same event or an earlier event of the operative arrives
     Then The operative still has no consent in Core Earth News
     And No article gets a second notice, and no draft is created
+
+  Scenario Outline: The end of the consent meets an editor of a released article
+    Given An editor adds the link to an operative with a consent to a released article
+    When The event of the end of the consent and the change of the editor arrive at the same moment, and <first> is first
+    Then <result>
+
+    Examples:
+      | first      | result                                                                    |
+      | the editor | The change is stored, and the article gets the notice that the consent ended |
+      | the event  | The change is refused, and readers see the article as before              |
+
+  Scenario: A repeated event finds an article that missed the end of the consent
+    Given A released article links to an operative without a consent and never got the notice that the consent ended
+    When The event without a consent arrives again
+    Then The article gets the notice that the consent ended
+    And An article whose notice an editor has acknowledged gets no second notice

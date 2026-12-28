@@ -568,6 +568,7 @@ class JpaNewsConsentRepeatAdapter {
 	{method} +find ( operative : UUID ) : Optional
 	{method} +findDue ( now : Instant ) : List
 	{method} +plan ( operative : UUID , changed : Instant , next : Instant ) : void
+	{method} +planAll ( now : Instant ) : int
 	{method} +take ( operative : UUID , due : Instant , next : Instant ) : boolean
 }
 
@@ -745,9 +746,12 @@ class NewsConsentRepeat {
 
 
 interface NewsConsentRepeatRepository {
+	{field} {static} +REPLACE : String
 	{method}  {abstract} +findDue ( now : Instant ) : List
 	{method}  {abstract} +finish ( operative : UUID , due : Instant ) : int
 	{method}  {abstract} +moveOn ( operative : UUID , due : Instant , next : Instant ) : int
+	{method}  {abstract} +plan ( operative : UUID , changed : Instant , next : Instant ) : void
+	{method}  {abstract} +planAll ( now : Instant ) : int
 }
 
 

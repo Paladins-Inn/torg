@@ -6,14 +6,17 @@
 package de.paladinsinn.torg.cen.data.repository;
 
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -28,13 +31,28 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
     List<ArticleEntity> findBySourceKindAndSourceId(String sourceKind, UUID sourceId);
 
     /**
-     * @param path the path of an object in the DCIS with its id, in lower case.
-     * @return the articles with a language variant that contains the path.
+     * @param operative the id of an operative.
+     * @return the articles with a language variant that links to the operative, by id, so every event changes them in one
+     *         order.
      */
-    @Query("select a from ArticleEntity a where exists (select 1 from ArticleEntity o join o.variants v where o.id = a.id"
-            + " and (lower(v.title) like concat('%', :path, '%') or lower(v.teaser) like concat('%', :path, '%')"
-            + " or lower(v.text) like concat('%', :path, '%')))")
-    List<ArticleEntity> findLinkingTo(@Param("path") String path);
+    @Query("select a from ArticleEntity a where array_contains(a.linkedOperatives, :operative) order by a.id")
+    List<ArticleEntity> findLinkingTo(@Param("operative") UUID operative);
+
+    /**
+     * @return the ids of the articles whose links are not read yet.
+     */
+    @Query("select a.id from ArticleEntity a where a.linkedOperatives is null order by a.id")
+    List<UUID> findWithUnreadLinks();
+
+    /**
+     * Locks an article whose links are not read yet. A parallel call waits and then sees that they are.
+     *
+     * @param id the id of the article.
+     * @return the article; empty if its links are read.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from ArticleEntity a where a.id = :id and a.linkedOperatives is null")
+    Optional<ArticleEntity> lockWithUnreadLinks(@Param("id") UUID id);
 
     /** The condition of the filter of the work list. */
     String FILTER = " where a.faction = :faction and a.state in :states and a.sourceKind in :kinds"

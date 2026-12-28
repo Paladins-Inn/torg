@@ -22,7 +22,8 @@ of the operative has the button *Assign owner*.
 The operative then belongs to the chosen player, and the former player has no rights on it any more. Name, description,
 portrait, and status stay. A pseudonymized operative stays pseudonymized and retired; its new owner can reactivate it and
 give it a new name and a new description. In its history, the new owner sees neither the private entries
-from before the assignment nor who wrote the older entries.
+from before the assignment nor who wrote the older entries. The entries about former consents to the naming in Core Earth
+News are the exception: the new owner sees them, but not who made them.
 
 The assignment ends the consent to the naming of the operative in Core Earth News. The new owner decides anew.
 

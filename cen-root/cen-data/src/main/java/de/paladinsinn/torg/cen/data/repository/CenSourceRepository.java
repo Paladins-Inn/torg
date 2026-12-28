@@ -7,8 +7,10 @@ package de.paladinsinn.torg.cen.data.repository;
 
 import de.paladinsinn.torg.cen.data.model.SourceEntity;
 import de.paladinsinn.torg.cen.data.model.SourceKey;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +18,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Spring Data repository of the source copies (ADR-065).
@@ -26,6 +29,26 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
      * @return the source copies with these keys.
      */
     List<SourceEntity> findByKeyIn(Collection<SourceKey> keys);
+
+    /**
+     * Locks source copies against changes ({@code FOR SHARE}), in one order for every caller.
+     *
+     * @param keys the keys.
+     * @return the source copies with these keys, as they are after a parallel change.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select s from SourceEntity s where s.key in :keys order by s.key.kind, s.key.sourceId")
+    List<SourceEntity> lockByKeyIn(@Param("keys") Collection<SourceKey> keys);
+
+    /**
+     * Locks a source copy for a change.
+     *
+     * @param key the key.
+     * @return the source copy, as it is after a parallel change.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from SourceEntity s where s.key = :key")
+    Optional<SourceEntity> lockByKey(@Param("key") SourceKey key);
 
     /**
      * Searches the source copies that an editor may link (ADR-065): not deleted, no operative without a consent, the
@@ -40,7 +63,7 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
      * @return the linkable source copies, sorted by name.
      */
     @Query("select s from SourceEntity s where s.deleted is null"
-            + " and (s.newsConsent is null or s.newsConsent = true) and lower(s.name) like concat('%', :text, '%')"
+            + " and (s.newsConsent = true or s.newsConsent is null and s.key.kind <> 'OPERATIVE') and lower(s.name) like concat('%', :text, '%')"
             + " and (s.key.kind = 'DECISION_POINT'"
             + " or (s.key.kind = 'MISSION' and s.dcisPublished = true)"
             + " or (s.key.kind = 'NOTE_TO_OPERATIVES' and s.happened <= :now)"
@@ -51,8 +74,7 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
 
     /**
      * Deletes the source copies without article whose last event came before the given time, but not the copy of an
-     * operative that an article links to; the factions go by the
-     * cascade of the database.
+     * operative that an article links to or that has a consent; the factions go by the cascade of the database.
      *
      * @param before the end of the retention.
      * @return the number of deleted source copies.
@@ -60,7 +82,7 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
     @Modifying(clearAutomatically = true)
     @Query(nativeQuery = true, value = "DELETE FROM cen_source s WHERE s.received < :before AND NOT EXISTS"
             + " (SELECT 1 FROM cen_article a WHERE a.source_kind = s.kind AND a.source_id = s.source_id)"
-            + " AND NOT (s.kind = 'OPERATIVE' AND EXISTS (SELECT 1 FROM cen_article_variant v"
-            + " WHERE lower(v.title || v.teaser || v.text) LIKE '%/operative/' || s.source_id || '%'))")
+            + " AND NOT (s.kind = 'OPERATIVE' AND (s.news_consent IS TRUE OR EXISTS"
+            + " (SELECT 1 FROM cen_article a WHERE s.source_id = ANY(a.linked_operatives))))")
     int deleteWithoutArticlesReceivedBefore(@Param("before") Instant before);
 }

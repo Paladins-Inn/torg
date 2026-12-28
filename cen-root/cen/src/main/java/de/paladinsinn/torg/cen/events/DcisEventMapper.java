@@ -12,6 +12,7 @@ import org.mapstruct.ReportingPolicy;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
 /**
@@ -127,11 +128,13 @@ public interface DcisEventMapper {
     SourceObject toSource(OperativeEvent event);
 
     /**
+     * Cuts a time to the precision of the database, so a repeated event equals the stored copy.
+     *
      * @param time a time with offset; may be {@code null}.
-     * @return the instant, or {@code null}.
+     * @return the instant in microseconds, or {@code null}.
      */
     default Instant instant(final OffsetDateTime time) {
-        return time == null ? null : time.toInstant();
+        return time == null ? null : time.toInstant().truncatedTo(ChronoUnit.MICROS);
     }
 
     /**

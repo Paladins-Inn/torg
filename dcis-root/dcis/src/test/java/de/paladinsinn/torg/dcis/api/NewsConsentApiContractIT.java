@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api;
 
 import com.jayway.jsonpath.JsonPath;
+import de.paladinsinn.torg.dcis.OperativeRace;
 import de.paladinsinn.torg.dcis.api.newsconsent.NewsConsentJob;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.nio.file.Path;
@@ -55,6 +57,8 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
     private JdbcTemplate jdbc;
     @Autowired
     private NewsConsentJob newsConsentEvidenceDeletionJob;
+    @Autowired
+    private PlatformTransactionManager transactions;
     private MockMvc mvc;
     private String alice;
     private String admin;
@@ -220,5 +224,35 @@ class NewsConsentApiContractIT extends BearerTokenApiTestSupport {
         newsConsentEvidenceDeletionJob.runOnce();
         assertThat(call(bearer(get(EVIDENCE).queryParam("operative", id), admin, "admin").accept(MEDIA_TYPE), 200)
                 .getContentAsString()).contains("\"totalElements\":0");
+    }
+
+    /** Somebody edits the operative while its handler closes the account, which ends the consent. */
+    @Test
+    void theClosingOfTheAccountBesideAChangeOfTheOperativeIsAConflict() throws Exception {
+        String id = operative();
+        grant(id, alice, "handler", CONSENT, 204);
+        MockHttpServletResponse answer = OperativeRace.during(transactions, jdbc, UUID.fromString(id),
+                () -> mvc.perform(bearer(post("/api/user-profile/" + profileId(alice) + "/close"), alice, "handler"))
+                        .andReturn().getResponse());
+        assertThat(answer.getStatus()).as(answer.getContentAsString()).isEqualTo(409);
+        assertThat(answer.getContentType()).isEqualTo("application/problem+json");
+        assertThat(JsonPath.<String>read(answer.getContentAsString(), "$.title")).isEqualTo("Changed concurrently");
+    }
+
+    @Test
+    void onlyAnAdminLetsTheConsentsBeSentAgain() throws Exception {
+        String id = operative();
+        grant(id, alice, "handler", CONSENT, 204);
+        jdbc.update("DELETE FROM dcis_news_consent_repeat WHERE operative_id = ?", UUID.fromString(id));
+        call(post(EVIDENCE + "/repetition"), 401);
+        for (String group : List.of("handler", "orga", "judge", "commander")) {
+            call(bearer(post(EVIDENCE + "/repetition"), group + "y" + run, group).accept(MEDIA_TYPE), 403);
+        }
+        String answer = call(bearer(post(EVIDENCE + "/repetition"), admin, "admin").accept(MEDIA_TYPE), 200)
+                .getContentAsString();
+        assertThat(JsonPath.<Integer>read(answer, "$.operatives")).isEqualTo(jdbc.queryForObject(
+                "SELECT count(*) FROM dcis_operative WHERE news_consent_since IS NOT NULL", Integer.class));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_news_consent_repeat WHERE operative_id = ?",
+                Integer.class, UUID.fromString(id))).isOne();
     }
 }

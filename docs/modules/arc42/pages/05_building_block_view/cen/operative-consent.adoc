@@ -86,6 +86,20 @@ include::attachment$bdd/cen/operative-consent.feature[lines=70..80,indent=0]
 include::attachment$bdd/cen/operative-consent.feature[lines=83..93,indent=0]
 ----
 
+==== Links that readers can follow
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=95..105,indent=0]
+----
+
+==== The first event of an unknown operative
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=107..112,indent=0]
+----
+
 === Ending the consent to name an operative
 
 [quote]
@@ -160,4 +174,18 @@ include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=73..76,in
 [source,gherkin]
 ----
 include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=79..82,indent=0]
+----
+
+==== The end of the consent meets an editor of a released article
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=84..92,indent=0]
+----
+
+==== An article that missed the end of the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=94..98,indent=0]
 ----

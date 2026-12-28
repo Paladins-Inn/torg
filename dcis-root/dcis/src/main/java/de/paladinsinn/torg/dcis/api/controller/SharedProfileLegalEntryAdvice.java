@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.security.api.UserProfileApiController;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +21,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * The closing of an account ends the consents to the naming of its operatives (ADR-041). If a legal history entry
  * cannot be written, the account stays open (ADR-053), and the shared REST API of the user profiles of {@code
- * torg-security} answers 503 like every other API of the DCIS. The advice adds no other rule to that API.
+ * torg-security} answers 503 like every other API of the DCIS. If somebody changes one of the operatives at the same
+ * moment, it answers 409. The advice adds no other rule to that API.
  *
  * @author klenkes74
  * @since 4.2.0
@@ -44,5 +46,20 @@ public class SharedProfileLegalEntryAdvice {
         problem.setTitle(t.text("api.problem.legal-entry-not-written.title"));
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    /**
+     * Somebody changed an operative while the closing of the account ended its consent; the account stays open.
+     *
+     * @param exception names the operative by its id.
+     * @return 409.
+     */
+    @ExceptionHandler(ConcurrentChangeException.class)
+    public ResponseEntity<ProblemDetail> concurrentChange(final ConcurrentChangeException exception) {
+        log.info("API action rolled back: concurrent change. type={}, id={}", exception.getType(), exception.getId());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                t.text("api.problem.concurrent-change.detail"));
+        problem.setTitle(t.text("api.problem.concurrent-change.title"));
+        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 }

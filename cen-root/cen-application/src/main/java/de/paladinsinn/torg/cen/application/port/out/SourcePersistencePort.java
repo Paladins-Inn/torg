@@ -25,6 +25,14 @@ public interface SourcePersistencePort {
     Optional<SourceRecord> find(SourceRef ref);
 
     /**
+     * Reads a source copy and holds it until the end of the transaction: another event and {@link #lockAll} wait.
+     *
+     * @param ref the key of the source object.
+     * @return the stored source object with the times of its events.
+     */
+    Optional<SourceRecord> lock(SourceRef ref);
+
+    /**
      * Creates or replaces a source copy.
      *
      * @param record the source object with the time of its last event.
@@ -36,6 +44,15 @@ public interface SourcePersistencePort {
      * @return the stored source objects among them, in no particular order.
      */
     List<SourceObject> findAll(Collection<SourceRef> refs);
+
+    /**
+     * Reads source copies and keeps them unchanged until the end of the transaction: an event of one of them waits, so it
+     * sees what the caller stored. Several callers do not wait for each other.
+     *
+     * @param refs the keys of source objects.
+     * @return the stored source objects among them, in no particular order.
+     */
+    List<SourceObject> lockAll(Collection<SourceRef> refs);
 
     /**
      * Searches the source objects that an editor may link by a part of their name, ignoring the case: objects that are
@@ -53,7 +70,7 @@ public interface SourcePersistencePort {
 
     /**
      * Deletes the source copies without article whose last event came before the given time. The copy of an operative
-     * stays while an article links to the operative.
+     * stays while an article links to the operative or its consent exists.
      *
      * @param before the end of the retention.
      * @return the number of deleted source copies.

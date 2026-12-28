@@ -136,7 +136,7 @@ Feature: Assigning an operative to another handler
     Given The history of the operative has private entries of the former owner from before the assignment
     And An orga, a judge, or an admin has assigned the operative to another handler
     When <user> opens the tab "History" of the operative or reads the history with the REST API
-    Then The history <private> the private entries of the former owner from before the assignment
+    Then The history <private> the private entries of the former owner from before the assignment that are no legal entries
     And The history <creator> who wrote the public entries from before the assignment
 
     Examples:

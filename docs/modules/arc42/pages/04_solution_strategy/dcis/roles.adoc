@@ -730,6 +730,7 @@ a|
 * Delete operatives by pseudonymising them
 * Withdraw the consent to the naming in Core Earth News on request of the handler
 * Read the evidences of the consents, and hold their deletion
+* Send all consents to Core Earth News again
 * Assign an operative to another handler, also a deleted one
 * Add manual history entries, also to frozen operatives
 |

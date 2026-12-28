@@ -49,8 +49,8 @@ public final class HistoryEntrySpecifications {
      * @param ownerId        the id of the data object.
      * @param types          the types whose entries are all returned; may be empty.
      * @param privateCreator additionally the {@code private} entries of this creator; {@code null} for none.
-     * @param privateSince   additionally the {@code private} entries of everybody from this time on; {@code null} for
-     *                       none.
+     * @param privateSince   additionally the {@code private} entries of everybody from this time on, and the {@code
+     *                       private} legal entries of any time; {@code null} for none.
      * @param includeDeleted whether deleted entries are returned too.
      * @return the specification; it matches nothing if neither types nor a creator nor a time are given.
      */
@@ -72,7 +72,8 @@ public final class HistoryEntrySpecifications {
             }
             if (privateSince != null) {
                 readable.add(cb.and(cb.equal(root.get("type"), HistoryType.PRIVATE),
-                        cb.greaterThanOrEqualTo(root.get("created"), privateSince)));
+                        cb.or(cb.greaterThanOrEqualTo(root.get("created"), privateSince),
+                                cb.isTrue(root.get("legal")))));
             }
 
             List<Predicate> all = new ArrayList<>(List.of(

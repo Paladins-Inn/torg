@@ -124,13 +124,15 @@ operative.
   xref:dcis/players/user-profiles.adoc[]. The DCIS then pseudonymizes all your operatives and removes their owner.
 
 The organisation (ORGA), judges, and administrators can assign an operative to another handler. You then have no rights
-on it any more. The new player sees neither your private entries of its history nor your name at the older ones. You
+on it any more. The new player sees neither your private entries of its history nor your name at the older ones. The new player only sees
+that there were consents to the naming in Core Earth News, and when, but not who gave them. You
 cannot take over the operative of another player, and you cannot pass on your own one.
 
 [[news-consent, Naming in Core Earth News]]
 == Naming in Core Earth News
 
-Articles of Core Earth News may name your operative only with your consent. The consent is off at the start, for each
+Articles of Core Earth News may name your operative only with your consent. It covers all articles that are published while
+it exists. The consent is off at the start, for each
 operative separately. The section **Core Earth News** of the detail page shows whether a consent exists. Only you, the
 organisation (ORGA), judges, and administrators see this section.
 
@@ -154,7 +156,8 @@ withdraw them. You can give your consent again at any time.
 * If the text of the declaration changes, your consent keeps the version that you confirmed. The detail page then offers
   **Confirm the new declaration**.
 * Every beginning and every end of the consent has an entry in the **History** tab. Nobody can change these entries.
-* The DCIS keeps an evidence of your consent with your name and your email address. Only administrators see it. The privacy
+* The DCIS keeps an evidence of your consent with your name and your email address. Without an email address in your
+  profile, you can consent anyway; the evidence then holds none. Only administrators see it. The privacy
   policy describes how long it stays.
 
 == Related Pages

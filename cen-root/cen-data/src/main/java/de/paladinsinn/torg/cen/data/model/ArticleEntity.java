@@ -29,6 +29,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * JPA entity of an article with its language variants and images (ADR-065). Equality uses the id only.
@@ -96,4 +98,9 @@ public class ArticleEntity {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "cen_article_variant", joinColumns = @JoinColumn(name = "article_id"))
     private Set<ArticleVariantEmbeddable> variants = new LinkedHashSet<>();
+
+    /** The ids of the operatives that the variants link to; {@code null} until the application has read them. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "linked_operatives")
+    private UUID[] linkedOperatives;
 }

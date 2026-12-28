@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NewsConsentRepeatCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
@@ -36,7 +37,8 @@ import java.util.UUID;
 
 /**
  * The admin page of the evidences of the consents to the naming of operatives in Core Earth News (ADR-041): the search
- * by operative and user profile, and the hold on the deletion of an evidence. The use cases check the role again.
+ * by operative and user profile, the hold on the deletion of an evidence, and the repetition of the events of all
+ * consents. The use cases check the role again.
  *
  * @author klenkes74
  * @since 4.2.0
@@ -52,6 +54,7 @@ public class NewsConsentEvidencePagesController {
 
     private final NewsConsentEvidenceQuery query;
     private final NewsConsentEvidenceCommand command;
+    private final NewsConsentRepeatCommand repeats;
     private final OperativeCallerFactory callers;
     private final FactionSelection selection;
     private final DcisViewMapper frames;
@@ -104,6 +107,23 @@ public class NewsConsentEvidencePagesController {
             errors.add(field, t.text("news-consent.evidence.no-id", t.text("news-consent.evidence." + field)));
             return null;
         }
+    }
+
+    /**
+     * Lets the DCIS send the events of all consents again.
+     *
+     * @param returnTo       the list that the button was used on.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the list.
+     */
+    @PostMapping(BASE + "/repetition")
+    public String repeat(
+            @RequestParam(required = false) final String returnTo,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        repeats.repeatAll(callers.from(authentication));
+        return PageSupport.redirect(request, PageSupport.localPath(request, returnTo, BASE));
     }
 
     /**

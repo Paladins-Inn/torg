@@ -7,11 +7,13 @@ package de.paladinsinn.torg.cen.application.service;
 
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
+import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
+import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRecord;
@@ -46,8 +48,10 @@ import java.util.stream.Stream;
  *     reactivation does the same again.</li>
  *     <li>An operative without the consent of its handler (ADR-041) makes no news: no draft, and its unedited drafts
  *     are deleted. When a consent ends, every other article about the operative or with a link to it gets the notice
- *     {@code SOURCE_CONSENT_ENDED}. When a consent begins, this notice goes, and a faction without an article gets a
- *     draft.</li>
+ *     {@code SOURCE_CONSENT_ENDED}. When a consent begins, this notice becomes {@code SOURCE_DELETED} or {@code
+ *     SOURCE_CHANGED}, because it hid every other change, and a faction without an article gets a draft.</li>
+ *     <li>A repetition of an event without a consent gives the notice to the articles that missed the end of the consent.
+ *     </li>
  * </ol>
  *
  * <p>Logs name the kind, the id, and the version of the object, never its texts.</p>
@@ -60,6 +64,7 @@ public class SourceIngestionService implements SourceEventCommand {
     private final FactionCatalogue factions;
     private final Clock clock;
     private final Supplier<UUID> ids;
+    private final OperativeLinkReader reader;
 
     /**
      * @param sources   the source copies.
@@ -68,40 +73,49 @@ public class SourceIngestionService implements SourceEventCommand {
      * @param factions  the faction catalogue.
      * @param clock     the clock.
      * @param ids       the generator of article ids.
+     * @param links     the links of the rendered variants.
      */
     public SourceIngestionService(final SourcePersistencePort sources, final ArticlePersistencePort articles,
                                   final DraftTemplates templates, final FactionCatalogue factions, final Clock clock,
-                                  final Supplier<UUID> ids) {
+                                  final Supplier<UUID> ids, final ArticleLinks links) {
         this.sources = Objects.requireNonNull(sources, "sources");
         this.articles = Objects.requireNonNull(articles, "articles");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.factions = Objects.requireNonNull(factions, "factions");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.ids = Objects.requireNonNull(ids, "ids");
+        this.reader = new OperativeLinkReader(links);
     }
 
     @Override
     public IngestionResult ingest(final SourceObject source) {
+        // Holds the copy: an editor who checks a consent waits, or this event waits and then finds the new link.
+        Optional<SourceRecord> stored = sources.lock(source.ref());
         Instant now = clock.instant();
-        Optional<SourceRecord> stored = sources.find(source.ref());
         if (stored.isEmpty()) {
             sources.save(new SourceRecord(source, now));
-            createDrafts(source, List.of(), now);
+            if (source.ref().kind() == SourceKind.OPERATIVE && source.isUsable()) {
+                consentBegan(source, List.of(), now);
+            } else {
+                createDrafts(source, List.of(), now);
+            }
             log.info("Source received. kind={} id={} version={}", source.ref().kind(), source.ref().id(),
                     source.version());
             return IngestionResult.CREATED;
         }
-        SourceObject previous = stored.get().source();
+        SourceRecord former = stored.get();
+        SourceObject previous = former.source();
         if (source.version() < previous.version()) {
             log.info("Stale source event ignored. kind={} id={} version={} stored={}", source.ref().kind(),
                     source.ref().id(), source.version(), previous.version());
             return IngestionResult.STALE;
         }
         if (source.fingerprint().equals(previous.fingerprint())) {
+            repairNotices(former, now);
             log.debug("Repeated source event ignored. kind={} id={}", source.ref().kind(), source.ref().id());
             return IngestionResult.DUPLICATE;
         }
-        sources.save(new SourceRecord(source, now));
+        sources.save(former.next(source, now));
         List<Article> about = articles.findBySource(source.ref());
         if (source.isUsable() && previous.isUsable()) {
             about.forEach(article -> articles.save(updated(article, source, now)));
@@ -109,6 +123,7 @@ public class SourceIngestionService implements SourceEventCommand {
             consentBegan(source, about, now);
         } else {
             withoutConsent(previous, source, about, now);
+            repairNotices(former, now);
         }
         log.info("Source changed. kind={} id={} version={} deleted={}", source.ref().kind(), source.ref().id(),
                 source.version(), source.isDeleted());
@@ -123,7 +138,8 @@ public class SourceIngestionService implements SourceEventCommand {
         Set<String> covered = existing.stream().map(Article::faction).collect(Collectors.toSet());
         for (String faction : factions.draftFactions(source)) {
             if (!covered.contains(faction)) {
-                articles.save(Article.draft(ids.get(), faction, source.ref(), templates.render(source), now));
+                articles.save(reader.read(
+                        Article.draft(ids.get(), faction, source.ref(), templates.render(source), now)));
             }
         }
     }
@@ -131,7 +147,7 @@ public class SourceIngestionService implements SourceEventCommand {
     private void consentBegan(final SourceObject source, final List<Article> about, final Instant now) {
         Stream.concat(about.stream(), linking(source))
                 .filter(article -> article.notice() == SourceNotice.SOURCE_CONSENT_ENDED && allConsent(article))
-                .forEach(article -> articles.save(article.acknowledgeNotice(now)));
+                .forEach(article -> articles.save(article.consentReturned(isDeleted(article.source()), now)));
         createDrafts(source, about, now);
         log.info("Consent for an operative began. id={} version={}", source.ref().id(), source.version());
     }
@@ -160,6 +176,29 @@ public class SourceIngestionService implements SourceEventCommand {
         }
     }
 
+    /**
+     * Gives the notice to the articles that link to the operative and missed the end of its consent. An article that
+     * changed since then had its notice, or an editor added the link later.
+     */
+    private void repairNotices(final SourceRecord former, final Instant now) {
+        if (former.consentEnded() == null) {
+            return;
+        }
+        linking(former.source())
+                .filter(article -> !article.modified().isAfter(former.consentEnded()))
+                .filter(article -> article.notice() != SourceNotice.SOURCE_CONSENT_ENDED
+                        && article.notice() != SourceNotice.SOURCE_PSEUDONYMIZED)
+                .forEach(article -> {
+                    articles.save(article.noticed(SourceNotice.SOURCE_CONSENT_ENDED, now));
+                    log.info("Missing notice about the end of a consent added. article={} operative={}", article.id(),
+                            former.source().ref().id());
+                });
+    }
+
+    private boolean isDeleted(final SourceRef source) {
+        return sources.findAll(List.of(source)).stream().anyMatch(SourceObject::isDeleted);
+    }
+
     /** The articles about other objects that link to the operative. */
     private Stream<Article> linking(final SourceObject operative) {
         return articles.findLinkingTo(operative.ref()).stream()
@@ -174,7 +213,8 @@ public class SourceIngestionService implements SourceEventCommand {
     private Article updated(final Article article, final SourceObject source, final Instant now) {
         boolean unedited = article.isUneditedDraft();
         // The copy of a deleted object keeps the text of its draft.
-        Article current = unedited && !source.isDeleted() ? article.regenerated(templates.render(source), now) : article;
+        Article current = unedited && !source.isDeleted()
+                ? reader.read(article.regenerated(templates.render(source), now)) : article;
         if (source.isDeleted()) {
             return current.noticed(SourceNotice.SOURCE_DELETED, now);
         }

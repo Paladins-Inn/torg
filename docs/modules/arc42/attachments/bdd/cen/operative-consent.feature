@@ -70,14 +70,14 @@ Feature: Naming operatives in articles only with a consent
     Given The article about the operative is in the state "<state>" and has the notice that the consent ended
     When Core Earth News receives the event of a new consent
     Then The article keeps its text and its state, and the faction gets no second article
-    And The notice that the consent ended is removed
+    And The notice that the consent ended becomes the notice that the source may have changed, or that it was deleted
     And An editor <action>
 
     Examples:
       | state     | action                                                        |
       | IN_EDIT   | can release the article                                       |
       | WITHDRAWN | can edit the article and release it again                     |
-      | RELEASED  | needs to do nothing, because readers saw the article all along |
+      | RELEASED  | can acknowledge the notice; readers saw the article all along  |
 
   Scenario Outline: Operatives that Core Earth News knew before the consent existed
     Given Core Earth News stored an operative before it knew the consent
@@ -91,3 +91,22 @@ Feature: Naming operatives in articles only with a consent
       | an unedited draft       | The draft is deleted                                         |
       | edited and not released | The article gets the notice and cannot be released           |
       | released                | The article gets the notice, and the editors decide about it |
+
+  Scenario Outline: Every link that readers can follow counts
+    Given An editor writes the address of the page of an operative without a consent as <spelling>
+    When The editor releases the article
+    Then The article is not released, and the page names the link without a consent
+
+    Examples:
+      | spelling                                                      |
+      | a link with percent-encoded letters or HTML entities          |
+      | a link with backslashes before punctuation characters         |
+      | a reference link whose address stands elsewhere in the text   |
+      | a link with the path segments "." and ".."                    |
+
+  Scenario: The first event of an unknown operative has a consent
+    Given An article about a mission links to an operative that is unknown to Core Earth News
+    And The article has the notice that the consent ended
+    When Core Earth News receives the first event of the operative, and it has a consent
+    Then The notice becomes the notice that the source may have changed, or that it was deleted
+    And The faction of the operative gets a draft about it

@@ -44,7 +44,7 @@ class SourceIngestionServiceTest {
         sources = new InMemoryStores.Sources();
         articles = new InMemoryStores.Articles();
         service = new SourceIngestionService(sources, articles, new InMemoryStores.Templates(), FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
     }
 
     private static SourceObject mission(final int version) {
@@ -270,7 +270,8 @@ class SourceIngestionServiceTest {
         }
         return Article.builder().id(UUID.randomUUID()).faction("other-faction").edited(true).state(state)
                 .source(new SourceRef(kind, new UUID(1, id)))
-                .variants(java.util.Map.of("en", new ArticleVariant("en", "SYN", "SYN", text.toString()))).build();
+                .variants(java.util.Map.of("en", new ArticleVariant("en", "SYN", "SYN", text.toString())))
+                .linkedOperatives(Set.of(operatives)).modified(NOW).build();
     }
 
     /** Operative consent: "An operative without a consent makes no news" and "gets a draft". */
@@ -332,7 +333,8 @@ class SourceIngestionServiceTest {
         assertThat(articles.articles.get(other.id())).isEqualTo(other);
 
         service.ingest(operative(3));
-        assertThat(articles.articles.get(mission.id()).notice()).isNull();
+        assertThat(articles.articles.get(mission.id()).notice()).as("other changes may have been hidden")
+                .isEqualTo(SourceNotice.SOURCE_CHANGED);
         assertThat(articles.articles.get(report.id()).notice()).as("the other link has no consent")
                 .isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
         assertThat(articles.findBySource(operative(3).ref())).as("a new draft").singleElement()
@@ -346,7 +348,7 @@ class SourceIngestionServiceTest {
         service.ingest(operative(2).toBuilder().newsConsent(false).build());
         service.ingest(operative(3));
         assertThat(articles.articles.values()).singleElement().satisfies(article -> {
-            assertThat(article.notice()).isNull();
+            assertThat(article.notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
             assertThat(article.state()).isEqualTo(ArticleState.IN_EDIT);
             assertThat(article.sortedVariants().getFirst().title()).isEqualTo("SYN own");
         });
@@ -366,7 +368,7 @@ class SourceIngestionServiceTest {
             }
         };
         service = new SourceIngestionService(sources, racing, new InMemoryStores.Templates(), FACTIONS,
-                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID);
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
         service.ingest(operative(1));
         SourceObject ended = operative(2).toBuilder().newsConsent(false).build();
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.ingest(ended)).isInstanceOf(
@@ -377,11 +379,60 @@ class SourceIngestionServiceTest {
     void anAcknowledgedNoticeOfAnArticleThatLinksToItsOwnOperativeStaysAway() {
         service.ingest(operative(1));
         articles.save(only().withVariant(new ArticleVariant("en", "SYN", "SYN",
-                "[x](https://dcis.example.org/operative/" + operative(1).ref().id() + ")"), NOW));
+                "[x](https://dcis.example.org/operative/" + operative(1).ref().id() + ")"), NOW)
+                .withLinkedOperatives(Set.of(operative(1).ref())));
         service.ingest(operative(2).toBuilder().newsConsent(false).build());
         assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
         Article acknowledged = articles.save(only().acknowledgeNotice(NOW));
         service.ingest(operative(3));
         assertThat(only()).isEqualTo(acknowledged);
+    }
+
+    /** The operative is unknown, for example after a migration, and the articles have the notice already. */
+    @Test
+    void theFirstEventWithAConsentReplacesTheNoticeOfTheArticlesThatLinkToTheOperative() {
+        Article mission = articles.put(linking(SourceKind.MISSION, 1, ArticleState.RELEASED, operative(1).ref())
+                .noticed(SourceNotice.SOURCE_CONSENT_ENDED, NOW));
+        assertThat(service.ingest(operative(1))).isEqualTo(IngestionResult.CREATED);
+        assertThat(articles.articles.get(mission.id()).notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+        assertThat(articles.findBySource(operative(1).ref())).hasSize(1);
+    }
+
+    /** "A repeated event without a consent": only an article that missed the notice gets it. */
+    @Test
+    void aRepeatedEventWithoutAConsentRepairsOnlyMissingNotices() {
+        service.ingest(operative(1));
+        SourceObject ended = operative(2).toBuilder().newsConsent(false).build();
+        service.ingest(ended);
+        SourceRef hero = ended.ref();
+        Article missed = articles.put(linking(SourceKind.MISSION, 1, ArticleState.RELEASED, hero));
+        Article changed = articles.put(linking(SourceKind.MISSION, 2, ArticleState.RELEASED, hero)
+                .noticed(SourceNotice.SOURCE_CHANGED, NOW));
+        Article later = articles.put(linking(SourceKind.MISSION, 3, ArticleState.IN_EDIT, hero).toBuilder()
+                .modified(NOW.plusSeconds(1)).build());
+        Article noticed = articles.put(linking(SourceKind.MISSION, 4, ArticleState.RELEASED, hero)
+                .noticed(SourceNotice.SOURCE_CONSENT_ENDED, NOW));
+        Article removed = articles.put(linking(SourceKind.MISSION, 5, ArticleState.RELEASED, hero)
+                .noticed(SourceNotice.SOURCE_PSEUDONYMIZED, NOW));
+
+        assertThat(service.ingest(ended)).isEqualTo(IngestionResult.DUPLICATE);
+
+        assertThat(List.of(missed, changed)).allSatisfy(article -> assertThat(articles.articles.get(article.id()).notice())
+                .isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED));
+        assertThat(articles.articles.values()).contains(later, noticed, removed);
+
+        articles.articles.replace(missed.id(), missed);
+        assertThat(service.ingest(ended.toBuilder().version(3).build())).isEqualTo(IngestionResult.UPDATED);
+        assertThat(articles.articles.get(missed.id()).notice()).as("a later event repairs as well")
+                .isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+    }
+
+    @Test
+    void theLinksOfAGeneratedDraftAreRead() {
+        SourceObject linked = mission(1).toBuilder().summary("[x](/operative/" + new UUID(0, 9) + ")").build();
+        service.ingest(linked);
+        assertThat(only().linkedOperatives()).extracting(SourceRef::id).containsExactly(new UUID(0, 9));
+        service.ingest(mission(2));
+        assertThat(only().linkedOperatives()).as("rendered again").isEmpty();
     }
 }

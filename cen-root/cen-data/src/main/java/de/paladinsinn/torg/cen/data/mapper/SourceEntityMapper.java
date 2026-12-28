@@ -27,7 +27,7 @@ public interface SourceEntityMapper {
     SourceObject toDomain(SourceEntity entity);
 
     /**
-     * Transfers the domain state into an entity; the key, the row version, and the time of the last event are set by
+     * Transfers the domain state into an entity; the key, the row version, and the times of the events are set by
      * the adapter.
      *
      * @param source the domain model.
@@ -36,6 +36,7 @@ public interface SourceEntityMapper {
     @Mapping(target = "key", ignore = true)
     @Mapping(target = "rowVersion", ignore = true)
     @Mapping(target = "received", ignore = true)
+    @Mapping(target = "consentEnded", ignore = true)
     @Mapping(target = "fingerprint", expression = "java(source.fingerprint())")
     void update(SourceObject source, @MappingTarget SourceEntity entity);
 }

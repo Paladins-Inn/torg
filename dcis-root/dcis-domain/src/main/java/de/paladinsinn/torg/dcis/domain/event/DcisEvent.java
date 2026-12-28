@@ -14,5 +14,6 @@ package de.paladinsinn.torg.dcis.domain.event;
  */
 public sealed interface DcisEvent permits ArbitrationCreated, ArbitrationJudgeNeeded, ArbitrationJudgeAssigned,
         ArbitrationWithoutJudge, JudgeRoleLost, HistoryEntryAdded, NewsConsentHoldChanged,
+        NewsConsentRepetitionPlanned,
         HistoryEvent {
 }

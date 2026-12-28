@@ -30,4 +30,15 @@ public interface NewsConsentRepeatCommand {
      * @return {@code false} if no repetition is due, for example because another replica was faster.
      */
     boolean repeat(UUID operative);
+
+    /**
+     * Plans the repetitions for every operative with a consent, for example after the first start of Core Earth News,
+     * which never received the former events. A second call starts the plans again. It writes no history, because no
+     * consent changes.
+     *
+     * @param caller the caller; must be an admin.
+     * @return the number of operatives with a consent.
+     * @throws OperativeAccessDeniedException if the caller is no admin.
+     */
+    int repeatAll(OperativeCaller caller);
 }

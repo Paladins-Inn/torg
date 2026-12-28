@@ -249,7 +249,7 @@ Feature: Consenting to the naming of an operative in Core Earth News
     Examples:
       | user                                   | entries                                     |
       | the handler who always owned it        | all legal entries                           |
-      | the new handler after an assignment    | the legal entries from the assignment on    |
+      | the new handler after an assignment    | all legal entries, without older creators   |
       | an orga                                | all legal entries                           |
       | a judge                                | all legal entries                           |
       | an admin                               | all legal entries                           |
@@ -352,3 +352,19 @@ Feature: Consenting to the naming of an operative in Core Earth News
     Then One of the replicas of the DCIS sends the event with the present state of the operative again
     And The history of the operative gets no entry
     And A receiver that has processed a later version of the operative ignores the event
+
+  Scenario Outline: Sending all consents again
+    Given Several operatives have a consent, and others have none
+    When <user> lets the DCIS send all consents again
+    Then The request is <result>
+    And The DCIS sends the event of every operative with a consent again only if the request is carried out
+    And The history of the operatives gets no entry
+
+    Examples:
+      | user                        | result      |
+      | an admin                    | carried out |
+      | an admin for the second time | carried out |
+      | the handler of an operative | refused     |
+      | an orga                     | refused     |
+      | a judge                     | refused     |
+      | a user without a login      | refused     |

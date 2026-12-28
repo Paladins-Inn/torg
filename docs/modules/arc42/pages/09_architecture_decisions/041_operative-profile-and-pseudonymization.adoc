@@ -111,14 +111,17 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * The owner confirms a declaration at the same time: they hold all necessary rights to the texts, the images, and the
     data of other persons in the operative, and they are at least 16 years old. Without the confirmation, there is no consent (`422`). The checkbox of the
     declaration is never selected in advance.
-  * The consent covers the naming in all articles, whatever their source is, that are created while it exists. The
-    release of an article checks it again ({adr-065}). A withdrawal works for the future only.
+  * The consent covers the naming in all articles, whatever their source is, that are published while it exists. The
+    release of an article checks it ({adr-065}). A withdrawal works for the future only: articles that were published by
+    then remain.
   * The owner withdraws the consent at any time, without a reason. `ADMIN` withdraws it on request of the owner and
     confirms this request. `ORGA` and `JUDGE` do neither.
   * An assignment to another owner, the deletion, the closing of the account of the owner, and the purge of the user
     profile end the consent. The new owner grants it anew, and it is off after a reactivation of the operative or of the
     account. Retiring an operative does not end it.
   * Granting locks the user profile of the owner, so an account that is closed at the same time leaves no consent.
+  * If somebody changes an operative while the closing of the account ends its consent, the account stays open, and the user
+    gets the answer to a concurrent change (`409`).
   * Granting, withdrawing, renewing, and each end write a legal entry ({adr-053}) in the transaction of the change. If
     this entry or the evidence cannot be stored, the change does not take place, the assignment, the deletion, and the
     closing included, and the user gets an error message (`503`).
@@ -132,6 +135,14 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     repetition, so of several replicas only one sends it.
   * A repetition is no change and writes no history entry. It carries the version of the operative, so a receiver never
     replaces a newer state by an older one.
+  * `ADMIN` MAY let the DCIS send the events of all operatives with a consent again, on the page of the evidences and in
+    the REST API. This plans the same repetitions, and the first one is due at once. A receiver that starts later than the
+    repetitions of a consent, or that loses its data, learns the consents this way.
+  * A plan replaces the former plan of the operative in one statement, so a repetition at the same moment never makes a
+    change of a consent fail.
+. **Rollout of the consent.** An instance of a DCIS version without the consent does not end one: it assigns or deletes an
+  operative and closes an account, and the consent stays. So the rollout of the first version with the consent MUST use
+  the deployment strategy `Recreate`, once. The code holds no workaround for a rolling update.
 . **Version of the declaration.** The text of the declaration has a version, a date. The application holds the texts of
   every version in every language of the UI, and the privacy policy of the platform the present one. A test compares them.
   All languages of a version have the same content.
@@ -166,8 +177,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
 * As long as the assignment exists, the data of a deleted operative stays personal data of its owner. A player who wants
   the assignment removed has the user profile deleted.
 * The new owner of an operative controls its history only from the time of the assignment on (`owner_since`). The
-  `private` entries and the creators of older entries stay hidden from the new owner, apart from the own entries
-  ({adr-053}).
+  `private` entries and the creators of older entries stay hidden from the new owner, apart from the own entries. The
+  older legal entries are visible without their creators ({adr-053}).
 * An operative that was deleted when the deletion still removed the owner has no owner. `ORGA`, `JUDGE`, and `ADMIN` can
   assign it.
 * A user who has the account deleted leaves the evidence of an own consent behind until its period is over.
@@ -187,6 +198,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The consent covers the articles that are published while it exists. A new owner reads the older legal entries. An admin
+  lets the DCIS send all consents again. The rollout of the first version with the consent uses the strategy
+  `Recreate`. A closing of an account that meets a change of an operative answers `409`.
 | 2026-12-28
 | The closing of the account ends the consent to be named in Core Earth News. The declaration states the age of 16 years,
   the evidence stores its language, and an admin can hold the deletion of an evidence. The event of a changed consent is

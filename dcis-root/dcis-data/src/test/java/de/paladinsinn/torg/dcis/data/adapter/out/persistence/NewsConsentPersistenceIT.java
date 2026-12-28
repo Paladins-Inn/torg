@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -177,5 +178,49 @@ class NewsConsentPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(repeats.take(operative.getId(), changed.plus(Duration.ofHours(1)), null)).as("the last one").isTrue();
         assertThat(repeats.find(operative.getId())).isEmpty();
         assertThat(repeats.take(operative.getId(), due, null)).isFalse();
+    }
+
+    /** The job takes the last repetition while the handler withdraws the consent: the withdrawal must not fail. */
+    @Test
+    void aPlanReplacesTheOneThatTheJobTakesAtTheSameMoment() throws Exception {
+        Instant changed = NOW.toInstant();
+        Instant next = changed.plus(Duration.ofHours(2));
+        repeats.plan(operative.getId(), changed.minus(Duration.ofDays(1)), changed);
+        CompletableFuture<Void> withdrawal = new TransactionTemplate(transactionManager).execute(status -> {
+            assertThat(repeats.take(operative.getId(), changed, null)).isTrue();
+            CompletableFuture<Void> started = CompletableFuture.runAsync(
+                    () -> repeats.plan(operative.getId(), changed, next));
+            await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.queryForObject(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class) > 0);
+            return started;
+        });
+        withdrawal.get(30, TimeUnit.SECONDS);
+        assertThat(repeats.find(operative.getId())).hasValueSatisfying(
+                plan -> assertThat(plan.next()).isEqualTo(next));
+    }
+
+    @Test
+    void everyConsentIsPlannedAgainAndNoOtherOperative() {
+        Instant now = NOW.toInstant();
+        assertThat(repeats.planAll(now)).as("without a consent").isZero();
+        operative = operatives.save(operative.grantNewsConsent("2026-12-28", CLOCK));
+        repeats.plan(operative.getId(), now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(1)));
+        for (int call = 0; call < 2; call++) {
+            assertThat(repeats.planAll(now)).isEqualTo(1);
+            assertThat(repeats.find(operative.getId())).hasValueSatisfying(plan -> {
+                assertThat(plan.changed()).isEqualTo(now);
+                assertThat(plan.next()).isEqualTo(now);
+            });
+        }
+        jdbc.update("UPDATE dcis_operative SET news_consent_declaration = NULL WHERE id = ?", operative.getId());
+        assertThat(repeats.planAll(now)).as("half a consent is none").isZero();
+    }
+
+    /** Statements that lock several operatives do it in one order. */
+    @Test
+    void theOperativesOfAnOwnerComeInTheOrderOfTheirIds() {
+        List<UUID> found = operatives.findByOwner(PLAYER_A).stream().map(Operative::getId).toList();
+        assertThat(found).contains(operative.getId()).isEqualTo(jdbc.queryForList(
+                "SELECT id FROM dcis_operative WHERE owner_profile_id = ? ORDER BY id", UUID.class, PLAYER_A));
     }
 }

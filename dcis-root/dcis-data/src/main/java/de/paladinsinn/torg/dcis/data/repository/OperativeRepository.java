@@ -10,6 +10,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,10 +21,14 @@ import java.util.UUID;
  */
 public interface OperativeRepository extends JpaRepository<Operative, UUID>, JpaSpecificationExecutor<Operative> {
     /**
+     * The order is the one in which every other statement locks several operatives, so two of them never wait for each
+     * other.
+     *
      * @param owner the id of the user profile that owns the operatives.
-     * @return all operatives of the owner.
+     * @return all operatives of the owner, by id.
      */
-    List<Operative> findByOwner(UUID owner);
+    @Query("SELECT o FROM Operative o WHERE o.owner = :owner ORDER BY o.id")
+    List<Operative> findByOwner(@Param("owner") UUID owner);
 
     /**
      * @param owner    the id of the user profile that owns the operatives.

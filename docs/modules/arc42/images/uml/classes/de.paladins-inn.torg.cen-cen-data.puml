@@ -6,6 +6,7 @@ class ArticleEntity {
 	{field} +faction : String
 	{field} +id : UUID
 	{field} +images : List
+	{field} +linkedOperatives : UUID[]
 	{field} +modified : Instant
 	{field} +notice : String
 	{field} +released : Instant
@@ -23,6 +24,8 @@ class ArticleEntity {
 
 
 interface ArticleEntityMapper {
+	{method} +ids ( operatives : Set ) : UUID[]
+	{method} +operatives ( ids : UUID[] ) : Set
 	{method}  {abstract} +toDomain ( entity : ArticleEntity ) : Article
 	{method}  {abstract} +toEmbeddable ( variant : ArticleVariant ) : ArticleVariantEmbeddable
 	{method} +transfer ( article : Article , entity : ArticleEntity ) : void
@@ -57,8 +60,10 @@ interface CenArticleRepository {
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : String ) : List
 	{method}  {abstract} +findBySourceKindAndSourceId ( sourceKind : String , sourceId : UUID ) : List
 	{method}  {abstract} +findByStateAndEditedFalse ( state : String ) : List
-	{method}  {abstract} +findLinkingTo ( path : String ) : List
+	{method}  {abstract} +findLinkingTo ( operative : UUID ) : List
 	{method}  {abstract} +findPage ( faction : String , states : Collection , kinds : Collection , notice : boolean , page : Pageable ) : List
+	{method}  {abstract} +findWithUnreadLinks () : List
+	{method}  {abstract} +lockWithUnreadLinks ( id : UUID ) : Optional
 }
 
 
@@ -71,6 +76,8 @@ class CenDataConfiguration {
 interface CenSourceRepository {
 	{method}  {abstract} +deleteWithoutArticlesReceivedBefore ( before : Instant ) : int
 	{method}  {abstract} +findByKeyIn ( keys : Collection ) : List
+	{method}  {abstract} +lockByKey ( key : SourceKey ) : Optional
+	{method}  {abstract} +lockByKeyIn ( keys : Collection ) : List
 	{method}  {abstract} +searchLinkable ( text : String , factions : Collection , now : Instant , page : Pageable ) : List
 }
 
@@ -87,6 +94,8 @@ class JpaArticlePersistenceAdapter {
 	{method} +findLinkingTo ( operative : SourceRef ) : List
 	{method} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method} +findUneditedDrafts () : List
+	{method} +findWithUnreadLinks () : List
+	{method} +lockWithUnreadLinks ( id : UUID ) : Optional
 	{method}  {static} -names ( chosen : Enum , all : Enum[] ) : List
 	{method} +save ( article : Article ) : Article
 	{method}  {static} -unchanged ( stored : ArticleEntity , article : Article ) : ArticleEntity
@@ -98,12 +107,16 @@ class JpaSourcePersistenceAdapter {
 	{method} +find ( ref : SourceRef ) : Optional
 	{method} +findAll ( refs : Collection ) : List
 	{method}  {static} -key ( ref : SourceRef ) : SourceKey
+	{method} +lock ( ref : SourceRef ) : Optional
+	{method} +lockAll ( refs : Collection ) : List
+	{method} -record ( entity : SourceEntity ) : SourceRecord
 	{method} +save ( record : SourceRecord ) : void
 	{method} +search ( text : String , factions : Collection , now : Instant , limit : int ) : List
 }
 
 
 class SourceEntity {
+	{field} +consentEnded : Instant
 	{field} +created : Instant
 	{field} +dcisPublished : Boolean
 	{field} +deleted : Instant

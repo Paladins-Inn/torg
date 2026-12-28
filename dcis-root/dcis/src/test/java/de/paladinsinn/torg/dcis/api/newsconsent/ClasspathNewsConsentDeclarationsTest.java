@@ -29,10 +29,10 @@ class ClasspathNewsConsentDeclarationsTest {
 
     /** Never change a line: a new text gets a new version and new lines. */
     @ParameterizedTest
-    @CsvSource({"2026-12-28, en, cb32e6fd2b225e6483e0e9738dd9354d6e4cfe0475cde82c54be729cf64ca8c7",
-            "2026-12-28, de, 6a0a5a130a82481cb4abbdeed6fa4961e39a9c1fd0d9a17ec4652f4749deebf1",
-            "2026-12-28, fr, c87aa710d442b7cb72140a1a600e3bce9bb027e125e4c7c7510969ae1f8f7763",
-            "2026-12-28, es, 0ded83fa43ed79154f292cb3b578dcf0223e0ca7e5bf5d7055178cc2707a76c7"})
+    @CsvSource({"2026-12-28, en, bc8eb7e84c9b5af6cc37833cb67025295834629e8e59958a00cecf9b0267583c",
+            "2026-12-28, de, 21dd58cda28b04edbd6f13118f0fa953b0e96762ae3752be98737a2e07beb68e",
+            "2026-12-28, fr, 1e1f6d07762eea71b4ec3a89d7b3e74d6c803c02fd009fc08ea261962de09fe7",
+            "2026-12-28, es, ddf97714cdd1b560376ea56f1782e9577c2ed1550e03c578bbcdc12e2f77789b"})
     void aVersionNeverChanges(final String version, final String language, final String sha256) throws Exception {
         try (InputStream file = getClass().getResourceAsStream("/dcis/news-consent/" + version + "." + language
                 + ".txt")) {

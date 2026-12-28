@@ -57,6 +57,8 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 | The evidences of the consents, the latest first
 | `PUT` and `DELETE /api/news-consent-evidence/+{id}+/hold` | `ADMIN`
 | Hold the deletion of an evidence, and lift the hold; `204`
+| `POST /api/news-consent-evidence/repetition` | `ADMIN`
+| Send the event of every operative with a consent again; answers the number of `operatives`
 
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to

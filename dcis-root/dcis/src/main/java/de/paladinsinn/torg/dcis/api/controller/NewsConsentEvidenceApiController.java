@@ -6,11 +6,13 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.dto.NewsConsentEvidencePageDto;
+import de.paladinsinn.torg.dcis.api.dto.NewsConsentRepetitionDto;
 import de.paladinsinn.torg.dcis.api.mapper.NewsConsentApiMapper;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NewsConsentRepeatCommand;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,6 +42,7 @@ public class NewsConsentEvidenceApiController {
 
     private final NewsConsentEvidenceQuery query;
     private final NewsConsentEvidenceCommand command;
+    private final NewsConsentRepeatCommand repeats;
     private final NewsConsentApiMapper mapper;
     private final OperativeCallerFactory callers;
 
@@ -60,6 +64,17 @@ public class NewsConsentEvidenceApiController {
         return mapper.toPage(query.find(new NewsConsentEvidenceFilter(operative, profile),
                 new PageRequest(page, Math.min(size, OperativeApiController.MAX_PAGE_SIZE)),
                 callers.from(authentication)));
+    }
+
+    /**
+     * Lets the DCIS send the events of all consents again.
+     *
+     * @param authentication an admin.
+     * @return the number of operatives with a consent.
+     */
+    @PostMapping("/repetition")
+    public NewsConsentRepetitionDto repeat(final Authentication authentication) {
+        return new NewsConsentRepetitionDto(repeats.repeatAll(callers.from(authentication)));
     }
 
     /**

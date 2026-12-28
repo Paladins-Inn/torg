@@ -105,7 +105,7 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * Its text is fixed. No text of a user replaces it, and nobody adds, changes, or removes it by hand.
   * The column `legal` marks it. It belongs to a data object of the DCIS, never to a user profile.
   * The entries about the consent to be named in Core Earth News are legal entries ({adr-041}). They have the type
-    `private`. `ADMIN`, `JUDGE`, `ORGA`, and the user who controls the operative read them, the same users who see the
+    `private`. `ADMIN`, `JUDGE`, `ORGA`, and the user who controls the operative read all of them, the same users who see the
     consent itself, and a former owner reads the entries that this owner wrote. They are not `public`, because the
     decision about the consent is personal data of the owner. They are not `secret`, because the owner can then check
     them.
@@ -185,15 +185,18 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   * `secret`: `ADMIN`, `JUDGE`, and `ORGA` only.
   * The owner of an operative that was assigned to them ({adr-041}) controls its history only from the time of their last
     assignment on. They read the `private` entries from this time on, the entries of the assignment included, and the
-    `private` entries that they created. They read every `public` entry, but the services show them the creators of the
-    entries from before this time no more than any other reader. The former owner is a reader like every other user and
+    `private` entries that they created. They read every `public` entry and every legal entry, also from before this
+    time: the present owner can check every consent of the operative. The services show them the creators of the entries
+    from before this time no more than any other reader. A legal entry names no person, so it does not disclose the former
+    owner. The former owner is a reader like every other user and
     keeps only the entries that they created. `ADMIN`, `JUDGE`, and `ORGA` read everything.
   * The operative stores since when its owner owns it (`owner_since`): the time of its creation or of its last
     assignment. The history is no source for this access rule: its entries are texts, a user may write the text of an
     assignment, and an entry may be missing.
   * Without a value the time is unknown, for example for a row that an older version wrote. The owner then controls the
     history only if it shows that they are the first owner: they created its oldest entry, and no entry without a creator
-    shows a former owner. Otherwise they read like every other user. The creation of an operative writes the oldest
+    shows a former owner. Otherwise they read like an owner who takes the operative over at the moment of the reading: the
+    `public` entries, the legal entries, and the own `private` entries, without the creators of others. The creation of an operative writes the oldest
     entry with its owner as the creator, so the rule hides the history of a normal first owner only if that entry is
     missing.
   * The migration of the existing operatives uses the same test. It sets the time of the creation for a proven first
@@ -268,6 +271,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-28
 | A manual entry of an operative takes the same locks as the entries of the events, so it keeps no text after a deletion
   or a purge at the same moment.
+| 2026-12-28
+| The owner of an assigned operative reads the legal entries from before the assignment, without their creators.
 | 2026-12-28
 | Every entry comes from an event and follows the commit of the action in a transaction of its own: the history never
   prevents an action. A missing entry is repeated, logged, counted, and shown as a toast. New legal entries stay in the

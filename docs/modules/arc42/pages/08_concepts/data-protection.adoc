@@ -388,7 +388,8 @@ that the profile wrote, also those of operatives that belong to another user now
 
 `ORGA`, `JUDGE`, and `ADMIN` may assign an operative to another handler. The history then keeps the UUIDs of the former
 and the new owner in a `private` entry, which only they and the present owner read. The new owner reads neither the
-`private` entries nor the creators from before the assignment, apart from the own entries ({adr-053}). The UUID of a purged profile
+`private` entries nor the creators from before the assignment, apart from the own entries. The legal entries about former
+consents are visible to the new owner, without their creators ({adr-053}). The UUID of a purged profile
 stays in this entry and leads to nothing.
 
 Only the ID of a user profile gives access to an operative, never a user name. The Keycloak realm needs no reserved user
@@ -418,7 +419,7 @@ the image function, never an image of another website.
 **Articles about pseudonymised operatives (Core Earth News, {adr-065}):** the pseudonymisation of an operative also
 removes its data from Core Earth News, as far as no editor wrote the text:
 
-. the source copy takes over the pseudonym and loses the description and the address of the portrait;
+. the source copy loses the name, the description, the XP, and the address of the portrait; it holds no pseudonym either;
 . a draft that no editor changed is deleted in the same transaction, because the deletion also ends the consent;
 . an edited, released, or withdrawn article keeps its text and gets a notice for the editors: the data of a person was
   removed, and the texts in every language MUST be checked. The notice stays until an editor acknowledges it, and the
@@ -435,8 +436,10 @@ its handler ({gdpr}, Article 6(1)(a)).
   necessary rights, and withdraws it at any time with effect for the future (Article 7(3)).
 * An assignment to another handler, the deletion of the operative, the closing of the account, and the purge of the user
   profile end it.
-* Articles that were released while the consent existed stay after its end.
+* The consent covers the articles that are published while it exists. They stay after its end.
 * Without a consent, Core Earth News stores no name, no description, no XP, and no address of a portrait of the operative.
+* The copy of an operative stays while an article links to the operative or the consent exists. Every other copy without an
+  article is deleted 90 days after the last event.
 
 **Legal basis of the other contributions (Core Earth News):** nobody consents to the use of missions, reports, notes to
 operatives, decision points, and briefings. Their use rests on the right of use in § 6 of the terms of service

@@ -506,4 +506,44 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
         assertThat(history(id, orga, "orga")).contains("Note of orga", "Note of judge", "Note of admin")
                 .doesNotContain("Note of the owner");
     }
+
+    /** The new owner reads the older legal entries without their creators, and nothing else that is private (ADR-053). */
+    @Test
+    void theNewOwnerReadsTheFormerConsentsButNotWhoGaveThem() throws Exception {
+        String carolProfile = profile(carol, "handler");
+        String id = create(alice);
+        String aliceProfile = profileId(alice);
+        note(id, alice, "Private note of the first owner");
+        for (int round = 0; round < 2; round++) {
+            call(bearer(put(BASE + "/" + id + "/news-consent"), alice, "handler").contentType(MEDIA_TYPE)
+                    .content("{\"declaration\":\"2026-12-28\",\"language\":\"en\",\"confirmed\":true}"), 204);
+            if (round == 0) {
+                call(bearer(delete(BASE + "/" + id + "/news-consent"), alice, "handler"), 204);
+            }
+        }
+        assign(id, orga, "orga", "{\"owner\":\"" + carolProfile + "\"}", 200);
+        String granted = "Granted the consent to be named in Core Earth News, declaration 2026-12-28";
+        String[] legal = {granted, "Withdrew the consent to be named in Core Earth News", granted,
+            "Ended the consent to be named in Core Earth News: assigned to another handler"};
+        String owners = "Changed owner: from " + aliceProfile + " to " + carolProfile;
+
+        String all = call(bearer(get(BASE + "/" + id + "/history?type=private"), carol, "handler").accept(MEDIA_TYPE),
+                200).getContentAsString();
+        assertThat((List<String>) JsonPath.read(all, "$.content[*].data")).hasSize(5).contains(legal).contains(owners);
+        assertThat((Integer) JsonPath.read(all, "$.totalElements")).isEqualTo(5);
+        assertThat((List<String>) JsonPath.read(all, "$.content[*].creator")).doesNotContain(aliceProfile);
+        assertThat(all).doesNotContain(alice);
+        String page = call(bearer(get(BASE + "/" + id + "/history?type=private&page=1&size=2"), carol, "handler")
+                .accept(MEDIA_TYPE), 200).getContentAsString();
+        assertThat((List<String>) JsonPath.read(page, "$.content[*].data")).hasSize(2);
+        assertThat((Integer) JsonPath.read(page, "$.totalElements")).isEqualTo(5);
+
+        assertThat(history(id, "bob" + carol, "handler")).doesNotContain(legal).doesNotContain(owners);
+        assertThat(history(id, alice, "handler")).as("only what this user wrote").contains(granted, legal[1])
+                .doesNotContain(legal[3]);
+        // Without a known time of the assignment, the legal entries stay readable.
+        jdbc.update("UPDATE dcis_operative SET owner_since = NULL WHERE id = ?", UUID.fromString(id));
+        assertThat(history(id, carol, "handler")).contains(legal).doesNotContain("Private note of the first owner")
+                .doesNotContain(owners);
+    }
 }

@@ -16,6 +16,7 @@ import de.paladinsinn.torg.cen.application.port.in.DcisLinkOption;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleSummary;
 import de.paladinsinn.torg.cen.application.port.in.EditorArticleView;
 import de.paladinsinn.torg.cen.application.port.in.WorkList;
+import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -61,6 +62,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     private final LinkPolicy links;
     private final Clock clock;
     private final Duration expiry;
+    private final OperativeLinkReader reader;
 
     /**
      * @param articles the articles.
@@ -69,23 +71,25 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
      * @param links    the link rules.
      * @param clock    the clock.
      * @param expiry   the lifetime of unedited drafts ({@code cen.drafts.expiry}), for the work list.
+     * @param articleLinks the links of the rendered variants.
      */
     public ArticleEditorService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
                                 final FactionCatalogue factions, final LinkPolicy links, final Clock clock,
-                                final Duration expiry) {
+                                final Duration expiry, final ArticleLinks articleLinks) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.sources = Objects.requireNonNull(sources, "sources");
         this.factions = Objects.requireNonNull(factions, "factions");
         this.links = Objects.requireNonNull(links, "links");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.expiry = Objects.requireNonNull(expiry, "expiry");
+        this.reader = new OperativeLinkReader(articleLinks);
     }
 
     @Override
     public Article saveVariant(final EditorCaller caller, final UUID article, final int version,
                                final ArticleVariant variant) {
         return change(caller, article, version,
-                (current, now) -> withoutNewNames(current, current.withVariant(variant, now)));
+                (current, now) -> withoutNewNames(current, reader.read(current.withVariant(variant, now))));
     }
 
     @Override
@@ -93,13 +97,13 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
                                final ArticleVariant variant, final UUID titleImage) {
         return change(caller, article, version,
                 (current, now) -> withoutNewNames(current,
-                        current.withTitleImage(titleImage, now).withVariant(variant, now)));
+                        reader.read(current.withTitleImage(titleImage, now).withVariant(variant, now))));
     }
 
     @Override
     public Article deleteVariant(final EditorCaller caller, final UUID article, final int version,
                                  final String language) {
-        return change(caller, article, version, (current, now) -> current.withoutVariant(language, now));
+        return change(caller, article, version, (current, now) -> reader.read(current.withoutVariant(language, now)));
     }
 
     @Override
@@ -122,7 +126,7 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     @Override
     public Article release(final EditorCaller caller, final UUID article, final int version) {
         return change(caller, article, version, (current, now) -> {
-            Article released = current.release(now);
+            Article released = reader.read(current.release(now));
             requireConsents(released, released.namedOperatives());
             return released;
         });
@@ -204,6 +208,11 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
         return links.dcisUrl(source);
     }
 
+    @Override
+    public Set<SourceRef> linkedOperatives(final ArticleVariant variant) {
+        return reader.operatives(List.of(variant));
+    }
+
     /** Readers see a change of a released article at once, so it must not link another operative without a consent. */
     private Article withoutNewNames(final Article before, final Article after) {
         if (after.state() == ArticleState.RELEASED) {
@@ -216,10 +225,11 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
 
     /**
      * Checks the consents of the handlers with the source copies, never with the notice (ADR-065). An operative without
-     * a copy counts as an operative without a consent.
+     * a copy counts as an operative without a consent. The copies stay unchanged until the change of the article is
+     * stored, so the event that ends a consent waits and finds the article.
      */
     private void requireConsents(final Article article, final Set<SourceRef> operatives) {
-        Set<SourceRef> allowed = sources.findAll(operatives).stream().filter(SourceObject::isUsable)
+        Set<SourceRef> allowed = sources.lockAll(operatives).stream().filter(SourceObject::isUsable)
                 .map(SourceObject::ref).collect(Collectors.toSet());
         List<SourceRef> missing = operatives.stream().filter(operative -> !allowed.contains(operative)).toList();
         if (missing.isEmpty()) {

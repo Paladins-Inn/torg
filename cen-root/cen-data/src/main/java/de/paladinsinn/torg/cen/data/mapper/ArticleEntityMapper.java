@@ -9,12 +9,18 @@ import de.paladinsinn.torg.cen.data.model.ArticleEntity;
 import de.paladinsinn.torg.cen.data.model.ArticleVariantEmbeddable;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceRef;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -23,7 +29,7 @@ import java.util.stream.Collectors;
  * the domain and a collection of embeddables in the entity.
  */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR,
-        imports = {de.paladinsinn.torg.cen.domain.SourceRef.class, de.paladinsinn.torg.cen.domain.SourceKind.class})
+        imports = {SourceRef.class, SourceKind.class})
 public interface ArticleEntityMapper {
     /**
      * @param entity the entity.
@@ -76,5 +82,22 @@ public interface ArticleEntityMapper {
                 .map(variant -> new ArticleVariant(variant.getLanguage(), variant.getTitle(), variant.getTeaser(),
                         variant.getText(), variant.getTitleImageAlt()))
                 .collect(Collectors.toMap(ArticleVariant::language, Function.identity()));
+    }
+
+    /**
+     * @param ids the stored ids of the linked operatives; {@code null} if they are not read yet.
+     * @return the operatives.
+     */
+    default Set<SourceRef> operatives(final UUID[] ids) {
+        return ids == null ? Set.of() : Arrays.stream(ids).map(id -> new SourceRef(SourceKind.OPERATIVE, id))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /**
+     * @param operatives the operatives.
+     * @return their ids.
+     */
+    default UUID[] ids(final Set<SourceRef> operatives) {
+        return operatives.stream().map(SourceRef::id).toArray(UUID[]::new);
     }
 }
