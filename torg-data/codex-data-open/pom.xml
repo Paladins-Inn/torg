@@ -38,19 +38,6 @@
     <torg.data.schema-versions>[3.0.0,3.2.0)</torg.data.schema-versions>
   </properties>
 
-  <!-- The versions of the codex modules come from the BOM of codex-root (ADR-048). -->
-  <dependencyManagement>
-    <dependencies>
-      <dependency>
-        <groupId>de.paladins-inn.torg.codex</groupId>
-        <artifactId>codex-bom</artifactId>
-        <version>${codex.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
-
   <dependencies>
     <!-- The open master includes the schema changesets of codex-data-schema (ADR-047). -->
     <dependency>
@@ -59,14 +46,18 @@
       <version>${codex-data-schema.version}</version>
     </dependency>
     <!-- The data checks call the use cases of codex-application directly, without HTTP, on the persistence adapters
-         of codex-data (ADR-047). -->
+         of codex-data (ADR-047). Their version stands here instead of an import of codex-bom: Maven resolves an import
+         while it reads the POM, so the release commit of codex-root, whose old snapshot is nowhere, could not read the
+         reactor (ADR-048). -->
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data</artifactId>
+      <version>${codex.version}</version>
     </dependency>
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-application</artifactId>
+      <version>${codex.version}</version>
     </dependency>
 
     <!-- Test dependencies -->
