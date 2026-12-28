@@ -50,7 +50,7 @@ class CenMigrationIT {
             // torg-content and torg-security are not on the test classpath, so only the changesets of CEN run
             assertThat(strings(connection, "SELECT id FROM databasechangelog ORDER BY orderexecuted"))
                     .containsExactly("2026-12-27-001-expand", "2026-12-27-002-expand", "2026-12-27-003-expand",
-                            "2026-12-28-001-expand", "2026-12-28-002-migrate",
+                            "2026-12-28-001-expand", "2026-12-28-002-migrate", "2026-12-28-003-expand",
                             "cen-data-schema-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'cen' AND table_name LIKE 'cen_%' ORDER BY table_name"))
@@ -60,7 +60,7 @@ class CenMigrationIT {
                     .isZero();
             assertThat(columns(connection, "cen_article")).containsExactly("id", "version", "faction_slug",
                     "source_kind", "source_id", "state", "edited", "notice", "created", "modified", "released",
-                    "withdrawn", "title_image_id");
+                    "withdrawn", "title_image_id", "linked_operatives");
             assertThat(columns(connection, "cen_article_variant")).containsExactly("article_id", "language", "title",
                     "teaser", "text", "title_image_alt");
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL"))

@@ -1,0 +1,22 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The operatives that an article links to, and the end of a consent (ADR-041, ADR-065). SQL cannot read the links, because
+# only the rendering of the Markdown knows them: the application reads the links of the existing articles, whose column is
+# empty, when it starts. Expand step only: new nullable columns (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-003-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.0
+      comment: Adds the linked operatives of the articles and the end of the consent of the source objects (ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_article
+            columns:
+              - column: {name: linked_operatives, type: "uuid[]", remarks: "The IDs of the operatives that a language variant links to; NULL until the application has read them."}
+        - addColumn:
+            tableName: cen_source
+            columns:
+              - column: {name: consent_ended, type: timestamp with time zone, remarks: "The time of the event that ended the consent for an operative; NULL otherwise."}
