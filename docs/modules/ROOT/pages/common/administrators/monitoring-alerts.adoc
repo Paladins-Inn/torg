@@ -1,8 +1,8 @@
 = Latency Monitoring and Alerts
 include::partial$config.adoc[]
-:description: Response time metrics of the Torg Codex and the DCIS, the alert for missing history entries, how to share a public status dashboard in Grafana, and the Grafana dashboard Torganized Play.
+:description: Response time metrics of the Torg Codex, the DCIS, and Core Earth News, the alert for missing history entries, how to share a public status dashboard in Grafana, and the Grafana dashboard Torganized Play.
 
-Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
+The applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
 (endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
 `/spells/+{identifier}+`, `/api/spells`, `/discord/interactions`), the `method` and the `status`.
 The alert rules and the dashboards of each application are described on the pages of the application; see
@@ -26,7 +26,7 @@ The alert rules and the dashboards of each application are described on the page
 
 {codex} exports the buckets `le="1.5"`, `le="2.0"`, `le="3.0"`, `le="5.0"`, and `+Inf` for
 `http_server_requests_seconds`. They are the limits of the response time requirements US02 (1.5 s, 2 s, and 5 s) and
-US05 (3 s). The DCIS exports `le="2.0"`, `le="3.0"`, and `+Inf`. Neither application exports a full histogram, so
+US05 (3 s). The DCIS and Core Earth News export `le="2.0"`, `le="3.0"`, and `+Inf`. No application exports a full histogram, so
 percentiles (`histogram_quantile`) are not meaningful.
 
 [[missing-history-entries, Missing History Entries]]
@@ -64,8 +64,8 @@ To handle it:
 [[share-the-dashboard, Share the Dashboard]]
 == Share the Dashboard
 
-A Grafana administrator shares a status dashboard once, for example **Torg Codex Status** or **Delphi Council
-Information System Status**:
+A Grafana administrator shares a status dashboard once, for example **Torg Codex Status**, **Delphi Council
+Information System Status**, or **Core Earth News Status**:
 
 . Open the status dashboard in the folder **Torganized Play**.
 . Choose **Share** › **Share externally**.
@@ -73,13 +73,23 @@ Information System Status**:
 . Turn on **Enable time range**, so visitors can change the time range.
 . Copy the link and publish it.
 
+If an application already links a public address, create the share through the API of Grafana instead. The API accepts the
+last part of the address as the access token (32 hexadecimal digits):
+
+[source,shell]
+----
+curl -u <admin-user> -H 'Content-Type: application/json' \
+  -X POST https://<grafana-host>/api/dashboards/uid/<dashboard-uid>/public-dashboards \
+  -d '{"accessToken":"<token>","isEnabled":true,"timeSelectionEnabled":true,"share":"public"}'
+----
+
 To stop the public access for a while, choose **Pause access**; the link stays valid. To end it, choose **Revoke
 access**; the link stops working, and a new share creates a new link. **Dashboards** › **Shared dashboards** lists
 all external shares.
 
 == Grafana Dashboard Torganized Play
 
-The Grafana dashboard **Torganized Play** shows {codex} and the {dcis} on one page. It has one section for each
+The Grafana dashboard **Torganized Play** shows {codex}, the {dcis}, and Core Earth News on one page. It has one section for each
 system, with the panels of the sections **Alerting** and **SLA Conformance** of its full dashboard: **Pods**,
 **Alerts**, and the SLA gauges with the response times. Read the panels as described in
 xref:codex/administrators/monitoring-alerts.adoc#grafana-dashboard[Grafana Dashboard of the Torg Codex]. The
@@ -94,8 +104,8 @@ To see more about one system:
 . Click the link icon in the header of the panel and choose **Open the dashboard <system>**.
 . Read the details in the full dashboard of the system, which opens with the same time range.
 
-The links **Torg Codex** and **Delphi Council Information System (DCIS)** at the top of the dashboard open the full
-dashboards in the same way. The dashboard **Torganized Play** is not shared externally; it needs a Grafana account,
+The links **Torg Codex**, **Delphi Council Information System (DCIS)**, and **Core Earth News** at the top of the
+dashboard open the full dashboards in the same way. The dashboard **Torganized Play** is not shared externally; it needs a Grafana account,
 like the full dashboards.
 
 [[see-also, See Also]]
@@ -105,3 +115,5 @@ like the full dashboards.
   dashboard **Torg Codex Status**.
 * xref:dcis/administrators/monitoring-alerts.adoc[] for the dashboard **Delphi Council Information System (DCIS)**
   and the dashboard **Delphi Council Information System Status**.
+* xref:cen/administrators/monitoring-alerts.adoc[] for the dashboards **Core Earth News** and **Core Earth News
+  Status**.

@@ -1,0 +1,59 @@
+= Latency Monitoring of Core Earth News
+include::partial$config.adoc[]
+:description: The Grafana dashboards of Core Earth News: the full dashboard and the public status dashboard.
+
+Core Earth News exports the response times of its HTTP requests in the metric `http_server_requests_seconds`.
+The queries and the buckets are described in xref:common/administrators/monitoring-alerts.adoc[].
+This page describes the Grafana dashboards of Core Earth News.
+
+[[grafana-dashboard, Grafana Dashboard of Core Earth News]]
+== Grafana Dashboard of Core Earth News
+
+The Grafana dashboard **Core Earth News** shows the alerts, the pods, and the response times against the SLA. Read it as
+described in xref:codex/administrators/monitoring-alerts.adoc#grafana-dashboard[Grafana Dashboard of the Torg Codex].
+The configuration, the wireframe, and a reference of the differences are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#cen-dashboard[Observability concept, Core Earth News Dashboard]. Download the
+dashboard for your own Grafana: xref:attachment$grafana-dashboard-cen.json[`grafana-dashboard-cen.json`].
+
+The dashboard shows the production instance `cen`. It has the same sections as the
+xref:dcis/administrators/monitoring-alerts.adoc[dashboard of the DCIS], with these differences:
+
+* **SLA Conformance** shows only web, because Core Earth News has no REST API.
+* The collapsed section **Messaging** shows the events that Core Earth News receives from the {dcis}.
+* The collapsed section **Usage** shows the error pages, the page views of each area, and the panel **Missing history
+  entries**. The areas are news, information articles, the editor area, user profiles, and system information. Only `GET`
+  requests count.
+
+[[messaging, Section Messaging]]
+=== Section Messaging
+
+[cols="1,2",options="header"]
+|===
+| Panel | Meaning
+
+| **Events by outcome**
+| Events that Core Earth News read from its queue, by outcome.
+
+| **Events by type**
+| The same events by CloudEvent type.
+
+| **Dead letters**
+| Events that Core Earth News could not process: retried, parked, or dropped. The panel is empty in normal operation. A
+  parked event waits in the queue `cen.dcis-events.parked` until an administrator handles it.
+
+| **Messages in the queues**
+| The messages in each queue of the subscription. If the queue `cen.dcis-events` keeps growing, Core Earth News does not
+  read its events.
+|===
+
+[[public-status-dashboard, Public Status Dashboard of Core Earth News]]
+=== Public Status Dashboard of Core Earth News
+
+The Grafana dashboard **Core Earth News Status** is the public status page of Core Earth News. It shows the sections
+**Alerting**, **SLA Conformance**, and **Communication** and the graph **Requests: last 24 hours and one week earlier**.
+Anyone with its link can open it without signing in. Read it as described in
+xref:codex/administrators/monitoring-alerts.adoc#public-status-dashboard[Public Status Dashboard of the Torg Codex].
+Download the dashboard for your own Grafana:
+xref:attachment$grafana-dashboard-cen-status.json[`grafana-dashboard-cen-status.json`]. A Grafana administrator
+shares it once, as described in xref:common/administrators/monitoring-alerts.adoc#share-the-dashboard[Share the
+Dashboard].

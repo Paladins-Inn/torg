@@ -557,6 +557,15 @@ Redis, and the `PrometheusRule` objects of the production instance.
 | `torganized-play-resources`
 | The public DCIS Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in Git.
 
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-cen.yml`
+| `torganized-play-resources`
+| The Core Earth News dashboard as a `ConfigMap`.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-cen-status.yml`
+| `torganized-play-resources`
+| The public Core Earth News Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in
+Git.
+
 | `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torganized-play.yml`
 | `torganized-play-resources`
 | The overview dashboard Torganized Play as a `ConfigMap`.
@@ -765,6 +774,15 @@ The annotation `grafana_folder` selects the folder.
 | Torganized Play
 | `ConfigMap` `grafana-dashboard-dcis-status` (`gitops-paladins-inn`), shared externally without sign-in. See
 <<dcis-status-dashboard>>.
+
+| Core Earth News
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-cen` (`gitops-paladins-inn`). See <<cen-dashboard>>.
+
+| Core Earth News Status
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-cen-status` (`gitops-paladins-inn`), shared externally without sign-in. See
+<<cen-status-dashboard>>.
 
 | Torganized Play
 | Torganized Play
@@ -1072,25 +1090,103 @@ The external share is set up like the share of the Torg Codex Status dashboard (
 for the dashboard **Delphi Council Information System Status**. A change of the sections **Alerting**, **SLA
 Conformance**, or **Communication** of the DCIS dashboard must be carried over.
 
+[[cen-dashboard, Core Earth News Dashboard]]
+=== Core Earth News Dashboard
+
+The dashboard **Core Earth News** (UID `cen`) is derived from the DCIS dashboard and uses the same variables, panel
+types, queries, and colours; read <<dcis-dashboard>> for the panels that this section does not describe. The variable
+**job** is fixed to the production instance `cen`. The same JSON is attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard-cen.json[`grafana-dashboard-cen.json`].
+
+.Wireframe of the Core Earth News dashboard, from top to bottom (the sections **Messaging** and **Usage** are shown open)
+[plantuml, grafana-dashboard-cen, svg]
+----
+include::image$wireframes/grafana-dashboard-cen.puml[]
+----
+
+The sections differ from the DCIS dashboard in these points:
+
+* **Alerts** also shows the alert rules of Redis and of the messaging subscription.
+* **SLA Conformance** has the gauge and the graph for web only, because Core Earth News has no REST API ({adr-065}).
+* **Messaging** is a new section, because Core Earth News gets its content from the events of the DCIS ({adr-003}).
+* **Usage** has the areas of Core Earth News and no panel **Article views**.
+
+.Panels of the section Messaging
+[cols="1,2",options="header"]
+|===
+| Panel | Metric
+
+| **Events by outcome**, **Events by type**
+| `torg_events_consumed_total` by `outcome` and by `type`
+
+| **Dead letters**
+| `torg_events_dead_letter_retried_total`, `torg_events_dead_letter_parked_total`, and
+`torg_events_dead_letter_dropped_total`
+
+| **Messages in the queues**
+| `rabbitmq_detailed_queue_messages` of the queues `cen.dcis-events*`, from the shared broker
+|===
+
+.Areas of the section Usage
+[cols="1,1,1",options="header"]
+|===
+| Panel | List views | Detail views
+
+| **News**
+| `/`
+| `/news/...`
+
+| **Information articles**
+| ./.
+| `/articles/...`
+
+| **Editor area**
+| `/editor`
+| `/editor/...`
+
+| **User profiles**
+| `/user-profile`
+| `/user-profile/...`
+
+| **System information**
+| `/admin/system-information`
+| `/admin/system-information/...`
+|===
+
+[[cen-status-dashboard, Core Earth News Status Dashboard]]
+=== Core Earth News Status Dashboard
+
+The dashboard **Core Earth News Status** (UID `cen-status`) is the public status page of Core Earth News. The same JSON is
+attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard-cen-status.json[`grafana-dashboard-cen-status.json`]. It is derived from the DCIS
+Status dashboard and follows the same limits (see <<dcis-status-dashboard>>). It fixes the job `cen` and has no panels for
+an API.
+
+Create the external share through the API with a fixed access token, so that its public address is known before the first
+rollout (xref:ROOT:common/administrators/monitoring-alerts.adoc#share-the-dashboard[Share the Dashboard]). A change of the
+sections **Alerting**, **SLA Conformance**, or **Communication** of the Core Earth News dashboard must be carried over.
+
 [[torganized-play-dashboard]]
 === Torganized Play Dashboard
 
 The dashboard **Torganized Play** (UID `torganized-play`) shows the alerts, the pods, and the SLA conformance of
-{system} and of the DCIS on one page. It is the entry point for both systems; each panel leads to the full dashboard of
+{system}, the DCIS, and Core Earth News on one page. It is the entry point for these systems; each panel leads to the full dashboard of
 its system. The same JSON is attached to the user guide as
 xref:ROOT:attachment$grafana-dashboard-torganized-play.json[`grafana-dashboard-torganized-play.json`].
 
 ==== Content
 
-The dashboard has two open sections, one for each system:
+The dashboard has three open sections, one for each system:
 
 * **Torg Codex**: the panels of the sections **Alerting** and **SLA Conformance** of <<torg-codex-dashboard>>, that is
   **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
 * **Delphi Council Information System (DCIS)**: the panels of the same sections of <<dcis-dashboard>>, that is
   **Pods**, **Alerts**, and the gauges and graphs for web and API.
+* **Core Earth News**: the panels of the same sections of <<cen-dashboard>>, that is **Pods**, **Alerts**, and the
+  gauge and the graph for web.
 
 The panels keep the queries, colours, descriptions, and links to Explore of their source dashboards. The queries fix
-the jobs `torg-codex-ng` and `dcis` instead of the variable **job**, because one dashboard shows two jobs. The
+the jobs `torg-codex-ng`, `dcis`, and `cen` instead of the variable **job**, because one dashboard shows three jobs. The
 variables **Datasource** and **Alert rules** work as in the full dashboards.
 
 .Wireframe of the Torganized Play dashboard, from top to bottom
@@ -1101,16 +1197,17 @@ include::image$wireframes/grafana-dashboard-torganized-play.puml[]
 
 ==== Drill-down
 
-Each panel has the panel link **Open the dashboard <system>** in its header. The link opens the dashboard `torg-codex`
-or `dcis` with the current time range (`${__url_time_range}`). The dashboard links **Torg Codex** and **Delphi Council
-Information System (DCIS)** at the top do the same for the whole page (`keepTime`). The full dashboards need a Grafana
+Each panel has the panel link **Open the dashboard <system>** in its header. The link opens the dashboard `torg-codex`,
+`dcis`, or `cen` with the current time range (`${__url_time_range}`). The dashboard links **Torg Codex**, **Delphi Council
+Information System (DCIS)**, and **Core Earth News** at the top do the same for the whole page (`keepTime`). The full dashboards need a Grafana
 account; the dashboard Torganized Play is not shared externally.
 
 ==== Development
 
 The panels are copies of the source dashboards, not library panels, because the queries need the fixed jobs. A change
-of the sections **Alerting** or **SLA Conformance** of the dashboard `torg-codex` or `dcis` must be carried over. The
-copies get new panel IDs: the IDs of {system} stay, and the IDs of the DCIS get `1000` added. Develop and check the
+of the sections **Alerting** or **SLA Conformance** of the dashboard `torg-codex`, `dcis`, or `cen` must be carried over. The
+copies get new panel IDs: the IDs of {system} stay, the IDs of the DCIS get `1000` added, and the IDs of
+Core Earth News get `2000` added. Develop and check the
 dashboard like the Torg Codex dashboard in a local Grafana.
 
 == ✅ Summary

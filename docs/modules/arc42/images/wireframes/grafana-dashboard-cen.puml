@@ -1,0 +1,63 @@
+@startsalt grafana-dashboard-cen
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe of the Grafana dashboard of Core Earth News (arc42 concept observability.adoc).
+{
+  {+ <b>Core Earth News</b> | Datasource ^Prometheus^ }
+  .
+  <b>▾ Alerting
+  {#
+    {<b>Pods
+     [■][■][■]} | {<b>Alerts (one block per alert rule, worst state first)
+                   [■][■][■][■][■][■][■][■][■][■][■][■][■][■][■]}
+  }
+  .
+  <b>▾ SLA Conformance
+  {#
+    {<b>SLA web
+     (≤ 2 s)
+     <b>Response times web
+     mean ~~~ · max ∙ ∙ ∙
+     - - 2 s
+     requests, SLA fulfilment}
+  }
+  .
+  <b>▾ Communication
+  {#
+    {<b>DB pool (Hikari)
+     (active) (idle) (pending)} | {<b>Requests: last 24 hours and one week earlier
+                                   ~~~ last 24 hours · - - one week earlier} | {<b>Redis memory
+                                                                                 (== 1 %)}
+    . | . | {<b>Redis reads
+             [hits|misses]}
+  }
+  .
+  <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
+  <b>▸ Application Support</b>  (collapsed: watcher and Redis, then their resources)
+  <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
+  <b>▾ Messaging</b>  (collapsed; opened here)
+  {#
+    {<b>Events by outcome
+     ~~~} | {<b>Events by type
+             ~~~} | {<b>Dead letters
+                     ~~~} | {<b>Messages in the queues
+                             ~~~}
+  }
+  .
+  <b>▾ Usage</b>  (collapsed; opened here)
+  {#
+    {<b>/error
+     ~~~} | {<b>Legend
+             [■ list views]
+             [■ detail views]} | {<b>News
+                                  ~~~}
+    {<b>Information articles
+     ~~~} | {<b>Editor area
+             ~~~} | {<b>User profiles
+                     ~~~}
+    {<b>System information
+     ~~~} | {<b>Missing history entries
+             by kind ~~~ · repetitions - -} | *
+  }
+}
+@endsalt
