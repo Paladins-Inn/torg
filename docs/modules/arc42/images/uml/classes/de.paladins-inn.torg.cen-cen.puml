@@ -448,7 +448,7 @@ class EditorArticleController {
 	{field} {static} ~IMAGE : String
 	{field} {static} -LANGUAGE : String
 	{field} {static} -PAGE : String
-	{field} {static} ~PREVIEW : String
+	{field} {static} ~PREVIEW_TEMPLATE : String
 	{field} {static} -TEXT : MediaType
 	{field} {static} ~VIEW : String
 	{field} -articles : ArticleEditorQuery
@@ -548,7 +548,7 @@ class EditorLinkController {
 
 class EditorViews {
 	{field} {static} -ASPECTS : List
-	{field} {static} ~LINKS : int
+	{field} {static} ~MAX_LINKS : int
 	{field} {static} -TEASER_ROWS : int
 	{field} {static} -TEXT_ROWS : int
 	{field} -articles : ArticleEditorQuery
@@ -649,7 +649,7 @@ class FieldError {
 	{field} {static} +NEW_IMAGE_URL : String
 	{field} {static} +PAGE : String
 	{field} {static} +TEASER : String
-	{field} {static} +TEXT : String
+	{field} {static} +TEXT_ID : String
 	{field} {static} +TITLE : String
 	{field} {static} +TITLE_IMAGE : String
 	{field} {static} +TITLE_IMAGE_ALT : String
