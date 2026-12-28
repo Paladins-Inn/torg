@@ -10,20 +10,13 @@ import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.domain.image.ImageFramingMode;
-import de.paladinsinn.torg.core.content.imagetest.ImagesTestApplication;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.Base64;
 import java.util.List;
@@ -38,17 +31,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The size and the framing of an image in PostgreSQL (ADR-042): the expand changeset adds nullable columns, an upload
  * stores the size from the header, and a framing is stored and read back without touching the image.
  */
-@Testcontainers
-@SpringBootTest(classes = ImagesTestApplication.class)
-@AutoConfigureMockMvc
-class TorgImageFramingIT {
+class TorgImageFramingIT extends ImagesTestSupport {
     /** A synthetic PNG image of one pixel. */
     private static final byte[] PNG = Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
-
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
 
     @Autowired
     private MockMvc mvc;

@@ -8,23 +8,16 @@ package de.paladinsinn.torg.core.content.image;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
-import de.paladinsinn.torg.core.content.imagetest.ImagesTestApplication;
 import de.paladinsinn.torg.core.content.imagetest.ProbeEntity;
 import de.paladinsinn.torg.core.content.imagetest.ProbeRepository;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.metamodel.EntityType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.Set;
 import java.util.UUID;
@@ -41,15 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Applies the torg-images Liquibase changelog to PostgreSQL, validates the JPA mapping against it
  * ({@code ddl-auto=validate}) and runs the image function end to end, next to an entity of the application.
  */
-@Testcontainers
-@SpringBootTest(classes = ImagesTestApplication.class, properties = "torg.images.upload-path=/admin/images")
-@AutoConfigureMockMvc
-class TorgImagesIT {
+class TorgImagesIT extends ImagesTestSupport {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2, 3};
-
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
 
     @Autowired
     private MockMvc mvc;

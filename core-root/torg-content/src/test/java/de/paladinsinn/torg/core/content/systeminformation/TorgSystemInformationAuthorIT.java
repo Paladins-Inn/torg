@@ -9,16 +9,10 @@ import de.paladinsinn.torg.core.application.systeminformation.SystemInformationC
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationDraft;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
-import de.paladinsinn.torg.core.content.systeminformationtest.SystemInformationTestApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -28,16 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The author column of the system information: the changeset, the mapping, and rows without an author (ADR-059). */
-@Testcontainers
-@SpringBootTest(classes = SystemInformationTestApplication.class, properties = {
-        "torg.system-information.enabled=true",
-        "torg.system-information.admin-authority=ROLE_SYSTEM_ADMIN",
-        "spring.liquibase.change-log=classpath:db/changelog/system-information-test-master.yaml"})
-class TorgSystemInformationAuthorIT {
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
-
+class TorgSystemInformationAuthorIT extends SystemInformationTestSupport {
     @Autowired
     private SystemInformationQuery query;
     @Autowired

@@ -11,23 +11,16 @@ import de.paladinsinn.torg.core.application.systeminformation.SystemInformationC
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationDraft;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationViews;
-import de.paladinsinn.torg.core.content.systeminformationtest.SystemInformationTestApplication;
 import de.paladinsinn.torg.core.domain.systeminformation.SystemInformation;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.metamodel.EntityType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -52,20 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * ({@code ddl-auto=validate}), and runs the function end to end next to an entity of the application and the image
  * function (ADR-059).
  */
-@Testcontainers
-@SpringBootTest(classes = SystemInformationTestApplication.class, properties = {
-        "torg.system-information.enabled=true",
-        "torg.system-information.api-path=/admin/api/system-information",
-        "torg.system-information.admin-authority=ROLE_SYSTEM_ADMIN",
-        "spring.liquibase.change-log=classpath:db/changelog/system-information-test-master.yaml"})
-@AutoConfigureMockMvc
-class TorgSystemInformationIT {
+class TorgSystemInformationIT extends SystemInformationTestSupport {
     private static final SystemInformationCaller ADMIN = new SystemInformationCaller("admin", true);
     private static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
-
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
 
     @Autowired
     private MockMvc mvc;
