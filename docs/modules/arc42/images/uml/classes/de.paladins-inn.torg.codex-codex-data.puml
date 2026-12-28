@@ -305,7 +305,7 @@ class JpaEditorialAuditAdapter {
 
 class JpaEditorialCatalogWriter {
 	{field} {static} -CREATE_ACTION : String
-	{field} {static} -ENTITIES : Map
+	{field} {static} -ENTITY_TYPES : Map
 	{field} {static} -LOCK_NAMESPACE : long
 	{field} {static} -LOCK_PREFIX : long
 	{field} {static} -UPDATE_ACTION : String

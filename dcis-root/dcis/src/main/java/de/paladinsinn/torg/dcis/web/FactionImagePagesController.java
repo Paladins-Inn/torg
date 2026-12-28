@@ -64,7 +64,7 @@ import java.util.function.Function;
 @Controller
 @RequiredArgsConstructor
 public class FactionImagePagesController {
-    private static final String IMAGES = "/images";
+    private static final String IMAGES_PATH = "/images";
     private static final String VIEW = "dcis/pages/factionImages";
 
     private final FactionQuery query;
@@ -83,7 +83,7 @@ public class FactionImagePagesController {
      * @param model          the model.
      * @return the image form.
      */
-    @GetMapping(FactionPagesController.BY_ID + IMAGES)
+    @GetMapping(FactionPagesController.BY_ID + IMAGES_PATH)
     public String form(@PathVariable final UUID id, final Authentication authentication,
                        final HttpServletRequest request, final Model model) {
         return form(requireById(id), authentication, request, model);
@@ -96,7 +96,7 @@ public class FactionImagePagesController {
      * @param model          the model.
      * @return the image form.
      */
-    @GetMapping(FactionPagesController.BY_SLUG + IMAGES)
+    @GetMapping(FactionPagesController.BY_SLUG + IMAGES_PATH)
     public String formBySlug(@PathVariable final String slug, final Authentication authentication,
                              final HttpServletRequest request, final Model model) {
         return form(requireBySlug(slug), authentication, request, model);
@@ -114,7 +114,7 @@ public class FactionImagePagesController {
      * @param model          the model.
      * @return a redirect to the faction, or the form with the errors.
      */
-    @PostMapping(FactionPagesController.BY_ID + IMAGES)
+    @PostMapping(FactionPagesController.BY_ID + IMAGES_PATH)
     public String save(@PathVariable final UUID id, @RequestParam final Map<String, String> params,
                        @RequestParam(required = false) final MultipartFile logoFile,
                        @RequestParam(required = false) final MultipartFile faviconFile,
@@ -139,7 +139,7 @@ public class FactionImagePagesController {
      * @param model          the model.
      * @return a redirect to the faction, or the form with the errors.
      */
-    @PostMapping(FactionPagesController.BY_SLUG + IMAGES)
+    @PostMapping(FactionPagesController.BY_SLUG + IMAGES_PATH)
     public String saveBySlug(@PathVariable final String slug, @RequestParam final Map<String, String> params,
                              @RequestParam(required = false) final MultipartFile logoFile,
                              @RequestParam(required = false) final MultipartFile faviconFile,
@@ -172,7 +172,7 @@ public class FactionImagePagesController {
             Faction saved = save.apply(changes(stored, params, files));
             frameSymbol(stored.getSymbol(), saved.getSymbol(), files[FactionImageKind.SYMBOL.ordinal()], caller);
             request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
-            return "redirect:" + FactionPagesController.LIST + "/" + saved.getSlug();
+            return "redirect:" + FactionPagesController.LIST_PATH + "/" + saved.getSlug();
         } catch (InvalidFactionException e) {
             invalid = e;
         }

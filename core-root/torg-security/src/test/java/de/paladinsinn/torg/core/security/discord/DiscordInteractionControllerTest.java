@@ -177,6 +177,6 @@ class DiscordInteractionControllerTest {
         ResponseEntity<InteractionResponse> response = controller.interactions("sig", "1", request(body, body.length));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().type()).isEqualTo(InteractionResponse.PONG);
+        assertThat(response.getBody().type()).isEqualTo(InteractionResponse.PONG_TYPE);
     }
 }

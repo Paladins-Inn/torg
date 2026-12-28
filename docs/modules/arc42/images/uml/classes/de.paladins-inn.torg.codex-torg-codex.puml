@@ -1163,7 +1163,7 @@ class EditorialApiErrors {
 
 
 interface EditorialApiMapper {
-	{field} {static} +CHANGE : String
+	{field} {static} +CHANGE_KEY : String
 	{field} {static} +RECORD : String
 	{field} {static} +RELATIONSHIPS : String
 	{field} {static} +VALUES : String
@@ -1855,10 +1855,10 @@ class Message {
 
 class MicrometerLibrarySyncMetrics {
 	{field} {static} +ACTIVE : String
-	{field} {static} +ENDED : String
+	{field} {static} +ENDED_METER : String
 	{field} {static} -REASONS : List
-	{field} {static} +RESTARTED : String
-	{field} -active : AtomicInteger
+	{field} {static} +RESTARTED_METER : String
+	{field} -activeWorkers : AtomicInteger
 	{field} -ended : Map
 	{field} -replicaId : String
 	{field} -restarted : Counter

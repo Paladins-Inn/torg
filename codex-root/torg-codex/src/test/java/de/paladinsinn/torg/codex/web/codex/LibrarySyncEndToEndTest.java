@@ -338,11 +338,11 @@ class LibrarySyncEndToEndTest {
     }
 
     private double restarts() {
-        return meters.get(MicrometerLibrarySyncMetrics.RESTARTED).counter().count();
+        return meters.get(MicrometerLibrarySyncMetrics.RESTARTED_METER).counter().count();
     }
 
     private double staleRuns() {
-        return meters.get(MicrometerLibrarySyncMetrics.ENDED).tag("reason", "stale").counter().count();
+        return meters.get(MicrometerLibrarySyncMetrics.ENDED_METER).tag("reason", "stale").counter().count();
     }
 
     private void clearLibraryCache() {

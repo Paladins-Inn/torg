@@ -33,7 +33,7 @@ import java.util.List;
 @Component
 public class HomeViewMapper {
     /** The HTML id of the briefings with open places, target of the switch, the month navigation, and the paging. */
-    static final String BRIEFINGS = "dcis-home-briefings";
+    static final String BRIEFINGS_ID = "dcis-home-briefings";
 
     private final MessageLocalizer t;
     private final BriefingViewMapper briefings;
@@ -77,7 +77,7 @@ public class HomeViewMapper {
      */
     public HomeBriefingsView briefingList(final Frame frame, final Page<BriefingTeaser> page) {
         String url = frame.homeUrl();
-        return new HomeBriefingsView(BRIEFINGS, t, url, url + BriefingViewMapper.CALENDAR_VIEW,
+        return new HomeBriefingsView(BRIEFINGS_ID, t, url, url + BriefingViewMapper.CALENDAR_VIEW,
                 page.content().stream().map(teaser -> tile(frame, teaser)).toList(),
                 Paging.of(page, number -> url + "?page=" + number));
     }
@@ -96,7 +96,7 @@ public class HomeViewMapper {
                 .map(teaser -> new CalendarView.Entry(teaser.date(), missionName(teaser),
                         frame.briefingUrl(teaser.id())))
                 .toList(), url + BriefingViewMapper.CALENDAR_VIEW);
-        return briefings.calendarSection(BRIEFINGS, url, calendar);
+        return briefings.calendarSection(BRIEFINGS_ID, url, calendar);
     }
 
     private BriefingTileView tile(final Frame frame, final BriefingTeaser teaser) {

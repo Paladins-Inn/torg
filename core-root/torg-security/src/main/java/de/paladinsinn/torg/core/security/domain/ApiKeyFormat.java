@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public final class ApiKeyFormat {
     /** The longest prefix (column {@code prefix}). */
     public static final int MAX_PREFIX_LENGTH = 32;
-    private static final Pattern MARKER = Pattern.compile("[a-z][a-z0-9]{0,22}_");
+    private static final Pattern MARKER_PATTERN = Pattern.compile("[a-z][a-z0-9]{0,22}_");
     private static final int ID_BYTES = 4;
     private static final int SECRET_BYTES = 32;
 
@@ -32,7 +32,7 @@ public final class ApiKeyFormat {
      * @throws IllegalArgumentException if the marker is malformed.
      */
     public ApiKeyFormat(final String marker) {
-        if (marker == null || !MARKER.matcher(marker).matches()) {
+        if (marker == null || !MARKER_PATTERN.matcher(marker).matches()) {
             throw new IllegalArgumentException("The API key marker must be a lowercase letter, up to 22 lowercase "
                     + "letters or digits, and an underscore: " + marker);
         }

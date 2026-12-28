@@ -17,7 +17,7 @@ public record FieldError(String field, String text) {
     /** The id of the teaser. */
     public static final String TEASER = "f-teaser";
     /** The id of the text. */
-    public static final String TEXT = "f-text";
+    public static final String TEXT_ID = "f-text";
     /** The id of the alternative text of the title image. */
     public static final String TITLE_IMAGE_ALT = "f-title-image-alt";
     /** The id of the first choice of the title image. */

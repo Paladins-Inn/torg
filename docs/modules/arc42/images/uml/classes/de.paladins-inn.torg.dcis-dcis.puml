@@ -623,7 +623,7 @@ class ArbitrationPageDto {
 
 class ArbitrationPagesController {
 	{field} {static} ~BY_ID : String
-	{field} {static} ~LIST : String
+	{field} {static} ~LIST_PATH : String
 	{field} {static} -MODEL_VIEW : String
 	{field} {static} ~NEW : String
 	{field} {static} ~PROFILE_CHOICES : int
@@ -869,7 +869,7 @@ class ArbitrationWriteDto {
 
 
 class ArticlePagesController {
-	{field} {static} +ARTICLES : String
+	{field} {static} +ARTICLES_PATH : String
 	{field} {static} -VIEW : String
 	{field} -articles : ArticleQuery
 	{field} -callers : OperativeCallerFactory
@@ -2319,7 +2319,7 @@ class DecisionPointFormView {
 
 class DecisionPointImages {
 	{field} {static} +FIELD : String
-	{field} {static} -IMAGES : String
+	{field} {static} -IMAGES_PATH : String
 	{field} -images : ImageQuery
 	{field} {static} -log : Logger
 	{method} +choose ( text : String , violations : List ) : Optional
@@ -2380,7 +2380,7 @@ class DecisionPointPagesController {
 	{field} {static} -VIEW_LINKS : String
 	{field} {static} -VIEW_OUTCOMES : String
 	{field} {static} -VIEW_RATING : String
-	{field} {static} -XP : String
+	{field} {static} -XP_PREFIX : String
 	{field} -callers : OperativeCallerFactory
 	{field} -command : DecisionPointCommand
 	{field} -evaluation : DecisionPointEvaluationQuery
@@ -2581,13 +2581,13 @@ class DecisionPointUpdatedV1 {
 
 class DecisionPointViewMapper {
 	{field} {static} -ANY : String
-	{field} {static} ~MISSIONS : String
+	{field} {static} ~MISSIONS_ID : String
 	{field} {static} -NONE : String
-	{field} {static} ~NOTES : String
-	{field} {static} ~OPERATIVES : String
+	{field} {static} ~NOTES_ID : String
+	{field} {static} ~OPERATIVES_ID : String
 	{field} {static} +PAGE_SIZE : int
-	{field} {static} ~REPORTS : String
-	{field} {static} ~ROWS : String
+	{field} {static} ~REPORTS_ID : String
+	{field} {static} ~ROWS_ID : String
 	{field} {static} +TAB_PAGE_SIZE : int
 	{field} {static} ~WITHOUT_RESULT : String
 	{field} -history : HistoryQuery
@@ -2788,7 +2788,7 @@ class DomainEventConfiguration {
 
 class EnglishHistoryTextAdapter {
 	{field} {static} -PLACEHOLDER : Pattern
-	{field} {static} +TEXTS : String
+	{field} {static} +TEXTS_BUNDLE : String
 	{field} -texts : ResourceBundle
 	{method} +text ( key : String , arguments : Object[] ) : String
 }
@@ -3163,7 +3163,7 @@ class FactionImageField {
 
 
 class FactionImagePagesController {
-	{field} {static} -IMAGES : String
+	{field} {static} -IMAGES_PATH : String
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
 	{field} -command : FactionImageCommand
@@ -3281,7 +3281,7 @@ class FactionPagesController {
 	{field} {static} ~BY_ID : String
 	{field} {static} ~BY_SLUG : String
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} ~LIST : String
+	{field} {static} ~LIST_PATH : String
 	{field} {static} -NEW : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
@@ -3580,7 +3580,7 @@ class Frame {
 	{field} {static} +BRIEFINGS : String
 	{field} {static} +DEBRIEFS : String
 	{field} {static} +DECISION_POINTS : String
-	{field} {static} +FACTIONS : String
+	{field} {static} +FACTIONS_PATH : String
 	{field} {static} +FLAGS : String
 	{field} {static} +HOME : String
 	{field} {static} +LANGUAGE : String
@@ -3841,7 +3841,7 @@ class HomeView {
 
 
 class HomeViewMapper {
-	{field} {static} ~BRIEFINGS : String
+	{field} {static} ~BRIEFINGS_ID : String
 	{field} -t : MessageLocalizer
 	{field} -time : UserTime
 	{method} +briefingCalendar ( frame : Frame , month : YearMonth , today : LocalDate , teasers : List ) : CalendarSectionView
@@ -4455,7 +4455,7 @@ class MissionPageDto {
 
 
 class MissionPagesController {
-	{field} {static} -BRIEFINGS : String
+	{field} {static} -BRIEFINGS_PATH : String
 	{field} {static} -CALENDAR : String
 	{field} {static} -CALENDAR_LIMIT : int
 	{field} {static} -DETAIL : String
@@ -4913,7 +4913,7 @@ class NewsConsentSection {
 
 class NewsConsentViewMapper {
 	{field} {static} ~CONSENT : String
-	{field} {static} ~WITHDRAWAL : String
+	{field} {static} ~WITHDRAWAL_PATH : String
 	{field} -query : NewsConsentQuery
 	{field} -t : MessageLocalizer
 	{method} -dateOrNull ( value : OffsetDateTime ) : String
@@ -5115,7 +5115,7 @@ class NoteListView {
 class NotePagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} ~LIST : String
+	{field} {static} ~LIST_PATH : String
 	{field} {static} -NEW : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
@@ -6406,7 +6406,7 @@ class ReportPageDto {
 class ReportPagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -FIELD_IDS : Map
-	{field} {static} ~LIST : String
+	{field} {static} ~LIST_PATH : String
 	{field} {static} -MEMBER : String
 	{field} {static} -NEW : String
 	{field} {static} -TEAM : String

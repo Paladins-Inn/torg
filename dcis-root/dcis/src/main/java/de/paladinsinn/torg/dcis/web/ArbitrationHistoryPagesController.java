@@ -125,7 +125,7 @@ public class ArbitrationHistoryPagesController {
         var entries = query.history(owner, filter, includeDeleted,
                 PageSupport.pageRequest(page, OperativeHistoryPagesController.PAGE_SIZE), caller);
         model.addAttribute("view", views.history(request,
-                request.getContextPath() + ArbitrationPagesController.LIST + "/" + id + "/history", caller, filter,
+                request.getContextPath() + ArbitrationPagesController.LIST_PATH + "/" + id + "/history", caller, filter,
                 includeDeleted, entries, query.allowedTypes(caller), data, errors));
     }
 }

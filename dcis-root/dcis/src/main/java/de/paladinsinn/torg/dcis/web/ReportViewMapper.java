@@ -133,7 +133,7 @@ public class ReportViewMapper {
      */
     public ReportListView list(final Frame frame, final ReportFilter filter, final List<Option> commanders,
                                final OperativeCaller caller, final Page<Report> page) {
-        String list = frame.ctx() + ReportPagesController.LIST;
+        String list = frame.ctx() + ReportPagesController.LIST_PATH;
         return new ReportListView(frame, commanders,
                 day(filter.from()), day(filter.to()), filter.includeDeleted(),
                 MissionVisibility.canManage(caller), BriefingVisibility.canCreate(caller),
@@ -192,7 +192,7 @@ public class ReportViewMapper {
     public ReportDetailView detail(final Frame frame, final Report report, final List<ParticipantTile> participants,
                                    final Optional<NoteToOperatives> note, final List<Operative> own,
                                    final OperativeCaller caller, final String activeTab, final List<String> errors) {
-        String base = frame.ctx() + ReportPagesController.LIST + "/" + report.getId();
+        String base = frame.ctx() + ReportPagesController.LIST_PATH + "/" + report.getId();
         boolean edit = ReportVisibility.canEdit(report, caller);
         boolean active = !report.isDeleted();
         Set<UUID> ownIds = own.stream().map(Operative::getId).collect(Collectors.toSet());
@@ -212,7 +212,7 @@ public class ReportViewMapper {
                 report.isDeleted() ? t.date(report.getDeleted()) : null,
                 note.map(found -> notes.tile(frame, found)).orElse(null), team, registerable, edit,
                 activeTab, errors, base + "/edit", base + "/delete", base + "/restore", base + "/team",
-                base + "/history", frame.ctx() + ReportPagesController.LIST,
+                base + "/history", frame.ctx() + ReportPagesController.LIST_PATH,
                 frame.image(report.getImageUrl()));
     }
 
@@ -258,7 +258,7 @@ public class ReportViewMapper {
     public ReportRegistrationView registration(final Frame frame, final RegistrationView found,
                                                final List<Operative> own, final Set<UUID> registerable,
                                                final Set<UUID> awaiting, final List<String> errors) {
-        String base = frame.ctx() + ReportPagesController.LIST + "/" + found.id();
+        String base = frame.ctx() + ReportPagesController.LIST_PATH + "/" + found.id();
         List<Option> free = own.stream().filter(op -> registerable.contains(op.getId()))
                 .map(op -> new Option(op.getId().toString(), op.getName(), false)).toList();
         List<Option> taken = own.stream().filter(op -> !registerable.contains(op.getId()))
@@ -273,7 +273,7 @@ public class ReportViewMapper {
                                 !found.faction().equals(op.getFaction())))
                         .toList(),
                 base + "/team", errors,
-                frame.ctx() + ReportPagesController.LIST);
+                frame.ctx() + ReportPagesController.LIST_PATH);
     }
 
     /**
@@ -305,7 +305,7 @@ public class ReportViewMapper {
         UUID commanderId = create ? caller.profileId() : stored.getCommander();
         String commander = create ? callerName
                 : BriefingViewMapper.commanderLabel(t, stored.getCommander(), stored.getCommanderName());
-        String list = frame.ctx() + ReportPagesController.LIST;
+        String list = frame.ctx() + ReportPagesController.LIST_PATH;
         return new ReportFormView(frame, create, create ? list + "/new" : list + "/" + stored.getId() + "/edit",
                 create ? list : list + "/" + stored.getId(),
                 create ? null : stored.getId().toString(),

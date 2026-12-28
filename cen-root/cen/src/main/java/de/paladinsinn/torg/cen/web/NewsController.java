@@ -28,9 +28,9 @@ import java.util.UUID;
 @Controller
 public class NewsController {
     /** The template of the main page. */
-    static final String HOME = "cen/pages/home";
+    static final String HOME_TEMPLATE = "cen/pages/home";
     /** The template of the detail page. */
-    static final String ARTICLE = "cen/pages/article";
+    static final String ARTICLE_TEMPLATE = "cen/pages/article";
 
     private final NewsQuery news;
     private final CenFrames frames;
@@ -62,7 +62,7 @@ public class NewsController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var frame = frames.frame(request, locale, null, slug, true);
         model.addAttribute("page", views.home(frame.withTitle(frame.t().label(CenFrames.FACTION, slug)), page));
-        return HOME;
+        return HOME_TEMPLATE;
     }
 
     /**
@@ -83,6 +83,6 @@ public class NewsController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var frame = frames.frame(request, locale, article.title(), article.faction(), false);
         model.addAttribute("page", views.article(frame, article));
-        return ARTICLE;
+        return ARTICLE_TEMPLATE;
     }
 }

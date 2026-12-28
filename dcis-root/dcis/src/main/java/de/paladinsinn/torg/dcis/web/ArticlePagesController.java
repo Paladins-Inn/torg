@@ -30,7 +30,7 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class ArticlePagesController {
     /** The path of the article pages. */
-    public static final String ARTICLES = "/articles";
+    public static final String ARTICLES_PATH = "/articles";
     private static final String VIEW = "dcis/pages/article";
 
     private final ArticleQuery articles;
@@ -48,7 +48,7 @@ public class ArticlePagesController {
      * @param model          the model.
      * @return the article page; {@code null} for an unknown slug, whose response leads back to the last page.
      */
-    @GetMapping(ARTICLES + "/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}")
+    @GetMapping(ARTICLES_PATH + "/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}")
     public String article(
             @PathVariable final String slug,
             final Locale locale,

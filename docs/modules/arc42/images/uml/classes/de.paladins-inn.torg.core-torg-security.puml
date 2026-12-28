@@ -283,7 +283,7 @@ class ApiKeyFormView {
 
 class ApiKeyFormat {
 	{field} {static} -ID_BYTES : int
-	{field} {static} -MARKER : Pattern
+	{field} {static} -MARKER_PATTERN : Pattern
 	{field} {static} +MAX_PREFIX_LENGTH : int
 	{field} {static} -SECRET_BYTES : int
 	{field} -form : Pattern
@@ -1211,9 +1211,9 @@ class HistoryWriter {
 	{field} {static} ~ATTEMPTS : int
 	{field} {static} ~BUDGET : Duration
 	{field} {static} +DEFAULTED : String
+	{field} {static} ~INITIAL_PAUSE : Duration
 	{field} {static} +KIND : String
 	{field} {static} +MISSING : String
-	{field} {static} ~PAUSE : Duration
 	{field} {static} +REPEATED : String
 	{field} {static} +TOAST : String
 	{field} -committed : ThreadLocal
@@ -1305,9 +1305,9 @@ class IdentityProviderUnavailableException {
 class InteractionResponse {
 	{field} {static} +AUTOCOMPLETE_RESULT : int
 	{field} {static} +DEFERRED_MESSAGE : int
-	{field} {static} +MESSAGE : int
-	{field} {static} +MODAL : int
-	{field} {static} +PONG : int
+	{field} {static} +MESSAGE_TYPE : int
+	{field} {static} +MODAL_TYPE : int
+	{field} {static} +PONG_TYPE : int
 	{field} -data : Object
 	{field} -type : int
 	{method}  {static} +autocomplete ( choices : List ) : InteractionResponse
@@ -1817,7 +1817,7 @@ class ProfileAccessDeniedException {
 class ProfileAttributeDefinition {
 	{field} {static} +MAX_ENCRYPTED_LENGTH : int
 	{field} {static} +MAX_LENGTH : int
-	{field} {static} -NAME : Pattern
+	{field} {static} -NAME_PATTERN : Pattern
 	{field} -encrypted : boolean
 	{field} -maxLength : int
 	{field} -name : String
@@ -3507,8 +3507,8 @@ class UserProfileTexts {
 	{field} {static} -FIELD : String
 	{field} {static} -GROUP : String
 	{field} {static} -ROLE : String
-	{field} -bundle : ResourceBundle
 	{field} -locale : Locale
+	{field} -resources : ResourceBundle
 	{method} +family ( family : String ) : String
 	{method} +field ( field : String ) : String
 	{method}  {static} +forLocale ( locale : Locale ) : UserProfileTexts

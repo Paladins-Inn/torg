@@ -22,7 +22,7 @@ class DiscordMessagesTest {
 
         Message m = Message.text("hi", false);
         InteractionResponse msg = InteractionResponse.message(m);
-        assertThat(msg.type()).isEqualTo(InteractionResponse.MESSAGE);
+        assertThat(msg.type()).isEqualTo(InteractionResponse.MESSAGE_TYPE);
         assertThat(msg.data()).isSameAs(m);
 
         Message eph = (Message) InteractionResponse.deferred(true).data();
@@ -37,7 +37,7 @@ class DiscordMessagesTest {
 
         Modal modal = new Modal("id", "t", List.of());
         InteractionResponse mr = InteractionResponse.modal(modal);
-        assertThat(mr.type()).isEqualTo(InteractionResponse.MODAL);
+        assertThat(mr.type()).isEqualTo(InteractionResponse.MODAL_TYPE);
         assertThat(mr.data()).isSameAs(modal);
     }
 

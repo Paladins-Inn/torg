@@ -75,7 +75,7 @@ class DiscordInteractionDispatcherTest {
         InteractionResponse response = dispatcher().dispatch(
                 new DiscordInteraction("1", DiscordInteraction.PING, TOKEN, "app", null, null, null, null, null));
 
-        assertThat(response.type()).isEqualTo(InteractionResponse.PONG);
+        assertThat(response.type()).isEqualTo(InteractionResponse.PONG_TYPE);
         assertThat(count("ping", "success")).isEqualTo(1);
     }
 
@@ -127,7 +127,7 @@ class DiscordInteractionDispatcherTest {
     void registerOpensThePrivateKeyForm() {
         InteractionResponse response = dispatcher().dispatch(command(GUILD, "register"));
 
-        assertThat(response.type()).isEqualTo(InteractionResponse.MODAL);
+        assertThat(response.type()).isEqualTo(InteractionResponse.MODAL_TYPE);
         Modal modal = (Modal) response.data();
         assertThat(modal.customId()).isEqualTo(REGISTER_MODAL);
         assertThat(modal.components().getFirst().components().getFirst().customId()).isEqualTo(API_KEY_INPUT);
@@ -485,7 +485,7 @@ class DiscordInteractionDispatcherTest {
     }
 
     private static void assertEphemeralText(final InteractionResponse response, final String expected) {
-        assertThat(response.type()).isEqualTo(InteractionResponse.MESSAGE);
+        assertThat(response.type()).isEqualTo(InteractionResponse.MESSAGE_TYPE);
         Message message = (Message) response.data();
         assertThat(message.ephemeral()).isTrue();
         assertThat(message.content()).contains(expected);

@@ -60,11 +60,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ArbitrationPagesController {
     /** The list of the arbitrations. */
-    static final String LIST = Frame.ARBITRATIONS;
+    static final String LIST_PATH = Frame.ARBITRATIONS;
     /** The start form of a new arbitration. */
-    static final String NEW = LIST + "/new";
+    static final String NEW = LIST_PATH + "/new";
     /** One arbitration by its id. */
-    static final String BY_ID = LIST + "/{id:" + PageSupport.UUID_PATTERN + "}";
+    static final String BY_ID = LIST_PATH + "/{id:" + PageSupport.UUID_PATTERN + "}";
     /** The most user profiles that the choice of the judge and of a new party offers. */
     static final int PROFILE_CHOICES = 500;
     private static final String VIEW_LIST = "dcis/pages/arbitrationList";
@@ -95,7 +95,7 @@ public class ArbitrationPagesController {
      * @param model            the model.
      * @return the list page or, for HTMX, the result fragment.
      */
-    @GetMapping({LIST, LIST + "/"})
+    @GetMapping({LIST_PATH, LIST_PATH + "/"})
     public String list(
             @RequestParam(defaultValue = "false") final boolean includeConcluded,
             @RequestParam(defaultValue = "false") final boolean includeDeleted,
@@ -186,7 +186,7 @@ public class ArbitrationPagesController {
         try {
             Arbitration created = command.create(ArbitrationViewMapper.draft(input, subject), input.historyEntry(),
                     caller);
-            return PageSupport.redirect(request, LIST + "/" + created.getId());
+            return PageSupport.redirect(request, LIST_PATH + "/" + created.getId());
         } catch (InvalidArbitrationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute(MODEL_VIEW, arbitrations.startForm(frame(request, caller), subject, input, invalid));
@@ -300,7 +300,7 @@ public class ArbitrationPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.delete(id, callers.from(authentication));
-        return PageSupport.redirect(request, LIST);
+        return PageSupport.redirect(request, LIST_PATH);
     }
 
     /**
@@ -317,7 +317,7 @@ public class ArbitrationPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.restore(id, callers.from(authentication));
-        return PageSupport.redirect(request, LIST + "/" + id);
+        return PageSupport.redirect(request, LIST_PATH + "/" + id);
     }
 
     /**
@@ -347,7 +347,7 @@ public class ArbitrationPagesController {
             command.assignJudge(id, ArbitrationViewMapper.uuid(judge).orElse(null), version, caller);
             return saved(request, id);
         } catch (ArbitrationJudgeConflictException barred) {
-            return PageSupport.redirect(request, LIST + "/" + id, Notice.ARBITRATION_JUDGE_CONFLICT);
+            return PageSupport.redirect(request, LIST_PATH + "/" + id, Notice.ARBITRATION_JUDGE_CONFLICT);
         } catch (InvalidArbitrationException invalid) {
             return rejected(id, caller, request, response, model, null, invalid);
         } catch (ConcurrentChangeException changed) {
@@ -456,11 +456,11 @@ public class ArbitrationPagesController {
     }
 
     private static String saved(final HttpServletRequest request, final UUID id) {
-        return PageSupport.redirect(request, LIST + "/" + id);
+        return PageSupport.redirect(request, LIST_PATH + "/" + id);
     }
 
     private static String conflict(final HttpServletRequest request, final UUID id) {
-        return PageSupport.redirect(request, LIST + "/" + id, Notice.ARBITRATION_CONFLICT);
+        return PageSupport.redirect(request, LIST_PATH + "/" + id, Notice.ARBITRATION_CONFLICT);
     }
 
     private Frame frame(final HttpServletRequest request, final OperativeCaller caller) {

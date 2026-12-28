@@ -79,15 +79,15 @@ public class DecisionPointViewMapper {
     /** Entries per page of a list of a tab. */
     public static final int TAB_PAGE_SIZE = 10;
     /** The HTML id of the missions in their tab. */
-    static final String MISSIONS = "dcis-dp-missions";
+    static final String MISSIONS_ID = "dcis-dp-missions";
     /** The HTML id of the reports in their tab. */
-    static final String REPORTS = "dcis-dp-reports";
+    static final String REPORTS_ID = "dcis-dp-reports";
     /** The HTML id of the notes to operatives in their tab. */
-    static final String NOTES = "dcis-dp-notes";
+    static final String NOTES_ID = "dcis-dp-notes";
     /** The HTML id of the rows in their tab. */
-    static final String ROWS = "dcis-dp-rows";
+    static final String ROWS_ID = "dcis-dp-rows";
     /** The HTML id of the operatives in their tab. */
-    static final String OPERATIVES = "dcis-dp-operatives";
+    static final String OPERATIVES_ID = "dcis-dp-operatives";
     /** The key of the row of the missions without result. */
     static final String WITHOUT_RESULT = "without-result";
     private static final String ANY = "";
@@ -289,7 +289,7 @@ public class DecisionPointViewMapper {
                 .map(mission -> new LinkRow(frame.missionUrl(mission.getId()), mission.getName(),
                         t.date(mission.getEnd()), mission.isPublished() ? null : t.text("mission.draft")))
                 .toList();
-        return links(MISSIONS, t.text("decision-point.missions.empty"), rows, page,
+        return links(MISSIONS_ID, t.text("decision-point.missions.empty"), rows, page,
                 tabUrl(frame, id, "missions"));
     }
 
@@ -305,7 +305,7 @@ public class DecisionPointViewMapper {
                         t.date(report.getDate()),
                         report.getSuccess() == null ? null : outcomeLabel(report.getSuccess())))
                 .toList();
-        return links(REPORTS, t.text("decision-point.reports.empty"), rows, page, tabUrl(frame, id, "reports"));
+        return links(REPORTS_ID, t.text("decision-point.reports.empty"), rows, page, tabUrl(frame, id, "reports"));
     }
 
     /**
@@ -319,7 +319,7 @@ public class DecisionPointViewMapper {
                 .map(note -> new LinkRow(frame.url(Frame.NOTES_TO_OPERATIVES) + "/" + note.getId(), note.getName(),
                         t.date(note.getStart()), null))
                 .toList();
-        return links(NOTES, t.text("decision-point.notes.empty"), rows, page, tabUrl(frame, id, "notes"));
+        return links(NOTES_ID, t.text("decision-point.notes.empty"), rows, page, tabUrl(frame, id, "notes"));
     }
 
     private LinkListView links(final String htmlId, final String empty, final List<LinkRow> rows, final Page<?> page,
@@ -345,7 +345,7 @@ public class DecisionPointViewMapper {
                         row.outcome().getSlug()))
                 .toList();
         String url = tabUrl(frame, id, "rows");
-        return new OutcomeListView(ROWS, t, url, false, outcomeOptions(filter.outcome()),
+        return new OutcomeListView(ROWS_ID, t, url, false, outcomeOptions(filter.outcome()),
                 sourceOptions(filter.source()), targetOptions(filter.target(), targets), rows, List.of(),
                 Paging.of(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
     }
@@ -369,7 +369,7 @@ public class DecisionPointViewMapper {
                         member.row().name(), rowUrl(frame, member.row()), t.date(member.row().date())))
                 .toList();
         String url = tabUrl(frame, id, "operatives");
-        return new OutcomeListView(OPERATIVES, t, url, true, outcomeOptions(filter.outcome()),
+        return new OutcomeListView(OPERATIVES_ID, t, url, true, outcomeOptions(filter.outcome()),
                 sourceOptions(filter.source()), targetOptions(filter.target(), targets), List.of(), members,
                 Paging.of(page, number -> BriefingViewMapper.pageUrl(url, false, query(filter), number)));
     }

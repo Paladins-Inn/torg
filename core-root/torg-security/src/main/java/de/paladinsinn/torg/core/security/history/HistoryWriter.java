@@ -70,7 +70,7 @@ public class HistoryWriter {
     /** No repetition starts later than this after the first attempt, for all events of an action together. */
     static final Duration BUDGET = Duration.ofMillis(900);
     /** The pause before the first repetition; it doubles with each further one. */
-    static final Duration PAUSE = Duration.ofMillis(100);
+    static final Duration INITIAL_PAUSE = Duration.ofMillis(100);
 
     /** Runs an action in a new transaction. */
     @NonNull
@@ -243,7 +243,7 @@ public class HistoryWriter {
                 missing(task, unreachable, 0);
                 return false;
             }
-            Duration wait = PAUSE;
+            Duration wait = INITIAL_PAUSE;
             int attempt = 1;
             List<HistoryTask.Line> refused = List.of();
             while (true) {

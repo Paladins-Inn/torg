@@ -769,14 +769,14 @@ class EditorPagesIT {
     @Test
     void manyMatchesAreLimited() throws Exception {
         EditorNewsData data = new EditorNewsData(sources, articles);
-        for (int number = 0; number <= EditorViews.LINKS; number++) {
+        for (int number = 0; number <= EditorViews.MAX_LINKS; number++) {
             data.source(SourceKind.MISSION, "SYN-ED Many " + number);
         }
 
         String html = page("/editor/links?q=many");
 
         assertThat(html).contains("The first 20 matches.");
-        assertThat(count(html, "<li>")).isEqualTo(EditorViews.LINKS);
+        assertThat(count(html, "<li>")).isEqualTo(EditorViews.MAX_LINKS);
     }
 
     @Test

@@ -50,9 +50,9 @@ class MicrometerLibrarySyncMetricsTest {
     @Test
     void everyMeterExistsFromTheStartWithoutRunSpecificTags() {
         assertThat(registry.get(MicrometerLibrarySyncMetrics.ACTIVE).gauge().value()).isZero();
-        assertThat(registry.get(MicrometerLibrarySyncMetrics.RESTARTED).counter().count()).isZero();
+        assertThat(registry.get(MicrometerLibrarySyncMetrics.RESTARTED_METER).counter().count()).isZero();
         for (String reason : REASONS) {
-            assertThat(registry.get(MicrometerLibrarySyncMetrics.ENDED).tag("reason", reason).counter().count())
+            assertThat(registry.get(MicrometerLibrarySyncMetrics.ENDED_METER).tag("reason", reason).counter().count())
                     .isZero();
         }
         assertThat(registry.getMeters()).allSatisfy(meter -> assertThat(meter.getId().getTags())
@@ -73,7 +73,7 @@ class MicrometerLibrarySyncMetricsTest {
         assertThat(ended(LibrarySyncMetrics.SUCCESS)).isEqualTo(1.0);
         assertThat(ended(LibrarySyncMetrics.CANCELLED)).isEqualTo(2.0);
         assertThat(ended(LibrarySyncMetrics.FAILED)).isZero();
-        assertThat(registry.get(MicrometerLibrarySyncMetrics.RESTARTED).counter().count()).isEqualTo(1.0);
+        assertThat(registry.get(MicrometerLibrarySyncMetrics.RESTARTED_METER).counter().count()).isEqualTo(1.0);
     }
 
     @Test
@@ -116,7 +116,7 @@ class MicrometerLibrarySyncMetricsTest {
     }
 
     private double ended(final String reason) {
-        return registry.get(MicrometerLibrarySyncMetrics.ENDED).tag("reason", reason).counter().count();
+        return registry.get(MicrometerLibrarySyncMetrics.ENDED_METER).tag("reason", reason).counter().count();
     }
 
     private static LibrarySyncInterrupted interrupted(final String detectedBy) {

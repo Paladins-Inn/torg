@@ -31,14 +31,14 @@ public class MicrometerLibrarySyncMetrics implements LibrarySyncMetrics {
     /** Gauge of the workers running on this replica. */
     public static final String ACTIVE = "torg.codex.library.sync.active";
     /** Counter of finished runs, tagged by reason. */
-    public static final String ENDED = "torg.codex.library.sync.ended";
+    public static final String ENDED_METER = "torg.codex.library.sync.ended";
     /** Counter of restarted runs. */
-    public static final String RESTARTED = "torg.codex.library.sync.restarted";
+    public static final String RESTARTED_METER = "torg.codex.library.sync.restarted";
 
     private static final List<String> REASONS =
             List.of(SUCCESS, INCOMPLETE, FAILED, REAUTH_REQUIRED, REJECTED, CANCELLED, STALE);
 
-    private final AtomicInteger active = new AtomicInteger();
+    private final AtomicInteger activeWorkers = new AtomicInteger();
     private final Map<String, Counter> ended;
     private final Counter restarted;
     private final String replicaId;
@@ -53,27 +53,27 @@ public class MicrometerLibrarySyncMetrics implements LibrarySyncMetrics {
     public MicrometerLibrarySyncMetrics(final MeterRegistry registry, final String replicaId) {
         Objects.requireNonNull(registry, "registry");
         this.replicaId = Objects.requireNonNull(replicaId, "replicaId");
-        Gauge.builder(ACTIVE, active, AtomicInteger::get)
+        Gauge.builder(ACTIVE, activeWorkers, AtomicInteger::get)
                 .description("Library syncs whose worker runs on this replica")
                 .register(registry);
         this.ended = REASONS.stream().collect(Collectors.toUnmodifiableMap(Function.identity(),
-                reason -> Counter.builder(ENDED)
+                reason -> Counter.builder(ENDED_METER)
                         .description("Finished library sync runs")
                         .tag("reason", reason)
                         .register(registry)));
-        this.restarted = Counter.builder(RESTARTED)
+        this.restarted = Counter.builder(RESTARTED_METER)
                 .description("Library sync runs restarted after they went silent")
                 .register(registry);
     }
 
     @Override
     public void workerStarted() {
-        active.incrementAndGet();
+        activeWorkers.incrementAndGet();
     }
 
     @Override
     public void workerStopped() {
-        active.decrementAndGet();
+        activeWorkers.decrementAndGet();
     }
 
     @Override

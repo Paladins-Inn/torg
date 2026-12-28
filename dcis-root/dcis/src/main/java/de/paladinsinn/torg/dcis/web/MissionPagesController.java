@@ -79,7 +79,7 @@ public class MissionPagesController {
             Map.entry("factions", "f-factions"), Map.entry("imageUrl", "f-image-url"),
             Map.entry("historyEntry", "f-history-entry"));
     private static final String VIEW_DETAIL = "dcis/pages/missionDetail";
-    private static final String BRIEFINGS = DETAIL + "/briefings";
+    private static final String BRIEFINGS_PATH = DETAIL + "/briefings";
     private static final String VIEW_BRIEFINGS = "dcis/fragments/missionBriefings";
     private static final String VIEW_CALENDAR = "dcis/fragments/calendarResults";
     private static final String CALENDAR = "calendar";
@@ -160,7 +160,7 @@ public class MissionPagesController {
      * @param model          the model.
      * @return the fragment with the list or the calendar.
      */
-    @GetMapping(BRIEFINGS)
+    @GetMapping(BRIEFINGS_PATH)
     public String briefings(
             @PathVariable final UUID id,
             @RequestParam(required = false) final String faction,

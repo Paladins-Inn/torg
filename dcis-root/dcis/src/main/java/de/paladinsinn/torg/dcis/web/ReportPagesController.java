@@ -73,10 +73,10 @@ import java.util.function.BiFunction;
 @RequiredArgsConstructor
 public class ReportPagesController {
     /** The list of the reports. */
-    static final String LIST = Frame.REPORTS;
+    static final String LIST_PATH = Frame.REPORTS;
     private static final String UUID_PATTERN = "[0-9a-fA-F-]{36}";
-    private static final String DETAIL = LIST + "/{id:" + UUID_PATTERN + "}";
-    private static final String NEW = LIST + "/new";
+    private static final String DETAIL = LIST_PATH + "/{id:" + UUID_PATTERN + "}";
+    private static final String NEW = LIST_PATH + "/new";
     private static final String TEAM = DETAIL + "/team";
     private static final String MEMBER = TEAM + "/{operative:" + UUID_PATTERN + "}";
     private static final String VIEW_DETAIL = "dcis/pages/reportDetail";
@@ -117,7 +117,7 @@ public class ReportPagesController {
      * @param model          the model.
      * @return the list page or, for HTMX, the result fragment.
      */
-    @GetMapping({LIST, LIST + "/"})
+    @GetMapping({LIST_PATH, LIST_PATH + "/"})
     public String list(
             @RequestParam(required = false) final String commander,
             @RequestParam(required = false) final String from,
@@ -207,7 +207,7 @@ public class ReportPagesController {
      * @param model          the model.
      * @return the fragment with the note tile; empty for a note the user may not see.
      */
-    @GetMapping(LIST + "/note-tile")
+    @GetMapping(LIST_PATH + "/note-tile")
     public String noteTile(
             @RequestParam(required = false) final String note,
             final Authentication authentication,
@@ -232,7 +232,7 @@ public class ReportPagesController {
      * @param model          the model.
      * @return the fragment with the options.
      */
-    @GetMapping(LIST + "/note-options")
+    @GetMapping(LIST_PATH + "/note-options")
     public String noteOptions(
             @RequestParam(required = false) final String date,
             @RequestParam(required = false) final String note,
@@ -350,7 +350,7 @@ public class ReportPagesController {
             final HttpServletRequest request) {
         OperativeCaller caller = callers.from(authentication);
         command.delete(require(id, faction, caller).getFaction(), id, caller);
-        return redirect(request, LIST);
+        return redirect(request, LIST_PATH);
     }
 
     /**
@@ -369,7 +369,7 @@ public class ReportPagesController {
         OperativeCaller caller = callers.from(authentication);
         // The commander restores an own deleted report without reading it: the use case checks the right.
         command.restore(faction, id, caller);
-        return redirect(request, DeletedEntries.mayInclude(caller) ? LIST + "/" + id : LIST);
+        return redirect(request, DeletedEntries.mayInclude(caller) ? LIST_PATH + "/" + id : LIST_PATH);
     }
 
     /**
@@ -529,7 +529,7 @@ public class ReportPagesController {
         }
         try {
             action.run(caller);
-            return redirect(request, LIST + "/" + id + "?tab=team");
+            return redirect(request, LIST_PATH + "/" + id + "?tab=team");
         } catch (InvalidReportException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             List<String> errors = errorsOf(invalid);
@@ -602,7 +602,7 @@ public class ReportPagesController {
         if (errors.isEmpty()) {
             try {
                 Report saved = save.apply(draft, input.historyEntry());
-                return redirect(request, LIST + "/" + saved.getId());
+                return redirect(request, LIST_PATH + "/" + saved.getId());
             } catch (InvalidReportException invalid) {
                 fieldErrors.addAll(invalid.violationCodes(), t);
             } catch (ConcurrentChangeException changed) {

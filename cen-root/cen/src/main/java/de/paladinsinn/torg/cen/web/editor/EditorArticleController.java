@@ -79,7 +79,7 @@ public class EditorArticleController {
     /** The template of the editing page. */
     static final String VIEW = "cen/pages/editorArticle";
     /** The template of the preview. */
-    static final String PREVIEW = "cen/pages/editorPreview";
+    static final String PREVIEW_TEMPLATE = "cen/pages/editorPreview";
     /** The template of a form whose article is gone. */
     static final String GONE = "cen/pages/editorGone";
     /** The template of an image that was dropped into the text. */
@@ -257,7 +257,7 @@ public class EditorArticleController {
         List<FieldError> errors = new ArrayList<>();
         tooLong(errors, t, FieldError.TITLE, form.title(), ArticleVariant.MAX_TITLE);
         tooLong(errors, t, FieldError.TEASER, form.teaser(), ArticleVariant.MAX_TEASER);
-        tooLong(errors, t, FieldError.TEXT, form.text(), ArticleVariant.MAX_TEXT);
+        tooLong(errors, t, FieldError.TEXT_ID, form.text(), ArticleVariant.MAX_TEXT);
         tooLong(errors, t, FieldError.TITLE_IMAGE_ALT, form.titleImageAlt(), ArticleVariant.MAX_ALT);
         return errors;
     }
@@ -279,7 +279,7 @@ public class EditorArticleController {
         if (ArticleRuleException.INCOMPLETE.equals(rule.getCode())) {
             missing(errors, t, FieldError.TITLE, form.title());
             missing(errors, t, FieldError.TEASER, form.teaser());
-            missing(errors, t, FieldError.TEXT, form.text());
+            missing(errors, t, FieldError.TEXT_ID, form.text());
         } else if (ArticleRuleException.IMAGE_NOT_ATTACHED.equals(rule.getCode())) {
             errors.add(new FieldError(FieldError.TITLE_IMAGE, t.text("editor.error.title-image")));
         } else if (DELETION_RULES.contains(rule.getCode())) {
@@ -290,7 +290,7 @@ public class EditorArticleController {
             Set<SourceRef> shown = articles.linkedOperatives(form.variant());
             // The links may be in another language than the shown one, so the error names each of them.
             rule.getOperatives().forEach(operative -> errors.add(new FieldError(
-                    shown.contains(operative) ? FieldError.TEXT : FieldError.PAGE,
+                    shown.contains(operative) ? FieldError.TEXT_ID : FieldError.PAGE,
                     t.text("editor.error.link-consent", articles.dcisUrl(operative)))));
         } else {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.state")));
@@ -553,7 +553,7 @@ public class EditorArticleController {
                     .orElseThrow(() -> new ArticleNotFoundException(id));
             CenFrame page = frame.page().withTitle(frame.page().t().text("editor.preview.title", form.title()));
             NewsViews reader = news.withFramings(form.framings());
-            return new ModelAndView(PREVIEW, PAGE, new PreviewPage(reader.article(page, preview.detail()),
+            return new ModelAndView(PREVIEW_TEMPLATE, PAGE, new PreviewPage(reader.article(page, preview.detail()),
                     reader.teaser(page, preview.teaser())));
         });
     }

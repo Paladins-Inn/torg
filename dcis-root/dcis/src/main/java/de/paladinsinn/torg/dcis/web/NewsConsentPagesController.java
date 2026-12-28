@@ -50,7 +50,7 @@ import java.util.UUID;
 public class NewsConsentPagesController {
     private static final String OPERATIVE = Frame.OPERATIVES + "/{id:" + PageSupport.UUID_PATTERN + "}";
     private static final String CONSENT = OPERATIVE + NewsConsentViewMapper.CONSENT;
-    private static final String WITHDRAWAL = OPERATIVE + NewsConsentViewMapper.WITHDRAWAL;
+    private static final String WITHDRAWAL = OPERATIVE + NewsConsentViewMapper.WITHDRAWAL_PATH;
     private static final String VIEW_CONSENT = "dcis/pages/newsConsent";
     private static final String VIEW_WITHDRAWAL = "dcis/pages/newsConsentWithdrawal";
     /** The inputs of the forms by the names of the fields (A11Y-16). */

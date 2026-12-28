@@ -189,7 +189,7 @@ public class FactionHistoryPagesController {
             final List<String> errors) {
         var entries = query.history(HistoryOwner.of(faction), filter, includeDeleted,
                 new PageRequest(Math.max(page, 1) - 1, OperativeHistoryPagesController.PAGE_SIZE), caller);
-        String url = request.getContextPath() + FactionPagesController.LIST + "/" + faction.getSlug() + "/history";
+        String url = request.getContextPath() + FactionPagesController.LIST_PATH + "/" + faction.getSlug() + "/history";
         model.addAttribute("view", views.history(request, url, caller, filter, includeDeleted, entries,
                 query.allowedTypes(caller), data, errors));
     }

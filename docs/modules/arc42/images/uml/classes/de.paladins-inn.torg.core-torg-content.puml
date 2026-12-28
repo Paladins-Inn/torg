@@ -22,7 +22,7 @@ class ArticleImage {
 
 
 class ArticleImageReference {
-	{field} {static} -SCHEME : Pattern
+	{field} {static} -SCHEME_PATTERN : Pattern
 	{field} -path : String
 	{field} -scheme : String
 	{method} +equals ( o : Object ) : boolean
@@ -543,7 +543,7 @@ class PagerLinks {
 
 
 class PublicAddressPolicy {
-	{field} {static} ~BLOCKED : List
+	{field} {static} ~BLOCKED_CIDRS : List
 	{field} {static} -LOCAL_SUFFIXES : Set
 	{field} -blocked : List
 	{method} +isPublic ( address : InetAddress ) : boolean

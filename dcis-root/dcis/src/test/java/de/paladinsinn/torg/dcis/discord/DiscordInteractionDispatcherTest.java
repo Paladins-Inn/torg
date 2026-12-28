@@ -74,7 +74,7 @@ class DiscordInteractionDispatcherTest {
         InteractionResponse response = dispatcher.dispatch(
                 interaction(DiscordInteraction.PING, null, null, null));
 
-        assertThat(response.type()).isEqualTo(InteractionResponse.PONG);
+        assertThat(response.type()).isEqualTo(InteractionResponse.PONG_TYPE);
         assertThat(response.data()).isNull();
     }
 
@@ -85,7 +85,7 @@ class DiscordInteractionDispatcherTest {
         InteractionResponse response = dispatcher.dispatch(command("de", USER, " " + CODE + " "));
 
         verify(link).confirm(CODE, USER);
-        assertThat(response.type()).isEqualTo(InteractionResponse.MESSAGE);
+        assertThat(response.type()).isEqualTo(InteractionResponse.MESSAGE_TYPE);
         assertThat(message(response).content()).contains("Dein Discord-Konto ist jetzt mit deinem DCIS-Profil");
         assertThat(message(response).flags()).isEqualTo(DiscordMessages.EPHEMERAL);
         assertThat(count("linked")).isEqualTo(1);

@@ -81,7 +81,7 @@ public record Frame(
     /** The path of the operative pages; the tenant is never part of a URL (ADR-043). */
     public static final String OPERATIVES = "/operative";
     /** The path of the faction pages (ADR-043). */
-    public static final String FACTIONS = "/factions";
+    public static final String FACTIONS_PATH = "/factions";
     /** The path of the mission pages. */
     public static final String MISSIONS = "/missions";
     /** The decision points of the campaign (ADR-062). */
@@ -301,14 +301,14 @@ public record Frame(
      * @return the list of the factions.
      */
     public String factionListUrl() {
-        return ctx + FACTIONS;
+        return ctx + FACTIONS_PATH;
     }
 
     /**
      * @return the page to create a faction (ORGA, ADMIN).
      */
     public String newFactionUrl() {
-        return ctx + FACTIONS + "/new";
+        return ctx + FACTIONS_PATH + "/new";
     }
 
     /**
@@ -316,7 +316,7 @@ public record Frame(
      * @return the detail page of the faction.
      */
     public String factionPageUrl(final String slug) {
-        return ctx + FACTIONS + "/" + slug;
+        return ctx + FACTIONS_PATH + "/" + slug;
     }
 
     /**

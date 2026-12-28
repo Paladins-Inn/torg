@@ -23,11 +23,11 @@ public final class UserProfileTexts {
     private static final String FIELD = "user-profile.field.";
     private static final String GROUP = "user-profile.role-group.";
 
-    private final ResourceBundle bundle;
+    private final ResourceBundle resources;
     private final Locale locale;
 
     private UserProfileTexts(final ResourceBundle bundle, final Locale locale) {
-        this.bundle = bundle;
+        this.resources = bundle;
         this.locale = locale;
     }
 
@@ -53,7 +53,7 @@ public final class UserProfileTexts {
      * @return {@code true} if the bundles have a text for the key.
      */
     public boolean has(final String key) {
-        return key != null && bundle.containsKey(key);
+        return key != null && resources.containsKey(key);
     }
 
     /**
@@ -64,7 +64,7 @@ public final class UserProfileTexts {
     public String text(final String key, final Object... args) {
         String pattern;
         try {
-            pattern = bundle.getString(key);
+            pattern = resources.getString(key);
         } catch (MissingResourceException e) {
             return key;
         }

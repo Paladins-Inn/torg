@@ -196,10 +196,10 @@ class DiscordInviteService {
 
 
 class DiscordNotificationChannel {
+	{field} {static} +CHANNEL_NAME : String
 	{field} {static} ~EMBED_LIMIT : int
 	{field} {static} -HEX_RADIX : int
 	{field} {static} -MESSAGE_LIMIT : int
-	{field} {static} +NAME : String
 	{field} {static} ~SUPPRESS_EMBEDS : int
 	{field} {static} ~TITLE_LIMIT : int
 	{field} {static} -log : Logger
@@ -383,7 +383,7 @@ class MailHtmlRenderer {
 
 
 class MailNotificationChannel {
-	{field} {static} +NAME : String
+	{field} {static} +CHANNEL_NAME : String
 	{field} {static} ~NAME_LENGTH : int
 	{field} {static} -SMTP_PERMANENT_FAILURE : int
 	{field} {static} -SMTP_TRANSIENT_FAILURE : int
@@ -715,7 +715,7 @@ class Tenant {
 class TextRenderer {
 	{field} {static} -CAPACITY_MARGIN : int
 	{field} {static} -MAX_HASH_HEADING_LEVEL : int
-	{field} -discord : boolean
+	{field} -discordFlavour : boolean
 	{method} -block ( node : Node ) : String
 	{method} +blocks ( nodes : List ) : List
 	{method} -children ( parent : Node ) : List

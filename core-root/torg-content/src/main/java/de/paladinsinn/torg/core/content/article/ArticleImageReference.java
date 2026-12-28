@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public record ArticleImageReference(String scheme, String path) {
     /** A URL scheme as RFC 3986 defines it. */
-    private static final Pattern SCHEME = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*");
+    private static final Pattern SCHEME_PATTERN = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*");
 
     /**
      * @param url the URL of the Markdown image.
@@ -29,7 +29,7 @@ public record ArticleImageReference(String scheme, String path) {
             return Optional.empty();
         }
         int colon = url.indexOf(':');
-        if (colon <= 0 || !SCHEME.matcher(url.substring(0, colon)).matches()) {
+        if (colon <= 0 || !SCHEME_PATTERN.matcher(url.substring(0, colon)).matches()) {
             return Optional.empty();
         }
         return Optional.of(new ArticleImageReference(url.substring(0, colon).toLowerCase(Locale.ROOT),

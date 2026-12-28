@@ -56,13 +56,13 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class FactionPagesController {
     /** The list of the factions. */
-    static final String LIST = Frame.FACTIONS;
+    static final String LIST_PATH = Frame.FACTIONS_PATH;
     /** One faction by its UUID. */
-    static final String BY_ID = LIST + "/{id:" + FactionSlug.UUID_PATTERN + "}";
+    static final String BY_ID = LIST_PATH + "/{id:" + FactionSlug.UUID_PATTERN + "}";
     /** One faction by its slug; the slug rule excludes the UUID shape and the reserved slug {@code new}. */
-    static final String BY_SLUG = LIST + "/{slug:" + FactionSlug.PATTERN + "}";
+    static final String BY_SLUG = LIST_PATH + "/{slug:" + FactionSlug.PATTERN + "}";
     /** The create form; {@code new} is a reserved slug (FactionSlug.RESERVED), so no faction hides this path. */
-    private static final String NEW = LIST + "/new";
+    private static final String NEW = LIST_PATH + "/new";
     private static final String VIEW_DETAIL = "dcis/pages/factionDetail";
     private static final String VIEW_FORM = "dcis/pages/factionForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
@@ -89,7 +89,7 @@ public class FactionPagesController {
      * @param model          the model.
      * @return the list page or, for HTMX, the result fragment.
      */
-    @GetMapping({LIST, LIST + "/"})
+    @GetMapping({LIST_PATH, LIST_PATH + "/"})
     public String list(
             @RequestParam(defaultValue = "1") final int page,
             @RequestHeader(name = "HX-Request", required = false) final String htmx,
@@ -271,7 +271,7 @@ public class FactionPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.delete(id, callers.from(authentication));
-        return redirect(request, LIST);
+        return redirect(request, LIST_PATH);
     }
 
     /**
@@ -288,7 +288,7 @@ public class FactionPagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.deleteBySlug(slug, callers.from(authentication));
-        return redirect(request, LIST);
+        return redirect(request, LIST_PATH);
     }
 
     /**
@@ -323,7 +323,7 @@ public class FactionPagesController {
         try {
             int value = Integer.parseInt(balance == null ? "" : balance.strip());
             xpCommand.change(slug, value, version, historyEntry, caller);
-            return redirect(request, LIST + "/" + slug);
+            return redirect(request, LIST_PATH + "/" + slug);
         } catch (NumberFormatException notANumber) {
             fieldErrors.addAll(List.of(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE)), t);
         } catch (InvalidDecisionPointException invalid) {
@@ -373,7 +373,7 @@ public class FactionPagesController {
         List<String> errors = new ArrayList<>();
         FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         try {
-            return redirect(request, LIST + "/" + save.get().getSlug());
+            return redirect(request, LIST_PATH + "/" + save.get().getSlug());
         } catch (InvalidFactionException invalid) {
             status = HttpStatus.UNPROCESSABLE_CONTENT;
             List<String> messages = factions.errors(invalid);

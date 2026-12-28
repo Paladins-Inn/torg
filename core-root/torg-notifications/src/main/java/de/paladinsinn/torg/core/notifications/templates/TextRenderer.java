@@ -49,7 +49,7 @@ public class TextRenderer {
     /** The Discord Markdown renderer. */
     public static final TextRenderer DISCORD = new TextRenderer(true);
 
-    private final boolean discord;
+    private final boolean discordFlavour;
 
     /** @return the rendered blocks in their order; empty blocks are left out */
     public List<String> blocks(List<Node> nodes) {
@@ -83,7 +83,7 @@ public class TextRenderer {
             case ListBlock list -> list(list);
             case FencedCodeBlock code -> code(code.getContentChars().toString());
             case IndentedCodeBlock code -> code(code.getContentChars().toString());
-            case ThematicBreak ignored -> discord ? "───" : "----------";
+            case ThematicBreak ignored -> discordFlavour ? "───" : "----------";
             case TableBlock table -> table(table);
             case Reference ignored -> "";
             case HtmlBlockBase html -> text(html.getChars().unescape()).strip();
@@ -93,7 +93,7 @@ public class TextRenderer {
 
     private String heading(Heading heading) {
         var text = inline(heading);
-        if (discord) {
+        if (discordFlavour) {
             return heading.getLevel() <= MAX_HASH_HEADING_LEVEL ? "#".repeat(heading.getLevel()) + " " + text : "**" + text + "**";
         }
         return text + "\n" + (heading.getLevel() == 1 ? "=" : "-").repeat(text.length());
@@ -112,7 +112,7 @@ public class TextRenderer {
 
     private String code(String content) {
         var text = content.endsWith("\n") ? content.substring(0, content.length() - 1) : content;
-        if (discord) {
+        if (discordFlavour) {
             return fence(text);
         }
         return prefix(text, "    ");
@@ -145,7 +145,7 @@ public class TextRenderer {
             lines.add(String.join(" | ", cells).stripTrailing());
         }
         var text = String.join("\n", lines);
-        return discord ? fence(text) : text;
+        return discordFlavour ? fence(text) : text;
     }
 
     private static String prefix(String text, String prefix) {
@@ -158,7 +158,7 @@ public class TextRenderer {
                 case Text text -> out.append(text(text.getChars().unescape()));
                 case Code code -> {
                     // A backtick right before the span would lengthen its delimiter.
-                    if (discord && !out.isEmpty() && out.charAt(out.length() - 1) == '`') {
+                    if (discordFlavour && !out.isEmpty() && out.charAt(out.length() - 1) == '`') {
                         out.append('\u200B');
                     }
                     out.append(code(code));
@@ -166,10 +166,10 @@ public class TextRenderer {
                 case Emphasis emphasis -> out.append(wrap("*", inline(emphasis)));
                 case StrongEmphasis strong -> out.append(wrap("**", inline(strong)));
                 case Link link -> out.append(link(inline(link), link.getUrl().unescape()));
-                case AutoLink link -> out.append(discord ? "<" + url(link.getUrl().unescape()) + ">"
+                case AutoLink link -> out.append(discordFlavour ? "<" + url(link.getUrl().unescape()) + ">"
                         : link.getUrl().unescape());
                 case MailLink mail -> out.append(text(mail.getText().unescape()));
-                case SoftLineBreak ignored -> out.append(discord ? " " : "\n");
+                case SoftLineBreak ignored -> out.append(discordFlavour ? " " : "\n");
                 case HardLineBreak ignored -> out.append('\n');
                 default -> out.append(text(child.getChars().unescape()));
             }
@@ -177,7 +177,7 @@ public class TextRenderer {
     }
 
     private String wrap(String marker, String text) {
-        return discord ? marker + text + marker : text;
+        return discordFlavour ? marker + text + marker : text;
     }
 
     private String code(Code code) {
@@ -186,7 +186,7 @@ public class TextRenderer {
         if (text.length() > 2 && text.startsWith(" ") && text.endsWith(" ") && !text.isBlank()) {
             text = text.substring(1, text.length() - 1);
         }
-        if (!discord) {
+        if (!discordFlavour) {
             return text;
         }
         // Double backticks with padding spaces: the neutralised content has no backtick run, so nothing ends the span
@@ -213,7 +213,7 @@ public class TextRenderer {
         if (url.toLowerCase(Locale.ROOT).startsWith("mailto:")) {
             return text;
         }
-        if (discord) {
+        if (discordFlavour) {
             return "[" + text + "](<" + url(url) + ">)";
         }
         return text.equals(url) ? url : text + " (" + url + ")";
@@ -221,7 +221,7 @@ public class TextRenderer {
 
     /** @return the text, escaped for Discord */
     private String text(String text) {
-        if (!discord) {
+        if (!discordFlavour) {
             return text;
         }
         var escaped = new StringBuilder(text.length() + CAPACITY_MARGIN);

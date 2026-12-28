@@ -84,7 +84,7 @@ public class NoteViewMapper {
      */
     public NoteTile tile(final Frame frame, final NoteToOperatives note) {
         return new NoteTile(
-                frame.url(NotePagesController.LIST + "/" + note.getId()),
+                frame.url(NotePagesController.LIST_PATH + "/" + note.getId()),
                 note.getName(),
                 factionNames(note),
                 time.date(note.getPublishDate()),
@@ -102,7 +102,7 @@ public class NoteViewMapper {
      */
     public NoteListView list(final Frame frame, final NoteToOperativesFilter filter, final OperativeCaller caller,
                              final Page<NoteToOperatives> page) {
-        String list = frame.ctx() + NotePagesController.LIST;
+        String list = frame.ctx() + NotePagesController.LIST_PATH;
         return new NoteListView(frame, filter.text(), filter.includeDeleted(),
                 DeletedEntries.mayInclude(caller),
                 NoteToOperativesVisibility.canManage(caller), list + "/new", list,
@@ -130,7 +130,7 @@ public class NoteViewMapper {
      */
     public NoteDetailView detail(final Frame frame, final NoteToOperatives note, final OperativeCaller caller,
                                  final List<String> errors) {
-        String base = frame.ctx() + NotePagesController.LIST + "/" + note.getId();
+        String base = frame.ctx() + NotePagesController.LIST_PATH + "/" + note.getId();
         boolean manage = NoteToOperativesVisibility.canManage(caller);
         UnaryOperator<String> label = factions.labels(t);
         List<Option> assignable = manage && !note.isDeleted()
@@ -144,7 +144,7 @@ public class NoteViewMapper {
                 String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
                 note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
                 base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
-                frame.ctx() + NotePagesController.LIST, frame.image(note.getImageUrl()));
+                frame.ctx() + NotePagesController.LIST_PATH, frame.image(note.getImageUrl()));
     }
 
     /**
@@ -166,7 +166,7 @@ public class NoteViewMapper {
         UnaryOperator<String> label = factions.labels(t);
         List<Option> options = factions.all().stream()
                 .map(slug -> new Option(slug, label.apply(slug), selected.contains(slug))).toList();
-        String list = frame.ctx() + NotePagesController.LIST;
+        String list = frame.ctx() + NotePagesController.LIST_PATH;
         return new NoteFormView(frame, create,
                 create ? list + "/new" : list + "/" + stored.getId() + "/edit",
                 create ? list : list + "/" + stored.getId(),

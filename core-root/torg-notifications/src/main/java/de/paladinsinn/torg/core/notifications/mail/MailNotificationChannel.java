@@ -61,7 +61,7 @@ public class MailNotificationChannel implements NotificationChannel {
     private static final int SMTP_PERMANENT_FAILURE = 500;
     private static final int SMTP_TRANSIENT_FAILURE = 400;
     /** The name of the delivery channel. */
-    public static final String NAME = "mail";
+    public static final String CHANNEL_NAME = "mail";
     /** The longest subject. */
     static final int SUBJECT_LENGTH = 200;
     /** The longest display name. */
@@ -71,7 +71,7 @@ public class MailNotificationChannel implements NotificationChannel {
 
     @Override
     public String name() {
-        return NAME;
+        return CHANNEL_NAME;
     }
 
     @Override

@@ -259,7 +259,7 @@ interface ToastTexts {
 
 
 class UserToastRequested {
-	{field} {static} -CODE : Pattern
+	{field} {static} -CODE_PATTERN : Pattern
 	{field} -arguments : List
 	{field} -code : String
 	{method} +arguments () : List

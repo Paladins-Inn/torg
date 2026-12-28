@@ -878,8 +878,8 @@ class NewsArticleView {
 
 
 class NewsController {
-	{field} {static} ~ARTICLE : String
-	{field} {static} ~HOME : String
+	{field} {static} ~ARTICLE_TEMPLATE : String
+	{field} {static} ~HOME_TEMPLATE : String
 	{field} -news : NewsQuery
 	{method} +article ( id : UUID , faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
 	{method} +home ( faction : String , locale : Locale , request : HttpServletRequest , model : Model ) : String

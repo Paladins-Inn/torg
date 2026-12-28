@@ -48,7 +48,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class EditorViews {
     /** The largest number of matches of the DCIS link picker. */
-    static final int LINKS = 20;
+    static final int MAX_LINKS = 20;
     /** The presets of the frame of an image; the pages show title images in 16:9. */
     private static final List<String> ASPECTS = List.of("16:9", "4:3", "1:1");
     private static final int TEASER_ROWS = 5;
@@ -261,9 +261,9 @@ public class EditorViews {
 
     private static MarkdownEditorView text(final MessageLocalizer t, final ArticleForm form,
                                            final List<FieldError> errors) {
-        return MarkdownEditorView.builder().id(FieldError.TEXT).name("text").label(t.text("editor.field.text"))
+        return MarkdownEditorView.builder().id(FieldError.TEXT_ID).name("text").label(t.text("editor.field.text"))
                 .note(t.text("editor.required")).value(form.text()).language(form.language()).rows(TEXT_ROWS)
-                .hint(t.text("editor.field.text.hint")).error(error(errors, FieldError.TEXT)).build();
+                .hint(t.text("editor.field.text.hint")).error(error(errors, FieldError.TEXT_ID)).build();
     }
 
     /**
@@ -307,12 +307,12 @@ public class EditorViews {
      * @return the matches of the DCIS link picker.
      */
     LinkResults links(final MessageLocalizer t, final EditorCaller caller, final String query) {
-        List<LinkResults.Option> options = articles.dcisLinks(caller, query, LINKS).stream()
+        List<LinkResults.Option> options = articles.dcisLinks(caller, query, MAX_LINKS).stream()
                 .map(option -> new LinkResults.Option(t.text("kind." + option.kind().area()), option.name(),
                         t.text("editor.link.insert", option.name()), MarkdownLinks.link(option.name(), option.url())))
                 .toList();
-        String count = options.size() < LINKS ? t.text("editor.link.count", options.size())
-                : t.text("editor.link.count-limited", LINKS);
+        String count = options.size() < MAX_LINKS ? t.text("editor.link.count", options.size())
+                : t.text("editor.link.count-limited", MAX_LINKS);
         return new LinkResults(count, options);
     }
 

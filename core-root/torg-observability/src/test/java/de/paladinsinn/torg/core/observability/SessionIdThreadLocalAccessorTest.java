@@ -44,7 +44,7 @@ class SessionIdThreadLocalAccessorTest {
 
     @Test
     void hasItsOwnKey() {
-        assertThat(accessor.key()).isEqualTo(SessionIdThreadLocalAccessor.KEY);
+        assertThat(accessor.key()).isEqualTo(SessionIdThreadLocalAccessor.CONTEXT_KEY);
     }
 
     @Test

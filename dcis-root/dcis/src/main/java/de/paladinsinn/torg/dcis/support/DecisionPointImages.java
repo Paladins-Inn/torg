@@ -27,7 +27,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DecisionPointImages {
     /** The address of an uploaded image below the context path, followed by its id. */
-    private static final String IMAGES = "/images/";
+    private static final String IMAGES_PATH = "/images/";
     /** The field of the image in the violations. */
     public static final String FIELD = "image";
 
@@ -44,8 +44,8 @@ public class DecisionPointImages {
             return Optional.empty();
         }
         String value = text.strip();
-        int images = value.lastIndexOf(IMAGES);
-        String id = images >= 0 ? value.substring(images + IMAGES.length()) : value;
+        int images = value.lastIndexOf(IMAGES_PATH);
+        String id = images >= 0 ? value.substring(images + IMAGES_PATH.length()) : value;
         // An external address is no image of the image function; importing it is a later extension of this method.
         if (value.contains("://")) {
             violations.add(Violation.of(FIELD, Violation.IMAGE_URL));

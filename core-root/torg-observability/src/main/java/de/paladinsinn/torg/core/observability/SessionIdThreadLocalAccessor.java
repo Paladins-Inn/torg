@@ -15,11 +15,11 @@ import org.slf4j.MDC;
  */
 public class SessionIdThreadLocalAccessor implements ThreadLocalAccessor<String> {
     /** Key of this accessor in the {@code ContextRegistry}. */
-    public static final String KEY = "torg.observability.sessionId";
+    public static final String CONTEXT_KEY = "torg.observability.sessionId";
 
     @Override
     public Object key() {
-        return KEY;
+        return CONTEXT_KEY;
     }
 
     @Override

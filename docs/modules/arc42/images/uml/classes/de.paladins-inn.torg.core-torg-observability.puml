@@ -14,7 +14,7 @@ class SessionCorrelationFilter {
 
 
 class SessionIdThreadLocalAccessor {
-	{field} {static} +KEY : String
+	{field} {static} +CONTEXT_KEY : String
 	{method} +getValue () : String
 	{method} +key () : Object
 	{method} +setValue () : void

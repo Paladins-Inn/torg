@@ -61,7 +61,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     /** Namespace of the per-area advisory locks serializing slug seed reservations ("torg" in ASCII). */
     private static final long LOCK_PREFIX = 0x746f7267L;
     private static final long LOCK_NAMESPACE = LOCK_PREFIX << Integer.SIZE;
-    private static final Map<CatalogArea, EntityType> ENTITIES = entities();
+    private static final Map<CatalogArea, EntityType> ENTITY_TYPES = entities();
     private final EntityManager entities;
     private final EditorialEntityMapper mapper;
     private final JpaEditorialAuditAdapter audit;
@@ -254,7 +254,7 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     }
 
     private static EntityType entityType(CatalogArea area) {
-        EntityType type = ENTITIES.get(area);
+        EntityType type = ENTITY_TYPES.get(area);
         if (type == null) {
             throw new UnsupportedOperationException("No editorial revision for " + area);
         }

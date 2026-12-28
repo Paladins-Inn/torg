@@ -92,7 +92,7 @@ public class DecisionPointPagesController {
     /** The tabs that only {@code ORGA}, {@code JUDGE}, and {@code ADMIN} see. */
     private static final Set<String> SECRET_TABS = Set.of("reports", "notes", "rows", "operatives");
     /** The prefix of the XP fields of the rating form. */
-    private static final String XP = "xp.";
+    private static final String XP_PREFIX = "xp.";
     /** The most missions and reports the filter of one mission or report offers. */
     private static final int TARGET_LIMIT = 100;
 
@@ -339,11 +339,11 @@ public class DecisionPointPagesController {
         Map<String, String> values = new LinkedHashMap<>();
         Map<String, Integer> awards = new LinkedHashMap<>();
         List<String> errors = new ArrayList<>();
-        FormErrors fieldErrors = new FormErrors(errors, field -> field.startsWith(XP)
-                ? "f-xp-" + field.substring(XP.length()) : FIELD_IDS_OF_THE_RATING.get(field));
+        FormErrors fieldErrors = new FormErrors(errors, field -> field.startsWith(XP_PREFIX)
+                ? "f-xp-" + field.substring(XP_PREFIX.length()) : FIELD_IDS_OF_THE_RATING.get(field));
         UnaryOperator<String> label = factions.labels(t);
         for (String slug : point.getFactions()) {
-            String value = parameters.get(XP + slug);
+            String value = parameters.get(XP_PREFIX + slug);
             values.put(slug, value);
             if (PageSupport.blankToNull(value) == null) {
                 continue;
@@ -351,7 +351,7 @@ public class DecisionPointPagesController {
             try {
                 awards.put(slug, Integer.parseInt(value.strip()));
             } catch (NumberFormatException notANumber) {
-                fieldErrors.add(XP + slug, t.text("violation.range", t.text("decision-point.rate.xp-of", label.apply(slug)), 0,
+                fieldErrors.add(XP_PREFIX + slug, t.text("violation.range", t.text("decision-point.rate.xp-of", label.apply(slug)), 0,
                         DecisionPointPolicy.MAX_XP));
             }
         }
@@ -523,11 +523,11 @@ public class DecisionPointPagesController {
 
     /** The message of a violation; the XP of a faction is named by the faction. */
     private String message(final Violation violation, final UnaryOperator<String> label) {
-        if (!violation.field().startsWith(XP)) {
+        if (!violation.field().startsWith(XP_PREFIX)) {
             return ViolationMessages.message(violation, t);
         }
         List<Object> args = new ArrayList<>();
-        args.add(t.text("decision-point.rate.xp-of", label.apply(violation.field().substring(XP.length()))));
+        args.add(t.text("decision-point.rate.xp-of", label.apply(violation.field().substring(XP_PREFIX.length()))));
         args.addAll(violation.args().stream()
                 .map(arg -> arg instanceof String slug && factions.isKnown(slug) ? label.apply(slug) : arg).toList());
         return t.text(violation.code(), args.toArray());

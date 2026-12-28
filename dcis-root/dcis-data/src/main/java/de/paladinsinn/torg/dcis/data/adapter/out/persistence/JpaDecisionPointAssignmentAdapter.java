@@ -64,18 +64,18 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
     private static final String NOTE_END =
             "((n.start_date AT TIME ZONE 'UTC') + CAST(n.period AS interval)) AT TIME ZONE 'UTC'";
     /** The assigned missions, published or not (alias {@code m}). */
-    private static final String MISSIONS = " FROM dcis_mission m WHERE m.deleted IS NULL AND " + MISSION_END
+    private static final String MISSIONS_SQL = " FROM dcis_mission m WHERE m.deleted IS NULL AND " + MISSION_END
             + " BETWEEN :from AND :to AND EXISTS (SELECT 1 FROM dcis_mission_faction mf WHERE mf.mission_id = m.id"
             + " AND mf.faction_slug IN (:factions))";
     /** The assigned reports (alias {@code r}). */
-    private static final String REPORTS = " FROM dcis_report r WHERE r.deleted IS NULL"
+    private static final String REPORTS_SQL = " FROM dcis_report r WHERE r.deleted IS NULL"
             + " AND r.report_date BETWEEN :from AND :to AND r.faction_slug IN (:factions)";
     /** The assigned notes to operatives (alias {@code n}). */
-    private static final String NOTES = " FROM dcis_note_to_operatives n WHERE n.deleted IS NULL AND " + NOTE_END
+    private static final String NOTES_SQL = " FROM dcis_note_to_operatives n WHERE n.deleted IS NULL AND " + NOTE_END
             + " BETWEEN :from AND :to AND EXISTS (SELECT 1 FROM dcis_note_to_operatives_faction nf"
             + " WHERE nf.note_id = n.id AND nf.faction_slug IN (:factions))";
     /** The assigned missions and their debriefs: active debriefs of active briefings of a faction of the scope. */
-    private static final String DEBRIEFS = "WITH assigned AS (SELECT m.id, m.name" + MISSIONS + "),"
+    private static final String DEBRIEFS = "WITH assigned AS (SELECT m.id, m.name" + MISSIONS_SQL + "),"
             + " debriefs AS (SELECT d.id, d.success, b.id AS briefing, b.mission_id, a.name, b.faction_slug,"
             + " b.session_date FROM dcis_debrief d JOIN dcis_briefing b ON b.id = d.briefing_id"
             + " JOIN assigned a ON a.id = b.mission_id WHERE d.deleted IS NULL AND b.deleted IS NULL"
@@ -85,7 +85,7 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
             + "SELECT 'MISSION' AS source, d.id, d.mission_id AS target, d.briefing, d.name, d.faction_slug AS faction,"
             + " d.session_date AS row_date, d.success AS outcome FROM debriefs d"
             + " UNION ALL SELECT 'REPORT', r.id, r.id, CAST(NULL AS uuid), r.name, r.faction_slug, r.report_date,"
-            + " r.success" + REPORTS + ")";
+            + " r.success" + REPORTS_SQL + ")";
     private static final String ROW_COLUMNS = "source, id, target, briefing, name, faction, row_date, outcome";
     /** The number of the columns of the operative, its success level included, before the columns of its row. */
     private static final int OPERATIVE_COLUMNS = 4;
@@ -108,19 +108,19 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
     @Override
     public Page<Mission> missions(final DecisionPointScope scope, final boolean publishedOnly,
                                   final PageRequest request) {
-        String where = MISSIONS + (publishedOnly ? " AND m.published" : "");
+        String where = MISSIONS_SQL + (publishedOnly ? " AND m.published" : "");
         return byIds(scope, where, "m", "m.start_date DESC, m.name, m.id", request, missions, missionMapper::toDomain);
     }
 
     @Override
     public Page<Report> reports(final DecisionPointScope scope, final PageRequest request) {
-        return byIds(scope, REPORTS, "r", "r.report_date DESC, r.name, r.id", request, reports,
+        return byIds(scope, REPORTS_SQL, "r", "r.report_date DESC, r.name, r.id", request, reports,
                 reportMapper::toDomain);
     }
 
     @Override
     public Page<NoteToOperatives> notes(final DecisionPointScope scope, final PageRequest request) {
-        return byIds(scope, NOTES, "n", "n.start_date DESC, n.name, n.id", request, notes, noteMapper::toDomain);
+        return byIds(scope, NOTES_SQL, "n", "n.start_date DESC, n.name, n.id", request, notes, noteMapper::toDomain);
     }
 
     @Override
@@ -132,7 +132,7 @@ public class JpaDecisionPointAssignmentAdapter implements DecisionPointAssignmen
         long withoutResult = number(query(DEBRIEFS + " SELECT count(*) FROM assigned a"
                 + " WHERE NOT EXISTS (SELECT 1 FROM debriefs d WHERE d.mission_id = a.id)", scope).getSingleResult());
         Map<OutcomeLevel, Long> reported = new EnumMap<>(OutcomeLevel.class);
-        for (Object[] row : rows(query("SELECT r.success, count(*)" + REPORTS + " GROUP BY r.success", scope))) {
+        for (Object[] row : rows(query("SELECT r.success, count(*)" + REPORTS_SQL + " GROUP BY r.success", scope))) {
             reported.put(OutcomeLevel.valueOf((String) row[0]), number(row[1]));
         }
         log.debug("Evaluated the scope of a decision point. debriefs={}, withoutResult={}, reports={}",

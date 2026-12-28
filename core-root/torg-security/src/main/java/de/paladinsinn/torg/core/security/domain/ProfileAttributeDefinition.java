@@ -31,7 +31,7 @@ public record ProfileAttributeDefinition(String name, AttributeType type, List<S
     /** The longest encrypted value in UTF-8 bytes: the encryption adds an IV, a tag, Base64, and the key id. */
     public static final int MAX_ENCRYPTED_LENGTH = 1400;
 
-    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{0,63}");
+    private static final Pattern NAME_PATTERN = Pattern.compile("[a-z][a-z0-9-]{0,63}");
 
     /**
      * Validates the definition.
@@ -39,7 +39,7 @@ public record ProfileAttributeDefinition(String name, AttributeType type, List<S
      * @throws IllegalArgumentException if the definition is not consistent.
      */
     public ProfileAttributeDefinition {
-        if (name == null || !NAME.matcher(name).matches()) {
+        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
             throw new IllegalArgumentException("A profile attribute name must have 1 to 64 lowercase letters, digits, "
                     + "or hyphens and start with a letter: " + name);
         }

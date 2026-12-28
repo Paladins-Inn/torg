@@ -446,12 +446,12 @@ class JpaDebriefPersistenceAdapter {
 
 class JpaDecisionPointAssignmentAdapter {
 	{field} {static} -DEBRIEFS : String
-	{field} {static} -MISSIONS : String
+	{field} {static} -MISSIONS_SQL : String
 	{field} {static} -MISSION_END : String
-	{field} {static} -NOTES : String
+	{field} {static} -NOTES_SQL : String
 	{field} {static} -NOTE_END : String
 	{field} {static} -OPERATIVE_COLUMNS : int
-	{field} {static} -REPORTS : String
+	{field} {static} -REPORTS_SQL : String
 	{field} {static} -ROWS : String
 	{field} {static} -ROW_COLUMNS : String
 	{field} -entityManager : EntityManager

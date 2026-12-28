@@ -65,7 +65,7 @@ public class ArbitrationPagesExceptionHandler {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         Frame frame = views.frame(request, callers.from(authentication), selection.current(request));
         model.addAttribute("view", new ErrorView(frame, "error.forbidden.title", "arbitration.error.forbidden",
-                frame.url(ArbitrationPagesController.LIST)));
+                frame.url(ArbitrationPagesController.LIST_PATH)));
         return VIEW;
     }
 }

@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  */
 public class PublicAddressPolicy {
     /** The networks that are never public. */
-    static final List<String> BLOCKED = List.of(
+    static final List<String> BLOCKED_CIDRS = List.of(
             // IPv4
             "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
             "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24",
@@ -50,7 +50,7 @@ public class PublicAddressPolicy {
      */
     public PublicAddressPolicy(final Collection<String> additionalNetworks) {
         List<Network> networks = new ArrayList<>();
-        BLOCKED.forEach(cidr -> networks.add(Network.parse(cidr)));
+        BLOCKED_CIDRS.forEach(cidr -> networks.add(Network.parse(cidr)));
         additionalNetworks.stream().filter(cidr -> cidr != null && !cidr.isBlank())
                 .forEach(cidr -> networks.add(Network.parse(cidr)));
         this.blocked = List.copyOf(networks);

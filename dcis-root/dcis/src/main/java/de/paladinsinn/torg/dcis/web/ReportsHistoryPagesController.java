@@ -45,8 +45,8 @@ import java.util.UUID;
 @Controller
 @RequiredArgsConstructor
 public class ReportsHistoryPagesController {
-    private static final String REPORT = ReportPagesController.LIST + "/{id:[0-9a-fA-F-]{36}}/history";
-    private static final String NOTE = NotePagesController.LIST + "/{id:[0-9a-fA-F-]{36}}/history";
+    private static final String REPORT = ReportPagesController.LIST_PATH + "/{id:[0-9a-fA-F-]{36}}/history";
+    private static final String NOTE = NotePagesController.LIST_PATH + "/{id:[0-9a-fA-F-]{36}}/history";
     private static final String VIEW = "dcis/fragments/history";
 
     private final ReportQuery reports;
@@ -79,7 +79,7 @@ public class ReportsHistoryPagesController {
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        render(request, model, reportOwner(id, faction, caller), ReportPagesController.LIST, id, caller,
+        render(request, model, reportOwner(id, faction, caller), ReportPagesController.LIST_PATH, id, caller,
                 OperativeHistoryPagesController.type(type), includeDeleted, page, null, List.of());
         return VIEW;
     }
@@ -110,7 +110,7 @@ public class ReportsHistoryPagesController {
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        add(request, response, model, htmx, reportOwner(id, faction, caller), ReportPagesController.LIST, id, caller,
+        add(request, response, model, htmx, reportOwner(id, faction, caller), ReportPagesController.LIST_PATH, id, caller,
                 type, data);
         return VIEW;
     }
@@ -137,7 +137,7 @@ public class ReportsHistoryPagesController {
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        render(request, model, noteOwner(id, faction, caller), NotePagesController.LIST, id, caller,
+        render(request, model, noteOwner(id, faction, caller), NotePagesController.LIST_PATH, id, caller,
                 OperativeHistoryPagesController.type(type), includeDeleted, page, null, List.of());
         return VIEW;
     }
@@ -168,7 +168,7 @@ public class ReportsHistoryPagesController {
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        add(request, response, model, htmx, noteOwner(id, faction, caller), NotePagesController.LIST, id, caller,
+        add(request, response, model, htmx, noteOwner(id, faction, caller), NotePagesController.LIST_PATH, id, caller,
                 type, data);
         return VIEW;
     }

@@ -62,9 +62,9 @@ import java.util.function.BiFunction;
 @RequiredArgsConstructor
 public class NotePagesController {
     /** The list of the notes. */
-    static final String LIST = Frame.NOTES_TO_OPERATIVES;
-    private static final String DETAIL = LIST + "/{id:[0-9a-fA-F-]{36}}";
-    private static final String NEW = LIST + "/new";
+    static final String LIST_PATH = Frame.NOTES_TO_OPERATIVES;
+    private static final String DETAIL = LIST_PATH + "/{id:[0-9a-fA-F-]{36}}";
+    private static final String NEW = LIST_PATH + "/new";
     private static final String VIEW_DETAIL = "dcis/pages/noteDetail";
     private static final String VIEW_FORM = "dcis/pages/noteForm";
     /** The inputs of the form by the names of the fields (A11Y-16). */
@@ -93,7 +93,7 @@ public class NotePagesController {
      * @param model          the model.
      * @return the list page or, for HTMX, the result fragment.
      */
-    @GetMapping({LIST, LIST + "/"})
+    @GetMapping({LIST_PATH, LIST_PATH + "/"})
     public String list(
             @RequestParam(required = false) final String q,
             @RequestParam(defaultValue = "false") final boolean includeDeleted,
@@ -160,7 +160,7 @@ public class NotePagesController {
                 new PageRequest(Math.max(page, 1) - 1, NoteViewMapper.PAGE_SIZE), caller);
         model.addAttribute("view", this.reports.noteReports(
                 views.frame(request, caller, selection.current(request)),
-                request.getContextPath() + LIST + "/" + id + "/reports", includeDeleted, caller, found));
+                request.getContextPath() + LIST_PATH + "/" + id + "/reports", includeDeleted, caller, found));
         return "dcis/fragments/noteReports";
     }
 
@@ -276,7 +276,7 @@ public class NotePagesController {
         OperativeCaller caller = callers.from(authentication);
         try {
             command.assignFactions(faction, id, factions == null ? Set.of() : Set.copyOf(factions), caller);
-            return redirect(request, LIST + "/" + id);
+            return redirect(request, LIST_PATH + "/" + id);
         } catch (InvalidNoteToOperativesException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             return detail(require(id, faction, caller), caller,
@@ -299,7 +299,7 @@ public class NotePagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.delete(faction, id, callers.from(authentication));
-        return redirect(request, LIST);
+        return redirect(request, LIST_PATH);
     }
 
     /**
@@ -316,7 +316,7 @@ public class NotePagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.restore(faction, id, callers.from(authentication));
-        return redirect(request, LIST + "/" + id);
+        return redirect(request, LIST_PATH + "/" + id);
     }
 
     private String submit(
@@ -345,7 +345,7 @@ public class NotePagesController {
         if (errors.isEmpty()) {
             try {
                 NoteToOperatives saved = save.apply(builder.build(), input.historyEntry());
-                return redirect(request, LIST + "/" + saved.getId());
+                return redirect(request, LIST_PATH + "/" + saved.getId());
             } catch (InvalidNoteToOperativesException invalid) {
                 fieldErrors.addAll(invalid.violationCodes(), t);
             } catch (ConcurrentChangeException changed) {

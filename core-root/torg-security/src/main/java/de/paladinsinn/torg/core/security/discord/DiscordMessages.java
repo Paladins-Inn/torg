@@ -24,24 +24,24 @@ public final class DiscordMessages {
     /**
      * Response to an interaction request.
      *
-     * @param type response type ({@link #PONG}, {@link #MESSAGE}, ...)
-     * @param data payload matching the type, {@code null} for {@link #PONG}
+     * @param type response type ({@link #PONG_TYPE}, {@link #MESSAGE_TYPE}, ...)
+     * @param data payload matching the type, {@code null} for {@link #PONG_TYPE}
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record InteractionResponse(int type, Object data) {
 
-        public static final int PONG = 1;
-        public static final int MESSAGE = 4;
+        public static final int PONG_TYPE = 1;
+        public static final int MESSAGE_TYPE = 4;
         public static final int DEFERRED_MESSAGE = 5;
         public static final int AUTOCOMPLETE_RESULT = 8;
-        public static final int MODAL = 9;
+        public static final int MODAL_TYPE = 9;
 
         public static InteractionResponse pong() {
-            return new InteractionResponse(PONG, null);
+            return new InteractionResponse(PONG_TYPE, null);
         }
 
         public static InteractionResponse message(final Message message) {
-            return new InteractionResponse(MESSAGE, message);
+            return new InteractionResponse(MESSAGE_TYPE, message);
         }
 
         /** An immediate message that only the invoking user sees and that mentions nobody. */
@@ -58,7 +58,7 @@ public final class DiscordMessages {
         }
 
         public static InteractionResponse modal(final Modal modal) {
-            return new InteractionResponse(MODAL, modal);
+            return new InteractionResponse(MODAL_TYPE, modal);
         }
     }
 

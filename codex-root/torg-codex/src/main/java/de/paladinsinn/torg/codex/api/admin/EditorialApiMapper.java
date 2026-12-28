@@ -29,7 +29,7 @@ import java.util.UUID;
 public interface EditorialApiMapper {
     String VALUES = "values";
     String RELATIONSHIPS = "relationships";
-    String CHANGE = "change";
+    String CHANGE_KEY = "change";
     String RECORD = "record";
 
     /**
@@ -72,7 +72,7 @@ public interface EditorialApiMapper {
     /** Parses a draft validation body with {@code change} and optional {@code record}. */
     default Draft draft(Map<String, Object> body) {
         List<EditorialCatalog.Issue> issues = new ArrayList<>();
-        unknown(body, Set.of(RECORD, CHANGE), "", issues);
+        unknown(body, Set.of(RECORD, CHANGE_KEY), "", issues);
         UUID record = null;
         if (body.get(RECORD) != null) {
             try {
@@ -82,10 +82,10 @@ public interface EditorialApiMapper {
             }
         }
         EditorialCatalog.Change change = null;
-        if (body.get(CHANGE) instanceof Map<?, ?> map) {
-            change = change(strings(map), CHANGE + ".", issues);
+        if (body.get(CHANGE_KEY) instanceof Map<?, ?> map) {
+            change = change(strings(map), CHANGE_KEY + ".", issues);
         } else {
-            issues.add(new EditorialCatalog.Issue(CHANGE, "required", "A change object is required."));
+            issues.add(new EditorialCatalog.Issue(CHANGE_KEY, "required", "A change object is required."));
         }
         if (!issues.isEmpty()) {
             throw EditorialCatalogException.invalid(issues);

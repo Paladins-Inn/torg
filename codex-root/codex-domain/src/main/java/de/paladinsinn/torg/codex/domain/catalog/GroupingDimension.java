@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +26,17 @@ public enum GroupingDimension {
     CLEARANCE("clearance", "clearance", "Clearance"),
     RACE("race", "race", "Race");
 
-    private final String tag;
+    @Getter(AccessLevel.NONE)
+    private final String key;
     private final String queryParam;
     private final String displayName;
+
+    /**
+     * The key of the dimension, as it appears in metric tags and in the ids of the filter controls.
+     *
+     * @return the key, for example {@code perk-group}.
+     */
+    public String getTag() {
+        return key;
+    }
 }

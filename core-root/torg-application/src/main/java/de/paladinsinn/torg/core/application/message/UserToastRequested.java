@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * @param arguments the arguments of the text; the page escapes them.
  */
 public record UserToastRequested(Severity severity, String code, List<String> arguments) {
-    private static final Pattern CODE = Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*");
+    private static final Pattern CODE_PATTERN = Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*");
 
     /** The severities of a toast. */
     public enum Severity {
@@ -45,7 +45,7 @@ public record UserToastRequested(Severity severity, String code, List<String> ar
      */
     public UserToastRequested {
         Objects.requireNonNull(severity, "severity");
-        if (!CODE.matcher(Objects.requireNonNull(code, "code")).matches()) {
+        if (!CODE_PATTERN.matcher(Objects.requireNonNull(code, "code")).matches()) {
             throw new IllegalArgumentException("A toast needs a fixed code.");
         }
         arguments = List.copyOf(arguments);

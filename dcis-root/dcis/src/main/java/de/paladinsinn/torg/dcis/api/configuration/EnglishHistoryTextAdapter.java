@@ -16,22 +16,22 @@ import java.util.regex.Pattern;
 /**
  * The texts of the history service in English (ADR-053): the default texts of the entries and the display names of the
  * data object types. History entries are written in English only, whatever the language of the request or of the
- * server. The texts therefore live in a file of their own ({@value #TEXTS}), apart from the translated UI bundles
- * (ADR-044), and the adapter reads only that file, never a translation next to it.
+ * server. The texts therefore live in a file of their own ({@value #TEXTS_BUNDLE}), apart from the translated UI
+ * bundles (ADR-044), and the adapter reads only that file, never a translation next to it.
  */
 public class EnglishHistoryTextAdapter implements HistoryTextPort {
     /** The base name of the file with the English texts of the history entries. */
-    public static final String TEXTS = "dcis/history-texts";
+    public static final String TEXTS_BUNDLE = "dcis/history-texts";
 
     /** The placeholders {@code {0}}, {@code {1}}, ... of a text, as in the UI texts (ADR-044). */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\d+)}");
 
     private final ResourceBundle texts;
 
-    /** Reads the English texts of {@value #TEXTS}. */
+    /** Reads the English texts of {@value #TEXTS_BUNDLE}. */
     // Explicit constructor: it delegates with the default base name.
     public EnglishHistoryTextAdapter() {
-        this(TEXTS);
+        this(TEXTS_BUNDLE);
     }
 
     /**

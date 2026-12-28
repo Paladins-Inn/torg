@@ -182,7 +182,7 @@ public class ProfileSessionState {
             SecurityCaller caller = callers.from(session);
             // A missing profile changes nothing: the session keeps what the login gave it.
             return reads.read(() -> query.findOwn(caller).filter(stored -> profileId.equals(stored.getId()))
-                    .map(this::stateOf).orElse(State.UNCHANGED),
+                    .map(this::stateOf).orElse(State.UNCHANGED_STATE),
                     state -> known.put(profileId, new Remembered(state, now)));
         } catch (RuntimeException failure) {
             // A failed read never upgrades a state: an active state counts for a short time only, an inactive one at any
@@ -219,7 +219,7 @@ public class ProfileSessionState {
      * @param authorities the authorities of the roles that the profile holds.
      */
     private record State(boolean active, boolean unchanged, Set<String> authorities) {
-        private static final State UNCHANGED = new State(true, true, Set.of());
+        private static final State UNCHANGED_STATE = new State(true, true, Set.of());
         private static final State INACTIVE = new State(false, false, Set.of());
     }
 

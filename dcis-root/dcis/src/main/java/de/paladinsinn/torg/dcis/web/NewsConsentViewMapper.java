@@ -41,7 +41,7 @@ public class NewsConsentViewMapper {
     /** The path of the consent below the path of the operative. */
     static final String CONSENT = "/news-consent";
     /** The path of the withdrawal below the path of the operative. */
-    static final String WITHDRAWAL = CONSENT + "/withdrawal";
+    static final String WITHDRAWAL_PATH = CONSENT + "/withdrawal";
 
     private final NewsConsentQuery query;
     private final MessageLocalizer t;
@@ -64,7 +64,7 @@ public class NewsConsentViewMapper {
                 granted ? operative.getNewsConsent().declaration() : null,
                 !present && !operative.isFrozen() && OperativeVisibility.canGrantNewsConsent(operative, caller)
                         ? base + CONSENT : null,
-                granted && OperativeVisibility.canWithdrawNewsConsent(operative, caller) ? base + WITHDRAWAL : null,
+                granted && OperativeVisibility.canWithdrawNewsConsent(operative, caller) ? base + WITHDRAWAL_PATH : null,
                 OperativeVisibility.canSeeNewsConsentEvidence(caller)
                         ? frame.url(Frame.NEWS_CONSENT_EVIDENCE) + "?operative=" + operative.getId() : null);
     }
@@ -96,7 +96,7 @@ public class NewsConsentViewMapper {
                                                 final OperativeCaller caller, final List<String> errors) {
         String base = frame.operativeUrl(operative.getId());
         return new NewsConsentWithdrawalView(frame, operative.getId().toString(), operative.getName(),
-                base + WITHDRAWAL, base, !caller.owns(operative.getOwner()), errors);
+                base + WITHDRAWAL_PATH, base, !caller.owns(operative.getOwner()), errors);
     }
 
     /**

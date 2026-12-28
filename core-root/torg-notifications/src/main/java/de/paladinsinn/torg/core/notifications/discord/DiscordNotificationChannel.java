@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DiscordNotificationChannel implements NotificationChannel {
     /** The name of the delivery channel. */
-    public static final String NAME = "discord";
+    public static final String CHANNEL_NAME = "discord";
     /** The message flag {@code SUPPRESS_EMBEDS}. */
     static final int SUPPRESS_EMBEDS = 1 << 2;
     /** The longest description of an embed. */
@@ -63,7 +63,7 @@ public class DiscordNotificationChannel implements NotificationChannel {
 
     @Override
     public String name() {
-        return NAME;
+        return CHANNEL_NAME;
     }
 
     @Override

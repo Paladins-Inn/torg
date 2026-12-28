@@ -34,7 +34,7 @@ import java.util.UUID;
  * members that are no longer selected are removed. Hidden members are never serialized, so they stay unchanged. The
  * explicit deltas ({@code .add} and {@code .remove}) are still
  * accepted. The search controls ({@code .q} and {@code .offset}) and the preview's ownership switches
- * ({@value #OWNED}) are never part of a change.
+ * ({@value #OWNED_FIELD}) are never part of a change.
  */
 final class EditorialForms {
     static final String VALUES = "values.";
@@ -46,7 +46,7 @@ final class EditorialForms {
     static final String QUERY = ".q";
     static final String OFFSET = ".offset";
     /** Browser-only ownership switches of the preview; never part of a change. */
-    static final String OWNED = "preview.owned";
+    static final String OWNED_FIELD = "preview.owned";
     /** Target area of tag references, whose select accepts new tag names (ADR-035). */
     static final String TAGS = "tags";
     private static final String TRUE = "true";
@@ -426,7 +426,7 @@ final class EditorialForms {
 
     /** The submitted ownership switches of the preview, which only the preview reads. */
     static Set<String> owned(MultiValueMap<String, String> form) {
-        return new LinkedHashSet<>(filled(form.get(OWNED)));
+        return new LinkedHashSet<>(filled(form.get(OWNED_FIELD)));
     }
 
     /** Converts a rendering of the use case into its view, keeping sanitized HTML and plain text apart. */
