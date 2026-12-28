@@ -1,0 +1,46 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The evidences of the consents to the naming of an operative in Core Earth News (ADR-041, data protection concept). An
+# evidence outlives the user profile, so it references neither the profile nor the operative with a foreign key. The
+# purge of the profile sets the end of the retention; a daily job deletes the evidence afterwards, unless an admin holds it.
+# Expand only (ADR-011): one new table.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-202-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Adds the evidences of the consents to the naming of an operative (ADR-041).
+      changes:
+        - createTable:
+            tableName: dcis_news_consent_evidence
+            remarks: The evidences of the consents to the naming of an operative in Core Earth News (ADR-041).
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_news_consent_evidence_pk}}
+              - column: {name: operative_id, type: uuid, remarks: "The ID of the operative; no foreign key.", constraints: {nullable: false}}
+              - column: {name: profile_id, type: uuid, remarks: "The ID of the user profile that consented; no foreign key.", constraints: {nullable: false}}
+              - column: {name: granted_at, type: timestamp with time zone, remarks: "The time of the consent.", constraints: {nullable: false}}
+              - column: {name: ended_at, type: timestamp with time zone, remarks: "The time of the end or of the renewal; empty while the consent exists."}
+              - column: {name: declaration, type: varchar(32), remarks: "The version of the confirmed declaration.", constraints: {nullable: false}}
+              - column: {name: language, type: varchar(8), remarks: "The language in which the user read the declaration.", constraints: {nullable: false}}
+              - column: {name: handler_name, type: varchar(255), remarks: "The name of the user profile at the time of the consent.", constraints: {nullable: false}}
+              - column: {name: handler_email, type: varchar(1024), remarks: "The encrypted email address at the time of the consent (ADR-009)."}
+              - column: {name: profile_deleted_at, type: timestamp with time zone, remarks: "The time of the deletion of the user profile."}
+              - column: {name: delete_after, type: timestamp with time zone, remarks: "The end of the retention; empty while the user profile exists."}
+              - column: {name: held_since, type: timestamp with time zone, remarks: "The time since which an admin holds the deletion; empty without a hold."}
+        - createIndex:
+            tableName: dcis_news_consent_evidence
+            indexName: dcis_news_consent_evidence_operative_idx
+            columns:
+              - column: {name: operative_id}
+        - createIndex:
+            tableName: dcis_news_consent_evidence
+            indexName: dcis_news_consent_evidence_profile_idx
+            columns:
+              - column: {name: profile_id}
+        - createIndex:
+            tableName: dcis_news_consent_evidence
+            indexName: dcis_news_consent_evidence_delete_idx
+            columns:
+              - column: {name: delete_after}

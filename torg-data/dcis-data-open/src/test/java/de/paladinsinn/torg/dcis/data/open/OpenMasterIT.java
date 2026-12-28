@@ -64,7 +64,7 @@ class OpenMasterIT {
             // arbitration, since when the owner owns an operative), the version changeset of
             // dcis-data-schema, the open data (four changesets), and the version
             // changeset of dcis-data-open; the owner of the images waits, because torg_image is missing here
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("37");
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("40");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))

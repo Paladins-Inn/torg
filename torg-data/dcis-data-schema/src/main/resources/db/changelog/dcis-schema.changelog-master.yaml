@@ -164,6 +164,17 @@ databaseChangeLog:
       file: 2026-12-28-101-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The consent to the naming of an operative in Core Earth News (ADR-041): the mark, the evidences, and the
+      # repetitions of the events.
+      file: 2026-12-28-201-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-202-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-203-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

@@ -71,14 +71,16 @@ class DcisMigrationIT {
                             "2026-12-24-401-expand", "2026-12-24-402-expand", "2026-12-24-700-expand",
                             "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
                             "2026-12-27-001-expand", "2026-12-27-201-expand", "2026-12-27-202-migrate",
-                            "2026-12-28-101-expand",
+                            "2026-12-28-101-expand", "2026-12-28-201-expand", "2026-12-28-202-expand",
+                            "2026-12-28-203-expand",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_api_key", "dcis_api_key_role", "dcis_arbitration",
                             "dcis_arbitration_block", "dcis_arbitration_party", "dcis_briefing",
                             "dcis_briefing_participant", "dcis_debrief", "dcis_decision_point",
-                            "dcis_decision_point_faction", "dcis_faction", "dcis_faction_xp", "dcis_mission", "dcis_mission_faction", "dcis_note_to_operatives",
+                            "dcis_decision_point_faction", "dcis_faction", "dcis_faction_xp", "dcis_mission", "dcis_mission_faction",
+                            "dcis_news_consent_evidence", "dcis_news_consent_repeat", "dcis_note_to_operatives",
                             "dcis_note_to_operatives_faction", "dcis_operative", "dcis_operative_debrief",
                             "dcis_report", "dcis_report_participant", "dcis_user_profile",
                             "dcis_user_profile_blacklist", "dcis_user_profile_commander_faction",
@@ -88,7 +90,7 @@ class DcisMigrationIT {
             assertThat(columns(connection, "dcis_operative")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "xp", "money",
                     "description", "notes", "faction_slug", "cosm_slug", "occupation", "portrait_url",
-                    "owner_profile_id", "owner_since");
+                    "owner_profile_id", "owner_since", "news_consent_since", "news_consent_declaration");
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename IN ('dcis_faction', 'dcis_operative') ORDER BY indexname")).containsExactly(
                     "dcis_faction_pk", "dcis_faction_slug_uk", "dcis_operative_faction_idx",

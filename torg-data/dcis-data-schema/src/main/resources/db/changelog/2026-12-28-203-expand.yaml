@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The repetitions of the event of a changed consent (ADR-003, ADR-041): the DCIS sends the present state of the operative
+# again several times, because an event may get lost. A row exists only while repetitions are due.
+# Expand only (ADR-011): one new table.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-203-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Adds the repetitions of the events of changed consents (ADR-041).
+      changes:
+        - createTable:
+            tableName: dcis_news_consent_repeat
+            remarks: The operatives whose changed consent is still sent again (ADR-041).
+            columns:
+              - column: {name: operative_id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_news_consent_repeat_pk}}
+              - column: {name: changed_at, type: timestamp with time zone, remarks: "The time of the last change of the consent.", constraints: {nullable: false}}
+              - column: {name: next_at, type: timestamp with time zone, remarks: "The time of the next repetition.", constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_news_consent_repeat, baseColumnNames: operative_id, constraintName: dcis_news_consent_repeat_operative_fk, referencedTableName: dcis_operative, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex:
+            tableName: dcis_news_consent_repeat
+            indexName: dcis_news_consent_repeat_next_idx
+            columns:
+              - column: {name: next_at}
