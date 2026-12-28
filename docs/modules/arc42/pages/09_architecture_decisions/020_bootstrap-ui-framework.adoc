@@ -47,7 +47,7 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 4. **No jQuery and No Mandatory Node Build**: Only Bootstrap 5's native vanilla JavaScript bundle is used, keeping full compatibility with server-rendered JTE templates ({adr-010}) and hypermedia fragment updates ({adr-021}).
 5. **DCIS UI**: The DCIS (`dcis` module) follows the same rules for Bootstrap 5 and Bootstrap Icons as the Torg Codex.
    It has its own JTE layout (`layout/page.jte`, sidebar, footer) and its own theme `themes/dcis/dcis.css`. The DCIS
-   MUST NOT use `codex.web`; it copies shared static helpers, such as `csrf.js`. Its texts come from resource bundles
+   MUST NOT use `codex.web`; shared static helpers come from the core modules. Its texts come from resource bundles
    ({adr-044}).
 6. **Native Disclosure for the Reader Filter Panel**: The facets of the catalog filter panel are inside a native
    `<details>` element (`#catalog-filter-facets`). Its `<summary>` shows **Filters** and a count badge
@@ -119,6 +119,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Shared static helpers come from the core modules. `torg-security` serves the script of the CSRF token for htmx, and the
+  applications keep no copy ({adr-064}).
 | 2026-12-23
 | Bootstrap plugins in swapped fragments are initialised on the htmx events `htmx:after:swap` and
   `htmx:after:process`.
@@ -139,6 +142,7 @@ The following table lists the changes of this ADR.
 * {adr-021}
 * {adr-033}
 * {adr-044}
+* {adr-064}
 * {scs}
 * https://getbootstrap.com/docs/5.3/[Bootstrap 5 Documentation]
 * https://icons.getbootstrap.com/[Bootstrap Icons]

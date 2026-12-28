@@ -985,8 +985,10 @@ class PreviewPage {
 
 class ProfileLayout {
 	{field} {static} -EDIT : String
+	{method}  {static} +csrf () : CsrfToken
 	{method}  {static} -formPage ( action : String ) : String
 	{method}  {static} +frame ( page : UserProfilePage ) : CenFrame
+	{method}  {static} -request () : HttpServletRequest
 }
 
 

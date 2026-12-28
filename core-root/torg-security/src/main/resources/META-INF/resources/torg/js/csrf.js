@@ -1,3 +1,16 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
+ * The CSRF token of the page for htmx (ADR-020, ADR-064). A layout that loads htmx renders the token of the request as
+ * the meta elements _csrf, _csrf_header, and _csrf_parameter; this script adds it as a header to every htmx request
+ * that changes something and stays on the origin of the page. Without the meta elements it adds nothing, and the
+ * server refuses the request. Load it on every page that loads htmx.
+ *
+ * window.TorgCsrf gives the token to the scripts of the application that send their own requests.
+ */
 (function () {
     'use strict';
 

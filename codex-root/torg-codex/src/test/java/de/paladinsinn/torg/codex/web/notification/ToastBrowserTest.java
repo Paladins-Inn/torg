@@ -55,7 +55,7 @@ import java.util.concurrent.locks.LockSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Real headless-browser behavioral test executing Bootstrap 5, {@code /js/csrf.js}, and
+ * Real headless-browser behavioral test executing Bootstrap 5, {@code /torg/js/csrf.js}, and
  * {@code /js/notifications.js} inside headless Chrome over DevTools WebSocket protocol to verify
  * {@code EventSource} SSE reception within 5 seconds, zero polling requests, Bootstrap show/sticky/
  * autohide behavior, CSRF header transport on acknowledgments, {@code sessionStorage} replay
@@ -138,7 +138,7 @@ class ToastBrowserTest {
         registerClasspathAsset("/webjars/htmx.org/dist/htmx.min.js",
                 WEBJARS.fullPath("htmx.org", "dist/htmx.min.js"), "application/javascript");
         registerClasspathAsset("/themes/codex/codex.css", "static/themes/codex/codex.css", "text/css");
-        registerClasspathAsset("/js/csrf.js", "static/js/csrf.js", "application/javascript");
+        registerClasspathAsset("/torg/js/csrf.js", "META-INF/resources/torg/js/csrf.js", "application/javascript");
         registerClasspathAsset("/torg/css/messages.css", "META-INF/resources/torg/css/messages.css", "text/css");
         registerClasspathAsset("/torg/js/messages.js", "META-INF/resources/torg/js/messages.js",
                 "application/javascript");

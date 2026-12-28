@@ -161,6 +161,7 @@ The following table describes these modules.
   ID, and DriveThruRPG API key, maps the Keycloak groups of a closed role catalogue to roles, writes role changes to
   Keycloak first, stores API keys in the header `X-API-Key` only as keyed digests, and links Discord accounts with
   one-time codes. The field encryption uses AES-256-GCM with the keys of `torg.encryption`.
+  The script `/torg/js/csrf.js` adds the CSRF token to the htmx requests of every application.
   The JTE template sources render the profile pages in the layout of the application, and the REST contract
   `/api/user-profile` serves the profiles. Its Liquibase changelog creates the tables `torg_user_profile*` and
   `torg_api_key*` in the schema of the application. `TorgSecurityAutoConfiguration` wires it into an application that

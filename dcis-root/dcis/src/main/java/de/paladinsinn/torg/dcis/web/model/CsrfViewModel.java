@@ -9,7 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.csrf.CsrfToken;
 
 /**
- * The CSRF token of the current request for forms and the {@code csrf.js} helper of HTMX requests.
+ * The CSRF token of the current request for the forms and for the shared script {@code /torg/js/csrf.js} of the HTMX
+ * requests.
  *
  * @param parameterName the form field name.
  * @param headerName    the request header name.

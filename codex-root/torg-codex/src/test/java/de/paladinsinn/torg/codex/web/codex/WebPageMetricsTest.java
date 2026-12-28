@@ -153,7 +153,7 @@ class WebPageMetricsTest {
                 .andExpect(status().isNoContent());
         // Anonymous admin traffic is denied by the editorial chain (FR-001/FR-013) and still excluded from page metrics.
         mockMvc.perform(get("/admin/notifications/stream")).andExpect(status().isForbidden());
-        mockMvc.perform(get("/js/csrf.js")).andExpect(status().isOk());
+        mockMvc.perform(get("/js/notifications.js")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mockMvc.perform(get("/api/articles")).andExpect(status().isOk());
         assertThat(totalPageSamples()).isEqualTo(totalBeforeExcluded);

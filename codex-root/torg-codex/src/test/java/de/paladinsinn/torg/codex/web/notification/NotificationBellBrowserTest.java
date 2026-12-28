@@ -133,7 +133,7 @@ class NotificationBellBrowserTest {
         registerClasspathAsset("/webjars/htmx.org/dist/htmx.min.js",
                 WEBJARS.fullPath("htmx.org", "dist/htmx.min.js"), "application/javascript");
         registerClasspathAsset("/themes/codex/codex.css", "static/themes/codex/codex.css", "text/css");
-        registerClasspathAsset("/js/csrf.js", "static/js/csrf.js", "application/javascript");
+        registerClasspathAsset("/torg/js/csrf.js", "META-INF/resources/torg/js/csrf.js", "application/javascript");
         registerClasspathAsset("/torg/css/messages.css", "META-INF/resources/torg/css/messages.css", "text/css");
         registerClasspathAsset("/torg/js/messages.js", "META-INF/resources/torg/js/messages.js",
                 "application/javascript");

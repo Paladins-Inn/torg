@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.support.StaticWebApplicationContext;
@@ -85,5 +87,18 @@ class ProfileLayoutTest {
         assertThatThrownBy(() -> ProfileLayout.frame(PAGE)).isInstanceOf(IllegalStateException.class);
         request("GET", "/user-profile", false);
         assertThatThrownBy(() -> ProfileLayout.frame(PAGE)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void onlyASignedInUserGetsTheCsrfTokenOfTheHtmxRequests() {
+        CsrfToken token = new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "syn");
+        MockHttpServletRequest request = request("GET", "/user-profile/1", false);
+        request.setAttribute(CsrfToken.class.getName(), token);
+
+        assertThat(ProfileLayout.csrf()).as("a token would give a reader a session").isNull();
+        request.setUserPrincipal(() -> "syn-user");
+        assertThat(ProfileLayout.csrf()).isSameAs(token);
+        RequestContextHolder.resetRequestAttributes();
+        assertThatThrownBy(ProfileLayout::csrf).isInstanceOf(IllegalStateException.class);
     }
 }

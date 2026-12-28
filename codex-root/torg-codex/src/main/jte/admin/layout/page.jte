@@ -80,7 +80,7 @@
 <script src="/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/torg/js/time-zone.js" defer></script>
-<script src="/js/csrf.js"></script>
+<script src="/torg/js/csrf.js"></script>
 <script src="/torg/js/messages.js"></script>
 <script src="/js/notifications.js"></script>
 @if(scripts != null)

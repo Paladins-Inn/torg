@@ -509,6 +509,12 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   profile are not part of the shared contract; they stay endpoints of the DCIS below `/api/user-profile/<id>`
   ({adr-056}, {adr-061}).
 
+. **CSRF token for htmx.** `torg-security` serves the script `/torg/js/csrf.js`. It adds the CSRF token of the page to
+  every htmx request that changes something and stays on the origin of the page. A layout that loads htmx ({adr-021})
+  MUST load the script and MUST render the token as the meta elements `_csrf`, `_csrf_header`, and `_csrf_parameter`. A
+  form keeps its hidden field, so that it also works without JavaScript. The layout renders no token if that alone
+  would create a session.
+
 === Discord Link
 
 . **Discord ID as core field.** The Discord ID stays a core field of the profile and is the persistent mapping of the
@@ -612,6 +618,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-28
 | The purge of the Torg Codex replaces the profile as the owner of its images, like the purges of the other applications.
+| 2026-12-28
+| `torg-security` serves the script `/torg/js/csrf.js`, which adds the CSRF token to the htmx requests of every
+  application ({adr-020}).
 | 2026-12-28
 | `torg-security` supplies the time zone of the profile and of the browser of the login, so the applications keep no
   copy.

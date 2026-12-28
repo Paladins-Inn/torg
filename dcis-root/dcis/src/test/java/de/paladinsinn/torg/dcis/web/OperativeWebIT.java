@@ -358,7 +358,7 @@ class OperativeWebIT {
         mvc.perform(get("/themes/dcis/dcis.css")).andExpect(status().isOk());
         mvc.perform(get("/themes/dcis/icons/cosm_core_earth.webp")).andExpect(status().isOk());
         mvc.perform(get("/themes/dcis/icons/cosm_tharkold.webp")).andExpect(status().isOk());
-        mvc.perform(get("/js/csrf.js")).andExpect(status().isOk());
+        mvc.perform(get("/torg/js/csrf.js")).andExpect(status().isOk());
         mvc.perform(get("/js/dcis.js")).andExpect(status().isOk());
         mvc.perform(get("/webjars/bootstrap/dist/css/bootstrap.min.css")).andExpect(status().isOk());
     }

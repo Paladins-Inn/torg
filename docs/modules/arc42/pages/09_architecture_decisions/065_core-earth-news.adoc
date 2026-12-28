@@ -324,7 +324,9 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   authority edits no faction either.
 . **Editor scope.** An editor sees the drafts and articles of the factions of the role only. The use cases check the
   scope on every command and query of the editor.
-. **CSRF and API keys.** The editor, admin, and profile pages use CSRF protection. CEN has no REST API and no API keys.
+. **CSRF and API keys.** The editor, admin, and profile pages use CSRF protection. The pages that load htmx use the
+  shared script of `torg-security` for the token ({adr-064}); only a page for a signed-in user carries a token, so the
+  pages of the readers need no session. CEN has no REST API and no API keys.
 . **Purge of the user profiles.** A scheduled job deletes the closed user profiles whose retention is over, one profile
   in each transaction, with the shared job of `torg-security` ({adr-064}): `cen.profile-purge.enabled` (on by default) and
   `cen.profile-purge.cron` (default daily at 03:30 UTC). The only references of CEN to a user are the user profile that
@@ -494,6 +496,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The pages that load htmx send the CSRF token with the shared script of `torg-security` ({adr-064}).
 | 2026-12-28
 | The purge of the user profiles uses the shared job of `torg-security` ({adr-064}).
 | 2026-12-28
