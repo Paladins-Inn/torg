@@ -10,7 +10,9 @@
             <a class="me-3 text-reset text-nowrap" href="${frame.ctx()}/articles/changelog"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>${t.text("footer.changelog")}</a>
             <a class="me-3 text-reset text-nowrap" href="${frame.ctx()}/articles/data-protection"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>${t.text("footer.privacy")}</a>
             <a class="me-3 text-reset text-nowrap" href="${frame.ctx()}/articles/terms-of-service"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>${t.text("footer.terms")}</a>
-            <a class="text-reset text-nowrap" href="https://grafana.pandur.org/public-dashboards/7ba6624e6e04459b89d162182255b776" target="_blank" rel="noopener noreferrer"><i class="bi bi-patch-check me-1" aria-hidden="true"></i>${t.text("footer.status")}</a>
+            @if(frame.statusLink() != null)
+            <a class="text-reset text-nowrap" href="${frame.statusLink()}" target="_blank" rel="noopener noreferrer"><i class="bi bi-patch-check me-1" aria-hidden="true"></i>${t.text("footer.status")}<span class="visually-hidden"> ${t.text("footer.status.new-tab")}</span></a>
+            @endif
         </div>
         <div>${t.text("footer.trademark")}</div>
     </div>

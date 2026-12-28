@@ -50,6 +50,8 @@ import java.util.stream.Collectors;
  *                    {@code null} without a message in its time window.
  * @param admin       whether the user is an administrator and sees the admin menu (the role {@code ADMIN} only).
  * @param images      the images of the page, which read their framings together (ADR-042).
+ * @param statusUrl   the address of the status page that the footer links ({@code dcis.status-url}); {@code null} or
+ *                    blank for no link. Read it through {@link #statusLink()}.
  */
 public record Frame(
         MessageLocalizer t,
@@ -68,7 +70,8 @@ public record Frame(
         boolean manager,
         SystemInformationBarView systemInformation,
         boolean admin,
-        FramedImages images
+        FramedImages images,
+        String statusUrl
 ) {
     /** The images of a page without the image function: none has a framing (ADR-042). */
     public static final ImageQuery NO_FRAMINGS = id -> Optional.empty();
@@ -129,13 +132,14 @@ public record Frame(
      * @param notice     the notification that the page shows; {@code null} for none.
      * @param manager    whether the user reads deleted entries.
      */
-    // Explicit constructor: it is a record overload that fills the system information, the admin flag, and the images.
+    // Explicit constructor: it is a record overload that fills the system information, the admin flag, the images, and
+    // the status address.
     public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
                  final List<Option> factions, final List<Option> languages, final boolean signedIn,
                  final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
                  final List<Option> keptParams, final Notice notice, final boolean manager) {
         this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
-                notice, manager, null, false, new FramedImages(NO_FRAMINGS));
+                notice, manager, null, false, new FramedImages(NO_FRAMINGS), null);
     }
 
     /**
@@ -189,6 +193,14 @@ public record Frame(
                  final List<Option> keptParams, final Notice notice) {
         this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
                 notice, privileged);
+    }
+
+    /**
+     * @return the address of the status page without surrounding blanks, for the link in the footer; {@code null} if
+     *         none is configured, so the footer shows no link.
+     */
+    public String statusLink() {
+        return statusUrl == null || statusUrl.isBlank() ? null : statusUrl.strip();
     }
 
     /**

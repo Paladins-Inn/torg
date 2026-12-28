@@ -1839,6 +1839,15 @@ class DcisViewMapper {
 }
 
 
+class DcisWebConfiguration {
+}
+
+
+class DcisWebProperties {
+	{field} +statusUrl : String
+}
+
+
 class DebriefCreatedV1 {
 	{method} +cloudEventSubject () : String
 	{method} +data () : DebriefData
@@ -3601,6 +3610,7 @@ class Frame {
 	{field} -manager : boolean
 	{field} -privileged : boolean
 	{field} -signedIn : boolean
+	{field} -statusUrl : String
 	{field} -systemInformation : SystemInformationBarView
 	{field} -t : MessageLocalizer
 	{field} -userName : String
@@ -3642,6 +3652,8 @@ class Frame {
 	{method} +profileOperativesUrl ( profile : UUID ) : String
 	{method} +profileReportsUrl ( profile : UUID ) : String
 	{method} +signedIn () : boolean
+	{method} +statusLink () : String
+	{method} +statusUrl () : String
 	{method} +systemInformation () : SystemInformationBarView
 	{method} +t () : MessageLocalizer
 	{method} +toString () : String
@@ -7367,6 +7379,7 @@ CommanderFactionsView "1" o-- "0..*"  FactionChoice : choices
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
 DcisViewMapper *--  Factions : factions
+DcisViewMapper -->  DcisWebProperties : webProperties
 DebriefCreatedV1 *--  DebriefData : data
 DebriefData "1" o-- "0..*"  PersonalDebriefData : team
 DebriefDeletedV1 *--  DebriefData : data

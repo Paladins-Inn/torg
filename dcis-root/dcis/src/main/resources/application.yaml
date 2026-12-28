@@ -339,6 +339,8 @@ torg:
 # The default tenant (faction) and the cosms known to the DCIS (ADR-043). The factions themselves live in the table
 # dcis_faction. Display names are translated in the catalog bundles (i18n/catalog*.properties).
 dcis:
+  # The link "System Status" in the footer opens this address in a new tab. Empty: the footer shows no link.
+  status-url: ${DCIS_STATUS_URL:}
   # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless an
   # admin set a retention hold. Before the deletion, the DCIS pseudonymizes its operatives and removes it from the
   # history, the briefings, the reports, and the arbitrations (ADR-041, ADR-053). Each profile is purged in a

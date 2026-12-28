@@ -83,6 +83,8 @@ public class DcisViewMapper {
     private OwnProfiles ownProfiles;
     /** The framings of the images (ADR-042); without the image function, every image shows as it is. */
     private ImageQuery images = Frame.NO_FRAMINGS;
+    /** The configuration of the layout; without it, the footer shows no link to the status page. */
+    private DcisWebProperties webProperties;
 
     /**
      * @param bar the bar of the system information, if the function is on.
@@ -109,6 +111,15 @@ public class DcisViewMapper {
     @Autowired(required = false)
     void setImages(final ImageQuery images) {
         this.images = images;
+    }
+
+    /**
+     * @param properties the configuration of the layout; the footer links the status page of it.
+     */
+    // Setter injection: the constructor of this class is the one of its tests.
+    @Autowired(required = false)
+    void setWebProperties(final DcisWebProperties properties) {
+        this.webProperties = properties;
     }
 
     /**
@@ -141,7 +152,7 @@ public class DcisViewMapper {
                 caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
                 request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null),
                 DeletedEntries.mayInclude(caller), systemInformationBar(), caller.roles().contains(ADMIN_ROLE),
-                new FramedImages(images));
+                new FramedImages(images), webProperties == null ? null : webProperties.getStatusUrl());
     }
 
     /** The name of the own profile (ADR-056); an HTMX request renders no sidebar and needs no query for it. */

@@ -108,12 +108,13 @@ class NavigationWebIT {
     }
 
     @Test
-    void theFooterLinksTheSystemStatusInANewTab() throws Exception {
+    void theFooterLinksTheConfiguredSystemStatusInANewTab() throws Exception {
         String html = anonymous("/missions");
 
-        assertThat(html).contains("href=\"https://grafana.pandur.org/public-dashboards/"
-                + "7ba6624e6e04459b89d162182255b776\" target=\"_blank\" rel=\"noopener noreferrer\"")
-                .contains("System Status");
+        // The address comes from dcis.status-url of the test configuration, a synthetic one.
+        assertThat(html).contains("href=\"https://status.example.test/synthetic\" target=\"_blank\""
+                        + " rel=\"noopener noreferrer\"")
+                .contains("System Status<span class=\"visually-hidden\"> (opens in a new tab)</span>");
     }
 
     @Test

@@ -74,4 +74,26 @@ class DcisViewMapperFrameTest {
         assertThat(mapper.frame(new MockHttpServletRequest("GET", "/"), OperativeCaller.anonymous(),
                 "delphi-council").notice()).isNull();
     }
+
+    @Test
+    void theFrameCarriesTheConfiguredStatusPage() {
+        DcisWebProperties properties = new DcisWebProperties();
+        properties.setStatusUrl("https://status.example.test/synthetic");
+        mapper.setWebProperties(properties);
+
+        Frame frame = mapper.frame(new MockHttpServletRequest("GET", "/"), OperativeCaller.anonymous(),
+                "delphi-council");
+
+        assertThat(frame.statusLink()).isEqualTo("https://status.example.test/synthetic");
+    }
+
+    @Test
+    void theFrameHasNoStatusPageByDefaultOrWithoutTheConfiguration() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+
+        assertThat(mapper.frame(request, OperativeCaller.anonymous(), "delphi-council").statusLink()).isNull();
+
+        mapper.setWebProperties(new DcisWebProperties());
+        assertThat(mapper.frame(request, OperativeCaller.anonymous(), "delphi-council").statusLink()).isNull();
+    }
 }

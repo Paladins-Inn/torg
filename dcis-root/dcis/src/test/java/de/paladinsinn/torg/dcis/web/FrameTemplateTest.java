@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.content.image.web.FramedImages;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
@@ -77,6 +78,46 @@ class FrameTemplateTest {
     private static String sidebar(final String html) {
         int start = html.indexOf("<aside");
         return html.substring(start, html.indexOf("</aside>", start));
+    }
+
+    private Frame frameWithStatus(final String statusUrl) {
+        return new Frame(t, "/ctx", "invented-order", new Brand("DCIS", null), FACTIONS, LANGUAGES, false, false, null,
+                null, "/ctx/operative", List.of(), null, false, null, false, new FramedImages(Frame.NO_FRAMINGS),
+                statusUrl);
+    }
+
+    private String footer(final Frame frame) {
+        return render("dcis/layout/footer.jte", Map.of("frame", frame));
+    }
+
+    @Test
+    void theFooterLinksTheConfiguredStatusPageInANewTabAndSaysSo() {
+        String footer = footer(frameWithStatus(" https://status.example.test/synthetic "));
+
+        assertThat(footer).contains("<a class=\"text-reset text-nowrap\" href=\"https://status.example.test/synthetic\""
+                        + " target=\"_blank\" rel=\"noopener noreferrer\">")
+                .contains("System Status<span class=\"visually-hidden\"> (opens in a new tab)</span></a>");
+    }
+
+    @Test
+    void theFooterShowsNoStatusLinkWithoutAnAddress() {
+        for (String blank : new String[] {null, "", "   "}) {
+            assertThat(footer(frameWithStatus(blank))).as("[" + blank + "]")
+                    .doesNotContain("System Status", "_blank").contains("/ctx/articles/terms-of-service");
+        }
+    }
+
+    @Test
+    void theNoteAboutTheNewTabIsTranslatedWithItsDiacritics() {
+        Map<Locale, String> notes = Map.of(Locale.GERMAN, "(öffnet in einem neuen Tab)",
+                Locale.FRENCH, "(s'ouvre dans un nouvel onglet)", Locale.forLanguageTag("es"),
+                "(se abre en una pestaña nueva)");
+
+        notes.forEach((locale, note) -> {
+            LocaleContextHolder.setLocale(locale);
+            assertThat(footer(frameWithStatus("https://status.example.test/synthetic"))).as(locale.toString())
+                    .contains("<span class=\"visually-hidden\"> " + note + "</span>");
+        });
     }
 
     @Test
