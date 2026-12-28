@@ -10,7 +10,7 @@
        nothing else. It has the version of its component and is released with it. -->
   <groupId>de.paladins-inn.torg.cen</groupId>
   <artifactId>cen-bom</artifactId>
-  <version>0.1.1-SNAPSHOT</version>
+  <version>0.1.1</version>
   <packaging>pom</packaging>
   <name>cen-bom</name>
   <description>Versions of the Core Earth News modules (cen-*).</description>
