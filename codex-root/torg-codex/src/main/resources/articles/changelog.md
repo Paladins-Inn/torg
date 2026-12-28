@@ -6,6 +6,39 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.2.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.1.0...codex/v3.2.0) (2026-12-28)
+
+
+### Features
+
+* **codex:** make the status page of the footer configurable ([a3f2017](https://github.com/Paladins-Inn/torg/commit/a3f2017b00513db970a1ad8f13ccbf684d8cf5c6))
+* **dcis:** purge closed user profiles and complete the events and notifications ([7e42f6a](https://github.com/Paladins-Inn/torg/commit/7e42f6a4708b8d7f67f64342969591e44606ecff))
+* **events:** exchange CloudEvents between the systems and notify users by their preferred channel ([db8cfd8](https://github.com/Paladins-Inn/torg/commit/db8cfd847d1e2c84f241b170c786acc199a433ae))
+* keep deleted operatives with their handler and end revoked roles in running sessions ([0674ade](https://github.com/Paladins-Inn/torg/commit/0674adeaa1b13235c2747f605857528c13e247f2))
+* purge closed user profiles with one shared scheduled job ([2e1f7ee](https://github.com/Paladins-Inn/torg/commit/2e1f7eee418e4c5f11f7f620e4c3c3b0a02a931a))
+* share the messages to users and the profile button, and own images by the user profile ([d28d738](https://github.com/Paladins-Inn/torg/commit/d28d738151f4bca15fad7a277dc932ce685da0c2))
+* show uploaded images with their framing and confirm every action with a toast ([4d62624](https://github.com/Paladins-Inn/torg/commit/4d62624e16c9e7a7b42c84057ece0c3b8996553c))
+* write every history entry from its event and never let it prevent an action ([3a2ff87](https://github.com/Paladins-Inn/torg/commit/3a2ff873029be44dba4a3947d8ed94f75b34add6))
+
+
+### Bugfixes
+
+* **a11y:** fix the high accessibility findings of the Torg Codex and the DCIS ([3c4dc41](https://github.com/Paladins-Inn/torg/commit/3c4dc41d6faba52e65aec6841a24b330cf6fe85a))
+* **a11y:** fix the medium accessibility findings of the DCIS and the Torg Codex ([4a1b314](https://github.com/Paladins-Inn/torg/commit/4a1b31471d1cbccbf4d21a78b151f4461ecc2fa1))
+* **a11y:** name the errors of the remaining forms at their fields ([c9568c3](https://github.com/Paladins-Inn/torg/commit/c9568c3e28fb545a961854518a7bfc32dda9ab0f))
+* **codex:** release the images of a purged user profile ([c3f332d](https://github.com/Paladins-Inn/torg/commit/c3f332dd7fa147e432b03b2e70a9af4e491ff9ed))
+* drop the unused event publication registry of Spring Modulith ([c0405d0](https://github.com/Paladins-Inn/torg/commit/c0405d05aa2538a10780af452dd9368173ba33ff))
+* remove regular expressions with quadratic or recursive matching ([a5159b0](https://github.com/Paladins-Inn/torg/commit/a5159b0dacc190262593cc5f4eb7acae0d2cecd4))
+* **security:** return to the page of origin after an OIDC login ([3ece510](https://github.com/Paladins-Inn/torg/commit/3ece510f5dc1a049b3bbca7a0d6631fcb7b8c68c))
+* share the inbound Discord adapter and refuse forged timestamps ([140300b](https://github.com/Paladins-Inn/torg/commit/140300b3f4bca39c02a8b010c85a256efb502dfc))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([2ea0d41](https://github.com/Paladins-Inn/torg/commit/2ea0d41312d81ad90ce1c55fc30285504b06d070))
+* use the new releases of the dependencies ([40f8938](https://github.com/Paladins-Inn/torg/commit/40f8938cc3f5aeb30c2578edb4b72f262c0e7663))
+* use the new releases of the dependencies ([7b19a8d](https://github.com/Paladins-Inn/torg/commit/7b19a8d768bfe83499bf403990a5f5e88513786e))
+
 ## [3.1.0](https://github.com/Paladins-Inn/torg/compare/codex/v3.0.0...codex/v3.1.0) (2026-12-26)
 
 
