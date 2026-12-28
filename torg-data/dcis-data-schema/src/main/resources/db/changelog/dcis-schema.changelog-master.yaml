@@ -160,6 +160,10 @@ databaseChangeLog:
       file: 2026-12-27-202-migrate.yaml
       relativeToChangelogFile: true
   - include:
+      # The mark of the legal entries of the history (ADR-053).
+      file: 2026-12-28-101-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

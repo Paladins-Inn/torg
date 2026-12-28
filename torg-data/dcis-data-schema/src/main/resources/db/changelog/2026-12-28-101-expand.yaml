@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Marks the legal entries of the history (ADR-053): the evidence of a declaration with a legal effect. An erasure of personal
+# data keeps their text and their times. Users cannot set the mark.
+# Expand only (ADR-011): an older version of the application writes no legal entry and leaves the default.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-101-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-4.0.1
+      comment: Marks the legal entries of the history (ADR-053).
+      changes:
+        - addColumn:
+            tableName: history_entry
+            columns:
+              - column:
+                  name: legal
+                  type: boolean
+                  defaultValueBoolean: false
+                  remarks: "Whether the entry is legal evidence, whose text no erasure of personal data replaces."
+                  constraints:
+                    nullable: false

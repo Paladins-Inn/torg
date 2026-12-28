@@ -71,6 +71,7 @@ class DcisMigrationIT {
                             "2026-12-24-401-expand", "2026-12-24-402-expand", "2026-12-24-700-expand",
                             "2026-12-24-200-expand", "2026-12-24-602-expand", "2026-12-24-603-migrate",
                             "2026-12-27-001-expand", "2026-12-27-201-expand", "2026-12-27-202-migrate",
+                            "2026-12-28-101-expand",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
@@ -101,7 +102,7 @@ class DcisMigrationIT {
             // display; the creator is a user profile (ADR-056)
             assertThat(columns(connection, "history_entry")).containsExactly(
                     "id", "owner_type", "owner_id", "type", "data", "created", "modified", "deleted",
-                    "creator_profile_id");
+                    "creator_profile_id", "legal");
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename = 'history_entry' ORDER BY indexname"))
                     .containsExactly("history_entry_owner_creator_idx", "history_entry_owner_idx", "history_entry_pk");
