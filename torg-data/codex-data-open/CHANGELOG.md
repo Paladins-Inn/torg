@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.0.1](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v3.0.0...codex-data-open/v3.0.1) (2026-12-28)
+
+
+### Bugfixes
+
+* **a11y:** fix the high accessibility findings of the Torg Codex and the DCIS ([3c4dc41](https://github.com/Paladins-Inn/torg/commit/3c4dc41d6faba52e65aec6841a24b330cf6fe85a))
+* **data:** make the user profile the owner of the images of the Torg Codex ([dae7332](https://github.com/Paladins-Inn/torg/commit/dae7332062b5073862ebe2a7ff3718be2f389011))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([35e2141](https://github.com/Paladins-Inn/torg/commit/35e2141bfe1a148dc5c1f933712e901323b6ba80))
+* use the new releases of the dependencies ([2ea0d41](https://github.com/Paladins-Inn/torg/commit/2ea0d41312d81ad90ce1c55fc30285504b06d070))
+
 ## [3.0.0](https://github.com/Paladins-Inn/torg/compare/codex-data-open/v2.0.0...codex-data-open/v3.0.0) (2026-12-26)
 
 
