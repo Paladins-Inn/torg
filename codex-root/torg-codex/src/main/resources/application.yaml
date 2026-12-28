@@ -150,6 +150,8 @@ torg:
       precompiled: true
       package-name: gg.jte.generated.notifications
   codex:
+    # The link "System Status" in the footer opens this address in a new tab. Empty: the footer shows no link.
+    status-url: ${TORG_CODEX_STATUS_URL:}
     # The purge of closed user profiles (ADR-064): a closed profile is deleted after its retention (three years) unless it
     # is on retention hold, each in a transaction of its own; several replicas may run the job at the same time. The same
     # run deletes the expired link codes and the former editorial identities of purged profiles. It runs only with user

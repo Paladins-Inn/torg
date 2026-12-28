@@ -566,6 +566,21 @@ class CodexSignIns {
 }
 
 
+class CodexStatus {
+	{method}  {static} +url () : String
+}
+
+
+class CodexStatusConfiguration {
+}
+
+
+class CodexStatusProperties {
+	{field} +statusUrl : String
+	{method} +link () : String
+}
+
+
 class CodexSystemInformation {
 	{method}  {static} +bar () : SystemInformationBarView
 	{method}  {static} -bean ( type : Class ) : Object
