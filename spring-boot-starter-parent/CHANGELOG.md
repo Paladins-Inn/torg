@@ -5,6 +5,13 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [6.0.2](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.1...spring-boot-starter-parent/v6.0.2) (2026-12-28)
+
+
+### Bugfixes
+
+* drop the unused event publication registry of Spring Modulith ([c0405d0](https://github.com/Paladins-Inn/torg/commit/c0405d05aa2538a10780af452dd9368173ba33ff))
+
 ## [6.0.1](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v6.0.0...spring-boot-starter-parent/v6.0.1) (2026-12-26)
 
 
