@@ -901,6 +901,8 @@ html:has(.cen-system-information) {
 .cen-field-error {
     color: var(--cen-alert-text);
     font-weight: 600;
+    /* An error may name a long address. */
+    overflow-wrap: anywhere;
 }
 
 .cen-field-error {
