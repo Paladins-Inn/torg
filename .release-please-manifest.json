@@ -11,5 +11,5 @@
   "torg-data/dcis-data-open": "4.0.0",
   "cen-root": "0.1.0",
   "torg-data/cen-data-schema": "0.1.0",
-  "torg-data/cen-data-open": "0.1.0-SNAPSHOT"
+  "torg-data/cen-data-open": "0.1.0"
 }
