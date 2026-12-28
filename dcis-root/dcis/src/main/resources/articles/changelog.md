@@ -6,6 +6,45 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [4.1.0](https://github.com/Paladins-Inn/torg/compare/dcis/v4.0.1...dcis/v4.1.0) (2026-12-28)
+
+
+### Features
+
+* **core:** share an accessible image field with safe import and non-destructive framing ([d7fea49](https://github.com/Paladins-Inn/torg/commit/d7fea490b990c90e1fd520ed50fb3c2e6fc40337))
+* **dcis:** make the status page of the footer configurable ([93b96b6](https://github.com/Paladins-Inn/torg/commit/93b96b638714c26e213b0a1067e9e1e199f7c47b))
+* **dcis:** publish user profile events and notify arbitration parties on conclusion and deletion ([4431349](https://github.com/Paladins-Inn/torg/commit/443134991e4dc78b173fb6b8a78cbe445813e29a))
+* **dcis:** purge closed user profiles and complete the events and notifications ([7e42f6a](https://github.com/Paladins-Inn/torg/commit/7e42f6a4708b8d7f67f64342969591e44606ecff))
+* **dcis:** show the personal ratings of operatives to their handlers and start arbitrations from the personnel file ([7bdcbbc](https://github.com/Paladins-Inn/torg/commit/7bdcbbc6d1e33ec6f55f820196a831addf112b2c))
+* **events:** exchange CloudEvents between the systems and notify users by their preferred channel ([db8cfd8](https://github.com/Paladins-Inn/torg/commit/db8cfd847d1e2c84f241b170c786acc199a433ae))
+* keep deleted operatives with their handler and end revoked roles in running sessions ([0674ade](https://github.com/Paladins-Inn/torg/commit/0674adeaa1b13235c2747f605857528c13e247f2))
+* name operatives in Core Earth News only with the consent of their handler ([d375093](https://github.com/Paladins-Inn/torg/commit/d37509336781f097d7bff18846d9fde248445e9c))
+* purge closed user profiles with one shared scheduled job ([2e1f7ee](https://github.com/Paladins-Inn/torg/commit/2e1f7eee418e4c5f11f7f620e4c3c3b0a02a931a))
+* respect the consent for every link and send all consents again ([5caf11c](https://github.com/Paladins-Inn/torg/commit/5caf11c8d14b96ac3c2cee4446dc77e1d1b5b8bc))
+* share the messages to users and the profile button, and own images by the user profile ([d28d738](https://github.com/Paladins-Inn/torg/commit/d28d738151f4bca15fad7a277dc932ce685da0c2))
+* show uploaded images with their framing and confirm every action with a toast ([4d62624](https://github.com/Paladins-Inn/torg/commit/4d62624e16c9e7a7b42c84057ece0c3b8996553c))
+* write every history entry from its event and never let it prevent an action ([3a2ff87](https://github.com/Paladins-Inn/torg/commit/3a2ff873029be44dba4a3947d8ed94f75b34add6))
+
+
+### Bugfixes
+
+* **a11y:** fix the high accessibility findings of the Torg Codex and the DCIS ([3c4dc41](https://github.com/Paladins-Inn/torg/commit/3c4dc41d6faba52e65aec6841a24b330cf6fe85a))
+* **a11y:** fix the medium accessibility findings of the DCIS and the Torg Codex ([4a1b314](https://github.com/Paladins-Inn/torg/commit/4a1b31471d1cbccbf4d21a78b151f4461ecc2fa1))
+* **a11y:** name the errors of the remaining forms at their fields ([c9568c3](https://github.com/Paladins-Inn/torg/commit/c9568c3e28fb545a961854518a7bfc32dda9ab0f))
+* **core:** keep a value typed while the frame of an image is built ([62c8aee](https://github.com/Paladins-Inn/torg/commit/62c8aee728420800411a5fad219d56fceffb7fe3))
+* **dcis:** keep the framing of an image that the form did not preview ([d4e9eac](https://github.com/Paladins-Inn/torg/commit/d4e9eaca688c95d6eb1d699ef82a2fbb07a22c64))
+* **dcis:** let no manual history entry outlive the deletion of its operative ([ccd65a1](https://github.com/Paladins-Inn/torg/commit/ccd65a171a9550bdcc695fd2e36e018a096f4648))
+* remove regular expressions with quadratic or recursive matching ([a5159b0](https://github.com/Paladins-Inn/torg/commit/a5159b0dacc190262593cc5f4eb7acae0d2cecd4))
+* **security:** return to the page of origin after an OIDC login ([3ece510](https://github.com/Paladins-Inn/torg/commit/3ece510f5dc1a049b3bbca7a0d6631fcb7b8c68c))
+* share the inbound Discord adapter and refuse forged timestamps ([140300b](https://github.com/Paladins-Inn/torg/commit/140300b3f4bca39c02a8b010c85a256efb502dfc))
+
+
+### Dependencies
+
+* use the new releases of the dependencies ([4dbbb21](https://github.com/Paladins-Inn/torg/commit/4dbbb2127be803697329e3598225d71477393e6c))
+* use the new releases of the dependencies ([40f8938](https://github.com/Paladins-Inn/torg/commit/40f8938cc3f5aeb30c2578edb4b72f262c0e7663))
+* use the new releases of the dependencies ([7b19a8d](https://github.com/Paladins-Inn/torg/commit/7b19a8d768bfe83499bf403990a5f5e88513786e))
+
 ## [4.0.1](https://github.com/Paladins-Inn/torg/compare/dcis/v4.0.0...dcis/v4.0.1) (2026-12-26)
 
 
