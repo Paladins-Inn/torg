@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static de.paladinsinn.torg.core.test.ui.UiDevice.DESKTOP;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The focus after HTMX swaps with the keyboard (ADR-021, ADR-058, concept {@code accessability.adoc}, A11Y-18): a
@@ -22,8 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * the number of profiles found (A11Y-20).
  */
 class SwapFocusUiIT extends DcisUiTestSupport {
-    private static final String ACTIVE_ID = "() => document.activeElement.id";
-
     private static void activate(final Page page, final String selector) {
         page.locator(selector).focus();
         page.keyboard().press("Enter");
@@ -37,14 +34,13 @@ class SwapFocusUiIT extends DcisUiTestSupport {
         activate(page, "#dcis-results-pager-page-2");
         page.waitForURL(url -> url.contains("page=2"));
         assertThat(page.locator("#dcis-results-pager-page-2")).hasAttribute("aria-current", "page");
-        assertThat(page.evaluate(ACTIVE_ID)).isEqualTo("dcis-results-pager-page-2");
+        assertThat(page.locator("#dcis-results-pager-page-2")).isFocused();
 
         // On the first page the link to the previous page is gone: the heading of the list takes the focus.
         activate(page, "#dcis-results-pager-previous");
         page.waitForURL(url -> url.contains("page=1"));
         assertThat(page.locator("#dcis-results-pager-previous")).hasCount(0);
-        assertThat(page.evaluate("() => document.activeElement.tagName + ' '"
-                + " + !!document.activeElement.closest('#dcis-results')")).isEqualTo("H2 true");
+        assertThat(page.locator("#dcis-results h2:focus")).hasCount(1);
     }
 
     @Test
@@ -54,12 +50,12 @@ class SwapFocusUiIT extends DcisUiTestSupport {
 
         activate(page, "#dcis-home-briefings-view-calendar");
         assertThat(page.locator("#dcis-home-briefings-month-next")).hasCount(1);
-        assertThat(page.evaluate(ACTIVE_ID)).isEqualTo("dcis-home-briefings-view-calendar");
+        assertThat(page.locator("#dcis-home-briefings-view-calendar")).isFocused();
 
         String month = page.locator("#dcis-home-briefings nav strong").textContent();
         activate(page, "#dcis-home-briefings-month-next");
         assertThat(page.locator("#dcis-home-briefings nav strong")).not().hasText(month);
-        assertThat(page.evaluate(ACTIVE_ID)).isEqualTo("dcis-home-briefings-month-next");
+        assertThat(page.locator("#dcis-home-briefings-month-next")).isFocused();
     }
 
     @Test
@@ -73,7 +69,7 @@ class SwapFocusUiIT extends DcisUiTestSupport {
         activate(page, "#dcis-history-apply");
         page.waitForFunction("() => window.dcisSwapped === true");
 
-        assertThat(page.evaluate(ACTIVE_ID)).isEqualTo("dcis-history-apply");
+        assertThat(page.locator("#dcis-history-apply")).isFocused();
     }
 
     @Test
