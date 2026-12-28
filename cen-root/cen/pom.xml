@@ -30,7 +30,7 @@
     <core.version>3.2.0</core.version>
     <!-- Version of cen-data-schema that the tests use; release-please updates it with each release of cen-data-schema
          (ADR-047, ADR-048). -->
-    <cen-data-schema.version>0.1.0-SNAPSHOT</cen-data-schema.version>
+    <cen-data-schema.version>0.1.0</cen-data-schema.version>
   </properties>
 
   <!-- The versions of the modules come from the BOMs of cen-root (same version as this application) and core-root. The
