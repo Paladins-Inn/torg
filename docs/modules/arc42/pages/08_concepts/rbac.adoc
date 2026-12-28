@@ -246,7 +246,7 @@ confidential Keycloak client:
   Without a page of origin, every user lands on the start page `/`. `/admin` leads an admin to the list of the user
   profiles and an editor to the catalog ({adr-025}).
 * The client needs the standard flow and a service account. The service account is the client of the Keycloak Admin
-  REST API ({adr-064}). It has the client roles `view-users`, `manage-users`, `query-groups`, and `manage-groups` of
+  REST API ({adr-064}). It has the client roles `view-users`, `manage-users`, and `query-groups` of
   `realm-management`, and never `manage-realm` or `realm-admin`. The client needs no Authorization Services.
 * Access tokens MUST carry the client ID in `aud`. Keycloak adds it on its own only to tokens that carry roles of the
   client, and the editorial tokens carry none. Add an audience mapper to the dedicated scope of the client that

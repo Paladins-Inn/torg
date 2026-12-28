@@ -42,8 +42,8 @@ import java.util.function.Supplier;
  * Keycloak user id is the OpenID Connect subject.
  *
  * <p>The adapter signs in with the client credentials of the one SSO client of the application, whose service account
- * has the roles {@code view-users}, {@code manage-users}, {@code query-groups}, and {@code manage-groups} of
- * {@code realm-management}. It keeps the access token until shortly before it expires. A missing group of a scoped
+ * has the roles {@code view-users}, {@code manage-users}, which also covers the creation of groups, and
+ * {@code query-groups} of {@code realm-management}. It keeps the access token until shortly before it expires. A missing group of a scoped
  * role, for example {@code /torg-codex/editors/<codex-id>}, is created first, with its missing parents; a missing group
  * of a fixed role is an error. Every failure of Keycloak becomes an {@link IdentityProviderUnavailableException}; a
  * change of several groups that fails half-way sets back the memberships it changed before. Groups that it created stay:

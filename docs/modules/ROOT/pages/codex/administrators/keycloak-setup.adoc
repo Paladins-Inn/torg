@@ -138,7 +138,9 @@ It calls the Keycloak Admin REST API as the service account of the client.
 
 . Open *Clients* > `torg-codex` > *Service accounts roles* and select *Assign role*.
 . Select *Filter by clients* and search for `realm-management`.
-. Select the client roles `view-users`, `manage-users`, `query-groups`, and `manage-groups`, then select *Assign*.
+. Select the client roles `view-users`, `manage-users`, and `query-groups`, then select *Assign*.
+
+The role `manage-users` also allows the creation of groups; Keycloak has no separate role for it.
 
 WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
 The secret of the client can change the group memberships of every user of the realm; protect it like an admin

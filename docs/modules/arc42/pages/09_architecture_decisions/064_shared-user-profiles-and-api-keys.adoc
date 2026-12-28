@@ -343,9 +343,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   * A conflict with a parallel request of the same user is no outage: the sign-in is tried once more.
 . **One client.** The one SSO client of an application signs users in and, with its service account, is also the
   client of the Keycloak Admin REST API. Its service account gets the client roles `view-users`, `manage-users`, and
-  `query-groups` of `realm-management`, and `manage-groups` only if the application has scoped role groups. The Torg
-  Codex therefore gets all four, and the DCIS gets three. It MUST NOT get `manage-realm` or `realm-admin`. The DCIS
-  has no admin client of its own anymore.
+  `query-groups` of `realm-management`, the same in every application. `manage-users` also covers the creation of a
+  missing group of a scoped role; Keycloak has no role `manage-groups`. The service account MUST NOT get `manage-realm`
+  or `realm-admin`. The DCIS has no admin client of its own anymore.
 . **Role check for API keys.** An API key works with the stored roles only while the last role check of its profile is
   more recent than the role check interval (default `PT15M`); otherwise the application asks Keycloak first, as in
   {adr-061}.
@@ -605,6 +605,9 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-28
+| Corrected the client roles of the service account: Keycloak has no role `manage-groups`, and `manage-users` covers the
+  creation of groups. Every application needs the same three roles.
+| 2026-12-28
 | The DCIS ends the consents to the naming of the operatives in the transaction of the closing of an account ({adr-041}). A
   legal entry that cannot be written keeps the account open (`503`).
 | 2026-12-28
@@ -680,8 +683,7 @@ The following table lists the changes of this ADR ({adr-001}).
   events of role changes and closing; the digest context of API keys per application; switches for the Discord link
   and the DriveThruRPG key; visibility levels of the history as in {adr-053}; the Discord link of the DCIS with a
   Discord application of its own; and the switch of the DCIS profile API to the shared contract at once, an exception
-  of constitution section III that the project owner approved. The service account gets `manage-groups` only for
-  scoped role groups.
+  of constitution section III that the project owner approved.
 | 2026-12-26
 | The DriveThruRPG key of the profile is handled exactly like a sign-in with the key: asynchronous library load,
   progress toasts, a toast after a failure, **Reload Library**, and the fingerprint in the session. The one sign-out

@@ -204,8 +204,7 @@ unavailable.
 . Select *Filter by clients* and search for `realm-management`.
 . Select the client roles `view-users`, `manage-users`, and `query-groups`, then select *Assign*.
 
-WARNING: Do not assign `manage-groups`, `manage-realm`, or `realm-admin` to the service account.
-The DCIS has no scoped role groups, so it needs only the three roles above.
+WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
 Create the five role groups yourself (Step 4); the DCIS never creates a group.
 The secret of the client can change the group memberships of every user in the realm: treat it like an admin
 password.

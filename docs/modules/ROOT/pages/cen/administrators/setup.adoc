@@ -38,8 +38,8 @@ step. Use the following values.
 
 The administrators of Core Earth News grant roles on the xref:cen/administrators/user-profiles.adoc[user profiles]. Core
 Earth News then changes the groups of the user in Keycloak through the service account of the client. Assign the
-following client roles of `realm-management` to the service account: `view-users`, `manage-users`, `query-groups`, and
-`manage-groups`. Core Earth News needs `manage-groups` to create a missing group of a faction. Do not assign
+following client roles of `realm-management` to the service account: `view-users`, `manage-users`, and
+`query-groups`. With `manage-users`, Core Earth News also creates a missing group of a faction. Do not assign
 `manage-realm` or `realm-admin`.
 
 Without these roles, the login works, but every change of a role answers that the identity provider is unavailable.
