@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Operatives that Core Earth News stored before it knew the consent count as operatives without one (ADR-065): their copies
+# lose the publishable data, the unedited drafts about them are deleted, and every other article about an operative or with
+# a link to one gets the notice SOURCE_CONSENT_ENDED. The next event of the DCIS restores the copy of an operative with a
+# consent; the invalid fingerprint makes sure that this event counts as a change.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.0
+      comment: Applies the end of the consent to the operatives stored before (ADR-065).
+      changes:
+        - sql:
+            sql: >-
+              UPDATE cen_source SET news_consent = false, name = NULL, summary = NULL, image_url = NULL, xp = NULL,
+              fingerprint = 'consent-unknown' WHERE kind = 'OPERATIVE'
+        - sql:
+            sql: DELETE FROM cen_article WHERE source_kind = 'OPERATIVE' AND state = 'DRAFT' AND edited = false
+        - sql:
+            sql: >-
+              UPDATE cen_article a SET notice = 'SOURCE_CONSENT_ENDED', version = version + 1
+              WHERE (notice IS NULL OR notice <> 'SOURCE_PSEUDONYMIZED')
+              AND (source_kind = 'OPERATIVE' OR EXISTS (SELECT 1 FROM cen_article_variant v WHERE v.article_id = a.id
+              AND lower(v.title || v.teaser || v.text) LIKE '%/operative/%'))

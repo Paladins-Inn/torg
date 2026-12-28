@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The consent of the handler to the naming of an operative (ADR-041, ADR-065) in its source copy. Core Earth News compares it
+# with the next event to see that a consent begins or ends. Expand step only: a new nullable column (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: cen-data-schema-0.1.0
+      comment: Adds the consent of the handler to the source objects (ADR-065).
+      changes:
+        - addColumn:
+            tableName: cen_source
+            columns:
+              - column: {name: news_consent, type: boolean, remarks: "Whether the handler of an operative consents to the naming; NULL for other kinds."}
+        - setColumnRemarks:
+            tableName: cen_article
+            columnName: notice
+            remarks: SOURCE_CHANGED, SOURCE_DELETED, SOURCE_PSEUDONYMIZED, or SOURCE_CONSENT_ENDED; NULL without notice.

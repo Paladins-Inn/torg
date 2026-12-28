@@ -33,6 +33,14 @@ databaseChangeLog:
       file: 2026-12-27-003-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # The consent of the handler to the naming of an operative (ADR-041, ADR-065): the column of the source objects, and
+      # the rules for the operatives that were stored before.
+      file: 2026-12-28-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-002-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of cen-data-schema (ADR-047): always the last changeset of the schema master.
       file: cen-data-schema-version.yaml
       relativeToChangelogFile: true
