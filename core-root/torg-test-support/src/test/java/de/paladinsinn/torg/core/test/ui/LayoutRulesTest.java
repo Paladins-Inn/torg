@@ -130,6 +130,37 @@ class LayoutRulesTest {
         assertThatCode(() -> LayoutRules.assertVisible(page.locator("#swapped"))).doesNotThrowAnyException();
     }
 
+    @Test
+    void anOverflowThatEndsWhilePageIsLaidOutPasses() {
+        Page page = open("fits.html", UiDevice.PHONE);
+        later(page, "document.body.style.width = '3000px'", "document.body.style.width = ''");
+
+        assertThatCode(() -> LayoutRules.assertNoHorizontalOverflow(page)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void anElementThatMovesIntoTheViewportPasses() {
+        Page page = open("fits.html", UiDevice.PHONE);
+        String inside = "document.querySelector('#inside').style.transform = ";
+        later(page, inside + "'translateX(-2000px)'", inside + "''");
+
+        assertThatCode(() -> LayoutRules.assertInsideViewport(page.locator("#inside"))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void tilesThatFindTheirColumnsLatePass() {
+        Page page = open("tiles.html", UiDevice.DESKTOP);
+        String tile = "document.querySelector('.tile').style.transform = ";
+        later(page, tile + "'translateX(7px)'", tile + "''");
+
+        assertThatCode(() -> LayoutRules.assertColumns(page.locator(".tile"), 3)).doesNotThrowAnyException();
+    }
+
+    /** Breaks the layout now and repairs it after half a second, as a page does that is still loading. */
+    private static void later(Page page, String breaking, String repairing) {
+        page.evaluate("() => { " + breaking + "; setTimeout(() => { " + repairing + "; }, 500); }");
+    }
+
     private Page open(String fixture, UiDevice device) {
         context = UiBrowser.shared().newContext(device);
         Page page = context.newPage();

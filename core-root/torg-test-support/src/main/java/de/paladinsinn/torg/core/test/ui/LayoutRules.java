@@ -7,18 +7,24 @@ package de.paladinsinn.torg.core.test.ui;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.TimeoutError;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
  * Rules on a rendered page that the UI tests assert instead of comparing screenshots (ADR-058).
  *
- * <p>The rules on locators wait like the assertions of Playwright, so they suit content that htmx swaps in. A broken
- * rule throws an {@link AssertionError}.</p>
+ * <p>Every rule waits up to five seconds, like the assertions of Playwright, so it suits content that htmx swaps in and
+ * a page that is not laid out completely yet. A rule that is still broken then throws an {@link AssertionError}.</p>
  */
 public final class LayoutRules {
+    /** How long a rule on the layout waits, the same time as the assertions of Playwright. */
+    private static final double TIMEOUT_MILLIS = 5_000;
+
     private LayoutRules() {
     }
 
@@ -29,14 +35,16 @@ public final class LayoutRules {
      * @param page the rendered page
      */
     public static void assertNoHorizontalOverflow(Page page) {
+        await(page, () -> overflowOf(page));
+    }
+
+    private static String overflowOf(Page page) {
         List<?> widths = (List<?>) page.evaluate(
                 "() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
         double scrollWidth = ((Number) widths.get(0)).doubleValue();
         double viewportWidth = ((Number) widths.get(1)).doubleValue();
-        if (scrollWidth > viewportWidth) {
-            throw new AssertionError("The page scrolls sideways: its content is " + scrollWidth
-                    + " px wide, the viewport " + viewportWidth + " px.");
-        }
+        return scrollWidth <= viewportWidth ? null : "The page scrolls sideways: its content is " + scrollWidth
+                + " px wide, the viewport " + viewportWidth + " px.";
     }
 
     /**
@@ -47,16 +55,19 @@ public final class LayoutRules {
      */
     public static void assertInsideViewport(Locator element) {
         assertVisible(element);
+        await(element.page(), () -> outsideOf(element));
+    }
+
+    private static String outsideOf(Locator element) {
         List<?> edges = (List<?>) element.evaluate(
                 "e => { const r = e.getBoundingClientRect();"
                         + " return [r.left, r.right, document.documentElement.clientWidth]; }");
         double left = ((Number) edges.get(0)).doubleValue();
         double right = ((Number) edges.get(1)).doubleValue();
         double viewportWidth = ((Number) edges.get(2)).doubleValue();
-        if (left < 0 || right > viewportWidth) {
-            throw new AssertionError("The element " + element + " lies outside the viewport: it spans " + left
-                    + " px to " + right + " px, the viewport 0 px to " + viewportWidth + " px.");
-        }
+        return left >= 0 && right <= viewportWidth ? null : "The element " + element
+                + " lies outside the viewport: it spans " + left + " px to " + right + " px, the viewport 0 px to "
+                + viewportWidth + " px.";
     }
 
     /**
@@ -68,12 +79,27 @@ public final class LayoutRules {
      */
     public static void assertColumns(Locator tiles, int expected) {
         assertVisible(tiles.filter(new Locator.FilterOptions().setVisible(true)).first());
+        await(tiles.page(), () -> wrongColumnsOf(tiles, expected));
+    }
+
+    private static String wrongColumnsOf(Locator tiles, int expected) {
         int columns = ((Number) tiles.evaluateAll(
                 "els => new Set(els.filter(e => e.checkVisibility())"
                         + ".map(e => Math.round(e.getBoundingClientRect().left))).size")).intValue();
-        if (columns != expected) {
-            throw new AssertionError("The tiles " + tiles + ": expected " + expected + " columns but found "
-                    + columns + ".");
+        return columns == expected ? null : "The tiles " + tiles + ": expected " + expected + " columns but found "
+                + columns + ".";
+    }
+
+    /** Measures again until the rule holds; fails with the last measurement. The rule returns null if it holds. */
+    private static void await(Page page, Supplier<String> rule) {
+        AtomicReference<String> broken = new AtomicReference<>();
+        try {
+            page.waitForCondition(() -> {
+                broken.set(rule.get());
+                return broken.get() == null;
+            }, new Page.WaitForConditionOptions().setTimeout(TIMEOUT_MILLIS));
+        } catch (TimeoutError timeout) {
+            throw new AssertionError(broken.get(), timeout);
         }
     }
 
