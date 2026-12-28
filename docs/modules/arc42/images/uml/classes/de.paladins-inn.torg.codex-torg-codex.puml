@@ -1694,6 +1694,14 @@ class HomeViewModel {
 }
 
 
+class ImagePurgeHook {
+	{field} -images : ImageCommand
+	{field} {static} -log : Logger
+	{field} -profiles : UserProfilePersistencePort
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
 class InMemoryUserNotificationStoreAdapter {
 	{field} {static} -DESTROYED_TOMBSTONE_CAPACITY : int
 	{field} -authenticatedChannels : Cache

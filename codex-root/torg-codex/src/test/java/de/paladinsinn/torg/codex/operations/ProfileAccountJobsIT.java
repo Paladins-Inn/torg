@@ -118,6 +118,27 @@ class ProfileAccountJobsIT {
     }
 
     @Test
+    void thePurgeReleasesTheImagesOfTheProfileOnly() {
+        now = Instant.parse("2030-03-01T10:00:00Z");
+        UUID purged = profile("synthetic-image-purged");
+        db.update("update torg_user_profile set closed_at = '2027-03-01T10:00:00Z',"
+                + " purge_after = '2030-03-01T10:00:00Z' where id = ?", purged);
+        UUID living = profile("synthetic-image-living");
+        for (UUID owner : List.of(purged, living)) {
+            db.update("insert into torg_image (id, owner_name, content_type, size_bytes, sha256, created, data)"
+                    + " values (?, ?, 'image/png', 1, 'syn', now(), '\\x00')", owner, owner.toString());
+        }
+
+        assertThat(job("editorial-account-purge", null)).isZero();
+
+        assertThat(exists(purged)).isFalse();
+        assertThat(db.queryForObject("select owner_name from torg_image where id = ?", String.class, purged))
+                .isEqualTo("[deleted]");
+        assertThat(db.queryForObject("select owner_name from torg_image where id = ?", String.class, living))
+                .isEqualTo(living.toString());
+    }
+
+    @Test
     void thePurgeWorksWithoutTheFormerTable() {
         UUID purged = profile("synthetic-former-dropped");
         db.update("update torg_user_profile set closed_at = '2020-03-01T10:00:00Z',"

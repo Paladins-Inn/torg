@@ -84,7 +84,7 @@ class CodexImageOwnerIT extends EditorialTestSupport {
         jdbc.update("UPDATE torg_user_profile SET closed_at = now() - interval '4 years',"
                 + " purge_after = now() - interval '1 year' WHERE id = ?", user);
         assertThat(lifecycle.purge(user)).isTrue();
-        assertThat(owner(image)).as("no user name stays behind").isEqualTo(user.toString());
+        assertThat(owner(image)).as("nothing of the profile stays behind").isEqualTo(ImageCaller.NOBODY);
         assertThatThrownBy(() -> images.delete(image, freedName)).isInstanceOf(ImageAccessDeniedException.class);
     }
 

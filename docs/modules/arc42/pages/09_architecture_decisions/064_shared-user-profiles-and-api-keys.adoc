@@ -175,7 +175,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     part does not stop the others.
   * The Torg Codex deletes in the application like the others. Its former command-line job `editorial-account-purge`,
     which an external CronJob starts, stays usable for one release; it and the scheduled job MAY run at the same time.
-  * The hook of Core Earth News replaces the profile as the owner of images ({adr-042}, {adr-065}).
+  * The hooks of Core Earth News ({adr-065}) and of the Torg Codex replace the profile as the owner of images
+    ({adr-042}). The command-line job of the Torg Codex runs the same hooks.
   * The hook of the DCIS pseudonymizes the operatives of the profile ({adr-041}) and rewrites the history entries that
     the profile wrote or that belong to it ({adr-053}). The profile is removed from the briefings and reports as
     commander and from the arbitrations as judge, starter, or user of a challenged blocklist entry; these references
@@ -609,6 +610,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The purge of the Torg Codex replaces the profile as the owner of its images, like the purges of the other applications.
 | 2026-12-28
 | `torg-security` supplies the time zone of the profile and of the browser of the login, so the applications keep no
   copy.

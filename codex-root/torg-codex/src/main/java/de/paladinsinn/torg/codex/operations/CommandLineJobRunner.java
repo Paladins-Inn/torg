@@ -28,7 +28,8 @@ public final class CommandLineJobRunner {
         int execute(ApplicationArguments arguments);
     }
 
-    @Import({EditorialAccountJobs.class, FormerIdentityPurgeHook.class, ProfileJobPersistence.class})
+    @Import({EditorialAccountJobs.class, FormerIdentityPurgeHook.class, ImagePurgeHook.class,
+            ProfileJobPersistence.class})
     static class JobConfiguration {
     }
 

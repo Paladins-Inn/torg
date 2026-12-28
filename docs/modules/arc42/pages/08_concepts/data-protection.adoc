@@ -123,6 +123,8 @@ earlier releases became user profiles with the same UUID; their display name bec
 * **Closing.** Closing a profile sets the closing time and the deletion deadline three years later. A retention hold
   keeps the profile beyond the deadline. Deleting a profile deletes its roles, extension fields, history, link codes,
   and API keys with it.
+* **Images.** The images that a profile uploaded belong to the editorial content and stay. The purge replaces the profile
+  as their owner with `[deleted]` in the same transaction ({adr-042}).
 * **Former editorial identities.** The table `torg_editorial_identity` keeps the name, issuer, and subject of the
   migrated profiles until its contract release. The purge of a profile deletes its row in the same transaction. The
   scheduled job also deletes the rows of profiles that were purged earlier, but only a row that is itself

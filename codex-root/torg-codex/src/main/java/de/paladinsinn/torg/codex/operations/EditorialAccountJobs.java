@@ -21,9 +21,9 @@ import java.util.UUID;
  * torg-security, whose ids are the former editor ids. {@code close} closes a profile and sets its purge time three
  * years later, {@code hold} and {@code release} set and release the retention hold, and {@code purge} deletes the
  * closed profiles whose purge time has come and that are not on hold, together with their former editorial identities
- * ({@link FormerIdentityPurgeHook}). It also deletes the former identities whose profile an earlier version purged. The
- * running application does the same on its own schedule; {@code purge} stays for one release, for the CronJob of
- * existing deployments.
+ * ({@link FormerIdentityPurgeHook}), and releases their images ({@link ImagePurgeHook}). It also deletes the former
+ * identities whose profile an earlier version purged. The running application does the same on its own schedule;
+ * {@code purge} stays for one release, for the CronJob of existing deployments.
  */
 @Slf4j
 @RequiredArgsConstructor
