@@ -12,18 +12,24 @@ Technical background: {adr-044}, {adr-054}, {adr-065}.
 The main page `https://<cen-host>/` shows the news of one faction. Without a choice, it shows the news of the Delphi
 Council. From top to bottom, it shows the following parts.
 
-. **Banner.** The logo of Core Earth News with the name of the faction, the language bar, and the faction
-  navigation. The logo leads back to the main page of the faction.
+. **Banner.** The logo of Core Earth News with the name of the faction, the language bar, and the
+  <<categories,category navigation>>. The logo leads back to the main page of the faction.
 . **News ticker.** The names of new notes to operatives, missions, and decision points that the DCIS already shows
   publicly and that the editors of the faction have not written about yet. The ticker shows names only.
-. **Earlier decision points.** The second-latest decision point and the two before it, each in a third of the width. On
-  a phone, the three tiles stand one below the other.
-. **Lead article.** The latest decision point, across the whole width. On a phone, the text stands below the image.
-. **Sections.** The released articles about missions, rumours (the notes to operatives of the DCIS), reports, briefings,
-  and heroic operatives, each kind in a section of its own. A section shows four tiles side by side on a wide screen, two on a tablet, and one
-  on a phone.
+. **Rumours.** Four of the released rumours, the notes to operatives of the DCIS. The page chooses them at random each time
+  it is opened.
+. **Lead article.** The article that was released last, of any kind, across the whole width. On a phone, the text stands
+  below the image. The lead article does not appear in another part of the page again.
+. **Decision points.** The last three decision points, each in a third of the width. On a phone, the three tiles stand one
+  below the other.
+. **Missions and reports.** The eight missions and reports that were released last. This part and the rumours show four
+  tiles side by side on a wide screen, two on a tablet, and one on a phone.
+. **Read the briefings.** The link to the briefings, if there are any.
 
-image::cen/news/home-reader-desktop.png[The main page with the news ticker, three tiles of earlier decision points, the lead article across the whole width, and the sections with up to four tiles side by side, on a desktop screen]
+image::cen/news/home-reader-desktop.png[The main page with the news ticker, four rumours, the lead article across the whole width, three decision points, and eight missions and reports, on a desktop screen]
+
+A part without articles is not shown. If there are more articles than the page shows, a link below the part opens all of
+them, for example **More rumours**.
 
 A decision point belongs to the whole campaign. A faction without its own article about a decision point shows the
 article of the Delphi Council.
@@ -45,13 +51,30 @@ The ticker is a navy bar with a red label in front. It moves from right to left,
   button is not shown. The same applies when the browser runs no JavaScript.
 * Screen readers read the ticker once, like any other list. It announces no changes.
 
-[[factions, Choosing a Faction]]
-== Choosing a Faction
+[[categories, Categories]]
+== Categories
 
-The faction navigation below the name of the site lists the factions of Core Earth News. A link opens the main page of
-the faction, for example `https://<cen-host>/?faction=delphi-council`. The link of the faction whose main page is open
-is shown in bold with a bar below it. The pages use the colours of the logo, navy and red; a faction can have colours
-of its own.
+The category navigation below the logo stands on every page. It opens all released articles of one kind: **Rumours**,
+**Decision points**, **Missions**, **Reports**, or **Heroic operatives**. The link of the open category is shown in bold
+with a bar below it. The briefings have such a page too; the main page links it.
+
+Three links at the top of a category page switch between the views.
+
+* **Tiles** shows the articles like the main page.
+* **List** shows them one below the other without title images.
+* **Calendar** shows the headlines of one month on their days. The day is the day of the happening. For an article without
+  one, it is the day of the release. The calendar starts with the current month; the links **Previous month**,
+  **Current month**, and **Next month** change it. On a narrow screen, the calendar is a list of the days with articles.
+
+The tiles and the list show the latest release first, with 24 articles on a page.
+
+image::cen/news/category-calendar-reader-desktop.png[The category page of the missions as a calendar of December 2026 with the headlines on their days, on a desktop screen]
+
+[[factions, News of Another Faction]]
+== News of Another Faction
+
+The address decides whose news the pages show, for example `https://<cen-host>/?faction=delphi-council`. All links of the
+pages keep the faction. The pages use the colours of the logo, navy and red; a faction can have colours of its own.
 
 A browser or phone can add Core Earth News to its home screen with the icon of the logo and the short name `CEN`.
 
@@ -59,7 +82,7 @@ A browser or phone can add Core Earth News to its home screen with the icon of t
 == Choosing a Language
 
 The flags in the banner switch the language of the pages: English, German, French, and Spanish. The flag of the
-current language has a frame. The choice is kept for later visits, and the page keeps the chosen faction.
+current language has a frame. The choice is kept for later visits, and the page keeps the faction and the view.
 
 The texts of an article are written by the editors and can exist in some languages only. An article without a version
 in the chosen language is shown in English, or else in the first language it has. The detail page then shows a notice
@@ -85,3 +108,5 @@ An article that does not exist or that the editors have not released shows the p
 The footer links the following articles: **About Core Earth News**, **Imprint**, **Data Protection**, **Terms and
 Conditions**, and **Changelog**. An article without a version in the chosen language is shown in English with a
 notice.
+
+The footer can also link the page **System Status**, which shows whether the system works. This link opens in a new tab.

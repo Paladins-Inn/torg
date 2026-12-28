@@ -162,6 +162,7 @@ class ArticleTeaser {
 	{field} -titleImage : UUID
 	{field} -titleImageAlt : String
 	{method} +articleId () : UUID
+	{method} +date () : Instant
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +fallbackLanguage () : boolean
@@ -175,6 +176,20 @@ class ArticleTeaser {
 	{method} +title () : String
 	{method} +titleImage () : UUID
 	{method} +titleImageAlt () : String
+	{method} +toString () : String
+}
+
+
+class CategoryView {
+	{field} {static} +PAGE_SIZE : int
+	{field} -page : int
+	{field} -pages : int
+	{method} +articles () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( all : List , requested : int ) : CategoryView
+	{method} +page () : int
+	{method} +pages () : int
 	{method} +toString () : String
 }
 
@@ -283,13 +298,18 @@ enum IngestionResult {
 
 
 class MainPageView {
+	{field} -briefings : boolean
 	{field} -faction : String
+	{field} -more : Set
+	{method} +activities () : List
+	{method} +briefings () : boolean
 	{method} +decisionPoints () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +hashCode () : int
 	{method} +lead () : ArticleTeaser
-	{method} +sections () : List
+	{method} +more () : Set
+	{method} +notes () : List
 	{method} +ticker () : List
 	{method} +toString () : String
 }
@@ -297,36 +317,36 @@ class MainPageView {
 
 interface NewsQuery {
 	{method}  {abstract} +article ( article : UUID , faction : String , language : String ) : Optional
+	{method}  {abstract} +calendar ( faction : String , kind : SourceKind , language : String , from : Instant , to : Instant ) : Optional
+	{method}  {abstract} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
 	{method}  {abstract} +factions () : List
 	{method}  {abstract} +mainPage ( faction : String , language : String ) : Optional
 }
 
 
 class NewsQueryService {
-	{field} {static} +DECISION_POINT_TEASERS : int
-	{field} {static} +SECTION_KINDS : List
+	{field} {static} +ACTIVITIES : int
+	{field} {static} -BY_RELEASE : Comparator
+	{field} {static} +DECISION_POINTS : int
+	{field} {static} -MAIN_PAGE_KINDS : Set
+	{field} {static} +NOTES : int
 	{field} -clock : Clock
 	{field} -factions : FactionCatalogue
+	{field} -random : RandomGenerator
 	{field} -tickerSize : int
 	{method} +article ( id : UUID , faction : String , language : String ) : Optional
-	{method} -defaultDecisionPoints ( faction : String , own : List ) : List
+	{method} +calendar ( faction : String , kind : SourceKind , language : String , from : Instant , to : Instant ) : Optional
+	{method} +category ( faction : String , kind : SourceKind , language : String , page : int ) : Optional
 	{method} +factions () : List
 	{method}  {static} -isDecisionPoint ( article : Article ) : boolean
 	{method} -isDefaultFor ( article : Article , faction : String ) : boolean
 	{method} -load ( list : Collection ) : Map
 	{method} +mainPage ( faction : String , language : String ) : Optional
-	{method}  {static} -teaser ( article : Article , known : Map , language : String ) : Optional
+	{method}  {static} -ofKinds ( teasers : List , kinds : SourceKind[] ) : Stream
+	{method} -readable ( faction : String ) : List
+	{method} -released ( faction : String , kind : SourceKind , language : String ) : List
+	{method}  {static} -teasers ( list : List , known : Map , language : String ) : List
 	{method} -ticker ( drafts : List , known : Map ) : List
-}
-
-
-class NewsSection {
-	{field} -kind : SourceKind
-	{method} +articles () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +kind () : SourceKind
-	{method} +toString () : String
 }
 
 
@@ -409,17 +429,18 @@ ArticleLinkService *--  SourcePersistencePort : sources
 ArticleLinkService ..|>  ArticleLinkCommand
 ArticlePreview *--  ArticleDetailView : detail
 ArticlePreview *--  ArticleTeaser : teaser
+CategoryView "1" o-- "0..*"  ArticleTeaser : articles
 ExpiryService *--  ArticlePersistencePort : articles
 ExpiryService *--  SourcePersistencePort : sources
 ExpiryService ..|>  ExpiryCommand
+MainPageView "1" o-- "0..*"  ArticleTeaser : activities
 MainPageView "1" o-- "0..*"  ArticleTeaser : decisionPoints
-MainPageView "1" o-- "0..*"  NewsSection : sections
+MainPageView "1" o-- "0..*"  ArticleTeaser : notes
 MainPageView "1" o-- "0..*"  TickerItem : ticker
 MainPageView *--  ArticleTeaser : lead
 NewsQueryService *--  ArticlePersistencePort : articles
 NewsQueryService *--  SourcePersistencePort : sources
 NewsQueryService ..|>  NewsQuery
-NewsSection "1" o-- "0..*"  ArticleTeaser : articles
 SourceIngestionService *--  ArticlePersistencePort : articles
 SourceIngestionService *--  DraftTemplates : templates
 SourceIngestionService *--  SourcePersistencePort : sources

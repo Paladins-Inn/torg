@@ -583,6 +583,8 @@ The items keep their identifiers, because tests and ADRs refer to them. "Checked
 * The checks ran in Chromium only, with emulated devices. Firefox, Safari, and real devices were not used.
 * Forced colours were looked at on two pages of the Torg Codex only.
 * A text size of 200 % was not tested in CEN.
+* The category pages of CEN with their list and calendar, and the category navigation, came after the checks. Only the UI
+  tests ran on them.
 * The scan of the Torg Codex covered samples of each category, and the lists of links were cut at 40 to 60 pages for each
   role.
 * The time limits of the sessions, the emails, the messages in Discord, and the gated downloads were not assessed.

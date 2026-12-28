@@ -149,6 +149,87 @@ class BriefingUpdatedV1 {
 }
 
 
+class CalendarView {
+	{field} -empty : boolean
+	{field} -month : String
+	{field} -nextUrl : String
+	{field} -previousUrl : String
+	{field} -todayUrl : String
+	{field} -weekdays : List
+	{method} +empty () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +month () : String
+	{method} +nextUrl () : String
+	{method} +previousUrl () : String
+	{method} +toString () : String
+	{method} +todayUrl () : String
+	{method} +weekdays () : List
+	{method} +weeks () : List
+}
+
+
+class CategoryCalendar {
+	{field} {static} ~FIRST : YearMonth
+	{field} {static} ~LAST : YearMonth
+	{field} -time : UserTime
+	{method} +shown ( month : String ) : YearMonth
+	{method} +start ( month : YearMonth ) : Instant
+	{method} +view ( month : YearMonth , articles : List , entryOf : Function , urlOf : Function , locale : Locale ) : CalendarView
+}
+
+
+class CategoryController {
+	{field} {static} ~MONTH : String
+	{field} {static} ~PAGE : String
+	{field} {static} ~TEMPLATE : String
+	{field} {static} ~VIEW : String
+	{field} -news : NewsQuery
+	{method} -articles ( kind : SourceKind , faction : String , layout : CategoryLayout , page : int , locale : Locale , request : HttpServletRequest ) : CategoryPage
+	{method} -calendar ( kind : SourceKind , faction : String , month : YearMonth , locale : Locale , request : HttpServletRequest ) : CategoryPage
+	{method} +category ( area : String , faction : String , view : String , page : String , month : String , locale : Locale , request : HttpServletRequest , model : Model ) : String
+	{method} -frame ( kind : SourceKind , faction : String , layout : CategoryLayout , position : String , value : String , locale : Locale , request : HttpServletRequest ) : CenFrame
+	{method}  {static} -notFound () : ResponseStatusException
+	{method}  {static} -number ( page : String ) : int
+}
+
+
+enum CategoryLayout {
+	{field} +CALENDAR
+	{field} +LIST
+	{field} +TILES
+}
+
+
+class CategoryLink {
+	{field} -area : String
+	{field} -current : boolean
+	{field} -href : String
+	{field} -label : String
+	{method} +area () : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+class CategoryPage {
+	{field} -paging : PagerLinks
+	{method} +calendar () : CalendarView
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : CenFrame
+	{method} +hashCode () : int
+	{method} +layout () : CategoryLayout
+	{method} +paging () : PagerLinks
+	{method} +teasers () : List
+	{method} +toString () : String
+	{method} +views () : List
+}
+
+
 class CenApplication {
 	{method}  {static} +main ( args : String[] ) : void
 }
@@ -164,41 +245,51 @@ class CenArticleImageResolver {
 
 
 class CenFrame {
+	{field} {static} +CATEGORY_PATH : String
 	{field} {static} +THEME_PREFIX : String
 	{field} -bar : SystemInformationBarView
 	{field} -ctx : String
 	{field} -faction : String
+	{field} -statusUrl : String
 	{field} -t : MessageLocalizer
 	{field} -title : String
 	{method} +account () : AccountMenu
 	{method} +bar () : SystemInformationBarView
+	{method} +categories () : List
+	{method} +categoryUrl ( area : String ) : String
+	{method}  {static} ~categoryUrl ( ctx : String , area : String , faction : String ) : String
 	{method} +ctx () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
-	{method} +factions () : List
 	{method} +hashCode () : int
 	{method} +homeUrl () : String
 	{method} +languages () : List
+	{method} +statusUrl () : String
 	{method} +t () : MessageLocalizer
 	{method} +themeClass () : String
 	{method} +title () : String
 	{method} +toString () : String
+	{method} +withCategory ( area : String ) : CenFrame
 	{method} +withTitle ( newTitle : String ) : CenFrame
 }
 
 
 class CenFrames {
+	{field} {static} -CATEGORIES : List
 	{field} {static} +FACTION : String
 	{field} {static} -FLAGS : String
 	{field} {static} +LANGUAGE : String
+	{field} {static} ~SECTION : String
 	{field} -bar : SystemInformationBar
 	{field} -news : NewsQuery
+	{field} -statusUrl : String
 	{field} -texts : MessageLocalizer
+	{method} -build ( request : HttpServletRequest , locale : Locale , title : String , faction : String , address : String , query : Map ) : CenFrame
+	{method}  {static} -categories ( t : MessageLocalizer , ctx : String , faction : String ) : List
 	{method}  {static} -encode ( value : String ) : String
 	{method}  {static} +flagUrl ( ctx : String , tag : String ) : String
-	{method} +frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , factionHome : boolean ) : CenFrame
+	{method} +frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String ) : CenFrame
 	{method} +frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , path : String , query : Map ) : CenFrame
-	{method} -frame ( request : HttpServletRequest , locale : Locale , title : String , faction : String , factionHome : boolean , address : String , query : Map ) : CenFrame
 	{method} +knownOrNull ( faction : String ) : String
 }
 
@@ -235,6 +326,7 @@ class CenProperties {
 	{field} +codexBaseUrl : String
 	{field} +dcisBaseUrl : String
 	{field} +factions : List
+	{field} +statusUrl : String
 }
 
 
@@ -302,6 +394,20 @@ class CodexLink {
 	{method} +text () : String
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+class Day {
+	{field} -number : int
+	{field} -other : boolean
+	{field} -today : boolean
+	{method} +entries () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +number () : int
+	{method} +other () : boolean
+	{method} +toString () : String
+	{method} +today () : boolean
 }
 
 
@@ -588,6 +694,19 @@ class EditorWorkListController {
 
 
 class Entry {
+	{field} -href : String
+	{field} -language : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +language () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class Entry {
 	{field} -expiry : String
 	{field} -happened : String
 	{field} -href : String
@@ -624,21 +743,6 @@ class Fact {
 	{method} +name () : String
 	{method} +toString () : String
 	{method} +value () : String
-}
-
-
-class FactionLink {
-	{field} -current : boolean
-	{field} -href : String
-	{field} -label : String
-	{field} -slug : String
-	{method} +current () : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +href () : String
-	{method} +label () : String
-	{method} +slug () : String
-	{method} +toString () : String
 }
 
 
@@ -687,15 +791,18 @@ class Group {
 
 
 class HomePage {
+	{field} -briefings : String
 	{field} -heading : String
 	{field} -tickerSeconds : int
-	{method} +decisionPoints () : List
+	{method} +activities () : SectionView
+	{method} +briefings () : String
+	{method} +decisionPoints () : SectionView
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : CenFrame
 	{method} +hashCode () : int
 	{method} +heading () : String
 	{method} +lead () : TeaserView
-	{method} +sections () : List
+	{method} +notes () : SectionView
 	{method} +ticker () : List
 	{method} +tickerSeconds () : int
 	{method} +toString () : String
@@ -851,6 +958,17 @@ class MissionUpdatedV1 {
 }
 
 
+class More {
+	{field} -href : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
 class NewsArticleView {
 	{field} -date : String
 	{field} -dateIso : String
@@ -887,6 +1005,7 @@ class NewsController {
 
 
 class NewsViews {
+	{field} {static} -ACTIVITIES : String
 	{field} {static} ~TICKER_MIN_SECONDS : int
 	{field} {static} ~TICKER_SECONDS_PER_ENTRY : int
 	{field} {static} ~TITLE_IMAGE_ASPECT : double
@@ -894,16 +1013,24 @@ class NewsViews {
 	{field} -renderer : ArticleRenderer
 	{field} -time : UserTime
 	{method} +article ( frame : CenFrame , article : ArticleDetailView ) : ArticlePage
+	{method} +category ( frame : CenFrame , kind : SourceKind , calendar : CalendarView ) : CategoryPage
+	{method} +category ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout , found : CategoryView , urlOf : IntFunction ) : CategoryPage
 	{method} -date ( value : Instant ) : String
+	{method}  {static} ~entry ( frame : CenFrame , teaser : ArticleTeaser ) : Entry
 	{method} +home ( frame : CenFrame , news : MainPageView ) : HomePage
+	{method}  {static} -href ( frame : CenFrame , teaser : ArticleTeaser ) : String
 	{method} -html ( markdown : String , attribute : String , images : Collection , ctx : String ) : String
 	{method}  {static} -image ( ctx : String , image : Image , alt : String ) : TitleImageView
 	{method}  {static} -iso ( value : Instant ) : String
 	{method}  {static} -kind ( t : MessageLocalizer , kind : SourceKind ) : String
+	{method}  {static} ~layoutUrl ( frame : CenFrame , kind : SourceKind , layout : CategoryLayout ) : String
+	{method}  {static} -layouts ( frame : CenFrame , kind : SourceKind , shown : CategoryLayout ) : List
+	{method}  {static} -more ( frame : CenFrame , kind : SourceKind , more : Set ) : Stream
+	{method}  {static} -section ( frame : CenFrame , kind : SourceKind , teasers : List , more : Set ) : SectionView
 	{method} +teaser ( frame : CenFrame , teaser : ArticleTeaser ) : TeaserView
 	{method} -teaser ( frame : CenFrame , teaser : ArticleTeaser , stored : Function ) : TeaserView
+	{method} -tiles ( frame : CenFrame , articles : Stream ) : Function
 	{method}  {static} -titleImage ( image : UUID , stored : Function ) : Image
-	{method} -titleImages ( news : MainPageView ) : Map
 	{method} +withFramings ( framings : Map ) : NewsViews
 }
 
@@ -1047,6 +1174,7 @@ class SectionView {
 	{method} +area () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +more () : List
 	{method} +teasers () : List
 	{method} +title () : String
 	{method} +toString () : String
@@ -1208,6 +1336,29 @@ class UnreadArticleLinks {
 }
 
 
+class ViewLink {
+	{field} -current : boolean
+	{field} -href : String
+	{field} -icon : String
+	{field} -label : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +icon () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+class Week {
+	{method} +days () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class WorkListPage {
 	{field} -count : String
 	{field} -notice : boolean
@@ -1242,7 +1393,16 @@ BriefingEvent --|>  DcisObjectEvent
 BriefingRegistrationChangedV1 --|>  BriefingEvent
 BriefingRescheduledV1 --|>  BriefingEvent
 BriefingUpdatedV1 --|>  BriefingEvent
-CenFrame "1" o-- "0..*"  FactionLink : factions
+CalendarView "1" o-- "0..*"  Week : weeks
+CategoryController *--  CategoryCalendar : calendar
+CategoryController *--  CenFrames : frames
+CategoryController *--  NewsViews : views
+CategoryPage "1" o-- "0..*"  TeaserView : teasers
+CategoryPage "1" o-- "0..*"  ViewLink : views
+CategoryPage *--  CalendarView : calendar
+CategoryPage *--  CategoryLayout : layout
+CategoryPage *--  CenFrame : frame
+CenFrame "1" o-- "0..*"  CategoryLink : categories
 CenFrame "1" o-- "0..*"  LanguageLink : languages
 CenFrame *--  AccountMenu : account
 CenFrames *--  AccountMenus : accounts
@@ -1250,6 +1410,7 @@ CenProperties -->  Drafts : drafts
 CenProperties -->  Sources : sources
 CenProperties -->  Ticker : ticker
 CodexLink *--  CodexLink : EMPTY
+Day "1" o-- "0..*"  Entry : entries
 DcisEventListener *--  DcisEventMapper : mapper
 DcisEventMapperImpl ..|>  DcisEventMapper
 DecisionPointCreatedV1 --|>  DecisionPointEvent
@@ -1284,10 +1445,11 @@ EditorWorkListController *--  EditorViews : views
 GonePage *--  ArticleForm : form
 GonePage *--  CenFrame : frame
 Group "1" o-- "0..*"  Entry : entries
-HomePage "1" o-- "0..*"  SectionView : sections
-HomePage "1" o-- "0..*"  TeaserView : decisionPoints
 HomePage "1" o-- "0..*"  TickerEntry : ticker
 HomePage *--  CenFrame : frame
+HomePage *--  SectionView : activities
+HomePage *--  SectionView : decisionPoints
+HomePage *--  SectionView : notes
 HomePage *--  TeaserView : lead
 InfoArticleController *--  CenFrames : frames
 InfoArticlePage *--  CenFrame : frame
@@ -1317,12 +1479,14 @@ ReportDeletedV1 --|>  ReportEvent
 ReportEvent --|>  DcisObjectEvent
 ReportRegistrationChangedV1 --|>  ReportEvent
 ReportUpdatedV1 --|>  ReportEvent
+SectionView "1" o-- "0..*"  More : more
 SectionView "1" o-- "0..*"  TeaserView : teasers
 SourceFacts "1" o-- "0..*"  Fact : facts
 SystemInformationAdminController *--  CenFrames : frames
 SystemInformationPage *--  CenFrame : frame
 SystemInformationPage *--  Tab : tab
 TeaserView *--  TitleImageView : image
+Week "1" o-- "0..*"  Day : days
 WorkListPage "1" o-- "0..*"  Choice : factions
 WorkListPage "1" o-- "0..*"  Choice : kinds
 WorkListPage "1" o-- "0..*"  Choice : states

@@ -254,21 +254,40 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 
 === Pages
 
-. **Main page.** Per faction, the main page shows from top to bottom: the title; a news ticker of the notes to
-  operatives, missions, and decision points that are public in the DCIS and whose article of the faction is still a
-  draft; a row with the second-latest released decision point and its two predecessors; the latest released decision
-  point as the lead article; and below it, one section for each kind, the released articles of missions, notes to
-  operatives, reports, briefings, and operatives. The order of the decision points is the time of the happening.
-. **Tiles.** The main page shows every article as a tile, not as a line of a list: the title image if there is one, the
+. **Main page.** Per faction, the main page shows from top to bottom:
+  * the title;
+  * a news ticker of the notes to operatives, missions, and decision points that are public in the DCIS and whose article
+    of the faction is still a draft;
+  * four released notes to operatives, chosen at random for each request;
+  * the lead article: the most recently released article of any kind;
+  * the last three released decision points, in the order of the time of the happening;
+  * the eight most recently released missions and reports, together in one area;
+  * a link to the category page of the briefings, if a briefing is released.
+. **Rules of the main page.** The lead article appears in no other area. An area without articles is omitted. An area links
+  the category page of each of its kinds that has at least one released article outside the main page; the text of the
+  link names the kind. The default articles of the decision points count like articles of the faction.
+. **Category pages.** `/category/<area>` shows the released articles of one kind; `<area>` is the area of the event
+  catalogue, for example `note-to-operatives`. All six kinds have such a page. An unknown area or faction answers 404.
+  * The parameter `view` selects the tiles (`tiles`, the default), a list without images (`list`), or a calendar
+    (`calendar`). An unknown view shows the tiles.
+  * The tiles and the list show the latest release first, in pages of 24 articles with the shared pager of
+    `torg-content` ({adr-054}).
+  * The calendar shows one month, Monday first, as a grid; narrow screens show a list of the days with articles. The date
+    of an article is the time of the happening, or else its release, in the time zone of the reader ({adr-044}). Without
+    a month, the calendar shows the current one.
+  * A malformed or impossible page or month falls back to an existing one.
+  * The switch between the views and all navigation are plain links. The language bar keeps the view with its page or
+    month.
+. **Tiles.** The main page and the tiles of a category show every article as a tile: the title image if there is one, the
   kind, the release date, the headline, and the teaser as short text. A tile without a title image shows no
   placeholder. The tiles of a row have the same height.
-  * Each decision point of the row has a third of the width, also if there are fewer than three.
+  * Each decision point of the main page has a third of the width, also if there are fewer than three.
   * The lead article is one tile across the full width. On wide screens, the image stands beside the text.
-  * Each section spans the full width. Its tiles stand in a grid with four columns on wide screens, two on tablets, and
-    one on phones.
+  * Every other area spans the full width. Its tiles stand in a grid with four columns on wide screens, two on tablets,
+    and one on phones.
   * The headline is the only link of the tile to the article, and its click area covers the tile except the teaser. So
     the links of the teaser work, and its text can be selected.
-  * The row and each grid are lists for screen readers.
+  * The tiles of an area are a list for screen readers.
 . **Public in the DCIS.** The ticker shows only names, and only of source objects that the DCIS shows publicly: a
   published mission, a rated decision point, and a note to operatives after its publish date. A source object that
   is deleted in the DCIS is never shown in the ticker.
@@ -280,22 +299,25 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   text MAY show only the images of its article: the image resolver of CEN resolves `image:<uuid>` only for these
   images, and any other reference keeps its alternative text.
 . **Title images.** Every tile and the detail page show the title image in the aspect ratio 16:9 with its focal point or
-  frame ({adr-042}) and the alternative text of the shown variant. The main page reads the framings of all its title
+  frame ({adr-042}) and the alternative text of the shown variant. A page reads the framings of all its title
   images with one query. The number of queries MUST NOT grow with the number of images.
 . **Page frame.** Every page has the bar of the system information (see System Information) and a banner with the site
-  name, the language bar ({adr-044}), and the faction navigation, which marks the main page of the current faction
-  with `aria-current`. For a signed-in user, the banner of every page also links the pages of the
+  name, the language bar ({adr-044}), and the category navigation. For a signed-in user, the banner of every page also links the pages of the
   own roles and the own profile, with the name of the profile, and offers the sign-out. A reader who is not signed in
   sees no such link and no sign-in. The links of the language bar keep
   the faction. The footer links the article `about`, the imprint, the shared legal articles, and the changelog at
-  `/articles/<slug>`. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
+  `/articles/<slug>`. If the configuration `cen.status-url` names a page with the state of the system, the footer links it
+  too; the link opens in a new tab and says so. The editor and admin pages use the same frame. A missing page shows a page in the same frame with the
   status `404`.
+. **Category navigation.** The banner links the category pages of the notes to operatives, the decision points, the
+  missions, the reports, and the operatives, and marks the current one with `aria-current`. The links keep the faction of
+  the page. The banner offers no choice of the faction: the parameter `faction` selects it (see Factions).
 . **Refused requests.** A request that a signed-in user may not make shows a page in the same frame with the status `403`:
   the reason, who grants the roles, and links to the main page and to the own profile. The filter chain answers before
   a page looks for its object, so the answer MUST NOT tell whether an object exists.
 . **Headings.** A main page has one visually hidden `h1` with the faction, because the banner shows the site and the
-  faction. The ticker, the row, the lead article, and each section have an `h2`, and each teaser has an `h3`. A detail
-  page has the headline as its `h1`.
+  faction. The ticker, the lead article, and each area have an `h2`, and each teaser has an `h3`. A category page has the
+  name of the category as its `h1`, and an `h2` for its articles or its month. A detail page has the headline as its `h1`.
 . **Languages.** The UI follows {adr-044} with the languages `en`, `de`, `fr`, and `es`. An article without a variant in
   the language of the reader shows the variant in `en`, or else the first existing one, with a notice and the `lang`
   attribute of the shown variant, like the file-based articles ({adr-054}).
@@ -352,7 +374,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   sets the retention hold. A profile that the user may not see answers like a missing one.
 . **Grant of the roles.** The role `admin` grants and revokes the roles of the closed list: `admin`, `editor`, and
   `editor/<faction-slug>` for each faction of the catalogue. The pages show the name of the faction, the text of the
-  faction navigation, or the slug of a faction without a text. The change goes to Keycloak first ({adr-064}). Nobody
+  bundles, or the slug of a faction without a text. The change goes to Keycloak first ({adr-064}). Nobody
   removes the own role `admin`, and the editor roles grant nothing.
 . **Hidden parts.** The pages show no DriveThruRPG key, no Discord link, and no API keys. They also hide the preferred
   notification channel and the public visibility, because CEN sends no notifications and shows no profile publicly
@@ -453,7 +475,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 | Meta text, grey `#4A5468` | White, surface `#F6F7FA` | 7.6:1, 7.1:1
 | Links, blue `#1F4FB5`, underlined | White, surface | 7.4:1, 6.9:1
 | Link hover and accents, red `#C8102E` | White | 5.9:1
-| White | Navy (banner, ticker bar), dark navy `#061A45` (faction navigation) | 13.2:1, 16.9:1
+| White | Navy (banner, ticker bar), dark navy `#061A45` (category navigation) | 13.2:1, 16.9:1
 | White | Red `#C8102E` (ticker badge) | 5.9:1
 | Navy | Info box `#E8EEFA` | 11.3:1
 | Red `#B3121F` | Notice box `#FDECEE` | 6.1:1
@@ -463,7 +485,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
 | Focus ring and accent on navy, coral `#FF8A8A` | Navy, dark navy | 5.8:1, 7.5:1
 |===
 . **Design tokens.** The colours of the pages are design tokens of this base identity. The class of a faction
-  overrides them and MUST keep a contrast of at least 4.5:1 for text and 3:1 for controls and the focus ring. The current faction
+  overrides them and MUST keep a contrast of at least 4.5:1 for text and 3:1 for controls and the focus ring. The current category
   and the current language are marked by more than colour.
 
 === Data Protection
@@ -579,4 +601,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-28
 | Project owner decision: the main page shows tiles instead of columns with lists. Every tile shows the title image, the
   sections stand one below the other with up to four columns, and one query reads all framings.
+| 2026-12-28
+| Project owner decision: the main page starts with random rumours, its lead article is the latest release of any kind, and
+  missions and reports share one area. Every kind has a category page with tiles, a list, and a calendar. The category
+  navigation replaces the faction navigation. The footer links a configurable page with the state of the system.
 |===

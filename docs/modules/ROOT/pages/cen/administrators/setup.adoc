@@ -91,6 +91,24 @@ A daily job deletes the due profiles. It first replaces the profile as the owner
 | The schedule as Spring cron expression in UTC.
 |===
 
+[[status-page, Status Page]]
+== Status Page
+
+The footer of every page can link a page with the state of the system, for example a public dashboard. The link
+**System Status** opens in a new tab.
+
+[cols="2,1,2",options="header"]
+|===
+| Setting (environment variable) | Default | Meaning
+
+| `cen.status-url` (`CEN_STATUS_URL`)
+| empty
+| The complete URL of the status page. Without a value, the footer shows no link.
+|===
+
+[[schema, Database Schema]]
+== Database Schema
+
 The database updater MUST apply the schema of `cen-data-schema` before the rollout. It creates the tables of the
 system information too; without them, Core Earth News does not start.
 
