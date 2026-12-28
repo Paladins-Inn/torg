@@ -46,6 +46,10 @@ import java.util.Optional;
  * the application stores it in Redis. An answer to an HTMX request carries them in the header {@code HX-Trigger}
  * ({@link #answer}). The path of the page keeps the messages of actions in parallel tabs apart, unless both lead to the
  * same page. No session is created: without one, {@link #keep} reports it, and the caller uses its own transport.</p>
+ *
+ * <p><b>Several results.</b> By default, a request shows its first result only. An application whose requests make
+ * several changes sets {@code torg.messages.all-results}: a request then shows the message of every change, in the order
+ * of the changes and each message once, and the page gives the user the time to read them one after the other.</p>
  */
 @Slf4j
 public class UserToasts {
@@ -62,16 +66,29 @@ public class UserToasts {
 
     private final List<ToastTexts> texts;
     private final Clock clock;
+    private final boolean allResults;
     // The header holds ASCII only, so every other character of a text is escaped.
     private final JsonMapper json = JsonMapper.builder().enable(JsonWriteFeature.ESCAPE_NON_ASCII).build();
 
     /**
+     * Shows the first result of a request only.
+     *
      * @param texts the texts of the modules and of the application, in their order.
      * @param clock the clock.
      */
     public UserToasts(final List<ToastTexts> texts, final Clock clock) {
+        this(texts, clock, false);
+    }
+
+    /**
+     * @param texts      the texts of the modules and of the application, in their order.
+     * @param clock      the clock.
+     * @param allResults whether a request shows the result of every change that it made.
+     */
+    public UserToasts(final List<ToastTexts> texts, final Clock clock, final boolean allResults) {
         this.texts = List.copyOf(texts);
         this.clock = clock;
+        this.allResults = allResults;
     }
 
     /**
@@ -95,7 +112,7 @@ public class UserToasts {
         }
     }
 
-    private static void collect(final UserToastRequested toast) {
+    private void collect(final UserToastRequested toast) {
         try {
             if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes current) {
                 add(current.getRequest(), toast);
@@ -108,16 +125,23 @@ public class UserToasts {
         }
     }
 
-    /** One action shows one result: the first success of a request counts, for example the created arbitration. */
-    private static void add(final HttpServletRequest request, final UserToastRequested toast) {
+    /**
+     * One action shows one result: the first success of a request counts, for example the created arbitration. With
+     * {@code allResults}, every message counts once.
+     */
+    private void add(final HttpServletRequest request, final UserToastRequested toast) {
         List<UserToastRequested> requested = new ArrayList<>(requested(request));
-        boolean result = toast.severity() == UserToastRequested.Severity.SUCCESS;
-        if (result && requested.stream().anyMatch(other -> other.severity() == toast.severity())) {
-            log.debug("Toast not shown: the request has a result already. code={}", toast.code());
+        if (allResults ? requested.contains(toast) : hasResult(requested, toast)) {
+            log.debug("Toast not shown: the request has this message or a result already. code={}", toast.code());
             return;
         }
         requested.add(toast);
         request.setAttribute(REQUEST_ATTRIBUTE, List.copyOf(requested));
+    }
+
+    private static boolean hasResult(final List<UserToastRequested> requested, final UserToastRequested toast) {
+        return toast.severity() == UserToastRequested.Severity.SUCCESS
+                && requested.stream().anyMatch(other -> other.severity() == toast.severity());
     }
 
     @SuppressWarnings("unchecked")
@@ -216,13 +240,36 @@ public class UserToasts {
                 : Optional.ofNullable(context.getBeanProvider(UserToasts.class).getIfAvailable());
     }
 
+    /**
+     * Looks whether the page of a request will show toasts, without taking them, for example to leave out a message that
+     * would only repeat a known state beside the result of an action.
+     *
+     * @param request the request whose page is rendered later.
+     * @return whether toasts of the request or of a redirect wait for the page.
+     */
+    public static boolean waitFor(final HttpServletRequest request) {
+        return find(request).map(toasts -> !requested(request).isEmpty() || toasts.waitInSession(request))
+                .orElse(false);
+    }
+
+    private boolean waitInSession(final HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Instant oldest = clock.instant().minus(LIFETIME);
+        String path = path(request);
+        return session != null && waiting(session).stream()
+                .anyMatch(toast -> toast.target().equals(path) && !toast.created().isBefore(oldest));
+    }
+
+    private static String path(final HttpServletRequest request) {
+        return normalized(request.getRequestURI().substring(request.getContextPath().length()));
+    }
+
     /** Takes the toasts of the request and those in the session that wait for its page; each is taken once. */
     private List<UserToastRequested> take(final HttpServletRequest request) {
         List<UserToastRequested> result = new ArrayList<>();
         HttpSession session = request.getSession(false);
         if (session != null) {
-            result.addAll(takeWaiting(session, normalized(request.getRequestURI()
-                    .substring(request.getContextPath().length()))));
+            result.addAll(takeWaiting(session, path(request)));
         }
         result.addAll(requested(request));
         request.removeAttribute(REQUEST_ATTRIBUTE);
@@ -261,14 +308,22 @@ public class UserToasts {
     private List<ToastView> views(final List<UserToastRequested> toasts, final Locale locale) {
         var titles = MessageTexts.forLocale(locale);
         List<ToastView> result = new ArrayList<>();
+        int before = 0;
         for (UserToastRequested toast : toasts) {
             ToastSeverity severity = ToastSeverity.valueOf(toast.severity().name());
-            texts.stream().map(source -> source.text(toast.code(), toast.arguments(), locale))
-                    .flatMap(Optional::stream).findFirst().ifPresentOrElse(
-                            text -> result.add(ToastView.builder().code(toast.code()).severity(severity)
-                                    .title(titles.apply("messages.severity." + severity.key())).text(text)
-                                    .visible(true).build()),
-                            () -> log.warn("Toast not shown: no text for its code. code={}", toast.code()));
+            Optional<String> text = texts.stream().map(source -> source.text(toast.code(), toast.arguments(), locale))
+                    .flatMap(Optional::stream).findFirst();
+            if (text.isEmpty()) {
+                log.warn("Toast not shown: no text for its code. code={}", toast.code());
+                continue;
+            }
+            ToastView view = ToastView.builder().code(toast.code()).severity(severity)
+                    .title(titles.apply("messages.severity." + severity.key())).text(text.get()).before(before)
+                    .visible(true).build();
+            result.add(view);
+            if (allResults && view.autoHide()) {
+                before++;
+            }
         }
         return result;
     }

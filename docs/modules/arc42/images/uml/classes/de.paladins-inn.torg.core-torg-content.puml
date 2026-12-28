@@ -1022,6 +1022,7 @@ enum ToastSeverity {
 
 
 class ToastView {
+	{field} -before : int
 	{field} -code : String
 	{field} -id : String
 	{field} -notificationId : String
@@ -1030,6 +1031,7 @@ class ToastView {
 	{field} -visible : boolean
 	{method} +action () : ToastAction
 	{method} +autoHide () : boolean
+	{method} +before () : int
 	{method}  {static} +builder () : ToastViewBuilder
 	{method} +code () : String
 	{method} +delayMs () : int
@@ -1046,6 +1048,7 @@ class ToastView {
 
 
 class ToastViewBuilder {
+	{field} -before : int
 	{field} -code : String
 	{field} -id : String
 	{field} -notificationId : String
@@ -1053,6 +1056,7 @@ class ToastViewBuilder {
 	{field} -title : String
 	{field} -visible : boolean
 	{method} +action ( action : ToastAction ) : ToastViewBuilder
+	{method} +before ( before : int ) : ToastViewBuilder
 	{method} +build () : ToastView
 	{method} +code ( code : String ) : ToastViewBuilder
 	{method} +id ( id : String ) : ToastViewBuilder
@@ -1090,7 +1094,13 @@ class TorgImagesProperties {
 
 class TorgMessagesAutoConfiguration {
 	{method} ~torgUserToastConfigurer ( toasts : UserToasts ) : WebMvcConfigurer
-	{method} ~torgUserToasts ( texts : ObjectProvider , clock : ObjectProvider ) : UserToasts
+	{method} ~torgUserToasts ( texts : ObjectProvider , clock : ObjectProvider , properties : TorgMessagesProperties ) : UserToasts
+}
+
+
+class TorgMessagesProperties {
+	{field} {static} +PREFIX : String
+	{field} +allResults : boolean
 }
 
 
@@ -1151,23 +1161,28 @@ class UserToasts {
 	{field} {static} ~LIFETIME : Duration
 	{field} {static} ~REQUEST_ATTRIBUTE : String
 	{field} {static} ~SESSION_ATTRIBUTE : String
+	{field} -allResults : boolean
 	{field} -clock : Clock
 	{field} -json : JsonMapper
 	{field} {static} -log : Logger
 	{field} -texts : List
-	{method}  {static} -add ( request : HttpServletRequest , toast : UserToastRequested ) : void
+	{method} -add ( request : HttpServletRequest , toast : UserToastRequested ) : void
 	{method} +answer ( request : HttpServletRequest , response : HttpServletResponse , locale : Locale ) : void
-	{method}  {static} -collect ( toast : UserToastRequested ) : void
+	{method} -collect ( toast : UserToastRequested ) : void
 	{method}  {static} +find ( request : HttpServletRequest ) : Optional
 	{method}  {static} +forPage ( locale : Locale ) : List
+	{method}  {static} -hasResult ( requested : List , toast : UserToastRequested ) : boolean
 	{method} +keep ( request : HttpServletRequest , target : String ) : boolean
 	{method}  {static} -normalized ( path : String ) : String
 	{method} +on ( toast : UserToastRequested ) : void
+	{method}  {static} -path ( request : HttpServletRequest ) : String
 	{method}  {static} +publish ( request : HttpServletRequest , toast : UserToastRequested ) : Optional
 	{method}  {static} -requested ( request : HttpServletRequest ) : List
 	{method} -take ( request : HttpServletRequest ) : List
 	{method} -takeWaiting ( session : HttpSession , path : String ) : List
 	{method} -views ( toasts : List , locale : Locale ) : List
+	{method}  {static} +waitFor ( request : HttpServletRequest ) : boolean
+	{method} -waitInSession ( request : HttpServletRequest ) : boolean
 	{method}  {static} -waiting ( session : HttpSession ) : ArrayList
 }
 

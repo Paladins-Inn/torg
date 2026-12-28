@@ -11,7 +11,8 @@
  * Toasts
  * - The toast region of the layout ([data-torg-toast-region]) carries the texts and settings as data attributes.
  * - INFO and SUCCESS close themselves after 6000 ms; WARNING, ERROR, and every toast with an action stay. Bootstrap
- *   pauses the delay while the pointer or the focus is on the toast.
+ *   pauses the delay while the pointer or the focus is on the toast. A rendered toast brings its delay (data-bs-delay):
+ *   it is longer if the page shows the results of several changes, so the user reads one toast after the other.
  * - A toast has no live role: its title and text are announced once through the one live region of the layout. It never
  *   takes the focus. When a toast closes while it has the focus, the focus moves to the next toast, otherwise to the
  *   main landmark.
@@ -173,7 +174,10 @@
             });
             // The server rendered the toast visible; Bootstrap shows it again with its own transition and timer.
             el.classList.remove('show');
-            window.bootstrap.Toast.getOrCreateInstance(el, { autohide: autoHide, delay: AUTO_HIDE_DELAY_MS }).show();
+            window.bootstrap.Toast.getOrCreateInstance(el, {
+                autohide: autoHide,
+                delay: parseInt(el.getAttribute('data-bs-delay'), 10) || AUTO_HIDE_DELAY_MS
+            }).show();
         } else {
             el.classList.add('show');
         }

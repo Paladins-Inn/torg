@@ -108,7 +108,8 @@ The following table describes these modules.
   The shared messages to users have the JTE template sources `torg/messages/*.jte` (toast region, toast, bell, and the
   row of the profile button and the bell), the view `ToastView` with `ToastSeverity`, the texts `MessageTexts` from the
   bundle `i18n/torg-messages`, the script `/torg/js/messages.js`, and the stylesheet `/torg/css/messages.css`
-  ({adr-024}).
+  ({adr-024}). `UserToasts` delivers the toasts of a request; with `torg.messages.all-results`, a request shows the
+  result of every change instead of the first one only.
   The article function has `ArticleFileParser`, `ClassPathArticleRepository` with language variants
   `<slug>.<lang>.md`, `ArticleRenderer`, and the shared JTE template source `torg/articles/article.jte`.
   `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).

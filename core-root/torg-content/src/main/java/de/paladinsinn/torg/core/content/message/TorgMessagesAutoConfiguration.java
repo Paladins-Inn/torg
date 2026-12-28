@@ -10,6 +10,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -22,11 +23,14 @@ import java.time.Clock;
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(TorgMessagesProperties.class)
 public class TorgMessagesAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
-    UserToasts torgUserToasts(final ObjectProvider<ToastTexts> texts, final ObjectProvider<Clock> clock) {
-        return new UserToasts(texts.orderedStream().toList(), clock.getIfAvailable(Clock::systemUTC));
+    UserToasts torgUserToasts(final ObjectProvider<ToastTexts> texts, final ObjectProvider<Clock> clock,
+                              final TorgMessagesProperties properties) {
+        return new UserToasts(texts.orderedStream().toList(), clock.getIfAvailable(Clock::systemUTC),
+                properties.isAllResults());
     }
 
     @Bean

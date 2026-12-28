@@ -41,6 +41,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -262,6 +263,73 @@ class UserToastsTest {
         publish(Severity.INFO, "hint");
 
         assertThat(codes()).containsExactly("first", "arbitration-saved", "hint");
+    }
+
+    /** An application whose requests make several changes ({@code torg.messages.all-results}). */
+    private UserToasts showingAllResults() {
+        return new UserToasts(List.of((code, arguments, locale) -> Optional.of(code)), CLOCK, true);
+    }
+
+    @Test
+    void anApplicationMayShowEveryResultOfARequestOnceAndInItsOrder() {
+        var request = request("/a", session);
+        var all = showingAllResults();
+        for (UserToastRequested toast : List.of(UserToastRequested.of(Severity.SUCCESS, "image-added"),
+                UserToastRequested.of(Severity.SUCCESS, "saved"), UserToastRequested.of(Severity.WARNING, "unsaved"),
+                UserToastRequested.of(Severity.SUCCESS, "saved"), UserToastRequested.of(Severity.SUCCESS, "saved", 2),
+                UserToastRequested.of(Severity.WARNING, "unsaved"), UserToastRequested.of(Severity.INFO, "hint"))) {
+            all.on(toast);
+        }
+        var response = new MockHttpServletResponse();
+        all.answer(request, response, Locale.ENGLISH);
+
+        assertThat(Pattern.compile("\"code\":\"([^\"]+)\"").matcher(response.getHeader("HX-Trigger")).results()
+                .map(found -> found.group(1))).containsExactly("image-added", "saved", "unsaved", "saved", "hint");
+    }
+
+    @Test
+    void theToastsOfSeveralResultsLeaveTimeToReadOneAfterTheOther() {
+        try (var application = new AnnotationConfigWebApplicationContext()) {
+            application.addBeanFactoryPostProcessor(
+                    beans -> beans.registerSingleton("toasts", showingAllResults()));
+            application.setServletContext(servlets);
+            application.refresh();
+            servlets.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, application);
+            request("/a", session);
+            for (var severity : List.of(Severity.SUCCESS, Severity.WARNING, Severity.INFO)) {
+                application.publishEvent(UserToastRequested.of(severity, "first"));
+            }
+            application.publishEvent(UserToastRequested.of(Severity.SUCCESS, "last"));
+
+            assertThat(UserToasts.forPage(Locale.ENGLISH)).extracting(ToastView::delayMs)
+                    .containsExactly(6000, 0, 12000, 18000);
+        }
+    }
+
+    @Test
+    void theFirstResultAloneHasTheUsualTime() {
+        request("/a", session);
+        publish(Severity.INFO, "hint");
+        publish(Severity.SUCCESS, "saved");
+
+        assertThat(UserToasts.forPage(Locale.ENGLISH)).extracting(ToastView::delayMs).containsExactly(6000, 6000);
+    }
+
+    @Test
+    void aPageLearnsThatToastsWaitForItWithoutTakingThem() {
+        assertThat(UserToasts.waitFor(request("/a", null))).isFalse();
+        toasts.keep(asking("a-saved"), "/a");
+
+        assertThat(UserToasts.waitFor(request("/b", session))).as("another page").isFalse();
+        assertThat(UserToasts.waitFor(request("/a", session))).isTrue();
+        assertThat(codes()).containsExactly("a-saved");
+        assertThat(UserToasts.waitFor(request("/a", session))).as("taken").isFalse();
+        assertThat(UserToasts.waitFor(asking("same-request"))).isTrue();
+        assertThat(UserToasts.waitFor(new MockHttpServletRequest())).as("no application").isFalse();
+
+        toasts.keep(asking("late"), "/a");
+        CLOCK.now = CLOCK.now.plus(UserToasts.LIFETIME).plus(Duration.ofSeconds(1));
+        assertThat(UserToasts.waitFor(request("/a", session))).as("too old").isFalse();
     }
 
     @Test

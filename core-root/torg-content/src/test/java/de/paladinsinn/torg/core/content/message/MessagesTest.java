@@ -189,6 +189,16 @@ class MessagesTest {
         }
 
         @Test
+        void aRenderedToastBringsItsDelay() {
+            Page page = open(UiDevice.DESKTOP, true, "");
+            page.evaluate("html => TorgMessages.append(html)", render("toast", Map.of("toast",
+                    toast(ToastSeverity.SUCCESS).before(2).build())));
+
+            assertThat(page.evaluate("() => bootstrap.Toast.getInstance(document.querySelector('.toast'))._config.delay"))
+                    .isEqualTo(18000);
+        }
+
+        @Test
         void aToastWithoutTheFocusLeavesTheFocusWhereItIs() {
             Page page = open(UiDevice.DESKTOP, true, "", ToastSeverity.ERROR);
             page.locator("#field").focus();

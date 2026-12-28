@@ -61,7 +61,7 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      Session with `repository-type: default` does not deliver.
 
 4. **Severity Semantics, Surface Isolation, Security, and Logging**:
-   * `INFO` and `SUCCESS` toasts auto-dismiss after `6000 ms` while remaining manually closeable; `WARNING` and `ERROR` toasts are sticky until explicitly closed. A toast with an action stays until it is closed, whatever its severity.
+   * `INFO` and `SUCCESS` toasts auto-dismiss after `6000 ms` (several results of one request: decision 9) while remaining manually closeable; `WARNING` and `ERROR` toasts are sticky until explicitly closed. A toast with an action stays until it is closed, whatever its severity.
    * A toast has no live role of its own. Both layouts of the Torg Codex have one polite live region, and the script announces the title and the text of each toast once through it, also for a toast rendered into a loaded page. A toast never takes the focus; when a focused toast closes, the focus moves to the next toast or to the main landmark.
    * A failed htmx request that shows nothing (an error answer that is not swapped, a network error, or a timeout) shows the client-side error toast "Request failed" and announces it. A target that reports its failures itself, such as the catalog results or the editorial preview, is excluded.
    * Optional actions (`RELOAD_CURRENT_PAGE` and validated root-relative `NAVIGATE_URL`) never trigger unsolicited mid-reading page replacement.
@@ -157,8 +157,15 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * If the history entry of an action cannot be written, the user who acted gets the `WARNING` toast
      `history-entry-missing` in addition to the result ({adr-053}). It appears once for an action, whatever the number of
      missing entries.
-   * One request shows at most one `SUCCESS` toast, so the consequences of an action show none of their own. A change
-     that changes nothing has no event and no toast.
+   * By default, one request shows at most one `SUCCESS` toast, the first one. So the consequences of an action show none
+     of their own. A change that changes nothing has no event and no toast.
+   * An application sets `torg.messages.all-results` if one click of its users makes several changes. One request then
+     shows the message of every change that it stored, in the order of the changes. Two messages with the same severity,
+     code, and arguments show once. If a later step of the request is refused, the messages of the stored steps still
+     show, and the refusal is an error in the page. Core Earth News sets the option ({adr-065}). The Torg Codex and the
+     DCIS do not set it.
+   * With this option, the toasts of a page that close themselves do so one after the other: the first one after
+     `6000 ms`, and each further one `6000 ms` later. So the user has the time to read all of them.
    * A page that is rendered in the same request shows its toasts at once. A redirect keeps them in the session for the
      path that it leads to, for at most two minutes. The answer to an HTMX request carries them in the header
      `HX-Trigger` with the event `torg:toasts`. Each toast is delivered once: a reload and the back button show none.
@@ -212,6 +219,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Changed decision 9: an application can show the result of every change of a request instead of the first one
+(`torg.messages.all-results`), and these toasts close themselves one after the other.
 | 2026-12-28
 | Changed decision 9: a missing history entry shows the toast `history-entry-missing` to the user who acted ({adr-053}).
 | 2026-12-27
