@@ -9,6 +9,7 @@ nav:
 asciidoc:
   attributes:
     system: <code>torg utilities</code>
-    codex: <code>torg codex</code>
+    codex: <code>codex</code>
     dcis: <code>DCIS</code>
-    torgen: <code>torgen</code>
+    cen: <code>Core Earth News</code>
+    torgen: <code>TORGen</code>

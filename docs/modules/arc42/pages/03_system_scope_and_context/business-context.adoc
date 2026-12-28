@@ -1,14 +1,6 @@
 = Business Context
 include::partial$config.adoc[]
 
-== Torg Codex
-
-Players can read the Torg Codex in the web reader, through the REST API and in Discord.
-The Discord bot is not a separate system: it is an inbound adapter inside the Torg Codex ({adr-038}).
-Discord calls the signed HTTPS endpoint `/discord/interactions` of the Torg Codex for every slash command, and the
-Torg Codex calls the Discord REST API to register its commands and to send follow-up messages.
-Players register their DriveThruRPG API key with the bot (`/codex register`); ownership is then resolved by the
-same DriveThruRPG integration as for the web reader.
 
 .The business context of {system}.
 [plantuml,business-context]
@@ -18,191 +10,86 @@ same DriveThruRPG integration as for the web reader.
 skinparam actorStyle awesome
 
 together {
-  :Player: as player <<Human>>
   :Editor: as editor <<Human>>
-  :Editor-in-Chief: as chief <<Human>>
+  :Orga: as orga <<Human>>
+  :Judge: as judge <<Human>>
+  :GM: as gm <<Human>>
+  :Player: as player <<Human>>
+}
+:Admin: as admin <<Human>>
 
-  editor .l.|> player : is a
-  chief  .r.|> editor : is a
-  chief  <-r-> editor : verify ownership of publication (out-of-band)
+rectangle <<External Services>> {
+  [DriveThruRPG] as drivetrhu
+  [Torganized Play SSO] as sso
+  [Discord] as discord
+  [Mail] as mail
 }
 
-rectangle <<External>> {
-  [DriveThruRPG] as drivetrhu << External Service >>
-  [Torganized Play SSO] <<SSO>> as sso
-  [Discord] as discord << External Service >>
+component "Torganized Play" as tp {
+    [codex] as codex <<Service>>
+    [dcis] as dcis <<Service>>
+    [cen] as cen <<Service>>
+
+    dcis -u-> cen : event data
 }
 
-[torg-codex] as codex <<Service>>
+player --> codex : OIDC\nDriveThruRPG API-Key\nAPI-Key
+player --> dcis : OIDC\nAPI-Key
+player --> cen : no-auth
+player --> discord : /codex commands\n/dcis commands\n/cen commands
 
-player --> codex : read\nDriveThruRPG API-Key
-player --> discord : /codex commands
-discord --> codex : interactions (HTTPS, signed)
-codex --> discord : command registration,\nfollow-up messages
+gm -> dcis : OIDC\nAPI-Key
+orga --> dcis : OIDC\nAPI-Key
+judge --> dcis : OIDC\nAPI-Key
 
-editor --> sso : registers with
-editor --> codex : edit with OIDC
+editor --> codex : OIDC\nDriveThruRPG API-Key\nAPI-Key
+editor --> cen : OIDC\nAPI-Key
 
-chief --> sso : appoints editors\nassigns editors to publications
+admin --> tp : OIDC\nAPI-Key
 
-codex --> sso : roles for editors
-codex --> drivetrhu : publications purchased
+tp -d-> discord : command registration,\nfollow-up messages
+tp -d-> sso : roles
+tp -d-> mail: notifications
+codex -d-> drivetrhu : publications purchased
 
-@enduml
-----
-
-[plantuml,usecases]
-----
-@startuml usecases
-
-skinparam actorStyle awesome
-left to right direction
-
-actor "Editor" as editor
-actor "Player" as player
-actor "Editor in Chief" as chief
-
-editor .l.|> player : is a
-chief .l.|> editor : is a
-
-rectangle "Public UI" {
-    usecase "Read Entry" as readEntry
-    usecase "Read List" as readList
-    usecase "Read Publication" as readPublication
-}
-
-rectangle "Admin UI" {
-  usecase "Create Entry" as createEntry
-  usecase "Manage Entry" as manageEntry
-  usecase "Delete Entry" as deleteEntry
-
-  usecase "Create List" as createList
-  usecase "Manage List" as manageList
-  usecase "Delete List" as deleteList
-
-  usecase "Create Publication" as createPublication
-  usecase "Manage Publication" as managePublication
-  usecase "Delete Publication" as deletePublicaiton
-}
-
-rectangle "IAM" {
- usecase "Appoint Editor" as manageEditor
- usecase "Remove Editor" as removeEditor
-}
-
-player --> readEntry
-player --> readList
-player --> readPublication
-
-editor --> createEntry
-editor --> manageEntry
-editor --> deleteEntry
-editor --> createList
-editor --> manageList
-editor --> deleteList
-
-chief --> createPublication
-chief --> managePublication
-chief --> deletePublicaiton
-chief --> manageEditor
-chief --> removeEditor
+discord -u-> tp : interactions (HTTPS, signed)
 
 @enduml
 ----
 
 
-== Delphi Council Information System
+== {codex}
 
-.The business context of the DCIS.
-[plantuml,business-context,svg]
-----
-@startuml
-skinparam actorStyle awesome
-
-together {
-  :GM: as gm << Human >>
-  :Judge: as judge << Human >>
-  :Orga: as orga << Human >>
-  :Admin: as admin << Human >>
-
-  together {
-    :Player: as player << Human >>
-
-    rectangle <<External>> {
-      :Foundry VTT: as foundry << System >>
-      :Discord: as discord << System >>
-    }
-  }
-}
+Players can read the Torg Codex in the web reader, through the REST API and in Discord.
+The Discord bot is not a separate system: it is an inbound adapter inside the Torg Codex ({adr-038}).
+Discord calls the signed HTTPS endpoint `/discord/interactions` of the Torg Codex for every slash command, and the
+Torg Codex calls the Discord REST API to register its commands and to send follow-up messages.
+Players register their DriveThruRPG API key with the bot (`/codex register`); ownership is then resolved by the
+same DriveThruRPG integration as for the web reader.
 
 
-gm    .d.|> player : is a
-judge .d.|> player : is a
-orga  .d.|> player : is a
-admin .d.|> player : is a
+== {dcis}
+The {dcis} is the Torg Organized Play event management system.
+It is used by players, gamemasters, judges and organizers to manage events and campaigns.
 
-together {
-  rectangle "Application Layer" {
-    :UI Layer: as ui << Virtual >>
-    :API Layer: as api << Virtual >>
-  }
-}
 
-rectangle "Delphi Council Information System" {
-    :DCIS Arbitration: as arbitration << System >>
-    :DCIS Operatives: as operatives << System >>
-    :DCIS Gaming: as gaming << System >>
-    :DCIS Threats: as threats << System >>
-    :DCIS Users: as users << System >>
-}
+== {cen}
+The {cen} is the Torg Organized Play news system.
+It is used by players to follow the campaign and to read news articles about the Torg Organized Play campaign.
+The basis are the outcomes of the events managed in the {dcis}.
+The editorial staff of the {cen} uses this information to write news articles about the campaign and to publish them in the {cen}.
 
-rectangle "Torg Codex" {
-    :Torg Codex: as codex << System >>
-}
+== {torgen}
+{torgen} is the (planned) Torg Generator.
+Characters, NPCs, ad-hoc adventures, items and other TORG content will be offered by the system to players and gamemasters.
 
-broker as "Messaging Broker" << Asynchronus >>
-mail as "Mailserver" << External Service >>
+== External Services
+The {system} integrates with several external services.
 
-player --> discord : uses
-player --> ui : uses
-player --> foundry : uses
-admin --> sso : configures
+SSO:: The SSO is provided by `keycloak` operated by https://www.kaiserpfalz-edv.de[Kaiserpfalz EDV-Service].
 
-foundry --> api
-discord --> codex : interactions\n(inbound adapter, ADR-038)
-codex --> discord : follow-up messages
+DriveThruRPG:: The {codex} uses the DriveThruRPG API to verify ownership of publications to provide access to the content of the publications in the web reader, Discord, and via the REST API.
 
-ui --> users
-ui --> arbitration
-ui --> operatives
-ui --> gaming
-ui --> threats
-ui --> codex
+Discord:: The systems integrate with Discord to provide notifications and access to the different systems via slash commands.
 
-api --> users
-api --> arbitration
-api --> operatives
-api --> gaming
-api --> threats
-api --> codex
-
-mail <-- users : sends email
-mail --> player : sends email
-discord <-- users : sends message
-
-users <-.-> broker
-arbitration <-.-> broker
-operatives <-.-> broker
-gaming <-.-> broker
-threats <-.-> broker
-codex <-.-> broker
-
-sso <-- player : logs into
-sso <-.- users
-sso <-.- arbitration
-sso <-.- operatives
-sso <-.- gaming
-sso <-.- threats
-sso <-.- codex
-@enduml
-----
+SMTP:: The systems integrate with mail to provide notifications to users.
