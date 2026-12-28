@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.core.i18n.time.UserTimeZoneProvider;
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.api.UserProfileApiController;
 import de.paladinsinn.torg.core.security.api.UserProfileApiExceptionHandler;
@@ -20,30 +21,50 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.ProfileExtensions;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
+import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.UserProfileApiKeyPagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesExceptionHandler;
 import de.paladinsinn.torg.core.security.web.UserProfileViews;
 import de.paladinsinn.torg.core.security.web.UserProfileWebSettings;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Clock;
 import java.time.Period;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** The opt-in registration of the shared profile pages and of the REST API of the user profiles (ADR-064). */
 class TorgSecurityWebAndApiConfigurationTest {
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withUserConfiguration(Ports.class, TorgSecurityWebConfiguration.class, TorgSecurityApiConfiguration.class);
+
+    @AfterEach
+    void removeRequestAndSignIn() {
+        RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void bothAreOffByDefault() {
@@ -106,6 +127,43 @@ class TorgSecurityWebAndApiConfigurationTest {
                     assertThat(context.getBean(UserProfileWebSettings.class).notificationChannel()).isTrue();
                     assertThat(context.getBean(UserProfileWebSettings.class).publicVisibility()).isFalse();
                 });
+    }
+
+    @Test
+    void aSignedInUserHasTheTimeZoneOfTheOwnProfile() {
+        runner.withPropertyValues("torg.security.web.enabled=true").run(context -> {
+            UserTimeZoneProvider zone = context.getBean(UserTimeZoneProvider.class);
+            assertThat(zone.timeZoneId(new MockHttpServletRequest())).isEmpty();
+
+            SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(Jwt.withTokenValue("t")
+                    .header("alg", "none").subject("syn").claim("iss", "https://issuer.test").build(), List.of(), "syn"));
+            when(context.getBean(UserProfileQuery.class).findOwn(any()))
+                    .thenReturn(Optional.of(UserProfile.builder().timeZone("Europe/Berlin").build()));
+            assertThat(zone.timeZoneId(new MockHttpServletRequest())).contains("Europe/Berlin");
+        });
+    }
+
+    @Test
+    void aNewProfileGetsTheTimeZoneOfTheBrowser() {
+        runner.withPropertyValues("torg.security.web.enabled=true").run(context -> {
+            LoginTimeZoneSource zone = context.getBean(LoginTimeZoneSource.class);
+            assertThat(zone.current()).as("outside a request").isEmpty();
+
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            assertThat(zone.current()).as("without the cookie").isEmpty();
+            request.setCookies(new Cookie("TORG_TZ", "Europe%2FBerlin"));
+            assertThat(zone.current()).contains("Europe/Berlin");
+        });
+    }
+
+    @Test
+    void anApplicationReplacesTheTimeZones() {
+        runner.withPropertyValues("torg.security.web.enabled=true")
+                .withBean(LoginTimeZoneSource.class, () -> Optional::empty)
+                .withBean(UserTimeZoneProvider.class, () -> request -> Optional.empty())
+                .run(context -> assertThat(context).hasSingleBean(LoginTimeZoneSource.class)
+                        .hasSingleBean(UserTimeZoneProvider.class));
     }
 
     @Test
@@ -182,6 +240,11 @@ class TorgSecurityWebAndApiConfigurationTest {
         @Bean
         SecurityCallerFactory callers() {
             return new SecurityCallerFactory(Fixtures.catalogue());
+        }
+
+        @Bean
+        TorgI18nProperties i18n() {
+            return new TorgI18nProperties();
         }
 
         @Bean

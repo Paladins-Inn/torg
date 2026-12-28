@@ -11,13 +11,13 @@ import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBar;
 import de.paladinsinn.torg.core.content.systeminformation.SystemInformationBarView;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -94,12 +94,12 @@ public class DcisViewMapper {
     }
 
     /**
-     * @param profiles the queries of the user profiles; the sidebar shows the name of the own profile.
+     * @param profiles the own profile of a request; the sidebar shows the name of the own profile.
      */
     // Setter injection: the constructor of this class is the one of its tests.
     @Autowired(required = false)
-    void setUserProfiles(final UserProfileQuery profiles) {
-        this.ownProfiles = new OwnProfiles(profiles);
+    void setOwnProfiles(final OwnProfiles profiles) {
+        this.ownProfiles = profiles;
     }
 
     /**
@@ -147,7 +147,7 @@ public class DcisViewMapper {
     /** The name of the own profile (ADR-056); an HTMX request renders no sidebar and needs no query for it. */
     private String userName(final HttpServletRequest request, final OperativeCaller caller) {
         return ownProfiles == null || PageRequests.isHtmx(request) ? caller.name()
-                : ownProfiles.displayName(request, caller);
+                : ownProfiles.displayName(request, caller.name());
     }
 
     /** The bar for the language of the page: every visitor sees it, anonymous visitors too (ADR-059). */

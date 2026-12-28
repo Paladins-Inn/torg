@@ -110,7 +110,7 @@ public class ArbitrationNotificationListener {
                     linkTo(arbitration.get()));
             List<UserProfile> admins = profiles.findAll(new UserProfileSearch(UserRole.ADMIN, true, null, null, false));
             admins.stream()
-                    .filter(UserNotificationsRecipients::isActive)
+                    .filter(UserProfile::isActive)
                     .forEach(admin -> request(ArbitrationTemplates.WITHOUT_JUDGE, admin.getId(), model,
                             event.arbitration()));
         });

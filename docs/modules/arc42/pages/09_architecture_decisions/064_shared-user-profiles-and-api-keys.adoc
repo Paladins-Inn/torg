@@ -153,8 +153,9 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   still reaches the user if the preferred channel has no address or fails. The user MAY choose a channel without an
   address; the profile pages then show a note that the other channel is used. Managers of a profile neither see nor
   change the choice, like the contact data. The history records the change by the field name only.
-. **Time zone.** The application supplies the time zone of the profile to the web UI as `UserTimeZoneProvider`
-  ({adr-044}), like the DCIS.
+. **Time zone.** `torg-security` supplies the time zone of the profile to the web UI of every application as
+  `UserTimeZoneProvider` ({adr-044}). A new profile gets the time zone of the browser of the login request, or UTC
+  without it. An application MAY replace both.
 . **Lifecycle.** Closing a profile sets `closed_at` and `purge_after` three years later. A profile with
   `retention_hold` is not deleted. An admin locks a profile with the soft lock: a locked profile gets no role of the
   profile at its sign-in, and its API keys are refused.
@@ -608,6 +609,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| `torg-security` supplies the time zone of the profile and of the browser of the login, so the applications keep no
+  copy.
 | 2026-12-28
 | One scheduled job of `torg-security` purges the closed profiles in every application. The Torg Codex deletes in the
   application too; its command-line job `editorial-account-purge` stays for one release.

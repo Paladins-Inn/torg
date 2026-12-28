@@ -1457,13 +1457,6 @@ class BriefingViewMapper {
 }
 
 
-class BrowserTimeZone {
-	{field} -properties : TorgI18nProperties
-	{method} +current () : Optional
-	{method}  {static} -decode ( value : String ) : Optional
-}
-
-
 class CalendarMonths {
 	{field} -clock : Clock
 	{method} +end ( month : YearMonth ) : OffsetDateTime
@@ -1854,7 +1847,6 @@ class DcisViewMapper {
 	{method} +list ( frame : Frame , filter : OperativeFilter , page : Page ) : ListView
 	{method} -ownerOf ( operative : Operative ) : String
 	{method} -pageUrl ( frame : Frame , filter : OperativeFilter , page : int ) : String
-	{method} ~setUserProfiles ( profiles : UserProfileQuery ) : void
 	{method} -status ( operative : Operative ) : String
 	{method}  {static} -stored ( operative : Operative ) : OperativeFormInput
 	{method} -systemInformationBar () : SystemInformationBarView
@@ -4024,7 +4016,7 @@ class ImageFields {
 	{method} +discard ( image : Image , caller : OperativeCaller ) : void
 	{method} +frame ( field : String , target : UUID , uploaded : boolean , caller : OperativeCaller ) : void
 	{method} +resolve ( url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
-	{method} +resolve ( field : String , url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
+	{method} +resolve ( field : String , before : String , url : String , file : MultipartFile , remove : boolean , caller : OperativeCaller , errors : List ) : Image
 }
 
 
@@ -5950,7 +5942,6 @@ class PageRequests {
 
 
 class Paging {
-	{field} {static} +WINDOW : int
 	{field} -firstUrl : String
 	{field} -lastUrl : String
 	{field} -links : Map
@@ -6220,13 +6211,6 @@ class ProfileSystemInformationAuthorResolver {
 	{field} -profiles : UserProfileQuery
 	{method} +authorName ( authentication : Authentication ) : String
 	{method}  {static} +displayName ( profileName : String , userName : String ) : String
-}
-
-
-class ProfileTimeZoneProvider {
-	{field} -callers : OperativeCallerFactory
-	{field} -own : OwnProfiles
-	{method} +timeZoneId ( request : HttpServletRequest ) : Optional
 }
 
 
@@ -7253,7 +7237,6 @@ class UserProfileCommanderFactionsWriteDto {
 
 
 class UserProfileConfiguration {
-	{method} +loginTimeZoneSource ( browserTimeZone : BrowserTimeZone ) : LoginTimeZoneSource
 	{method} +userProfileDirectory ( profiles : UserProfilePersistencePort , extensions : UserProfileExtensionPersistencePort , dcisClock : Clock ) : SharedUserProfileDirectory
 	{method} +userProfileExtensionAdapter ( blacklists : UserProfileBlacklistRepository , factions : UserProfileCommanderFactionRepository ) : JpaUserProfileExtensionAdapter
 	{method} +userProfileService ( persistence : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock , catalog : CatalogReferencePort , arbitrations : ObjectProvider ) : UserProfileService

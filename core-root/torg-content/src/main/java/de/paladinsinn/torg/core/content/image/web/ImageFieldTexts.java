@@ -5,9 +5,9 @@
 
 package de.paladinsinn.torg.core.content.image.web;
 
+import de.paladinsinn.torg.core.content.text.BundleTexts;
+
 import java.util.Locale;
-import java.util.MissingResourceException;
-import java.util.ResourceBundle;
 import java.util.function.Function;
 
 /**
@@ -27,14 +27,6 @@ public final class ImageFieldTexts {
      * @return a function from key to text; an unknown key returns the key itself.
      */
     public static Function<String, String> forLocale(final Locale locale) {
-        var bundle = ResourceBundle.getBundle(BUNDLE, locale == null ? Locale.ROOT : locale,
-                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
-        return key -> {
-            try {
-                return bundle.getString(key);
-            } catch (MissingResourceException e) {
-                return key;
-            }
-        };
+        return BundleTexts.forLocale(BUNDLE, locale);
     }
 }

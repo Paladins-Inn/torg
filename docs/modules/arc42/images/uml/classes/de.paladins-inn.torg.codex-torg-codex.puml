@@ -164,13 +164,6 @@ class Autocomplete {
 }
 
 
-class BrowserTimeZone {
-	{field} -properties : TorgI18nProperties
-	{method} +current () : Optional
-	{method}  {static} -decode ( value : String ) : Optional
-}
-
-
 class CatalogAccessConfiguration {
 	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
 	{method} ~deckAccessPolicy () : DeckAccessPolicy
@@ -567,18 +560,9 @@ class CodexOidcAuthoritiesMapper {
 }
 
 
-class CodexProfileConfiguration {
-	{method} ~codexLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
-	{method} ~codexProfileTimeZoneProvider ( callers : SecurityCallerFactory , profiles : UserProfileQuery ) : ProfileTimeZoneProvider
-}
-
-
 class CodexProfileContacts {
 	{field} -profiles : UserProfilePersistencePort
 	{method} +contactOf ( profileId : UUID ) : Optional
-	{method}  {static} -destinations ( profile : UserProfile ) : List
-	{method}  {static} -discord ( discordId : String ) : Optional
-	{method}  {static} -email ( email : String ) : Optional
 }
 
 
@@ -2851,12 +2835,6 @@ class ProfileLayout {
 
 class ProfilePurgeConfiguration {
 	{method} ~formerIdentityCleanup ( formerIdentities : FormerIdentityPort ) : ProfilePurgeCleanup
-}
-
-
-class ProfileTimeZoneProvider {
-	{field} -own : OwnProfiles
-	{method} +timeZoneId ( request : HttpServletRequest ) : Optional
 }
 
 

@@ -5,9 +5,6 @@
 
 package de.paladinsinn.torg.codex.notifications;
 
-import de.paladinsinn.torg.core.notifications.api.Destination;
-import de.paladinsinn.torg.core.notifications.api.DiscordUserDestination;
-import de.paladinsinn.torg.core.notifications.api.EmailDestination;
 import de.paladinsinn.torg.core.notifications.api.UserContact;
 import de.paladinsinn.torg.core.notifications.api.UserContactResolver;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
@@ -16,8 +13,6 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,37 +33,7 @@ public class CodexProfileContacts implements UserContactResolver {
     @Override
     public Optional<UserContact> contactOf(final UUID profileId) {
         return profiles.findById(profileId).filter(UserProfile::isActive)
-                .map(profile -> new UserContact(null, destinations(profile)));
-    }
-
-    private static List<Destination> destinations(final UserProfile profile) {
-        List<Destination> destinations = new ArrayList<>(2);
-        for (NotificationChannelPreference channel : profile.notificationChannelOrder()) {
-            (channel == NotificationChannelPreference.DISCORD ? discord(profile.getDiscordId())
-                    : email(profile.getEmail())).ifPresent(destinations::add);
-        }
-        return destinations;
-    }
-
-    private static Optional<Destination> discord(final String discordId) {
-        if (discordId == null || discordId.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(new DiscordUserDestination(discordId.strip()));
-        } catch (IllegalArgumentException invalid) {
-            return Optional.empty();
-        }
-    }
-
-    private static Optional<Destination> email(final String email) {
-        if (email == null || email.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(EmailDestination.of(email.strip()));
-        } catch (IllegalArgumentException invalid) {
-            return Optional.empty();
-        }
+                .map(profile -> UserContact.of(null, profile.getDiscordId(), profile.getEmail(),
+                        profile.notificationChannelOrder().getFirst() == NotificationChannelPreference.DISCORD));
     }
 }

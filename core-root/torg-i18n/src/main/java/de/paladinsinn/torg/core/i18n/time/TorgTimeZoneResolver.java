@@ -8,11 +8,8 @@ package de.paladinsinn.torg.core.i18n.time;
 import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Resolves the time zone of a request in this order (ADR-044):
@@ -58,27 +55,6 @@ public class TorgTimeZoneResolver implements TimeZoneResolver {
                 return zone.get();
             }
         }
-        return browserZone(request).orElse(properties.getTimeZone());
-    }
-
-    private Optional<ZoneId> browserZone(HttpServletRequest request) {
-        var cookies = request.getCookies();
-        if (cookies == null) {
-            return Optional.empty();
-        }
-        for (var cookie : cookies) {
-            if (properties.getTimeZoneCookieName().equals(cookie.getName())) {
-                return decode(cookie.getValue()).flatMap(TimeZones::parse);
-            }
-        }
-        return Optional.empty();
-    }
-
-    private static Optional<String> decode(String value) {
-        try {
-            return Optional.of(URLDecoder.decode(value, StandardCharsets.UTF_8));
-        } catch (IllegalArgumentException malformed) {
-            return Optional.empty();
-        }
+        return BrowserTimeZone.of(request, properties).orElse(properties.getTimeZone());
     }
 }

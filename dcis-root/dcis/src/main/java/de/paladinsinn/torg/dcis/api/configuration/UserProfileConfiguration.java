@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.dcis.api.profiles.SharedUserProfileDirectory;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
@@ -17,7 +16,6 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaUserProfileExten
 import de.paladinsinn.torg.dcis.data.repository.UserProfileBlacklistRepository;
 import de.paladinsinn.torg.dcis.data.repository.UserProfileCommanderFactionRepository;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
-import de.paladinsinn.torg.dcis.web.BrowserTimeZone;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -74,14 +72,5 @@ public class UserProfileConfiguration {
             final CatalogReferencePort catalog, final ObjectProvider<ArbitrationBlacklistNotice> arbitrations) {
         return new UserProfileService(persistence, new UserProfilePolicy(), events, dcisClock, catalog,
                 arbitrations.getIfAvailable(() -> ArbitrationBlacklistNotice.NONE));
-    }
-
-    /**
-     * @param browserTimeZone the time zone of the browser of the login request (ADR-044).
-     * @return the time zone of a profile that the first login creates in torg-security.
-     */
-    @Bean
-    public LoginTimeZoneSource loginTimeZoneSource(final BrowserTimeZone browserTimeZone) {
-        return browserTimeZone::current;
     }
 }

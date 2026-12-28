@@ -5,10 +5,9 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.dcis.application.port.Page;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.IntFunction;
 
@@ -26,9 +25,6 @@ import java.util.function.IntFunction;
  */
 public record Paging(int page, int pages, long total, String firstUrl, String previousUrl, String nextUrl,
                      String lastUrl, Map<Integer, String> links) {
-    /** The number of page numbers shown on each side of the current page. */
-    public static final int WINDOW = 2;
-
     /**
      * @param page  the found page (zero based).
      * @param urlOf the URL of a page, starting at 1.
@@ -47,18 +43,8 @@ public record Paging(int page, int pages, long total, String firstUrl, String pr
      */
     public static Paging of(final int current, final int totalPages, final long total,
                             final IntFunction<String> urlOf) {
-        int pages = Math.max(totalPages, 1);
-        Map<Integer, String> links = new LinkedHashMap<>();
-        for (int number = Math.max(1, current - WINDOW); number <= Math.min(pages, current + WINDOW); number++) {
-            links.put(number, urlOf.apply(number));
-        }
-        boolean first = current <= 1;
-        boolean last = current >= pages;
-        return new Paging(current, pages, total,
-                first ? null : urlOf.apply(1),
-                first ? null : urlOf.apply(current - 1),
-                last ? null : urlOf.apply(current + 1),
-                last ? null : urlOf.apply(pages),
-                Collections.unmodifiableMap(links));
+        PagerLinks links = PagerLinks.of(current, totalPages, urlOf);
+        return new Paging(links.page(), links.pages(), total, links.firstUrl(), links.previousUrl(), links.nextUrl(),
+                links.lastUrl(), links.links());
     }
 }

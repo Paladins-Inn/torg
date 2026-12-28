@@ -755,10 +755,12 @@ class TorgNotificationsProperties {
 
 class UserContact {
 	{field} -locale : Locale
+	{method}  {static} -destination ( address : String , factory : Function ) : Optional
 	{method} +destinations () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +locale () : Locale
+	{method}  {static} +of ( locale : Locale , discordId : String , email : String , discordFirst : boolean ) : UserContact
 	{method} +toString () : String
 }
 

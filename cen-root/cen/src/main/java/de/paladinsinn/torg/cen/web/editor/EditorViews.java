@@ -19,10 +19,10 @@ import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.web.CenFrames;
-import de.paladinsinn.torg.cen.web.Paging;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.content.markdown.MarkdownEditorView;
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
@@ -118,7 +118,7 @@ public class EditorViews {
         }
         return new WorkListPage(frame, factionChoices, states, kinds, filter.notice(),
                 t.text("editor.work-list.count", found.total()), jumps, groups,
-                Paging.of(found.page(), found.pages(), urlOf));
+                PagerLinks.of(found.page(), found.pages(), urlOf));
     }
 
     private WorkListPage.Entry entry(final EditorFrame frame, final EditorArticleSummary article) {

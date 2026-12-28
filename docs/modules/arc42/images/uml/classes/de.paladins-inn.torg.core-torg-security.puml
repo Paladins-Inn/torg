@@ -2287,7 +2287,9 @@ class TorgSecurityStartupCheck {
 
 
 class TorgSecurityWebConfiguration {
+	{method} ~torgLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
 	{method} ~torgOwnProfiles ( callers : SecurityCallerFactory , query : UserProfileQuery ) : OwnProfiles
+	{method} ~torgProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
 	{method} ~torgUserProfileApiKeyPagesController ( query : ApiKeyQuery , command : ApiKeyCommand , profiles : UserProfileQuery , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings , time : UserTime ) : UserProfileApiKeyPagesController
 	{method} ~torgUserProfilePagesController ( query : UserProfileQuery , command : UserProfileCommand , discord : DiscordLink , lifecycle : AccountLifecycle , access : ProfileAccess , callers : SecurityCallerFactory , views : UserProfileViews , settings : UserProfileWebSettings ) : UserProfilePagesController
 	{method} ~torgUserProfilePagesExceptionHandler ( settings : UserProfileWebSettings ) : UserProfilePagesExceptionHandler

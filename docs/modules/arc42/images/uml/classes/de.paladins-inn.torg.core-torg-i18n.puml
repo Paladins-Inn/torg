@@ -1,5 +1,11 @@
 @startuml
 
+class BrowserTimeZone {
+	{method}  {static} -decode ( value : String ) : Optional
+	{method}  {static} +of ( request : HttpServletRequest , properties : TorgI18nProperties ) : Optional
+}
+
+
 class DateTimeFields {
 	{field} -date : String
 	{field} -hour : String
@@ -212,8 +218,6 @@ class TorgLocaleResolver {
 
 class TorgTimeZoneResolver {
 	{field} {static} ~REQUEST_ATTRIBUTE : String
-	{method} -browserZone ( request : HttpServletRequest ) : Optional
-	{method}  {static} -decode ( value : String ) : Optional
 	{method} -resolve ( request : HttpServletRequest ) : ZoneId
 	{method} +resolveTimeZone ( request : HttpServletRequest ) : ZoneId
 }

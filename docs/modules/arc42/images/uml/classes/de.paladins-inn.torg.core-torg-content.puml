@@ -519,6 +519,29 @@ class MessageTexts {
 }
 
 
+class PagerLinks {
+	{field} {static} +WINDOW : int
+	{field} -firstUrl : String
+	{field} -lastUrl : String
+	{field} -links : Map
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +firstUrl () : String
+	{method} +hashCode () : int
+	{method} +lastUrl () : String
+	{method} +links () : Map
+	{method} +nextUrl () : String
+	{method}  {static} +of ( current : int , totalPages : int , urlOf : IntFunction ) : PagerLinks
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +toString () : String
+}
+
+
 class PublicAddressPolicy {
 	{field} {static} ~BLOCKED : List
 	{field} {static} -LOCAL_SUFFIXES : Set

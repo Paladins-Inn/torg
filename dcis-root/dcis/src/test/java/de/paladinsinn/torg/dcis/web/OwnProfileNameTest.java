@@ -5,14 +5,16 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.core.security.domain.RoleCatalogue;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
+import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
-import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import org.junit.jupiter.api.AfterEach;
@@ -25,9 +27,12 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -51,6 +56,8 @@ class OwnProfileNameTest {
     private static final String FACTION = "delphi-council";
 
     private final UserProfileQuery profiles = mock(UserProfileQuery.class);
+    private final OwnProfiles own = new OwnProfiles(
+            new SecurityCallerFactory(new RoleCatalogue(List.of("admin"), Map.of())), profiles);
     private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
     private DcisViewMapper mapper;
 
@@ -61,12 +68,20 @@ class OwnProfileNameTest {
         when(catalog.factions()).thenReturn(List.of(FACTION));
         mapper = new DcisViewMapper(TestLocalizer.create(), new Factions(catalog, FACTION), mock(FactionQuery.class),
                 mock(HistoryQuery.class));
-        mapper.setUserProfiles(profiles);
+        mapper.setOwnProfiles(own);
+        signIn("syn-user");
     }
 
     @AfterEach
     void resetLocale() {
         LocaleContextHolder.resetLocaleContext();
+        SecurityContextHolder.clearContext();
+    }
+
+    private static void signIn(final String subject) {
+        Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject(subject)
+                .claim("iss", "https://sso.example.invalid/realms/syn").build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of(), subject));
     }
 
     private static Optional<UserProfile> profile(final String name) {
@@ -79,13 +94,11 @@ class OwnProfileNameTest {
 
     @Test
     void theNameComesFromTheProfileOnceForEachRequest() {
-        when(profiles.findOwn(USER)).thenReturn(profile("Old Name"), profile("New Name"));
-        OperativeCallerFactory callers = mock(OperativeCallerFactory.class);
-        when(callers.from(any())).thenReturn(USER);
+        when(profiles.findOwn(any())).thenReturn(profile("Old Name"), profile("New Name"));
 
         assertThat(name(request)).isEqualTo("Old Name");
-        assertThat(new ProfileTimeZoneProvider(callers, profiles).timeZoneId(request)).contains("Europe/Berlin");
-        verify(profiles, times(1)).findOwn(USER);
+        assertThat(own.find(request)).map(UserProfile::getTimeZone).contains("Europe/Berlin");
+        verify(profiles, times(1)).findOwn(any());
 
         assertThat(name(new MockHttpServletRequest("GET", "/"))).isEqualTo("New Name");
     }
@@ -93,10 +106,10 @@ class OwnProfileNameTest {
     @Test
     void anotherCallerInTheSameRequestGetsTheOwnName() {
         OperativeCaller other = new OperativeCaller("other", Set.of());
-        when(profiles.findOwn(USER)).thenReturn(profile("First"));
-        when(profiles.findOwn(other)).thenReturn(Optional.empty());
+        when(profiles.findOwn(any())).thenReturn(profile("First"), Optional.empty());
 
         assertThat(name(request)).isEqualTo("First");
+        signIn("other");
         assertThat(mapper.frame(request, other, FACTION).userName()).isEqualTo("other");
     }
 
@@ -104,14 +117,14 @@ class OwnProfileNameTest {
     @NullSource
     @ValueSource(strings = {"", " "})
     void aBlankNameFallsBackToTheUserName(final String name) {
-        when(profiles.findOwn(USER)).thenReturn(profile(name));
+        when(profiles.findOwn(any())).thenReturn(profile(name));
 
         assertThat(name(request)).isEqualTo("syn-user");
     }
 
     @Test
     void aMissingOrUnreadableProfileFallsBackToTheNameOfTheLogin() {
-        when(profiles.findOwn(USER)).thenReturn(Optional.empty()).thenThrow(new IllegalStateException("database"));
+        when(profiles.findOwn(any())).thenReturn(Optional.empty()).thenThrow(new IllegalStateException("database"));
 
         assertThat(name(request)).isEqualTo("syn-login");
         assertThat(name(new MockHttpServletRequest("GET", "/"))).isEqualTo("syn-login");
@@ -136,7 +149,9 @@ class OwnProfileNameTest {
 
     @Test
     void anonymousVisitorsAndHtmxRequestsNeedNoQuery() {
+        SecurityContextHolder.clearContext();
         assertThat(mapper.frame(request, OperativeCaller.anonymous(), FACTION).signedIn()).isFalse();
+        signIn("syn-user");
         request.addHeader("HX-Request", "true");
         assertThat(name(request)).isEqualTo("syn-login");
 

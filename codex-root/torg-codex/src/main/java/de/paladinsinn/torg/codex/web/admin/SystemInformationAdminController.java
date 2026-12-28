@@ -16,6 +16,7 @@ import de.paladinsinn.torg.core.application.systeminformation.SystemInformationC
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationNotFoundException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationPage;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationForm;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationTexts;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationViews;
@@ -38,7 +39,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.View;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,7 +62,6 @@ class SystemInformationAdminController {
     private static final String MODEL = "page";
     private static final String ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
     private static final String TITLE = "System information";
-    private static final int PAGE_WINDOW = 2;
 
     private final SystemInformationQuery query;
     private final SystemInformationCommand command;
@@ -254,17 +253,12 @@ class SystemInformationAdminController {
     }
 
     private static SystemInformationPages.Pager pager(final SystemInformationPage result) {
-        int page = result.page() + 1;
-        int pages = result.totalPages();
-        var links = new LinkedHashMap<Integer, String>();
-        for (int number = Math.max(1, page - PAGE_WINDOW); number <= Math.min(pages, page + PAGE_WINDOW); number++) {
-            links.put(number, link(number));
-        }
+        PagerLinks links = PagerLinks.of(result.page() + 1, result.totalPages(),
+                SystemInformationAdminController::link);
         long first = (long) result.page() * result.size() + 1;
         long last = Math.min(result.totalElements(), first + result.size() - 1);
-        return new SystemInformationPages.Pager(page, pages, links, page > 1 ? link(1) : null,
-                page > 1 ? link(page - 1) : null, page < pages ? link(page + 1) : null,
-                page < pages ? link(pages) : null,
+        return new SystemInformationPages.Pager(links.page(), links.pages(), links.links(), links.firstUrl(),
+                links.previousUrl(), links.nextUrl(), links.lastUrl(),
                 result.totalElements() == 0 ? "" : "Showing " + first + "–" + last + " of " + result.totalElements());
     }
 

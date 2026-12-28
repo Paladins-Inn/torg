@@ -120,7 +120,7 @@ test checks that every language has every key.
 
 The DCIS applies these functions as follows:
 
-* `ProfileTimeZoneProvider` supplies the time zone of the user profile of a signed-in user. The first login stores the
+* `torg-security` supplies the time zone of the user profile of a signed-in user ({adr-064}). The first login stores the
   zone of the browser from the cookie `TORG_TZ` in the new profile, else UTC; the user changes it on the profile form.
 * `UserTimeLocalizer` is the `MessageLocalizer` of the pages: `t.date(value)` shows date, time, and zone abbreviation
   in the zone of the user, on every list, tile, detail page, calendar, and history entry. The days of a mission (start

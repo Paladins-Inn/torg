@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.notifications;
 import de.paladinsinn.torg.core.notifications.api.UserContact;
 import de.paladinsinn.torg.core.notifications.api.UserContactResolver;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +32,8 @@ public class SharedProfileContacts implements UserContactResolver {
 
     @Override
     public Optional<UserContact> contactOf(final UUID profileId) {
-        return profiles.findById(profileId).filter(UserProfile::isActive).map(profile -> new UserContact(null,
-                UserNotificationsRecipients.destinations(profile.getEmail(), profile.getDiscordId(),
-                        profile.notificationChannelOrder())));
+        return profiles.findById(profileId).filter(UserProfile::isActive)
+                .map(profile -> UserContact.of(null, profile.getDiscordId(), profile.getEmail(),
+                        profile.notificationChannelOrder().getFirst() == NotificationChannelPreference.DISCORD));
     }
 }

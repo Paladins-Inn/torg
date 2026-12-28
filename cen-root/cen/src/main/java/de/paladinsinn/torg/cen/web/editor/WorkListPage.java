@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.cen.web.editor;
 
-import de.paladinsinn.torg.cen.web.Paging;
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ import java.util.List;
  * @param paging   the values of the pager.
  */
 public record WorkListPage(EditorFrame frame, List<Choice> factions, List<Choice> states, List<Choice> kinds,
-                           boolean notice, String count, List<Jump> jumps, List<Group> groups, Paging paging) {
+                           boolean notice, String count, List<Jump> jumps, List<Group> groups, PagerLinks paging) {
     /**
      * Copies the lists.
      */

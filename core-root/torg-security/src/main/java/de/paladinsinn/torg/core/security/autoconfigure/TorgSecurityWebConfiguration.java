@@ -5,7 +5,10 @@
 
 package de.paladinsinn.torg.core.security.autoconfigure;
 
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.core.i18n.time.BrowserTimeZone;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.core.i18n.time.UserTimeZoneProvider;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyCommand;
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyQuery;
@@ -15,6 +18,8 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
+import de.paladinsinn.torg.core.security.domain.UserProfile;
+import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.core.security.web.RoleScopeNames;
@@ -25,6 +30,7 @@ import de.paladinsinn.torg.core.security.web.UserProfileToastListener;
 import de.paladinsinn.torg.core.security.web.UserProfileViews;
 import de.paladinsinn.torg.core.security.web.UserProfileWebSettings;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -32,8 +38,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Clock;
+import java.time.ZoneId;
+import java.util.Optional;
 
 /**
  * Registers the shared profile pages (ADR-064) when {@code torg.security.web.enabled} is {@code true}: the controllers
@@ -109,5 +119,26 @@ public class TorgSecurityWebConfiguration {
     @Bean
     OwnProfiles torgOwnProfiles(final SecurityCallerFactory callers, final UserProfileQuery query) {
         return new OwnProfiles(callers, query);
+    }
+
+    /**
+     * The time zone of the web UI for a signed-in user (ADR-044): the zone of the own profile. A visitor without a
+     * profile has none, so the zone of the browser and then the default zone apply.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    UserTimeZoneProvider torgProfileTimeZone(final OwnProfiles profiles) {
+        return request -> profiles.find(request).map(UserProfile::getTimeZone);
+    }
+
+    /**
+     * The time zone of a profile that the first login creates (ADR-044): the zone of the browser of the login request.
+     * Without it, the profile gets UTC.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    LoginTimeZoneSource torgLoginTimeZoneSource(final TorgI18nProperties properties) {
+        return () -> RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? BrowserTimeZone.of(attributes.getRequest(), properties).map(ZoneId::getId) : Optional.empty();
     }
 }

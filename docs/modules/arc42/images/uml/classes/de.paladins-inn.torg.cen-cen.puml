@@ -211,9 +211,7 @@ class CenProfilePurgeHook {
 
 class CenProfileWebConfiguration {
 	{method} +cenFactionNames ( messages : MessageSource ) : RoleScopeNames
-	{method} +cenLoginTimeZoneSource ( properties : TorgI18nProperties ) : LoginTimeZoneSource
 	{method} +cenOwnAccountClosed ( signedOut : LogoutSuccessHandler ) : WebMvcConfigurer
-	{method} +cenProfileTimeZone ( profiles : OwnProfiles ) : UserTimeZoneProvider
 }
 
 
@@ -973,29 +971,6 @@ class OwnAccountClosedInterceptor {
 }
 
 
-class Paging {
-	{field} {static} ~WINDOW : int
-	{field} -firstUrl : String
-	{field} -lastUrl : String
-	{field} -links : Map
-	{field} -nextUrl : String
-	{field} -page : int
-	{field} -pages : int
-	{field} -previousUrl : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +firstUrl () : String
-	{method} +hashCode () : int
-	{method} +lastUrl () : String
-	{method} +links () : Map
-	{method} +nextUrl () : String
-	{method}  {static} +of ( current : int , totalPages : int , urlOf : IntFunction ) : Paging
-	{method} +page () : int
-	{method} +pages () : int
-	{method} +previousUrl () : String
-	{method} +toString () : String
-}
-
-
 class PreviewPage {
 	{method} +article () : ArticlePage
 	{method} +equals ( o : Object ) : boolean
@@ -1122,6 +1097,7 @@ class SystemInformationAdminController {
 class SystemInformationPage {
 	{field} -detail : SystemInformationDetailView
 	{field} -form : SystemInformationFormView
+	{field} -paging : PagerLinks
 	{field} -rows : List
 	{field} -text : Function
 	{method} +detail () : SystemInformationDetailView
@@ -1129,7 +1105,7 @@ class SystemInformationPage {
 	{method} +form () : SystemInformationFormView
 	{method} +frame () : CenFrame
 	{method} +hashCode () : int
-	{method} +paging () : Paging
+	{method} +paging () : PagerLinks
 	{method} +rows () : List
 	{method} +tab () : Tab
 	{method} +text () : Function
@@ -1200,6 +1176,7 @@ class TitleImageView {
 class WorkListPage {
 	{field} -count : String
 	{field} -notice : boolean
+	{field} -paging : PagerLinks
 	{method} +count () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
@@ -1209,7 +1186,7 @@ class WorkListPage {
 	{method} +jumps () : List
 	{method} +kinds () : List
 	{method} +notice () : boolean
-	{method} +paging () : Paging
+	{method} +paging () : PagerLinks
 	{method} +states () : List
 	{method} +toString () : String
 }
@@ -1309,7 +1286,6 @@ SectionView "1" o-- "0..*"  TeaserView : teasers
 SourceFacts "1" o-- "0..*"  Fact : facts
 SystemInformationAdminController *--  CenFrames : frames
 SystemInformationPage *--  CenFrame : frame
-SystemInformationPage *--  Paging : paging
 SystemInformationPage *--  Tab : tab
 TeaserView *--  TitleImageView : image
 WorkListPage "1" o-- "0..*"  Choice : factions
@@ -1318,7 +1294,6 @@ WorkListPage "1" o-- "0..*"  Choice : states
 WorkListPage "1" o-- "0..*"  Group : groups
 WorkListPage "1" o-- "0..*"  Jump : jumps
 WorkListPage *--  EditorFrame : frame
-WorkListPage *--  Paging : paging
 
 hide methods
 

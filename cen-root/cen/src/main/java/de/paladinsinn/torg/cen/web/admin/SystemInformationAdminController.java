@@ -9,7 +9,6 @@ import de.paladinsinn.torg.cen.security.AdminRole;
 import de.paladinsinn.torg.cen.web.AccountMenus;
 import de.paladinsinn.torg.cen.web.CenFrame;
 import de.paladinsinn.torg.cen.web.CenFrames;
-import de.paladinsinn.torg.cen.web.Paging;
 import de.paladinsinn.torg.cen.web.admin.SystemInformationPage.Tab;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import de.paladinsinn.torg.core.content.message.UserToasts;
@@ -19,6 +18,7 @@ import de.paladinsinn.torg.core.application.systeminformation.SystemInformationC
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationCommand;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationConflictException;
 import de.paladinsinn.torg.core.application.systeminformation.SystemInformationQuery;
+import de.paladinsinn.torg.core.content.paging.PagerLinks;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationDetailView;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationForm;
 import de.paladinsinn.torg.core.content.systeminformation.web.SystemInformationTexts;
@@ -109,7 +109,7 @@ public class SystemInformationAdminController {
                 .map(message -> views.row(message, time::dateTime, url(frame, message), url(frame, message) + EDIT))
                 .toList();
         model.addAttribute(PAGE, new SystemInformationPage(frame, texts(), Tab.HISTORY, null, null, rows,
-                Paging.of(found.page() + 1, found.totalPages(),
+                PagerLinks.of(found.page() + 1, found.totalPages(),
                         number -> frame.ctx() + Tab.HISTORY.path() + "?page=" + number)));
         return VIEW;
     }
