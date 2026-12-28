@@ -3,6 +3,39 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.2.0](https://github.com/Paladins-Inn/torg/compare/core/v3.1.1...core/v3.2.0) (2026-12-28)
+
+
+### Features
+
+* **core:** let an application show the result of every change of a request ([1e9aafc](https://github.com/Paladins-Inn/torg/commit/1e9aafc38a5d8b3da77bb4a1687f58e1e888749a))
+* **core:** share an accessible image field with safe import and non-destructive framing ([d7fea49](https://github.com/Paladins-Inn/torg/commit/d7fea490b990c90e1fd520ed50fb3c2e6fc40337))
+* **core:** share the Markdown editor, frame stored images, and scope role groups ([8d6022b](https://github.com/Paladins-Inn/torg/commit/8d6022bfa97a8230ac2d0b5a9a5ad2c416eda9ec))
+* **dcis:** publish user profile events and notify arbitration parties on conclusion and deletion ([4431349](https://github.com/Paladins-Inn/torg/commit/443134991e4dc78b173fb6b8a78cbe445813e29a))
+* **dcis:** purge closed user profiles and complete the events and notifications ([7e42f6a](https://github.com/Paladins-Inn/torg/commit/7e42f6a4708b8d7f67f64342969591e44606ecff))
+* **events:** exchange CloudEvents between the systems and notify users by their preferred channel ([db8cfd8](https://github.com/Paladins-Inn/torg/commit/db8cfd847d1e2c84f241b170c786acc199a433ae))
+* keep deleted operatives with their handler and end revoked roles in running sessions ([0674ade](https://github.com/Paladins-Inn/torg/commit/0674adeaa1b13235c2747f605857528c13e247f2))
+* name operatives in Core Earth News only with the consent of their handler ([d375093](https://github.com/Paladins-Inn/torg/commit/d37509336781f097d7bff18846d9fde248445e9c))
+* purge closed user profiles with one shared scheduled job ([2e1f7ee](https://github.com/Paladins-Inn/torg/commit/2e1f7eee418e4c5f11f7f620e4c3c3b0a02a931a))
+* respect the consent for every link and send all consents again ([5caf11c](https://github.com/Paladins-Inn/torg/commit/5caf11c8d14b96ac3c2cee4446dc77e1d1b5b8bc))
+* share the messages to users and the profile button, and own images by the user profile ([d28d738](https://github.com/Paladins-Inn/torg/commit/d28d738151f4bca15fad7a277dc932ce685da0c2))
+* show uploaded images with their framing and confirm every action with a toast ([4d62624](https://github.com/Paladins-Inn/torg/commit/4d62624e16c9e7a7b42c84057ece0c3b8996553c))
+* write every history entry from its event and never let it prevent an action ([3a2ff87](https://github.com/Paladins-Inn/torg/commit/3a2ff873029be44dba4a3947d8ed94f75b34add6))
+
+
+### Bugfixes
+
+* **a11y:** fix the high accessibility findings of the Torg Codex and the DCIS ([3c4dc41](https://github.com/Paladins-Inn/torg/commit/3c4dc41d6faba52e65aec6841a24b330cf6fe85a))
+* **a11y:** fix the medium accessibility findings of the DCIS and the Torg Codex ([4a1b314](https://github.com/Paladins-Inn/torg/commit/4a1b31471d1cbccbf4d21a78b151f4461ecc2fa1))
+* **a11y:** name the errors of the remaining forms at their fields ([c9568c3](https://github.com/Paladins-Inn/torg/commit/c9568c3e28fb545a961854518a7bfc32dda9ab0f))
+* **core:** deliver no contract documents with the applications ([d8b01da](https://github.com/Paladins-Inn/torg/commit/d8b01da1cba29e59af8f8bcb5b1f8589cda239c9))
+* **core:** keep a value typed while the frame of an image is built ([62c8aee](https://github.com/Paladins-Inn/torg/commit/62c8aee728420800411a5fad219d56fceffb7fe3))
+* drop the unused event publication registry of Spring Modulith ([c0405d0](https://github.com/Paladins-Inn/torg/commit/c0405d05aa2538a10780af452dd9368173ba33ff))
+* remove regular expressions with quadratic or recursive matching ([a5159b0](https://github.com/Paladins-Inn/torg/commit/a5159b0dacc190262593cc5f4eb7acae0d2cecd4))
+* **security:** never remember the state of a profile from before its revocation ([518aefa](https://github.com/Paladins-Inn/torg/commit/518aefa242ee0e7b6e538c3efecb72f3fdee9f88))
+* **security:** return to the page of origin after an OIDC login ([3ece510](https://github.com/Paladins-Inn/torg/commit/3ece510f5dc1a049b3bbca7a0d6631fcb7b8c68c))
+* share the inbound Discord adapter and refuse forged timestamps ([140300b](https://github.com/Paladins-Inn/torg/commit/140300b3f4bca39c02a8b010c85a256efb502dfc))
+
 ## [3.1.1](https://github.com/Paladins-Inn/torg/compare/core/v3.1.0...core/v3.1.1) (2026-12-26)
 
 
