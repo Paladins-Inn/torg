@@ -134,6 +134,10 @@ GitHub Packages needs a login even for public packages. Either export `GITHUB_AC
 `GITHUB_TOKEN` (a token with `read:packages`), or add a server `github-torg` with these credentials to your own
 settings. Without them, a build works only while your local repository holds the needed releases.
 
+`.mvn/maven.config` also limits the wait for an answer of a repository to 60 seconds
+(`aether.transport.http.requestTimeout`). The default of Maven is 30 minutes, so one lost connection could stop a
+build for a quarter of an hour. For a slow connection, set a higher value in milliseconds on the command line.
+
 ### Scoped and Cached Builds
 
 The repository is one Maven reactor with four aggregators: `core-root` (shared Torg core modules), `codex-root`
