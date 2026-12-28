@@ -1,0 +1,163 @@
+= Consent for Operatives in Core Earth News
+include::partial$config.adoc[]
+
+This page specifies how Core Earth News (CEN) uses operatives only with the consent of their handler. {adr-065} decides
+the rules for CEN, and {adr-041} the consent itself.
+xref:05_building_block_view/dcis/level3/operative.adoc[Operative] describes how the handler grants and withdraws the
+consent in the Delphi Council Information System (DCIS).
+
+== Features
+
+=== Naming operatives in articles only with a consent
+
+[quote]
+____
+As the handler of an operative in the DCIS
+I want Core Earth News to use my operative only with my consent
+So that nobody makes news of my operative against my will
+____
+
+CEN reads the field `newsConsent` of the events of an operative. Without a consent, CEN stores no publishable data of the
+operative. An article needs the consent for its release if it is about the operative or if one of its language variants
+links to the operative.
+
+xref:attachment$bdd/cen/operative-consent.feature[Feature File]
+
+==== An operative without a consent makes no news
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=7..15,indent=0]
+----
+
+==== An operative with a consent gets a draft
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=18..21,indent=0]
+----
+
+==== The link picker offers only operatives with a consent
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=24..34,indent=0]
+----
+
+==== Releasing an article that is about an operative or links to one
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=37..49,indent=0]
+----
+
+==== Adding a link to an operative without a consent to a released article
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=52..55,indent=0]
+----
+
+==== A name without a link stays the responsibility of the editor
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=58..61,indent=0]
+----
+
+==== Consenting again after a withdrawal without an article
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=64..67,indent=0]
+----
+
+==== Consenting again after a withdrawal with an article
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=70..80,indent=0]
+----
+
+==== Operatives that Core Earth News knew before the consent existed
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent.feature[lines=83..93,indent=0]
+----
+
+=== Ending the consent to name an operative
+
+[quote]
+____
+As the handler of an operative in the DCIS
+I want Core Earth News to respect the end of my consent
+So that no new article names my operative, and the editors know about it
+____
+
+The end of a consent works for the future. CEN treats every end alike and does not learn its reason.
+
+xref:attachment$bdd/cen/operative-consent-withdrawal.feature[Feature File]
+
+==== The end of the consent in every state of an article about the operative
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=7..17,indent=0]
+----
+
+==== The end of the consent in articles about other objects
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=20..29,indent=0]
+----
+
+==== Every end of a consent has the same effect
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=32..45,indent=0]
+----
+
+==== The deletion of the operative gives the stronger notice
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=48..51,indent=0]
+----
+
+==== Acknowledging the notice does not replace the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=54..57,indent=0]
+----
+
+==== Editing a released article after the end of the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=60..63,indent=0]
+----
+
+==== Withdrawing a released article after the end of the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=66..70,indent=0]
+----
+
+==== The end of the consent meets an editor who saves the draft
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=73..76,indent=0]
+----
+
+==== A repeated or an outdated event changes nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/cen/operative-consent-withdrawal.feature[lines=79..82,indent=0]
+----

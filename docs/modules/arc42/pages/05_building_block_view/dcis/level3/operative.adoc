@@ -679,3 +679,266 @@ include::attachment$bdd/dcis/operative-assign-owner.feature[lines=136..149,inden
 ----
 include::attachment$bdd/dcis/operative-assign-owner.feature[lines=152..155,indent=0]
 ----
+
+=== Consenting to the naming of an operative in Core Earth News
+
+[quote]
+____
+As the handler of an operative
+I want to decide whether the articles of Core Earth News may name my operative
+So that my operative appears in the news only with my consent, and I can end the consent at any time
+____
+
+The consent is a mark of the operative and is off by default ({adr-041}). Only the handler grants it, together with a
+declaration about the necessary rights. The handler withdraws it, and `ADMIN` withdraws it on request of the handler.
+An assignment to another handler, a deletion, the closing of the account, and the purge of the user profile end it. Every beginning and every end
+writes a legal entry into the history ({adr-053}). Core Earth News learns the consent from the events of the operative
+({adr-065}); xref:05_building_block_view/cen/operative-consent.adoc[] describes its effect there. The privacy policy of
+the platform holds the text of the declaration.
+
+xref:attachment$bdd/dcis/operative-news-consent.feature[Feature File]
+
+==== The consent is off by default
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=7..17,indent=0]
+----
+
+==== Consenting as the handler with the declaration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=20..29,indent=0]
+----
+
+==== Consenting without the declaration is refused
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=32..42,indent=0]
+----
+
+==== Only the handler consents, and only the handler and an admin withdraw
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=45..66,indent=0]
+----
+
+==== Nobody consents for an operative without a handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=69..72,indent=0]
+----
+
+==== Consenting for a deleted operative is refused
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=75..79,indent=0]
+----
+
+==== Granting or withdrawing the consent of an operative that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=82..85,indent=0]
+----
+
+==== Editing an operative never changes the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=88..91,indent=0]
+----
+
+==== Withdrawing the consent as the handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=94..101,indent=0]
+----
+
+==== Withdrawing the consent as an admin on request of the handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=104..109,indent=0]
+----
+
+==== Consenting again after a withdrawal
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=112..117,indent=0]
+----
+
+==== Repeating a consent or a withdrawal changes nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=120..129,indent=0]
+----
+
+==== The assignment to another handler ends the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=132..137,indent=0]
+----
+
+==== An assignment that changes nothing keeps the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=140..143,indent=0]
+----
+
+==== The deletion of an operative ends the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=146..155,indent=0]
+----
+
+==== The consent is off after the reactivation of a deleted operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=158..161,indent=0]
+----
+
+==== Retiring an operative keeps the consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=164..167,indent=0]
+----
+
+==== Closing the account ends the consents
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=170..179,indent=0]
+----
+
+==== The deletion of the user profile ends a consent that still exists
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=182..187,indent=0]
+----
+
+==== Every beginning and every end of a consent has a legal entry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=190..205,indent=0]
+----
+
+==== Without its legal entry, the action does not take place
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=208..221,indent=0]
+----
+
+==== Nobody writes, changes, or removes a legal entry by hand
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=224..227,indent=0]
+----
+
+==== Who sees whether an operative has a consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=230..242,indent=0]
+----
+
+==== Who reads the legal entries about a consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=245..258,indent=0]
+----
+
+==== The evidence of a consent
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=261..266,indent=0]
+----
+
+==== Only an admin reads the evidence
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=269..280,indent=0]
+----
+
+==== The evidence stays for three years after the deletion of the user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=283..293,indent=0]
+----
+
+==== An admin holds the deletion of an evidence
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=296..306,indent=0]
+----
+
+==== A held evidence stays after its period
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=309..312,indent=0]
+----
+
+==== A failed deletion of an evidence is repeated
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=315..318,indent=0]
+----
+
+==== A new version of the declaration keeps the existing consents
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=321..325,indent=0]
+----
+
+==== Confirming a new version of the declaration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=328..333,indent=0]
+----
+
+==== The declaration changed while its form was open
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=336..341,indent=0]
+----
+
+==== Other systems learn only whether a consent exists
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=344..347,indent=0]
+----
+
+==== The event of a changed consent is sent again
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-news-consent.feature[lines=350..354,indent=0]
+----

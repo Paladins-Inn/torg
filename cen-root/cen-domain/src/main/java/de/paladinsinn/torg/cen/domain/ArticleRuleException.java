@@ -7,6 +7,8 @@ package de.paladinsinn.torg.cen.domain;
 
 import lombok.Getter;
 
+import java.util.List;
+
 /**
  * A command violates a rule of the articles (ADR-065). The code names the rule, so the UI can show a localised text.
  */
@@ -29,14 +31,30 @@ public class ArticleRuleException extends RuntimeException {
     /** The title image must be one of the images of the article. */
     public static final String IMAGE_NOT_ATTACHED = "image-not-attached";
 
+    /** The article is about an operative whose handler does not consent to the naming (ADR-041). */
+    public static final String OPERATIVE_CONSENT = "operative-consent";
+    /** The article links to an operative whose handler does not consent to the naming, or that CEN does not know. */
+    public static final String LINK_CONSENT = "link-consent";
+
     /** The code of the violated rule. */
     private final String code;
+    /** The operatives without a consent; empty for every other rule. */
+    private final transient List<SourceRef> operatives;
 
     /**
      * @param code the code of the violated rule.
      */
     public ArticleRuleException(final String code) {
+        this(code, List.of());
+    }
+
+    /**
+     * @param code       {@link #OPERATIVE_CONSENT} or {@link #LINK_CONSENT}.
+     * @param operatives the operatives without a consent.
+     */
+    public ArticleRuleException(final String code, final List<SourceRef> operatives) {
         super("Article rule violated: " + code);
         this.code = code;
+        this.operatives = List.copyOf(operatives);
     }
 }

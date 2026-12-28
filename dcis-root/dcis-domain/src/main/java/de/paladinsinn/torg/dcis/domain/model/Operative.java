@@ -90,6 +90,11 @@ public class Operative {
     private final String description;
     /** Delphi Council internal notes relating to the operative. */
     private final String notes;
+    /**
+     * The consent of the handler to the naming in articles of Core Earth News (ADR-041); {@code null} without a consent,
+     * the default. Another owner, the deletion, and the closing of the account end it.
+     */
+    private final NewsConsent newsConsent;
 
     /**
      * Creates a new, not yet persisted operative of the given owner.
@@ -201,7 +206,8 @@ public class Operative {
     }
 
     /**
-     * Gives the operative a new owner (ADR-041). Everything else stays as it is: a retired operative stays retired,
+     * Gives the operative a new owner (ADR-041), who has not consented to the naming in Core Earth News. Everything else
+     * stays as it is: a retired operative stays retired,
      * and a pseudonymized one keeps its pseudonym until the new owner reactivates and renames it.
      *
      * @param newOwner the id of the user profile of the new owner.
@@ -214,6 +220,7 @@ public class Operative {
                 .owner(newOwner)
                 .ownerSince(now)
                 .ownerName(null)
+                .newsConsent(null)
                 .modified(now)
                 .build();
     }
@@ -233,9 +240,39 @@ public class Operative {
                 .name(pseudonymOf(id))
                 .description(null)
                 .portraitUrl(null)
+                .newsConsent(null)
                 .deleted(deleted == null ? now : deleted)
                 .modified(now)
                 .build();
+    }
+
+    /**
+     * @return {@code true} if Core Earth News may name the operative (ADR-041).
+     */
+    public boolean hasNewsConsent() {
+        return newsConsent != null;
+    }
+
+    /**
+     * Stores the consent of the handler to the naming in Core Earth News, or its renewal.
+     *
+     * @param declaration the version of the declaration that the handler confirmed.
+     * @param clock       the clock to read the time from.
+     * @return the copy of this operative with the consent.
+     */
+    public Operative grantNewsConsent(final String declaration, final Clock clock) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return toBuilder().newsConsent(new NewsConsent(now, declaration)).modified(now).build();
+    }
+
+    /**
+     * Ends the consent to the naming in Core Earth News.
+     *
+     * @param clock the clock to read the time from.
+     * @return the copy of this operative without a consent.
+     */
+    public Operative endNewsConsent(final Clock clock) {
+        return toBuilder().newsConsent(null).modified(OffsetDateTime.now(clock)).build();
     }
 
     /**

@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.ProfileReferencePort;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -56,8 +57,10 @@ public class ProfilePurgeService implements ProfilePurgeCommand {
         for (Operative operative : owned) {
             // Only here the operative loses its owner (ADR-041).
             Operative result = operatives.save(operative.releaseToOrganisation(clock));
-            events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(null, null,
-                    HistoryEntries.change(HistoryOwner.of(operative), HistoryAction.DELETED))));
+            // The closing of the account ended the consents already (ADR-041); a remaining one ends here at the latest.
+            events.publish(NewsConsentHistory.withEnd(new OperativeEvent(DcisChange.UPDATED, result,
+                    EventHistory.of(null, null, HistoryEntries.change(HistoryOwner.of(operative), HistoryAction.DELETED))),
+                    operative, NewsConsentChange.ENDED_BY_DELETION));
             titleImages.dropReplaced(operative.getPortraitUrl(), null, operative.getOwner());
         }
         // Rewrites every history entry of the profile in this transaction, so the erasure is never lost (ADR-053).

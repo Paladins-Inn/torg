@@ -605,6 +605,9 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-28
+| The DCIS ends the consents to the naming of the operatives in the transaction of the closing of an account ({adr-041}). A
+  legal entry that cannot be written keeps the account open (`503`).
+| 2026-12-28
 | Every history entry of a profile comes from the event of the change and follows its commit. `HistoryWriter` does this for
   every application, and the DCIS uses it for its data objects ({adr-053}).
 | 2026-12-27

@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Operatives API
-  version: 1.2.0
+  version: 1.3.0
   description: >-
     REST API of the Delphi Council Information System. The faction (tenant) is never part of the path. Lists,
     searches, and creation take the optional query parameter faction; without it, the configured default faction
@@ -195,7 +195,8 @@ paths:
       summary: >-
         Pseudonymizes the operative: the name is replaced, description and portrait are deleted, and the operative is
         retired. The operative stays assigned to its owner. Its history stays, but the texts that the owner wrote in it
-        read "Removed at the deletion of the operative". The owner, JUDGE, and ADMIN
+        read "Removed at the deletion of the operative". The deletion ends the consent to the naming in Core Earth
+        News. The owner, JUDGE, and ADMIN
         may delete an operative. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -209,6 +210,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Frozen'}
+        '503': {$ref: '#/components/responses/LegalEntryNotWritten'}
   /api/operative/{id}/retirement:
     post:
       operationId: retireOperative
@@ -258,7 +260,8 @@ paths:
         new owner reactivates it. Writes the public history entry "Assigned operative to a new owner" or the text of the
         request, which names no owner, a private entry with the ids of the user profiles of the former and the new
         owner, and a private entry in the history of each of the two user profiles. The present owner as new owner
-        changes nothing and writes no entry. ORGA, JUDGE, and ADMIN only; no owner and no other player assigns an
+        changes nothing and writes no entry. The assignment ends the consent to the naming in Core Earth News. ORGA,
+        JUDGE, and ADMIN only; no owner and no other player assigns an
         operative. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -281,6 +284,130 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/ChangedMeanwhile'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/LegalEntryNotWritten'}
+  /api/operative/{id}/news-consent:
+    get:
+      operationId: getNewsConsent
+      tags: [news-consent]
+      summary: >-
+        Reads whether the handler consents to the naming of the operative in articles of Core Earth News, and the present
+        declaration in the language of the request. The owner, ORGA, JUDGE, and ADMIN only. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The consent and the present declaration.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/NewsConsent'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: grantNewsConsent
+      tags: [news-consent]
+      summary: >-
+        Stores the consent of the owner, or renews it with the present version of the declaration. The request names the
+        version and the language that the user read, and confirms the declaration. Only the owner consents; nobody consents
+        for the owner, ADMIN included. A consent with the present version changes nothing. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/NewsConsentWrite'}
+      responses:
+        '204':
+          description: The consent exists.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/NewsConsentConflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/LegalEntryNotWritten'}
+    delete:
+      operationId: withdrawNewsConsent
+      tags: [news-consent]
+      summary: >-
+        Ends the consent with effect for the future. The owner withdraws it without a reason. ADMIN withdraws it on
+        request of the owner and confirms this with requestedByHandler. Without a consent, nothing changes. Needs a bearer
+        token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: requestedByHandler
+          in: query
+          required: false
+          description: An admin who is not the owner confirms that the owner requested the withdrawal.
+          schema: {type: boolean, default: false}
+      responses:
+        '204':
+          description: There is no consent any more.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ChangedMeanwhile'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/LegalEntryNotWritten'}
+  /api/news-consent-evidence:
+    get:
+      operationId: listNewsConsentEvidence
+      tags: [news-consent]
+      summary: >-
+        Lists the evidences of the consents, the latest consent first. An evidence outlives the user profile for three
+        years, counted to the end of the calendar year. ADMIN only. Needs a bearer token.
+      parameters:
+        - {name: operative, in: query, required: false, description: Only evidences of this operative., schema: {type: string, format: uuid}}
+        - {name: profile, in: query, required: false, description: Only evidences of this user profile., schema: {type: string, format: uuid}}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page of evidences.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/NewsConsentEvidencePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+  /api/news-consent-evidence/{id}/hold:
+    put:
+      operationId: holdNewsConsentEvidence
+      tags: [news-consent]
+      summary: >-
+        Holds the deletion of an evidence, for example during a legal dispute. ADMIN only. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: The deletion is held.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+        '404': {$ref: '#/components/responses/EvidenceNotFound'}
+    delete:
+      operationId: releaseNewsConsentEvidence
+      tags: [news-consent]
+      summary: >-
+        Lifts the hold; the evidence is deleted after its retention. ADMIN only. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: The deletion is not held.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/NewsConsentForbidden'}
+        '404': {$ref: '#/components/responses/EvidenceNotFound'}
   /api/operative/{id}/history:
     get:
       operationId: listOperativeHistory
@@ -412,13 +539,39 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     ChangedMeanwhile:
-      description: Another user changed the operative while the owner was assigned (concurrent-change).
+      description: Another user changed the operative while this change was saved (concurrent-change).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     NotFound:
       description: >-
         Unknown faction or operative. An operative of another faction than the one the request names looks the same.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    LegalEntryNotWritten:
+      description: >-
+        The legal history entry or the evidence of the consent to the naming in Core Earth News could not be stored, so
+        the change did not take place. The caller may try it again later.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NewsConsentForbidden:
+      description: >-
+        Only the owner grants a consent, only the owner and ADMIN withdraw it, only the owner, ORGA, JUDGE, and ADMIN read
+        it, and only ADMIN reads and holds the evidences.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NewsConsentConflict:
+      description: >-
+        The operative is pseudonymized and retired, another user changed it meanwhile, or the text of the declaration has
+        changed; then presentVersion names the version to read and to confirm.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    EvidenceNotFound:
+      description: There is no evidence with this id.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -497,6 +650,65 @@ components:
         notes:
           type: string
           description: Internal notes. Only for ORGA/ADMIN.
+        newsConsent:
+          type: boolean
+          description: >-
+            Whether the handler consents to the naming in Core Earth News. Only for the owner, ORGA, JUDGE, and ADMIN. A
+            write request cannot change it.
+    NewsConsentDeclaration:
+      type: object
+      additionalProperties: false
+      required: [version, language, text]
+      properties:
+        version: {type: string, description: 'The version, a date in ISO 8601.'}
+        language: {type: string, enum: [en, de, fr, es]}
+        text: {type: string, description: The text; an empty line separates the paragraphs.}
+    NewsConsent:
+      type: object
+      additionalProperties: false
+      required: [granted, presentDeclaration]
+      properties:
+        granted: {type: boolean}
+        since: {type: string, format: date-time, description: The time of the consent or of its renewal.}
+        declaration: {type: string, description: The version that the owner confirmed.}
+        presentDeclaration: {$ref: '#/components/schemas/NewsConsentDeclaration'}
+    NewsConsentWrite:
+      type: object
+      additionalProperties: false
+      required: [declaration, language, confirmed]
+      properties:
+        declaration: {type: string, description: The version that the user read.}
+        language: {type: string, enum: [en, de, fr, es], description: The language in which the user read it.}
+        confirmed: {type: boolean, description: MUST be true for a consent.}
+    NewsConsentEvidence:
+      type: object
+      additionalProperties: false
+      required: [id, operative, profile, granted, declaration, language, handlerName]
+      properties:
+        id: {type: string, format: uuid}
+        operative: {type: string, format: uuid}
+        profile: {type: string, format: uuid}
+        granted: {type: string, format: date-time}
+        ended: {type: string, format: date-time, description: The time of the end or of the renewal; absent while the consent exists.}
+        declaration: {type: string}
+        language: {type: string}
+        handlerName: {type: string, description: The name of the user profile at the time of the consent.}
+        handlerEmail: {type: string, description: The email address at the time of the consent, if there was one.}
+        profileDeleted: {type: string, format: date-time}
+        deleteAfter: {type: string, format: date-time, description: The end of the retention; absent while the user profile exists.}
+        heldSince: {type: string, format: date-time, description: The time since which the deletion is held.}
+    NewsConsentEvidencePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/NewsConsentEvidence'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
     OperativePage:
       type: object
       additionalProperties: false
@@ -607,6 +819,9 @@ components:
         status: {type: integer}
         detail: {type: string}
         instance: {type: string}
+        presentVersion:
+          type: string
+          description: The present version of the declaration, if the request confirmed another one.
         violations:
           type: array
           items: {$ref: '#/components/schemas/Violation'}

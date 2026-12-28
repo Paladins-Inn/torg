@@ -30,6 +30,8 @@ import java.util.UUID;
  *                    absent for an operative of the organisation.
  * @param ownerName   the name of the user profile owning the operative; only for the owner, ORGA, JUDGE, and ADMIN.
  * @param notes       the internal notes; only for privileged users.
+ * @param newsConsent whether the handler consents to the naming in Core Earth News (ADR-041); only for the owner, ORGA,
+ *                    JUDGE, and ADMIN.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record OperativeDetailDto(
@@ -47,6 +49,7 @@ public record OperativeDetailDto(
         OffsetDateTime retiredAt,
         UUID owner,
         String ownerName,
-        String notes
+        String notes,
+        Boolean newsConsent
 ) {
 }

@@ -17,11 +17,13 @@ package "Operative Lifecycle" as OperativeCases {
   usecase "Retire own operative" as Retire
   usecase "Reactivate own retired operative" as Reactivate
   usecase "Delete own operative\nby pseudonymising it" as Delete
+  usecase "Allow Core Earth News\nto name own operative,\nand withdraw the consent" as NewsConsent
 
   Create -[hidden]down- Edit
   Edit -[hidden]down- Retire
   Retire -[hidden]down- Reactivate
   Reactivate -[hidden]down- Delete
+  Delete -[hidden]down- NewsConsent
 
   rectangle "The handler edits only their own operative.\nEditable fields: name, description,\nportrait, cosm, and occupation.\nXP changes require orga/admin.\nPublic campaign notes are separate documents.\nOperative actions use the selected faction." as EditInfo
   EditInfo .right. Edit

@@ -22,6 +22,7 @@
 ** Administrators
 *** xref:dcis/administrators/keycloak-setup.adoc[]
 *** xref:dcis/administrators/configuration.adoc[]
+*** xref:dcis/administrators/news-consents.adoc[]
 *** xref:dcis/administrators/discord-bot-setup.adoc[]
 *** xref:dcis/administrators/ingress-referrer-policy.adoc[]
 *** xref:dcis/administrators/articles.adoc[]

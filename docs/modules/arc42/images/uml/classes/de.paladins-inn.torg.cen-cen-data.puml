@@ -57,6 +57,7 @@ interface CenArticleRepository {
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : String ) : List
 	{method}  {abstract} +findBySourceKindAndSourceId ( sourceKind : String , sourceId : UUID ) : List
 	{method}  {abstract} +findByStateAndEditedFalse ( state : String ) : List
+	{method}  {abstract} +findLinkingTo ( path : String ) : List
 	{method}  {abstract} +findPage ( faction : String , states : Collection , kinds : Collection , notice : boolean , page : Pageable ) : List
 }
 
@@ -83,6 +84,7 @@ class JpaArticlePersistenceAdapter {
 	{method} +findByFactionAndState ( faction : String , state : ArticleState ) : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySource ( source : SourceRef ) : List
+	{method} +findLinkingTo ( operative : SourceRef ) : List
 	{method} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method} +findUneditedDrafts () : List
 	{method}  {static} -names ( chosen : Enum , all : Enum[] ) : List
@@ -113,6 +115,7 @@ class SourceEntity {
 	{field} +longText : String
 	{field} +modified : Instant
 	{field} +name : String
+	{field} +newsConsent : Boolean
 	{field} +outcome : String
 	{field} +pseudonymized : Boolean
 	{field} +rated : Instant

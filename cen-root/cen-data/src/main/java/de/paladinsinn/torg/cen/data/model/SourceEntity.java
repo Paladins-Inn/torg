@@ -85,6 +85,9 @@ public class SourceEntity {
     @Column(name = "pseudonymized")
     private Boolean pseudonymized;
 
+    @Column(name = "news_consent")
+    private Boolean newsConsent;
+
     @Column(name = "dcis_published")
     private Boolean dcisPublished;
 

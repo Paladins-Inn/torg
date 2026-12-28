@@ -29,6 +29,8 @@ class OperativeEventMappingTest {
         event.setPortraitUrl("https://dcis.example.org/images/portrait");
         event.setXp(12);
         event.setFaction("delphi-council");
+        assertThat(new DcisEventMapperImpl().toSource(event).name()).as("no consent, no data").isNull();
+        event.setNewsConsent(true);
 
         var source = new DcisEventMapperImpl().toSource(event);
 

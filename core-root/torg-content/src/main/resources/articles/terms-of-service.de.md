@@ -123,8 +123,9 @@ entfernen.
 auf der Plattform und für die Einräumung des Nutzungsrechts nach § 6 brauchst, und dass deine Beiträge keine Rechte
 Dritter verletzen.
 Das gilt auch für Texte, Bilder und Daten Dritter in deinen Beiträgen: Du sicherst zu, dass du die nötigen Rechte an
-ihnen hast und in ihre Verarbeitung einwilligen darfst, soweit die [Datenschutzerklärung](/articles/data-protection) die
-Einwilligung als Rechtsgrundlage nennt.
+ihnen hast.
+Wenn du nach § 6 Absatz 10 in die Nennung deines Agenten einwilligst, sicherst du außerdem zu, dass du die Daten anderer
+Personen in diesem Agenten dafür verwenden darfst.
 
 (5) Machen Dritte wegen eines Beitrags Ansprüche gegen uns geltend, stellst du uns von diesen Ansprüchen frei,
 soweit du den Rechtsverstoß zu vertreten hast.
@@ -141,8 +142,21 @@ Dabei gilt:
 1. Prüfe auch einen Entwurf, den Core Earth News aus dem DCIS erzeugt hat, bevor du ihn veröffentlichst.
 1. Wenn Core Earth News dich darauf hinweist, dass die Daten einer Person entfernt wurden, prüfe den Artikel unverzüglich
    in allen Sprachen und entferne diese Daten.
+1. Nenne einen Agenten nur, wenn sein Führungsoffizier nach § 6 Absatz 10 eingewilligt hat.
+   Core Earth News prüft das für Artikel über einen Agenten und für Links auf einen Agenten, aber nicht für einen Namen,
+   den du ohne Link in einen Text schreibst.
 
 ## § 6 Gemeinsame Kampagne und Nutzungsrecht an deinen Beiträgen
+
+> **Kurz gesagt: dein Agent in Core Earth News**
+>
+> * Core Earth News darf deinen Agenten **nur mit deiner Einwilligung** nennen.
+>   Sie ist ausgeschaltet, bis du sie im DCIS erteilst.
+> * Dabei erklärst du, dass du alle nötigen Rechte an Texten, Bildern und Daten anderer Personen hast.
+> * Du kannst jederzeit widerrufen.
+>   Bereits veröffentlichte Artikel bleiben bestehen.
+> * Die Regeln stehen in Absatz 10, der Wortlaut der Erklärung in der
+>   [Datenschutzerklärung](/articles/data-protection).
 
 (1) Das DCIS führt eine Kampagne, die alle Teilnehmenden gemeinsam schreiben.
 Deine Beiträge sind mit den Beiträgen anderer verbunden: Ein Briefing nennt die Agenten seines Teams, ein Debrief
@@ -160,7 +174,7 @@ Das Nutzungsrecht umfasst das Recht,
 1. in eigenen Beiträgen zur Kampagne auf sie Bezug zu nehmen und sie in Spielrunden der Kampagne zu verwenden,
 1. sie zu bearbeiten, soweit das für die technische Darstellung, die Übersetzung der Oberfläche oder den Schutz
    personenbezogener Daten nötig ist, insbesondere um Namen zu entfernen oder durch Pseudonyme zu ersetzen,
-1. sie in Core Earth News zu verwenden und zu bearbeiten, wie es die Absätze 7 und 9 beschreiben.
+1. sie in Core Earth News zu verwenden und zu bearbeiten, wie es die Absätze 7, 9 und 10 beschreiben.
 
 Das Nutzungsrecht gilt nur für die Zwecke der gemeinsamen Kampagne auf der Plattform.
 Eine kommerzielle Verwertung deiner Beiträge ist davon nicht umfasst.
@@ -190,7 +204,7 @@ Das sind neben den beteiligten Fraktionen und den Zeitpunkten:
 
 1. von Notizen an Agenten, Missionen und Entscheidungspunkten der Name und die Beschreibungen,
 1. von Berichten der Name und das Ergebnis,
-1. von Agenten der Name, die Beschreibung und die Erfahrungspunkte.
+1. von Agenten der Name, die Beschreibung und die Erfahrungspunkte, aber **nur mit der Einwilligung nach Absatz 10**.
 
 Von einem Briefing verwendet Core Earth News nur die Fraktion und die Zeitpunkte.
 Bilder aus dem DCIS gehören nicht dazu; ihre Adresse sehen nur Redakteure.
@@ -201,7 +215,7 @@ Das gilt auch dann, wenn das DCIS den zugrunde liegenden Beitrag nur bestimmten 
 Bericht.
 
 (8) Wenn du einen Agenten im DCIS löschst, entfernt Core Earth News seinen Namen und seine Beschreibung aus der Kopie der
-Daten und aus Entwürfen, die noch niemand bearbeitet hat.
+Daten und löscht den Entwurf über ihn, den noch niemand bearbeitet hat.
 Bearbeitete, veröffentlichte und zurückgezogene Artikel bleiben zunächst unverändert; die Redaktion erhält einen Hinweis
 und prüft sie.
 Wird ein anderer Beitrag im DCIS gelöscht, erhält die Redaktion ebenfalls einen Hinweis und entscheidet, ob sie den
@@ -217,6 +231,29 @@ folgenden Ergänzungen:
 1. Bei Texten und Bildern Dritter genügt es, dass deren Lizenz diese Nutzung erlaubt.
 1. Artikel und ihre Bilder bleiben erhalten, wenn deine Mitarbeit endet oder dein Konto gelöscht wird; nach der Löschung
    sind sie mit keinem Konto mehr verbunden.
+
+(10) Core Earth News darf einen Agenten nur mit der Einwilligung seines Führungsoffiziers nennen.
+Dafür gilt:
+
+1. Nur der Führungsoffizier des Agenten erteilt die Einwilligung, im DCIS und für jeden Agenten einzeln.
+   Niemand kann sie für ihn erteilen, auch kein Admin.
+   Ohne sie ist die Nennung nicht erlaubt.
+1. Mit der Einwilligung erklärt der Führungsoffizier, dass er alle nötigen Rechte an den Texten, den Bildern und den Daten
+   anderer Personen in dem Agenten hat und dass er mindestens 16 Jahre alt ist.
+   Ohne diese Erklärung gibt es keine Einwilligung.
+   Den Wortlaut und seine Version enthält die [Datenschutzerklärung](/articles/data-protection).
+1. Die Einwilligung umfasst die Nennung in allen Artikeln, die erstellt werden, solange sie besteht, gleich ob der
+   Artikel von dem Agenten, einer Mission, einem Bericht oder einer Notiz an Agenten handelt.
+   Core Earth News prüft sie auch bei der Veröffentlichung eines Artikels.
+1. Der Führungsoffizier kann die Einwilligung jederzeit im DCIS widerrufen.
+   Ein Admin schaltet sie auf seinen Wunsch aus.
+   Der Widerruf gilt für die Zukunft: **Bereits veröffentlichte Artikel bleiben bestehen.**
+1. Die Einwilligung endet auch, wenn der Agent einem anderen Führungsoffizier zugeordnet oder gelöscht wird und wenn das
+   Konto des Führungsoffiziers geschlossen wird.
+   Danach ist sie ausgeschaltet, bis der Führungsoffizier sie neu erteilt.
+1. Das DCIS hält Beginn und Ende der Einwilligung fest und speichert einen Nachweis, der auch nach der Löschung des Kontos
+   für begrenzte Zeit erhalten bleibt.
+   Die Einzelheiten beschreibt die [Datenschutzerklärung](/articles/data-protection).
 
 ## § 7 Rechte an den Spielinhalten
 

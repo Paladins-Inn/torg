@@ -87,6 +87,11 @@ final class InMemoryStores {
         }
 
         @Override
+        public List<Article> findLinkingTo(final SourceRef operative) {
+            return articles.values().stream().filter(article -> article.linkedOperatives().contains(operative)).toList();
+        }
+
+        @Override
         public List<Article> findPage(final ArticleFilter filter, final int page, final int size) {
             return found(filter).sorted(Comparator.comparing(Article::state)
                     .thenComparing(Article::modified, Comparator.nullsLast(Comparator.reverseOrder()))

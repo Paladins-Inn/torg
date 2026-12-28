@@ -16,6 +16,7 @@ import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
+import de.paladinsinn.torg.cen.domain.SourceRef;
 import de.paladinsinn.torg.cen.security.EditorCallerFactory;
 import de.paladinsinn.torg.cen.web.CenFrame;
 import de.paladinsinn.torg.cen.web.CenFrames;
@@ -284,6 +285,14 @@ public class EditorArticleController {
             errors.add(new FieldError(FieldError.TITLE_IMAGE, t.text("editor.error.title-image")));
         } else if (DELETION_RULES.contains(rule.getCode())) {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error." + rule.getCode())));
+        } else if (ArticleRuleException.OPERATIVE_CONSENT.equals(rule.getCode())) {
+            errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.operative-consent")));
+        } else if (ArticleRuleException.LINK_CONSENT.equals(rule.getCode())) {
+            Set<SourceRef> shown = Article.linkedOperatives(List.of(form.variant()));
+            // The links may be in another language than the shown one, so the error names each of them.
+            rule.getOperatives().forEach(operative -> errors.add(new FieldError(
+                    shown.contains(operative) ? FieldError.TEXT : FieldError.PAGE,
+                    t.text("editor.error.link-consent", articles.dcisUrl(operative)))));
         } else {
             errors.add(new FieldError(FieldError.PAGE, t.text("editor.error.state")));
         }

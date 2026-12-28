@@ -76,6 +76,14 @@ public class Operative extends DcisEntity {
     @Column(name = "notes", length = 5000)
     private String notes;
 
+    /** The time of the consent to the naming in Core Earth News (ADR-041); {@code null} without a consent. */
+    @Column(name = "news_consent_since")
+    private OffsetDateTime newsConsentSince;
+
+    /** The version of the declaration that the handler confirmed; {@code null} without a consent. */
+    @Column(name = "news_consent_declaration", length = 32)
+    private String newsConsentDeclaration;
+
     /**
      * The history (audit log) of the operative (ADR-053). Read-only and never loaded with the operative: pages read
      * the history in a query of their own, and the history service writes the entries.

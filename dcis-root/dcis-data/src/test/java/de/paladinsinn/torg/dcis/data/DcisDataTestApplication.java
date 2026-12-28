@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.data;
 
+import de.paladinsinn.torg.dcis.application.port.out.FieldCipherPort;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaArbitrationPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
@@ -12,6 +13,8 @@ import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersisten
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFormerProfileAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNewsConsentEvidenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNewsConsentRepeatAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaProfileReferenceAdapter;
@@ -23,6 +26,7 @@ import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.MissionEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.NewsConsentEvidenceEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
@@ -32,6 +36,8 @@ import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.HistoryEntryRepository;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
+import de.paladinsinn.torg.dcis.data.repository.NewsConsentEvidenceRepository;
+import de.paladinsinn.torg.dcis.data.repository.NewsConsentRepeatRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
@@ -53,6 +59,33 @@ public class DcisDataTestApplication {
     JpaHistoryPersistenceAdapter historyPersistenceAdapter(
             final HistoryEntryRepository repository, final HistoryEntryEntityMapper mapper) {
         return new JpaHistoryPersistenceAdapter(repository, mapper);
+    }
+
+    /** Stands for the field encryption of torg-security, which the application dcis provides (ADR-009, ADR-064). */
+    @Bean
+    FieldCipherPort fieldCipherPort() {
+        return new FieldCipherPort() {
+            @Override
+            public String encrypt(final String value) {
+                return value == null ? null : "syn:" + new StringBuilder(value).reverse();
+            }
+
+            @Override
+            public String decrypt(final String value) {
+                return value == null ? null : new StringBuilder(value.substring("syn:".length())).reverse().toString();
+            }
+        };
+    }
+
+    @Bean
+    JpaNewsConsentEvidenceAdapter newsConsentEvidenceAdapter(
+            final NewsConsentEvidenceRepository repository, final NewsConsentEvidenceEntityMapper mapper) {
+        return new JpaNewsConsentEvidenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaNewsConsentRepeatAdapter newsConsentRepeatAdapter(final NewsConsentRepeatRepository repository) {
+        return new JpaNewsConsentRepeatAdapter(repository);
     }
 
     @Bean

@@ -1,0 +1,7 @@
+= Building Blocks of Core Earth News
+include::partial$config.adoc[]
+
+Core Earth News (CEN) presents the happenings of the campaign as articles; its modules live in `cen-root/`. {adr-065}
+describes the modules, the data, and the pages. The following page specifies a single function in detail:
+
+* xref:05_building_block_view/cen/operative-consent.adoc[]

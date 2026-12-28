@@ -45,6 +45,19 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
   unknown, or deactivated profile, a profile without `HANDLER`, or a profile that owns an operative of the same name
   answers `422`.
 
+| `GET /api/operative/+{id}+/news-consent` | owner, `ORGA`, `JUDGE`, `ADMIN`
+| Whether the owner consents to the naming in Core Earth News, and the present declaration in the language of the request.
+  The detail of the operative has the field `newsConsent` for the same users.
+| `PUT /api/operative/+{id}+/news-consent` | owner
+| Consent with `declaration` (the version), `language`, and `confirmed`; `204`. `409` with `presentVersion` for another
+  version, `422` without the confirmation
+| `DELETE /api/operative/+{id}+/news-consent?requestedByHandler` | owner, `ADMIN`
+| Withdraw the consent; `204`. An admin who is not the owner sends `requestedByHandler=true`, otherwise `422`
+| `GET /api/news-consent-evidence?operative&profile&page&size` | `ADMIN`
+| The evidences of the consents, the latest first
+| `PUT` and `DELETE /api/news-consent-evidence/+{id}+/hold` | `ADMIN`
+| Hold the deletion of an evidence, and lift the hold; `204`
+
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to
   the roles of {adr-053}. The `creator` (the ID of the user profile) and `creatorName` (its name) are shown only to

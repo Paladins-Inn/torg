@@ -58,6 +58,7 @@ Feature: Closing a user profile account
     When the deletion runs
     Then both operatives are pseudonymized and retired and belong to the organisation without an owner
     And the history entries that the user wrote lose their creator and read "Removed by pseudonymization", also those of operatives that belong to another handler now
+    And the legal entries about a consent lose only their creator and keep their text
     And an orga, a judge, or an admin can assign the operatives to another handler
 
   Scenario: Closing a user profile without permission

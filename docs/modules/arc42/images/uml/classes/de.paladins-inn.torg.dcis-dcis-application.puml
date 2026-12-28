@@ -822,6 +822,12 @@ class FactionXpService {
 }
 
 
+interface FieldCipherPort {
+	{method}  {abstract} +decrypt ( value : String ) : String
+	{method}  {abstract} +encrypt ( value : String ) : String
+}
+
+
 interface FormerProfilePort {
 	{method}  {abstract} +delete ( profileId : UUID ) : int
 	{method}  {abstract} +deleteExpired ( now : Instant ) : int
@@ -1130,6 +1136,146 @@ class MissionVisibility {
 }
 
 
+interface NewsConsentCommand {
+	{method}  {abstract} +endForClosedAccount ( profile : UUID , actor : UUID ) : int
+	{method}  {abstract} +grant ( faction : String , id : UUID , grant : NewsConsentGrant , caller : OperativeCaller ) : void
+	{method}  {abstract} +withdraw ( faction : String , id : UUID , requestedByHandler : boolean , caller : OperativeCaller ) : void
+}
+
+
+class NewsConsentDeclarationChangedException {
+	{field} -presentVersion : String
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface NewsConsentDeclarationPort {
+	{method}  {abstract} +find ( version : String , language : String ) : Optional
+	{method}  {abstract} +presentVersion () : String
+}
+
+
+interface NewsConsentEvidenceCommand {
+	{method}  {abstract} +deleteDue ( id : UUID ) : boolean
+	{method}  {abstract} +findDue () : List
+	{method}  {abstract} +setHold ( id : UUID , held : boolean , caller : OperativeCaller ) : void
+	{method}  {abstract} +startRetention ( profile : UUID ) : int
+}
+
+
+class NewsConsentEvidenceFilter {
+	{field} -operative : UUID
+	{field} -profile : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +operative () : UUID
+	{method} +profile () : UUID
+	{method} +toString () : String
+}
+
+
+class NewsConsentEvidenceNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface NewsConsentEvidencePersistencePort {
+	{method}  {abstract} +add ( evidence : NewsConsentEvidence ) : void
+	{method}  {abstract} +deleteDue ( id : UUID , now : OffsetDateTime ) : boolean
+	{method}  {abstract} +end ( operative : UUID , ended : OffsetDateTime ) : int
+	{method}  {abstract} +exists ( id : UUID ) : boolean
+	{method}  {abstract} +find ( filter : NewsConsentEvidenceFilter , request : PageRequest ) : Page
+	{method}  {abstract} +findDue ( now : OffsetDateTime ) : List
+	{method}  {abstract} +lockOpenProfile ( profile : UUID ) : boolean
+	{method}  {abstract} +setHold ( id : UUID , held : OffsetDateTime ) : boolean
+	{method}  {abstract} +startRetention ( profile : UUID , deleted : OffsetDateTime , deleteAfter : OffsetDateTime ) : int
+}
+
+
+interface NewsConsentEvidenceQuery {
+	{method}  {abstract} +find ( filter : NewsConsentEvidenceFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class NewsConsentEvidenceService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +deleteDue ( id : UUID ) : boolean
+	{method} +find ( filter : NewsConsentEvidenceFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +findDue () : List
+	{method}  {static} -requireAdmin ( caller : OperativeCaller , operative : UUID ) : void
+	{method} +setHold ( id : UUID , held : boolean , caller : OperativeCaller ) : void
+	{method} +startRetention ( profile : UUID ) : int
+}
+
+
+class NewsConsentGrant {
+	{field} -confirmed : boolean
+	{field} -declaration : String
+	{field} -language : String
+	{method} +confirmed () : boolean
+	{method} +declaration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +toString () : String
+}
+
+
+interface NewsConsentQuery {
+	{method}  {abstract} +declaration ( version : String , language : String ) : Optional
+	{method}  {abstract} +presentDeclaration ( language : String ) : NewsConsentDeclaration
+}
+
+
+class NewsConsentRecorder {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -repetition : NewsConsentRepetition
+	{method} +record ( event : OperativeEvent ) : void
+}
+
+
+interface NewsConsentRepeatCommand {
+	{method}  {abstract} +findDue () : List
+	{method}  {abstract} +repeat ( operative : UUID ) : boolean
+}
+
+
+interface NewsConsentRepeatPort {
+	{method}  {abstract} +find ( operative : UUID ) : Optional
+	{method}  {abstract} +findDue ( now : Instant ) : List
+	{method}  {abstract} +plan ( operative : UUID , changed : Instant , next : Instant ) : void
+	{method}  {abstract} +take ( operative : UUID , due : Instant , next : Instant ) : boolean
+}
+
+
+class NewsConsentRepeatService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -repetition : NewsConsentRepetition
+	{method} +findDue () : List
+	{method} +repeat ( operative : UUID ) : boolean
+}
+
+
+class NewsConsentService {
+	{field} {static} -DEFAULT_LANGUAGE : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} -addEvidence ( operative : Operative , handler : UserProfile , language : String , renewal : boolean ) : void
+	{method} -check ( grant : NewsConsentGrant , presentVersion : String , id : UUID ) : void
+	{method} +declaration ( version : String , language : String ) : Optional
+	{method}  {static} -denied ( reason : String , id : UUID , caller : OperativeCaller ) : OperativeAccessDeniedException
+	{method} -end ( stored : Operative , reason : NewsConsentChange , actor : UUID ) : void
+	{method} +endForClosedAccount ( profile : UUID , actor : UUID ) : int
+	{method} +grant ( faction : String , id : UUID , grant : NewsConsentGrant , caller : OperativeCaller ) : void
+	{method} +presentDeclaration ( language : String ) : NewsConsentDeclaration
+	{method} -require ( faction : String , id : UUID ) : Operative
+	{method} +withdraw ( faction : String , id : UUID , requestedByHandler : boolean , caller : OperativeCaller ) : void
+}
+
+
 class NoteTeaser {
 	{field} -end : OffsetDateTime
 	{field} -id : UUID
@@ -1426,6 +1572,7 @@ class OperativeService {
 	{method}  {static} -checkVersion ( operative : Operative , stored : Operative ) : void
 	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {static} -event ( change : DcisChange , changed : Operative , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : OperativeEvent
 	{method} +findActiveById ( id : UUID ) : Optional
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
@@ -1468,10 +1615,14 @@ class OperativeVisibility {
 	{method}  {static} +canDelete ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEdit ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEditXpAndNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canGrantNewsConsent ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canReactivate ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRetire ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeNewsConsent ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeNewsConsentEvidence ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeNotes ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeOwner ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canWithdrawNewsConsent ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} -hasAny ( caller : OperativeCaller , roles : Set ) : boolean
 	{method}  {static} -ownerJudgeOrAdmin ( operative : Operative , caller : OperativeCaller ) : boolean
 }
@@ -1600,6 +1751,17 @@ class PendingHistory {
 	{method} +occurredAt () : Instant
 	{method} +requested () : List
 	{method} +store ( time : Instant ) : List
+}
+
+
+class Plan {
+	{field} -changed : Instant
+	{field} -next : Instant
+	{method} +changed () : Instant
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +next () : Instant
+	{method} +toString () : String
 }
 
 
@@ -2046,6 +2208,23 @@ MissionService *--  MissionPersistencePort : persistence
 MissionService *--  TitleImages : titleImages
 MissionService ..|>  MissionCommand
 MissionService ..|>  MissionQuery
+NewsConsentEvidenceService *--  DcisEventPort : events
+NewsConsentEvidenceService *--  NewsConsentEvidencePersistencePort : evidences
+NewsConsentEvidenceService ..|>  NewsConsentEvidenceCommand
+NewsConsentEvidenceService ..|>  NewsConsentEvidenceQuery
+NewsConsentRecorder *--  NewsConsentEvidencePersistencePort : evidences
+NewsConsentRecorder *--  NewsConsentRepeatPort : repeats
+NewsConsentRepeatService *--  DcisEventPort : events
+NewsConsentRepeatService *--  NewsConsentRepeatPort : repeats
+NewsConsentRepeatService *--  OperativePersistencePort : operatives
+NewsConsentRepeatService ..|>  NewsConsentRepeatCommand
+NewsConsentService *--  DcisEventPort : events
+NewsConsentService *--  NewsConsentDeclarationPort : declarations
+NewsConsentService *--  NewsConsentEvidencePersistencePort : evidences
+NewsConsentService *--  OperativePersistencePort : operatives
+NewsConsentService *--  UserProfilePersistencePort : profiles
+NewsConsentService ..|>  NewsConsentCommand
+NewsConsentService ..|>  NewsConsentQuery
 NoteToOperativesService *--  CatalogReferencePort : catalog
 NoteToOperativesService *--  DcisEventPort : events
 NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence

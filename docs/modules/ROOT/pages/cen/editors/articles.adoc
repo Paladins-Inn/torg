@@ -111,6 +111,22 @@ title image empties the field in all other languages.
   insert the link**. Core Earth News accepts only addresses of the Torg Codex.
 
 [[release, Preview, Release, and Withdrawal]]
+[[consent, Consent for Operatives]]
+== Consent for Operatives
+
+Name an operative only with the consent of its handler. The handler gives the consent in the DCIS.
+
+* An operative without a consent gets no draft, and the search for DCIS links does not show it.
+* You can release an article about an operative, or with a link to one, only with the consent. Otherwise the page names the
+  operative or the link that has none. All languages of the article count.
+* You cannot add a link to an operative without a consent to a released article.
+* Core Earth News does not recognise a name without a link. You are responsible for it.
+
+When a consent ends, an article that nobody edited is deleted. Every other article about the operative or with a link to it
+gets the notice **The handler of an operative no longer consents to its naming**. A released article stays public: decide
+whether you change or withdraw it. The notice goes when the handler consents again. If you acknowledge it, you still need
+the consent for the next release.
+
 == Preview, Release, and Withdrawal
 
 . Click **Preview**. A new tab shows the article and its teasers as readers will see them. The preview saves nothing.
@@ -160,7 +176,7 @@ remove the former name from your text, so check the article soon:
 . Remove the former name, the description, and all other data of the person, or withdraw the article.
 . Click **Acknowledge the notice**.
 
-A draft that no editor changed is created again with the pseudonym. It needs no correction, only the acknowledgement.
+A draft that no editor changed is deleted, because the deletion of an operative also ends the consent to name it.
 Also check other articles that name the operative, for example in a link: they get no notice.
 
 [[conflict, Changes by Another Editor]]

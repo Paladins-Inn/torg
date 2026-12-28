@@ -137,12 +137,12 @@ class SourceIngestionServiceTest {
     private static SourceObject operative(final int version) {
         return SourceObject.builder().ref(new SourceRef(SourceKind.OPERATIVE, new UUID(0, 4))).version(version)
                 .name("SYN Hero").summary("SYN brave").imageUrl("https://dcis.example.org/images/portrait")
-                .factions(Set.of("synthetic-faction")).build();
+                .newsConsent(true).factions(Set.of("synthetic-faction")).build();
     }
 
     private static SourceObject pseudonymised(final int version) {
         return operative(version).toBuilder().name("pseudonym-00000000000000000000000000000004").summary(null)
-                .imageUrl(null).pseudonymized(true).deleted(NOW).build();
+                .imageUrl(null).pseudonymized(true).newsConsent(false).deleted(NOW).build();
     }
 
     private Article only() {
@@ -150,17 +150,15 @@ class SourceIngestionServiceTest {
     }
 
     @Test
-    void aPseudonymisationRegeneratesAnUneditedDraftAlsoOfARetiredOperative() {
+    void aPseudonymisationDeletesAnUneditedDraftAlsoOfARetiredOperative() {
         service.ingest(operative(1));
         service.ingest(operative(2).toBuilder().deleted(NOW).build());
-        assertThat(only().sortedVariants()).containsExactly(new ArticleVariant("en", "SYN Hero", "SYN brave", "SYN brave"));
+        assertThat(only().sortedVariants()).containsExactly(
+                new ArticleVariant("en", "SYN Hero", "SYN brave", "SYN brave"));
 
         assertThat(service.ingest(pseudonymised(3))).isEqualTo(IngestionResult.UPDATED);
 
-        assertThat(only().isUneditedDraft()).isTrue();
-        assertThat(only().sortedVariants()).containsExactly(
-                new ArticleVariant("en", "pseudonym-00000000000000000000000000000004", "", ""));
-        assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        assertThat(articles.articles).isEmpty();
         assertThat(sources.records.values()).singleElement().satisfies(record ->
                 assertThat(record.source()).isEqualTo(pseudonymised(3)));
     }
@@ -181,12 +179,13 @@ class SourceIngestionServiceTest {
         assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
         articles.save(only().acknowledgeNotice(NOW));
         service.ingest(pseudonymised(4).toBuilder().deleted(null).xp(5).build());
-        assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+        assertThat(only().notice()).as("without a consent, CEN learns no change").isNull();
     }
 
     /** The operative under its pseudonym after a take-over: a new owner wrote a description. */
     private static SourceObject takenOver(final int version) {
-        return pseudonymised(version).toBuilder().deleted(null).pseudonymized(false).summary("SYN second person")
+        return pseudonymised(version).toBuilder().name("pseudonym-00000000000000000000000000000004")
+                .deleted(null).pseudonymized(false).newsConsent(true).summary("SYN second person")
                 .imageUrl("https://dcis.example.org/images/second").build();
     }
 
@@ -200,11 +199,9 @@ class SourceIngestionServiceTest {
 
         service.ingest(pseudonymised(4));
 
-        Article cleaned = only();
-        assertThat(cleaned.sortedVariants().getFirst().text()).isEmpty();
-        assertThat(cleaned.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+        assertThat(articles.articles).isEmpty();
         assertThat(service.ingest(pseudonymised(4))).isEqualTo(IngestionResult.DUPLICATE);
-        assertThat(only()).isEqualTo(cleaned);
+        assertThat(articles.articles).isEmpty();
     }
 
     @Test
@@ -247,7 +244,7 @@ class SourceIngestionServiceTest {
         assertThat(service.ingest(pseudonymised(2))).isEqualTo(IngestionResult.DUPLICATE);
         assertThat(only().notice()).isNull();
         service.ingest(pseudonymised(3));
-        assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_DELETED);
+        assertThat(only().notice()).as("nothing happened to the operative").isNull();
 
         service.ingest(pseudonymised(4).toBuilder().deleted(null).build());
         service.ingest(pseudonymised(5));
@@ -263,5 +260,128 @@ class SourceIngestionServiceTest {
 
         assertThat(only().variants()).isEqualTo(draft.variants());
         assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_DELETED);
+    }
+
+    private static Article linking(final SourceKind kind, final long id, final ArticleState state,
+                                   final SourceRef... operatives) {
+        StringBuilder text = new StringBuilder("SYN text");
+        for (SourceRef operative : operatives) {
+            text.append(" [x](https://dcis.example.org/operative/").append(operative.id()).append(")");
+        }
+        return Article.builder().id(UUID.randomUUID()).faction("other-faction").edited(true).state(state)
+                .source(new SourceRef(kind, new UUID(1, id)))
+                .variants(java.util.Map.of("en", new ArticleVariant("en", "SYN", "SYN", text.toString()))).build();
+    }
+
+    /** Operative consent: "An operative without a consent makes no news" and "gets a draft". */
+    @Test
+    void onlyAnOperativeWithAConsentMakesNews() {
+        assertThat(service.ingest(operative(1).toBuilder().newsConsent(null).build())).isEqualTo(IngestionResult.CREATED);
+        assertThat(articles.articles).isEmpty();
+        assertThat(sources.records.values().iterator().next().source().name()).isNull();
+        service.ingest(operative(2).toBuilder().newsConsent(false).xp(7).build());
+        assertThat(articles.articles).isEmpty();
+
+        service.ingest(operative(3));
+        assertThat(only().faction()).isEqualTo("synthetic-faction");
+        assertThat(only().sortedVariants().getFirst().title()).isEqualTo("SYN Hero");
+        assertThat(sources.records.values().iterator().next().source().summary()).isEqualTo("SYN brave");
+    }
+
+    /** "The end of the consent in every state" and "A repeated or an outdated event changes nothing". */
+    @Test
+    void theEndOfAConsentDeletesTheDraftAndNoticesTheOtherArticles() {
+        SourceObject ended = operative(5).toBuilder().newsConsent(false).build();
+        service.ingest(operative(1));
+        service.ingest(ended);
+        assertThat(articles.articles).as("the unedited draft is deleted").isEmpty();
+        assertThat(service.ingest(operative(4))).as("an outdated event").isEqualTo(IngestionResult.STALE);
+        assertThat(service.ingest(ended)).isEqualTo(IngestionResult.DUPLICATE);
+        assertThat(articles.articles).isEmpty();
+
+        service.ingest(operative(6));
+        for (ArticleState state : List.of(ArticleState.IN_EDIT, ArticleState.RELEASED, ArticleState.WITHDRAWN)) {
+            articles.articles.replaceAll((id, article) -> article.toBuilder().edited(true).state(state).notice(null)
+                    .build());
+            sources.save(new de.paladinsinn.torg.cen.domain.SourceRecord(operative(6), NOW));
+            service.ingest(operative(7).toBuilder().newsConsent(false).build());
+            assertThat(only().state()).isEqualTo(state);
+            assertThat(only().sortedVariants().getFirst().title()).isEqualTo("SYN Hero");
+            assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        }
+        articles.save(only().acknowledgeNotice(NOW));
+        service.ingest(operative(8).toBuilder().newsConsent(false).build());
+        assertThat(only().notice()).as("no second notice").isNull();
+        service.ingest(operative(9).toBuilder().newsConsent(false).deleted(NOW).build());
+        assertThat(only().notice()).as("retired").isEqualTo(SourceNotice.SOURCE_DELETED);
+    }
+
+    /** "The end of the consent in articles about other objects" and "Consenting again after a withdrawal". */
+    @Test
+    void articlesThatLinkToTheOperativeGetTheNoticeUntilEveryLinkHasAConsent() {
+        SourceRef second = new SourceRef(SourceKind.OPERATIVE, new UUID(0, 5));
+        service.ingest(operative(1));
+        Article mission = articles.put(linking(SourceKind.MISSION, 1, ArticleState.IN_EDIT, operative(1).ref()));
+        Article report = articles.put(linking(SourceKind.REPORT, 2, ArticleState.RELEASED, operative(1).ref(), second));
+        Article other = articles.put(linking(SourceKind.MISSION, 3, ArticleState.WITHDRAWN));
+
+        service.ingest(operative(2).toBuilder().newsConsent(false).build());
+        assertThat(articles.articles.get(mission.id()).notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        assertThat(articles.articles.get(report.id()).notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        assertThat(articles.articles.get(report.id()).state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(articles.articles.get(other.id())).isEqualTo(other);
+
+        service.ingest(operative(3));
+        assertThat(articles.articles.get(mission.id()).notice()).isNull();
+        assertThat(articles.articles.get(report.id()).notice()).as("the other link has no consent")
+                .isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        assertThat(articles.findBySource(operative(3).ref())).as("a new draft").singleElement()
+                .satisfies(article -> assertThat(article.isUneditedDraft()).isTrue());
+    }
+
+    @Test
+    void aNewConsentKeepsTheArticleAndCreatesNoSecondOne() {
+        service.ingest(operative(1));
+        articles.save(only().withVariant(new ArticleVariant("en", "SYN own", "SYN", "SYN"), NOW));
+        service.ingest(operative(2).toBuilder().newsConsent(false).build());
+        service.ingest(operative(3));
+        assertThat(articles.articles.values()).singleElement().satisfies(article -> {
+            assertThat(article.notice()).isNull();
+            assertThat(article.state()).isEqualTo(ArticleState.IN_EDIT);
+            assertThat(article.sortedVariants().getFirst().title()).isEqualTo("SYN own");
+        });
+        service.ingest(operative(4).toBuilder().newsConsent(false).build());
+        articles.articles.clear();
+        service.ingest(operative(5).toBuilder().deleted(NOW).build());
+        assertThat(articles.articles).as("a retired operative gets no draft").isEmpty();
+    }
+
+    /** "The end of the consent meets an editor who saves the draft": the event is handed over again. */
+    @Test
+    void aDraftThatAnEditorChangesAtTheSameMomentIsNotDeleted() {
+        InMemoryStores.Articles racing = new InMemoryStores.Articles() {
+            @Override
+            public boolean delete(final UUID id, final int version) {
+                return false;
+            }
+        };
+        service = new SourceIngestionService(sources, racing, new InMemoryStores.Templates(), FACTIONS,
+                Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID);
+        service.ingest(operative(1));
+        SourceObject ended = operative(2).toBuilder().newsConsent(false).build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.ingest(ended)).isInstanceOf(
+                de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException.class);
+    }
+
+    @Test
+    void anAcknowledgedNoticeOfAnArticleThatLinksToItsOwnOperativeStaysAway() {
+        service.ingest(operative(1));
+        articles.save(only().withVariant(new ArticleVariant("en", "SYN", "SYN",
+                "[x](https://dcis.example.org/operative/" + operative(1).ref().id() + ")"), NOW));
+        service.ingest(operative(2).toBuilder().newsConsent(false).build());
+        assertThat(only().notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
+        Article acknowledged = articles.save(only().acknowledgeNotice(NOW));
+        service.ingest(operative(3));
+        assertThat(only()).isEqualTo(acknowledged);
     }
 }

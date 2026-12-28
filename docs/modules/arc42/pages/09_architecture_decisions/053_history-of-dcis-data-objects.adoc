@@ -101,6 +101,13 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     user gets an error message (`503`).
   * Its text is fixed. No text of a user replaces it, and nobody adds, changes, or removes it by hand.
   * The column `legal` marks it. It belongs to a data object of the DCIS, never to a user profile.
+  * The entries about the consent to be named in Core Earth News are legal entries ({adr-041}). They have the type
+    `private`. `ADMIN`, `JUDGE`, `ORGA`, and the user who controls the operative read them, the same users who see the
+    consent itself, and a former owner reads the entries that this owner wrote. They are not `public`, because the
+    decision about the consent is personal data of the owner. They are not `secret`, because the owner can then check
+    them.
+  * Their creator is the user profile that acted. The purge of a user profile acts without a creator.
+  * Their text names the version of the declaration, but no person and no contact data.
 . **The user may replace the default text.** The edit page shows the input **History entry**, filled with the default
   text. The user may overwrite it. Create and update commands carry the optional field `historyEntry`. An empty value
   selects the default. The recorder stores a text of the user as the user wrote it, in any language. The text replaces
@@ -147,12 +154,12 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     texts, always with this one text.
   * The text of a legal entry MUST NOT be replaced.
 . **The purge of a user profile rewrites the entries of the user.** The transaction of the purge of a user profile
-  ({adr-064}) changes every entry that the profile wrote, of any data object, and every entry that belongs to the profile: it removes the `creator`, sets the `data` to `Removed by
-  pseudonymization`, and sets `modified` to the time of the change. A legal entry loses only its `creator`: its text and its
-  times stay. An entry without a creator belongs to the
-  organisation. The entry `Deleted operative` of the purge comes from the event of the operative and has no creator
-  either. A test proves that no entry
-  has the profile as its creator afterwards. The ID of a purged profile stays in the `private` entry of an assignment, where it leads to nothing.
+  ({adr-064}) changes every entry that the profile wrote, of any data object, and every entry that belongs to the
+  profile: it removes the `creator`, sets the `data` to `Removed by pseudonymization`, and sets `modified` to the time of
+  the change. A legal entry loses only its `creator`: its text and its times stay. An entry without a creator belongs to
+  the organisation. The entry `Deleted operative` of the purge comes from the event of the operative and has no creator
+  either. A test proves that no entry has the profile as its creator afterwards. The ID of a purged profile stays in the
+  `private` entry of an assignment, where it leads to nothing.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
   * `dcis-application`: the driving ports `HistoryQuery` and `HistoryCommand`, the driven ports
@@ -264,6 +271,11 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-27
 | The owner of an assigned operative reads `private` entries and sees creators only from the time of the assignment on,
   apart from the own entries.
+| 2026-12-27
+| Two kinds of entries, ordinary and legal. The legal entries record the consent to be named in Core Earth News, are
+  always written in the transaction of the change, and keep their text in the purge of a user profile.
+| 2026-12-27
+| The consent to be named in Core Earth News writes legal entries.
 | 2026-12-27
 | Only the purge of a user profile rewrites entries; the deletion of an operative keeps them. An assignment of an
   operative writes a `private` entry with the IDs of both owners and an entry in the history of each of the two user

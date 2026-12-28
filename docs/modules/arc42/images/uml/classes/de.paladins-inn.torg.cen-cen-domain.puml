@@ -1,6 +1,7 @@
 @startuml
 
 class Article {
+	{field} {static} -OPERATIVE_LINK : Pattern
 	{field} -created : Instant
 	{field} -edited : boolean
 	{field} -faction : String
@@ -29,7 +30,10 @@ class Article {
 	{method} +images () : List
 	{method} +isExpired ( now : Instant , expiry : Duration ) : boolean
 	{method} +isUneditedDraft () : boolean
+	{method} +linkedOperatives () : Set
+	{method}  {static} +linkedOperatives ( variants : Collection ) : Set
 	{method} +modified () : Instant
+	{method} +namedOperatives () : Set
 	{method} +notice () : SourceNotice
 	{method} +noticed ( notice : SourceNotice , now : Instant ) : Article
 	{method}  {static} -of ( candidates : List , language : String ) : Optional
@@ -113,7 +117,9 @@ class ArticleRuleException {
 	{field} {static} +LANGUAGE : String
 	{field} {static} +LAST_COMPLETE : String
 	{field} {static} +LAST_VARIANT : String
+	{field} {static} +LINK_CONSENT : String
 	{field} {static} +NO_VARIANT : String
+	{field} {static} +OPERATIVE_CONSENT : String
 	{field} {static} +STATE : String
 	{field} {static} +TOO_LONG : String
 	{field} -code : String
@@ -215,6 +221,7 @@ enum SourceKind {
 
 enum SourceNotice {
 	{field} +SOURCE_CHANGED
+	{field} +SOURCE_CONSENT_ENDED
 	{field} +SOURCE_DELETED
 	{field} +SOURCE_PSEUDONYMIZED
 }
@@ -233,6 +240,7 @@ class SourceObject {
 	{field} -longText : String
 	{field} -modified : Instant
 	{field} -name : String
+	{field} -newsConsent : Boolean
 	{field} -outcome : String
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
@@ -254,9 +262,11 @@ class SourceObject {
 	{method} +isLinkableFor ( factions : Collection , now : Instant ) : boolean
 	{method} +isPersonRemoved () : boolean
 	{method} +isPublicInDcis ( now : Instant ) : boolean
+	{method} +isUsable () : boolean
 	{method} +longText () : String
 	{method} +modified () : Instant
 	{method} +name () : String
+	{method} +newsConsent () : Boolean
 	{method} +outcome () : String
 	{method} +pseudonymized () : Boolean
 	{method} +rated () : Instant
@@ -280,6 +290,7 @@ class SourceObjectBuilder {
 	{field} -longText : String
 	{field} -modified : Instant
 	{field} -name : String
+	{field} -newsConsent : Boolean
 	{field} -outcome : String
 	{field} -pseudonymized : Boolean
 	{field} -rated : Instant
@@ -297,6 +308,7 @@ class SourceObjectBuilder {
 	{method} +longText ( longText : String ) : SourceObjectBuilder
 	{method} +modified ( modified : Instant ) : SourceObjectBuilder
 	{method} +name ( name : String ) : SourceObjectBuilder
+	{method} +newsConsent ( newsConsent : Boolean ) : SourceObjectBuilder
 	{method} +outcome ( outcome : String ) : SourceObjectBuilder
 	{method} +pseudonymized ( pseudonymized : Boolean ) : SourceObjectBuilder
 	{method} +rated ( rated : Instant ) : SourceObjectBuilder
@@ -340,6 +352,7 @@ ArticleBuilder -->  SourceNotice : notice
 ArticleBuilder -->  SourceRef : source
 ArticleFilter *--  ArticleState : state
 ArticleFilter *--  SourceKind : kind
+ArticleRuleException "1" o-- "0..*"  SourceRef : operatives
 ResolvedVariant *--  ArticleVariant : variant
 SourceObject *--  SourceRef : ref
 SourceObjectBuilder -->  SourceRef : ref

@@ -75,6 +75,15 @@ A replaced or removed upload is deleted only if no other data object uses it.
 Will be used to calculate the `clearance level` of the operative.
 The system does not calculate the points from debriefs.
 
+| News Consent | {mand}
+| Boolean
+| Whether the handler allows Core Earth News to name the operative ({adr-041}).
+Off for a new operative, after an assignment to another handler, after a deletion, and after the closing of the account of the
+handler.
+Only the handler switches it on, with the declaration about the necessary rights; the edit of an operative never changes
+it.
+It is visible only to the owner, `ORGA`, `JUDGE`, and `ADMIN`.
+
 | Status | {mand}
 | Enum: `active`, `retired`
 | Status of the operative.
@@ -129,6 +138,7 @@ Every change of a registration of the operative adds a `private` entry, for exam
 `Confirmed the registration for briefing <id>`, with the acting user profile as its creator.
 The owner assignment adds the `public` entry `Assigned operative to a new owner`, which names no owner, and a `private`
 entry with the IDs of the user profiles of the former and the new owner.
+Every beginning and every end of the news consent adds a legal entry of the type `private` ({adr-053}).
 The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

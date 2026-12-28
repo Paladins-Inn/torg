@@ -156,6 +156,13 @@ class CampaignSpecifications {
 }
 
 
+class ContactDataConverter {
+	{field} -cipher : FieldCipherPort
+	{method} +convertToDatabaseColumn ( attribute : String ) : String
+	{method} +convertToEntityAttribute ( column : String ) : String
+}
+
+
 class DcisDataConfiguration {
 }
 
@@ -542,6 +549,29 @@ class JpaMissionPersistenceAdapter {
 }
 
 
+class JpaNewsConsentEvidenceAdapter {
+	{field} {static} -LATEST_FIRST : Sort
+	{method} +add ( evidence : NewsConsentEvidence ) : void
+	{method} +deleteDue ( id : UUID , now : OffsetDateTime ) : boolean
+	{method} +end ( operative : UUID , ended : OffsetDateTime ) : int
+	{method} +exists ( id : UUID ) : boolean
+	{method} +find ( filter : NewsConsentEvidenceFilter , request : PageRequest ) : Page
+	{method} +findDue ( now : OffsetDateTime ) : List
+	{method} +lockOpenProfile ( profile : UUID ) : boolean
+	{method}  {static} -matching ( filter : NewsConsentEvidenceFilter ) : Specification
+	{method} +setHold ( id : UUID , held : OffsetDateTime ) : boolean
+	{method} +startRetention ( profile : UUID , deleted : OffsetDateTime , deleteAfter : OffsetDateTime ) : int
+}
+
+
+class JpaNewsConsentRepeatAdapter {
+	{method} +find ( operative : UUID ) : Optional
+	{method} +findDue ( now : Instant ) : List
+	{method} +plan ( operative : UUID , changed : Instant , next : Instant ) : void
+	{method} +take ( operative : UUID , due : Instant , next : Instant ) : boolean
+}
+
+
 class JpaNoteToOperativesPersistenceAdapter {
 	{field} {static} -LATEST_PUBLISHED : Sort
 	{field} {static} -log : Logger
@@ -660,6 +690,67 @@ interface MissionRepository {
 }
 
 
+class NewsConsentEvidence {
+	{field} +declaration : String
+	{field} +deleteAfter : OffsetDateTime
+	{field} +ended : OffsetDateTime
+	{field} +granted : OffsetDateTime
+	{field} +handlerEmail : String
+	{field} +handlerName : String
+	{field} +heldSince : OffsetDateTime
+	{field} +id : UUID
+	{field} +language : String
+	{field} +operative : UUID
+	{field} +profile : UUID
+	{field} +profileDeleted : OffsetDateTime
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface NewsConsentEvidenceEntityMapper {
+	{method}  {abstract} +toDomain ( entity : NewsConsentEvidence ) : NewsConsentEvidence
+	{method}  {abstract} +toEntity ( evidence : NewsConsentEvidence ) : NewsConsentEvidence
+}
+
+
+class NewsConsentEvidenceEntityMapperImpl {
+	{method} +toDomain ( entity : NewsConsentEvidence ) : NewsConsentEvidence
+	{method} +toEntity ( evidence : NewsConsentEvidence ) : NewsConsentEvidence
+}
+
+
+interface NewsConsentEvidenceRepository {
+	{method}  {abstract} +deleteDue ( id : UUID , now : OffsetDateTime ) : int
+	{method}  {abstract} +end ( operative : UUID , ended : OffsetDateTime ) : int
+	{method}  {abstract} +findDue ( now : OffsetDateTime ) : List
+	{method}  {abstract} +hold ( id : UUID , held : OffsetDateTime ) : int
+	{method}  {abstract} +lockProfile ( profile : UUID ) : Optional
+	{method}  {abstract} +release ( id : UUID ) : int
+	{method}  {abstract} +startRetention ( profile : UUID , deleted : OffsetDateTime , deleteAfter : OffsetDateTime ) : int
+}
+
+
+class NewsConsentRepeat {
+	{field} +changed : Instant
+	{field} +next : Instant
+	{field} +operative : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface NewsConsentRepeatRepository {
+	{method}  {abstract} +findDue ( now : Instant ) : List
+	{method}  {abstract} +finish ( operative : UUID , due : Instant ) : int
+	{method}  {abstract} +moveOn ( operative : UUID , due : Instant , next : Instant ) : int
+}
+
+
 class NoteToOperatives {
 	{field} +description : String
 	{field} +factions : Set
@@ -701,6 +792,8 @@ class Operative {
 	{field} +factionSlug : String
 	{field} +money : long
 	{field} +name : String
+	{field} +newsConsentDeclaration : String
+	{field} +newsConsentSince : OffsetDateTime
 	{field} +notes : String
 	{field} +occupation : String
 	{field} +owner : UUID
@@ -727,6 +820,7 @@ class OperativeDebrief {
 
 
 interface OperativeEntityMapper {
+	{method} +newsConsentOf ( entity : Operative ) : NewsConsent
 	{method}  {abstract} +toDomain ( entity : Operative ) : Operative
 	{method}  {abstract} +toEntity ( model : Operative ) : Operative
 	{method}  {abstract} +update ( model : Operative , entity : Operative ) : void
@@ -734,6 +828,8 @@ interface OperativeEntityMapper {
 
 
 class OperativeEntityMapperImpl {
+	{method} -modelNewsConsentDeclaration ( operative : Operative ) : String
+	{method} -modelNewsConsentSince ( operative : Operative ) : OffsetDateTime
 	{method} +toDomain ( entity : Operative ) : Operative
 	{method} +toEntity ( model : Operative ) : Operative
 	{method} +update ( model : Operative , entity : Operative ) : void
@@ -909,6 +1005,9 @@ JpaImageReferenceAdapter *--  OperativeRepository : operatives
 JpaImageReferenceAdapter *--  ReportRepository : reports
 JpaMissionPersistenceAdapter *--  MissionEntityMapper : mapper
 JpaMissionPersistenceAdapter *--  MissionRepository : repository
+JpaNewsConsentEvidenceAdapter *--  NewsConsentEvidenceEntityMapper : mapper
+JpaNewsConsentEvidenceAdapter *--  NewsConsentEvidenceRepository : repository
+JpaNewsConsentRepeatAdapter *--  NewsConsentRepeatRepository : repository
 JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesEntityMapper : mapper
 JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesRepository : repository
 JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
@@ -920,6 +1019,7 @@ JpaUserProfileExtensionAdapter *--  UserProfileCommanderFactionRepository : fact
 Mission "1" o-- "0..*"  HistoryEntry : historyEntries
 Mission --|>  DcisEntity
 MissionEntityMapperImpl ..|>  MissionEntityMapper
+NewsConsentEvidenceEntityMapperImpl ..|>  NewsConsentEvidenceEntityMapper
 NoteToOperatives "1" o-- "0..*"  HistoryEntry : historyEntries
 NoteToOperatives --|>  DcisEntity
 NoteToOperativesEntityMapperImpl ..|>  NoteToOperativesEntityMapper

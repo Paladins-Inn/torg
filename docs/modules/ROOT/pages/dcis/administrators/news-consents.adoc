@@ -1,0 +1,33 @@
+= Consents to the Naming in Core Earth News
+include::partial$config.adoc[]
+:description: Withdrawing the consent of a handler on request, reading the evidences of the consents, and holding their deletion.
+
+Core Earth News names an operative only with the consent of its handler ({adr-041}). Only the handler grants the consent.
+This page describes what administrators do.
+
+== Withdrawing a Consent on Request
+
+. Open the detail page of the operative.
+. Click **Withdraw consent** in the section **Core Earth News**.
+. Select **The handler of the operative requested the withdrawal.**.
+. Click **Withdraw consent**.
+
+The history of the operative records the withdrawal with you as its creator.
+
+== Reading the Evidences
+
+Every consent has an evidence: who confirmed which declaration, in which language, and when. It holds the name and the
+email address of the handler at that moment. Only administrators see it.
+
+. Click **Evidences of consents** in the admin menu, or on the detail page of an operative.
+. Enter the ID of an operative, the ID of a user profile, or both, and click **Search**.
+
+Open **Declaration** in an entry to read the confirmed text.
+
+== Holding the Deletion
+
+An evidence stays as long as the user profile and then for three years to the end of the calendar year. The DCIS deletes
+it afterwards. During a legal dispute, click **Hold the deletion** at the evidence. The evidence then stays until an
+administrator clicks **Lift the hold**.
+
+The hold protects the evidence only. To keep the user profile as well, set the retention hold on its page.

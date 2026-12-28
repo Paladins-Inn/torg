@@ -765,4 +765,58 @@ class EditorPagesIT {
         assertThat(answer(unsaved("/save", 0), 409)).contains(UNSAVED, notice, "SYN-ED Pseudonym");
         assertThat(stored().variants().get("en").title()).isEqualTo("SYN-ED Pseudonym");
     }
+
+    // The consent for operatives (operative-consent.feature)
+
+    private static String link(final Article operative) {
+        return "[x](https://dcis.example.org/operative/" + operative.source().id() + ")";
+    }
+
+    private void consent(final Article operative, final boolean granted) {
+        var record = sources.find(operative.source()).orElseThrow();
+        sources.save(new de.paladinsinn.torg.cen.domain.SourceRecord(record.source().toBuilder()
+                .newsConsent(granted).name("SYN-ED Hero").build(), record.received()));
+    }
+
+    @Test
+    void anArticleIsReleasedOnlyWithTheConsentAndThePageNamesTheReason() throws Exception {
+        Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
+        String address = "https://dcis.example.org/operative/" + hero.source().id();
+        assertThat(page("/editor/articles/" + hero.id())).contains("No; the article cannot be released",
+                "id=\"cen-consent-hint\"", "Name an operative only with the consent of its handler.");
+
+        String refused = answer(text(form("/release", 0), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), 422);
+        assertThat(refused).contains("Remove the link " + address, "href=\"#f-text\"");
+        assertThat(stored().state()).as("the text is stored, the article is not released")
+                .isEqualTo(ArticleState.IN_EDIT);
+        articles.save(stored().withVariant(new ArticleVariant("de", "SYN", "SYN", link(hero)), Instant.now()));
+        String otherLanguage = answer(unchanged("/release", stored().version()), 422);
+        assertThat(otherLanguage).contains("Remove the link " + address, "href=\"#cen-article-state\"");
+
+        Article mission = draft;
+        draft = hero;
+        assertThat(answer(unchanged("/release", 0), 422)).contains("the handler of the operative does not consent");
+        consent(hero, true);
+        assertThat(page("/editor/articles/" + hero.id())).contains("Consent of the handler", "<dd>Yes</dd>");
+        redirected(unchanged("/release", stored().version()), "en");
+        draft = mission;
+        redirected(unchanged("/release", stored().version()), "en");
+
+        consent(hero, false);
+        // The German text links to the operative already, so the released article may name it in English as well.
+        redirected(text(form("/save", stored().version()), "SYN-ED Mission", "SYN-ED teaser.", link(hero)), "en");
+    }
+
+    @Test
+    void aReleasedArticleKeepsItsPublicTextIfANewLinkHasNoConsent() throws Exception {
+        Article hero = new EditorNewsData(sources, articles).draft(SourceKind.OPERATIVE, "SYN-ED Hero");
+        redirected(unchanged("/release", 0), "en");
+        String refused = answer(text(form("/save", stored().version()), "SYN-ED Mission", "SYN-ED teaser.",
+                UNSAVED + link(hero)), 422);
+        assertThat(refused).as("the form keeps the text").contains(UNSAVED, "href=\"#f-text\"");
+        assertThat(stored().variants().get("en").text()).isEqualTo("SYN-ED text.");
+        articles.save(stored().noticed(SourceNotice.SOURCE_CONSENT_ENDED, Instant.now()));
+        assertThat(page("/editor/articles/" + draft.id()))
+                .contains("The handler of an operative no longer consents to its naming.");
+    }
 }

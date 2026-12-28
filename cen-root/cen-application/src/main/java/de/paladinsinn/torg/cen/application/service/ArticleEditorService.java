@@ -21,6 +21,7 @@ import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleLanguage;
+import de.paladinsinn.torg.cen.domain.ArticleRuleException;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
@@ -34,10 +35,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -81,14 +84,16 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     @Override
     public Article saveVariant(final EditorCaller caller, final UUID article, final int version,
                                final ArticleVariant variant) {
-        return change(caller, article, version, (current, now) -> current.withVariant(variant, now));
+        return change(caller, article, version,
+                (current, now) -> withoutNewNames(current, current.withVariant(variant, now)));
     }
 
     @Override
     public Article saveContent(final EditorCaller caller, final UUID article, final int version,
                                final ArticleVariant variant, final UUID titleImage) {
         return change(caller, article, version,
-                (current, now) -> current.withTitleImage(titleImage, now).withVariant(variant, now));
+                (current, now) -> withoutNewNames(current,
+                        current.withTitleImage(titleImage, now).withVariant(variant, now)));
     }
 
     @Override
@@ -116,7 +121,11 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
 
     @Override
     public Article release(final EditorCaller caller, final UUID article, final int version) {
-        return change(caller, article, version, Article::release);
+        return change(caller, article, version, (current, now) -> {
+            Article released = current.release(now);
+            requireConsents(released, released.namedOperatives());
+            return released;
+        });
     }
 
     @Override
@@ -188,6 +197,37 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
     @Override
     public boolean isCodexLink(final String url) {
         return links.isCodexLink(url);
+    }
+
+    @Override
+    public String dcisUrl(final SourceRef source) {
+        return links.dcisUrl(source);
+    }
+
+    /** Readers see a change of a released article at once, so it must not link another operative without a consent. */
+    private Article withoutNewNames(final Article before, final Article after) {
+        if (after.state() == ArticleState.RELEASED) {
+            Set<SourceRef> added = new LinkedHashSet<>(after.linkedOperatives());
+            added.removeAll(before.linkedOperatives());
+            requireConsents(after, added);
+        }
+        return after;
+    }
+
+    /**
+     * Checks the consents of the handlers with the source copies, never with the notice (ADR-065). An operative without
+     * a copy counts as an operative without a consent.
+     */
+    private void requireConsents(final Article article, final Set<SourceRef> operatives) {
+        Set<SourceRef> allowed = sources.findAll(operatives).stream().filter(SourceObject::isUsable)
+                .map(SourceObject::ref).collect(Collectors.toSet());
+        List<SourceRef> missing = operatives.stream().filter(operative -> !allowed.contains(operative)).toList();
+        if (missing.isEmpty()) {
+            return;
+        }
+        log.info("Article needs the consent for operatives. article={} missing={}", article.id(), missing.size());
+        throw new ArticleRuleException(missing.contains(article.source()) ? ArticleRuleException.OPERATIVE_CONSENT
+                : ArticleRuleException.LINK_CONSENT, missing);
     }
 
     private DcisLinkOption option(final SourceObject source) {

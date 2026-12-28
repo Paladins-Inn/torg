@@ -237,4 +237,68 @@ class ArticleEditorServiceTest {
         assertThat(service.isCodexLink("https://codex.example.org/catalog/x")).isTrue();
         assertThat(service.isCodexLink("https://evil.example.org/catalog/x")).isFalse();
     }
+
+    private SourceObject operative(final long id, final boolean consent) {
+        SourceObject operative = SourceObject.builder().ref(new SourceRef(SourceKind.OPERATIVE, new UUID(9, id)))
+                .version(1).name("SYN Hero " + id).newsConsent(consent).factions(Set.of("synthetic-faction")).build();
+        sources.save(new SourceRecord(operative, NOW));
+        return operative;
+    }
+
+    private static ArticleVariant linking(final String language, final UUID operative) {
+        return new ArticleVariant(language, "SYN", "SYN", "[x](https://dcis.example.org/operative/" + operative + ")");
+    }
+
+    /** Operative consent: "Releasing an article that is about an operative or links to one". */
+    @Test
+    void anArticleIsReleasedOnlyWithTheConsentForEveryNamedOperative() {
+        SourceObject allowed = operative(1, true);
+        SourceObject refused = operative(2, false);
+        Article about = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", refused.ref(), EN, NOW));
+        assertThatThrownBy(() -> service.release(ALL, about.id(), 0)).isInstanceOfSatisfying(ArticleRuleException.class,
+                rule -> assertThat(rule.getCode()).isEqualTo(ArticleRuleException.OPERATIVE_CONSENT));
+        Article own = articles.put(Article.draft(UUID.randomUUID(), "synthetic-faction", allowed.ref(), EN, NOW));
+        assertThat(service.release(ALL, own.id(), 0).state()).isEqualTo(ArticleState.RELEASED);
+
+        UUID unknown = UUID.randomUUID();
+        int version = 0;
+        for (UUID linked : List.of(refused.ref().id(), unknown)) {
+            service.saveVariant(ALL, draft.id(), version, linking("de", linked));
+            version++;
+            int current = version;
+            assertThatThrownBy(() -> service.release(ALL, draft.id(), current))
+                    .isInstanceOfSatisfying(ArticleRuleException.class, rule -> {
+                        assertThat(rule.getCode()).isEqualTo(ArticleRuleException.LINK_CONSENT);
+                        assertThat(rule.getOperatives()).extracting(SourceRef::id).containsExactly(linked);
+                    });
+        }
+        service.saveVariant(ALL, draft.id(), version, linking("de", allowed.ref().id()));
+        assertThat(service.release(ALL, draft.id(), version + 1).state()).isEqualTo(ArticleState.RELEASED);
+        assertThat(service.dcisUrl(allowed.ref())).endsWith("/operative/" + allowed.ref().id());
+    }
+
+    /** "Adding a link to a released article" and "Editing a released article after the end of the consent". */
+    @Test
+    void aReleasedArticleGetsNoNewNameButKeepsTheOldOnes() {
+        SourceObject first = operative(1, true);
+        service.saveVariant(ALL, draft.id(), 0, linking("en", first.ref().id()));
+        service.release(ALL, draft.id(), 1);
+        UUID other = operative(2, false).ref().id();
+        assertThatThrownBy(() -> service.saveContent(ALL, draft.id(), 2, linking("de", other), null))
+                .isInstanceOf(ArticleRuleException.class);
+        assertThatThrownBy(() -> service.saveVariant(ALL, draft.id(), 2, linking("de", other)))
+                .isInstanceOf(ArticleRuleException.class);
+        assertThat(articles.findById(draft.id()).orElseThrow().variants()).containsOnlyKeys("en");
+
+        operative(1, false);
+        assertThat(service.saveVariant(ALL, draft.id(), 2, new ArticleVariant("de", "SYN neu", "SYN", "SYN")).state())
+                .as("an old link stays").isEqualTo(ArticleState.RELEASED);
+        service.withdraw(ALL, draft.id(), 3);
+        service.saveVariant(ALL, draft.id(), 4, new ArticleVariant("de", "SYN neu 2", "SYN", "SYN"));
+        assertThatThrownBy(() -> service.release(ALL, draft.id(), 5)).as("not again without a consent")
+                .isInstanceOf(ArticleRuleException.class);
+        assertThat(service.dcisLinks(SYNTHETIC, "SYN Hero", 10)).as("the link picker").isEmpty();
+        operative(1, true);
+        assertThat(service.dcisLinks(SYNTHETIC, "SYN Hero", 10)).hasSize(1);
+    }
 }

@@ -8,7 +8,7 @@ package de.paladinsinn.torg.cen.events;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
-import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
+import de.paladinsinn.torg.cen.application.port.in.ArticleNotFoundException;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -257,7 +257,7 @@ class DcisEventIngestionIT {
                 """.formatted(report, UUID.randomUUID(), INTERNAL));
         send("dcis.operative.created", operative, """
                 {"id":"%s","version":0,"created":"2026-12-01T10:00:00Z","name":"SYN Hero","description":"SYN brave",
-                 "xp":42,"faction":"synthetic-faction"}
+                 "xp":42,"faction":"synthetic-faction","newsConsent":true}
                 """.formatted(operative));
         send("dcis.operative.updated", homeless, """
                 {"id":"%s","version":0,"created":"2026-12-01T10:00:00Z","name":"SYN Nobody","faction":null}
@@ -305,10 +305,11 @@ class DcisEventIngestionIT {
     private static String operative(final UUID id, final int version, final boolean pseudonymised) {
         return """
                 {"id":"%s","version":%d,"created":"2026-12-01T10:00:00Z","deleted":%s,"name":"%s","description":%s,
-                 "portraitUrl":%s,"xp":42,"faction":"synthetic-faction","pseudonymized":%s}
+                 "portraitUrl":%s,"xp":42,"faction":"synthetic-faction","pseudonymized":%s,"newsConsent":%s}
                 """.formatted(id, version, pseudonymised ? "\"2026-12-20T10:00:00Z\"" : "null",
                 pseudonymised ? pseudonym(id) : HERO, pseudonymised ? "null" : "\"" + BRAVE + "\"",
-                pseudonymised ? "null" : "\"https://dcis.example.org/images/hero\"", pseudonymised);
+                pseudonymised ? "null" : "\"https://dcis.example.org/images/hero\"", pseudonymised,
+                !pseudonymised);
     }
 
     private static String pseudonym(final UUID id) {
@@ -344,19 +345,17 @@ class DcisEventIngestionIT {
 
         pseudonymise(id);
 
-        Article after = hero(id);
-        assertThat(after.id()).isEqualTo(draft.id());
-        assertThat(after.isUneditedDraft()).isTrue();
-        assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
-        assertThat(after.variants()).containsOnlyKeys("en");
-        assertThat(after.variants().get("en").title()).contains(pseudonym(id));
+        assertThat(articlesOf(SourceKind.OPERATIVE, id)).as("the consent ended, so the draft is deleted").isEmpty();
         for (String removed : List.of(HERO, BRAVE, "images/hero")) {
             assertThat(rowsWith("cen_article_variant", "title, teaser, text, title_image_alt", "article_id", draft.id(),
                     removed)).isZero();
             assertThat(rowsWith("cen_source", "name, summary, long_text, image_url", "source_id", id, removed)).isZero();
         }
-        // the picker of the links finds the reactivated operative by its pseudonym only
+        // the picker of the links finds the reactivated operative only with a new consent, by its pseudonym
         send("dcis.operative.updated", id, operative(id, 3, true).replace("\"2026-12-20T10:00:00Z\"", "null"));
+        assertThat(editorPages.dcisLinks(EDITOR, pseudonym(id), 50)).isEmpty();
+        send("dcis.operative.updated", id, operative(id, 4, true).replace("\"2026-12-20T10:00:00Z\"", "null")
+                .replace("\"newsConsent\":false", "\"newsConsent\":true"));
         assertThat(editorPages.dcisLinks(EDITOR, HERO, 50)).noneMatch(option -> option.id().equals(id));
         assertThat(editorPages.dcisLinks(EDITOR, pseudonym(id), 50)).singleElement()
                 .satisfies(option -> assertThat(option.id()).isEqualTo(id));
@@ -402,7 +401,7 @@ class DcisEventIngestionIT {
                 Future<?> started = broker.submit(() -> pseudonymise(id));
                 Awaitility.await().atMost(Duration.ofSeconds(60)).until(() -> jdbc.queryForObject(
                         "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ?",
-                        Integer.class, "update%cen_article%") == 1);
+                        Integer.class, "delete%cen_article%") == 1);
                 editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED);
                 return started;
             });
@@ -423,13 +422,8 @@ class DcisEventIngestionIT {
         pseudonymise(id);
 
         assertThatThrownBy(() -> editor.saveVariant(EDITOR, draft.id(), draft.version(), EDITED))
-                .isInstanceOf(ConcurrentArticleChangeException.class);
-        assertThat(hero(id).variants().get("en").title()).contains(pseudonym(id));
-
-        // saving again with the version of the conflict page keeps the text of the editor and the notice
-        editor.saveVariant(EDITOR, draft.id(), hero(id).version(), EDITED);
-        assertThat(hero(id).variants()).containsValue(EDITED);
-        assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
+                .as("the page gives the text back").isInstanceOf(ArticleNotFoundException.class);
+        assertThat(articlesOf(SourceKind.OPERATIVE, id)).isEmpty();
     }
 
     /** The state after a take-over (ADR-041): active, with an owner and new data, but still with the pseudonym. */
@@ -437,7 +431,7 @@ class DcisEventIngestionIT {
         return """
                 {"id":"%s","version":%d,"created":"2026-12-01T10:00:00Z","deleted":%s,"name":"%s","description":"%s",
                  "portraitUrl":"https://dcis.example.org/images/hero","xp":42,"faction":"synthetic-faction",
-                 "owner":"5e0e0000-0002-4000-8000-000000000009","pseudonymized":false}
+                 "owner":"5e0e0000-0002-4000-8000-000000000009","pseudonymized":false,"newsConsent":true}
                 """.formatted(id, version, deleted, pseudonym(id), BRAVE);
     }
 
@@ -460,17 +454,19 @@ class DcisEventIngestionIT {
         for (UUID id : List.of(draft, inEdit, released)) {
             Article before = hero(id);
             send("dcis.operative.updated", id, operative(id, 5, true));
+            assertThat(rowsWith("cen_source", "name, summary, image_url", "source_id", id, BRAVE)).isZero();
+            if (id.equals(draft)) {
+                assertThat(articlesOf(SourceKind.OPERATIVE, id)).isEmpty();
+                continue;
+            }
             Article after = hero(id);
             assertThat(after.state()).isEqualTo(before.state());
             assertThat(after.notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
-            assertThat(after.variants().equals(before.variants())).isEqualTo(!id.equals(draft));
-            assertThat(rowsWith("cen_source", "name, summary, image_url", "source_id", id, BRAVE)).isZero();
+            assertThat(after.variants()).isEqualTo(before.variants());
 
             send("dcis.operative.updated", id, operative(id, 5, true));
             assertThat(hero(id)).isEqualTo(after);
         }
-        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", hero(draft).id(), BRAVE))
-                .isZero();
     }
 
     @Test
@@ -503,11 +499,13 @@ class DcisEventIngestionIT {
         for (UUID id : List.of(draft, released)) {
             Article before = hero(id);
             send("dcis.operative.updated", id, owned(operative(id, 4, true)));
+            if (id.equals(draft)) {
+                assertThat(articlesOf(SourceKind.OPERATIVE, id)).isEmpty();
+                continue;
+            }
             assertThat(hero(id).notice()).isEqualTo(SourceNotice.SOURCE_PSEUDONYMIZED);
-            assertThat(hero(id).variants().equals(before.variants())).isEqualTo(id.equals(released));
+            assertThat(hero(id).variants()).isEqualTo(before.variants());
         }
-        assertThat(rowsWith("cen_article_variant", "title, teaser, text", "article_id", hero(draft).id(), BRAVE))
-                .isZero();
     }
 
     private static String owned(final String event) {
@@ -532,5 +530,23 @@ class DcisEventIngestionIT {
         editor.acknowledgeNotice(EDITOR, hero(id).id(), hero(id).version());
         send("dcis.operative.updated", id, operative(id, 3, true));
         assertThat(hero(id).notice()).isNull();
+    }
+
+    /** Operative consent withdrawal: the end of a consent, and the operatives that CEN knew before. */
+    @Test
+    void theEndOfAConsentRemovesTheDataAndAMissingFieldMeansNoConsent() {
+        UUID id = UUID.randomUUID();
+        Article draft = heroDraft(id);
+        send("dcis.operative.updated", id, operative(id, 2, false).replace("\"newsConsent\":true", "\"newsConsent\":false"));
+        assertThat(articles.findById(draft.id())).isEmpty();
+        assertThat(rowsWith("cen_source", "name, summary, image_url, xp", "source_id", id, "4")).isZero();
+        assertThat(editorPages.dcisLinks(EDITOR, HERO, 50)).noneMatch(option -> option.id().equals(id));
+
+        send("dcis.operative.updated", id, operative(id, 1, false));
+        assertThat(articlesOf(SourceKind.OPERATIVE, id)).as("an outdated repetition").isEmpty();
+        send("dcis.operative.updated", id, operative(id, 3, false).replace(",\"newsConsent\":true", ""));
+        assertThat(articlesOf(SourceKind.OPERATIVE, id)).as("the field is missing").isEmpty();
+        send("dcis.operative.updated", id, operative(id, 4, false));
+        assertThat(hero(id).isUneditedDraft()).isTrue();
     }
 }

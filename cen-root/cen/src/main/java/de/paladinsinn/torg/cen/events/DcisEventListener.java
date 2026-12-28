@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +19,9 @@ import java.util.Objects;
  * as local Spring events, and hands them to the ingestion (ADR-003, ADR-065). The listener runs in the thread of the
  * consumer with cleared security and tenant contexts; a failure rejects the message for the dead letter queue.
  *
- * <p>An editor who saves an article while the event changes it wins the version check. The listener then hands the event
- * over again in a new transaction, which reads the text of the editor. So neither the text nor the event is lost, and a
- * pseudonymisation does not wait in the dead letter queue.</p>
+ * <p>An editor who saves an article while the event changes it wins the version check. The listener then hands the
+ * event over again in a new transaction, which reads the text of the editor. So neither the text nor the event is lost,
+ * and a pseudonymisation does not wait in the dead letter queue.</p>
  */
 @Slf4j
 public class DcisEventListener {
@@ -93,7 +94,7 @@ public class DcisEventListener {
             try {
                 ingestion.ingest(source);
                 return;
-            } catch (OptimisticLockingFailureException conflict) {
+            } catch (OptimisticLockingFailureException | ConcurrentArticleChangeException conflict) {
                 if (attempt == MAX_ATTEMPTS) {
                     throw conflict;
                 }

@@ -71,6 +71,7 @@ public class OperativePagesController {
     private final OperativeCallerFactory callers;
     private final FactionSelection selection;
     private final DcisViewMapper views;
+    private final NewsConsentViewMapper newsConsents;
     private final MessageLocalizer t;
 
     /**
@@ -151,8 +152,10 @@ public class OperativePagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         Operative operative = require(id, faction);
-        model.addAttribute("view", views.detail(views.frame(request, caller, operative.getFaction()), operative,
-                caller));
+        Frame frame = views.frame(request, caller, operative.getFaction());
+        model.addAttribute("view", views.detail(frame, operative, caller));
+        // A section of its own next to the view: only for those who see the owner (ADR-041).
+        model.addAttribute("newsConsent", newsConsents.section(frame, operative, caller));
         return "dcis/pages/detail";
     }
 

@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
+import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +23,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
  * entry could not be written (ADR-053).
  */
 @Slf4j
-@ControllerAdvice(basePackageClasses = LegalEntryPagesAdvice.class)
+@ControllerAdvice(basePackageClasses = LegalEntryPagesAdvice.class,
+        // The closing of an account ends the consents to the naming of its operatives (ADR-041).
+        assignableTypes = UserProfilePagesController.class)
 @RequiredArgsConstructor
 public class LegalEntryPagesAdvice {
     private static final String VIEW = "dcis/pages/error";

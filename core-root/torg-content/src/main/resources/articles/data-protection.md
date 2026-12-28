@@ -52,6 +52,8 @@ The platform is built to process as little data as possible:
 * If you sign in through the sign-in service, the Torg Codex, the DCIS, and Core Earth News each create a user profile
   for you.
   Your email address, your Discord ID, and, if you save it, your DriveThruRPG API key are stored encrypted in it.
+* Core Earth News may name your operative **only with your consent**.
+  It is off until you grant it in the DCIS (see "Your consent: your operative in Core Earth News").
 * We use no cookies or tools for analysis, advertising, or tracking your behaviour.
 * API keys, access tokens, the identifier of your session, and the list of your publications appear **neither in
   logs nor in metrics**.
@@ -112,10 +114,15 @@ The platform uses only cookies and browser storage that are technically required
   Each service sets its own cookie.\
   **Storage period:** One year.
 
-* **Data:** List of the notifications of the Torg Codex shown most recently, in the session storage of your browser
-  (`sessionStorage`), at most 20 entries\
-  **Purpose:** So that you can read notices again, for example about the loading of your library.\
-  **Storage period:** Until you close the browser tab or sign out.
+* **Data:** List of the last messages of the Torg Codex, the DCIS, and Core Earth News in the session storage of your
+  browser (`sessionStorage`) when you are signed in: at most 20 entries for each service with title, text, time, and a link
+  if there is one, and a check value that assigns the list to your sign-in.
+  The Torg Codex also remembers there the IDs of the notifications that it has already shown you.\
+  **Purpose:** So that you can read messages again with the bell, for example about a saved change or the loading of your
+  library.
+  The list stays in your browser; we do not receive it.\
+  **Storage period:** Until you close the browser tab, open a page of the service again after signing out, or somebody else
+  signs in in the same tab.
 
 **Legal basis:** § 25(2) No. 2 TDDDG (German Telecommunications Digital Services Data Protection Act) for storing and
 reading in the browser, because it is strictly necessary for the service you requested; Art. 6(1)(b) GDPR for the
@@ -278,6 +285,7 @@ It contains:
 * your name, initially taken from the sign-in service; you can change it,
 * your email address from the sign-in service and, if provided, your Discord ID; the DCIS stores both encrypted
   (AES-256 in GCM mode),
+* your time zone, initially taken from the cookie `TORG_TZ`, and your preferred notification channel (Discord or email),
 * the setting whether your profile is publicly visible; a new profile is not publicly visible,
 * your roles,
 * the API keys that you create for programs: the DCIS stores only a prefix that names the key and a keyed digest of
@@ -328,6 +336,11 @@ The DCIS runs the shared campaign of the Delphi Council.
 Every faction is a tenant of its own: its data is separated from the data of the other factions.
 Your roles, on the other hand, apply to all factions.
 
+> **Your operative in the news?** You decide.
+> Core Earth News may name an operative only if its handler has allowed it in the DCIS.
+> The permission is off at the start, and you can withdraw it at any time.
+> The section "Your consent: your operative in Core Earth News" gives the details.
+
 The campaign creates the following data, which can be linked to your profile:
 
 * **Operatives**, the player characters of the handlers: name, description, occupation, portrait, cosm, faction,
@@ -351,6 +364,7 @@ Who can see what:
 
 * The list of operatives and their detail pages are public.
   Only the owner, orgas, judges, and admins see the owner of an operative; only orgas and admins see the internal notes.
+  In the DCIS, only you, orgas, judges, and admins see whether you consented to the naming in Core Earth News.
 * Signed-in users see the briefings of published missions.
   Only orgas, judges, admins, the commander, and the handlers of registered operatives see the commander of a
   briefing.
@@ -398,6 +412,7 @@ Deleting an operative pseudonymises the data in the operative instead of removin
 * The operative stays assigned to your user profile.
   You can reactivate it and give it a new name and a new description.
   This does not restore the deleted data.
+* Your consent to the naming of the operative in Core Earth News ends; it stays off after a reactivation as well.
 * The entries of its history remain.
   We replace texts that you wrote there yourself with `Removed at the deletion of the operative`; the time and the
   creator of these entries stay.
@@ -418,6 +433,8 @@ You then have no rights on it any more.
 * After the assignment, you see only the public entries and the private entries that you wrote.
 * The histories of both user profiles get an entry with the ID of the operative.
 * A portrait that you uploaded belongs to the new owner afterwards.
+* Your consent to the naming of the operative in Core Earth News ends.
+  The new owner decides anew.
 
 Briefings and reports name an operative only by its ID.
 After the pseudonymisation, the pseudonym appears there and in the personnel file.
@@ -436,25 +453,32 @@ longer lead to a user profile.
 **Closing:** You can deactivate your user profile yourself at any time; this closes your account.
 It is then blocked at once: only you, judges, and admins still see it.
 Your roles and your contributions stay unchanged, and you can restore the profile.
+Your consents to the naming of your operatives in Core Earth News end with the closing, and they stay off if the account is
+opened again.
+Articles that are already released remain.
 
-**Deleting:** It is planned that the account and the personal data of the profile are deleted three years after
-closing.
+**Deleting:** Three years after the closing, a daily process automatically deletes the profile and its personal data.
 The deletion does not take place while a lawsuit is ongoing or expected, or if you have agreed in writing to the
 retention.
-This deletion does not yet take place automatically.
 You can ask us to delete your account at any time.
 
 When your account is deleted, we
 
-* delete your email address, your Discord ID, your sign-in identifier, your username, and your block list,
-* replace your name in the profile with a pseudonym,
+* delete your user profile: your name, your username, your sign-in identifier, your email address, your Discord ID, your
+  settings, your API keys, your block list, and the history of the profile,
 * remove the link of your operatives, briefings, debriefs, reports, and history entries to your profile; these
   contributions then belong to the organisation of the campaign, and your name no longer appears with them,
-* delete the images you uploaded; operatives thereby lose their uploaded portrait.
-  A portrait that went to another handler together with an operative stays with this operative,
 * pseudonymise all your operatives, including those already deleted, and remove their assignment to you,
+* delete the portraits of your operatives that you uploaded, unless another data object uses them.
+  A portrait that went to another handler together with an operative stays with this operative,
+* keep all other images that you uploaded, for example title images of missions and reports, but remove the ID of your
+  profile from them, so that they no longer have an owner,
 * remove the creator from the history entries that you wrote and replace their text with `Removed by pseudonymization`,
   also for operatives that belong to somebody else by now.
+  Entries about the beginning and the end of a consent lose only their creator; their text contains no data about you.
+
+**One exception:** If you consented to the naming of an operative in Core Earth News, the evidence of this consent stays
+stored for three years beyond the deletion, counted to the end of the year (see "Evidence of your consent").
 
 The other content of the campaign remains: the participation of operatives in missions, briefings, debriefs, reports,
 results, and history.
@@ -471,6 +495,153 @@ Our legitimate interest and that of the other participants lies in a complete an
 For keeping data because of a lawsuit, Art. 17(3)(e) GDPR.
 
 ## Core Earth News (CEN)
+
+### Your consent: your operative in Core Earth News
+
+> **In short:** Core Earth News may name your operative only if you allow it.
+> Without your permission, no article about it is created.
+> You can withdraw the permission at any time.
+> Articles that are released by then remain.
+
+**What you allow:** Core Earth News may name your operative in all articles about the campaign, for example in an article
+about it, about a mission, about a report, or about a note to operatives.
+All readers see the released articles, even without an account.
+The consent covers all articles that are created while it exists.
+
+**How you consent:**
+
+* You switch the consent on in the DCIS on the page of your operative, for each operative separately.
+  For every operative, it is off at the start, also for operatives that have existed for some time.
+* At the same time, you confirm the declaration below.
+  In it, you warrant that you hold all necessary rights to texts, images, and data of other persons, and you state that
+  you are at least 16 years old.
+  Without this declaration, there is no consent.
+* Only you as the handler of the operative can consent.
+  Nobody can do this for you, not even an admin.
+* The consent is voluntary.
+
+**How you withdraw:**
+
+* You switch the consent off again in the DCIS, at any time and without a reason.
+  You can also write to us at info@paladins-inn.de; an admin then switches it off at your request.
+* The withdrawal works for the future (Art. 7(3) GDPR).
+  The processing until the withdrawal remains lawful.
+* Core Earth News deletes the draft about your operative if nobody has edited it yet.
+  Without your consent, the editors can no longer release an edited article about it or with a link to it.
+* **Released articles remain.**
+  The editors get a notice and can change or withdraw them.
+
+**When the consent ends by itself:** when your operative is assigned to another handler, when you or an authorised person
+deletes it, and when your account is closed or deleted.
+It is off after a reactivation of the operative or of your account as well.
+Retiring the operative does not end it.
+
+**What Core Earth News does not recognise:** Core Earth News does not recognise a name that an editor writes into a text
+without a link.
+The [Terms of Service](/articles/terms-of-service) oblige the editors to name your operative only with your consent in this
+case as well.
+Write to us if this does not happen.
+
+**Purpose:** Naming your operative in the reports on the shared campaign.\
+**Legal basis:** Art. 6(1)(a) GDPR (your consent).\
+**Storage period:** The consent is valid until it ends; released articles remain without a fixed time limit.
+
+#### Wording of the declaration
+
+Version 2026-12-28.
+The DCIS shows you the declaration in your language; all versions in the four languages have the same content.
+If we change the text, it gets a new version.
+Your consent then keeps the version and the content that you confirmed.
+
+English:
+
+> I consent to Core Earth News naming my operative in its articles about the campaign: with name, description,
+> faction, and experience points, and with a link to its page in the DCIS.
+> This applies to all articles that are created while this consent exists, whatever they are about.
+> Everybody can read these articles on the internet.
+>
+> I warrant that I hold all necessary rights to the texts and images of the operative.
+> I also warrant that I may use the data of other persons that it contains for this purpose.
+> I am at least 16 years old.
+>
+> I can withdraw this consent in the DCIS at any time with effect for the future.
+> Articles that are published by then remain.
+>
+> As evidence, the DCIS stores the times, the version and the language of this declaration, the IDs of my profile and
+> of the operative, my name, and my email address.
+
+German:
+
+<blockquote lang="de">
+<p>Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
+Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
+Das gilt für alle Artikel, die erstellt werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
+Alle Menschen können diese Artikel im Internet lesen.</p>
+<p>Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
+Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
+Ich bin mindestens 16 Jahre alt.</p>
+<p>Ich kann diese Einwilligung jederzeit im DCIS für die Zukunft widerrufen.
+Artikel, die bis dahin veröffentlicht sind, bleiben bestehen.</p>
+<p>Das DCIS speichert als Nachweis die Zeitpunkte, die Version und die Sprache dieser Erklärung, die Kennungen meines
+Profils und des Agenten, meinen Namen und meine E-Mail-Adresse.</p>
+</blockquote>
+
+French:
+
+<blockquote lang="fr">
+<p>J’accepte que Core Earth News nomme mon agent dans ses articles sur la campagne : avec son nom, sa
+description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
+Cela vaut pour tous les articles créés tant que ce consentement existe, quel que soit leur sujet.
+Tout le monde peut lire ces articles sur Internet.</p>
+<p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
+Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
+J’ai au moins 16 ans.</p>
+<p>Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
+Les articles publiés jusque-là restent en ligne.</p>
+<p>Comme preuve, le DCIS enregistre les dates et heures, la version et la langue de cette déclaration, les identifiants
+de mon profil et de l’agent, mon nom et mon adresse e-mail.</p>
+</blockquote>
+
+Spanish:
+
+<blockquote lang="es">
+<p>Consiento que Core Earth News nombre a mi operativo en sus artículos sobre la campaña: con su nombre, su
+descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
+Esto se aplica a todos los artículos que se creen mientras exista este consentimiento, sea cual sea su tema.
+Cualquier persona puede leer estos artículos en Internet.</p>
+<p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
+Garantizo también que puedo usar para ello los datos de otras personas que contiene.
+Tengo al menos 16 años.</p>
+<p>Puedo retirar este consentimiento en el DCIS en cualquier momento con efecto para el futuro.
+Los artículos publicados hasta entonces se mantienen.</p>
+<p>Como prueba, el DCIS guarda las fechas y horas, la versión y el idioma de esta declaración, los identificadores de mi
+perfil y del operativo, mi nombre y mi dirección de correo electrónico.</p>
+</blockquote>
+
+#### Evidence of your consent
+
+The beginning and the end of every consent are recorded in the history of the operative.
+Only orgas, judges, admins, the present handler of the operative, and the creator of the entry see these entries; after an
+assignment, the new handler sees only the entries from the assignment on.
+
+In addition, the DCIS stores an evidence of every consent: the times of the beginning and the end, the internal IDs (UUIDs)
+of your user profile and of the operative, the version and the language of the declaration, and your name and your email
+address at the time of the consent.
+The email address is stored encrypted.
+Only admins see the evidence.
+
+**The evidence remains even when your user profile is deleted.**
+We delete all other data of your profile as described.
+If you never consented, there is no evidence.
+
+**Purpose:** Clarifying who allowed the naming of an operative and when, for example in case of a dispute or misuse.\
+**Legal basis:** Art. 6(1)(f) GDPR.
+Our legitimate interest is the secure operation of the service.
+In addition, we have to be able to prove a consent (Art. 7(1) GDPR).\
+**Storage period:** Three years after the deletion of your user profile, counted to the end of the calendar year; the DCIS
+then deletes the evidence automatically.
+Example: if your profile is deleted on 15 March 2030, the evidence stays stored until 31 December 2033.
+In a legal dispute, an admin can hold the deletion of an evidence until the hold is lifted.
 
 ### Reading without signing in
 
@@ -526,7 +697,9 @@ The copy contains only the data that an article may use:
 
 * of all data objects: ID, factions, and times,
 * where present: name, description, result of a report, and the address or ID of the image in the DCIS,
-* of **operatives**: name, description, experience points, faction, and the address of the portrait.
+* of **operatives with your consent**: name, description, experience points, faction, and the address of the portrait,
+* of **operatives without your consent**: only ID, faction, times, and the technical information that the consent is missing
+  and whether the operative is pseudonymised.
 
 Core Earth News does not take over who owns an operative, nor any commanders, teams, registrations, locations, and
 internal notes.
@@ -535,31 +708,33 @@ The copies become drafts of articles.
 The editors of a faction choose what appears and write the articles.
 Readers see only released articles and, in the ticker, the names of notes to operatives, missions, and decision points
 that the DCIS shows publicly.
-A released article can name your operative with its name, description, and experience points.
+If you have consented, a released article can name your operative with its name, description, and experience points.
 Only editors see drafts and copies.
 When editors search for a link, they see the names of the data objects of their factions and of the public data objects of
-all factions.
+all factions, but operatives only with a consent.
 
 When you delete your operative in the DCIS (see "Pseudonymisation of operatives"), Core Earth News replaces the name in
 its copy with the pseudonym and removes the description and the address of the portrait.
-If nobody has edited a draft yet, Core Earth News immediately generates it again from this copy; the former name and the
-description are then no longer in it.
+Core Earth News deletes a draft that nobody has edited yet.
 Core Earth News does not change edited, released, and withdrawn articles itself: the editors get the notice that the data
 of a person was removed, and they check the text.
 If an article still contains data about you, you can ask for the deletion of this data (see "Your Rights").
 
 **Purpose:** Reports on the shared campaign.\
-**Legal basis:** Art. 6(1)(a) GDPR (your consent).
-Insofar as your contributions contain data of other persons, you warrant under § 5 of the
-[Terms of Service](/articles/terms-of-service) that you are entitled to give this consent.\
-**Withdrawal:** You can withdraw your consent at any time with effect for the future (Art. 7(3) GDPR).
-To do so, write to us at the address in the section "Controller".
-You can also remove the data of your operative yourself by deleting it in the DCIS.
-The processing until the withdrawal remains lawful.\
+**Legal basis for operatives:** Art. 6(1)(a) GDPR (your consent, see "Your consent: your operative in Core Earth News").
+That Core Earth News stores the absence of a consent is based on Art. 6(1)(f) GDPR: only in this way can it respect your
+decision.\
+**Legal basis for all other contributions** (missions, reports, notes to operatives, decision points, and briefings):
+Art. 6(1)(b) GDPR in conjunction with the right of use under § 6 of the [Terms of Service](/articles/terms-of-service),
+otherwise Art. 6(1)(f) GDPR.
+Our legitimate interest and that of the other participants lies in reporting on the shared campaign.
+You can object to processing under point (f) (see "Your Rights").\
 **Storage period:** A draft that nobody edits is deleted 30 days after its last change; drafts about decision points
 remain without a fixed time limit.
 A copy without an article is deleted 90 days after the last message of the DCIS.
 Edited, released, and withdrawn articles remain with their copy without a fixed time limit.
+When your consent for an operative ends, the unedited draft about it and its data in the copy are deleted as soon as Core
+Earth News processes the message of the DCIS.
 
 ### Images from other websites
 
@@ -568,13 +743,15 @@ For this, our server downloads the image once and stores a copy.
 The other website learns the IP address of our server, not that of the editor.
 Readers receive the image from our server; their browser does not call the other website for it.
 
-**Legal basis:** Art. 6(1)(a) GDPR (your consent as an editor).
-Insofar as an image contains data of other persons, you warrant under § 5 of the
-[Terms of Service](/articles/terms-of-service) that you are entitled to give this consent.\
-**Withdrawal:** You can withdraw your consent at any time with effect for the future (Art. 7(3) GDPR).
-To do so, write to us at the address in the section "Controller"; you can also delete the images of an article that you
-may edit yourself.
-The processing until the withdrawal remains lawful.
+**Purpose:** Illustrating the articles on the shared campaign.\
+**Legal basis:** Art. 6(1)(b) GDPR, insofar as we provide this function to you as an editor under the
+[Terms of Service](/articles/terms-of-service); for data of other persons in an image, Art. 6(1)(f) GDPR (our interest in
+illustrated reports).
+Under § 5 of the Terms of Service, the editor is responsible for being allowed to publish an image and the data in it.\
+**Objection:** If an image shows you or infringes your rights, write to us at the address in the section "Controller"; we
+check it and remove it if it must not be published.
+You can delete the images of an article that you may edit yourself.\
+**Storage period:** As long as the article contains the image.
 
 ## Discord Bot "Torg Codex"
 
@@ -762,12 +939,18 @@ be in a third country, which we cannot influence.
 * Notifications of the DCIS: not stored; a failed delivery is retried in memory only.
 * Cookie `TORG_LANG`: one year.
 * Cookie `TORG_TZ`: one year.
+* List of the last messages in the browser: until you close the tab or sign out.
 * Technical logs: 90 days.
 * User profile in the Torg Codex, with its API keys, its history, and the editorial audit log: as long as the account
   exists; deletion three years after closing.
 * DriveThruRPG API key in the user profile: until you delete it or the profile is deleted.
 * Discord link codes: at most ten minutes.
-* User profile in the DCIS: as long as the account exists; deletion three years after closing is planned.
+* User profile in the DCIS with its API keys and its history: as long as the account exists; deletion three years after
+  closing.
+* Consent to the naming of an operative in Core Earth News: until the withdrawal, the assignment to another handler, the
+  deletion of the operative, or the closing of the account.
+* Evidence of such a consent: until three years after the deletion of the user profile, counted to the end of the year; in
+  a legal dispute until an admin lifts the hold.
 * User profile in Core Earth News with its history: as long as the account exists; deletion three years after closing.
 * Drafts in Core Earth News that nobody edits: 30 days after the last change; drafts about decision points without a fixed
   time limit.
@@ -786,6 +969,7 @@ If you do not provide your API key, the Torg Codex cannot unlock your purchased 
 Saving the API key in your user profile is voluntary; without it, you enter the key when you sign in.
 Without an account at the sign-in service, you cannot write contributions in the DCIS.
 You can read Core Earth News without an account; you need one only for the editorial work and the administration.
+The consent to the naming of your operative in Core Earth News is voluntary; without it, you use the DCIS just as with it.
 
 ## No Automated Decision-Making and No Profiling
 
@@ -808,8 +992,9 @@ Under the GDPR you have the following rights:
 * **Data portability** (Art. 20 GDPR),
 * **Objection** to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation
   (Art. 21 GDPR),
-* **Withdrawal** of a consent at any time with effect for the future (Art. 7(3) GDPR); the sections "Data from the DCIS"
-  and "Images from other websites" of Core Earth News are based on a consent.
+* **Withdrawal** of a consent at any time with effect for the future (Art. 7(3) GDPR); the naming of your operatives in Core
+  Earth News is based on your consent.
+  You withdraw it yourself at the operative in the DCIS.
 
 Because the Bot and the web reader hold data only briefly, there is often no longer any data about you at the time of
 your request.

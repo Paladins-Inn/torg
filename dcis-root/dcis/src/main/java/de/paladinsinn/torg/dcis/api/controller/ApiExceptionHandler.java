@@ -22,6 +22,8 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.NewsConsentDeclarationChangedException;
+import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
@@ -61,7 +63,9 @@ import java.util.Map;
         // The arbitration resource (ADR-060).
         ArbitrationApiController.class,
         // The decision points of the campaign and the XP accounts of the factions (ADR-062).
-        DecisionPointApiController.class, FactionXpApiController.class})
+        DecisionPointApiController.class, FactionXpApiController.class,
+        // The consent to the naming of an operative in Core Earth News and its evidences (ADR-041).
+        NewsConsentApiController.class, NewsConsentEvidenceApiController.class})
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
     private final MessageLocalizer t;
@@ -127,6 +131,29 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> pseudonymized(final OperativePseudonymizedException exception) {
         log.info("API operative pseudonymized. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.CONFLICT, "operative-pseudonymized"));
+    }
+
+    /**
+     * The user confirmed another version of the declaration than the present one (ADR-041).
+     *
+     * @param exception names the present version.
+     * @return 409 with the present version.
+     */
+    @ExceptionHandler(NewsConsentDeclarationChangedException.class)
+    public ResponseEntity<ProblemDetail> declarationChanged(final NewsConsentDeclarationChangedException exception) {
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, "news-consent-declaration-changed");
+        problem.setProperty("presentVersion", exception.getPresentVersion());
+        return respond(problem);
+    }
+
+    /**
+     * @param exception the unknown evidence of a consent.
+     * @return 404.
+     */
+    @ExceptionHandler(NewsConsentEvidenceNotFoundException.class)
+    public ResponseEntity<ProblemDetail> evidenceNotFound(final NewsConsentEvidenceNotFoundException exception) {
+        log.debug("API evidence not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "news-consent-evidence-not-found"));
     }
 
     /**

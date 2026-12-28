@@ -10,12 +10,17 @@ import lombok.Builder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * An article of one faction about one source object (ADR-065). The article is immutable; every command returns a new
@@ -45,6 +50,10 @@ import java.util.UUID;
 public record Article(UUID id, int version, String faction, SourceRef source, ArticleState state, boolean edited,
                       SourceNotice notice, Instant created, Instant modified, Instant released, Instant withdrawn,
                       UUID titleImage, List<UUID> images, Map<String, ArticleVariant> variants) {
+    /** A link to the page of an operative in the DCIS, whatever its scheme and its host are written like. */
+    private static final Pattern OPERATIVE_LINK = Pattern.compile(
+            "/operative/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", Pattern.CASE_INSENSITIVE);
+
 
     /**
      * Checks the mandatory parts and copies the collections.
@@ -56,6 +65,41 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
         Objects.requireNonNull(state, "state");
         images = images == null ? List.of() : List.copyOf(images);
         variants = variants == null ? Map.of() : Map.copyOf(variants);
+    }
+
+    /**
+     * @return the operatives that a language variant links to (ADR-065). A name without a link is not recognised.
+     */
+    public Set<SourceRef> linkedOperatives() {
+        return linkedOperatives(sortedVariants());
+    }
+
+    /**
+     * @param variants language variants, stored or not.
+     * @return the operatives that they link to.
+     */
+    public static Set<SourceRef> linkedOperatives(final Collection<ArticleVariant> variants) {
+        Set<SourceRef> linked = new LinkedHashSet<>();
+        for (ArticleVariant variant : variants) {
+            Matcher links = OPERATIVE_LINK.matcher(String.join("\n", variant.title(), variant.teaser(), variant.text()));
+            while (links.find()) {
+                linked.add(new SourceRef(SourceKind.OPERATIVE, UUID.fromString(links.group(1))));
+            }
+        }
+        return linked;
+    }
+
+    /**
+     * @return the operatives whose handlers have to consent before the article is released (ADR-065): the operative
+     *         that the article is about, and the operatives that it links to.
+     */
+    public Set<SourceRef> namedOperatives() {
+        Set<SourceRef> named = new LinkedHashSet<>();
+        if (source.kind() == SourceKind.OPERATIVE) {
+            named.add(source);
+        }
+        named.addAll(linkedOperatives());
+        return named;
     }
 
     /**
@@ -296,15 +340,16 @@ public record Article(UUID id, int version, String faction, SourceRef source, Ar
 
     /**
      * Gives the article a notice about its source object. The notice that the data of a person was removed stays until
-     * an editor acknowledges it; no later notice replaces it.
+     * an editor acknowledges it; no later notice replaces it. Only this notice replaces the one that a consent ended.
      *
      * @param notice the notice.
      * @param now    the current time.
      * @return the article with the notice.
      */
     public Article noticed(final SourceNotice notice, final Instant now) {
-        return toBuilder().notice(this.notice == SourceNotice.SOURCE_PSEUDONYMIZED ? this.notice : notice)
-                .modified(now).build();
+        boolean stays = this.notice == SourceNotice.SOURCE_PSEUDONYMIZED
+                || this.notice == SourceNotice.SOURCE_CONSENT_ENDED && notice != SourceNotice.SOURCE_PSEUDONYMIZED;
+        return toBuilder().notice(stays ? this.notice : notice).modified(now).build();
     }
 
     /**

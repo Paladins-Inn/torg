@@ -39,9 +39,9 @@ public interface SourcePersistencePort {
 
     /**
      * Searches the source objects that an editor may link by a part of their name, ignoring the case: objects that are
-     * not deleted and that are decision points, public in the DCIS, or of one of the factions
-     * ({@link SourceObject#isLinkableFor(Collection, Instant)}). The filter is part of the query, so the limit counts
-     * only linkable objects.
+     * not deleted, that are no operatives without a consent, and that are decision points, public in the DCIS, or of
+     * one of the factions ({@link SourceObject#isLinkableFor(Collection, Instant)}). The filter is part of the query,
+     * so the limit counts only linkable objects.
      *
      * @param text     the part of the name; blank for every object.
      * @param factions the factions that the editor edits; not empty.
@@ -52,7 +52,8 @@ public interface SourcePersistencePort {
     List<SourceObject> search(String text, Collection<String> factions, Instant now, int limit);
 
     /**
-     * Deletes the source copies without article whose last event came before the given time.
+     * Deletes the source copies without article whose last event came before the given time. The copy of an operative
+     * stays while an article links to the operative.
      *
      * @param before the end of the retention.
      * @return the number of deleted source copies.

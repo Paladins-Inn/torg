@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent.OwnerChange;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -109,8 +110,10 @@ public class OperativeOwnerService implements OperativeOwnerCommand, OperativeOw
         Operative result = operatives.save(
                 stored.assignOwner(owner, clock).toBuilder().portraitUrl(portrait).build());
         // The recorder derives the history entries of the operative and of both profiles from the event (ADR-053).
-        events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(), historyEntry),
-                new OwnerChange(stored.getOwner(), owner)));
+        // The consent to the naming in Core Earth News ends with the assignment; the new owner decides anew (ADR-041).
+        events.publish(NewsConsentHistory.withEnd(
+                new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(), historyEntry),
+                        new OwnerChange(stored.getOwner(), owner)), stored, NewsConsentChange.ENDED_BY_ASSIGNMENT));
         log.info("Operative owner assigned. operative={}, caller={}", id, caller.logId());
         return result;
     }

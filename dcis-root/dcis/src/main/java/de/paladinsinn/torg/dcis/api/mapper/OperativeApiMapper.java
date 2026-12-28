@@ -54,6 +54,8 @@ public interface OperativeApiMapper {
             expression = "java(OperativeVisibility.canSeeOwner(operative, ctx.caller()) ? operative.getOwnerName() : null)")
     @Mapping(target = "notes",
             expression = "java(OperativeVisibility.canSeeNotes(operative, ctx.caller()) ? operative.getNotes() : null)")
+    @Mapping(target = "newsConsent", expression =
+            "java(OperativeVisibility.canSeeNewsConsent(operative, ctx.caller()) ? operative.hasNewsConsent() : null)")
     OperativeDetailDto toDetail(Operative operative, @Context ApiContext ctx);
 
     /**

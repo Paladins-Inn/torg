@@ -62,6 +62,9 @@ Orga users and admins rate a due decision point with the world history and the X
 changes the XP balance of the factions.
 Judges, orga users, and admins set the XP balance of a faction directly; everybody sees it.
 
+Only the handler of an operative allows Core Earth News to name it, and no other role consents for the handler.
+Admins withdraw this consent on request of the handler; orga users and judges see it and do not change it ({adr-041}).
+
 Notes to operatives are campaign rumour documents, modelled on aviation notices to airmen.
 They are neither public nor anonymous, and they are not private messages directed to a specific operative.
 Nobody registers for a note to operatives.
@@ -148,6 +151,7 @@ a|
 
 a|
 * Manage own operatives
+* Allow Core Earth News to name an own operative, and withdraw the consent
 * Browse the operatives as tiles and the user profiles as a list or tiles
 |
 * xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
@@ -155,6 +159,7 @@ a|
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+* xref:attachment$bdd/dcis/operative-news-consent.feature[Consent to the Naming in Core Earth News]
 * xref:attachment$bdd/dcis/operative-list.feature[List Operatives]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
 
@@ -249,6 +254,7 @@ a|
 * Retire own operative
 * Reactivate own retired operative
 * Delete own operative by pseudonymising it
+* Allow Core Earth News to name the own operative, and withdraw the consent
 |
 * xref:attachment$bdd/dcis/operative-list.feature[List Operatives]
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
@@ -256,6 +262,7 @@ a|
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+* xref:attachment$bdd/dcis/operative-news-consent.feature[Consent to the Naming in Core Earth News]
 
 a|
 * Register own operative for a briefing
@@ -721,6 +728,8 @@ a|
 * View and edit operative details
 * Retire or reactivate operatives
 * Delete operatives by pseudonymising them
+* Withdraw the consent to the naming in Core Earth News on request of the handler
+* Read the evidences of the consents, and hold their deletion
 * Assign an operative to another handler, also a deleted one
 * Add manual history entries, also to frozen operatives
 |
@@ -730,6 +739,7 @@ a|
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
 * xref:attachment$bdd/dcis/operative-assign-owner.feature[Assign an Operative to Another Handler]
+* xref:attachment$bdd/dcis/operative-news-consent.feature[Consent to the Naming in Core Earth News]
 
 a|
 * Manage notes to operatives

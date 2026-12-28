@@ -43,7 +43,8 @@ section <<codex-user-profiles>> apply to it as well, with the differences below.
 * A closed profile gets the deletion deadline three years after its closing. A scheduled job of the DCIS deletes it
   after the deadline unless a retention hold applies ({adr-064}). Before the deletion, the DCIS pseudonymizes the
   operatives of the profile, removes their owner, rewrites the history entries that it wrote or that belong to it, and removes it from the
-  briefings, reports, and arbitrations ({adr-041}, {adr-053}, {adr-056}). It deletes the
+  briefings, reports, and arbitrations ({adr-041}, {adr-053}, {adr-056}). Only the evidence of a consent stays, see
+  <<news-consent-evidence>>. It deletes the
   portraits of the operatives and replaces the profile as the owner of its other images with `[deleted]` ({adr-042}).
 * The former tables `dcis_user_profile`, `dcis_user_profile_role`, `dcis_api_key`, and `dcis_api_key_role` keep a copy
   of the data until their contract release. They follow the same rules: the purge of a profile deletes its copy in the
@@ -433,8 +434,7 @@ the image function, never an image of another website.
 removes its data from Core Earth News, as far as no editor wrote the text:
 
 . the source copy takes over the pseudonym and loses the description and the address of the portrait;
-. a draft that no editor changed is generated again from this copy in the same transaction, so it holds neither the
-  former name nor the description;
+. a draft that no editor changed is deleted in the same transaction, because the deletion also ends the consent;
 . an edited, released, or withdrawn article keeps its text and gets a notice for the editors: the data of a person was
   removed, and the texts in every language MUST be checked. The notice stays until an editor acknowledges it, and the
   filter for notices in the work list finds the article.
@@ -442,10 +442,22 @@ removes its data from Core Earth News, as far as no editor wrote the text:
 The news ticker shows no operatives, the link picker searches the source copies only, and no log contains a name or a
 text of an article. Core Earth News cannot find a former name that an editor wrote into an article about another object.
 
-**Legal basis (Core Earth News):** the data from the DCIS and the images from other websites rest on the consent of the
-user ({gdpr}, Article 6(1)(a); decision of the project owner, 2026-12-27). The user can withdraw it at any time with
-effect for the future (Article 7(3)). In the terms of service, the user warrants the necessary rights to texts, images, and
-data of third parties and the right to consent.
+[[news-consent, Consent for Operatives]]
+**Consent for operatives (Core Earth News, {adr-041}, {adr-065}):** an article names an operative only with the consent of
+its handler ({gdpr}, Article 6(1)(a)).
+
+* The consent is off by default. The handler grants it for each operative, together with the declaration about the
+  necessary rights, and withdraws it at any time with effect for the future (Article 7(3)).
+* An assignment to another handler, the deletion of the operative, the closing of the account, and the purge of the user
+  profile end it.
+* Articles that were released while the consent existed stay after its end.
+* Without a consent, Core Earth News stores no name, no description, no XP, and no address of a portrait of the operative.
+
+**Legal basis of the other contributions (Core Earth News):** nobody consents to the use of missions, reports, notes to
+operatives, decision points, and briefings. Their use rests on the right of use in § 6 of the terms of service
+(Article 6(1)(b)) and on the legitimate interest in reports about the shared campaign (Article 6(1)(f)). Images from
+other websites rest on Article 6(1)(b) towards the editor and on Article 6(1)(f) for the data of other persons. The
+editor is responsible for the rights to them under § 5 of the terms of service.
 
 **Images of the articles (Core Earth News, {adr-065}):** an uploaded image stores the ID of the user profile of the
 editor as its owner ({adr-042}). Before the purge of a closed user profile, Core Earth News replaces this ID with
@@ -488,11 +500,32 @@ Source code leaves a repository for an external analysis service only under the 
 [[section-concepts-retention-period]]
 == Retention Period
 
-All data is linked to an account.
+All data is linked to an account. The one exception is the evidence of a consent, see <<news-consent-evidence>>.
 
 The personal data will be blocked at the moment the account is closed.
 The data will be deleted **three years** after closing the account.
 
 If there is a lawsuit (ongoing or up-coming) or a written agreement by the owner, the data will not be deleted.
+
+[[news-consent-evidence, Evidence of a Consent]]
+=== Evidence of a Consent
+
+The DCIS keeps an evidence of every consent to be named in Core Earth News ({adr-041}). It outlives the user profile.
+
+* **Content.** The evidence holds the times of the beginning and of the end of the consent, the UUID of the user profile,
+  the UUID of the operative, the version and the language of the declaration, and the name and the email address of the handler at the
+  time of the consent.
+* **Protection.** The email address is encrypted ({adr-009}). Only `ADMIN` reads the evidence. It never appears in an
+  event, a log, or a metric.
+* **Period.** The evidence stays for three years after the deletion of the user profile, counted to the end of the
+  calendar year in UTC. A daily job then deletes it. Example: the evidence of a profile that was deleted on 2030-03-15
+  stays until 2033-12-31.
+* **Hold.** `ADMIN` MAY hold the deletion of an evidence during a legal dispute. The evidence then stays until an admin
+  lifts the hold.
+* **Ground.** The evidence rests on the legitimate interest in the secure operation of the service ({gdpr}, Article
+  6(1)(f)): the operator can clarify disputes and misuse. The controller also has to be able to prove a consent
+  (Article 7(1)).
+* **Persons.** Only users who granted a consent have an evidence. The purge deletes all other data of the profile as
+  before.
 
 <<<

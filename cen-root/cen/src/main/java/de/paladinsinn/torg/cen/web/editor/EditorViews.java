@@ -302,6 +302,8 @@ public class EditorViews {
             return new EditArticlePage.SourceFacts(facts, null, null, view.dcisUrl(), null);
         }
         fact(facts, t, "name", source.name());
+        fact(facts, t, "consent", source.newsConsent() == null ? null
+                : t.text(source.isUsable() ? "editor.source.consent.yes" : "editor.source.consent.no"));
         fact(facts, t, "happened", date(source.happened()));
         fact(facts, t, "outcome", source.outcome());
         fact(facts, t, "xp", source.xp() == null ? null : source.xp().toString());

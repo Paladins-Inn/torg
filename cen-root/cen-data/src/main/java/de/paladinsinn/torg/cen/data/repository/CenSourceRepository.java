@@ -28,10 +28,10 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
     List<SourceEntity> findByKeyIn(Collection<SourceKey> keys);
 
     /**
-     * Searches the source copies that an editor may link (ADR-065): not deleted, the name contains the text, and the
-     * object is a decision point, a published mission, a note to operatives after its publish date, or an object of
-     * one of the factions. It is the rule of {@code SourceObject.isLinkableFor}; a rated decision point needs no own
-     * condition, because every decision point is campaign-wide.
+     * Searches the source copies that an editor may link (ADR-065): not deleted, no operative without a consent, the
+     * name contains the text, and the object is a decision point, a published mission, a note to operatives after its
+     * publish date, or an object of one of the factions. It is the rule of {@code SourceObject.isLinkableFor}; a rated
+     * decision point needs no own condition, because every decision point is campaign-wide.
      *
      * @param text     the part of the name, in lower case.
      * @param factions the factions of the editor; not empty.
@@ -39,7 +39,8 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
      * @param page     the limit.
      * @return the linkable source copies, sorted by name.
      */
-    @Query("select s from SourceEntity s where s.deleted is null and lower(s.name) like concat('%', :text, '%')"
+    @Query("select s from SourceEntity s where s.deleted is null"
+            + " and (s.newsConsent is null or s.newsConsent = true) and lower(s.name) like concat('%', :text, '%')"
             + " and (s.key.kind = 'DECISION_POINT'"
             + " or (s.key.kind = 'MISSION' and s.dcisPublished = true)"
             + " or (s.key.kind = 'NOTE_TO_OPERATIVES' and s.happened <= :now)"
@@ -49,7 +50,8 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
                                       @Param("now") Instant now, Pageable page);
 
     /**
-     * Deletes the source copies without article whose last event came before the given time; the factions go by the
+     * Deletes the source copies without article whose last event came before the given time, but not the copy of an
+     * operative that an article links to; the factions go by the
      * cascade of the database.
      *
      * @param before the end of the retention.
@@ -57,6 +59,8 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
      */
     @Modifying(clearAutomatically = true)
     @Query(nativeQuery = true, value = "DELETE FROM cen_source s WHERE s.received < :before AND NOT EXISTS"
-            + " (SELECT 1 FROM cen_article a WHERE a.source_kind = s.kind AND a.source_id = s.source_id)")
+            + " (SELECT 1 FROM cen_article a WHERE a.source_kind = s.kind AND a.source_id = s.source_id)"
+            + " AND NOT (s.kind = 'OPERATIVE' AND EXISTS (SELECT 1 FROM cen_article_variant v"
+            + " WHERE lower(v.title || v.teaser || v.text) LIKE '%/operative/' || s.source_id || '%'))")
     int deleteWithoutArticlesReceivedBefore(@Param("before") Instant before);
 }

@@ -339,6 +339,20 @@ dcis:
   profile-purge:
     enabled: ${DCIS_PROFILE_PURGE_ENABLED:true}
     cron: ${DCIS_PROFILE_PURGE_CRON:0 30 3 * * *}
+  # The consent of the handler to the naming of an operative in Core Earth News (ADR-041). An event may get lost, because
+  # there is no outbox (ADR-003): the event of a changed consent is sent again every interval until the duration has passed
+  # since the change. The job looks for due repetitions every check; several replicas may run it at the same time. The
+  # evidences of the consents are deleted three years after the deletion of the user profile, counted to the end of the
+  # calendar year, unless an admin holds them (cron in UTC).
+  news-consent:
+    repeat:
+      enabled: ${DCIS_NEWS_CONSENT_REPEAT_ENABLED:true}
+      interval: ${DCIS_NEWS_CONSENT_REPEAT_INTERVAL:PT2H}
+      duration: ${DCIS_NEWS_CONSENT_REPEAT_DURATION:PT24H}
+      check: ${DCIS_NEWS_CONSENT_REPEAT_CHECK:PT5M}
+    evidence-deletion:
+      enabled: ${DCIS_NEWS_CONSENT_EVIDENCE_DELETION_ENABLED:true}
+      cron: ${DCIS_NEWS_CONSENT_EVIDENCE_DELETION_CRON:0 45 3 * * *}
   # Notifications of the arbitrations by Discord direct message and email (ADR-055, ADR-060). Off by default: nothing is
   # sent, and no delivery channel is needed. On: the sender profile torg.notifications.tenants.<tenant> and a channel
   # are needed. base-url is the public address of the DCIS; the messages link to the arbitration below it.

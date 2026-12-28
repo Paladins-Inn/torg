@@ -158,6 +158,9 @@ again. While your account is closed, or locked by an admin, you may read in the 
 operative, no blacklist, and no other data. Only the restore of your own account works. A lock or a closing during a
 running session takes effect within one minute.
 
+The closing ends your consents to the naming of your operatives in Core Earth News
+(xref:dcis/players/operatives.adoc#news-consent[]). They stay off when you restore the account.
+
 Three years after the closing, the DCIS deletes your account unless an admin keeps it for a legal reason. Your
 operatives then stay as anonymous operatives of the organisation: they lose their name, description, and portrait.
 Your entries in the histories lose your name and their text, and briefings, reports, and arbitrations no longer

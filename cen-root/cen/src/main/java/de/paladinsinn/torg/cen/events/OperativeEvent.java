@@ -13,7 +13,7 @@ import lombok.Setter;
  * and the publishable fields name, public description, portrait, XP, and faction. The data never names the owner of
  * an operative; CEN does not declare the internal notes, the money, the cosm, the occupation, or the clearance, so
  * they are never read. A pseudonymised operative sends its pseudonym as name, and its flag tells the ingestion to remove
- * the former data.
+ * the former data. Without a consent, the source object keeps none of the publishable fields.
  */
 @Getter
 @Setter
@@ -30,4 +30,6 @@ public abstract class OperativeEvent extends DcisObjectEvent {
     private String faction;
     /** Whether the DCIS marks the operative as pseudonymised (ADR-041). */
     private boolean pseudonymized;
+    /** Whether the handler consents to the naming in Core Earth News (ADR-041); a missing field means no consent. */
+    private boolean newsConsent;
 }

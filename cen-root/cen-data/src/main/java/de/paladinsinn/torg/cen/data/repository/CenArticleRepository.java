@@ -27,6 +27,15 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
      */
     List<ArticleEntity> findBySourceKindAndSourceId(String sourceKind, UUID sourceId);
 
+    /**
+     * @param path the path of an object in the DCIS with its id, in lower case.
+     * @return the articles with a language variant that contains the path.
+     */
+    @Query("select a from ArticleEntity a where exists (select 1 from ArticleEntity o join o.variants v where o.id = a.id"
+            + " and (lower(v.title) like concat('%', :path, '%') or lower(v.teaser) like concat('%', :path, '%')"
+            + " or lower(v.text) like concat('%', :path, '%')))")
+    List<ArticleEntity> findLinkingTo(@Param("path") String path);
+
     /** The condition of the filter of the work list. */
     String FILTER = " where a.faction = :faction and a.state in :states and a.sourceKind in :kinds"
             + " and (:notice = false or a.notice is not null)";

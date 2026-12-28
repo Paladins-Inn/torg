@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The declaration of the consent to the naming of an operative in Core Earth News (ADR-041). Never change this text:
+# evidences name its version. A new text gets a file with a new version. The privacy policy holds the same text.
+J’accepte que Core Earth News nomme mon agent dans ses articles sur la campagne : avec son nom, sa
+description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
+Cela vaut pour tous les articles créés tant que ce consentement existe, quel que soit leur sujet.
+Tout le monde peut lire ces articles sur Internet.
+
+Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
+Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
+J’ai au moins 16 ans.
+
+Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
+Les articles publiés jusque-là restent en ligne.
+
+Comme preuve, le DCIS enregistre les dates et heures, la version et la langue de cette déclaration, les identifiants
+de mon profil et de l’agent, mon nom et mon adresse e-mail.

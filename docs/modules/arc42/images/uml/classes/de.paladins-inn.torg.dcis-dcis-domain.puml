@@ -958,6 +958,125 @@ class MissionPolicy {
 }
 
 
+class NewsConsent {
+	{field} -declaration : String
+	{field} -since : OffsetDateTime
+	{method} +declaration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +since () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+enum NewsConsentChange {
+	{field} +ENDED_BY_ASSIGNMENT
+	{field} +ENDED_BY_CLOSING
+	{field} +ENDED_BY_DELETION
+	{field} +GRANTED
+	{field} +RENEWED
+	{field} +WITHDRAWN
+	{field} +WITHDRAWN_ON_REQUEST
+}
+
+
+class NewsConsentDeclaration {
+	{field} -language : String
+	{field} -paragraphs : List
+	{field} -version : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +paragraphs () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +version () : String
+}
+
+
+class NewsConsentEvidence {
+	{field} {static} +RETENTION : Period
+	{field} -declaration : String
+	{field} -deleteAfter : OffsetDateTime
+	{field} -ended : OffsetDateTime
+	{field} -granted : OffsetDateTime
+	{field} -handlerEmail : String
+	{field} -handlerName : String
+	{field} -heldSince : OffsetDateTime
+	{field} -id : UUID
+	{field} -language : String
+	{field} -operative : UUID
+	{field} -profile : UUID
+	{field} -profileDeleted : OffsetDateTime
+	{method}  {static} -$default$id () : UUID
+	{method}  {static} +builder () : NewsConsentEvidenceBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method}  {static} +endOfRetention ( profileDeleted : Instant ) : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isHeld () : boolean
+	{method} +toBuilder () : NewsConsentEvidenceBuilder
+	{method} +toString () : String
+}
+
+
+class NewsConsentEvidenceBuilder {
+	{field} -declaration : String
+	{field} -deleteAfter : OffsetDateTime
+	{field} -ended : OffsetDateTime
+	{field} -granted : OffsetDateTime
+	{field} -handlerEmail : String
+	{field} -handlerName : String
+	{field} -heldSince : OffsetDateTime
+	{field} -id$set : boolean
+	{field} -id$value : UUID
+	{field} -language : String
+	{field} -operative : UUID
+	{field} -profile : UUID
+	{field} -profileDeleted : OffsetDateTime
+	{method} +build () : NewsConsentEvidence
+	{method} +declaration ( declaration : String ) : NewsConsentEvidenceBuilder
+	{method} +deleteAfter ( deleteAfter : OffsetDateTime ) : NewsConsentEvidenceBuilder
+	{method} +ended ( ended : OffsetDateTime ) : NewsConsentEvidenceBuilder
+	{method} +granted ( granted : OffsetDateTime ) : NewsConsentEvidenceBuilder
+	{method} +handlerEmail ( handlerEmail : String ) : NewsConsentEvidenceBuilder
+	{method} +handlerName ( handlerName : String ) : NewsConsentEvidenceBuilder
+	{method} +heldSince ( heldSince : OffsetDateTime ) : NewsConsentEvidenceBuilder
+	{method} +id ( id : UUID ) : NewsConsentEvidenceBuilder
+	{method} +language ( language : String ) : NewsConsentEvidenceBuilder
+	{method} +operative ( operative : UUID ) : NewsConsentEvidenceBuilder
+	{method} +profile ( profile : UUID ) : NewsConsentEvidenceBuilder
+	{method} +profileDeleted ( profileDeleted : OffsetDateTime ) : NewsConsentEvidenceBuilder
+	{method} +toString () : String
+}
+
+
+class NewsConsentHoldChanged {
+	{field} -actor : UUID
+	{field} -evidence : UUID
+	{field} -held : boolean
+	{method} +actor () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +evidence () : UUID
+	{method} +hashCode () : int
+	{method} +held () : boolean
+	{method} +toString () : String
+}
+
+
+class NewsConsentRepetition {
+	{field} -duration : Duration
+	{field} -interval : Duration
+	{method} +duration () : Duration
+	{method} +equals ( o : Object ) : boolean
+	{method} +first ( changed : Instant ) : Instant
+	{method} +hashCode () : int
+	{method} +interval () : Duration
+	{method} +next ( changed : Instant , now : Instant ) : Optional
+	{method} +toString () : String
+}
+
+
 class NoteToOperatives {
 	{field} {static} +DEFAULT_PERIOD : Period
 	{field} -created : OffsetDateTime
@@ -1070,8 +1189,11 @@ class Operative {
 	{method} +assignOwner ( newOwner : UUID , clock : Clock ) : Operative
 	{method}  {static} +builder () : OperativeBuilder
 	{method} #canEqual ( other : Object ) : boolean
+	{method} +endNewsConsent ( clock : Clock ) : Operative
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
+	{method} +grantNewsConsent ( declaration : String , clock : Clock ) : Operative
+	{method} +hasNewsConsent () : boolean
 	{method} +hashCode () : int
 	{method} +isFrozen () : boolean
 	{method} +isOwnedBy ( profile : UUID ) : boolean
@@ -1119,6 +1241,7 @@ class OperativeBuilder {
 	{method} +modified ( modified : OffsetDateTime ) : OperativeBuilder
 	{method} +money ( money : long ) : OperativeBuilder
 	{method} +name ( name : String ) : OperativeBuilder
+	{method} +newsConsent ( newsConsent : NewsConsent ) : OperativeBuilder
 	{method} +notes ( notes : String ) : OperativeBuilder
 	{method} +occupation ( occupation : String ) : OperativeBuilder
 	{method} +owner ( owner : UUID ) : OperativeBuilder
@@ -1168,6 +1291,7 @@ class OperativeEvent {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +history () : EventHistory
+	{method} +newsConsent () : NewsConsentChange
 	{method} +operative () : Operative
 	{method} +ownerChange () : OwnerChange
 	{method} +toString () : String
@@ -1513,6 +1637,7 @@ class Violation {
 	{field} {static} +IMAGE_INVALID : String
 	{field} {static} +IMAGE_UNKNOWN : String
 	{field} {static} +IMAGE_URL : String
+	{field} {static} +LANGUAGE : String
 	{field} {static} +LENGTH : String
 	{field} {static} +MISSION_ENDED : String
 	{field} {static} +MISSION_WITHOUT_FACTION : String
@@ -1532,6 +1657,7 @@ class Violation {
 	{field} {static} +SLUG : String
 	{field} {static} +TIME_ORDER : String
 	{field} {static} +TIME_ZONE : String
+	{field} {static} +UNCONFIRMED : String
 	{field} {static} +UNKNOWN_COSM : String
 	{field} {static} +UNKNOWN_FACTION : String
 	{field} {static} +UNKNOWN_MISSION : String
@@ -1620,14 +1746,18 @@ MissionEvent *--  DcisChange : change
 MissionEvent *--  EventHistory : history
 MissionEvent *--  Mission : mission
 MissionEvent ..|>  HistoryEvent
+NewsConsentHoldChanged ..|>  DcisEvent
 NoteToOperativesEvent *--  DcisChange : change
 NoteToOperativesEvent *--  EventHistory : history
 NoteToOperativesEvent *--  NoteToOperatives : note
 NoteToOperativesEvent ..|>  HistoryEvent
+Operative *--  NewsConsent : newsConsent
+OperativeBuilder -->  NewsConsent : newsConsent
 OperativeDebrief *--  OutcomeLevel : success
 OperativeDebriefBuilder -->  OutcomeLevel : success
 OperativeEvent *--  DcisChange : change
 OperativeEvent *--  EventHistory : history
+OperativeEvent *--  NewsConsentChange : newsConsent
 OperativeEvent *--  Operative : operative
 OperativeEvent *--  OwnerChange : ownerChange
 OperativeEvent ..|>  HistoryEvent

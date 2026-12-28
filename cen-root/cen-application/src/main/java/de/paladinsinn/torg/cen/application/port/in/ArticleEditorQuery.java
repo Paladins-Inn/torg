@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.application.port.in;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.EditorCaller;
+import de.paladinsinn.torg.cen.domain.SourceRef;
 
 import java.util.List;
 import java.util.Optional;
@@ -51,9 +52,9 @@ public interface ArticleEditorQuery {
     Optional<ArticlePreview> preview(EditorCaller caller, UUID article, ArticleVariant variant, UUID titleImage);
 
     /**
-     * The picker of the DCIS links: the received source objects that are not deleted, by a part of their name. An editor
-     * sees only decision points, objects that are public in the DCIS, and objects of the factions of the editor, so the
-     * picker discloses no unpublished object of another faction.
+     * The picker of the DCIS links: the received source objects that are not deleted, by a part of their name. An
+     * editor sees only decision points, objects that are public in the DCIS, and objects of the factions of the editor,
+     * so the picker discloses no unpublished object of another faction.
      *
      * @param caller the editor.
      * @param text   the part of the name; blank for every object.
@@ -69,4 +70,10 @@ public interface ArticleEditorQuery {
      * @return {@code true} if the URL lies below the configured base URL of the Torg Codex.
      */
     boolean isCodexLink(String url);
+
+    /**
+     * @param source the key of a source object.
+     * @return the address of its page in the DCIS.
+     */
+    String dcisUrl(SourceRef source);
 }

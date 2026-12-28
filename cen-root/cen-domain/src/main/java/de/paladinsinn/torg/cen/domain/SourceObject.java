@@ -19,8 +19,10 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 /**
- * The copy of a DCIS object in Core Earth News (ADR-065). It holds only the fields that a news text may use; the
- * internal fields of the DCIS events (internal notes, success criteria, teams, commanders, and others) never reach it.
+ * The copy of a DCIS object in Core Earth News (ADR-065). An operative without the consent of its handler has no
+ * publishable data here, whatever the event or the database says. It holds only the fields that a news text may use;
+ * the internal fields of the DCIS events (internal notes, success criteria, teams, commanders, and others) never reach
+ * it.
  *
  * @param ref           the kind and the DCIS id.
  * @param version       the version of the object in the DCIS.
@@ -35,6 +37,8 @@ import java.util.UUID;
  * @param outcome       the outcome of a report, or {@code null}.
  * @param xp            the XP of an operative, or {@code null}.
  * @param pseudonymized whether the DCIS marks an operative as pseudonymised, or {@code null} for other kinds.
+ * @param newsConsent   whether the handler of an operative consents to its naming (ADR-041), or {@code null} for other
+ *                      kinds.
  * @param dcisPublished whether a mission is published in the DCIS, or {@code null} for other kinds.
  * @param rated         the rating time of a decision point, or {@code null}.
  * @param created       the creation time in the DCIS.
@@ -44,17 +48,34 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
                            Set<String> factions, Instant happened, String imageUrl, UUID imageId, String outcome,
-                           Integer xp, Boolean pseudonymized, Boolean dcisPublished, Instant rated, Instant created,
-                           Instant modified, Instant deleted) {
+                           Integer xp, Boolean pseudonymized, Boolean newsConsent, Boolean dcisPublished, Instant rated,
+                           Instant created, Instant modified, Instant deleted) {
     private static final String FINGERPRINT_ALGORITHM = "SHA-256";
     private static final char SEPARATOR = '\u001f';
 
     /**
-     * Checks the key and copies the factions.
+     * Checks the key, copies the factions, and drops the publishable data of an operative without a consent;
+     * the pseudonymisation of an operative ends the consent (ADR-041).
      */
     public SourceObject {
         Objects.requireNonNull(ref, "ref");
         factions = factions == null ? Set.of() : Set.copyOf(new TreeSet<>(factions));
+        boolean personRemoved = Boolean.TRUE.equals(pseudonymized) && deleted != null;
+        if (ref.kind() == SourceKind.OPERATIVE && (personRemoved || !Boolean.TRUE.equals(newsConsent))) {
+            newsConsent = false;
+            name = null;
+            summary = null;
+            imageUrl = null;
+            xp = null;
+        }
+    }
+
+    /**
+     * @return {@code true} if articles may use the object: every kind but an operative without the consent of its
+     * handler.
+     */
+    public boolean isUsable() {
+        return !Boolean.FALSE.equals(newsConsent);
     }
 
     /**
@@ -74,8 +95,8 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
 
     /**
      * Tells whether the DCIS shows the object publicly, so its name may appear in the news ticker: a published
-     * mission, a rated decision point, and a note to operatives after its publish date. A deleted object and every other
-     * kind are never public here.
+     * mission, a rated decision point, and a note to operatives after its publish date. A deleted object and every
+     * other kind are never public here.
      *
      * @param now the current time.
      * @return {@code true} if the name of the object may be shown to readers.
@@ -94,15 +115,15 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
 
     /**
      * Tells whether an editor may see the object in the picker of the DCIS links (ADR-065): an object that is not
-     * deleted and that is a decision point (campaign-wide), public in the DCIS, or of a faction of the editor. The
-     * persistence adapter applies the same rule in its query.
+     * deleted, that is no operative without a consent, and that is a decision point (campaign-wide), public in the
+     * DCIS, or of a faction of the editor. The persistence adapter applies the same rule in its query.
      *
      * @param factions the factions that the editor edits.
      * @param now      the current time.
      * @return {@code true} if the editor may link the object.
      */
     public boolean isLinkableFor(final Collection<String> factions, final Instant now) {
-        if (isDeleted()) {
+        if (isDeleted() || !isUsable()) {
             return false;
         }
         return ref.kind().isCampaignWide() || isPublicInDcis(now)
@@ -117,7 +138,7 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
         StringBuilder canonical = new StringBuilder();
         for (Object value : new Object[]{ref.kind(), ref.id(), version, name, summary, longText,
                 String.join(",", new TreeSet<>(factions)), happened, imageUrl, imageId, outcome, xp, pseudonymized,
-                dcisPublished, rated, created, modified, deleted}) {
+                newsConsent, dcisPublished, rated, created, modified, deleted}) {
             canonical.append(value).append(SEPARATOR);
         }
         return HexFormat.of().formatHex(digest(FINGERPRINT_ALGORITHM)

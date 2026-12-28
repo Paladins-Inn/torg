@@ -106,6 +106,44 @@ public final class OperativeVisibility {
         return !operative.isFrozen() || hasAny(caller, FROZEN_HISTORY_ROLES);
     }
 
+    /**
+     * The consent to the naming in Core Earth News is a decision of the owner about the own data, so it is not public
+     * (ADR-041): the users who see the owner see it.
+     *
+     * @param operative the operative.
+     * @param caller    the caller.
+     * @return {@code true} for the owner, ORGA, JUDGE, and ADMIN.
+     */
+    public static boolean canSeeNewsConsent(final Operative operative, final OperativeCaller caller) {
+        return canSeeOwner(operative, caller);
+    }
+
+    /**
+     * @param operative the operative.
+     * @param caller    the caller.
+     * @return {@code true} for the owner only: nobody consents for the owner, ADMIN included.
+     */
+    public static boolean canGrantNewsConsent(final Operative operative, final OperativeCaller caller) {
+        return caller.owns(operative.getOwner());
+    }
+
+    /**
+     * @param operative the operative.
+     * @param caller    the caller.
+     * @return {@code true} for the owner and ADMIN, who acts on request of the owner.
+     */
+    public static boolean canWithdrawNewsConsent(final Operative operative, final OperativeCaller caller) {
+        return caller.owns(operative.getOwner()) || canSeeNewsConsentEvidence(caller);
+    }
+
+    /**
+     * @param caller the caller.
+     * @return {@code true} for ADMIN only: the evidence of a consent holds contact data.
+     */
+    public static boolean canSeeNewsConsentEvidence(final OperativeCaller caller) {
+        return hasAny(caller, Set.of("ADMIN"));
+    }
+
     private static boolean hasAny(final OperativeCaller caller, final Set<String> roles) {
         return caller.roles().stream().anyMatch(roles::contains);
     }

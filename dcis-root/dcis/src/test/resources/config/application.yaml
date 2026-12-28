@@ -23,3 +23,9 @@ torg:
 dcis:
   profile-purge:
     enabled: false
+  # The tests run the jobs of the news consents themselves as well (ADR-041).
+  news-consent:
+    repeat:
+      enabled: false
+    evidence-deletion:
+      enabled: false

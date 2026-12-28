@@ -40,6 +40,7 @@
                     <%-- The shared profile pages of torg-security (ADR-064) with the locked and the closed profiles. --%>
                     <a class="nav-link fw-semibold py-2" id="dcis-admin-user-profiles" href="${frame.url(Frame.ADMIN_USER_PROFILES)}"><i class="bi bi-people-fill me-2" aria-hidden="true"></i>${t.text("nav.admin.userProfiles")}</a>
                     <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.SYSTEM_INFORMATION)}"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>${t.text("system-information.menu")}</a>
+                    <a class="nav-link fw-semibold py-2" href="${frame.url(Frame.NEWS_CONSENT_EVIDENCE)}"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>${t.text("news-consent.evidence.heading")}</a>
                 </div>
             @endif
         </nav>

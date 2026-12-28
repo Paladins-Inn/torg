@@ -30,6 +30,12 @@ private::
 secret::
     Visible to `ADMIN`, `JUDGE` and `ORGA` only.
 
+| Legal | {mand}
+| Boolean
+| Whether the entry is a legal entry ({adr-053}).
+A legal entry records a declaration with a legal effect, for example the consent to be named in Core Earth News.
+The system writes it in the transaction of the change; no user writes, changes, or removes it.
+
 | Data | {mand}
 | Text
 | Data of the history entry.
@@ -54,7 +60,7 @@ registration, also when the briefing or report hides its commander elsewhere.
 | Same as `Created`, because history entries are immutable.
 The exceptions are the purge of a user profile, which removes the creator and the text of the entries that the profile
 wrote, and the deletion of an operative, which replaces the texts that its owner typed ({adr-053}).
-A legal entry keeps its text and its times.
+A legal entry keeps its text and its times, and loses only its creator.
 
 | Deleted |
 | DateTime

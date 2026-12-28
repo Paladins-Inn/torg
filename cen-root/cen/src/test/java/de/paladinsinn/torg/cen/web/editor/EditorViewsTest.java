@@ -41,7 +41,7 @@ class EditorViewsTest {
         Article article = Article.draft(new UUID(0, 2), "synthetic-faction", ref,
                 new ArticleVariant("de", "SYN", "SYN", "SYN"), NOW).toBuilder()
                 .variants(Map.of("de", new ArticleVariant("de", "SYN", "SYN", "SYN"))).build();
-        SourceObject source = SourceObject.builder().ref(ref).name(" ").xp(7).outcome("GOOD").build();
+        SourceObject source = SourceObject.builder().ref(ref).name(" ").newsConsent(true).xp(7).outcome("GOOD").build();
         CenFrame page = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "/cen", "SYN", "synthetic-faction",
                 List.of(), List.of(), null, null);
         EditorViews views = new EditorViews(mock(ArticleEditorQuery.class), mock(EditorImages.class),
@@ -54,6 +54,7 @@ class EditorViewsTest {
 
         assertThat(model.source().facts()).extracting(EditArticlePage.Fact::name, EditArticlePage.Fact::value)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Kind", "Operative"),
+                        org.assertj.core.groups.Tuple.tuple("Consent of the handler", "Yes"),
                         org.assertj.core.groups.Tuple.tuple("Outcome", "GOOD"),
                         org.assertj.core.groups.Tuple.tuple("XP", "7"));
         assertThat(model.original()).isNull();

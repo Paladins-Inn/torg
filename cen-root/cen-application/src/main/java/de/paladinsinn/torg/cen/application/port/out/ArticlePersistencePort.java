@@ -32,6 +32,12 @@ public interface ArticlePersistencePort {
     List<Article> findBySource(SourceRef source);
 
     /**
+     * @param operative the key of an operative.
+     * @return the articles of all factions with a language variant that links to the page of the operative in the DCIS.
+     */
+    List<Article> findLinkingTo(SourceRef operative);
+
+    /**
      * Finds a page of the work list, sorted by the state in the order of {@link ArticleState}, then the latest change
      * first, then by the id.
      *

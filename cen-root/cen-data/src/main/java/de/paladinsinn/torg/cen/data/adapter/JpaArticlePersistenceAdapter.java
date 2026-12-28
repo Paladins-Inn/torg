@@ -57,6 +57,11 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     }
 
     @Override
+    public List<Article> findLinkingTo(final SourceRef operative) {
+        return repository.findLinkingTo("/operative/" + operative.id()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public List<Article> findPage(final ArticleFilter filter, final int page, final int size) {
         return repository.findPage(filter.faction(), names(filter.state(), ArticleState.values()),
                 names(filter.kind(), SourceKind.values()), filter.notice(), PageRequest.of(page - 1, size)).stream()

@@ -5,6 +5,7 @@ class ActionToastListener {
 	{field} {static} -ARBITRATION : Map
 	{field} {static} -COMMON : Map
 	{field} {static} ~HISTORY_ENTRY_ADDED : String
+	{field} {static} -NEWS_CONSENT : Map
 	{field} {static} -OPERATIVE : Map
 	{field} {static} -REGISTRATION : Map
 	{field} -publisher : ApplicationEventPublisher
@@ -12,6 +13,8 @@ class ActionToastListener {
 	{method}  {static} ~code ( event : HistoryEvent ) : Optional
 	{method} +on ( event : HistoryEntryAdded ) : void
 	{method} +on ( event : HistoryEvent ) : void
+	{method} +on ( event : NewsConsentHoldChanged ) : void
+	{method}  {static} -operativeCode ( event : OperativeEvent , action : HistoryAction ) : String
 }
 
 
@@ -128,6 +131,8 @@ class ApiExceptionHandler {
 	{method} +badRequest ( exception : Exception ) : ResponseEntity
 	{method} +concurrentChange ( exception : ConcurrentChangeException ) : ResponseEntity
 	{method} +decisionPointNotFound ( exception : DecisionPointNotFoundException ) : ResponseEntity
+	{method} +declarationChanged ( exception : NewsConsentDeclarationChangedException ) : ResponseEntity
+	{method} +evidenceNotFound ( exception : NewsConsentEvidenceNotFoundException ) : ResponseEntity
 	{method} +factionInUse ( exception : FactionInUseException ) : ResponseEntity
 	{method} +forbidden ( exception : OperativeAccessDeniedException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
@@ -1548,6 +1553,20 @@ class ChartRow {
 }
 
 
+class ClasspathNewsConsentDeclarations {
+	{field} {static} ~DIRECTORY : String
+	{field} {static} +LANGUAGES : List
+	{field} {static} +VERSIONS : List
+	{field} -present : String
+	{field} -texts : Map
+	{method} +find ( version : String , language : String ) : Optional
+	{method}  {static} -key ( version : String , language : String ) : String
+	{method}  {static} ~paragraphs ( input : InputStream ) : List
+	{method} +presentVersion () : String
+	{method}  {static} -read ( version : String , language : String ) : NewsConsentDeclaration
+}
+
+
 class ClearanceDto {
 	{field} -level : String
 	{field} -symbol : String
@@ -2945,6 +2964,13 @@ class EventData {
 }
 
 
+class EvidenceDeletion {
+	{field} {static} +DEFAULT_CRON : String
+	{field} +cron : String
+	{field} +enabled : boolean
+}
+
+
 class FactionApiController {
 	{field} {static} +BASE : String
 	{field} {static} ~BY_ID : String
@@ -3665,6 +3691,7 @@ class Frame {
 	{field} {static} +HOME : String
 	{field} {static} +LANGUAGE : String
 	{field} {static} +MISSIONS : String
+	{field} {static} +NEWS_CONSENT_EVIDENCE : String
 	{field} {static} +NOTES_TO_OPERATIVES : String
 	{field} {static} +NO_FRAMINGS : ImageQuery
 	{field} {static} +OPERATIVES : String
@@ -4707,6 +4734,358 @@ class MissionWriteDto {
 }
 
 
+class NewsConsentApiController {
+	{field} -callers : OperativeCallerFactory
+	{field} -command : NewsConsentCommand
+	{field} -operatives : OperativeQuery
+	{field} -query : NewsConsentQuery
+	{field} -t : MessageLocalizer
+	{method} +get ( id : UUID , faction : String , authentication : Authentication ) : NewsConsentDto
+	{method} +grant ( id : UUID , faction : String , body : NewsConsentWriteDto , authentication : Authentication ) : ResponseEntity
+	{method} -require ( id : UUID , faction : String ) : Operative
+	{method} +withdraw ( id : UUID , faction : String , requestedByHandler : boolean , authentication : Authentication ) : ResponseEntity
+}
+
+
+interface NewsConsentApiMapper {
+	{method}  {abstract} +toConsent ( operative : Operative , present : NewsConsentDeclaration ) : NewsConsentDto
+	{method}  {abstract} +toDeclaration ( declaration : NewsConsentDeclaration ) : NewsConsentDeclarationDto
+	{method}  {abstract} +toEvidence ( evidence : NewsConsentEvidence ) : NewsConsentEvidenceDto
+	{method}  {abstract} +toPage ( page : Page ) : NewsConsentEvidencePageDto
+}
+
+
+class NewsConsentApiMapperImpl {
+	{method} #newsConsentEvidenceListToNewsConsentEvidenceDtoList ( list : List ) : List
+	{method} -operativeNewsConsentDeclaration ( operative : Operative ) : String
+	{method} -operativeNewsConsentSince ( operative : Operative ) : OffsetDateTime
+	{method} +toConsent ( operative : Operative , present : NewsConsentDeclaration ) : NewsConsentDto
+	{method} +toDeclaration ( declaration : NewsConsentDeclaration ) : NewsConsentDeclarationDto
+	{method} +toEvidence ( evidence : NewsConsentEvidence ) : NewsConsentEvidenceDto
+	{method} +toPage ( page : Page ) : NewsConsentEvidencePageDto
+}
+
+
+class NewsConsentConfiguration {
+	{method} +fieldCipherPort ( encryption : FieldEncryption ) : FieldCipherPort
+	{method} +newsConsentDeclarationPort () : NewsConsentDeclarationPort
+	{method} +newsConsentEventListener ( evidences : NewsConsentEvidencePersistencePort , repeats : NewsConsentRepeatPort , repetition : NewsConsentRepetition , dcisClock : Clock , consents : NewsConsentCommand ) : NewsConsentEventListener
+	{method} +newsConsentEvidenceAdapter ( repository : NewsConsentEvidenceRepository , mapper : NewsConsentEvidenceEntityMapper ) : JpaNewsConsentEvidenceAdapter
+	{method} +newsConsentEvidenceDeletionJob ( evidences : NewsConsentEvidenceCommand ) : NewsConsentJob
+	{method} +newsConsentEvidenceDeletionSchedule ( newsConsentEvidenceDeletionJob : NewsConsentJob , properties : NewsConsentProperties ) : NewsConsentSchedule
+	{method} +newsConsentEvidenceService ( evidences : NewsConsentEvidencePersistencePort , events : DcisEventPort , dcisClock : Clock ) : NewsConsentEvidenceService
+	{method} +newsConsentPurgeHook ( evidences : NewsConsentEvidenceCommand ) : NewsConsentPurgeHook
+	{method} +newsConsentRepeatAdapter ( repository : NewsConsentRepeatRepository ) : JpaNewsConsentRepeatAdapter
+	{method} +newsConsentRepeatJob ( repeats : NewsConsentRepeatCommand ) : NewsConsentJob
+	{method} +newsConsentRepeatSchedule ( newsConsentRepeatJob : NewsConsentJob , properties : NewsConsentProperties ) : NewsConsentSchedule
+	{method} +newsConsentRepeatService ( repeats : NewsConsentRepeatPort , operatives : OperativePersistencePort , repetition : NewsConsentRepetition , events : DcisEventPort , dcisClock : Clock ) : NewsConsentRepeatService
+	{method} +newsConsentRepetition ( properties : NewsConsentProperties ) : NewsConsentRepetition
+	{method} +newsConsentService ( operatives : OperativePersistencePort , profiles : UserProfilePersistencePort , evidences : NewsConsentEvidencePersistencePort , declarations : NewsConsentDeclarationPort , events : DcisEventPort , dcisClock : Clock ) : NewsConsentService
+}
+
+
+class NewsConsentDeclarationDto {
+	{field} -language : String
+	{field} -text : String
+	{field} -version : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +version () : String
+}
+
+
+class NewsConsentDto {
+	{field} -declaration : String
+	{field} -granted : boolean
+	{field} -since : OffsetDateTime
+	{method} +declaration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +granted () : boolean
+	{method} +hashCode () : int
+	{method} +presentDeclaration () : NewsConsentDeclarationDto
+	{method} +since () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class NewsConsentEventListener {
+	{field} -consents : NewsConsentCommand
+	{field} -recorder : NewsConsentRecorder
+	{method} +on ( event : OperativeEvent ) : void
+	{method} +onClosed ( event : UserProfileClosed ) : void
+}
+
+
+class NewsConsentEvidenceApiController {
+	{field} {static} -HOLD : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : NewsConsentEvidenceCommand
+	{field} -query : NewsConsentEvidenceQuery
+	{method} +hold ( id : UUID , authentication : Authentication ) : ResponseEntity
+	{method} +list ( operative : UUID , profile : UUID , page : int , size : int , authentication : Authentication ) : NewsConsentEvidencePageDto
+	{method} +release ( id : UUID , authentication : Authentication ) : ResponseEntity
+}
+
+
+class NewsConsentEvidenceDto {
+	{field} -declaration : String
+	{field} -deleteAfter : OffsetDateTime
+	{field} -ended : OffsetDateTime
+	{field} -granted : OffsetDateTime
+	{field} -handlerEmail : String
+	{field} -handlerName : String
+	{field} -heldSince : OffsetDateTime
+	{field} -id : UUID
+	{field} -language : String
+	{field} -operative : UUID
+	{field} -profile : UUID
+	{field} -profileDeleted : OffsetDateTime
+	{method} +declaration () : String
+	{method} +deleteAfter () : OffsetDateTime
+	{method} +ended () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +granted () : OffsetDateTime
+	{method} +handlerEmail () : String
+	{method} +handlerName () : String
+	{method} +hashCode () : int
+	{method} +heldSince () : OffsetDateTime
+	{method} +id () : UUID
+	{method} +language () : String
+	{method} +operative () : UUID
+	{method} +profile () : UUID
+	{method} +profileDeleted () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class NewsConsentEvidencePageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class NewsConsentEvidencePagesController {
+	{field} {static} -BASE : String
+	{field} {static} -FIELD_IDS : Map
+	{field} {static} ~PAGE_SIZE : int
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : NewsConsentEvidenceCommand
+	{field} -query : NewsConsentEvidenceQuery
+	{field} -t : MessageLocalizer
+	{method} +hold ( id : UUID , held : boolean , returnTo : String , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -id ( field : String , value : String , errors : FormErrors ) : UUID
+	{method} +list ( operative : String , profile : String , page : int , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class NewsConsentEvidenceRow {
+	{field} -declaration : String
+	{field} -deleteAfter : String
+	{field} -email : String
+	{field} -ended : String
+	{field} -granted : String
+	{field} -heldSince : String
+	{field} -holdUrl : String
+	{field} -id : String
+	{field} -language : String
+	{field} -languageName : String
+	{field} -name : String
+	{field} -operative : String
+	{field} -operativeUrl : String
+	{field} -paragraphs : List
+	{field} -profile : String
+	{field} -profileUrl : String
+	{method} +declaration () : String
+	{method} +deleteAfter () : String
+	{method} +email () : String
+	{method} +ended () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +granted () : String
+	{method} +hashCode () : int
+	{method} +heldSince () : String
+	{method} +holdUrl () : String
+	{method} +id () : String
+	{method} +language () : String
+	{method} +languageName () : String
+	{method} +name () : String
+	{method} +operative () : String
+	{method} +operativeUrl () : String
+	{method} +paragraphs () : List
+	{method} +profile () : String
+	{method} +profileUrl () : String
+	{method} +toString () : String
+}
+
+
+class NewsConsentEvidenceView {
+	{field} -errors : List
+	{field} -operative : String
+	{field} -profile : String
+	{field} -returnTo : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +operative () : String
+	{method} +paging () : Paging
+	{method} +profile () : String
+	{method} +returnTo () : String
+	{method} +rows () : List
+	{method} +toString () : String
+}
+
+
+class NewsConsentFormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -declaration : NewsConsentDeclaration
+	{field} -errors : List
+	{field} -id : String
+	{field} -name : String
+	{field} -renewal : boolean
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +declaration () : NewsConsentDeclaration
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +renewal () : boolean
+	{method} +toString () : String
+}
+
+
+class NewsConsentJob {
+	{field} -due : Supplier
+	{field} {static} -log : Logger
+	{field} -name : String
+	{field} -step : Predicate
+	{method} +run () : void
+	{method} +runOnce () : Result
+}
+
+
+class NewsConsentPagesController {
+	{field} {static} -CONSENT : String
+	{field} {static} -FIELD_IDS : Map
+	{field} {static} -OPERATIVE : String
+	{field} {static} -VIEW_CONSENT : String
+	{field} {static} -VIEW_WITHDRAWAL : String
+	{field} {static} -WITHDRAWAL : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : NewsConsentCommand
+	{field} -operatives : OperativeQuery
+	{field} -t : MessageLocalizer
+	{method} +confirmWithdrawal ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +form ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller , operative : Operative ) : Frame
+	{method} +grant ( id : UUID , faction : String , declaration : String , language : String , confirmed : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -require ( id : UUID , faction : String ) : Operative
+	{method} +withdraw ( id : UUID , faction : String , requested : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class NewsConsentProperties {
+}
+
+
+class NewsConsentPurgeHook {
+	{field} -evidences : NewsConsentEvidenceCommand
+	{method} +beforePurge ( profileId : UUID ) : void
+}
+
+
+class NewsConsentSchedule {
+	{field} {static} -log : Logger
+	{field} -scheduler : ThreadPoolTaskScheduler
+	{method} +close () : void
+	{method} +isRunning () : boolean
+}
+
+
+class NewsConsentSection {
+	{field} -declaration : String
+	{field} -evidenceUrl : String
+	{field} -grantUrl : String
+	{field} -granted : boolean
+	{field} -since : String
+	{field} -withdrawUrl : String
+	{method} +declaration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +evidenceUrl () : String
+	{method} +grantUrl () : String
+	{method} +granted () : boolean
+	{method} +hashCode () : int
+	{method} +since () : String
+	{method} +toString () : String
+	{method} +withdrawUrl () : String
+}
+
+
+class NewsConsentViewMapper {
+	{field} {static} ~CONSENT : String
+	{field} {static} ~WITHDRAWAL : String
+	{field} -query : NewsConsentQuery
+	{field} -t : MessageLocalizer
+	{method} -dateOrNull ( value : OffsetDateTime ) : String
+	{method} +evidence ( frame : Frame , operative : String , profile : String , errors : List , found : Page ) : NewsConsentEvidenceView
+	{method} +form ( frame : Frame , operative : Operative , errors : List ) : NewsConsentFormView
+	{method} -present () : NewsConsentDeclaration
+	{method} -row ( frame : Frame , evidence : NewsConsentEvidence ) : NewsConsentEvidenceRow
+	{method} +section ( frame : Frame , operative : Operative , caller : OperativeCaller ) : NewsConsentSection
+	{method} +withdrawal ( frame : Frame , operative : Operative , caller : OperativeCaller , errors : List ) : NewsConsentWithdrawalView
+}
+
+
+class NewsConsentWithdrawalView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -errors : List
+	{field} -id : String
+	{field} -name : String
+	{field} -onRequest : boolean
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +onRequest () : boolean
+	{method} +toString () : String
+}
+
+
+class NewsConsentWriteDto {
+	{field} -confirmed : boolean
+	{field} -declaration : String
+	{field} -language : String
+	{method} +confirmed () : boolean
+	{method} +declaration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : String
+	{method} +toString () : String
+}
+
+
 class NotFoundPagesAdvice {
 	{method} +unknownPath ( exception : Exception , request : HttpServletRequest , response : HttpServletResponse ) : String
 }
@@ -5109,6 +5488,7 @@ class OperativeData {
 	{field} -modified : OffsetDateTime
 	{field} -money : long
 	{field} -name : String
+	{field} -newsConsent : boolean
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -owner : UUID
@@ -5128,6 +5508,7 @@ class OperativeData {
 	{method} +modified () : OffsetDateTime
 	{method} +money () : long
 	{method} +name () : String
+	{method} +newsConsent () : boolean
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method}  {static} +of ( operative : Operative ) : OperativeData
@@ -5155,6 +5536,7 @@ class OperativeDetailDto {
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -name : String
+	{field} -newsConsent : Boolean
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -owner : UUID
@@ -5172,6 +5554,7 @@ class OperativeDetailDto {
 	{method} +id () : UUID
 	{method} +modified () : OffsetDateTime
 	{method} +name () : String
+	{method} +newsConsent () : Boolean
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method} +owner () : UUID
@@ -5932,6 +6315,14 @@ class RelatedTileView {
 }
 
 
+class Repeat {
+	{field} +check : Duration
+	{field} +duration : Duration
+	{field} +enabled : boolean
+	{field} +interval : Duration
+}
+
+
 class ReportCreatedV1 {
 	{method} +cloudEventSubject () : String
 	{method} +data () : ReportData
@@ -6370,6 +6761,19 @@ class Result {
 }
 
 
+class Result {
+	{field} -done : int
+	{field} -due : int
+	{field} -failed : int
+	{method} +done () : int
+	{method} +due () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +failed () : int
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class Row {
 	{field} -briefing : String
 	{field} -date : String
@@ -6395,6 +6799,13 @@ enum Severity {
 }
 
 
+class SharedFieldCipher {
+	{field} -encryption : FieldEncryption
+	{method} +decrypt ( value : String ) : String
+	{method} +encrypt ( value : String ) : String
+}
+
+
 class SharedProfileAuthorities {
 	{method}  {static} +profileIdOf ( authorities : Collection ) : Optional
 }
@@ -6412,6 +6823,13 @@ class SharedProfileHistoryAdapter {
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method} +appendChange ( entry : HistoryEntry ) : HistoryEntry
 	{method} -store ( entry : HistoryEntry , type : ProfileHistoryType ) : HistoryEntry
+}
+
+
+class SharedProfileLegalEntryAdvice {
+	{field} {static} -log : Logger
+	{field} -t : MessageLocalizer
+	{method} +legalEntryNotWritten ( exception : LegalEntryNotWrittenException ) : ResponseEntity
 }
 
 
@@ -7338,6 +7756,23 @@ MissionPagesController *--  ImageFields : imageFields
 MissionPagesController *--  TileViewMapper : tiles
 MissionPublishedV1 *--  MissionData : data
 MissionUpdatedV1 *--  MissionData : data
+NewsConsentApiController *--  NewsConsentApiMapper : mapper
+NewsConsentApiMapperImpl ..|>  NewsConsentApiMapper
+NewsConsentDto *--  NewsConsentDeclarationDto : presentDeclaration
+NewsConsentEvidenceApiController *--  NewsConsentApiMapper : mapper
+NewsConsentEvidencePageDto "1" o-- "0..*"  NewsConsentEvidenceDto : content
+NewsConsentEvidencePagesController *--  DcisViewMapper : frames
+NewsConsentEvidencePagesController *--  FactionSelection : selection
+NewsConsentEvidencePagesController *--  NewsConsentViewMapper : views
+NewsConsentEvidenceView "1" o-- "0..*"  NewsConsentEvidenceRow : rows
+NewsConsentEvidenceView *--  Frame : frame
+NewsConsentEvidenceView *--  Paging : paging
+NewsConsentFormView *--  Frame : frame
+NewsConsentPagesController *--  DcisViewMapper : frames
+NewsConsentPagesController *--  NewsConsentViewMapper : views
+NewsConsentProperties *--  EvidenceDeletion : evidenceDeletion
+NewsConsentProperties *--  Repeat : repeat
+NewsConsentWithdrawalView *--  Frame : frame
 NoteDetailView "1" o-- "0..*"  Option : assignable
 NoteDetailView *--  Frame : frame
 NoteFormView "1" o-- "0..*"  Option : factions
@@ -7371,6 +7806,7 @@ OperativePageDto "1" o-- "0..*"  OperativeSummaryDto : content
 OperativePagesController *--  DcisViewMapper : views
 OperativePagesController *--  FactionSelection : selection
 OperativePagesController *--  ImageFields : imageFields
+OperativePagesController *--  NewsConsentViewMapper : newsConsents
 OperativePagesExceptionHandler *--  DcisViewMapper : views
 OperativePagesExceptionHandler *--  FactionSelection : selection
 OperativeSummaryDto *--  ClearanceDto : clearance

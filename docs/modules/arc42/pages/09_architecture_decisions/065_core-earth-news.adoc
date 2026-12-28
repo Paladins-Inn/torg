@@ -52,8 +52,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
 . **Operatives.** CEN reads the area `operative` of the event catalogue: the events `created`, `updated`, and
   `deleted`, the routing keys `dcis.operative.<event>`, and the types `de.paladinsinn.torg.dcis.operative.<event>.v1`.
   Its event classes declare the common fields and the fields `name`, `description`, `portraitUrl`, `xp`,
-  `faction`, and `pseudonymized`. They do not declare the internal notes, the money, the cosm, the occupation, the
-  clearance, and the owner.
+  `faction`, `pseudonymized`, and `newsConsent`. They do not declare the internal notes, the money, the cosm, the
+  occupation, the clearance, and the owner. The event names the owner by the ID of the user profile, but CEN does not
+  read it.
 
 === Modules
 
@@ -103,8 +104,8 @@ and write the text, the teaser, and the images. Readers do not sign in.
   kinds are `NOTE_TO_OPERATIVES`, `MISSION`, `DECISION_POINT`, `REPORT`, `BRIEFING`, and `OPERATIVE`. The copy holds
   only the fields that a news text may use: name, summary (description or short description), long text of a decision
   point, factions, the time of the happening, the title image URL (the portrait of an operative) or image id of the
-  DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised, whether a mission is
-  published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
+  DCIS, the outcome of a report, the XP of an operative, whether an operative is pseudonymised and whether it has a
+  consent, whether a mission is published, the rating time of a decision point, and the DCIS times `created`, `modified`, and `deleted`. The event classes do not declare the other fields, so CEN never reads them:
   internal notes, success criteria, DriveThruRPG links, teams, registrations, consents, commanders, locations, and
   awards.
 . **Articles.** An article (table `cen_article`) belongs to one source object and one faction; a source object has at
@@ -130,8 +131,9 @@ and write the text, the teaser, and the images. Readers do not sign in.
   source object below the configured base URL `cen.dcis.base-url`; the editor picks it from the source objects that
   CEN received. The picker offers only objects that are not deleted and that are decision points (campaign-wide),
   public in the DCIS (see Pages), or of a faction that the editor edits; the query applies this filter, so the
-  picker never discloses an unpublished object of another faction. A Torg Codex link is a URL that the editor pastes; CEN accepts it only if it has the scheme, the host,
-  the port, and the path prefix of the configured base URL `cen.codex.base-url`. CEN never calls the Torg Codex to
+  picker never discloses an unpublished object of another faction. It offers an operative only with a consent (see
+  Drafts and Publication). A Torg Codex link is a URL that the editor pastes; CEN accepts it only if it has the scheme,
+  the host, the port, and the path prefix of the configured base URL `cen.codex.base-url`. CEN never calls the Torg Codex to
   check a link.
 
 === Drafts and Publication
@@ -140,6 +142,24 @@ and write the text, the teaser, and the images. Readers do not sign in.
   source object creates a draft for each of its factions that the faction catalogue lists; a decision point creates
   a draft for every faction of the catalogue. A draft has one variant in `en`, rendered from the templates of the
   resource bundle `i18n/cen-drafts`. A source object of no listed faction gets no draft.
+. **Consent for operatives.** CEN uses an operative only while its handler consents to the naming ({adr-041}). The field
+  `newsConsent` of the last event decides; a missing field means no consent.
+** Without a consent, the source copy holds only the ID, the version, the factions, the times, the flag `pseudonymized`,
+   and the missing consent. It gets no draft, and the link picker does not offer it.
+** The first event with a consent completes the copy and creates a draft for the faction of the operative if the faction
+   has no article about it. This also applies to a new consent after a withdrawal.
+** An article depends on the consent for an operative if it is about the operative, or if one of its language variants has
+   a DCIS link to the operative. An operative without a source copy counts as an operative without a consent.
+** An article MUST NOT be released without the consent for each operative that it depends on. A change that adds such a
+   link to a released article is refused. The check uses the source copies and never the notice.
+** When a consent ends, CEN reduces the copy and deletes the unedited draft about the operative. Every other article that
+   depends on the consent keeps its state and its text and gets the notice `SOURCE_CONSENT_ENDED`. A released article
+   stays released, and an editor MAY change or withdraw it.
+** A new consent removes the notice `SOURCE_CONSENT_ENDED`.
+** CEN does not recognise the name of an operative without a link. The editor is responsible for it, and the editing page
+   says so.
+** Operatives that CEN stored before it knew the consent count as operatives without a consent. CEN applies the rules for
+   the end of a consent to them.
 . **Idempotency.** The listener of `torg-events` receives the event data without the CloudEvent attribute `id`, so CEN
   detects repeated deliveries by the state: an event whose `version` is lower than the stored one is stale, and an
   event whose publishable fields are equal to the stored copy (SHA-256 fingerprint) is a repetition. Both change
@@ -170,22 +190,22 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   that no editor changed (`DRAFT` and not `edited`) is rendered again from the new state; every other article gets the
   notice `SOURCE_CHANGED`. A deletion gives every article the notice `SOURCE_DELETED`, and an unedited draft keeps its
   text. CEN never withdraws or deletes an article because of a source change. An editor acknowledges a notice, which
-  removes it.
+  removes it. The end of the consent for an operative is the only exception: it deletes the unedited draft (see Consent
+  for operatives).
 . **Pseudonymised operatives.** The DCIS pseudonymises an operative when its owner deletes it or when the user profile of
   its owner is purged ({adr-041}). The event removes the data of a person, so it has stricter rules than other changes:
 ** The rules apply when an operative becomes pseudonymised and retired, that is, when the former copy was not both. The
    flag `pseudonymized` of the event decides. CEN never derives the state from the owner or from the form of the name.
-** An unedited draft is rendered again from the pseudonymised copy in the transaction of the event. Neither the former
-   name nor the description stays in the draft.
+** The pseudonymisation also ends the consent ({adr-041}), so the unedited draft is deleted in the transaction of the
+   event. Neither the former name nor the description stays.
 ** An edited, released, or withdrawn article keeps its state and its text, because only an editor can decide what the
    text says without the person.
 ** Every article of the operative gets the notice `SOURCE_PSEUDONYMIZED`, whatever the former copy held, because an
    article can quote an older state. The notice says that the data of a person was removed and that the editor MUST check
-   the texts in every language. The draft gets it too, so an editor who still has the former text open sees it at the
-   conflict.
+   the texts in every language.
 ** A repeated event changes nothing. A second pseudonymisation after a reactivation applies the rules again.
-** No later notice replaces this one: it stays until an editor acknowledges it or until CEN renders an unedited draft
-   again.
+** No other notice replaces this one, `SOURCE_CONSENT_ENDED` included: it stays until an editor acknowledges it. Only this
+   notice replaces `SOURCE_CONSENT_ENDED`, because the missing consent forbids the release.
 . **Event beside an editor.** An event and an editor can change the same article at the same moment. The version check of
   the persistence lets only one of them win:
 ** If the editor wins, the listener hands the event over again in a new transaction, at most three times in all. The new
@@ -197,7 +217,7 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   new draft from later events.
 . **Retention of source copies.** The same job deletes a source copy that has no article any more when its last event
   is older than `cen.sources.retention` (default `P90D`). A later event of the object starts again with a new copy and
-  new drafts.
+  new drafts. The job keeps the copy of an operative while an article links to the operative.
 
 === Factions
 
@@ -425,7 +445,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   only released articles and the names of the ticker.
 . **Editors only.** Drafts, edited articles, notices, and source copies are visible to editors only.
 . **No personal data from the events.** CEN stores no contact data, no credentials, and no names of user profiles from
-  the events. The names of operatives are names of game characters.
+  the events. The names of operatives are names of game characters. An operative still belongs to a person, so CEN uses
+  its data only with the consent of the handler (see Drafts and Publication).
 . **Pseudonymised operatives.** After the pseudonymisation of an operative, its former name and description stay only in
   texts that an editor wrote or released (see Drafts and Publication). The source copy, the unedited drafts, the ticker,
   and the search of the link picker do not hold them, and no log ever does. CEN cannot find the name in an article about
@@ -442,6 +463,8 @@ teaser, and text. A released article MUST keep such a complete variant. Withdraw
   faction of the DCIS needs a change of the configuration of CEN.
 * A pseudonymised operative needs the work of an editor: until an editor changes the text, a released article still shows
   the former name.
+* Events are sent without an outbox ({adr-003}). If the event of a withdrawal is lost, CEN keeps the consent until the
+  DCIS sends the event again ({adr-041}).
 * The idempotency by state instead of by `ce-id` repeats the processing of a repeated event with changed content only
   when the DCIS really changed the object, so the result is the same.
 
@@ -453,6 +476,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Only the pseudonymisation replaces the notice `SOURCE_CONSENT_ENDED`. The DCIS repeats the event of a changed consent.
+| 2026-12-27
+| CEN uses an operative only with the consent of its handler: for its drafts, its links, and the release of articles. The
+  end of a consent deletes the unedited draft and gives other articles the notice `SOURCE_CONSENT_ENDED`. The unedited
+  draft of a pseudonymised operative is deleted instead of rendered again.
 | 2026-12-27
 | The pseudonymisation of an operative renders unedited drafts again, also for a retired operative, and gives every
   article the notice `SOURCE_PSEUDONYMIZED`. The listener repeats an event that meets a parallel change of an editor.

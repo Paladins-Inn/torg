@@ -190,6 +190,7 @@
                         <button type="submit" class="btn cen-button" id="cen-link-search" formaction="${page.path()}/links">${t.text("editor.link.search")}</button>
                     </div>
                     <p class="form-text" id="cen-link-help">${t.text("editor.link.dcis.hint")}</p>
+                    <p id="cen-consent-hint">${t.text("editor.link.consent")}</p>
                     <div id="cen-link-results">
                         @if(page.links() != null)
                             @template.cen.fragments.linkResults(links = page.links())

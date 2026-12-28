@@ -28,7 +28,7 @@ class OperativePagesFactionSwitchTest {
     private final FactionSelection selection = mock(FactionSelection.class);
     private final OperativePagesController controller = new OperativePagesController(mock(OperativeQuery.class),
             mock(OperativeCommand.class), mock(ImageFields.class), mock(OperativeCallerFactory.class), selection,
-            mock(DcisViewMapper.class), mock(MessageLocalizer.class));
+            mock(DcisViewMapper.class), mock(NewsConsentViewMapper.class), mock(MessageLocalizer.class));
 
     @Test
     void theSwitchOnAnObjectPageLeadsToTheListOfItsType() {

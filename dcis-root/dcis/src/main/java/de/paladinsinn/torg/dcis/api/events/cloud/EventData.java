@@ -107,11 +107,14 @@ public final class EventData {
      * @param description   the public description, or {@code null}.
      * @param notes         the internal notes of the Delphi Council, or {@code null}.
      * @param pseudonymized whether the operative is pseudonymized.
+     * @param newsConsent   whether the handler consents to the naming in Core Earth News (ADR-041); never the
+     *                      declaration, the evidence, or the reason of an end.
      */
     public record OperativeData(UUID id, Integer version, OffsetDateTime created, OffsetDateTime modified,
                                 OffsetDateTime deleted, String faction, UUID owner, String name, String cosm,
                                 String occupation, String portraitUrl, long xp, ClearanceLevel clearance, long money,
-                                String description, String notes, boolean pseudonymized) {
+                                String description, String notes, boolean pseudonymized,
+                                boolean newsConsent) {
         /**
          * @param operative the operative after the change.
          * @return the data of the operative.
@@ -122,7 +125,7 @@ public final class EventData {
                     operative.getName(),
                     operative.getCosm(), operative.getOccupation(), operative.getPortraitUrl(), operative.getXp(),
                     operative.getClearance(), operative.getMoney(), operative.getDescription(), operative.getNotes(),
-                    operative.isPseudonymized());
+                    operative.isPseudonymized(), operative.hasNewsConsent());
         }
     }
 

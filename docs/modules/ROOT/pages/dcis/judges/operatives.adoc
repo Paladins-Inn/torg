@@ -24,6 +24,8 @@ portrait, and status stay. A pseudonymized operative stays pseudonymized and ret
 give it a new name and a new description. In its history, the new owner sees neither the private entries
 from before the assignment nor who wrote the older entries.
 
+The assignment ends the consent to the naming of the operative in Core Earth News. The new owner decides anew.
+
 The DCIS refuses the assignment if the player already has an operative of the same name. Choosing the present owner
 changes nothing. Players can neither take over an operative nor pass on their own one.
 

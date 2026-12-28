@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.NewsConsentEvidenceNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
@@ -27,7 +28,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
  */
 @Slf4j
 @ControllerAdvice(assignableTypes = {OperativePagesController.class, OperativeHistoryPagesController.class,
-        OperativeOwnerPagesController.class})
+        OperativeOwnerPagesController.class, NewsConsentPagesController.class,
+        NewsConsentEvidencePagesController.class})
 @RequiredArgsConstructor
 public class OperativePagesExceptionHandler {
     private static final String VIEW = "dcis/pages/error";
@@ -37,7 +39,7 @@ public class OperativePagesExceptionHandler {
     private final DcisViewMapper views;
 
     /**
-     * @param exception the unknown faction or operative.
+     * @param exception the unknown faction, operative, or evidence of a consent.
      * @param authentication the user, if any.
      * @param request the request.
      * @param response the response.
@@ -45,7 +47,8 @@ public class OperativePagesExceptionHandler {
      * @return {@code null}: the response leads to the last page or the home page with the notification
      *         {@code not-found} ({@link NoticeRedirects#notFound}).
      */
-    @ExceptionHandler({UnknownFactionException.class, OperativeNotFoundException.class})
+    @ExceptionHandler({UnknownFactionException.class, OperativeNotFoundException.class,
+            NewsConsentEvidenceNotFoundException.class})
     public String notFound(
             final RuntimeException exception,
             final Authentication authentication,

@@ -25,6 +25,7 @@ import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -277,10 +278,11 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         }
     }
 
-    /** Privileged callers change everything except faction and owner (and the lifecycle timestamps). */
+    /** Privileged callers change everything except faction, owner, and consent (and the lifecycle timestamps). */
     private static Operative privilegedUpdate(final Operative operative, final Operative stored) {
         return operative.toBuilder()
                 .version(stored.getVersion())
+                .newsConsent(stored.getNewsConsent())
                 .faction(stored.getFaction())
                 .owner(stored.getOwner())
                 .ownerSince(stored.getOwnerSince())
@@ -307,8 +309,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
      */
     private static Operative createFor(
             final String faction, final Operative operative, final OperativeCaller caller) {
-        // A new operative has no stored version yet.
-        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction).version(null)
+        // A new operative has no stored version yet, and its owner has not consented to the naming (ADR-041).
+        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction).version(null).newsConsent(null)
                 .ownerSince(operative.getOwner() == null ? null : operative.getCreated());
         if (caller.isPrivileged()) {
             return builder.build();
@@ -397,7 +399,9 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         // The texts that the owner typed may name the old data. Their erasure belongs to this transaction: no event.
         history.eraseTypedTexts(HistoryOwner.of(target));
         // A pseudonymized operative is published as updated with its pseudonymized state (ADR-041, event catalogue).
-        publish(DcisChange.UPDATED, result, HistoryOwner.of(result), HistoryAction.DELETED, null, caller);
+        events.publish(NewsConsentHistory.withEnd(
+                event(DcisChange.UPDATED, result, HistoryOwner.of(result), HistoryAction.DELETED, null, caller), target,
+                NewsConsentChange.ENDED_BY_DELETION));
         titleImages.dropReplaced(target.getPortraitUrl(), null, target.getOwner());
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
@@ -407,8 +411,14 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     private void publish(
             final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {
-        events.publish(new OperativeEvent(change, changed, EventHistory.of(caller.profileId(), text,
-                HistoryEntries.change(owner, action))));
+        events.publish(event(change, changed, owner, action, text, caller));
+    }
+
+    private static OperativeEvent event(
+            final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
+            final String text, final OperativeCaller caller) {
+        return new OperativeEvent(change, changed, EventHistory.of(caller.profileId(), text,
+                HistoryEntries.change(owner, action)));
     }
 
     @Override

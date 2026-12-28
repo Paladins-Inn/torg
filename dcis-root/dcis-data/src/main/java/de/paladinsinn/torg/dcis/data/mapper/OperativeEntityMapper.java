@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.data.mapper;
 
+import de.paladinsinn.torg.dcis.domain.model.NewsConsent;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -22,6 +23,7 @@ public interface OperativeEntityMapper {
      */
     @Mapping(target = "faction", source = "factionSlug")
     @Mapping(target = "cosm", source = "cosmSlug")
+    @Mapping(target = "newsConsent", source = "entity")
     de.paladinsinn.torg.dcis.domain.model.Operative toDomain(de.paladinsinn.torg.dcis.data.model.Operative entity);
 
     /**
@@ -32,6 +34,8 @@ public interface OperativeEntityMapper {
     @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     @Mapping(target = "factionSlug", source = "faction")
     @Mapping(target = "cosmSlug", source = "cosm")
+    @Mapping(target = "newsConsentSince", source = "newsConsent.since")
+    @Mapping(target = "newsConsentDeclaration", source = "newsConsent.declaration")
     de.paladinsinn.torg.dcis.data.model.Operative toEntity(de.paladinsinn.torg.dcis.domain.model.Operative model);
 
     /**
@@ -46,6 +50,17 @@ public interface OperativeEntityMapper {
     @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     @Mapping(target = "factionSlug", source = "faction")
     @Mapping(target = "cosmSlug", source = "cosm")
+    @Mapping(target = "newsConsentSince", source = "newsConsent.since")
+    @Mapping(target = "newsConsentDeclaration", source = "newsConsent.declaration")
     void update(de.paladinsinn.torg.dcis.domain.model.Operative model,
                 @MappingTarget de.paladinsinn.torg.dcis.data.model.Operative entity);
+
+    /**
+     * @param entity the entity.
+     * @return the consent to the naming in Core Earth News; {@code null} if one of its two columns is empty.
+     */
+    default NewsConsent newsConsentOf(final de.paladinsinn.torg.dcis.data.model.Operative entity) {
+        return entity.getNewsConsentSince() == null || entity.getNewsConsentDeclaration() == null ? null
+                : new NewsConsent(entity.getNewsConsentSince(), entity.getNewsConsentDeclaration());
+    }
 }

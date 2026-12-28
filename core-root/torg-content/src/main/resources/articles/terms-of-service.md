@@ -119,8 +119,9 @@ hold the necessary rights, and you must not publish personal data of other perso
 Platform and to grant the right of use under § 6, and that your Contributions do not infringe the rights of third
 parties.
 This also applies to texts, images, and data of third parties in your Contributions: you warrant that you hold the
-necessary rights to them and may consent to their processing, insofar as the
-[Privacy Policy](/articles/data-protection) names the consent as the legal basis.
+necessary rights to them.
+If you consent to the naming of your operative under § 6(10), you also warrant that you may use the data of other persons in
+this operative for this purpose.
 
 (5) If third parties assert claims against us because of a Contribution, you indemnify us against these claims to the
 extent that you are responsible for the infringement.
@@ -137,8 +138,20 @@ The following applies:
 1. Also check a draft that Core Earth News generated from the DCIS before you release it.
 1. If Core Earth News notifies you that the data of a person was removed, check the article in all languages without undue
    delay and remove this data.
+1. Name an operative only if its handler has consented under § 6(10).
+   Core Earth News checks this for articles about an operative and for links to an operative, but not for a name that you
+   write into a text without a link.
 
 ## § 6 Shared Campaign and Right of Use in Your Contributions
+
+> **In short: your operative in Core Earth News**
+>
+> * Core Earth News may name your operative **only with your consent**.
+>   It is off until you grant it in the DCIS.
+> * At the same time, you declare that you hold all necessary rights to texts, images, and data of other persons.
+> * You can withdraw at any time.
+>   Articles that are already released remain.
+> * Paragraph 10 holds the rules, and the [Privacy Policy](/articles/data-protection) the wording of the declaration.
 
 (1) The DCIS runs a campaign that all participants write together.
 Your Contributions are linked to the Contributions of others: a briefing names the operatives of its team, a debrief
@@ -156,7 +169,7 @@ The right of use includes the right
 1. to refer to them in one's own Contributions to the campaign and to use them in gaming sessions of the campaign,
 1. to edit them insofar as this is necessary for the technical presentation, the translation of the user interface,
    or the protection of personal data, in particular to remove names or to replace them with pseudonyms,
-1. to use and edit them in Core Earth News as described in paragraphs 7 and 9.
+1. to use and edit them in Core Earth News as described in paragraphs 7, 9, and 10.
 
 The right of use applies only to the purposes of the shared campaign on the Platform.
 It does not include any commercial exploitation of your Contributions.
@@ -186,7 +199,7 @@ Besides the factions involved and the times, this is:
 
 1. of notes to operatives, missions, and decision points, the name and the descriptions,
 1. of reports, the name and the result,
-1. of operatives, the name, the description, and the experience points.
+1. of operatives, the name, the description, and the experience points, but **only with the consent under paragraph 10**.
 
 Of a briefing, Core Earth News uses only the faction and the times.
 Images from the DCIS are not included; only editors see their address.
@@ -195,7 +208,7 @@ The editors of the factions may select, shorten, rephrase, and translate this in
 This also applies if the DCIS shows the underlying Contribution only to certain users, for example a report.
 
 (8) If you delete an operative in the DCIS, Core Earth News removes its name and its description from the copy of the data
-and from drafts that nobody has edited yet.
+and deletes the draft about it that nobody has edited yet.
 Edited, released, and withdrawn articles stay unchanged at first; the editors get a notice and check them.
 If another Contribution is deleted in the DCIS, the editors also get a notice and decide whether they change or withdraw
 the article.
@@ -210,6 +223,29 @@ the following additions:
 1. For texts and images of third parties, it is enough that their licence permits this use.
 1. Articles and their images remain when your work as an editor ends or your account is deleted; after the deletion, they
    are no longer linked to any account.
+
+(10) Core Earth News may name an operative only with the consent of its handler.
+The following applies:
+
+1. Only the handler of the operative grants the consent, in the DCIS and for each operative separately.
+   Nobody can grant it for the handler, not even an admin.
+   Without it, the naming is not permitted.
+1. With the consent, the handler declares to hold all necessary rights to the texts, the images, and the data of other
+   persons in the operative, and to be at least 16 years old.
+   Without this declaration, there is no consent.
+   The [Privacy Policy](/articles/data-protection) contains the wording and its version.
+1. The consent covers the naming in all articles that are created while it exists, whether the article is about the
+   operative, a mission, a report, or a note to operatives.
+   Core Earth News also checks it when an article is released.
+1. The handler can withdraw the consent in the DCIS at any time.
+   An admin switches it off at the request of the handler.
+   The withdrawal works for the future: **articles that are already released remain.**
+1. The consent also ends when the operative is assigned to another handler or deleted, and when the handler's account is
+   closed.
+   It is then off until the handler grants it anew.
+1. The DCIS records the beginning and the end of the consent and stores an evidence, which remains for a limited time even
+   after the deletion of the account.
+   The [Privacy Policy](/articles/data-protection) describes the details.
 
 ## § 7 Rights in the Game Content
 

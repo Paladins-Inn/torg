@@ -196,6 +196,42 @@ stay in the database.
 To keep a profile beyond its purge time, for example for a legal claim, an admin sets the retention hold on the
 profile page.
 
+== Consents to the Naming in Core Earth News
+
+The DCIS sends its events without an outbox, so an event may get lost. It therefore sends the event of a changed consent
+several times ({adr-041}). Another job deletes the evidences of the consents after their retention. Several replicas may
+run both jobs at the same time.
+
+.Properties of the consents
+[cols="<.<3m,<.<1m,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Property | Default | Meaning
+
+| `dcis.news-consent.repeat.enabled` (`DCIS_NEWS_CONSENT_REPEAT_ENABLED`)
+| `true`
+| `false` stops the repetitions. The planned ones wait until the job is switched on again.
+
+| `dcis.news-consent.repeat.interval` (`DCIS_NEWS_CONSENT_REPEAT_INTERVAL`)
+| `PT2H`
+| The time between two repetitions.
+
+| `dcis.news-consent.repeat.duration` (`DCIS_NEWS_CONSENT_REPEAT_DURATION`)
+| `PT24H`
+| How long the repetitions go on after the change; not shorter than the interval.
+
+| `dcis.news-consent.repeat.check` (`DCIS_NEWS_CONSENT_REPEAT_CHECK`)
+| `PT5M`
+| How often the job looks for due repetitions.
+
+| `dcis.news-consent.evidence-deletion.enabled` (`DCIS_NEWS_CONSENT_EVIDENCE_DELETION_ENABLED`)
+| `true`
+| `false` stops the deletion of the evidences after their retention.
+
+| `dcis.news-consent.evidence-deletion.cron` (`DCIS_NEWS_CONSENT_EVIDENCE_DELETION_CRON`)
+| `0 45 3 * * *`
+| The schedule as Spring cron expression with seconds, evaluated in UTC; the default runs daily at 03:45 UTC.
+|===
+
 == Former Properties
 
 The release that moves the DCIS to `torg-security` changes the configuration incompatibly ({adr-064}).

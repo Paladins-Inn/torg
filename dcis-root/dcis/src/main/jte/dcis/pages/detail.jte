@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.DetailView view
+@param de.paladinsinn.torg.dcis.web.model.NewsConsentSection newsConsent = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -81,6 +82,34 @@
         <h2 class="h5" id="detail-description">${t.text("operative.description")}</h2>
         <div class="card"><div class="card-body dcis-text">${view.description() == null ? "" : view.description()}</div></div>
     </section>
+
+    @if(newsConsent != null)
+        <%-- The consent to the naming in Core Earth News (ADR-041), for those who see the owner. --%>
+        <section class="mb-4" id="dcis-news-consent" aria-labelledby="detail-news-consent">
+            <h2 class="h5" id="detail-news-consent">${t.text("news-consent.heading")}</h2>
+            <p class="mb-2">
+                @if(newsConsent.granted())
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>${t.text("news-consent.granted", newsConsent.since(), newsConsent.declaration())}
+                @else
+                    <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>${t.text("news-consent.missing")}
+                @endif
+            </p>
+            @if(newsConsent.granted() && newsConsent.grantUrl() != null)
+                <p class="mb-2">${t.text("news-consent.outdated")}</p>
+            @endif
+            <div class="d-flex flex-wrap gap-2">
+                @if(newsConsent.grantUrl() != null)
+                    <a class="btn btn-outline-primary" id="dcis-news-consent-grant" href="${newsConsent.grantUrl()}"><i class="bi bi-newspaper me-1" aria-hidden="true"></i>${t.text(newsConsent.granted() ? "news-consent.action.renew" : "news-consent.action.grant")}</a>
+                @endif
+                @if(newsConsent.withdrawUrl() != null)
+                    <a class="btn btn-outline-danger" id="dcis-news-consent-withdraw" href="${newsConsent.withdrawUrl()}"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>${t.text("news-consent.action.withdraw")}</a>
+                @endif
+                @if(newsConsent.evidenceUrl() != null)
+                    <a class="btn btn-outline-secondary" id="dcis-news-consent-evidence" href="${newsConsent.evidenceUrl()}"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>${t.text("news-consent.evidence.heading")}</a>
+                @endif
+            </div>
+        </section>
+    @endif
 
     @if(view.notes() != null)
         <section class="mb-4" aria-labelledby="detail-notes">

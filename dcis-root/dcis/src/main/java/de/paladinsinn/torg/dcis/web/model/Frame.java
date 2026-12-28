@@ -76,6 +76,8 @@ public record Frame(
     public static final String HOME = "/";
     /** The path of the admin pages of the system information (ADR-059); they are for the role ADMIN only. */
     public static final String SYSTEM_INFORMATION = "/admin/system-information";
+    /** The path of the admin page of the evidences of the consents (ADR-041); it is for the role ADMIN only. */
+    public static final String NEWS_CONSENT_EVIDENCE = "/admin/news-consent-evidence";
     /** The path of the operative pages; the tenant is never part of a URL (ADR-043). */
     public static final String OPERATIVES = "/operative";
     /** The path of the faction pages (ADR-043). */

@@ -3,6 +3,8 @@
 include::./codex/_nav.adoc[]
 ***** xref:05_building_block_view/dcis/index.adoc[DCIS]
 include::./dcis/_nav.adoc[]
+***** xref:05_building_block_view/cen/index.adoc[Core Earth News]
+include::./cen/_nav.adoc[]
 ***** xref:05_building_block_view/torgen/index.adoc[TORGen]
 include::./torgen/_nav.adoc[]
 ***** xref:05_building_block_view/core/index.adoc[Core]

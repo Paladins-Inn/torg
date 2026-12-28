@@ -102,6 +102,58 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
 . **Columns.** The schema stores the faction in `faction_slug` with the default `delphi-council` and the cosm in
   `cosm_slug` with the default `core-earth`, both `NOT NULL`. It has no `cosm_id` or `cosm_name`. The schema
   baseline of {adr-047} creates these columns.
+. **Consent to be named in Core Earth News.** Articles of Core Earth News may name an operative only with the consent of
+  its handler ({adr-065}).
+  * The consent is a mark of the operative. It is off by default, also for every operative that existed before the mark.
+    The creation and the edit of an operative never set it.
+  * Only the owner grants it. Nobody grants it for the owner, `ADMIN` included, and nobody grants it for an operative
+    without an owner or for a frozen one (`409`).
+  * The owner confirms a declaration at the same time: they hold all necessary rights to the texts, the images, and the
+    data of other persons in the operative, and they are at least 16 years old. Without the confirmation, there is no consent (`422`). The checkbox of the
+    declaration is never selected in advance.
+  * The consent covers the naming in all articles, whatever their source is, that are created while it exists. The
+    release of an article checks it again ({adr-065}). A withdrawal works for the future only.
+  * The owner withdraws the consent at any time, without a reason. `ADMIN` withdraws it on request of the owner and
+    confirms this request. `ORGA` and `JUDGE` do neither.
+  * An assignment to another owner, the deletion, the closing of the account of the owner, and the purge of the user
+    profile end the consent. The new owner grants it anew, and it is off after a reactivation of the operative or of the
+    account. Retiring an operative does not end it.
+  * Granting locks the user profile of the owner, so an account that is closed at the same time leaves no consent.
+  * Granting, withdrawing, renewing, and each end write a legal entry ({adr-053}) in the transaction of the change. If
+    this entry or the evidence cannot be stored, the change does not take place, the assignment, the deletion, and the
+    closing included, and the user gets an error message (`503`).
+  * The mark is visible to the users who see the owner of an operative: the owner, `ORGA`, `JUDGE`, and `ADMIN`. It is a
+    decision of the owner about the own data, so it is not public. The event of the operative carries the mark as
+    `newsConsent` and nothing else about the consent (xref:08_concepts/events-catalogue.adoc[Event Catalogue]).
+. **Repetition of the event.** The DCIS sends its events without an outbox ({adr-003}), so an event may get lost. After every
+  change of a consent, the DCIS sends the event `updated` with the present state of the operative again: every 2 h for
+  24 h by default (`dcis.news-consent.repeat`).
+  * The table `dcis_news_consent_repeat` holds the next time of each operative. One conditional statement takes a
+    repetition, so of several replicas only one sends it.
+  * A repetition is no change and writes no history entry. It carries the version of the operative, so a receiver never
+    replaces a newer state by an older one.
+. **Version of the declaration.** The text of the declaration has a version, a date. The application holds the texts of
+  every version in every language of the UI, and the privacy policy of the platform the present one. A test compares them.
+  All languages of a version have the same content.
+  * The request names the version that the user read. A request with an earlier version is refused with the present text
+    (`409`).
+  * A new version changes no existing consent: it keeps the version and the content that the owner confirmed. The owner
+    MAY confirm the new version, which renews the consent.
+  * A confirmed version is immutable, and its text stays available as long as an evidence names it.
+. **Evidence of the consent.** The DCIS stores an evidence of every consent and every renewal, apart from the operative
+  and the user profile: the times of the beginning and of the end, the UUID of the user profile, the UUID of the
+  operative, the version and the language of the declaration, and the name and the email address of the owner at that
+  moment. The profile may have no email address; the evidence then has none.
+  * The email address is encrypted ({adr-009}). The persistence of the DCIS uses no part of `torg-security`, so its
+    converter calls the port `FieldCipherPort`, whose adapter uses the field encryption of `torg-security`. Only
+    `ADMIN` reads the evidence, and no event and no log holds it.
+  * The evidence references the user profile without a foreign key, because it outlives the profile. The purge
+    ({adr-064}) keeps it and deletes everything else as before. A user who never consented leaves no evidence.
+  * The evidence is deleted automatically three years after the deletion of the user profile, counted to the end of the
+    calendar year in UTC. `ADMIN` MAY hold the deletion of an evidence, for example during a legal dispute, and lift the
+    hold, like the retention hold of a user profile ({adr-064}). The evidence stores the time of the hold, and the log
+    names the admin by the ID of the user profile. The concept
+    xref:08_concepts/data-protection.adoc#news-consent-evidence[Data Protection] describes the ground.
 
 == Consequences
 
@@ -118,6 +170,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   ({adr-053}).
 * An operative that was deleted when the deletion still removed the owner has no owner. `ORGA`, `JUDGE`, and `ADMIN` can
   assign it.
+* A user who has the account deleted leaves the evidence of an own consent behind until its period is over.
+* If the history cannot be written, an operative with a consent can be neither assigned nor deleted, and the account of
+  its owner cannot be closed.
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
 * A closed user profile gets a deletion deadline three years after its closing ({adr-056}, {adr-064}). Before the
@@ -132,9 +187,16 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The closing of the account ends the consent to be named in Core Earth News. The declaration states the age of 16 years,
+  the evidence stores its language, and an admin can hold the deletion of an evidence. The event of a changed consent is
+  sent again for one day.
 | 2026-12-27
 | The operative stores since when its owner owns it, which limits what the new owner reads in the history. A portrait
   that another data object uses is copied for the new owner.
+| 2026-12-27
+| The handler consents to the naming of an operative in Core Earth News, with a declaration about the necessary rights,
+  and withdraws the consent. An assignment and a deletion end it. An evidence of the consent outlives the user profile.
 | 2026-12-27
 | Deleting an operative pseudonymizes only the data in it: the operative stays assigned to its owner, who may reactivate
   it, and the history entries stay, but the texts that the owner typed are replaced. `ORGA`, `JUDGE`, and `ADMIN` assign every operative to another owner, whatever its

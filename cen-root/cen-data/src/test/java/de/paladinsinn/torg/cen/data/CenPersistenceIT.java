@@ -288,4 +288,28 @@ class CenPersistenceIT {
             return POSTGRES;
         }
     }
+
+    @Test
+    void theConsentOfAnOperativeDecidesTheSearchAndALinkKeepsItsCopy() {
+        SourceObject allowed = source(SourceKind.OPERATIVE, "SYN Hero A").toBuilder().name("SYN Hero A").newsConsent(true)
+                .pseudonymized(false).build();
+        SourceObject refused = source(SourceKind.OPERATIVE, "SYN Hero B").toBuilder().newsConsent(false).build();
+        List.of(allowed, refused).forEach(source -> sources.save(new SourceRecord(source, NOW)));
+        assertThat(sources.find(allowed.ref()).orElseThrow().source()).isEqualTo(allowed);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cen_source WHERE name IS NULL AND summary IS NULL"
+                + " AND image_url IS NULL AND xp IS NULL AND news_consent = false", Integer.class)).isOne();
+        assertThat(sources.search("syn hero", List.of("synthetic"), NOW, 20)).containsExactly(allowed);
+
+        SourceObject about = source(SourceKind.MISSION, "SYN Mission");
+        sources.save(new SourceRecord(about, NOW));
+        SourceRef mission = about.ref();
+        Article article = articles.save(Article.draft(UUID.randomUUID(), "delphi-council", mission,
+                new ArticleVariant("en", "SYN", "SYN", "[x](https://dcis.example.org/OPERATIVE/"
+                        + refused.ref().id().toString().toUpperCase(java.util.Locale.ROOT) + ")"), NOW));
+        assertThat(articles.findLinkingTo(refused.ref())).containsExactly(article);
+        assertThat(articles.findLinkingTo(allowed.ref())).isEmpty();
+        assertThat(sources.deleteWithoutArticlesReceivedBefore(NOW.plusSeconds(1))).isEqualTo(1);
+        assertThat(sources.find(refused.ref())).as("an article links to it").isPresent();
+        assertThat(sources.find(allowed.ref())).isEmpty();
+    }
 }

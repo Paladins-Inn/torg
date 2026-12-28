@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
- * The owner of operatives in the REST API against the OpenAPI contract (ADR-041, contract version 1.2.0): ORGA,
+ * The owner of operatives in the REST API against the OpenAPI contract (ADR-041, contract version 1.3.0): ORGA,
  * JUDGE, and ADMIN assign every operative to another owner, who sees the owners in the history, who deletes, reactivates,
  * changes, and assigns an operative in which state, and a frozen operative takes manual history entries of ADMIN,
  * JUDGE, and ORGA only. All users are synthetic and created by their first request
@@ -162,9 +162,9 @@ class OperativeOwnerApiContractIT extends BearerTokenApiTestSupport {
     }
 
     @Test
-    void theContractHasVersion120AndIsValid() throws Exception {
+    void theContractHasVersion130AndIsValid() throws Exception {
         assertThat(contract.problems()).isEmpty();
-        assertThat(Files.readString(SPECIFICATION)).contains("  version: 1.2.0\n");
+        assertThat(Files.readString(SPECIFICATION)).contains("  version: 1.3.0\n");
     }
 
     @Test

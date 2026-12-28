@@ -19,6 +19,8 @@ import de.paladinsinn.torg.dcis.domain.event.FactionXpEvent;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEntryAdded;
 import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
+import de.paladinsinn.torg.dcis.domain.event.NewsConsentHoldChanged;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.event.ReportEvent;
@@ -55,6 +57,11 @@ public class ActionToastListener {
     private static final Map<HistoryAction, String> OPERATIVE = Map.of(HistoryAction.RETIRED, "operative-retired",
             HistoryAction.RESTORED, "operative-reactivated", HistoryAction.DELETED, "operative-pseudonymized",
             HistoryAction.OWNER_ASSIGNED, "operative-owner-assigned");
+    /** The changes of the consent to the naming in Core Earth News that the user made (ADR-041). */
+    private static final Map<NewsConsentChange, String> NEWS_CONSENT = Map.of(
+            NewsConsentChange.GRANTED, "news-consent-granted", NewsConsentChange.RENEWED, "news-consent-renewed",
+            NewsConsentChange.WITHDRAWN, "news-consent-withdrawn",
+            NewsConsentChange.WITHDRAWN_ON_REQUEST, "news-consent-withdrawn");
     private static final Map<HistoryAction, String> ARBITRATION = Map.of(
             HistoryAction.CONCLUDED, "arbitration-concluded",
             HistoryAction.JUDGE_ASSIGNED, "arbitration-judge-assigned",
@@ -86,6 +93,17 @@ public class ActionToastListener {
     }
 
     /**
+     * @param event the hold on the deletion of an evidence of a consent, set or lifted by an admin.
+     */
+    @EventListener
+    public void on(final NewsConsentHoldChanged event) {
+        if (CurrentProfile.is(event.actor())) {
+            ActionToasts.publish(publisher::publishEvent, () -> Optional.of(
+                    event.held() ? "news-consent-evidence-held" : "news-consent-evidence-released"));
+        }
+    }
+
+    /**
      * @param event an event.
      * @return the code of its toast; empty if the change is only a consequence of another one.
      */
@@ -93,7 +111,7 @@ public class ActionToastListener {
         HistoryAction action = event.history().entries().stream().findFirst().map(EventHistoryEntry::textKey)
                 .map(ACTIONS::get).orElse(null);
         String code = switch (event) {
-            case OperativeEvent ignored -> action(action, OPERATIVE, "operative");
+            case OperativeEvent operative -> operativeCode(operative, action);
             case MissionEvent ignored -> action(action, Map.of(), "mission");
             case BriefingEvent ignored -> action(action, REGISTRATION, "briefing");
             case DebriefEvent ignored -> action(action, Map.of(), "debrief");
@@ -110,6 +128,15 @@ public class ActionToastListener {
             default -> null;
         };
         return Optional.ofNullable(code);
+    }
+
+    /** The recorder derives the entries of an assignment, so its event has none that names the action (ADR-053). */
+    private static String operativeCode(final OperativeEvent event, final HistoryAction action) {
+        if (event.ownerChange() != null) {
+            return OPERATIVE.get(HistoryAction.OWNER_ASSIGNED);
+        }
+        return action == null && event.newsConsent() != null ? NEWS_CONSENT.get(event.newsConsent())
+                : action(action, OPERATIVE, "operative");
     }
 
     private static String action(final HistoryAction action, final Map<HistoryAction, String> special,

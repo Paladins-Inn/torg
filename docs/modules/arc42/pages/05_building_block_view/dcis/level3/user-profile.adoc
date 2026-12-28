@@ -806,35 +806,35 @@ include::attachment$bdd/dcis/user-profile-delete.feature[lines=51..53,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=56..61,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=56..62,indent=0]
 ----
 
 ==== Closing a user profile without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=64..68,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=65..69,indent=0]
 ----
 
 ==== Closing a user profile without logging in
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=71..74,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=72..75,indent=0]
 ----
 
 ==== Closing a user profile that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=77..81,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=78..82,indent=0]
 ----
 
 ==== Closing an account when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=84..87,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=85..88,indent=0]
 ----
 
 === Restoring a user profile account

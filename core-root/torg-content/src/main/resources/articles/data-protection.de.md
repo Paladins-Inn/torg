@@ -55,6 +55,8 @@ Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
   Nutzerprofil für dich an.
   Deine E-Mail-Adresse, deine Discord-ID und, falls du ihn hinterlegst, dein DriveThruRPG-API-Key sind darin
   verschlüsselt gespeichert.
+* Core Earth News darf deinen Agenten **nur mit deiner Einwilligung** nennen.
+  Sie ist ausgeschaltet, bis du sie im DCIS erteilst (siehe „Deine Einwilligung: dein Agent in Core Earth News“).
 * Wir setzen keine Cookies oder Werkzeuge zur Analyse, zur Werbung oder zur Verfolgung deines Verhaltens ein.
 * API-Keys, Zugangstokens, die Kennung deiner Sitzung und die Liste deiner Publikationen erscheinen *weder in
   Protokollen noch in Metriken*.
@@ -118,10 +120,15 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   Jeder Dienst setzt sein eigenes Cookie.\
   **Speicherdauer:** Ein Jahr.
 
-* **Daten:** Liste der zuletzt angezeigten Benachrichtigungen des Torg Codex im Sitzungsspeicher deines Browsers
-  (`sessionStorage`), höchstens 20 Einträge\
-  **Zweck:** Damit du Hinweise, zum Beispiel zum Laden deiner Bibliothek, noch einmal nachlesen kannst.\
-  **Speicherdauer:** Bis du den Browser-Tab schließt oder dich abmeldest.
+* **Daten:** Liste der letzten Meldungen des Torg Codex, des DCIS und von Core Earth News im Sitzungsspeicher deines
+  Browsers (`sessionStorage`), wenn du angemeldet bist: höchstens 20 Einträge je Dienst mit Titel, Text, Uhrzeit und
+  gegebenenfalls einem Link, dazu ein Prüfwert, der die Liste deiner Anmeldung zuordnet.
+  Der Torg Codex merkt sich dort außerdem die Kennungen der Benachrichtigungen, die er dir schon gezeigt hat.\
+  **Zweck:** Damit du Meldungen, zum Beispiel über eine gespeicherte Änderung oder das Laden deiner Bibliothek, über die
+  Glocke noch einmal nachlesen kannst.
+  Die Liste bleibt in deinem Browser; wir erhalten sie nicht.\
+  **Speicherdauer:** Bis du den Browser-Tab schließt, nach der Abmeldung wieder eine Seite des Dienstes öffnest oder sich
+  im selben Tab jemand anderes anmeldet.
 
 **Rechtsgrundlage:** § 25 Abs. 2 Nr. 2 TDDDG für das Speichern und Auslesen im Browser, weil es für den von dir
 gewünschten Dienst unbedingt erforderlich ist; für die weitere Verarbeitung Art. 6 Abs. 1 lit. b DSGVO.
@@ -291,6 +298,8 @@ Es enthält:
 * deinen Namen, anfangs aus dem Anmeldedienst übernommen; du kannst ihn ändern,
 * deine E-Mail-Adresse aus dem Anmeldedienst und, falls hinterlegt, deine Discord-ID; beide speichert das DCIS
   verschlüsselt (AES-256 im GCM-Modus),
+* deine Zeitzone, anfangs aus dem Cookie `TORG_TZ` übernommen, und deinen bevorzugten Benachrichtigungskanal (Discord oder
+  E-Mail),
 * die Einstellung, ob dein Profil öffentlich sichtbar ist; ein neues Profil ist nicht öffentlich sichtbar,
 * deine Rollen,
 * die API-Keys, die du für Programme anlegst: Das DCIS speichert nur ein Präfix, das den Key bezeichnet, und einen
@@ -342,6 +351,11 @@ Das DCIS führt die gemeinsame Kampagne des Delphi Council.
 Jede Fraktion ist ein eigener Mandant: Ihre Daten sind von den Daten der anderen Fraktionen getrennt.
 Deine Rollen gelten dagegen für alle Fraktionen.
 
+> **Dein Agent in den Nachrichten?** Das entscheidest du.
+> Core Earth News darf einen Agenten nur nennen, wenn sein Führungsoffizier es im DCIS erlaubt hat.
+> Die Erlaubnis ist zu Beginn ausgeschaltet, und du kannst sie jederzeit widerrufen.
+> Einzelheiten stehen im Abschnitt „Deine Einwilligung: dein Agent in Core Earth News“.
+
 In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein können:
 
 * **Agenten**, die Spielfiguren der Führungsoffiziere: Name, Beschreibung, Beruf, Porträt, Kosmos, Fraktion,
@@ -365,6 +379,7 @@ Wer was sehen kann:
 * Die Liste der Agenten und ihre Detailseiten sind öffentlich.
   Den Eigentümer eines Agenten sehen nur der Eigentümer selbst, Orgas, Judges und Admins; die internen Notizen sehen nur
   Orgas und Admins.
+  Ob du der Nennung in Core Earth News zugestimmt hast, sehen im DCIS nur du, Orgas, Judges und Admins.
 * Angemeldete Nutzer sehen die Briefings veröffentlichter Missionen.
   Den Commander eines Briefings sehen nur Orgas, Judges, Admins, der Commander selbst und die
   Führungsoffiziere angemeldeter Agenten.
@@ -413,6 +428,8 @@ Das Löschen eines Agenten pseudonymisiert die Daten im Agenten, statt ihn zu en
 * Der Agent bleibt deinem Nutzerprofil zugeordnet.
   Du kannst ihn reaktivieren und ihm einen neuen Namen und eine neue Beschreibung geben.
   Die gelöschten Daten werden dabei nicht wiederhergestellt.
+* Deine Einwilligung zur Nennung des Agenten in Core Earth News endet; sie bleibt auch nach einer Reaktivierung
+  ausgeschaltet.
 * Die Einträge seiner Historie bleiben erhalten.
   Texte, die du dort selbst geschrieben hast, ersetzen wir durch `Removed at the deletion of the operative`; Zeitpunkt
   und Ersteller dieser Einträge bleiben.
@@ -434,6 +451,8 @@ Du hast dann keine Rechte mehr an ihm.
 * Du siehst nach der Zuordnung nur noch die öffentlichen Einträge und die privaten Einträge, die du geschrieben hast.
 * Die Historien beider Nutzerprofile erhalten einen Eintrag mit der Kennung des Agenten.
 * Ein Porträt, das du hochgeladen hast, gehört danach dem neuen Eigentümer.
+* Deine Einwilligung zur Nennung des Agenten in Core Earth News endet.
+  Der neue Eigentümer entscheidet selbst neu.
 
 Briefings und Berichte nennen einen Agenten nur mit seiner Kennung.
 Nach der Pseudonymisierung erscheint dort und in der Personalakte das Pseudonym.
@@ -453,25 +472,34 @@ sie zu keinem Nutzerprofil mehr.
 **Schließen:** Du kannst dein Nutzerprofil jederzeit selbst deaktivieren; das ist das Schließen deines Kontos.
 Es ist dann sofort gesperrt: Nur du, Judges und Admins sehen es noch.
 Deine Rollen und deine Beiträge bleiben dabei unverändert, und du kannst das Profil wiederherstellen.
+Deine Einwilligungen zur Nennung deiner Agenten in Core Earth News enden mit dem Schließen, und sie bleiben
+ausgeschaltet, wenn das Konto wieder geöffnet wird.
+Bereits veröffentlichte Artikel bleiben bestehen.
 
-**Löschen:** Vorgesehen ist, dass das Konto und die personenbezogenen Daten des Profils drei Jahre nach dem Schließen
-gelöscht werden.
+**Löschen:** Drei Jahre nach dem Schließen löscht ein täglicher Vorgang das Profil und seine personenbezogenen Daten
+automatisch.
 Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist oder du der Aufbewahrung schriftlich
 zugestimmt hast.
-Diese Löschung erfolgt derzeit noch nicht automatisch.
 Du kannst die Löschung deines Kontos jederzeit bei uns verlangen.
 
 Bei der Löschung deines Kontos
 
-* löschen wir deine E-Mail-Adresse, deine Discord-ID, deine Anmeldekennung, deinen Benutzernamen und deine Sperrliste,
-* ersetzen wir deinen Namen im Profil durch ein Pseudonym,
+* löschen wir dein Nutzerprofil: deinen Namen, deinen Benutzernamen, deine Anmeldekennung, deine E-Mail-Adresse, deine
+  Discord-ID, deine Einstellungen, deine API-Keys, deine Sperrliste und die Historie des Profils,
 * entfernen wir die Verbindung deiner Agenten, Briefings, Debriefs, Berichte und Historieneinträge zu deinem
   Profil; diese Beiträge gehören danach der Organisation der Kampagne, und dein Name erscheint nicht mehr bei ihnen,
-* löschen wir die Bilder, die du hochgeladen hast; Agenten verlieren damit ihr hochgeladenes Porträt.
-  Ein Porträt, das mit einem Agenten an einen anderen Führungsoffizier übergegangen ist, bleibt bei diesem Agenten,
 * pseudonymisieren wir alle deine Agenten, auch bereits gelöschte, und entfernen ihre Zuordnung zu dir,
+* löschen wir die Porträts deiner Agenten, die du hochgeladen hast, sofern kein anderes Datenobjekt sie nutzt.
+  Ein Porträt, das mit einem Agenten an einen anderen Führungsoffizier übergegangen ist, bleibt bei diesem Agenten,
+* behalten wir alle anderen Bilder, die du hochgeladen hast, zum Beispiel Titelbilder von Missionen und Berichten; wir
+  entfernen aber die Kennung deines Profils von ihnen, sodass sie keinen Eigentümer mehr haben,
 * verlieren die Historieneinträge, die du geschrieben hast, ihren Ersteller und erhalten den Text
   `Removed by pseudonymization`, auch bei Agenten, die inzwischen jemand anderem gehören.
+  Einträge über Beginn und Ende einer Einwilligung verlieren nur ihren Ersteller; ihr Text enthält keine Daten über dich.
+
+**Eine Ausnahme:** Wenn du für einen Agenten in die Nennung in Core Earth News eingewilligt hast, bleibt der Nachweis
+darüber drei Jahre über die Löschung hinaus gespeichert, gerechnet bis zum Jahresende (siehe „Nachweis deiner
+Einwilligung“).
 
 Die übrigen Inhalte der Kampagne bleiben erhalten: die Teilnahme von Agenten an Missionen, Briefings, Debriefs,
 Berichte, Ergebnisse und Historie.
@@ -489,6 +517,154 @@ gemeinsamen Kampagne.
 Für das Aufbewahren wegen eines Rechtsstreits Art. 17 Abs. 3 lit. e DSGVO.
 
 ## Core Earth News (CEN)
+
+### Deine Einwilligung: dein Agent in Core Earth News
+
+> **Kurz gesagt:** Core Earth News darf deinen Agenten nur nennen, wenn du es erlaubst.
+> Ohne deine Erlaubnis entsteht kein Artikel über ihn.
+> Du kannst sie jederzeit widerrufen.
+> Artikel, die bis dahin veröffentlicht sind, bleiben bestehen.
+
+**Was du erlaubst:** Core Earth News darf deinen Agenten in allen Artikeln über die Kampagne nennen, zum Beispiel in einem
+Artikel über ihn, über eine Mission, über einen Bericht oder über eine Notiz an Agenten.
+Alle Leser sehen die veröffentlichten Artikel, auch ohne Konto.
+Die Einwilligung gilt für alle Artikel, die erstellt werden, solange sie besteht.
+
+**Wie du einwilligst:**
+
+* Du schaltest die Einwilligung im DCIS auf der Seite deines Agenten ein, für jeden Agenten einzeln.
+  Bei jedem Agenten ist sie zu Beginn ausgeschaltet, auch bei Agenten, die es schon länger gibt.
+* Dabei bestätigst du die Erklärung, die unten steht.
+  Du versicherst darin, dass du alle nötigen Rechte an Texten, Bildern und Daten anderer Personen hast, und erklärst,
+  dass du mindestens 16 Jahre alt bist.
+  Ohne diese Erklärung gibt es keine Einwilligung.
+* Nur du als Führungsoffizier des Agenten kannst einwilligen.
+  Niemand kann das für dich tun, auch kein Admin.
+* Die Einwilligung ist freiwillig.
+
+**Wie du widerrufst:**
+
+* Du schaltest die Einwilligung im DCIS wieder aus, jederzeit und ohne Grund.
+  Du kannst uns auch an info@paladins-inn.de schreiben; dann schaltet ein Admin sie auf deinen Wunsch aus.
+* Der Widerruf gilt für die Zukunft (Art. 7 Abs. 3 DSGVO).
+  Die Verarbeitung bis zum Widerruf bleibt rechtmäßig.
+* Core Earth News löscht den Entwurf über deinen Agenten, wenn ihn noch niemand bearbeitet hat.
+  Einen bearbeiteten Artikel über ihn oder mit einem Link auf ihn kann die Redaktion ohne deine Einwilligung nicht mehr
+  veröffentlichen.
+* **Veröffentlichte Artikel bleiben bestehen.**
+  Die Redaktion erhält einen Hinweis und kann sie ändern oder zurückziehen.
+
+**Wann die Einwilligung von selbst endet:** wenn dein Agent einem anderen Führungsoffizier zugeordnet wird, wenn du oder ein
+Berechtigter ihn löscht und wenn dein Konto geschlossen oder gelöscht wird.
+Auch nach einer Reaktivierung des Agenten oder deines Kontos ist sie ausgeschaltet.
+Das Versetzen in den Ruhestand beendet sie nicht.
+
+**Was Core Earth News nicht erkennt:** Einen Namen, den ein Redakteur ohne Link in einen Text schreibt, erkennt Core Earth
+News nicht.
+Die [Nutzungsbedingungen](/articles/terms-of-service) verpflichten die Redakteure, deinen Agenten auch dann nur mit deiner
+Einwilligung zu nennen.
+Schreib uns, wenn das nicht geschieht.
+
+**Zweck:** Nennung deines Agenten in den Berichten über die gemeinsame Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung).\
+**Speicherdauer:** Die Einwilligung gilt, bis sie endet; veröffentlichte Artikel bleiben ohne feste Frist erhalten.
+
+#### Wortlaut der Erklärung
+
+Version 2026-12-28.
+Das DCIS zeigt dir die Erklärung in deiner Sprache; alle Fassungen haben denselben Inhalt.
+Wenn wir den Text ändern, erhält er eine neue Version.
+Deine Einwilligung behält dann die Version und den Inhalt, den du bestätigt hast.
+
+Deutsch:
+
+> Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
+> Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
+> Das gilt für alle Artikel, die erstellt werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
+> Alle Menschen können diese Artikel im Internet lesen.
+>
+> Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
+> Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
+> Ich bin mindestens 16 Jahre alt.
+>
+> Ich kann diese Einwilligung jederzeit im DCIS für die Zukunft widerrufen.
+> Artikel, die bis dahin veröffentlicht sind, bleiben bestehen.
+>
+> Das DCIS speichert als Nachweis die Zeitpunkte, die Version und die Sprache dieser Erklärung, die Kennungen meines
+> Profils und des Agenten, meinen Namen und meine E-Mail-Adresse.
+
+Englisch:
+
+<blockquote lang="en">
+<p>I consent to Core Earth News naming my operative in its articles about the campaign: with name, description,
+faction, and experience points, and with a link to its page in the DCIS.
+This applies to all articles that are created while this consent exists, whatever they are about.
+Everybody can read these articles on the internet.</p>
+<p>I warrant that I hold all necessary rights to the texts and images of the operative.
+I also warrant that I may use the data of other persons that it contains for this purpose.
+I am at least 16 years old.</p>
+<p>I can withdraw this consent in the DCIS at any time with effect for the future.
+Articles that are published by then remain.</p>
+<p>As evidence, the DCIS stores the times, the version and the language of this declaration, the IDs of my profile and
+of the operative, my name, and my email address.</p>
+</blockquote>
+
+Französisch:
+
+<blockquote lang="fr">
+<p>J’accepte que Core Earth News nomme mon agent dans ses articles sur la campagne : avec son nom, sa
+description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
+Cela vaut pour tous les articles créés tant que ce consentement existe, quel que soit leur sujet.
+Tout le monde peut lire ces articles sur Internet.</p>
+<p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
+Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
+J’ai au moins 16 ans.</p>
+<p>Je peux retirer ce consentement à tout moment dans le DCIS, avec effet pour l’avenir.
+Les articles publiés jusque-là restent en ligne.</p>
+<p>Comme preuve, le DCIS enregistre les dates et heures, la version et la langue de cette déclaration, les identifiants
+de mon profil et de l’agent, mon nom et mon adresse e-mail.</p>
+</blockquote>
+
+Spanisch:
+
+<blockquote lang="es">
+<p>Consiento que Core Earth News nombre a mi operativo en sus artículos sobre la campaña: con su nombre, su
+descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
+Esto se aplica a todos los artículos que se creen mientras exista este consentimiento, sea cual sea su tema.
+Cualquier persona puede leer estos artículos en Internet.</p>
+<p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
+Garantizo también que puedo usar para ello los datos de otras personas que contiene.
+Tengo al menos 16 años.</p>
+<p>Puedo retirar este consentimiento en el DCIS en cualquier momento con efecto para el futuro.
+Los artículos publicados hasta entonces se mantienen.</p>
+<p>Como prueba, el DCIS guarda las fechas y horas, la versión y el idioma de esta declaración, los identificadores de mi
+perfil y del operativo, mi nombre y mi dirección de correo electrónico.</p>
+</blockquote>
+
+#### Nachweis deiner Einwilligung
+
+Beginn und Ende jeder Einwilligung stehen in der Historie des Agenten.
+Diese Einträge sehen nur Orgas, Judges, Admins, der jeweilige Führungsoffizier des Agenten und der Ersteller des Eintrags;
+nach einer Zuordnung sieht der neue Führungsoffizier nur die Einträge ab der Zuordnung.
+
+Zusätzlich speichert das DCIS zu jeder Einwilligung einen Nachweis: die Zeitpunkte von Beginn und Ende, die internen
+Kennungen (UUID) deines Nutzerprofils und des Agenten, die Version und die Sprache der Erklärung sowie deinen Namen und
+deine E-Mail-Adresse zum Zeitpunkt der Einwilligung.
+Die E-Mail-Adresse ist verschlüsselt gespeichert.
+Den Nachweis sehen nur Admins.
+
+**Der Nachweis bleibt auch dann erhalten, wenn dein Nutzerprofil gelöscht wird.**
+Alle anderen Daten deines Profils löschen wir wie beschrieben.
+Wenn du nie eingewilligt hast, gibt es keinen Nachweis.
+
+**Zweck:** Klärung, wer die Nennung eines Agenten wann erlaubt hat, zum Beispiel bei Streit oder Missbrauch.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.
+Unser berechtigtes Interesse ist der sichere Betrieb des Dienstes.
+Außerdem müssen wir eine Einwilligung nachweisen können (Art. 7 Abs. 1 DSGVO).\
+**Speicherdauer:** Drei Jahre nach der Löschung deines Nutzerprofils, gerechnet bis zum Ende des Kalenderjahres; danach
+löscht das DCIS den Nachweis automatisch.
+Beispiel: Wird dein Profil am 15. März 2030 gelöscht, bleibt der Nachweis bis zum 31. Dezember 2033 gespeichert.
+Bei einem Rechtsstreit kann ein Admin die Löschung eines Nachweises sperren, bis er die Sperre aufhebt.
 
 ### Lesen ohne Anmeldung
 
@@ -547,7 +723,9 @@ Die Kopie enthält nur die Angaben, die ein Artikel verwenden darf:
 
 * von allen Datenobjekten: Kennung, Fraktionen und Zeitpunkte,
 * soweit vorhanden: Name, Beschreibung, Ergebnis eines Berichts und die Adresse oder Kennung des Bildes im DCIS,
-* von **Agenten**: Name, Beschreibung, Erfahrungspunkte, Fraktion und die Adresse des Porträts.
+* von **Agenten mit deiner Einwilligung**: Name, Beschreibung, Erfahrungspunkte, Fraktion und die Adresse des Porträts,
+* von **Agenten ohne deine Einwilligung**: nur Kennung, Fraktion, Zeitpunkte und die technischen Angaben, dass die
+  Einwilligung fehlt und ob der Agent pseudonymisiert ist.
 
 Core Earth News übernimmt nicht, wem ein Agent gehört, und auch keine Commander, Teams, Anmeldungen, Orte und internen
 Notizen.
@@ -556,32 +734,36 @@ Aus den Kopien entstehen Entwürfe für Artikel.
 Die Redaktion einer Fraktion wählt aus, was erscheint, und schreibt die Artikel.
 Leser sehen nur veröffentlichte Artikel und in der Laufzeile die Namen von Notizen an Agenten, Missionen und
 Entscheidungspunkten, die das DCIS öffentlich zeigt.
-Ein veröffentlichter Artikel kann den Namen, die Beschreibung und die Erfahrungspunkte deines Agenten nennen.
+Wenn du eingewilligt hast, kann ein veröffentlichter Artikel den Namen, die Beschreibung und die Erfahrungspunkte deines
+Agenten nennen.
 Entwürfe und Kopien sehen nur Redakteure.
 Bei der Suche nach einem Link sehen Redakteure die Namen der Datenobjekte ihrer Fraktionen und der öffentlichen
-Datenobjekte aller Fraktionen.
+Datenobjekte aller Fraktionen, Agenten aber nur mit Einwilligung.
 
 Wenn du deinen Agenten im DCIS löschst (siehe „Pseudonymisierung von Agenten“), ersetzt Core Earth News in seiner Kopie
 den Namen durch das Pseudonym und entfernt Beschreibung und Porträtadresse.
-Einen Entwurf, den noch niemand bearbeitet hat, erzeugt Core Earth News sofort neu aus dieser Kopie; der frühere Name und
-die Beschreibung stehen dann nicht mehr darin.
+Einen Entwurf, den noch niemand bearbeitet hat, löscht Core Earth News.
 Bearbeitete, veröffentlichte und zurückgezogene Artikel ändert Core Earth News nicht selbst: Die Redaktion erhält den
 Hinweis, dass die Daten einer Person entfernt wurden, und prüft den Text.
 Wenn ein Artikel weiterhin Daten über dich enthält, kannst du die Löschung dieser Daten verlangen (siehe „Deine
 Rechte“).
 
 **Zweck:** Berichte über die gemeinsame Kampagne.\
-**Rechtsgrundlage:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung).
-Soweit deine Beiträge Daten anderer Personen enthalten, sicherst du nach § 5 der
-[Nutzungsbedingungen](/articles/terms-of-service) zu, dass du zu dieser Einwilligung berechtigt bist.\
-**Widerruf:** Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
-Schreib uns dafür an die Adresse im Abschnitt „Verantwortlicher“.
-Die Daten deines Agenten kannst du auch selbst entfernen, indem du ihn im DCIS löschst.
-Die Verarbeitung bis zum Widerruf bleibt rechtmäßig.\
+**Rechtsgrundlage für Agenten:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung, siehe „Deine Einwilligung: dein Agent in
+Core Earth News“).
+Dass Core Earth News das Fehlen einer Einwilligung speichert, beruht auf Art. 6 Abs. 1 lit. f DSGVO: Nur so kann es deine
+Entscheidung beachten.\
+**Rechtsgrundlage für alle anderen Beiträge** (Missionen, Berichte, Notizen an Agenten, Entscheidungspunkte und
+Briefings): Art. 6 Abs. 1 lit. b DSGVO in Verbindung mit dem Nutzungsrecht nach § 6 der
+[Nutzungsbedingungen](/articles/terms-of-service), im Übrigen Art. 6 Abs. 1 lit. f DSGVO.
+Unser berechtigtes Interesse und das der anderen Teilnehmenden liegt darin, über die gemeinsame Kampagne zu berichten.
+Gegen eine Verarbeitung nach lit. f kannst du Widerspruch einlegen (siehe „Deine Rechte“).\
 **Speicherdauer:** Ein Entwurf, den niemand bearbeitet, wird 30 Tage nach seiner letzten Änderung gelöscht; Entwürfe zu
 Entscheidungspunkten bleiben ohne feste Frist erhalten.
 Eine Kopie ohne Artikel wird 90 Tage nach der letzten Nachricht des DCIS gelöscht.
 Bearbeitete, veröffentlichte und zurückgezogene Artikel bleiben mit ihrer Kopie ohne feste Frist erhalten.
+Endet deine Einwilligung für einen Agenten, werden der unbearbeitete Entwurf über ihn und seine Angaben in der Kopie
+gelöscht, sobald Core Earth News die Nachricht des DCIS verarbeitet.
 
 ### Bilder von anderen Websites
 
@@ -590,13 +772,16 @@ Unser Server lädt das Bild dafür einmal herunter und speichert eine Kopie.
 Die andere Website erfährt dabei die IP-Adresse unseres Servers, nicht die des Redakteurs.
 Leser erhalten das Bild von unserem Server; ihr Browser ruft die andere Website dafür nicht auf.
 
-**Rechtsgrundlage:** Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung als Redakteur).
-Soweit ein Bild Daten anderer Personen enthält, sicherst du nach § 5 der
-[Nutzungsbedingungen](/articles/terms-of-service) zu, dass du zu dieser Einwilligung berechtigt bist.\
-**Widerruf:** Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).
-Schreib uns dafür an die Adresse im Abschnitt „Verantwortlicher“; die Bilder eines Artikels, den du bearbeiten darfst,
-kannst du auch selbst löschen.
-Die Verarbeitung bis zum Widerruf bleibt rechtmäßig.
+**Zweck:** Bebilderung der Artikel über die gemeinsame Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO, soweit wir dir als Redakteur diese Funktion nach den
+[Nutzungsbedingungen](/articles/terms-of-service) bereitstellen; für Daten anderer Personen auf einem Bild Art. 6 Abs. 1
+lit. f DSGVO (unser Interesse an bebilderten Berichten).
+Nach § 5 der Nutzungsbedingungen ist der Redakteur dafür verantwortlich, dass er ein Bild und die Daten darauf
+veröffentlichen darf.\
+**Widerspruch:** Wenn ein Bild dich zeigt oder deine Rechte verletzt, schreib uns an die Adresse im Abschnitt
+„Verantwortlicher“; wir prüfen es und entfernen es, wenn es nicht veröffentlicht werden darf.
+Die Bilder eines Artikels, den du bearbeiten darfst, kannst du selbst löschen.\
+**Speicherdauer:** Solange der Artikel das Bild enthält.
 
 ## Discord-Bot „Torg Codex“
 
@@ -793,12 +978,18 @@ Postfachs kann in einem Drittland sitzen, darauf haben wir keinen Einfluss.
   wiederholt.
 * Cookie `TORG_LANG`: ein Jahr.
 * Cookie `TORG_TZ`: ein Jahr.
+* Liste der letzten Meldungen im Browser: bis zum Schließen des Tabs oder bis zur Abmeldung.
 * Technische Protokolle: 90 Tage.
 * Nutzerprofil im Torg Codex mit seinen API-Keys, seiner Historie und dem Prüfprotokoll der Redaktion: solange das
   Konto besteht; Löschung drei Jahre nach dem Schließen.
 * DriveThruRPG-API-Key im Nutzerprofil: bis du ihn löschst oder das Profil gelöscht wird.
 * Discord-Verknüpfungscodes: höchstens zehn Minuten.
-* Nutzerprofil im DCIS: solange das Konto besteht; vorgesehen ist die Löschung drei Jahre nach dem Schließen.
+* Nutzerprofil im DCIS mit seinen API-Keys und seiner Historie: solange das Konto besteht; Löschung drei Jahre nach dem
+  Schließen.
+* Einwilligung zur Nennung eines Agenten in Core Earth News: bis zum Widerruf, bis zur Zuordnung zu einem anderen
+  Führungsoffizier, bis zur Löschung des Agenten oder bis zum Schließen des Kontos.
+* Nachweis einer solchen Einwilligung: bis drei Jahre nach der Löschung des Nutzerprofils, gerechnet bis zum Jahresende;
+  bei einem Rechtsstreit, bis ein Admin die Sperre aufhebt.
 * Nutzerprofil in Core Earth News mit seiner Historie: solange das Konto besteht; Löschung drei Jahre nach dem Schließen.
 * Entwürfe in Core Earth News, die niemand bearbeitet: 30 Tage nach der letzten Änderung; Entwürfe zu
   Entscheidungspunkten ohne feste Frist.
@@ -817,6 +1008,8 @@ Wenn du deinen API-Key nicht angibst, kann der Torg Codex deine gekauften Publik
 Das Hinterlegen des API-Keys in deinem Nutzerprofil ist freiwillig; ohne es gibst du den Key bei der Anmeldung ein.
 Ohne Konto beim Anmeldedienst kannst du im DCIS keine Beiträge schreiben.
 Core Earth News kannst du ohne Konto lesen; nur für die Redaktion und die Verwaltung brauchst du eines.
+Die Einwilligung zur Nennung deines Agenten in Core Earth News ist freiwillig; ohne sie nutzt du das DCIS genauso wie mit
+ihr.
 
 ## Keine automatisierte Entscheidung und kein Profiling
 
@@ -839,8 +1032,9 @@ Du hast nach der DSGVO folgende Rechte:
 * **Datenübertragbarkeit** (Art. 20 DSGVO),
 * **Widerspruch** gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO aus Gründen, die sich aus deiner
   besonderen Situation ergeben (Art. 21 DSGVO),
-* **Widerruf** einer Einwilligung jederzeit mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO); auf einer Einwilligung
-  beruhen die Abschnitte „Daten aus dem DCIS“ und „Bilder von anderen Websites“ von Core Earth News.
+* **Widerruf** einer Einwilligung jederzeit mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO); auf deiner Einwilligung
+  beruht die Nennung deiner Agenten in Core Earth News.
+  Du widerrufst sie selbst am Agenten im DCIS.
 
 Da der Bot und der Web-Reader Daten nur kurzzeitig halten, liegen zum Zeitpunkt deiner Anfrage oft keine Daten mehr
 zu dir vor.

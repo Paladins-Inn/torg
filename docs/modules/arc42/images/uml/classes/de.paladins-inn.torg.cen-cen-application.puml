@@ -55,6 +55,7 @@ interface ArticleEditorQuery {
 	{method}  {abstract} +article ( caller : EditorCaller , article : UUID ) : Optional
 	{method}  {abstract} +articles ( caller : EditorCaller , filter : ArticleFilter , page : int ) : WorkList
 	{method}  {abstract} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
+	{method}  {abstract} +dcisUrl ( source : SourceRef ) : String
 	{method}  {abstract} +editableFactions ( caller : EditorCaller ) : List
 	{method}  {abstract} +isCodexLink ( url : String ) : boolean
 	{method}  {abstract} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
@@ -74,6 +75,7 @@ class ArticleEditorService {
 	{method} +attachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method} -change ( caller : EditorCaller , id : UUID , version : int , command : BiFunction ) : Article
 	{method} +dcisLinks ( caller : EditorCaller , text : String , limit : int ) : List
+	{method} +dcisUrl ( source : SourceRef ) : String
 	{method} +deleteVariant ( caller : EditorCaller , article : UUID , version : int , language : String ) : Article
 	{method} +detachImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method} +editableFactions ( caller : EditorCaller ) : List
@@ -81,11 +83,13 @@ class ArticleEditorService {
 	{method} -option ( source : SourceObject ) : DcisLinkOption
 	{method} +preview ( caller : EditorCaller , article : UUID , variant : ArticleVariant , titleImage : UUID ) : Optional
 	{method} +release ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} -requireConsents ( article : Article , operatives : Set ) : void
 	{method} +saveContent ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant , titleImage : UUID ) : Article
 	{method} +saveVariant ( caller : EditorCaller , article : UUID , version : int , variant : ArticleVariant ) : Article
 	{method} +setTitleImage ( caller : EditorCaller , article : UUID , version : int , image : UUID ) : Article
 	{method} -summary ( article : Article , source : SourceObject ) : EditorArticleSummary
 	{method} +withdraw ( caller : EditorCaller , article : UUID , version : int ) : Article
+	{method} -withoutNewNames ( before : Article , after : Article ) : Article
 }
 
 
@@ -99,6 +103,7 @@ interface ArticlePersistencePort {
 	{method}  {abstract} +findByFactionAndState ( faction : String , state : ArticleState ) : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySource ( source : SourceRef ) : List
+	{method}  {abstract} +findLinkingTo ( operative : SourceRef ) : List
 	{method}  {abstract} +findPage ( filter : ArticleFilter , page : int , size : int ) : List
 	{method}  {abstract} +findUneditedDrafts () : List
 	{method}  {abstract} +save ( article : Article ) : Article
@@ -305,8 +310,13 @@ class SourceIngestionService {
 	{field} -factions : FactionCatalogue
 	{field} -ids : Supplier
 	{field} {static} -log : Logger
+	{method} -allConsent ( article : Article ) : boolean
+	{method} -consentBegan ( source : SourceObject , about : List , now : Instant ) : void
+	{method} -createDrafts ( source : SourceObject , existing : List , now : Instant ) : void
 	{method} +ingest ( source : SourceObject ) : IngestionResult
-	{method} -updated ( article : Article , previous : SourceObject , source : SourceObject , now : Instant ) : Article
+	{method} -linking ( operative : SourceObject ) : Stream
+	{method} -updated ( article : Article , source : SourceObject , now : Instant ) : Article
+	{method} -withoutConsent ( previous : SourceObject , source : SourceObject , about : List , now : Instant ) : void
 }
 
 
