@@ -6,6 +6,13 @@ id: b6a1d2c3-4e5f-4a7b-8c9d-0e1f2a3b4c5d
 All notable changes of Core Earth News. release-please writes the entries of each release from the Conventional
 Commits (ADR-048).
 
+## [0.1.1](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.0...cen/v0.1.1) (2026-12-28)
+
+
+### Bugfixes
+
+* **cen:** show the articles again after the first release ([4ae39de](https://github.com/Paladins-Inn/torg/commit/4ae39de376eb9b1463fbf9c3da411b3e22658914))
+
 ## [0.1.0](https://github.com/Paladins-Inn/torg/compare/cen/v0.1.0-SNAPSHOT...cen/v0.1.0) (2026-12-28)
 
 
