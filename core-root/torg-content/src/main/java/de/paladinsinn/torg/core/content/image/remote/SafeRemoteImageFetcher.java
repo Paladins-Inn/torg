@@ -181,7 +181,9 @@ public class SafeRemoteImageFetcher implements RemoteImageImport, Closeable {
         } catch (RemoteImageImportException e) {
             discard(request, response);
             throw e;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            // Apache HttpClient also throws runtime exceptions, for example if the timer cancels a request that has no
+            // connection yet; the caller knows only RemoteImageImportException.
             // Read before the discard, which cancels the request too: only the timer makes it a deadline failure.
             boolean late = request.isCancelled();
             discard(request, response);
@@ -212,7 +214,7 @@ public class SafeRemoteImageFetcher implements RemoteImageImport, Closeable {
         }
     }
 
-    private static RemoteImageImportException failure(final IOException e) {
+    private static RemoteImageImportException failure(final Exception e) {
         if (e instanceof ForbiddenHostException forbidden) {
             return new RemoteImageImportException(Reason.FORBIDDEN, forbidden.getMessage(), forbidden);
         }

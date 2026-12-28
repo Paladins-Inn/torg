@@ -174,12 +174,12 @@ class SafeRemoteImageFetcherInternalsTest {
 
     @Test
     void aForbiddenHostThatTheDeadlineCancelledStaysForbidden() throws IOException {
-        try (SafeRemoteImageFetcher slow = fetcher(Duration.ofMillis(100), host -> {
+        try (SafeRemoteImageFetcher slow = fetcher(Duration.ofSeconds(1), host -> {
             if (calls.getAndIncrement() == 0) {
                 return new InetAddress[]{PUBLIC};
             }
             try {
-                Thread.sleep(400);
+                Thread.sleep(1500);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -187,6 +187,20 @@ class SafeRemoteImageFetcherInternalsTest {
         })) {
             assertThatThrownBy(() -> slow.fetch("https://slow.test/a.png"))
                     .satisfies(e -> assertReason(e, Reason.FORBIDDEN));
+        }
+    }
+
+    @Test
+    void aRuntimeExceptionOfTheClientFailsTheImport() throws IOException {
+        try (SafeRemoteImageFetcher broken = fetcher(Duration.ofSeconds(5), host -> {
+            if (calls.getAndIncrement() == 0) {
+                return new InetAddress[]{PUBLIC};
+            }
+            throw new IllegalStateException("Connection");
+        })) {
+            assertThatThrownBy(() -> broken.fetch("https://broken.test/a.png"))
+                    .satisfies(e -> assertReason(e, Reason.FAILED))
+                    .hasCauseInstanceOf(IllegalStateException.class);
         }
     }
 }
