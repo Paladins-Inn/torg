@@ -32,6 +32,10 @@ on:
         description: "Release run: push only a release version"
         type: boolean
         default: false
+      ref:
+        description: "Release run: the commit of the release (default: the commit of the run)"
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       push:
@@ -76,6 +80,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ inputs.ref }}
         fetch-depth: 0
 
     - name: Set up JDK 25

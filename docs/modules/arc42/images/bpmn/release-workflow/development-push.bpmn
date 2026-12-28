@@ -48,7 +48,7 @@
     <bpmn:dataObjectReference id="de_poms" name="POMs and version files" dataObjectRef="de_poms_obj" />
     <bpmn:textAnnotation id="de_poms_note"><bpmn:text>Version in the POMs:&#10;x.y.&lt;z+1&gt;-SNAPSHOT&#10;example: 1.6.24-SNAPSHOT</bpmn:text></bpmn:textAnnotation>
     <bpmn:parallelGateway id="de_split" name=""><bpmn:incoming>f_de_main_de_split</bpmn:incoming><bpmn:outgoing>f_de_split_de_packages</bpmn:outgoing><bpmn:outgoing>f_de_split_de_images</bpmn:outgoing><bpmn:outgoing>f_de_split_de_rp</bpmn:outgoing></bpmn:parallelGateway>
-    <bpmn:task id="de_packages" name="maven-packages.yml: publish the snapshots"><bpmn:incoming>f_de_split_de_packages</bpmn:incoming><bpmn:outgoing>f_de_packages_de_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_development-push_2"><bpmn:targetRef>de_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
+    <bpmn:task id="de_packages" name="maven-packages.yml: publish the changed snapshots"><bpmn:incoming>f_de_split_de_packages</bpmn:incoming><bpmn:outgoing>f_de_packages_de_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_development-push_2"><bpmn:targetRef>de_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataStoreReference id="de_packages_store" name="GitHub Packages" />
     <bpmn:endEvent id="de_packages_end" name="Snapshots published"><bpmn:incoming>f_de_packages_de_packages_end</bpmn:incoming></bpmn:endEvent>
     <bpmn:task id="de_images" name="Image workflows with changed inputs: build, test, smoke-test"><bpmn:incoming>f_de_split_de_images</bpmn:incoming><bpmn:outgoing>f_de_images_de_green</bpmn:outgoing></bpmn:task>

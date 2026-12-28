@@ -1,0 +1,93 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "0457b15b73c9a896ffbefe49ecb4a7a32b1973a5",
+  "label": "autorelease: pending,system: shared",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bugfixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance"
+    },
+    {
+      "type": "deps",
+      "section": "Dependencies"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Chores",
+      "hidden": true
+    },
+    {
+      "type": "docs",
+      "section": "Documentation",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "refactor",
+      "section": "Refactoring",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "torg-parent": {
+      "release-type": "maven",
+      "component": "torg-parent",
+      "skip-snapshot": true
+    },
+    "spring-boot-starter-parent": {
+      "release-type": "maven",
+      "component": "spring-boot-starter-parent",
+      "skip-snapshot": true
+    },
+    "core-root": {
+      "release-type": "maven",
+      "component": "core",
+      "skip-snapshot": true
+    },
+    "core-root/torg-keycloak-theme": {
+      "release-type": "java",
+      "component": "keycloak-theme",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/core-root/torg-keycloak-theme/keycloak-theme-version.properties"
+        }
+      ]
+    }
+  }
+}

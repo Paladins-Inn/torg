@@ -112,7 +112,7 @@ drift apart, and so would the templates that show an article.
   English text with a note.
 . **The changelog is an article.** The changelog of an application is its article `changelog`, and release-please
   writes it. The file `articles/changelog.md` of the application starts with the front matter and an introduction, and
-  `changelog-path` in `release-please-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
+  `changelog-path` in `.github/release-please/<system>-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
   hand. The application shows the page at `/articles/changelog` and links it in the footer. The text is English like
   the commit messages. A new application, such as Torgen, does the same. The build needs no copy step.
 . **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source

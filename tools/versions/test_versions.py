@@ -65,6 +65,11 @@ CONFIG = {
     }
 }
 
+RELEASE_PLEASE = ".github/release-please"
+# Each system has a configuration and a manifest of release-please of its own.
+SYSTEMS = {"shared": ["parent", "lib"], "news": ["app", "schema", "data"]}
+ROOT = Path(__file__).resolve().parents[2]
+
 
 def pom(artifact: str, version: str, parent: str | None = None, **properties: str) -> str:
     parent_block = (f"  <parent>\n    <groupId>syn</groupId>\n    <artifactId>parent</artifactId>\n"
@@ -95,6 +100,10 @@ class Fixture:
         self.write("schema/pom.xml", pom("schema", "1.0.0", parent="1.0.0"))
         self.write("data/pom.xml", pom("data", "1.0.0", parent="1.0.0", schema_version="1.0.0",
                                        schema_versions="[1.0.0,1.1.0)"))
+        for system, keys in SYSTEMS.items():
+            self.write(f"{RELEASE_PLEASE}/{system}-config.json", json.dumps(
+                {"label": f"autorelease: pending,system: {system}",
+                 "packages": {key: {"component": key} for key in keys}}))
         self.manifest(parent="1.0.0", lib="1.0.0", app="1.0.0", schema="1.0.0", data="1.0.0")
         self.commit("chore(main): release all 1.0.0")
         for tag in ("parent", "lib", "app", "schema", "data"):
@@ -111,7 +120,15 @@ class Fixture:
         return (self.root / path).read_text()
 
     def manifest(self, **versions_by_key: str) -> None:
-        self.write(".release-please-manifest.json", json.dumps(versions_by_key))
+        """Writes the manifest of every system; an unknown component belongs to the system shared."""
+        for system, keys in SYSTEMS.items():
+            self.write(f"{RELEASE_PLEASE}/{system}-manifest.json", json.dumps(
+                {key: version for key, version in versions_by_key.items()
+                 if key in keys or system == "shared" and key not in SYSTEMS["news"]}))
+
+    def manifests(self) -> dict[str, str]:
+        return {key: version for system in SYSTEMS
+                for key, version in json.loads(self.read(f"{RELEASE_PLEASE}/{system}-manifest.json")).items()}
 
     def commit(self, message: str) -> None:
         self.git("add", "-A")
@@ -119,7 +136,7 @@ class Fixture:
 
     def release(self, key: str, version: str) -> None:
         """What release-please does: the release version in the POM and the manifest, a release commit, a tag."""
-        data = json.loads(self.read(".release-please-manifest.json"))
+        data = self.manifests()
         text = self.read(f"{key}/pom.xml")
         self.write(f"{key}/pom.xml", versions.set_project_version(text, version))
         data[key] = version
@@ -197,7 +214,7 @@ class CommandsTest(unittest.TestCase):
     def test_a_new_component_keeps_its_snapshot_until_its_first_release(self):
         f = self.fixture
         f.write("news/pom.xml", pom("news", "0.1.0-SNAPSHOT", parent="1.0.0"))
-        data = json.loads(f.read(".release-please-manifest.json"))
+        data = f.manifests()
         data["news"] = "0.1.0-SNAPSHOT"
         f.manifest(**data)
         config = json.loads(f.config.read_text())
@@ -342,6 +359,69 @@ class CommandsTest(unittest.TestCase):
         self.assertEqual(repository.component("library").key, "lib")
         with self.assertRaises(versions.VersionError):
             repository.component("unknown")
+
+    def test_a_component_in_two_manifests_is_refused(self):
+        f = self.fixture
+        f.write(f"{RELEASE_PLEASE}/other-manifest.json", json.dumps({"lib": "1.0.0"}))
+        with self.assertRaisesRegex(versions.VersionError, "shared-manifest.json: lib|other-manifest.json: lib"):
+            f.run("snapshot")
+
+    def test_missing_manifests_are_reported(self):
+        for system in SYSTEMS:
+            (self.fixture.root / RELEASE_PLEASE / f"{system}-manifest.json").unlink()
+        with self.assertRaisesRegex(versions.VersionError, "no manifest"):
+            self.fixture.run("snapshot")
+
+    def test_the_labels_of_a_release_pull_request_name_its_system(self):
+        f = self.fixture
+        self.assertEqual(f.run("labels", "lib"), (0, "autorelease: pending\nsystem: shared\n"))
+        self.assertEqual(f.run("labels", "app"), (0, "autorelease: pending\nsystem: news\n"))
+        f.write(f"{RELEASE_PLEASE}/news-config.json", json.dumps({"packages": {"app": {"component": "app"}}}))
+        self.assertEqual(f.run("labels", "app"), (0, "autorelease: pending\n"))
+        with self.assertRaises(versions.VersionError):
+            f.run("labels", "unknown")
+
+    def test_untagged_names_the_releases_whose_tags_are_missing(self):
+        f = self.fixture
+        self.assertEqual(f.run("untagged"), (0, ""))
+        f.git("tag", "-d", "lib/v1.0.0")
+        self.assertEqual(f.run("untagged"), (0, "lib/v1.0.0\n"))
+        f.manifest(**{**f.manifests(), "lib": "1.0.0-SNAPSHOT"})
+        self.assertEqual(f.run("untagged"), (0, ""), "a new component has no release")
+
+
+class RepositoryFilesTest(unittest.TestCase):
+    """The real files of release-please and components.json fit together."""
+
+    def setUp(self):
+        self.configs = {p.name.removesuffix("-config.json"): json.loads(p.read_text())
+                        for p in (ROOT / RELEASE_PLEASE).glob("*-config.json")}
+        self.repository = versions.Repository(ROOT)
+
+    def test_every_system_has_a_configuration_with_its_label_and_the_same_settings(self):
+        self.assertEqual(set(self.configs), {"cen", "codex", "dcis", "shared"})
+        settings = [{k: v for k, v in c.items() if k not in ("label", "packages")} for c in self.configs.values()]
+        for system, config in self.configs.items():
+            self.assertEqual(config["label"], f"autorelease: pending,system: {system}")
+        self.assertTrue(all(s == settings[0] for s in settings))
+
+    def test_every_manifest_names_the_packages_of_its_configuration(self):
+        for system, config in self.configs.items():
+            manifest = json.loads((ROOT / RELEASE_PLEASE / f"{system}-manifest.json").read_text())
+            self.assertEqual(set(manifest), set(config["packages"]), system)
+
+    def test_every_component_has_a_release_and_the_same_tag_name(self):
+        packages = {k: p["component"] for c in self.configs.values() for k, p in c["packages"].items()}
+        for component in self.repository.components.values():
+            self.assertEqual(packages.pop(component.key), component.tag)
+        self.assertEqual(list(packages.values()), ["keycloak-theme"], "the theme versions itself only")
+
+    def test_every_published_module_exists(self):
+        for component in self.repository.components.values():
+            self.assertTrue(component.publish, component.key)
+            for path in component.publish:
+                self.assertTrue((ROOT / path / "pom.xml").is_file(), path)
+                self.assertEqual(self.repository.owner(path).key, component.key)
 
 
 if __name__ == "__main__":

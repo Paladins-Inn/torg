@@ -62,7 +62,7 @@
     <bpmn:dataObjectReference id="re_snap_pr" name="Pull request of follow (deps)" dataObjectRef="re_snap_pr_obj" />
     <bpmn:textAnnotation id="re_snap_note"><bpmn:text>Next snapshot:&#10;fix: x.y.&lt;z+2&gt;-SNAPSHOT (1.6.25-SNAPSHOT)&#10;feat: x.&lt;y+1&gt;.1-SNAPSHOT (1.7.1-SNAPSHOT)&#10;!: &lt;x+1&gt;.0.1-SNAPSHOT (2.0.1-SNAPSHOT)</bpmn:text></bpmn:textAnnotation>
     <bpmn:dataStoreReference id="re_packages_store" name="GitHub Packages" />
-    <bpmn:task id="re_packages" name="maven-packages.yml: publish the release artefacts"><bpmn:incoming>f_re_split_re_packages</bpmn:incoming><bpmn:outgoing>f_re_packages_re_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_5"><bpmn:targetRef>re_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
+    <bpmn:task id="re_packages" name="maven-packages.yml: build and publish the missing release artefacts"><bpmn:incoming>f_re_split_re_packages</bpmn:incoming><bpmn:outgoing>f_re_packages_re_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_5"><bpmn:targetRef>re_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:endEvent id="re_packages_end" name="Release artefacts published"><bpmn:incoming>f_re_packages_re_packages_end</bpmn:incoming></bpmn:endEvent>
     <bpmn:task id="re_skip" name="Image workflows of the push: build nothing (release versions)"><bpmn:incoming>f_re_split_re_skip</bpmn:incoming><bpmn:outgoing>f_re_skip_re_skip_end</bpmn:outgoing></bpmn:task>
     <bpmn:endEvent id="re_skip_end" name="No image pushed"><bpmn:incoming>f_re_skip_re_skip_end</bpmn:incoming></bpmn:endEvent>
@@ -74,7 +74,7 @@
     <bpmn:dataObjectReference id="re_poms2" name="POMs and version files" dataObjectRef="re_poms2_obj" />
     <bpmn:textAnnotation id="re_poms2_note"><bpmn:text>Next snapshot, for example&#10;x.y.&lt;z+2&gt;-SNAPSHOT (1.6.25-SNAPSHOT)</bpmn:text></bpmn:textAnnotation>
     <bpmn:exclusiveGateway id="re_first" name="First release of the component?"><bpmn:incoming>f_re_main2_re_first</bpmn:incoming><bpmn:outgoing>f_re_first_re_release_as</bpmn:outgoing><bpmn:outgoing>f_re_first_re_join</bpmn:outgoing></bpmn:exclusiveGateway>
-    <bpmn:task id="re_release_as" name="Remove release-as from release-please-config.json and push"><bpmn:incoming>f_re_first_re_release_as</bpmn:incoming><bpmn:outgoing>f_re_release_as_re_join</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="re_release_as" name="Remove release-as from the release-please configuration of the system and push"><bpmn:incoming>f_re_first_re_release_as</bpmn:incoming><bpmn:outgoing>f_re_release_as_re_join</bpmn:outgoing></bpmn:task>
     <bpmn:exclusiveGateway id="re_join" name=""><bpmn:incoming>f_re_first_re_join</bpmn:incoming><bpmn:incoming>f_re_release_as_re_join</bpmn:incoming><bpmn:outgoing>f_re_join_re_pull</bpmn:outgoing></bpmn:exclusiveGateway>
     <bpmn:task id="re_pull" name="Pull main"><bpmn:incoming>f_re_join_re_pull</bpmn:incoming><bpmn:outgoing>f_re_pull_re_continue</bpmn:outgoing></bpmn:task>
     <bpmn:task id="re_continue" name="Continue the development (development push)"><bpmn:incoming>f_re_pull_re_continue</bpmn:incoming><bpmn:outgoing>f_re_continue_re_dev_end</bpmn:outgoing></bpmn:task>

@@ -74,6 +74,10 @@ on:
         description: "Release run: push only images with a release version"
         type: boolean
         default: false
+      ref:
+        description: "Release run: the commit of the release (default: the commit of the run)"
+        type: string
+        default: ''
   workflow_dispatch:
 
 # A newer run of the same pull request replaces the older one, for example after release-please updated its release
@@ -120,6 +124,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ inputs.ref }}
         fetch-depth: 0
 
     - name: Set up JDK 25
@@ -168,6 +173,7 @@ jobs:
       if: env.RELEASE_RUN == 'true'
       uses: ./.github/actions/tested-pull-request
       with:
+        commit: ${{ inputs.ref }}
         workflow: .github/workflows/torg-codex-container.yml
         token: ${{ github.token }}
 
@@ -241,6 +247,8 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
 
     - name: Download application jar
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

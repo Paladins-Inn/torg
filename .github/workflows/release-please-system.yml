@@ -1,0 +1,100 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Runs release-please for one system (ADR-048), called by release-please.yml once for each system. A system has a
+# configuration and a manifest of its own, .github/release-please/<system>-config.json and <system>-manifest.json:
+#
+#   codex, dcis, cen   <system>-root, <system>-data-schema, and <system>-data-open
+#   shared             torg-parent, spring-boot-starter-parent, core-root, and the Keycloak theme
+#
+# So a merged release pull request of one system changes no file of a release pull request of another system. Each
+# configuration also names a label of its own (label: "autorelease: pending,system: <system>"). release-please finds
+# its pull requests by all of these labels and opens no pull request while a merged one with these labels has no tag;
+# with only the common label, a release of one system would hold back the pull requests of the others.
+
+name: Release Please of a System
+
+on:
+  workflow_call:
+    inputs:
+      system:
+        description: codex, dcis, cen, or shared
+        type: string
+        required: true
+    # Each output holds the commit of the release whose image has to be built, or nothing. A run may tag a release
+    # that a later push merged, so the images are built from this commit, not from the commit of the run.
+    outputs:
+      released:
+        description: "'true' if this run released a component of the system"
+        value: ${{ jobs.release-please.outputs.released }}
+      application:
+        description: Commit of the release of <system>-root
+        value: ${{ jobs.release-please.outputs.application }}
+      data:
+        description: Commit of the release of <system>-data-schema or <system>-data-open, the later one of both
+        value: ${{ jobs.release-please.outputs.data }}
+      keycloak-theme:
+        description: Commit of the release of the Keycloak theme
+        value: ${{ jobs.release-please.outputs.keycloak-theme }}
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: Release Pull Requests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    # One run of a system at a time: two runs must not update the same release pull request. A newer run may replace a
+    # waiting one, because each run reads the whole state of main.
+    concurrency:
+      group: release-please-${{ inputs.system }}
+      cancel-in-progress: false
+
+    outputs:
+      released: ${{ steps.release.outputs.releases_created }}
+      application: ${{ steps.release.outputs[format('{0}-root--sha', inputs.system)] }}
+      data: ${{ steps.data.outputs.commit }}
+      keycloak-theme: ${{ steps.release.outputs['core-root/torg-keycloak-theme--sha'] }}
+
+    steps:
+    # Installation token of the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID, organisation
+    # secret RELEASE_APP_PRIVATE_KEY). Unlike the GITHUB_TOKEN, the pull requests, merges, and tags it creates start the
+    # usual workflows, without the approval that pull requests of the Actions bot need. While the variable is not set,
+    # the job falls back to the GITHUB_TOKEN.
+    - name: Create the token of the release app
+      id: app-token
+      if: vars.RELEASE_APP_CLIENT_ID != ''
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+    # The commit of v5.0.4 bundles release-please 17.13.1.
+    - name: Release Please
+      id: release
+      uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      with:
+        token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        config-file: .github/release-please/${{ inputs.system }}-config.json
+        manifest-file: .github/release-please/${{ inputs.system }}-manifest.json
+
+    # One workflow builds both data images. If this run tagged both components, the later commit holds both releases.
+    - name: Find the commit of the data release
+      id: data
+      if: steps.release.outputs.releases_created == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SCHEMA: ${{ steps.release.outputs[format('torg-data/{0}-data-schema--sha', inputs.system)] }}
+        OPEN: ${{ steps.release.outputs[format('torg-data/{0}-data-open--sha', inputs.system)] }}
+      run: |
+        commit="${OPEN:-${SCHEMA}}"
+        if [[ -n "${SCHEMA}" && -n "${OPEN}" ]]; then
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${SCHEMA}...${OPEN}" --jq .status)
+          if [[ "${status}" == behind ]]; then
+            commit="${SCHEMA}"
+          fi
+        fi
+        echo "commit=${commit}" >> "${GITHUB_OUTPUT}"

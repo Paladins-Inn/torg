@@ -354,15 +354,16 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 === Maven Artifacts
 
 The GitHub workflow `maven-packages.yml` publishes the Maven artifacts that `torg-data-closed` builds against to GitHub
-Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). On every push to `main`, it deploys
-`codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`, `cen-data-schema`, `cen-data-open`,
-their reactor dependencies, and the
-shared parent `spring-boot-starter-parent` ({adr-039}), after a full build with tests. It never deploys
-`codex-data-test`, `dcis-data-test`, `cen-data-test`, or the aggregator `torg-data`. A release version is published once. The
-workflow also publishes the build parent `torg-parent`, the BOMs `torg-core-bom`, `codex-bom`, `dcis-bom`, and `cen-bom`
-({adr-048}), and `torg-content` with `torg-application`, whose changelogs the data checks of `torg-data-closed` read in
-test scope. Started by hand with the input `modules`, it delivers only the named modules of a release that GitHub
-Packages lacks. The deploy target exists only in the workflow, so the private repository cannot inherit it.
+Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). The list `publish` of each component in
+`tools/versions/components.json` names the published modules: the data modules `codex-data-schema`, `codex-data-open`,
+`dcis-data-schema`, `dcis-data-open`, `cen-data-schema`, and `cen-data-open`, the modules of `codex-root` that they need,
+`core-root` with its library modules, the BOMs, the build parent `torg-parent`, and the shared parent
+`spring-boot-starter-parent` ({adr-039}, {adr-048}). The workflow never publishes `codex-data-test`, `dcis-data-test`,
+`cen-data-test`, or the aggregator `torg-data`.
+
+After a push to `main`, the workflow publishes the snapshots that changed and the modules of a release that GitHub
+Packages lacks. It builds only these components, with all tests. Started by hand, it publishes every snapshot. Started by
+hand with the input `modules`, it delivers only the named modules of an older release. The deploy target exists only in the workflow, so the private repository cannot inherit it.
 
 == Discord
 

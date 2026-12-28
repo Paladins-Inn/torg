@@ -62,6 +62,10 @@ on:
         description: "Release run: push only images with a release version"
         type: boolean
         default: false
+      ref:
+        description: "Release run: the commit of the release (default: the commit of the run)"
+        type: string
+        default: ''
   # A manual start with release pushes the release images of the versions in the POMs, for example when the release
   # run could not push them. It is only useful while the POMs hold release versions (during a release train).
   workflow_dispatch:
@@ -128,6 +132,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ inputs.ref }}
         fetch-depth: 0
 
     - name: Set up JDK 25
@@ -190,6 +195,7 @@ jobs:
       if: env.RELEASE_RUN == 'true'
       uses: ./.github/actions/tested-pull-request
       with:
+        commit: ${{ inputs.ref }}
         workflow: .github/workflows/cen-data-images.yml
         token: ${{ github.token }}
 

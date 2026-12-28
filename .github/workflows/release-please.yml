@@ -1,18 +1,30 @@
 # Release automation (ADR-048): release-please reads the Conventional Commits on main and keeps one release pull
-# request for each release component (release-please-config.json):
+# request for each release component. It runs once for each system, in parallel (release-please-system.yml), so the
+# applications can be released at the same time. The systems and their components:
+#
+# shared (.github/release-please/shared-config.json and shared-manifest.json)
 #
 #   torg-parent                 tag torg-parent/v<version>
 #   spring-boot-starter-parent  tag spring-boot-starter-parent/v<version>
 #   core-root                   tag core/v<version>
 #   core-root/torg-keycloak-theme tag keycloak-theme/v<version> (release type java; the Maven version stays that of
 #                               core-root, the version file keycloak-theme-version.properties tags the image, ADR-063)
-#   codex-root                  tag codex/v<version>
-#   dcis-root                   tag dcis/v<version>
-#   cen-root                    tag cen/v<version> (cen-data-test follows its version)
-#   torg-data/codex-data-schema tag codex-data-schema/v<version> (codex-data-test follows its version)
+#
+# codex (codex-config.json and codex-manifest.json)
+#
+#   codex-root                  tag codex/v<version> (codex-data-test follows its version)
+#   torg-data/codex-data-schema tag codex-data-schema/v<version>
 #   torg-data/codex-data-open   tag codex-data-open/v<version>
-#   torg-data/dcis-data-schema  tag dcis-data-schema/v<version> (dcis-data-test follows its version)
+#
+# dcis (dcis-config.json and dcis-manifest.json)
+#
+#   dcis-root                   tag dcis/v<version> (dcis-data-test follows its version)
+#   torg-data/dcis-data-schema  tag dcis-data-schema/v<version>
 #   torg-data/dcis-data-open    tag dcis-data-open/v<version>
+#
+# cen (cen-config.json and cen-manifest.json)
+#
+#   cen-root                    tag cen/v<version> (cen-data-test follows its version)
 #   torg-data/cen-data-schema   tag cen-data-schema/v<version>
 #   torg-data/cen-data-open     tag cen-data-open/v<version>
 #
@@ -38,65 +50,64 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# One run at a time: two runs must not update the same release pull request.
-concurrency:
-  group: release-please
-  cancel-in-progress: false
+# The runs have no common concurrency group: the job of each system waits only for an earlier run of the same system.
 
 permissions: {}
 
 jobs:
-  release-please:
-    name: Release Pull Requests
-    runs-on: ubuntu-latest
+  shared:
+    name: The shared components
     permissions:
       contents: write
       issues: write
       pull-requests: write
+    uses: ./.github/workflows/release-please-system.yml
+    with:
+      system: shared
+    secrets: inherit
 
-    # The release flags of the components whose images this run builds (outputs of release-please per package path).
-    outputs:
-      codex: ${{ steps.release.outputs['codex-root--release_created'] }}
-      dcis: ${{ steps.release.outputs['dcis-root--release_created'] }}
-      cen: ${{ steps.release.outputs['cen-root--release_created'] }}
-      codex-data: ${{ steps.release.outputs['torg-data/codex-data-schema--release_created'] || steps.release.outputs['torg-data/codex-data-open--release_created'] }}
-      dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
-      cen-data: ${{ steps.release.outputs['torg-data/cen-data-schema--release_created'] || steps.release.outputs['torg-data/cen-data-open--release_created'] }}
-      keycloak-theme: ${{ steps.release.outputs['core-root/torg-keycloak-theme--release_created'] }}
-      # Any release: versions.yml then moves the consumers of the released components to the new releases.
-      releases: ${{ steps.release.outputs.releases_created }}
+  codex:
+    name: The Torg Codex
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/release-please-system.yml
+    with:
+      system: codex
+    secrets: inherit
 
-    steps:
-    # Installation token of the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID, organisation
-    # secret RELEASE_APP_PRIVATE_KEY). Unlike the GITHUB_TOKEN, the pull requests, merges, and tags it creates start the
-    # usual workflows, without the approval that pull requests of the Actions bot need. While the variable is not set,
-    # the job falls back to the GITHUB_TOKEN.
-    - name: Create the token of the release app
-      id: app-token
-      if: vars.RELEASE_APP_CLIENT_ID != ''
-      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-      with:
-        client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+  dcis:
+    name: The DCIS
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/release-please-system.yml
+    with:
+      system: dcis
+    secrets: inherit
 
-    # Pinned to the commit of v5.0.3 (bundles release-please 17.12).
-    - name: Release Please
-      id: release
-      uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
-      with:
-        token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
-        config-file: release-please-config.json
-        manifest-file: .release-please-manifest.json
-
+  cen:
+    name: Core Earth News
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/release-please-system.yml
+    with:
+      system: cen
+    secrets: inherit
 
   # The release images come from the release run, built from the release commit, and only images with a release
-  # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows).
+  # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows). The input ref
+  # names the release commit, because the run may belong to an earlier push than the release that it tagged.
   # The image workflows skip their tests if the release pull request passed them on the same source. To find out,
   # they read the pull request and the workflow runs of the release commit (actions and pull-requests: read).
   torg-codex-release-image:
     name: Release image of torg-codex
-    needs: release-please
-    if: needs.release-please.outputs.codex == 'true'
+    needs: codex
+    if: needs.codex.outputs.application != ''
     permissions:
       contents: write
       packages: write
@@ -107,12 +118,13 @@ jobs:
     uses: ./.github/workflows/torg-codex-container.yml
     with:
       release: true
+      ref: ${{ needs.codex.outputs.application }}
     secrets: inherit
 
   dcis-release-image:
     name: Release image of dcis
-    needs: release-please
-    if: needs.release-please.outputs.dcis == 'true'
+    needs: dcis
+    if: needs.dcis.outputs.application != ''
     permissions:
       contents: write
       packages: write
@@ -123,12 +135,13 @@ jobs:
     uses: ./.github/workflows/dcis-container.yml
     with:
       release: true
+      ref: ${{ needs.dcis.outputs.application }}
     secrets: inherit
 
   cen-release-image:
     name: Release image of cen
-    needs: release-please
-    if: needs.release-please.outputs.cen == 'true'
+    needs: cen
+    if: needs.cen.outputs.application != ''
     permissions:
       contents: write
       packages: write
@@ -139,12 +152,13 @@ jobs:
     uses: ./.github/workflows/cen-container.yml
     with:
       release: true
+      ref: ${{ needs.cen.outputs.application }}
     secrets: inherit
 
   codex-data-release-images:
     name: Release images of codex-data-schema and codex-data-open
-    needs: release-please
-    if: needs.release-please.outputs.codex-data == 'true'
+    needs: codex
+    if: needs.codex.outputs.data != ''
     permissions:
       # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
       packages: read
@@ -154,12 +168,13 @@ jobs:
     uses: ./.github/workflows/codex-data-images.yml
     with:
       release: true
+      ref: ${{ needs.codex.outputs.data }}
     secrets: inherit
 
   dcis-data-release-images:
     name: Release images of dcis-data-schema and dcis-data-open
-    needs: release-please
-    if: needs.release-please.outputs.dcis-data == 'true'
+    needs: dcis
+    if: needs.dcis.outputs.data != ''
     permissions:
       # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
       packages: read
@@ -169,12 +184,13 @@ jobs:
     uses: ./.github/workflows/dcis-data-images.yml
     with:
       release: true
+      ref: ${{ needs.dcis.outputs.data }}
     secrets: inherit
 
   cen-data-release-images:
     name: Release images of cen-data-schema and cen-data-open
-    needs: release-please
-    if: needs.release-please.outputs.cen-data == 'true'
+    needs: cen
+    if: needs.cen.outputs.data != ''
     permissions:
       # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
       packages: read
@@ -184,14 +200,15 @@ jobs:
     uses: ./.github/workflows/cen-data-images.yml
     with:
       release: true
+      ref: ${{ needs.cen.outputs.data }}
     secrets: inherit
 
   # The theme image is built only for a release of the component keycloak-theme, never for a release of core-root
   # (ADR-063). The workflow runs the structure tests and the smoke test with Keycloak before it pushes.
   keycloak-theme-release-image:
     name: Release image of the Keycloak theme
-    needs: release-please
-    if: needs.release-please.outputs.keycloak-theme == 'true'
+    needs: shared
+    if: needs.shared.outputs.keycloak-theme != ''
     permissions:
       # The called build job resolves released components from GitHub Packages (.mvn/settings.xml).
       packages: read
@@ -199,14 +216,16 @@ jobs:
     uses: ./.github/workflows/keycloak-theme-image.yml
     with:
       release: true
+      ref: ${{ needs.shared.outputs.keycloak-theme }}
     secrets: inherit
 
   # After a release, the consumers of the released components move to the new releases and to -SNAPSHOT versions
-  # (ADR-048). They are not released: their release pull requests wait for a person.
+  # (ADR-048). They are not released: their release pull requests wait for a person. One call serves all systems; it also
+  # runs if a newer run replaced the waiting job of one system.
   follow:
     name: Move the consumers to the new releases
-    needs: release-please
-    if: needs.release-please.outputs.releases == 'true'
+    needs: [ shared, codex, dcis, cen ]
+    if: always() && contains(needs.*.outputs.released, 'true')
     permissions:
       contents: write
       pull-requests: write

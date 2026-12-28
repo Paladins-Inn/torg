@@ -213,13 +213,18 @@ The GitHub workflows build only what a change affects:
 - `codex-data-images.yml`, `dcis-data-images.yml`, and `cen-data-images.yml` build the schema image and the open data image of their system
   (ADR-047) for changes of their inputs below `torg-data/`. The combined database updater image `torg-codex-db-update` is no longer built in CI.
 - `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
-  `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.
+  `torg-data-closed` builds against to GitHub Packages. `tools/versions/packages.py` builds and publishes only changed
+  snapshots and missing modules of a release, with all tests. To see its plan, run
+  `python3 tools/versions/packages.py --dry-run` with a token (see `GITHUB_ACTOR` and `GITHUB_TOKEN` above). If a run
+  fails, start it again.
 - `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to
-  date (ADR-048). It builds nothing. After a release, it calls `versions.yml` (command `follow`).
+  date (ADR-048). It runs once for each system (`codex`, `dcis`, `cen`, and `shared`), each with its own configuration
+  and manifest in `.github/release-please/`. After a release, it builds the release images and calls `versions.yml`
+  (command `follow`).
 - `versions.yml` starts for every push to `main` and moves a component with a release-relevant change to its next
   `-SNAPSHOT` version (command `snapshot`); it opens and merges a pull request for that. It runs the tests of
   `tools/versions/` in every pull request and fails a release pull request that references a `-SNAPSHOT` version of
-  another component. By hand, it offers `use-snapshot <consumer> <dependency>` (a consumer uses the snapshot of a
+  another component or lacks the labels `autorelease: pending` and `system: <system>`. By hand, it offers `use-snapshot <consumer> <dependency>` (a consumer uses the snapshot of a
   dependency on purpose) and `reconcile` (ADR-048). Never change a version by hand.
 
 CI switches the build cache off. Every workflow sets the environment variable
@@ -243,7 +248,8 @@ version, changelog, and tags such as `codex/v1.5.0`. Between releases, the versi
 5. After the release, the component keeps its release version. `versions.yml` moves its consumers to the new release
    at once; their release pull requests wait until you want to release them.
 6. Release a component after the components it depends on: the check `guard` of a release pull request fails while
-   it references a `-SNAPSHOT` version of another component.
+   it references a `-SNAPSHOT` version of another component. The Torg Codex, the DCIS, and Core Earth News do not
+   depend on each other, so you can merge their release pull requests at the same time.
 
 Change a shared build setting (test setup, coverage gate, Checkstyle, versions of third-party libraries) in both
 `torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. This includes

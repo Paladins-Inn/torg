@@ -23,7 +23,8 @@ checks in a new commit.
 
 | Release manager
 | Decides when a component is released. Merges the release pull requests, starts `versions.yml` with the commands
-`use-snapshot` and `reconcile`, changes `release-please-config.json` after a first release, and starts the workflows
+`use-snapshot` and `reconcile`, changes the release-please configuration of a system after a first release, and
+starts the workflows
 of the private repository `torg-data-closed`.
 
 | Git
@@ -56,6 +57,11 @@ The repository has thirteen release components ({adr-048}):
 * the Keycloak theme `keycloak-theme` in `core-root/torg-keycloak-theme` ({adr-063}),
 * the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`,
   `cen-data-schema`, and `cen-data-open` below the directory `torg-data/` ({adr-047}).
+
+release-please has a configuration and a manifest for each system in `.github/release-please/`
+(`<system>-config.json` and `<system>-manifest.json`): `codex`, `dcis`, and `cen` hold the three components of their
+system, and `shared` holds the parents, `core-root`, and the Keycloak theme. The systems therefore release independently
+and at the same time ({adr-048}).
 
 Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
 `<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and `torg-data`
@@ -172,8 +178,8 @@ quay.io/paladinsinn/cen-data-open
 |===
 
 The workflow `maven-packages.yml` publishes the Maven artefacts that `torg-data-closed` builds against to GitHub
-Packages, including `<system>-data-schema` and `<system>-data-open`, but not `<system>-data-test`. It publishes
-snapshots on every run and a release version once.
+Packages, including `<system>-data-schema` and `<system>-data-open`, but not `<system>-data-test`. It builds and
+publishes only the changed snapshots and the modules of a release that GitHub Packages lacks ({adr-048}).
 
 Each image workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main
 sources of the modules that it builds, its Dockerfile, and the build setup, but no POM. A release pull request
@@ -441,9 +447,8 @@ Git adds the commit to `main`. GitHub.com then runs the workflows whose path fil
 * `versions.yml` moves every component with a release-relevant change that still has its release version to
   `x.y.<z+1>-SNAPSHOT`, for example `1.6.24-SNAPSHOT` (command `snapshot`). It opens a pull request with a commit of
   type `build` and merges it at once; that merge builds the snapshots. A component that has a snapshot version already
-  keeps it.
-
-* `maven-packages.yml` publishes the snapshots to GitHub Packages.
+  keeps it. The same run also executes the command `follow`, which normally finds nothing to do after a push.
+* `maven-packages.yml` publishes the snapshots of the components that changed to GitHub Packages.
 * The image workflows build the images and run their checks and smoke tests. They push an image to quay.io only if
   its version ends with `-SNAPSHOT`.
 * `release-please.yml` updates the release pull request of every component that the commit changes. The release
@@ -482,7 +487,9 @@ The release manager works in the following steps:
   with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
 . Merge the release pull request. Its job `guard` fails while the component references a `-SNAPSHOT` version of
   another component: release that dependency first. `follow` then moves the reference to the release, and
-  release-please updates the release pull request. Use the order of <<changes>>.
+  release-please updates the release pull request. The job also fails while the labels `autorelease: pending` and
+  `system: <system>` are missing: set them and run the job again. Use the order of <<changes>> within a system. The
+  release pull requests of `codex`, `dcis`, and `cen` do not depend on each other and MAY be merged at the same time.
 . After the public images of the release exist, set the released versions of the public artefacts in
   `torg-data-closed`: the properties `codex.version` and `dcis.version` and the versions of `<system>-data-schema` and
   `<system>-data-open`. Dependabot proposes them; merge its pull requests or set them by hand.
@@ -492,23 +499,24 @@ The release manager works in the following steps:
   `<module>/v<version>` and the GitHub releases, and it builds the closed data images from the tags `FROM` the open
   data images of the open data versions that they name. It pushes them to the private namespace `klenkes74` and
   merges the snapshot pull requests.
-. After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
-  the change ({adr-048}). Otherwise, release-please proposes the same version again.
+. After the first release of a component, remove its entry `release-as` from
+  `.github/release-please/<system>-config.json` and push the change ({adr-048}). Otherwise, release-please proposes the same version again.
 
 The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
 version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.com then runs the following workflows:
 
-* `release-please.yml` runs the release in one run:
+* `release-please.yml` runs release-please for every system in parallel. The run releases the component as follows:
 .. It creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or `codex-data-schema/v1.5.1`, and
    the GitHub release.
 .. It calls the image workflows of the released component with the input `release: true`. They build the images
-   from the release commit and push only the images with a release version, tagged `1.6.24` and `latest`. An image
+   from the commit of the release, even if `main` has moved on, and push only the images with a release version, tagged `1.6.24` and `latest`. An image
    workflow skips its Maven tests if the release pull request passed the same workflow on the same source (see
    <<release_tests>>).
 .. It calls `versions.yml` with the command `follow`. The references of the consumers move to the new release, and
    every consumer whose references then differ from those at its own release tag moves to `-SNAPSHOT`. The pull
    request has a commit of type `deps`, and `versions.yml` merges it at once; the consumers are not released.
-* `maven-packages.yml` publishes the release artefacts to GitHub Packages.
+* `maven-packages.yml` builds the released component with all tests and publishes its artefacts to GitHub Packages. A
+  consumer that still names the replaced snapshot of the component is left out. The push of `follow` publishes it.
 * The image workflows of the push itself build nothing: the merge of a release pull request carries release versions,
   so they could push no image. The release run builds the release images instead. `sonarqube-cloud.yml` skips the
   merge too, because it changes only versions and changelogs ({adr-057}).
@@ -549,6 +557,8 @@ tests of the data images run in every case ({adr-048}).
 * Release pull requests are merged by hand. A release pull request MUST NOT be merged while its job `guard` fails.
   The pull requests of `versions.yml` (commands `snapshot`, `follow`, `use-snapshot`) are merged by the workflow; the
   pull request of `reconcile` waits for a review ({adr-048}).
+* A release pull request MUST keep the labels `autorelease: pending` and `system: <system>` until release-please has
+  tagged its merge ({adr-048}).
 * A consumer references a snapshot of a dependency only through `versions.yml use-snapshot`; nobody edits a
   reference by hand.
 * The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).

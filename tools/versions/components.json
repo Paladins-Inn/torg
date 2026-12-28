@@ -1,5 +1,5 @@
 {
-  "$comment": "SPDX-License-Identifier: AGPL-3.0-or-later. The release components and their references for tools/versions/versions.py (ADR-048). The key is the package path of release-please-config.json; tag is the component name of the tags <tag>/v<version>. The Keycloak theme is no component here: it versions itself only (release-please).",
+  "$comment": "SPDX-License-Identifier: AGPL-3.0-or-later. The release components and their references for tools/versions/versions.py and tools/versions/packages.py (ADR-048). The key is the package path in the release-please configuration of its system (.github/release-please); tag is the component name of the tags <tag>/v<version>; publish lists the directories of the modules that maven-packages.yml publishes. The Keycloak theme is no component here: it versions itself only (release-please).",
   "components": {
     "torg-parent": {
       "tag": "torg-parent",
@@ -11,6 +11,9 @@
       ],
       "versionFiles": [],
       "ownProperties": [],
+      "publish": [
+        "torg-parent"
+      ],
       "references": [
         {
           "file": "core-root/pom.xml",
@@ -80,6 +83,9 @@
       ],
       "versionFiles": [],
       "ownProperties": [],
+      "publish": [
+        "spring-boot-starter-parent"
+      ],
       "references": [
         {
           "file": "codex-root/torg-codex/pom.xml",
@@ -108,6 +114,20 @@
       ],
       "versionFiles": [],
       "ownProperties": [],
+      "publish": [
+        "core-root",
+        "core-root/torg-core-bom",
+        "core-root/torg-domain",
+        "core-root/torg-application",
+        "core-root/torg-content",
+        "core-root/torg-i18n",
+        "core-root/torg-observability",
+        "core-root/torg-persistence",
+        "core-root/torg-notifications",
+        "core-root/torg-security",
+        "core-root/torg-events",
+        "core-root/torg-test-support"
+      ],
       "references": [
         {
           "file": "codex-root/pom.xml",
@@ -160,6 +180,13 @@
           "name": "codex.version"
         }
       ],
+      "publish": [
+        "codex-root",
+        "codex-root/codex-bom",
+        "codex-root/codex-domain",
+        "codex-root/codex-application",
+        "codex-root/codex-data"
+      ],
       "references": [
         {
           "file": "torg-data/codex-data-open/pom.xml",
@@ -182,6 +209,9 @@
         "torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "dcis-root/dcis-bom"
+      ],
       "references": []
     },
     "torg-data/codex-data-schema": {
@@ -197,6 +227,9 @@
         "torg-data/codex-data-schema/src/main/resources/db/changelog/codex-data-schema-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/codex-data-schema"
+      ],
       "references": [
         {
           "file": "codex-root/pom.xml",
@@ -233,6 +266,9 @@
         "torg-data/codex-data-open/src/main/resources/db/changelog/codex-data-open-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/codex-data-open"
+      ],
       "references": []
     },
     "torg-data/dcis-data-schema": {
@@ -248,6 +284,9 @@
         "torg-data/dcis-data-schema/src/main/resources/db/changelog/dcis-data-schema-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/dcis-data-schema"
+      ],
       "references": [
         {
           "file": "dcis-root/pom.xml",
@@ -284,6 +323,9 @@
         "torg-data/dcis-data-open/src/main/resources/db/changelog/dcis-data-open-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/dcis-data-open"
+      ],
       "references": []
     },
     "cen-root": {
@@ -300,6 +342,9 @@
         "torg-data/cen-data-test/src/main/resources/db/changelog/cen-data-test-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "cen-root/cen-bom"
+      ],
       "references": []
     },
     "torg-data/cen-data-schema": {
@@ -315,6 +360,9 @@
         "torg-data/cen-data-schema/src/main/resources/db/changelog/cen-data-schema-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/cen-data-schema"
+      ],
       "references": [
         {
           "file": "cen-root/pom.xml",
@@ -351,6 +399,9 @@
         "torg-data/cen-data-open/src/main/resources/db/changelog/cen-data-open-version.properties"
       ],
       "ownProperties": [],
+      "publish": [
+        "torg-data/cen-data-open"
+      ],
       "references": []
     }
   }

@@ -12,9 +12,12 @@ release-please releases a component and keeps its release version afterwards (sk
 * ``use-snapshot CONSUMER DEPENDENCY``: the consumer references the snapshot of the dependency on purpose.
 * ``reconcile``: unchanged components get their release versions back, every reference points to a release.
 * ``guard COMPONENT``: fails if the component references a snapshot of another component.
+* ``labels COMPONENT``: prints the labels that release-please needs on an open release pull request of the component.
+* ``untagged``: prints the release tags that do not exist yet, although the manifest names their versions.
 
-The components and their references are listed in ``components.json`` next to this file. Every command prints its
-plan; ``--dry-run`` changes no file. Only the Python standard library is used.
+The components and their references are listed in ``components.json`` next to this file. Every system has a
+configuration and a manifest of release-please of its own in ``.github/release-please``; this tool reads all of them.
+Every command prints its plan; ``--dry-run`` changes no file. Only the Python standard library is used.
 """
 from __future__ import annotations
 
@@ -27,6 +30,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
+RELEASE_PLEASE = Path(".github/release-please")
+# The label of release-please for a configuration that sets none.
+DEFAULT_LABEL = "autorelease: pending"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 RELEVANT_TYPES = {"feat", "fix", "perf", "deps", "revert"}
 HEADER = re.compile(r"^(?P<type>\w+)(?:\([^)]*\))?(?P<bang>!)?: ")
@@ -175,6 +181,7 @@ class Component:
     references: list[Reference]
     schema: bool = False
     change_exclude: list[str] = field(default_factory=list)
+    publish: list[str] = field(default_factory=list)
 
 
 class Repository:
@@ -190,9 +197,32 @@ class Repository:
                 version_files=entry.get("versionFiles", []), own_properties=entry.get("ownProperties", []),
                 references=[Reference(dependency=key, file=r["file"], kind=r["kind"], name=r.get("name"),
                                       range=r.get("range")) for r in entry.get("references", [])],
-                schema=entry.get("schema", False), change_exclude=entry.get("changeExclude", []))
-        self.manifest = json.loads((root / ".release-please-manifest.json").read_text(encoding="utf-8"))
+                schema=entry.get("schema", False), change_exclude=entry.get("changeExclude", []),
+                publish=entry.get("publish", []))
+        self.manifest = self.read_manifests()
         self.changed_files: dict[str, str] = {}
+
+    # release-please
+    def read_manifests(self) -> dict[str, str]:
+        """The release versions of all systems: every system has a manifest of its own."""
+        manifest: dict[str, str] = {}
+        for path in sorted((self.root / RELEASE_PLEASE).glob("*-manifest.json")):
+            entries = json.loads(path.read_text(encoding="utf-8"))
+            if twice := manifest.keys() & entries.keys():
+                raise VersionError(f"{path.name}: {', '.join(sorted(twice))} is in another manifest too")
+            manifest.update(entries)
+        if not manifest:
+            raise VersionError(f"no manifest of release-please in {RELEASE_PLEASE}")
+        return manifest
+
+    def labels(self, name: str) -> list[str]:
+        """The labels of an open release pull request of the component with this package path or component name."""
+        for path in sorted((self.root / RELEASE_PLEASE).glob("*-config.json")):
+            config = json.loads(path.read_text(encoding="utf-8"))
+            for key, package in config["packages"].items():
+                if name in (key, package.get("component")):
+                    return config.get("label", DEFAULT_LABEL).split(",")
+        raise VersionError(f"no configuration of release-please names the component {name}")
 
     # files
     def read(self, path: str) -> str:
@@ -250,6 +280,11 @@ class Repository:
 
     def has_tag(self, component: Component) -> bool:
         return bool(self.git("tag", "-l", self.tag(component)).strip())
+
+    def untagged(self) -> list[str]:
+        """The tags of the releases in the manifests that do not exist yet; a new component has no release."""
+        return [self.tag(c) for c in self.components.values()
+                if not is_snapshot(self.release(c)) and not self.has_tag(c)]
 
     def reference_value(self, reference: Reference, text: str | None = None) -> str | None:
         text = self.read(reference.file) if text is None else text
@@ -424,9 +459,16 @@ def main(argv: list[str] | None = None) -> int:
     use.add_argument("dependency")
     guard = commands.add_parser("guard")
     guard.add_argument("component")
+    labels = commands.add_parser("labels")
+    labels.add_argument("component")
+    commands.add_parser("untagged")
     arguments = parser.parse_args(argv)
 
     repository = Repository(arguments.root.resolve(), arguments.config)
+    if arguments.command in ("labels", "untagged"):
+        for line in repository.labels(arguments.component) if arguments.command == "labels" else repository.untagged():
+            print(line)
+        return 0
     planner = Planner(repository)
     if arguments.command == "guard":
         found = planner.guard(arguments.component)

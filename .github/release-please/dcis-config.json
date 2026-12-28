@@ -1,0 +1,111 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "0457b15b73c9a896ffbefe49ecb4a7a32b1973a5",
+  "label": "autorelease: pending,system: dcis",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bugfixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance"
+    },
+    {
+      "type": "deps",
+      "section": "Dependencies"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Chores",
+      "hidden": true
+    },
+    {
+      "type": "docs",
+      "section": "Documentation",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "refactor",
+      "section": "Refactoring",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "dcis-root": {
+      "release-type": "maven",
+      "component": "dcis",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/torg-data/dcis-data-test/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "generic",
+          "path": "/torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/dcis-root/dcis/dcis-version.properties"
+        }
+      ],
+      "changelog-path": "dcis/src/main/resources/articles/changelog.md",
+      "skip-snapshot": true
+    },
+    "torg-data/dcis-data-schema": {
+      "release-type": "maven",
+      "component": "dcis-data-schema",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/torg-data/dcis-data-schema/src/main/resources/db/changelog/dcis-data-schema-version.properties"
+        }
+      ],
+      "skip-snapshot": true
+    },
+    "torg-data/dcis-data-open": {
+      "release-type": "maven",
+      "component": "dcis-data-open",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/torg-data/dcis-data-open/src/main/resources/db/changelog/dcis-data-open-version.properties"
+        }
+      ],
+      "skip-snapshot": true
+    }
+  }
+}
