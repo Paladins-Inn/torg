@@ -14,6 +14,7 @@ import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
+import de.paladinsinn.torg.core.security.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.security.CurrentProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -78,10 +79,12 @@ public class UserProfileToastListener implements ToastTexts {
 
     @Override
     public Optional<String> text(final String code, final List<String> arguments, final Locale locale) {
-        if (!code.startsWith(PREFIX)) {
+        // A missing entry concerns every data object with a history, so its code has no prefix (ADR-053).
+        boolean missingEntry = HistoryWriter.TOAST.equals(code);
+        if (!missingEntry && !code.startsWith(PREFIX)) {
             return Optional.empty();
         }
-        String key = "user-profile.message." + code.substring(PREFIX.length());
+        String key = "user-profile.message." + (missingEntry ? code : code.substring(PREFIX.length()));
         UserProfileTexts texts = UserProfileTexts.forLocale(locale);
         return texts.has(key) ? Optional.of(texts.text(key)) : Optional.empty();
     }

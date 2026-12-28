@@ -72,7 +72,7 @@ class CurrentCallerTest {
         target = UserProfile.newFor(TARGET, new UserProfile.Identity(ISSUER, "sub-target"), "syn-target", "Syn", null,
                 Set.of(Fixtures.HANDLER), null, clock).toBuilder().version(1L).build();
         when(profiles.findById(TARGET)).thenReturn(Optional.of(target));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private static SecurityCaller caller(final UUID profileId, final String... roles) {
@@ -85,7 +85,7 @@ class CurrentCallerTest {
     }
 
     private AccountLifecycleService lifecycle() {
-        return new AccountLifecycleService(profiles, codes, access, Period.ofYears(3), clock, UUID::randomUUID);
+        return new AccountLifecycleService(profiles, codes, access, Period.ofYears(3), clock);
     }
 
     private ApiKeyService apiKeys() {
@@ -181,7 +181,7 @@ class CurrentCallerTest {
                 .isInstanceOfAny(ProfileAccessDeniedException.class, ProfileNotFoundException.class);
 
         verify(profiles).lockAndReadRoles(CALLER, TARGET);
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
         verifyNoInteractions(idp, history, keys);
     }
 
@@ -192,7 +192,7 @@ class CurrentCallerTest {
                     HmacSecretDigest.LINK_CODE_CONTEXT);
             DiscordLinkService.builder().profiles(profiles).codes(codes).access(access).codeDigest(digest)
                     .discordIdDigest(digest).linkCodeLifetime(Duration.ofMinutes(10)).random(new SecureRandom())
-                    .clock(clock).ids(UUID::randomUUID).build().unlink(TARGET, caller);
+                    .clock(clock).build().unlink(TARGET, caller);
         }
     }
 }

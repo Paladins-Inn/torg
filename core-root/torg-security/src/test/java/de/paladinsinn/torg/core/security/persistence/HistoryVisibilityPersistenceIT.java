@@ -43,9 +43,10 @@ class HistoryVisibilityPersistenceIT extends SecurityPersistenceTestSupport {
     @BeforeEach
     void createProfiles() {
         UserProfile profile = newProfile("syn-owner");
-        owner = profiles.save(profile, event(profile.getId(), ProfileHistoryType.CREATED)).getId();
+        owner = profiles.save(profile).getId();
+        history.append(event(owner, ProfileHistoryType.CREATED));
         UserProfile other = newProfile("syn-creator");
-        creator = profiles.save(other, event(other.getId(), ProfileHistoryType.CREATED)).getId();
+        creator = profiles.save(other).getId();
         int second = 1;
         for (HistoryVisibility visibility : HistoryVisibility.values()) {
             history.append(new ProfileHistoryEvent(UUID.randomUUID(), owner, creator, ProfileHistoryType.NOTE,
@@ -90,7 +91,7 @@ class HistoryVisibilityPersistenceIT extends SecurityPersistenceTestSupport {
     @Test
     void theListOfThePublicProfilesKeepsTheOwnProfile() {
         UserProfile candidate = newProfile("syn-public").withDetails("SYN public", true, null, null, CLOCK);
-        UserProfile visible = profiles.save(candidate, event(candidate.getId(), ProfileHistoryType.CREATED));
+        UserProfile visible = profiles.save(candidate);
         UserProfileFilter wanted = new UserProfileFilter(null, "syn", false, false);
 
         assertThat(profiles.find(wanted.publicFor(null), FIRST).content()).extracting(UserProfile::getId)

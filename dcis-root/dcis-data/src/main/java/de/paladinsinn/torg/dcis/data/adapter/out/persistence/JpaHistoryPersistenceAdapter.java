@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.HistoryEntryRepository;
 import de.paladinsinn.torg.dcis.data.repository.HistoryEntrySpecifications;
@@ -24,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -32,7 +32,7 @@ import java.util.UUID;
  * JPA implementation of the {@link HistoryPersistencePort} (ADR-053).
  *
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean. Appending
- * joins the transaction of the change it records.</p>
+ * joins the transaction of the caller.</p>
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -53,19 +53,23 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
     }
 
     @Override
-    @Transactional
-    public int pseudonymize(final HistoryPseudonymization pseudonymization) {
-        int count = repository.pseudonymize(pseudonymization.ownerType(), pseudonymization.ownerId(),
-                pseudonymization.formerCreator(), pseudonymization.data(),
-                pseudonymization.modified());
-        log.debug("Pseudonymized history entries. owner={}, count={}", pseudonymization.ownerId(), count);
-        return count;
-    }
-
-    @Override
     public List<HistoryEntry> findByCreator(final HistoryOwnerType ownerType, final UUID ownerId, final UUID creator) {
         return repository.findByOwnerTypeAndOwnerIdAndCreator(ownerType, ownerId, creator).stream()
                 .map(mapper::toDomain).toList();
+    }
+
+    @Override
+    @Transactional
+    public Set<UUID> lockProfiles(final Set<UUID> profiles) {
+        Set<UUID> missing = new HashSet<>(profiles);
+        repository.lockProfiles(profiles).forEach(missing::remove);
+        return missing;
+    }
+
+    @Override
+    @Transactional
+    public boolean lockErasedOperative(final UUID operative, final Integer version) {
+        return repository.lockErasedOperative(operative, version == null ? -1 : version).orElse(false);
     }
 
     @Override

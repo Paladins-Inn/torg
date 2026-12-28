@@ -15,9 +15,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Driven port: the history of the user profiles (ADR-053, ADR-064), table {@code torg_user_profile_history}. The events
- * of a change are written with the change ({@link UserProfilePersistencePort#save}, {@link ApiKeyPersistencePort}); a
- * manual entry is written on its own ({@link #append}).
+ * Driven port: the history of the user profiles (ADR-053, ADR-064), table {@code torg_user_profile_history}. The history
+ * recorder writes the entries of the changes from their events, and the use case of the manual entries writes those; no
+ * other use case writes the history.
  */
 public interface ProfileHistoryPersistencePort {
     /**
@@ -40,8 +40,16 @@ public interface ProfileHistoryPersistencePort {
                                             PageRequest request);
 
     /**
-     * Stores an event that changes nothing else, for example a manual entry (ADR-053); it joins the transaction of the
-     * use case.
+     * Locks profiles against their purge until the end of the transaction (ADR-053): a purge that starts now finds the
+     * entries that the transaction stores, and one that already runs is waited for.
+     *
+     * @param profiles the ids of profiles; not empty.
+     * @return the ids of them that no longer exist.
+     */
+    Set<UUID> lockProfiles(Set<UUID> profiles);
+
+    /**
+     * Stores an entry (ADR-053); it joins the transaction of the caller. Storing the same entry again changes nothing.
      *
      * @param event the event.
      * @return the stored event.

@@ -5,9 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
-import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.application.port.out.ProfileHistoryPort;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
@@ -26,6 +25,7 @@ import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,11 +35,13 @@ import org.mockito.quality.Strictness;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.CLOCK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -76,6 +78,12 @@ class HistoryRecorderTest {
         when(profiles.append(any())).thenAnswer(call -> call.getArgument(0));
     }
 
+    /** What the adapter does after the commit of the use case. */
+    private List<HistoryEntry> record(final HistoryEvent event) {
+        PendingHistory pending = recorder.record(event);
+        return pending.store(pending.occurredAt());
+    }
+
     private static HistoryEvent event(final UUID actor, final String text, final EventHistoryEntry... entries) {
         return new MissionEvent(DcisChange.UPDATED, Mission.builder().id(MISSION_ID).build(),
                 EventHistory.of(actor, text, entries));
@@ -98,7 +106,7 @@ class HistoryRecorderTest {
     void theDefaultTextNamesTheOwnerTypeByItsDisplayNameAndKeepsOtherArgumentsAsTheyAre() {
         UUID other = UUID.randomUUID();
 
-        List<HistoryEntry> result = recorder.record(event(ACTOR, null,
+        List<HistoryEntry> result = record(event(ACTOR, null,
                 entry(HistoryOwnerType.MISSION, MISSION_ID, true, HistoryOwnerType.MISSION, other, 3)));
 
         assertThat(result).singleElement().satisfies(stored -> {
@@ -115,7 +123,7 @@ class HistoryRecorderTest {
 
     @Test
     void theTextOfTheUserReplacesOnlyReplaceableEntriesAndIsStripped() {
-        List<HistoryEntry> result = recorder.record(event(ACTOR, "  SYN text  ",
+        List<HistoryEntry> result = record(event(ACTOR, "  SYN text  ",
                 entry(HistoryOwnerType.MISSION, MISSION_ID, true),
                 entry(HistoryOwnerType.BRIEFING, UUID.randomUUID(), false)));
 
@@ -126,7 +134,7 @@ class HistoryRecorderTest {
     @Test
     void aBlankOrMissingTextKeepsTheDefaultText() {
         for (String text : new String[] {null, "", "   "}) {
-            List<HistoryEntry> result = recorder.record(event(ACTOR, text,
+            List<HistoryEntry> result = record(event(ACTOR, text,
                     entry(HistoryOwnerType.MISSION, MISSION_ID, true)));
 
             assertThat(result).extracting(HistoryEntry::getData)
@@ -144,7 +152,7 @@ class HistoryRecorderTest {
     void anAssignmentWritesTwoEntriesOfTheOperativeAndOneOfEachUserProfile() {
         UUID operative = UUID.randomUUID();
 
-        List<HistoryEntry> result = recorder.record(assigned(operative, FORMER, " SYN text "));
+        List<HistoryEntry> result = record(assigned(operative, FORMER, " SYN text "));
 
         assertThat(result).extracting(HistoryEntry::getOwnerType, HistoryEntry::getOwnerId, HistoryEntry::getType,
                 HistoryEntry::getCreator, HistoryEntry::getData).containsExactly(
@@ -160,14 +168,13 @@ class HistoryRecorderTest {
         verify(persistence).append(result.get(1));
         verify(profiles).append(result.get(2));
         verify(profiles).append(result.get(3));
-        verify(persistence, never()).pseudonymize(any());
     }
 
     @Test
     void anAssignmentWithoutFormerOwnerWritesNoEntryForOne() {
         UUID operative = UUID.randomUUID();
 
-        List<HistoryEntry> result = recorder.record(assigned(operative, null, null));
+        List<HistoryEntry> result = record(assigned(operative, null, null));
 
         assertThat(result).extracting(HistoryEntry::getOwnerId).containsExactly(operative, operative, PROFILE_ID);
         assertThat(result.get(0).getData()).isEqualTo("history.default.owner_assigned[history.owner.operative[]]");
@@ -176,10 +183,10 @@ class HistoryRecorderTest {
 
     @Test
     void theActorIsTheCreatorOfEveryEntryAndNobodyWritesForTheOrganisation() {
-        List<HistoryEntry> byActor = recorder.record(event(ACTOR, null,
+        List<HistoryEntry> byActor = record(event(ACTOR, null,
                 entry(HistoryOwnerType.MISSION, MISSION_ID, true),
                 entry(HistoryOwnerType.BRIEFING, UUID.randomUUID(), false)));
-        List<HistoryEntry> byOrganisation = recorder.record(event(null, null,
+        List<HistoryEntry> byOrganisation = record(event(null, null,
                 entry(HistoryOwnerType.MISSION, MISSION_ID, true)));
 
         assertThat(byActor).extracting(HistoryEntry::getCreator).containsExactly(ACTOR, ACTOR);
@@ -190,7 +197,7 @@ class HistoryRecorderTest {
     void theEntriesOfUserProfilesGoToTheSharedProfileAndAllOthersToTheHistoryOfTheDcis() {
         UUID operative = UUID.randomUUID();
 
-        List<HistoryEntry> result = recorder.record(event(ACTOR, null,
+        List<HistoryEntry> result = record(event(ACTOR, null,
                 entry(HistoryOwnerType.MISSION, MISSION_ID, false),
                 entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false),
                 entry(HistoryOwnerType.OPERATIVE, operative, false)));
@@ -212,7 +219,7 @@ class HistoryRecorderTest {
                 HistoryType.PRIVATE, "SYN stored by the profile", CLOCK);
         when(profiles.append(any())).thenReturn(fromProfiles);
 
-        List<HistoryEntry> result = recorder.record(event(ACTOR, null,
+        List<HistoryEntry> result = record(event(ACTOR, null,
                 entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false)));
 
         assertThat(result).containsExactly(fromProfiles);
@@ -220,36 +227,116 @@ class HistoryRecorderTest {
 
     @Test
     void anEventWithoutEntriesWritesNothing() {
-        assertThat(recorder.record(event(ACTOR, "SYN text"))).isEmpty();
+        assertThat(record(event(ACTOR, "SYN text"))).isEmpty();
 
         verify(persistence, never()).append(any());
         verify(profiles, never()).append(any());
     }
 
     @Test
-    void thePseudonymizationRewritesTheEntriesOfTheFormerOwnerBeforeTheEntryIsAppended() {
-        EventHistoryEntry requested = HistoryEntries.pseudonymization(
-                new HistoryOwner(HistoryOwnerType.OPERATIVE, MISSION_ID, FORMER));
-        when(persistence.pseudonymize(any())).thenReturn(4);
+    void nothingIsWrittenBeforeTheCommitAndTheEntriesKeepTheTimeOfTheEvent() {
+        PendingHistory pending = recorder.record(event(ACTOR, null, entry(HistoryOwnerType.MISSION, MISSION_ID, true),
+                entry(HistoryOwnerType.MISSION, MISSION_ID, false)));
 
-        List<HistoryEntry> result = recorder.record(event(null, "SYN text of the user", requested));
+        verify(persistence, never()).append(any());
+        assertThat(pending.occurredAt()).isEqualTo(ServiceFixtures.NOW.toInstant());
+        assertThat(pending.actor()).isEqualTo(ACTOR);
+        assertThat(pending.requested()).hasSize(2);
 
-        assertThat(result).singleElement().satisfies(stored -> {
-            // The text of the user never replaces the entry of a pseudonymization.
-            assertThat(stored.getData()).isEqualTo("history.default.deleted[history.owner.operative[]]");
-            assertThat(stored.getCreator()).isNull();
-        });
-        InOrder order = inOrder(persistence);
-        order.verify(persistence).pseudonymize(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, MISSION_ID,
-                FORMER, HistoryEntry.PSEUDONYMIZED_DATA, ServiceFixtures.NOW));
-        order.verify(persistence).append(result.getFirst());
+        List<HistoryEntry> stored = pending.store(pending.occurredAt());
+        assertThat(stored).extracting(HistoryEntry::getCreated).as("a microsecond keeps the order")
+                .containsExactly(ServiceFixtures.NOW, ServiceFixtures.NOW.plusNanos(1000));
+        assertThat(stored).noneMatch(HistoryEntry::isLegal);
+        assertThat(pending.store(pending.occurredAt())).as("a repetition stores the same entries")
+                .extracting(HistoryEntry::getId).containsExactlyElementsOf(stored.stream().map(HistoryEntry::getId)
+                        .toList());
     }
 
     @Test
-    void anEntryWithoutFormerOwnerRewritesNothing() {
-        recorder.record(event(ACTOR, null, entry(HistoryOwnerType.MISSION, MISSION_ID, true)));
+    void aTextThatTheDatabaseRefusesIsReplacedByTheDefaultTextOnce() {
+        PendingHistory pending = recorder.record(event(ACTOR, "SYN text", entry(HistoryOwnerType.MISSION, MISSION_ID, true),
+                entry(HistoryOwnerType.BRIEFING, MISSION_ID, false)));
+        HistoryEntry refused = pending.store(pending.occurredAt()).getFirst();
 
-        verify(persistence, never()).pseudonymize(any());
+        assertThat(pending.dropUserText()).singleElement().satisfies(
+                changed -> assertThat(changed.ownerType()).isEqualTo(HistoryOwnerType.MISSION));
+        assertThat(pending.dropUserText()).as("nothing is left to replace").isEmpty();
+
+        HistoryEntry stored = pending.store(pending.occurredAt()).getFirst();
+        assertThat(stored.getId()).isEqualTo(refused.getId());
+        assertThat(stored.getData()).isEqualTo("history.default.modified[]");
+        assertThat(stored.getCreator()).isEqualTo(ACTOR);
+        assertThat(recorder.record(event(ACTOR, null, entry(HistoryOwnerType.MISSION, MISSION_ID, true))).dropUserText())
+                .as("no text of a user").isEmpty();
+    }
+
+    @Test
+    void anEntryOfAnOperativeThatWasDeletedMeanwhileKeepsNoTextOfTheUser() {
+        UUID operative = UUID.randomUUID();
+        OperativeEvent saved = new OperativeEvent(DcisChange.UPDATED, Operative.builder().id(operative).version(4)
+                .name("Syn Runner").build(), EventHistory.of(ACTOR, "Renamed from Old Name",
+                entry(HistoryOwnerType.OPERATIVE, operative, true)));
+        assertThat(record(saved)).extracting(HistoryEntry::getData).containsExactly("Renamed from Old Name");
+
+        when(persistence.lockErasedOperative(operative, 4)).thenReturn(true);
+
+        assertThat(record(saved)).singleElement().satisfies(stored -> {
+            assertThat(stored.getData()).isEqualTo("history.default.modified[]");
+            assertThat(stored.getCreator()).as("the creator exists").isEqualTo(ACTOR);
+        });
+    }
+
+    @Test
+    void anEntryOfAPurgedUserProfileNamesNobodyAndAPurgedProfileGetsNoEntry() {
+        when(persistence.lockProfiles(any())).thenReturn(Set.of(ACTOR));
+
+        List<HistoryEntry> result = record(event(ACTOR, "SYN text", entry(HistoryOwnerType.MISSION, MISSION_ID, true),
+                entry(HistoryOwnerType.USER_PROFILE, ACTOR, false), entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false)));
+
+        assertThat(result).extracting(HistoryEntry::getOwnerId).containsExactly(MISSION_ID, PROFILE_ID);
+        assertThat(result).extracting(HistoryEntry::getCreator).containsOnlyNulls();
+        assertThat(result.getFirst().getData()).isEqualTo("history.default.modified[]");
+        verify(persistence).lockProfiles(Set.of(ACTOR, PROFILE_ID));
+    }
+
+    @Test
+    void anEntryWithoutProfilesLocksNone() {
+        record(event(null, null, entry(HistoryOwnerType.MISSION, MISSION_ID, true)));
+
+        verify(persistence, never()).lockProfiles(any());
+        verify(persistence, never()).lockErasedOperative(any(), any());
+    }
+
+    @Test
+    void theLegalEntriesAreWrittenAtOnceAndTheOthersLater() {
+        EventHistoryEntry legal = entry(HistoryOwnerType.OPERATIVE, MISSION_ID, false).asLegal();
+
+        PendingHistory pending = recorder.record(event(ACTOR, "SYN text of the user",
+                entry(HistoryOwnerType.MISSION, MISSION_ID, true), legal));
+
+        ArgumentCaptor<HistoryEntry> written = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence).append(written.capture());
+        assertThat(written.getValue().isLegal()).isTrue();
+        assertThat(written.getValue().getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
+        assertThat(written.getValue().getData()).as("never the text of the user").isEqualTo("history.default.modified[]");
+        assertThat(written.getValue().getCreated()).isEqualTo(ServiceFixtures.NOW);
+        assertThat(pending.requested()).singleElement().satisfies(
+                ordinary -> assertThat(ordinary.ownerType()).isEqualTo(HistoryOwnerType.MISSION));
+        assertThat(pending.occurredAt()).isEqualTo(ServiceFixtures.NOW.plusNanos(1000).toInstant());
+    }
+
+    @Test
+    void aLegalEntryThatCannotBeWrittenStopsTheAction() {
+        IllegalStateException failure = new IllegalStateException("db");
+        when(persistence.append(any())).thenThrow(failure);
+
+        assertThatThrownBy(() -> recorder.record(event(ACTOR, null,
+                entry(HistoryOwnerType.OPERATIVE, MISSION_ID, false).asLegal())))
+                .isInstanceOfSatisfying(LegalEntryNotWrittenException.class, refused -> {
+                    assertThat(refused.getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
+                    assertThat(refused.getOwnerId()).isEqualTo(MISSION_ID);
+                    assertThat(refused).hasCause(failure).hasMessageContaining(MISSION_ID.toString());
+                });
     }
 
     @Test
@@ -261,7 +348,7 @@ class HistoryRecorderTest {
             entries[i] = entry(HistoryOwnerType.FACTION, ids.get(i), false);
         }
 
-        List<HistoryEntry> result = recorder.record(event(ACTOR, null, entries));
+        List<HistoryEntry> result = record(event(ACTOR, null, entries));
 
         assertThat(result).extracting(HistoryEntry::getOwnerId).containsExactlyElementsOf(ids);
     }
@@ -271,7 +358,7 @@ class HistoryRecorderTest {
         when(profiles.appendChange(any())).thenAnswer(call -> call.getArgument(0));
         UUID other = UUID.randomUUID();
 
-        List<HistoryEntry> result = recorder.record(new UserProfileDataEvent(DcisChange.UPDATED,
+        List<HistoryEntry> result = record(new UserProfileDataEvent(DcisChange.UPDATED,
                 UserProfile.builder().id(PROFILE_ID).build(), EventHistory.of(ACTOR, null,
                 entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false),
                 entry(HistoryOwnerType.USER_PROFILE, other, false),
@@ -286,7 +373,7 @@ class HistoryRecorderTest {
 
     @Test
     void theEntryOfAProfileInAnotherEventIsANote() {
-        List<HistoryEntry> result = recorder.record(event(ACTOR, null,
+        List<HistoryEntry> result = record(event(ACTOR, null,
                 entry(HistoryOwnerType.USER_PROFILE, PROFILE_ID, false)));
 
         verify(profiles).append(result.getFirst());

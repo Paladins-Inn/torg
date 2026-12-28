@@ -136,6 +136,7 @@ class ApiExceptionHandler {
 	{method} +invalidFaction ( exception : InvalidFactionException ) : ResponseEntity
 	{method} +invalidMission ( exception : InvalidMissionException ) : ResponseEntity
 	{method} +invalidUserProfile ( exception : InvalidUserProfileException ) : ResponseEntity
+	{method} +legalEntryNotWritten ( exception : LegalEntryNotWrittenException ) : ResponseEntity
 	{method} +missionNotFound ( exception : MissionNotFoundException ) : ResponseEntity
 	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
 	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
@@ -2854,7 +2855,7 @@ class DiscordSecurityConfig {
 class DomainEventConfiguration {
 	{method} +actionToastListener ( publisher : ApplicationEventPublisher ) : ActionToastListener
 	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
-	{method} +historyEventListener ( recorder : HistoryRecorder ) : HistoryEventListener
+	{method} +historyEventListener ( recorder : HistoryRecorder , writer : HistoryWriter ) : HistoryEventListener
 	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
 	{method} +profileHistoryPort ( history : ProfileHistoryPersistencePort ) : ProfileHistoryPort
 }
@@ -3754,6 +3755,11 @@ class HistoryApiMapperImpl {
 }
 
 
+class HistoryBoundaryConfiguration {
+	{method}  {static} ~historyBoundaryAdvisor ( transactions : BeanFactoryTransactionAttributeSourceAdvisor , beans : BeanFactory ) : Advisor
+}
+
+
 class HistoryEntryDto {
 	{field} -created : OffsetDateTime
 	{field} -creator : UUID
@@ -3790,6 +3796,8 @@ class HistoryEntryWriteDto {
 
 class HistoryEventListener {
 	{field} -recorder : HistoryRecorder
+	{field} -writer : HistoryWriter
+	{method}  {static} -kind ( type : HistoryOwnerType ) : String
 	{method} +on ( event : HistoryEvent ) : void
 }
 
@@ -4087,6 +4095,14 @@ class LegacyImageImportProperties {
 	{method} -legacy ( binder : Binder , name : String , type : Bindable ) : Optional
 	{method} ~merge ( properties : RemoteImageImportProperties ) : void
 	{method} +postProcessAfterInitialization ( bean : Object , beanName : String ) : Object
+}
+
+
+class LegalEntryPagesAdvice {
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} {static} -log : Logger
+	{method} +notWritten ( exception : LegalEntryNotWrittenException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
@@ -6410,7 +6426,6 @@ class SharedUserProfileDirectory {
 	{field} {static} -BY_NAME : Comparator
 	{field} -clock : Clock
 	{field} -extensions : UserProfileExtensionPersistencePort
-	{field} -history : ProfileHistoryPersistencePort
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
 	{method} -filterOf ( search : UserProfileSearch ) : UserProfileFilter
@@ -6863,7 +6878,7 @@ class UserProfileCommanderFactionsWriteDto {
 
 class UserProfileConfiguration {
 	{method} +loginTimeZoneSource ( browserTimeZone : BrowserTimeZone ) : LoginTimeZoneSource
-	{method} +userProfileDirectory ( profiles : UserProfilePersistencePort , history : ProfileHistoryPersistencePort , extensions : UserProfileExtensionPersistencePort , dcisClock : Clock ) : SharedUserProfileDirectory
+	{method} +userProfileDirectory ( profiles : UserProfilePersistencePort , extensions : UserProfileExtensionPersistencePort , dcisClock : Clock ) : SharedUserProfileDirectory
 	{method} +userProfileExtensionAdapter ( blacklists : UserProfileBlacklistRepository , factions : UserProfileCommanderFactionRepository ) : JpaUserProfileExtensionAdapter
 	{method} +userProfileService ( persistence : UserProfilePersistencePort , events : DcisEventPort , dcisClock : Clock , catalog : CatalogReferencePort , arbitrations : ObjectProvider ) : UserProfileService
 }
@@ -7284,6 +7299,8 @@ InteractionResponse *--  Message : data
 Layout "1" o-- "0..*"  Placement : placements
 Layout "1" o-- "0..*"  Tick : ticks
 Layout *--  Unit : unit
+LegalEntryPagesAdvice *--  DcisViewMapper : views
+LegalEntryPagesAdvice *--  FactionSelection : selection
 LinkListView "1" o-- "0..*"  LinkRow : rows
 LinkListView *--  Paging : paging
 ListView "1" o-- "0..*"  Option : clearances

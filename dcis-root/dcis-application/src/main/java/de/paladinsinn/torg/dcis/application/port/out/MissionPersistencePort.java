@@ -45,7 +45,7 @@ public interface MissionPersistencePort {
 
     /**
      * Stores the mission. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * the central history recorder writes the history entries after the commit (ADR-053).
      *
      * @param mission the mission to create or update.
      * @return the persisted mission.

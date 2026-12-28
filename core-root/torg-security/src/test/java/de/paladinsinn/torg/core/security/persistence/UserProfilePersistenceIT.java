@@ -59,7 +59,9 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
     private EntityManagerFactory entityManagerFactory;
 
     private UserProfile save(final UserProfile profile) {
-        return adapter.save(profile, event(profile.getId(), ProfileHistoryType.CREATED));
+        UserProfile stored = adapter.save(profile);
+        history.append(event(profile.getId(), ProfileHistoryType.CREATED));
+        return stored;
     }
 
     private String column(final String column, final UUID id) {
@@ -128,8 +130,7 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
 
         UserProfile changed = adapter.save(stored.withRoles(Set.of("chief-editor"), CLOCK)
                 .withDetails("SYN Renamed", true, "Europe/Paris", Map.of("secret-note", "SYN secret"), CLOCK)
-                .lock(CLOCK).toBuilder().subject("sub-ignored").issuer("https://ignored.example.invalid").build(),
-                event(stored.getId(), ProfileHistoryType.MODIFIED));
+                .lock(CLOCK).toBuilder().subject("sub-ignored").issuer("https://ignored.example.invalid").build());
 
         assertThat(changed.getRoles()).containsExactly("chief-editor");
         assertThat(changed.getName()).isEqualTo("SYN Renamed");
@@ -145,25 +146,24 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
                 .as("an unchanged encrypted attribute keeps its cipher text").isEqualTo(cipherText);
 
         UserProfile again = adapter.save(changed.withDetails("SYN Renamed", true, null,
-                Map.of("secret-note", "SYN new secret"), CLOCK), event(stored.getId(), ProfileHistoryType.MODIFIED));
+                Map.of("secret-note", "SYN new secret"), CLOCK));
         assertThat(again.getAttributes()).containsExactly(Map.entry("secret-note", "SYN new secret"));
         assertThat(jdbc.queryForObject("SELECT value FROM torg_user_profile_attribute"
                 + " WHERE user_profile_id = ? AND name = 'secret-note'", String.class, stored.getId()))
                 .startsWith("v1:test:").isNotEqualTo(cipherText);
-        assertThat(history.findByProfile(stored.getId(), FIRST).totalElements()).isEqualTo(3);
+        assertThat(history.findByProfile(stored.getId(), FIRST).totalElements())
+                .as("the history comes from the events of the use cases").isOne();
     }
 
     @Test
     void aStaleOrVanishedProfileIsRefused() {
         UserProfile stored = save(newProfile("syn-owner"));
-        UserProfile changed = adapter.save(stored.withRetentionHold(true, CLOCK),
-                event(stored.getId(), ProfileHistoryType.RETENTION_HOLD_SET));
+        UserProfile changed = adapter.save(stored.withRetentionHold(true, CLOCK));
 
-        assertThatThrownBy(() -> adapter.save(stored.withRetentionHold(false, CLOCK),
-                event(stored.getId(), ProfileHistoryType.RETENTION_HOLD_RELEASED)))
+        assertThatThrownBy(() -> adapter.save(stored.withRetentionHold(false, CLOCK)))
                 .isInstanceOf(ConcurrentChangeException.class);
         jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", stored.getId());
-        assertThatThrownBy(() -> adapter.save(changed, event(stored.getId(), ProfileHistoryType.MODIFIED)))
+        assertThatThrownBy(() -> adapter.save(changed))
                 .isInstanceOf(ConcurrentChangeException.class);
     }
 
@@ -233,12 +233,11 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
         UserProfile open = save(newProfile("syn-open"));
         keys.create(ApiKey.builder().id(UUID.randomUUID()).ownerProfileId(due.getId()).prefix("torg_syn")
                 .secretHash("1".repeat(64)).digestKeyId("test").expires(now().plusSeconds(60)).created(now())
-                .modified(now()).rateLimit(ApiKey.UNLIMITED).build(),
-                event(due.getId(), ProfileHistoryType.API_KEY_CREATED));
+                .modified(now()).rateLimit(ApiKey.UNLIMITED).build());
         codes.replace(new LinkCode("2".repeat(64), due.getId(), LinkCode.DISCORD, now().plusSeconds(60)));
         // An event of the open profile that the due profile caused, for example an admin change.
-        adapter.save(open.withRetentionHold(false, CLOCK), ProfileHistoryEvent.of(UUID.randomUUID(), open.getId(),
-                due.getId(), ProfileHistoryType.MODIFIED, null, CLOCK));
+        history.append(ProfileHistoryEvent.of(UUID.randomUUID(), open.getId(), due.getId(), ProfileHistoryType.MODIFIED,
+                null, CLOCK));
 
         assertThat(adapter.purge(now())).containsExactly(due.getId());
 
@@ -280,7 +279,7 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
     }
 
     @Test
-    void aChangeWithoutHistoryEventGrowsTheVersionWritesNoEventAndRefusesStaleSaves() {
+    void aChangeGrowsTheVersionWritesNoEntryAndRefusesStaleSaves() {
         UserProfile stored = save(newProfile("syn-recorded"));
 
         UserProfile changed = adapter.save(stored.withRetentionHold(true, CLOCK));
@@ -288,7 +287,7 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
         assertThat(changed.isRetentionHold()).isTrue();
         assertThat(changed.getVersion()).isGreaterThan(stored.getVersion());
         assertThat(history.findByProfile(stored.getId(), FIRST).totalElements())
-                .as("the caller writes the history event of the change").isOne();
+                .as("the entry of the change comes from its event").isOne();
         assertThatThrownBy(() -> adapter.save(stored.withRetentionHold(false, CLOCK)))
                 .isInstanceOf(ConcurrentChangeException.class);
     }

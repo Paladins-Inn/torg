@@ -61,9 +61,8 @@ public interface UserProfilePersistencePort {
 
     /**
      * Stores the data that only the DCIS keeps (the blacklist and the commander factions); joins the transaction of the
-     * use case. The use case publishes the domain event of the change in the same transaction, and the history
-     * recorder writes its entry into the history of the shared profile, so the change and its entry are stored together
-     * or not at all (ADR-053, ADR-064). The version of the shared profile grows, so a concurrent change of another
+     * use case. The use case publishes the domain event of the change, and the history recorder writes its entry into the
+     * history of the shared profile after the commit (ADR-053, ADR-064). The version of the shared profile grows, so a concurrent change of another
      * editor is refused (optimistic locking). Every other field of the profile is ignored: {@code torg-security} owns
      * it.
      *

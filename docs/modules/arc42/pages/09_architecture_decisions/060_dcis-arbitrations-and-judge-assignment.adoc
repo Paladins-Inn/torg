@@ -124,7 +124,7 @@ The specification leaves these questions open:
   * `ArbitrationCreated`, `ArbitrationJudgeAssigned`, and `ArbitrationWithoutJudge` inform later listeners, for
     example the notifications of {adr-055}: the parties, the new judge, and the admins when no judge is free.
   * `ArbitrationEvent(change, arbitration, history)`: every change of an arbitration with its full state and its
-    history entries; the `HistoryRecorder` writes the entries ({adr-053}), and the events of the event catalogue
+    history entries; the `HistoryRecorder` writes the entries after the commit ({adr-053}), and the events of the event catalogue
     leave the DCIS from it ({adr-003}). The change `CONCLUDED` (the first judgment) and the change `DELETED` also
     drive the notifications of {adr-055}, with the acting profile of `history`. There is no separate event for the
     judgment, so each case notifies once.
@@ -151,9 +151,11 @@ The specification leaves these questions open:
   `SpringDcisEventAdapter` of the module `dcis` publishes them as Spring events. The listener
   `ArbitrationEventListener` calls the driving port `ArbitrationAssignmentCommand` synchronously, in the thread and the
   transaction of the publishing use case. There is no `@Async`: the tenant and security context stay with the call
-  (constitution section II), and a failing listener rolls the change back. A role change at Keycloak is then set back by
+  (constitution section II), and a failing listener rolls the change back. The history is the exception: its entries
+  follow the commit and never roll a change back ({adr-053}). A role change at Keycloak is then set back by
   the compensation of {adr-056}.
-. **History.** The history of an arbitration follows {adr-053} with the owner type `ARBITRATION`. Nobody controls an
+. **History.** The history of an arbitration follows {adr-053} with the owner type `ARBITRATION`: every entry, those of
+  the automatic steps included, comes from an `ArbitrationEvent`. Nobody controls an
   arbitration in the sense of {adr-053}. The use cases write `Created`, `Modified`, `Deleted`, and `Restored
   arbitration`, `Concluded arbitration` for the first judgment, and `Assigned preceding judge <id>`. A removed judge
   writes `Removed preceding judge <id>, who no longer holds the role JUDGE` or `Removed preceding judge <id> because of
@@ -217,6 +219,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| The history entries of an arbitration follow the commit of the change and never prevent it ({adr-053}).
 | 2026-12-27
 | The purge of a user profile removes it from the arbitrations: as judge, as starter, as party, and from the
   arbitration-blocklists ({adr-064}).

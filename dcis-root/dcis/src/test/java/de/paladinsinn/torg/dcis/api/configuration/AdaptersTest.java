@@ -22,12 +22,15 @@ import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.HistoryEntries;
 import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.application.service.PendingHistory;
 import de.paladinsinn.torg.dcis.domain.event.BriefingEvent;
 import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
+import de.paladinsinn.torg.dcis.domain.event.HistoryEvent;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.Test;
@@ -200,6 +203,12 @@ class AdaptersTest {
                 .isNotEqualTo(action.key()).isNotBlank();
     }
 
+    /** The entries of the event, stored as after the commit of its use case. */
+    private static List<HistoryEntry> recorded(final HistoryRecorder recorder, final HistoryEvent event) {
+        PendingHistory pending = recorder.record(event);
+        return pending.store(pending.occurredAt());
+    }
+
     @Test
     void theDefaultTextsOfTheCampaignObjectsNameTheTypeOrTheOperative() {
         HistoryService service = new HistoryService(
@@ -223,7 +232,7 @@ class AdaptersTest {
                 .isEqualTo("Created note to operatives");
         assertThat(List.of(HistoryAction.REGISTERED, HistoryAction.CONFIRMED, HistoryAction.DECLINED,
                 HistoryAction.UNREGISTERED, HistoryAction.DEBRIEFED).stream()
-                .map(action -> recorder.record(new BriefingEvent(DcisChange.REGISTRATION_CHANGED,
+                .map(action -> recorded(recorder, new BriefingEvent(DcisChange.REGISTRATION_CHANGED,
                         Briefing.builder().id(briefing.id()).build(), EventHistory.of(caller.profileId(), null,
                                 HistoryEntries.participation(briefing, action, operative)))).getFirst().getData()))
                 .containsExactly(
@@ -242,11 +251,11 @@ class AdaptersTest {
         de.paladinsinn.torg.dcis.domain.model.UserProfile changed =
                 de.paladinsinn.torg.dcis.domain.model.UserProfile.builder().id(profile).build();
 
-        assertThat(recorder.record(new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
+        assertThat(recorded(recorder, new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
                 null, HistoryEntries.commanderFactions(profile, new java.util.TreeSet<>(Set.of("syn-beta",
                         "syn-alpha")), Set.of())))).getFirst().getData())
                 .isEqualTo("Changed commander factions: added [syn-alpha, syn-beta]; removed []");
-        assertThat(recorder.record(new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
+        assertThat(recorded(recorder, new UserProfileDataEvent(DcisChange.UPDATED, changed, EventHistory.of(profile,
                 null, HistoryEntries.change(new HistoryOwner(HistoryOwnerType.USER_PROFILE, profile, profile),
                         HistoryAction.MODIFIED)))).getFirst().getData())
                 .isEqualTo("Modified user profile");

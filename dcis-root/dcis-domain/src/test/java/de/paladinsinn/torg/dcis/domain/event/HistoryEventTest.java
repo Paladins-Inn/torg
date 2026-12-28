@@ -19,6 +19,7 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -28,6 +29,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,17 +44,13 @@ class HistoryEventTest {
     private static final EventHistory HISTORY = EventHistory.of(ACTOR, "Synthetic text", ENTRY);
 
     @Test
-    void theEntryCopiesItsArgumentsAndCanPseudonymize() {
+    void theEntryCopiesItsArguments() {
         List<Object> arguments = new ArrayList<>(List.of("a"));
         EventHistoryEntry entry = new EventHistoryEntry(HistoryOwnerType.OPERATIVE, OWNER, HistoryType.PRIVATE,
-                "key", arguments, false, null);
+                "key", arguments, false, false, false);
         arguments.add("b");
 
         assertThat(entry.arguments()).containsExactly("a");
-        assertThat(entry.pseudonymizedCreator()).isNull();
-        EventHistoryEntry rewriting = entry.pseudonymizing(ACTOR);
-        assertThat(rewriting.pseudonymizedCreator()).isEqualTo(ACTOR);
-        assertThat(rewriting).usingRecursiveComparison().ignoringFields("pseudonymizedCreator").isEqualTo(entry);
         assertThatThrownBy(() -> entry.arguments().add("c")).isInstanceOf(UnsupportedOperationException.class);
         assertThat(ENTRY.replaceable()).isTrue();
         assertThat(ENTRY.arguments()).containsExactly(HistoryOwnerType.MISSION);
@@ -62,8 +60,22 @@ class HistoryEventTest {
     void anEntryCanHaveNoCreator() {
         assertThat(ENTRY.withoutCreator()).isFalse();
         assertThat(ENTRY.anonymous().withoutCreator()).isTrue();
-        assertThat(ENTRY.anonymous().pseudonymizing(ACTOR).withoutCreator()).isTrue();
         assertThat(ENTRY.anonymous()).usingRecursiveComparison().ignoringFields("withoutCreator").isEqualTo(ENTRY);
+    }
+
+    @Test
+    void aLegalEntryHasAFixedTextAndBelongsToADataObjectOfTheDcis() {
+        EventHistoryEntry fixed = EventHistoryEntry.of(HistoryOwnerType.OPERATIVE, OWNER, HistoryType.PRIVATE, "key",
+                false);
+
+        assertThat(fixed.legal()).isFalse();
+        assertThat(fixed.asLegal().legal()).isTrue();
+        assertThat(fixed.asLegal()).usingRecursiveComparison().ignoringFields("legal").isEqualTo(fixed);
+        assertThat(fixed.anonymous().asLegal()).isEqualTo(fixed.asLegal().anonymous());
+        assertThatIllegalArgumentException().as("a text of the user").isThrownBy(ENTRY::asLegal);
+        EventHistoryEntry ofProfile = EventHistoryEntry.of(HistoryOwnerType.USER_PROFILE, OWNER, HistoryType.PRIVATE,
+                "key", false);
+        assertThatIllegalArgumentException().isThrownBy(ofProfile::asLegal);
     }
 
     @Test
@@ -86,7 +98,7 @@ class HistoryEventTest {
                 () -> EventHistoryEntry.of(HistoryOwnerType.MISSION, OWNER, null, "key", false),
                 () -> EventHistoryEntry.of(HistoryOwnerType.MISSION, OWNER, HistoryType.PUBLIC, null, false),
                 () -> new EventHistoryEntry(HistoryOwnerType.MISSION, OWNER, HistoryType.PUBLIC, "key", null, false,
-                        null));
+                        false, false));
         invalid.forEach(call -> assertThatNullPointerException().isThrownBy(call::execute));
     }
 
@@ -129,6 +141,19 @@ class HistoryEventTest {
                 .isEmpty();
         assertThat(HistoryEntry.violationsOf("historyEntry", "x".repeat(HistoryEntry.MAX_DATA_LENGTH + 1)))
                 .singleElement().satisfies(violation -> assertThat(violation.field()).isEqualTo("historyEntry"));
+    }
+
+    @Test
+    void theTextOfAnEntryHasOnlyCharactersThatCanBeStored() {
+        for (String valid : List.of("Line\r\n\tone", "Umlaut \u00e4 and \ud83d\ude00")) {
+            assertThat(HistoryEntry.violationsOf("historyEntry", valid)).as(valid).isEmpty();
+        }
+        for (String invalid : List.of("a\u0000b", "a\u001bb", "a\u0085b", "a\ud83d", "\ude00b")) {
+            assertThat(HistoryEntry.violationsOf("historyEntry", invalid))
+                    .containsExactly(Violation.of("historyEntry", Violation.CHARACTERS));
+        }
+        assertThat(HistoryEntry.violationsOf("historyEntry", "\u0000".repeat(HistoryEntry.MAX_DATA_LENGTH + 1)))
+                .extracting(Violation::code).containsExactly(Violation.LENGTH, Violation.CHARACTERS);
     }
 
     private static <T, E extends HistoryEvent> void check(

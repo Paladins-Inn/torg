@@ -56,7 +56,8 @@ import java.util.stream.Collectors;
 // The persistence of the profiles, API keys, link codes, and history: entity and repository scans and adapters;
 // the use cases in their transactions; the Spring Security building blocks and the Keycloak adapter (no security
 // filter chain).
-@Import({TorgSecurityPersistenceConfiguration.class, TorgSecurityServiceConfiguration.class,
+@Import({TorgSecurityPersistenceConfiguration.class, TorgHistoryConfiguration.class,
+        TorgSecurityServiceConfiguration.class,
         TorgSecuritySpringSecurityConfiguration.class, TorgSecurityWebConfiguration.class,
         TorgSecurityApiConfiguration.class})
 public class TorgSecurityAutoConfiguration {

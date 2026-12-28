@@ -72,7 +72,7 @@ class ProfileEventsAndRulesTest {
         profile = UserProfile.newFor(OWN_ID, new UserProfile.Identity(ISSUER, "sub-own"), "syn-own", null, null,
                 Set.of(Fixtures.JUDGE, Fixtures.HANDLER), null, clock).toBuilder().version(1L).build();
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
         when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
@@ -85,7 +85,7 @@ class ProfileEventsAndRulesTest {
     @Test
     void closingAnAccountPublishesItsRoles() {
         AccountLifecycleService lifecycle = new AccountLifecycleService(profiles, codes, access, Period.ofYears(3),
-                clock, UUID::randomUUID, events);
+                clock, events);
         assertThat(lifecycle.close(OWN_ID, JUDGE).isClosed()).as("a manager closes others").isTrue();
         UserProfileClosed closed = (UserProfileClosed) published();
         assertThat(closed.roles()).containsExactlyInAnyOrder(Fixtures.JUDGE, Fixtures.HANDLER);
@@ -95,7 +95,7 @@ class ProfileEventsAndRulesTest {
     @Test
     void closingByTheOperationsPublishesWithoutActor() {
         AccountLifecycleService lifecycle = new AccountLifecycleService(profiles, codes, access, Period.ofYears(3),
-                clock, UUID::randomUUID, events);
+                clock, events);
         assertThat(lifecycle.close(OWN_ID)).isTrue();
         assertThat(((UserProfileClosed) published()).actorProfileId()).isNull();
     }
@@ -108,7 +108,7 @@ class ProfileEventsAndRulesTest {
                 .lifetime(new ApiKeyLifetime(Period.ofYears(2), Period.ofMonths(3), Set.of(Fixtures.JUDGE)))
                 .roleCheckInterval(Duration.ofMinutes(15)).random(new SecureRandom()).clock(clock)
                 .ids(UUID::randomUUID).events(events).build();
-        when(keys.create(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(keys.create(any())).thenAnswer(call -> call.getArgument(0));
         IssuedApiKey issued = service.create(OWN_ID, new ApiKeyDetails("syn", Set.of(Fixtures.JUDGE),
                 MovingClock.START.plus(Duration.ofDays(30))), OWNER);
         when(keys.findByPrefix(issued.key().getPrefix())).thenReturn(List.of(issued.key()));
@@ -130,7 +130,7 @@ class ProfileEventsAndRulesTest {
                 .discordIdDigest(new HmacSecretDigest(Map.of("k1", Fixtures.KEY), "k1",
                         HmacSecretDigest.DISCORD_ID_CONTEXT))
                 .linkCodeLifetime(Duration.ofMinutes(10)).random(new SecureRandom()).clock(clock)
-                .ids(UUID::randomUUID).build();
+                .build();
         UserProfile linked = profile.withDiscordId("123456789012345678", "digest", clock);
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(linked));
 

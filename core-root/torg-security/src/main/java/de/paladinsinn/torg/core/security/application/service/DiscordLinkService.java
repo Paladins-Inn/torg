@@ -18,7 +18,6 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPu
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.LinkCode;
 import de.paladinsinn.torg.core.security.domain.LinkCodeSecret;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -35,7 +34,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * Use cases of the link of a Discord account (ADR-064). The code lives {@code linkCodeLifetime} (ten minutes by
@@ -63,8 +61,6 @@ public class DiscordLinkService implements DiscordLink {
     private final SecureRandom random;
     @NonNull
     private final Clock clock;
-    @NonNull
-    private final Supplier<UUID> ids;
     @NonNull
     @Builder.Default
     private final UserProfileEventPublisher events = UserProfileEventPublisher.NONE;
@@ -115,9 +111,9 @@ public class DiscordLinkService implements DiscordLink {
             log.info("Discord link refused: the account is linked to another profile. profile={}", profile.getId());
             throw new DiscordIdTakenException();
         }
-        profiles.save(profile.withDiscordId(discordUserId, discordIdDigest.digest(discordUserId).value(), clock),
-                ProfileHistoryEvent.of(ids.get(), profile.getId(), profile.getId(), ProfileHistoryType.DISCORD_LINKED,
-                        null, clock));
+        profiles.save(profile.withDiscordId(discordUserId, discordIdDigest.digest(discordUserId).value(), clock));
+        events.publish(new UserProfileChanged(profile.getId(), ProfileHistoryType.DISCORD_LINKED, profile.getId(),
+                clock.instant()));
         log.info("Discord account linked. profile={}", profile.getId());
         return profile.getId();
     }
@@ -132,8 +128,7 @@ public class DiscordLinkService implements DiscordLink {
         if (profile.getDiscordId() == null) {
             return profile;
         }
-        UserProfile result = profiles.save(profile.withDiscordId(null, null, clock), ProfileHistoryEvent.of(
-                ids.get(), profileId, caller.profileId(), ProfileHistoryType.DISCORD_UNLINKED, null, clock));
+        UserProfile result = profiles.save(profile.withDiscordId(null, null, clock));
         events.publish(new UserProfileChanged(profileId, ProfileHistoryType.DISCORD_UNLINKED, caller.profileId(),
                 clock.instant()));
         log.info("Discord account unlinked. profile={}, caller={}", profileId, caller.logId());

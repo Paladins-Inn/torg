@@ -869,7 +869,6 @@ class OperativeServiceTest {
         assertThat(retired.getData()).isEqualTo("Retired operative");
         assertThat(retired.getCreator()).isEqualTo(PLAYER_ID);
         HistoryEntry deleted = written.getAllValues().get(1);
-        verify(historyPersistence, never()).pseudonymize(any());
         assertThat(deleted.getData()).isEqualTo("Deleted operative");
         assertThat(deleted.getCreator()).isEqualTo(JUDGE_ID);
     }
@@ -1197,7 +1196,6 @@ class OperativeServiceTest {
         assertThat(event.operative().getOwner()).isEqualTo(PLAYER_ID);
         assertThat(event.operative().isPseudonymized()).isTrue();
         assertThat(event.operative().isRetired()).isTrue();
-        verify(historyPersistence, never()).pseudonymize(any());
     }
 
     @Test

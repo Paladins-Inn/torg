@@ -87,4 +87,8 @@ public class HistoryEntry {
 
     @Column(name = "deleted")
     private OffsetDateTime deleted;
+
+    /** Legal evidence, which no erasure of personal data replaces (ADR-053). */
+    @Column(name = "legal", nullable = false, updatable = false)
+    private boolean legal;
 }

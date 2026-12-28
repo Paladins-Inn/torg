@@ -69,7 +69,7 @@ public interface ArbitrationPersistencePort {
 
     /**
      * Stores the arbitration with its parties and blocklist. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * the central history recorder writes the history entries after the commit (ADR-053).
      * The version is checked and raised (optimistic locking).
      *
      * @param arbitration the arbitration to create or update.

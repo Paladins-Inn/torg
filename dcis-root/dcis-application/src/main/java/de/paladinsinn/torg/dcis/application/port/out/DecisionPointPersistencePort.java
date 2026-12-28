@@ -39,7 +39,7 @@ public interface DecisionPointPersistencePort {
 
     /**
      * Stores the decision point with its factions and its rating. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * the central history recorder writes the history entries after the commit (ADR-053).
      *
      * @param point the decision point to create or update; a version that differs from the stored one is refused.
      * @return the persisted decision point.

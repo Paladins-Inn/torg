@@ -14,12 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
-import de.paladinsinn.torg.dcis.domain.event.DcisChange;
-import de.paladinsinn.torg.dcis.domain.event.EventHistory;
-import de.paladinsinn.torg.dcis.domain.event.EventHistoryEntry;
-import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -238,6 +233,16 @@ class HistoryServiceTest {
     }
 
     @Test
+    void theTextOfALegalEntryIsNeverErased() {
+        HistoryService english = new HistoryService(persistence, ENGLISH, CLOCK);
+        when(persistence.findByCreator(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID))
+                .thenReturn(List.of(text("Synthetic declaration").toBuilder().legal(true).build()));
+
+        assertThat(english.eraseTypedTexts(owner)).isZero();
+        verify(persistence, never()).replaceTexts(any(), any(), any());
+    }
+
+    @Test
     void withoutTypedTextsOrWithoutAnOwnerNothingIsErased() {
         HistoryService english = new HistoryService(persistence, ENGLISH, CLOCK);
         when(persistence.findByCreator(HistoryOwnerType.OPERATIVE, owner.id(), OWNER_ID))
@@ -421,33 +426,6 @@ class HistoryServiceTest {
             assertThat(service.history(owner, null, false, PAGE, caller).content())
                     .extracting(HistoryEntry::getCreator).containsExactly(HANDLER_ID, JUDGE_ID);
         }
-    }
-
-    @Test
-    void thePseudonymizationRewritesTheEntriesOfTheFormerOwnerAndNeverNamesThem() {
-        HistoryRecorder recorder = new HistoryRecorder(persistence, persistence::append, TEXTS, CLOCK);
-        EventHistoryEntry requested = HistoryEntries.pseudonymization(owner);
-
-        // The owner pseudonymizes the operative: the entry has no creator, so it never names the former owner.
-        recorder.record(new OperativeEvent(DcisChange.DELETED, Operative.newFor(OWNER_ID, CLOCK),
-                EventHistory.of(null, null, requested)));
-        // An orga pseudonymizes it: the orga is the creator.
-        recorder.record(new OperativeEvent(DcisChange.DELETED, Operative.newFor(OWNER_ID, CLOCK),
-                EventHistory.of(ORGA_ID, null, requested)));
-
-        assertThat(requested.pseudonymizedCreator()).isEqualTo(OWNER_ID);
-        ArgumentCaptor<HistoryEntry> appended = ArgumentCaptor.forClass(HistoryEntry.class);
-        ArgumentCaptor<HistoryPseudonymization> rewrites = ArgumentCaptor.forClass(HistoryPseudonymization.class);
-        verify(persistence, org.mockito.Mockito.times(2)).append(appended.capture());
-        verify(persistence, org.mockito.Mockito.times(2)).pseudonymize(rewrites.capture());
-        HistoryEntry byOwner = appended.getAllValues().get(0);
-        HistoryEntry byOrga = appended.getAllValues().get(1);
-        assertThat(byOwner.getCreator()).as("the owner is not named, the data becomes the organisation's").isNull();
-        assertThat(byOwner.getData()).isEqualTo("Deleted operative");
-        assertThat(byOwner.getType()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(byOrga.getCreator()).isEqualTo(ORGA_ID);
-        assertThat(rewrites.getAllValues()).containsOnly(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE,
-                owner.id(), OWNER_ID, "Removed by pseudonymization", OffsetDateTime.now(CLOCK)));
     }
 
     @Test

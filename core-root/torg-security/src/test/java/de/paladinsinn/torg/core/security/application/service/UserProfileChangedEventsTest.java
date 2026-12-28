@@ -71,7 +71,7 @@ class UserProfileChangedEventsTest {
                 Set.of(), null, clock).toBuilder().version(1L).build();
         when(profiles.findById(OWN_ID)).thenAnswer(call -> Optional.of(stored));
         when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
-        when(profiles.save(any(), any())).thenAnswer(call -> {
+        when(profiles.save(any())).thenAnswer(call -> {
             stored = call.getArgument(0);
             return stored;
         });
@@ -104,7 +104,7 @@ class UserProfileChangedEventsTest {
     @Test
     void theAdminRunsTheLifecycle() {
         var lifecycle = new AccountLifecycleService(profiles, mock(LinkCodePersistencePort.class), access,
-                Period.ofYears(3), clock, UUID::randomUUID, published::add);
+                Period.ofYears(3), clock, published::add);
         service.lock(OWN_ID, ADMIN);
         service.unlock(OWN_ID, ADMIN);
         lifecycle.setRetentionHold(OWN_ID, true, ADMIN);
@@ -123,13 +123,13 @@ class UserProfileChangedEventsTest {
         var digest = new HmacSecretDigest(Map.of("k1", Fixtures.KEY), "k1", HmacSecretDigest.API_KEY_CONTEXT);
         var discord = DiscordLinkService.builder().profiles(profiles).codes(mock(LinkCodePersistencePort.class))
                 .access(access).codeDigest(digest).discordIdDigest(digest).linkCodeLifetime(Duration.ofMinutes(10))
-                .random(new SecureRandom()).clock(clock).ids(UUID::randomUUID).events(published::add).build();
+                .random(new SecureRandom()).clock(clock).events(published::add).build();
         stored = stored.withDiscordId("123456789012345678", "digest", clock);
         discord.unlink(OWN_ID, OWNER);
 
         ApiKeyPersistencePort keys = mock(ApiKeyPersistencePort.class);
-        when(keys.create(any(), any())).thenAnswer(call -> call.getArgument(0));
-        when(keys.update(any(), any())).thenAnswer(call -> Optional.of(call.getArgument(0)));
+        when(keys.create(any())).thenAnswer(call -> call.getArgument(0));
+        when(keys.update(any())).thenAnswer(call -> Optional.of(call.getArgument(0)));
         var apiKeys = ApiKeyService.builder().persistence(keys).profiles(profiles)
                 .identityProvider(mock(IdentityProviderRolePort.class)).access(access).format(new ApiKeyFormat("syn_"))
                 .digest(digest).lifetime(new ApiKeyLifetime(Period.ofYears(2), Period.ofMonths(3), Set.of()))
@@ -140,6 +140,7 @@ class UserProfileChangedEventsTest {
         when(keys.findById(key.getId())).thenReturn(Optional.of(key));
         apiKeys.update(OWN_ID, key.getId(), new ApiKeyChange(details, null), OWNER);
         apiKeys.revoke(OWN_ID, key.getId(), OWNER);
+        assertThat(published).allSatisfy(event -> assertThat(event).asString().doesNotContain("123456789012345678"));
 
         assertPublished(OWN_ID, ProfileHistoryType.DISCORD_UNLINKED, ProfileHistoryType.API_KEY_CREATED,
                 ProfileHistoryType.API_KEY_CHANGED, ProfileHistoryType.API_KEY_REVOKED);

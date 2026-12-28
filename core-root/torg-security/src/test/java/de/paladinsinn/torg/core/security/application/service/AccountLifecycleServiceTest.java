@@ -50,8 +50,9 @@ class AccountLifecycleServiceTest {
     private final MovingClock clock = new MovingClock();
     private final UserProfilePersistencePort profiles = mock(UserProfilePersistencePort.class);
     private final LinkCodePersistencePort codes = mock(LinkCodePersistencePort.class);
+    private final RecordedHistory history = new RecordedHistory();
     private final AccountLifecycleService service = new AccountLifecycleService(profiles, codes,
-            new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, UUID::randomUUID);
+            new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, history);
     private UserProfile profile;
 
     @BeforeEach
@@ -65,28 +66,26 @@ class AccountLifecycleServiceTest {
     void closingKeepsTheFirstClosingTime() {
         assertThat(service.close(ID)).isTrue();
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles).save(saved.capture(), event.capture());
+        verify(profiles).save(saved.capture());
         assertThat(saved.getValue().getPurgeAfter()).isEqualTo(Instant.parse("2029-12-24T10:00:00Z"));
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.CLOSED);
-        assertThat(event.getValue().creatorProfileId()).isNull();
+        assertThat(history.only().type()).isEqualTo(ProfileHistoryType.CLOSED);
+        assertThat(history.only().creatorProfileId()).isNull();
 
         when(profiles.findById(ID)).thenReturn(Optional.of(saved.getValue()));
         assertThat(service.close(ID)).isTrue();
-        verify(profiles, times(1)).save(any(), any());
+        verify(profiles, times(1)).save(any());
         assertThat(service.close(UUID.randomUUID())).isFalse();
     }
 
     @Test
     void theRetentionHoldChangesOnlyWhenItDiffers() {
         assertThat(service.setRetentionHold(ID, false)).isTrue();
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
         assertThat(service.setRetentionHold(ID, true)).isTrue();
         when(profiles.findById(ID)).thenReturn(Optional.of(profile.withRetentionHold(true, clock)));
         assertThat(service.setRetentionHold(ID, false)).isTrue();
-        ArgumentCaptor<ProfileHistoryEvent> events = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles, times(2)).save(any(), events.capture());
-        assertThat(events.getAllValues()).extracting(ProfileHistoryEvent::type)
+        verify(profiles, times(2)).save(any());
+        assertThat(history.entries()).extracting(ProfileHistoryEvent::type)
                 .containsExactly(ProfileHistoryType.RETENTION_HOLD_SET, ProfileHistoryType.RETENTION_HOLD_RELEASED);
         assertThat(service.setRetentionHold(UUID.randomUUID(), true)).isFalse();
     }
@@ -95,13 +94,12 @@ class AccountLifecycleServiceTest {
     void theOwnerClosesTheOwnAccountAndTheAdminOthers() {
         SecurityCaller owner = new SecurityCaller(ID, "i", "s", Set.of());
         SecurityCaller admin = new SecurityCaller(UUID.randomUUID(), "i", "a", Set.of(Fixtures.ADMIN));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
 
         UserProfile closed = service.close(ID, owner);
         assertThat(closed.isClosed()).isTrue();
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles).save(any(), event.capture());
-        assertThat(event.getValue().creatorProfileId()).isEqualTo(ID);
+        verify(profiles).save(any());
+        assertThat(history.only().creatorProfileId()).isEqualTo(ID);
         when(profiles.findById(ID)).thenReturn(Optional.of(closed));
         assertThat(service.close(ID, admin)).isSameAs(closed);
 
@@ -114,7 +112,7 @@ class AccountLifecycleServiceTest {
     @Test
     void onlyTheAdminSetsTheRetentionHold() {
         SecurityCaller admin = new SecurityCaller(UUID.randomUUID(), "i", "a", Set.of(Fixtures.ADMIN));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
         assertThat(service.setRetentionHold(ID, false, admin)).isSameAs(profile);
         assertThat(service.setRetentionHold(ID, true, admin).isRetentionHold()).isTrue();
         when(profiles.findById(ID)).thenReturn(Optional.of(profile.withRetentionHold(true, clock)));
@@ -138,7 +136,7 @@ class AccountLifecycleServiceTest {
         List<String> calls = new ArrayList<>();
         List<UserProfileEvent> events = new ArrayList<>();
         AccountLifecycleService hooked = new AccountLifecycleService(profiles, codes,
-                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, UUID::randomUUID, events::add,
+                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, events::add,
                 List.of(id -> calls.add("first " + id), id -> calls.add("second " + id)));
         UUID other = UUID.randomUUID();
         when(profiles.findPurgeDue(MovingClock.START)).thenReturn(List.of(ID, other));
@@ -159,7 +157,7 @@ class AccountLifecycleServiceTest {
     void thePurgeOfAllDueAccountsRunsTheHooksOfEachAccount() {
         List<UUID> hooked = new ArrayList<>();
         AccountLifecycleService service = new AccountLifecycleService(profiles, codes,
-                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock, UUID::randomUUID,
+                new ProfileAccess(Fixtures.policy()), Period.ofYears(3), clock,
                 UserProfileEventPublisher.NONE,
                 List.of(hooked::add));
         UUID gone = UUID.randomUUID();

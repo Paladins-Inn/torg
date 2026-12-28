@@ -7,7 +7,6 @@ package de.paladinsinn.torg.core.security.persistence;
 
 import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistencePort;
 import de.paladinsinn.torg.core.security.domain.ApiKey;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * JPA implementation of the {@link ApiKeyPersistencePort} (ADR-061, ADR-064). Every change stores the history event of
- * the profile in the same transaction.
+ * JPA implementation of the {@link ApiKeyPersistencePort} (ADR-061, ADR-064).
  *
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
@@ -32,10 +30,6 @@ public class JpaApiKeyPersistenceAdapter implements ApiKeyPersistencePort {
     private final TorgApiKeyRepository repository;
     @NonNull
     private final ApiKeyEntityMapper mapper;
-    @NonNull
-    private final TorgUserProfileHistoryRepository history;
-    @NonNull
-    private final ProfileHistoryEntityMapper historyMapper;
 
     @Override
     public List<ApiKey> findByOwner(final UUID profileId) {
@@ -55,16 +49,15 @@ public class JpaApiKeyPersistenceAdapter implements ApiKeyPersistencePort {
 
     @Override
     @Transactional
-    public ApiKey create(final ApiKey key, final ProfileHistoryEvent event) {
+    public ApiKey create(final ApiKey key) {
         ApiKey result = mapper.toDomain(repository.saveAndFlush(mapper.toEntity(key)));
-        history.saveAndFlush(historyMapper.toEntity(event));
         log.debug("Created API key. id={}, profile={}", result.getId(), result.getOwnerProfileId());
         return result;
     }
 
     @Override
     @Transactional
-    public Optional<ApiKey> update(final ApiKey key, final ProfileHistoryEvent event) {
+    public Optional<ApiKey> update(final ApiKey key) {
         Optional<TorgApiKeyEntity> existing = repository.findById(key.getId());
         if (existing.isEmpty()) {
             log.debug("API key not changed: it no longer exists. id={}", key.getId());
@@ -73,17 +66,15 @@ public class JpaApiKeyPersistenceAdapter implements ApiKeyPersistencePort {
         TorgApiKeyEntity entity = existing.get();
         mapper.update(key, entity);
         ApiKey result = mapper.toDomain(repository.saveAndFlush(entity));
-        history.saveAndFlush(historyMapper.toEntity(event));
         log.debug("Changed API key. id={}, profile={}", result.getId(), result.getOwnerProfileId());
         return Optional.of(result);
     }
 
     @Override
     @Transactional
-    public void delete(final ApiKey key, final ProfileHistoryEvent event) {
+    public void delete(final ApiKey key) {
         repository.deleteById(key.getId());
         repository.flush();
-        history.saveAndFlush(historyMapper.toEntity(event));
         log.debug("Deleted API key. id={}, profile={}", key.getId(), key.getOwnerProfileId());
     }
 

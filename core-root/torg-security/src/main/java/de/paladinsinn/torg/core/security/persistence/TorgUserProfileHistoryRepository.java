@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -62,4 +63,14 @@ public interface TorgUserProfileHistoryRepository extends JpaRepository<TorgUser
     Page<TorgUserProfileHistoryEntity> findVisibleOrCreatedBy(@Param("profileId") UUID profileId,
                                                               @Param("visible") Collection<HistoryVisibility> visible,
                                                               @Param("creator") UUID creator, Pageable pageable);
+
+    /**
+     * Locks profiles against their deletion until the end of the transaction, in the order of their ids.
+     *
+     * @param ids the ids of profiles; not empty.
+     * @return the ids of the profiles that exist.
+     */
+    @Query(value = "SELECT p.id FROM torg_user_profile p WHERE p.id IN (:ids) ORDER BY p.id FOR KEY SHARE",
+            nativeQuery = true)
+    List<UUID> lockProfiles(@Param("ids") Collection<UUID> ids);
 }

@@ -27,7 +27,6 @@ import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.ApiKeySecret;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -59,14 +58,14 @@ import java.util.function.Supplier;
  *     revoke the keys.</li>
  *     <li>The roles of a key are a subset of the roles of the owner; its expiry lies in the future and within the
  *     maximum lifetime of its roles ({@link ApiKeyLifetime}).</li>
- *     <li>Creating, changing, and revoking write an event into the history of the profile that names the key by its
- *     prefix only.</li>
+ *     <li>Creating, changing, and revoking publish an event that names the key by its prefix only; the history of the
+ *     profile comes from it ({@link ProfileHistoryRecorder}).</li>
  *     <li>The authentication accepts a key only if it exists, is not expired, and belongs to an active profile; it
  *     compares the digests in constant time and records the last use at most once per minute. The request gets the
  *     roles of the key that the owner still holds.</li>
  *     <li>The roles stored in the profile count only while their last check at the identity provider is more recent
  *     than the role check interval. Otherwise the service reads the roles of the active account first, stores changed
- *     roles with a history event, and refuses the key if the account is disabled or missing, or if the identity
+ *     roles, and refuses the key if the account is disabled or missing, or if the identity
  *     provider cannot answer (fail closed). A change of the stored roles publishes {@link UserProfileRolesChanged}
  *     in the transaction.</li>
  * </ul>
@@ -138,11 +137,9 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         ApiKeySecret secret = format.generate(random);
         ApiKey key = ApiKey.issue(ids.get(), profileId, secret, digest, details.description(), details.roles(),
                 details.expires(), clock);
-        ApiKey stored = persistence.create(key, event(profileId, caller.profileId(),
-                ProfileHistoryType.API_KEY_CREATED, "prefix: " + key.getPrefix() + "; roles: " + names(key.getRoles())
-                        + "; expires: " + key.getExpires()));
-        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_CREATED, caller.profileId(),
-                clock.instant()));
+        ApiKey stored = persistence.create(key);
+        changed(profileId, ProfileHistoryType.API_KEY_CREATED, caller, "prefix: " + key.getPrefix() + "; roles: "
+                + ProfileHistoryRecorder.names(key.getRoles()) + "; expires: " + key.getExpires());
         log.info("API key created. profile={}, key={}, prefix={}, roles={}, expires={}", profileId, stored.getId(),
                 stored.getPrefix(), stored.getRoles(), stored.getExpires());
         return new IssuedApiKey(stored, secret.value());
@@ -184,13 +181,10 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
                     codes(violations));
             throw new InvalidApiKeyException(violations);
         }
-        ApiKey stored = persistence.update(changed, event(profileId, caller.profileId(),
-                        ProfileHistoryType.API_KEY_CHANGED, "prefix: " + changed.getPrefix() + "; roles: "
-                                + names(changed.getRoles()) + "; expires: " + changed.getExpires() + "; rate limit: "
-                                + (changed.isRateLimited() ? changed.getRateLimit() + "/min" : "unlimited")))
-                .orElseThrow(() -> new ApiKeyNotFoundException(keyId));
-        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_CHANGED, caller.profileId(),
-                clock.instant()));
+        ApiKey stored = persistence.update(changed).orElseThrow(() -> new ApiKeyNotFoundException(keyId));
+        changed(profileId, ProfileHistoryType.API_KEY_CHANGED, caller, "prefix: " + changed.getPrefix() + "; roles: "
+                + ProfileHistoryRecorder.names(changed.getRoles()) + "; expires: " + changed.getExpires()
+                + "; rate limit: " + (changed.isRateLimited() ? changed.getRateLimit() + "/min" : "unlimited"));
         log.info("API key changed. profile={}, key={}, roles={}, expires={}, rateLimit={}", profileId, keyId,
                 stored.getRoles(), stored.getExpires(), stored.getRateLimit());
         return stored;
@@ -201,10 +195,8 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         SecurityCaller caller = CurrentCaller.of(requester, profileId, profiles);
         requireManager(profileId, caller);
         ApiKey key = keyOf(profileId, keyId);
-        persistence.delete(key, event(profileId, caller.profileId(), ProfileHistoryType.API_KEY_REVOKED,
-                "prefix: " + key.getPrefix()));
-        events.publish(new UserProfileChanged(profileId, ProfileHistoryType.API_KEY_REVOKED, caller.profileId(),
-                clock.instant()));
+        persistence.delete(key);
+        changed(profileId, ProfileHistoryType.API_KEY_REVOKED, caller, "prefix: " + key.getPrefix());
         log.info("API key revoked. profile={}, key={}, prefix={}", profileId, keyId, key.getPrefix());
     }
 
@@ -286,9 +278,7 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         }
         Set<String> granted = difference(roles, current.get().getRoles());
         Set<String> revoked = difference(current.get().getRoles(), roles);
-        UserProfile saved = profiles.save(current.get().withRoles(roles, clock).withRolesVerified(now),
-                event(profile.getId(), profile.getId(), ProfileHistoryType.ROLES_SYNCHRONIZED,
-                        "API key check; granted: " + names(granted) + "; revoked: " + names(revoked)));
+        UserProfile saved = profiles.save(current.get().withRoles(roles, clock).withRolesVerified(now));
         events.publish(new UserProfileRolesChanged(profile.getId(), current.get().getRoles(), roles,
                 RoleChangeCause.API_KEY_CHECK, null, now));
         log.info("Roles of user profile synchronised for an API key. profile={}, granted={}, revoked={}",
@@ -350,19 +340,15 @@ public class ApiKeyService implements ApiKeyQuery, ApiKeyCommand, ApiKeyLogin {
         }
     }
 
-    private ProfileHistoryEvent event(final UUID profileId, final UUID creator, final ProfileHistoryType type,
-                                      final String data) {
-        return ProfileHistoryEvent.of(ids.get(), profileId, creator, type, data, clock);
+    private void changed(final UUID profileId, final ProfileHistoryType change, final SecurityCaller caller,
+                         final String details) {
+        events.publish(new UserProfileChanged(profileId, change, caller.profileId(), clock.instant(), details));
     }
 
     private static Set<String> difference(final Set<String> minuend, final Set<String> subtrahend) {
         Set<String> result = new TreeSet<>(minuend);
         result.removeAll(subtrahend);
         return result;
-    }
-
-    private static String names(final Set<String> roles) {
-        return roles.isEmpty() ? "none" : String.join(", ", roles);
     }
 
     private static List<String> codes(final List<Violation> violations) {

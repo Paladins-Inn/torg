@@ -359,6 +359,7 @@ class HistoryEntry {
 	{field} +data : String
 	{field} +deleted : OffsetDateTime
 	{field} +id : UUID
+	{field} +legal : boolean
 	{field} +modified : OffsetDateTime
 	{field} +ownerId : UUID
 	{field} +ownerType : HistoryOwnerType
@@ -386,7 +387,8 @@ interface HistoryEntryRepository {
 	{method}  {abstract} +countSignsOfAFormerOwner ( ownerType : HistoryOwnerType , ownerId : UUID ) : long
 	{method}  {abstract} +findByOwnerTypeAndOwnerIdAndCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
 	{method}  {abstract} +findFirstByOwnerTypeAndOwnerIdOrderByCreatedAscIdAsc ( ownerType : HistoryOwnerType , ownerId : UUID ) : Optional
-	{method}  {abstract} +pseudonymize ( ownerType : HistoryOwnerType , ownerId : UUID , formerCreator : UUID , data : String , modified : OffsetDateTime ) : int
+	{method}  {abstract} +lockErasedOperative ( id : UUID , version : int ) : Optional
+	{method}  {abstract} +lockProfiles ( ids : Collection ) : List
 	{method}  {abstract} +replaceTexts ( ids : Collection , data : String , modified : OffsetDateTime ) : int
 }
 
@@ -514,8 +516,9 @@ class JpaHistoryPersistenceAdapter {
 	{method} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
 	{method} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
 	{method} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
+	{method} +lockErasedOperative ( operative : UUID , version : Integer ) : boolean
+	{method} +lockProfiles ( profiles : Set ) : Set
 	{method} -page ( visible : Specification , request : PageRequest ) : Page
-	{method} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
 	{method} +replaceTexts ( entries : Collection , data : String , modified : OffsetDateTime ) : int
 }
 

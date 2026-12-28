@@ -65,7 +65,7 @@ import java.util.stream.Collectors;
 /**
  * Use cases for reading and changing reports, the registrations of operatives, and their debriefs
  * ({@link ReportVisibility}). A report belongs to exactly one faction (tenant, ADR-043). Every change, also of a
- * registration or of the debrief of an operative, writes its history entry in the transaction of the change
+ * registration or of the debrief of an operative, writes its history entry after the commit of the change
  * (ADR-053).
  *
  * @author klenkes74
@@ -531,7 +531,7 @@ public class ReportService implements ReportQuery, ReportCommand {
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Report changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

@@ -23,10 +23,11 @@ import java.util.UUID;
  * @param textKey              the message key of the default text.
  * @param arguments            the arguments of the default text.
  * @param replaceable          whether the text of the user replaces the default text.
- * @param pseudonymizedCreator the former owner whose entries of this data object are pseudonymized before the entry
- *                             is written (ADR-041); {@code null} for none.
  * @param withoutCreator       whether the entry has no creator although the event has an actor, so that the creator gets
  *                             no reading right on it.
+ * @param legal                whether the entry records the beginning or the end of a declaration with a legal effect: the
+ *                             recorder writes it in the transaction of the change, so it has no gap. A legal entry has a
+ *                             fixed text that no text of a user replaces, and it belongs to a data object of the DCIS.
  * @author klenkes74
  * @since 4.1.0
  */
@@ -37,8 +38,8 @@ public record EventHistoryEntry(
         String textKey,
         List<Object> arguments,
         boolean replaceable,
-        UUID pseudonymizedCreator,
-        boolean withoutCreator) {
+        boolean withoutCreator,
+        boolean legal) {
     /**
      * Validates the entry and copies the arguments.
      *
@@ -48,8 +49,8 @@ public record EventHistoryEntry(
      * @param textKey              the message key of the default text.
      * @param arguments            the arguments of the default text.
      * @param replaceable          whether the text of the user replaces the default text.
-     * @param pseudonymizedCreator the former owner whose entries are pseudonymized.
      * @param withoutCreator       whether the entry has no creator.
+     * @param legal                whether the entry is a legal entry.
      */
     public EventHistoryEntry {
         Objects.requireNonNull(ownerType, "ownerType");
@@ -57,25 +58,9 @@ public record EventHistoryEntry(
         Objects.requireNonNull(visibility, "visibility");
         Objects.requireNonNull(textKey, "textKey");
         arguments = List.copyOf(Objects.requireNonNull(arguments, "arguments"));
-    }
-
-    /**
-     * An entry whose creator is the actor of the event.
-     *
-     * @param ownerType            the kind of the data object.
-     * @param ownerId              the id of the data object.
-     * @param visibility           the type of the entry.
-     * @param textKey              the message key of the default text.
-     * @param arguments            the arguments of the default text.
-     * @param replaceable          whether the text of the user replaces the default text.
-     * @param pseudonymizedCreator the former owner whose entries are pseudonymized.
-     */
-    // Explicit constructor: it is a record overload that fills the omitted component.
-    @SuppressWarnings("java:S107") // the parts of an entry
-    public EventHistoryEntry(final HistoryOwnerType ownerType, final UUID ownerId, final HistoryType visibility,
-                             final String textKey, final List<Object> arguments, final boolean replaceable,
-                             final UUID pseudonymizedCreator) {
-        this(ownerType, ownerId, visibility, textKey, arguments, replaceable, pseudonymizedCreator, false);
+        if (legal && (replaceable || ownerType == HistoryOwnerType.USER_PROFILE)) {
+            throw new IllegalArgumentException("A legal entry has a fixed text and belongs to a data object of the DCIS.");
+        }
     }
 
     /**
@@ -85,21 +70,13 @@ public record EventHistoryEntry(
      * @param textKey     the message key of the default text.
      * @param replaceable whether the text of the user replaces the default text.
      * @param arguments   the arguments of the default text.
-     * @return the entry without pseudonymization.
+     * @return the entry; its creator is the actor of the event.
      */
     public static EventHistoryEntry of(
             final HistoryOwnerType ownerType, final UUID ownerId, final HistoryType visibility, final String textKey,
             final boolean replaceable, final Object... arguments) {
-        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, List.of(arguments), replaceable, null);
-    }
-
-    /**
-     * @param formerCreator the former owner whose entries of the data object lose their creator and text.
-     * @return a copy that pseudonymizes the entries of the former owner first.
-     */
-    public EventHistoryEntry pseudonymizing(final UUID formerCreator) {
-        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable, formerCreator,
-                withoutCreator);
+        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, List.of(arguments), replaceable, false,
+                false);
     }
 
     /**
@@ -107,6 +84,14 @@ public record EventHistoryEntry(
      */
     public EventHistoryEntry anonymous() {
         return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable,
-                pseudonymizedCreator, true);
+                true, legal);
+    }
+
+    /**
+     * @return a copy that is a legal entry: the change does not take place if the entry cannot be written.
+     */
+    public EventHistoryEntry asLegal() {
+        return new EventHistoryEntry(ownerType, ownerId, visibility, textKey, arguments, replaceable,
+                withoutCreator, true);
     }
 }

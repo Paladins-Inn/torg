@@ -14,6 +14,7 @@ import lombok.ToString;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,6 +70,11 @@ public class HistoryEntry {
     private final OffsetDateTime modified;
     /** Set when the entry has been deleted. */
     private final OffsetDateTime deleted;
+    /**
+     * Whether the entry is legal evidence (ADR-053): it was written in the transaction of its change, and no erasure of
+     * personal data replaces its text.
+     */
+    private final boolean legal;
 
     /**
      * Creates a new entry.
@@ -89,28 +95,62 @@ public class HistoryEntry {
             final HistoryType type,
             final String data,
             final Clock clock) {
+        return of(ownerType, ownerId, creator, type, data, OffsetDateTime.now(clock));
+    }
+
+    /**
+     * Creates a new entry of an event.
+     *
+     * @param ownerType the kind of the data object.
+     * @param ownerId   the id of the data object.
+     * @param creator   the id of the user profile that acted; {@code null} for the organisation.
+     * @param type      the type of the entry.
+     * @param data      the text of the entry.
+     * @param created   the time of the event, never the later time of the writing.
+     * @return the new entry with a fresh id.
+     */
+    public static HistoryEntry of(
+            final HistoryOwnerType ownerType,
+            final UUID ownerId,
+            final UUID creator,
+            final HistoryType type,
+            final String data,
+            final OffsetDateTime created) {
         return HistoryEntry.builder()
                 .ownerType(ownerType)
                 .ownerId(ownerId)
                 .creator(creator)
                 .type(type)
                 .data(data)
-                .created(OffsetDateTime.now(clock))
+                .created(created)
                 .build();
     }
 
     /**
-     * Checks the length of a text for an entry, for example the field {@code historyEntry} of a command (ADR-053).
+     * Checks a text for an entry, for example the field {@code historyEntry} of a command (ADR-053). A use case MUST call
+     * it before it changes anything: the entry is written after the commit, so a text that cannot be stored would cost
+     * the trace of the action. Forbidden are control characters, apart from tabs and line breaks, and surrogates without
+     * their partner.
      *
      * @param field the name of the field of the text.
      * @param text  the text of an entry, may be {@code null}.
-     * @return the violation if the text is too long for an entry; empty otherwise.
+     * @return the violations: the text is too long, or it has characters that cannot be stored; empty for a valid text.
      */
     public static List<Violation> violationsOf(final String field, final String text) {
+        List<Violation> result = new ArrayList<>();
         if (text != null && text.strip().length() > MAX_DATA_LENGTH) {
-            return List.of(Violation.of(field, Violation.LENGTH, 1, MAX_DATA_LENGTH));
+            result.add(Violation.of(field, Violation.LENGTH, 1, MAX_DATA_LENGTH));
         }
-        return List.of();
+        // A code point in the range of the surrogates is one without its partner.
+        if (text != null && text.codePoints().anyMatch(HistoryEntry::isForbidden)) {
+            result.add(Violation.of(field, Violation.CHARACTERS));
+        }
+        return List.copyOf(result);
+    }
+
+    private static boolean isForbidden(final int character) {
+        return Character.getType(character) == Character.SURROGATE
+                || Character.isISOControl(character) && "\t\n\r".indexOf(character) < 0;
     }
 
     /**

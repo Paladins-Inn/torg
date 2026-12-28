@@ -40,20 +40,7 @@ class HistoryEntriesTest {
         assertThat(entry.textKey()).isEqualTo("history.default.modified");
         assertThat(entry.arguments()).containsExactly(HistoryOwnerType.BRIEFING);
         assertThat(entry.replaceable()).isTrue();
-        assertThat(entry.pseudonymizedCreator()).isNull();
-    }
-
-    @Test
-    void aPseudonymizationNamesTheFormerOwnerAndTheTextOfTheUserNeverReplacesIt() {
-        EventHistoryEntry entry = HistoryEntries.pseudonymization(BRIEFING);
-
-        assertThat(entry.ownerType()).isEqualTo(HistoryOwnerType.BRIEFING);
-        assertThat(entry.ownerId()).isEqualTo(ID);
-        assertThat(entry.visibility()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(entry.textKey()).isEqualTo("history.default.deleted");
-        assertThat(entry.arguments()).containsExactly(HistoryOwnerType.BRIEFING);
-        assertThat(entry.replaceable()).isFalse();
-        assertThat(entry.pseudonymizedCreator()).isEqualTo(CONTROLLER);
+        assertThat(entry.legal()).isFalse();
     }
 
     @Test
@@ -64,7 +51,7 @@ class HistoryEntriesTest {
         assertThat(entry.textKey()).isEqualTo("history.default.judge_assigned");
         assertThat(entry.arguments()).containsExactly(HistoryOwnerType.BRIEFING, OPERATIVE, OTHER);
         assertThat(entry.replaceable()).isFalse();
-        assertThat(entry.pseudonymizedCreator()).isNull();
+        assertThat(entry.legal()).isFalse();
     }
 
     @Test

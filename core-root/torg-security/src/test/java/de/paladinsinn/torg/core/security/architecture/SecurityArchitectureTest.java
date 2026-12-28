@@ -8,6 +8,15 @@ package de.paladinsinn.torg.core.security.architecture;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
+import de.paladinsinn.torg.core.security.application.service.UserProfileService;
+import de.paladinsinn.torg.core.security.autoconfigure.TorgHistoryConfiguration;
+import de.paladinsinn.torg.core.security.autoconfigure.TorgSecurityServiceConfiguration;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.persistence.JpaProfileHistoryPersistenceAdapter;
+import de.paladinsinn.torg.core.security.persistence.TorgSecurityPersistenceConfiguration;
+import de.paladinsinn.torg.core.security.persistence.TorgUserProfileHistoryRepository;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -22,6 +31,7 @@ class SecurityArchitectureTest {
     private static final String WEB = ROOT + ".web..";
     private static final String API = ROOT + ".api..";
     private static final String SECURITY = ROOT + ".security..";
+    private static final String HISTORY = ROOT + ".history..";
     private static final String AUTOCONFIGURE = ROOT + ".autoconfigure..";
     private static final JavaClasses MODULE = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -62,6 +72,34 @@ class SecurityArchitectureTest {
         noClasses().that().resideInAPackage(SECURITY)
                 .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE, WEB, API, AUTOCONFIGURE)
                 .allowEmptyShould(true)
+                .check(MODULE);
+    }
+
+    @Test
+    void theHistoryWriterKnowsNoOtherAdapter() {
+        noClasses().that().resideInAPackage(HISTORY)
+                .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE, WEB, API, SECURITY, AUTOCONFIGURE)
+                .check(MODULE);
+    }
+
+    /** ADR-053: the history comes from the events; only the recorder and the use case of the manual entries store it. */
+    @Test
+    void onlyTheRecorderAndTheManualEntriesWriteTheHistory() {
+        noClasses().that().doNotBelongToAnyOf(ProfileHistoryRecorder.class, UserProfileService.class)
+                .should().callMethod(ProfileHistoryPersistencePort.class, "append", ProfileHistoryEvent.class)
+                .check(MODULE);
+        noClasses().that().resideOutsideOfPackage(PERSISTENCE)
+                .and().doNotBelongToAnyOf(ProfileHistoryRecorder.class, UserProfileService.class,
+                        TorgHistoryConfiguration.class, TorgSecurityServiceConfiguration.class,
+                        ProfileHistoryPersistencePort.class)
+                .should().dependOnClassesThat().belongToAnyOf(ProfileHistoryPersistencePort.class)
+                .check(MODULE);
+        noClasses().that().belongToAnyOf(UserProfileService.class)
+                .should().dependOnClassesThat().belongToAnyOf(ProfileHistoryRecorder.class)
+                .check(MODULE);
+        noClasses().that().doNotBelongToAnyOf(JpaProfileHistoryPersistenceAdapter.class,
+                        TorgUserProfileHistoryRepository.class, TorgSecurityPersistenceConfiguration.class)
+                .should().dependOnClassesThat().haveSimpleName("TorgUserProfileHistoryRepository")
                 .check(MODULE);
     }
 

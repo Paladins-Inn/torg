@@ -149,7 +149,8 @@ final class ArbitrationFixtures {
             if (event instanceof HistoryEvent historyEvent) {
                 history.add(historyEvent);
                 if (recorder != null) {
-                    entries.addAll(recorder.record(historyEvent));
+                    PendingHistory pending = recorder.record(historyEvent);
+                    entries.addAll(pending.store(pending.occurredAt()));
                 }
             } else {
                 published.add(event);

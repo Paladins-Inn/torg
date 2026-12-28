@@ -55,7 +55,7 @@ public interface DebriefPersistencePort {
 
     /**
      * Stores the debrief with its team. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * the central history recorder writes the history entries after the commit (ADR-053).
      *
      * @param debrief the debrief to create or update.
      * @return the persisted debrief.

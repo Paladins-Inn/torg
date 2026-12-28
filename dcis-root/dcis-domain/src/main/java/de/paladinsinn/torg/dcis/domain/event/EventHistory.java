@@ -11,8 +11,8 @@ import java.util.UUID;
 
 /**
  * What the history of the DCIS needs from a domain event (ADR-053): the acting user profile, the optional text of the
- * user, and one entry per data object that takes part in the use case. The central history recorder writes the
- * entries synchronously, in the transaction of the use case. These fields are never part of a published CloudEvent.
+ * user, and one entry per data object that takes part in the use case. The central history recorder writes
+ * the entries after the commit of the use case, and the legal ones in its transaction. These fields are never part of a published CloudEvent.
  *
  * @param actor   the user profile that acts and becomes the creator of the entries; {@code null} for the
  *                organisation or an automatic step.

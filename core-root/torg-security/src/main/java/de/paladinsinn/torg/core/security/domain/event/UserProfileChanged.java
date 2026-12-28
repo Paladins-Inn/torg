@@ -20,9 +20,12 @@ import java.util.UUID;
  * @param change         the kind of the change.
  * @param actorProfileId the profile of the user who made the change; {@code null} for the system.
  * @param occurredAt     the time of the change.
+ * @param details        what the history says about the change (ADR-053): names of fields, prefixes of keys, and roles,
+ *                       never a value of a field, a credential, or contact data; {@code null} for nothing. It never
+ *                       leaves the application.
  */
-public record UserProfileChanged(UUID profileId, ProfileHistoryType change, UUID actorProfileId, Instant occurredAt)
-        implements UserProfileEvent {
+public record UserProfileChanged(UUID profileId, ProfileHistoryType change, UUID actorProfileId, Instant occurredAt,
+                                 String details) implements UserProfileEvent {
     /**
      * Validates the event.
      */
@@ -30,5 +33,18 @@ public record UserProfileChanged(UUID profileId, ProfileHistoryType change, UUID
         Objects.requireNonNull(profileId, "profileId");
         Objects.requireNonNull(change, "change");
         Objects.requireNonNull(occurredAt, "occurredAt");
+    }
+
+    /**
+     * A change whose kind says everything.
+     *
+     * @param profileId      the id of the profile.
+     * @param change         the kind of the change.
+     * @param actorProfileId the profile of the user who made the change; {@code null} for the system.
+     * @param occurredAt     the time of the change.
+     */
+    public UserProfileChanged(final UUID profileId, final ProfileHistoryType change, final UUID actorProfileId,
+                              final Instant occurredAt) {
+        this(profileId, change, actorProfileId, occurredAt, null);
     }
 }

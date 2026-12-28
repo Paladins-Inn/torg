@@ -68,7 +68,8 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   filters, and authority mappers), next to the wiring in `autoconfigure`. The base package is
   `de.paladinsinn.torg.core.security`. ArchUnit tests enforce the boundaries between the packages.
 . **Dependencies.** The module MAY depend on `torg-domain`, `torg-application`, `torg-i18n`, Spring Core, Context,
-  Web, Security, the OAuth2 client and resource server, Spring Data JPA, MapStruct, and the Spring `RestClient`; JTE is
+  Web, Security, the OAuth2 client and resource server, Spring Data JPA, MapStruct, Micrometer, and the Spring
+  `RestClient`; JTE is
   allowed in test scope and as template source. It MUST NOT depend on any `codex*` or `dcis*` module.
 . **Auto-configuration.** The auto-configuration `TorgSecurityAutoConfiguration` wires the module, like the
   auto-configurations of `torg-content`. An application opts in with properties below `torg.security`.
@@ -227,10 +228,19 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   and subject to `admin` only, and a profile that the caller may not see answers `404`. The default `false` keeps the
   Torg Codex as it is.
 . **History.** The history of a profile records its events: role changes, name changes, API keys, locks, and Discord
-  links. An entry names its creator, if there is one. A change of a profile and its history event are stored in one
-  transaction. The use cases of `torg-security` store both in one call. An application that stores data of its own of
-  a profile, such as the DCIS its blacklist, stores the change without a history event and writes the event in the
-  same transaction with its history recorder ({adr-053}).
+  links. An entry names its creator, if there is one. It follows the rules of {adr-053} in every application.
+  * Every entry comes from the event of the change. `ProfileHistoryRecorder` is the only class that turns the events
+    into entries. The use cases store no entry, except a manual one, because saving it is the action itself.
+  * The entries are written after the commit of the change and never prevent it. `HistoryWriter` does this for the user
+    profiles in every application and for the data objects of the DCIS: with the repetitions, the `WARN`, the counter
+    `torg.history.entries.missing`, and the toast of {adr-053}.
+  * The advice `HistoryBoundary` surrounds the transaction of each use case. It writes the entries as soon as the
+    transaction has ended and its connection is free. An application puts it around use cases of its own that write a
+    history with the `HistoryWriter`.
+  * The purge publishes `UserProfileDeleted`, which has no entry: the history of the profile is deleted with it. An entry
+    that is still waiting is dropped if its profile is purged, and it loses a purged creator.
+  * An application that stores data of its own of a profile, such as the DCIS its blacklist, publishes an event of its
+    own, and its recorder writes the entry.
 . **Visibility levels of the history.** Every history entry has one of the types of {adr-053}: `public`, `private`, or
   `secret`, with the same rules.
   * `public`: everyone who may see the history of the profile.
@@ -365,8 +375,11 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
     when the name changes, and `UserProfileDeleted` for every profile that the purge deletes. The purge of the
     persistence port reports the IDs of the deleted profiles for it.
   * Every other change of a profile, its connections, its API keys, or its history publishes `UserProfileChanged` with
-    the type of its history event and the profile of the user who made it. The toasts about the result of an action come
-    from these events ({adr-024}).
+    the type of its history entry and the profile of the user who made it. The toasts about the result of an action and
+    the history come from these events ({adr-024}, {adr-053}).
+  * For the history, the events carry additions that never leave the application: the names of the changed fields, the
+    prefix, the roles, and the expiry of an API key, the roles of a new profile, whether a login brought a new user name,
+    and the end of the retention of a closed account.
   * These events carry the ID and the name of the profile only (`UserProfileDeleted` the ID only), never the user
     name, a contact, a key, or the OpenID Connect identity.
   * The DCIS sends them as `dcis.user-profile.created`, `dcis.user-profile.updated`, and `dcis.user-profile.deleted`
@@ -591,6 +604,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Every history entry of a profile comes from the event of the change and follows its commit. `HistoryWriter` does this for
+  every application, and the DCIS uses it for its data objects ({adr-053}).
 | 2026-12-27
 | The purge deletes the copy of the profile in the former tables of the DCIS and the Torg Codex, and the copies of
   profiles that were purged earlier. The own profile page of an admin names the reason instead of the button to close

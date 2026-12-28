@@ -42,7 +42,7 @@ import java.util.UUID;
 /**
  * Use cases for reading and changing the factions (tenants, ADR-043). Reading is public, and a deleted faction looks
  * exactly like a missing one. Only {@code ORGA} and {@code ADMIN} create, change, and delete factions. The slug is set
- * at creation, never changes, and is never reused. Every change writes its history entry in the transaction of the
+ * at creation, never changes, and is never reused. Every change writes its history entry after the commit of the
  * change (ADR-053).
  *
  * @author klenkes74
@@ -189,7 +189,7 @@ public class FactionService implements FactionQuery, FactionCommand {
         log.info("Faction deleted. faction={}, slug={}, caller={}", stored.getId(), stored.getSlug(), caller.logId());
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Faction changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

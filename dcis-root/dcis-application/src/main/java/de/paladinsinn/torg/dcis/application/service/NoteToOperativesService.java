@@ -53,7 +53,7 @@ import java.util.stream.Collectors;
 /**
  * Use cases for reading and changing notes to operatives ({@link NoteToOperativesVisibility}). A note is assigned to
  * a set of factions (tenants, ADR-043); a request that names a faction reaches only the notes assigned to it. Every
- * change writes its history entry in the transaction of the change (ADR-053).
+ * change writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.0.1
@@ -294,7 +294,7 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         return new NoteToOperativesNotFoundException(requestedFaction, id);
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final NoteToOperatives changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

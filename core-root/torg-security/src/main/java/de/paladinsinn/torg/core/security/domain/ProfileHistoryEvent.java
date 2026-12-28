@@ -37,7 +37,9 @@ public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(created, "created");
         if (data != null && data.length() > MAX_DATA_LENGTH) {
-            data = data.substring(0, MAX_DATA_LENGTH);
+            // Never between the two halves of a character: the database refuses one half.
+            data = data.substring(0, Character.isHighSurrogate(data.charAt(MAX_DATA_LENGTH - 1)) ? MAX_DATA_LENGTH - 1
+                    : MAX_DATA_LENGTH);
         }
         if (visibility == null) {
             visibility = type.defaultVisibility();

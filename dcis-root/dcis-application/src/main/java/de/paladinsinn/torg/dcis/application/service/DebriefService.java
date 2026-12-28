@@ -56,7 +56,7 @@ import java.util.stream.Collectors;
 
 /**
  * Use cases for reading and changing debriefs ({@link BriefingVisibility}). A debrief inherits the faction (tenant,
- * ADR-043) of its briefing; it has no faction of its own. Every change writes its history entry in the transaction of
+ * ADR-043) of its briefing; it has no faction of its own. Every change writes its history entry after the commit of
  * the change (ADR-053).
  *
  * @author klenkes74
@@ -295,7 +295,7 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
                 .anyMatch(caller::owns);
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Debrief changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

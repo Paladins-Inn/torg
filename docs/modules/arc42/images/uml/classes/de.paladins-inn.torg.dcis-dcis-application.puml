@@ -871,7 +871,6 @@ class HistoryEntries {
 	{method}  {static} ~ownerAssigned ( operative : UUID , change : OwnerChange ) : List
 	{method}  {static} +participation ( activity : HistoryOwner , action : HistoryAction , operative : UUID ) : EventHistoryEntry
 	{method}  {static} +privateAction ( owner : HistoryOwner , action : HistoryAction , arguments : Object[] ) : EventHistoryEntry
-	{method}  {static} +pseudonymization ( owner : HistoryOwner ) : EventHistoryEntry
 	{method}  {static} +registration ( activity : HistoryOwner , action : HistoryAction , operative : UUID , actor : UUID ) : List
 	{method}  {static} +text ( type : HistoryOwnerType , id : UUID , key : String , replaceable : boolean , arguments : Object[] ) : EventHistoryEntry
 }
@@ -908,25 +907,9 @@ interface HistoryPersistencePort {
 	{method}  {abstract} +findByCreator ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID ) : List
 	{method}  {abstract} +findForController ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , controller : UUID , privateSince : OffsetDateTime , includeDeleted : boolean , request : PageRequest ) : Page
 	{method}  {abstract} +isFirstController ( ownerType : HistoryOwnerType , ownerId : UUID , controller : UUID ) : boolean
-	{method}  {abstract} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
+	{method}  {abstract} +lockErasedOperative ( operative : UUID , version : Integer ) : boolean
+	{method}  {abstract} +lockProfiles ( profiles : Set ) : Set
 	{method}  {abstract} +replaceTexts ( entries : Collection , data : String , modified : OffsetDateTime ) : int
-}
-
-
-class HistoryPseudonymization {
-	{field} -data : String
-	{field} -formerCreator : UUID
-	{field} -modified : OffsetDateTime
-	{field} -ownerId : UUID
-	{field} -ownerType : HistoryOwnerType
-	{method} +data () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +formerCreator () : UUID
-	{method} +hashCode () : int
-	{method} +modified () : OffsetDateTime
-	{method} +ownerId () : UUID
-	{method} +ownerType () : HistoryOwnerType
-	{method} +toString () : String
 }
 
 
@@ -940,10 +923,15 @@ interface HistoryQuery {
 class HistoryRecorder {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
-	{method} -appendToProfile ( event : HistoryEvent , entry : HistoryEntry ) : HistoryEntry
-	{method}  {static} -entriesOf ( event : HistoryEvent ) : List
-	{method} +record ( event : HistoryEvent ) : List
-	{method} -textOf ( entry : EventHistoryEntry , text : String ) : String
+	{method} ~entriesOf ( event : HistoryEvent , requested : List , time : Instant ) : List
+	{method} -erasedSince ( event : HistoryEvent , requested : List ) : boolean
+	{method}  {static} ~hasUserText ( event : HistoryEvent , entry : EventHistoryEntry ) : boolean
+	{method} -purgedProfiles ( entries : List ) : Set
+	{method} +record ( event : HistoryEvent ) : PendingHistory
+	{method}  {static} -requestedBy ( event : HistoryEvent ) : List
+	{method} ~store ( event : HistoryEvent , entry : HistoryEntry ) : HistoryEntry
+	{method} ~storeAll ( event : HistoryEvent , requested : List , entries : List , defaultTexts : boolean ) : List
+	{method} -textOf ( entry : EventHistoryEntry ) : String
 }
 
 
@@ -1056,6 +1044,12 @@ class Involvement {
 	{method} +judgeMissing () : boolean
 	{method} +respondents () : Set
 	{method} +toString () : String
+}
+
+
+class LegalEntryNotWrittenException {
+	{field} -ownerId : UUID
+	{field} -ownerType : HistoryOwnerType
 }
 
 
@@ -1595,6 +1589,20 @@ class ParticipantTile {
 }
 
 
+class PendingHistory {
+	{field} -defaultTexts : boolean
+	{field} -entries : List
+	{field} -event : HistoryEvent
+	{field} -occurredAt : Instant
+	{field} -requested : List
+	{method} +actor () : UUID
+	{method} +dropUserText () : List
+	{method} +occurredAt () : Instant
+	{method} +requested () : List
+	{method} +store ( time : Instant ) : List
+}
+
+
 interface ProfileHistoryPort {
 	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
 	{method} +appendChange ( entry : HistoryEntry ) : HistoryEntry
@@ -2062,6 +2070,7 @@ OperativeService ..|>  OperativeQuery
 OutcomeFilter *--  OutcomeSource : source
 OutcomeOperative *--  OutcomeRow : row
 OutcomeRow *--  OutcomeSource : source
+PendingHistory *--  HistoryRecorder : recorder
 ProfilePurgeService *--  DcisEventPort : events
 ProfilePurgeService *--  OperativePersistencePort : operatives
 ProfilePurgeService *--  ProfileReferencePort : references

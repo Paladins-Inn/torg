@@ -41,7 +41,10 @@ public class JpaProfileReferenceAdapter implements ProfileReferencePort {
     @Transactional
     public ReleasedReferences release(final UUID profileId, final String data, final OffsetDateTime modified) {
         entityManager.flush();
-        int history = update("UPDATE history_entry SET creator_profile_id = NULL, data = :data, modified = :modified"
+        int history = update("UPDATE history_entry SET creator_profile_id = NULL,"
+                // A legal entry holds no data of the person: it keeps its text and its times (ADR-053).
+                + " data = CASE WHEN legal THEN data ELSE :data END,"
+                + " modified = CASE WHEN legal THEN modified ELSE :modified END"
                 + " WHERE creator_profile_id = :profile OR (owner_type IN " + PROFILE_OWNER_TYPES
                 + " AND owner_id = :profile)", profileId, data, modified);
         int commanders = update("UPDATE dcis_briefing SET commander_profile_id = NULL"

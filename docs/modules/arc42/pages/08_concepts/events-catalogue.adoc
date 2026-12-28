@@ -57,7 +57,8 @@ The following table shows the names that every event follows.
 . Credentials and contact data never appear in an event. Events about user profiles carry only the UUID and the
   name.
 . The history of a change (the acting user profile, the text of the user, and the history entries) stays inside the
-  sending system ({adr-053}); it is no part of the data.
+  sending system ({adr-053}); it is no part of the data. This includes everything that an event of a user profile carries
+  for the history only ({adr-064}).
 . An incompatible change of the data introduces `v<N+1>` with the same routing key. The sender sends both versions for
   at least six months.
 

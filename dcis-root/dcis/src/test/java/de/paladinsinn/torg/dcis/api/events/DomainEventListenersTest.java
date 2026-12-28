@@ -16,6 +16,8 @@ import de.paladinsinn.torg.dcis.api.events.cloud.EventData;
 import de.paladinsinn.torg.dcis.api.events.cloud.MissionPublishedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileCreatedV1;
 import de.paladinsinn.torg.dcis.api.events.cloud.UserProfileUpdatedV1;
+import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
@@ -29,11 +31,14 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.event.EventListener;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -43,32 +48,67 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * The listeners of the domain events with history (ADR-003, ADR-053): the history recorder runs synchronously in the
- * thread of the use case, and only the events of the catalogue are published.
+ * The listeners of the domain events with history (ADR-003, ADR-053): the history follows the change without preventing
+ * it, only a legal entry stops it, and only the events of the catalogue are published.
  */
 class DomainEventListenersTest {
     private static final UUID ID = UUID.fromString("00000000-0000-4000-8000-0000000000d1");
     private static final UUID ACTOR = UUID.fromString("90000000-0000-4000-8000-0000000000d2");
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-27T10:15:30Z"), ZoneOffset.UTC);
 
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
+    /** A writer without a database: it repeats without waiting. */
+    private HistoryWriter writer() {
+        return HistoryWriter.builder().transactions(TransactionOperations.withoutTransaction()).meters(meters)
+                .toasts(toast -> { }).currentUser(profile -> false).executor(Runnable::run).pause(duration -> true)
+                .nanoTime(() -> 0).build();
+    }
+
     @Test
-    void theHistoryListenerHandsTheEventToTheRecorder() {
+    void theHistoryListenerNeedsTheRecorderAndTheWriterAndCountsEveryKind() {
         HistoryRecorder recorder = mock(HistoryRecorder.class);
-        MissionEvent event = missionEvent(DcisChange.CREATED);
+        assertThatNullPointerException().isThrownBy(() -> new HistoryEventListener(null, writer()));
+        assertThatNullPointerException().isThrownBy(() -> new HistoryEventListener(recorder, null));
 
-        new HistoryEventListener(recorder).on(event);
+        assertThat(new HistoryEventListener(recorder, writer())).isNotNull();
 
-        verify(recorder).record(event);
-        assertThatNullPointerException().isThrownBy(() -> new HistoryEventListener(null));
+        assertThat(meters.find(HistoryWriter.MISSING).counters()).extracting(counter -> counter.getId()
+                .getTag(HistoryWriter.KIND)).hasSize(HistoryOwnerType.values().length)
+                .contains("operative", "note-to-operative", "user-profile");
+    }
+
+    @Test
+    void aLegalEntryNeedsTheTransactionOfItsChangeAndStopsItWithoutOne() {
+        HistoryPersistencePort history = mock(HistoryPersistencePort.class);
+        HistoryRecorder recorder = new HistoryRecorder(history, entry -> entry, (key, arguments) -> key, CLOCK);
+        HistoryEventListener listener = new HistoryEventListener(recorder, writer());
+        MissionEvent legal = new MissionEvent(DcisChange.UPDATED, Mission.builder().id(ID).build(), EventHistory.of(ACTOR,
+                null, EventHistoryEntry.of(HistoryOwnerType.MISSION, ID, HistoryType.PRIVATE, "syn", false).asLegal()));
+
+        assertThatThrownBy(() -> listener.on(legal)).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(history);
+
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            listener.on(legal);
+            verify(history).append(any());
+            when(history.append(any())).thenThrow(new IllegalStateException("synthetic failure"));
+            assertThatThrownBy(() -> listener.on(legal)).isInstanceOf(LegalEntryNotWrittenException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
     }
 
     @Test
@@ -109,6 +149,7 @@ class DomainEventListenersTest {
             context.registerBean(HistoryPersistencePort.class, () -> mock(HistoryPersistencePort.class));
             context.registerBean(ProfileHistoryPersistencePort.class, () -> mock(ProfileHistoryPersistencePort.class));
             context.registerBean("dcisClock", Clock.class, () -> CLOCK);
+            context.registerBean(HistoryWriter.class, this::writer);
             context.registerBean(ReceivedProfiles.class, () -> received);
             context.register(ArbitrationConfiguration.class, DomainEventConfiguration.class);
             context.refresh();
@@ -135,6 +176,7 @@ class DomainEventListenersTest {
             context.registerBean(HistoryPersistencePort.class, () -> history);
             context.registerBean(ProfileHistoryPersistencePort.class, () -> profiles);
             context.registerBean("dcisClock", Clock.class, () -> CLOCK);
+            context.registerBean(HistoryWriter.class, this::writer);
             context.registerBean(Received.class, () -> received);
             context.register(ArbitrationConfiguration.class, DomainEventConfiguration.class);
             context.refresh();
@@ -158,20 +200,22 @@ class DomainEventListenersTest {
     }
 
     @Test
-    void aFailingHistoryEntryFailsTheUseCase() {
+    void aFailingHistoryEntryNeverFailsTheUseCaseAndIsCounted() {
         HistoryPersistencePort history = mock(HistoryPersistencePort.class);
         when(history.append(any())).thenThrow(new IllegalStateException("synthetic failure"));
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
             context.registerBean(HistoryPersistencePort.class, () -> history);
             context.registerBean(ProfileHistoryPersistencePort.class, () -> mock(ProfileHistoryPersistencePort.class));
             context.registerBean("dcisClock", Clock.class, () -> CLOCK);
+            context.registerBean(HistoryWriter.class, this::writer);
             context.register(ArbitrationConfiguration.class, DomainEventConfiguration.class);
             context.refresh();
 
             DcisEventPort events = context.getBean(DcisEventPort.class);
-            assertThatThrownBy(() -> events.publish(missionEvent(DcisChange.CREATED)))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("synthetic failure");
+            assertThatCode(() -> events.publish(missionEvent(DcisChange.CREATED))).doesNotThrowAnyException();
         }
+        assertThat(meters.counter(HistoryWriter.MISSING, HistoryWriter.KIND, "mission").count()).isEqualTo(1);
+        verify(history, times(3)).append(any());
     }
 
     private static MissionEvent missionEvent(final DcisChange change) {

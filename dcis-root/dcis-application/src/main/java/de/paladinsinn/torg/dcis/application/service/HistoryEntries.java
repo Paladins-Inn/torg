@@ -101,19 +101,6 @@ public final class HistoryEntries {
     }
 
     /**
-     * The entry of the pseudonymization of a data object before the purge of the profile of its owner (ADR-041,
-     * ADR-064): the entries of the former owner lose their creator and text before the entry {@code Deleted <type>} is
-     * written. The deletion of an operative by a user keeps the entries as they are.
-     *
-     * @param owner the data object before the pseudonymization; its controller is the former owner.
-     * @return the entry.
-     */
-    public static EventHistoryEntry pseudonymization(final HistoryOwner owner) {
-        return EventHistoryEntry.of(owner.type(), owner.id(), HistoryType.PUBLIC, HistoryAction.DELETED.key(), false,
-                owner.type()).pseudonymizing(owner.controller());
-    }
-
-    /**
      * The entry of a use case with a default text of its own that names other objects by their ids, for example
      * {@code Assigned preceding judge <id>} (ADR-060). The text has the display name of the type of the owner as
      * argument {@code {0}} and the given arguments from {@code {1}} on.

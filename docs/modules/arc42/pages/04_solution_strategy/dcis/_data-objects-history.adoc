@@ -47,17 +47,23 @@ registration, also when the briefing or report hides its commander elsewhere.
 
 | Created | {mand}
 | DateTime
-| Date and time of the creation of the history entry
+| Date and time of the event that the history entry records. The entry itself is written shortly afterwards ({adr-053}).
 
 | Modified | {mand}
 | DateTime
 | Same as `Created`, because history entries are immutable.
 The exceptions are the purge of a user profile, which removes the creator and the text of the entries that the profile
 wrote, and the deletion of an operative, which replaces the texts that its owner typed ({adr-053}).
+A legal entry keeps its text and its times.
 
 | Deleted |
 | DateTime
 | Date and time of the deletion of the history entry.
 Empty as long as the entry is not deleted.
+
+| Legal | {mand}
+| Boolean
+| Whether the entry is legal evidence: the change does not take place without it, and no erasure replaces its text
+({adr-053}). Users cannot set it, and neither the UI nor the REST API shows it.
 
 |===

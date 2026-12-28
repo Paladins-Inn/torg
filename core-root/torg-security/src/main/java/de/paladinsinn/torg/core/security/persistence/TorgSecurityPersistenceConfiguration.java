@@ -31,18 +31,16 @@ public class TorgSecurityPersistenceConfiguration {
     @Bean
     @ConditionalOnMissingBean(UserProfilePersistencePort.class)
     JpaUserProfilePersistenceAdapter torgUserProfilePersistenceAdapter(
-            final TorgUserProfileRepository repository, final TorgUserProfileHistoryRepository history,
-            final FieldEncryption encryption, final UserProfilePolicy policy) {
-        return new JpaUserProfilePersistenceAdapter(repository, new UserProfileEntityMapperImpl(), history,
-                new ProfileHistoryEntityMapperImpl(), encryption, policy.extensions());
+            final TorgUserProfileRepository repository, final FieldEncryption encryption,
+            final UserProfilePolicy policy) {
+        return new JpaUserProfilePersistenceAdapter(repository, new UserProfileEntityMapperImpl(), encryption,
+                policy.extensions());
     }
 
     @Bean
     @ConditionalOnMissingBean(ApiKeyPersistencePort.class)
-    JpaApiKeyPersistenceAdapter torgApiKeyPersistenceAdapter(final TorgApiKeyRepository repository,
-                                                             final TorgUserProfileHistoryRepository history) {
-        return new JpaApiKeyPersistenceAdapter(repository, new ApiKeyEntityMapperImpl(), history,
-                new ProfileHistoryEntityMapperImpl());
+    JpaApiKeyPersistenceAdapter torgApiKeyPersistenceAdapter(final TorgApiKeyRepository repository) {
+        return new JpaApiKeyPersistenceAdapter(repository, new ApiKeyEntityMapperImpl());
     }
 
     @Bean

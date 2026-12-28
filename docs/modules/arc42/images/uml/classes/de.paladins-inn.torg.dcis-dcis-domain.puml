@@ -517,20 +517,20 @@ class EventHistory {
 
 class EventHistoryEntry {
 	{field} -arguments : List
+	{field} -legal : boolean
 	{field} -ownerId : UUID
-	{field} -pseudonymizedCreator : UUID
 	{field} -replaceable : boolean
 	{field} -textKey : String
 	{field} -withoutCreator : boolean
 	{method} +anonymous () : EventHistoryEntry
 	{method} +arguments () : List
+	{method} +asLegal () : EventHistoryEntry
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +legal () : boolean
 	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , visibility : HistoryType , textKey : String , replaceable : boolean , arguments : Object[] ) : EventHistoryEntry
 	{method} +ownerId () : UUID
 	{method} +ownerType () : HistoryOwnerType
-	{method} +pseudonymizedCreator () : UUID
-	{method} +pseudonymizing ( formerCreator : UUID ) : EventHistoryEntry
 	{method} +replaceable () : boolean
 	{method} +textKey () : String
 	{method} +toString () : String
@@ -741,6 +741,7 @@ class HistoryEntry {
 	{field} -data : String
 	{field} -deleted : OffsetDateTime
 	{field} -id : UUID
+	{field} -legal : boolean
 	{field} -modified : OffsetDateTime
 	{field} -ownerId : UUID
 	{method}  {static} -$default$id () : UUID
@@ -749,7 +750,9 @@ class HistoryEntry {
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method}  {static} -isForbidden ( character : int ) : boolean
 	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID , type : HistoryType , data : String , clock : Clock ) : HistoryEntry
+	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID , type : HistoryType , data : String , created : OffsetDateTime ) : HistoryEntry
 	{method} +toBuilder () : HistoryEntryBuilder
 	{method} +toString () : String
 	{method}  {static} +violationsOf ( field : String , text : String ) : List
@@ -777,6 +780,7 @@ class HistoryEntryBuilder {
 	{field} -deleted : OffsetDateTime
 	{field} -id$set : boolean
 	{field} -id$value : UUID
+	{field} -legal : boolean
 	{field} -modified : OffsetDateTime
 	{field} -ownerId : UUID
 	{field} -type$set : boolean
@@ -787,6 +791,7 @@ class HistoryEntryBuilder {
 	{method} +data ( data : String ) : HistoryEntryBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : HistoryEntryBuilder
 	{method} +id ( id : UUID ) : HistoryEntryBuilder
+	{method} +legal ( legal : boolean ) : HistoryEntryBuilder
 	{method} +modified ( modified : OffsetDateTime ) : HistoryEntryBuilder
 	{method} +ownerId ( ownerId : UUID ) : HistoryEntryBuilder
 	{method} +ownerType ( ownerType : HistoryOwnerType ) : HistoryEntryBuilder
@@ -1494,6 +1499,7 @@ enum UserRole {
 
 class Violation {
 	{field} {static} +BRIEFING_FULL : String
+	{field} {static} +CHARACTERS : String
 	{field} {static} +DECISION_POINT_NOT_DUE : String
 	{field} {static} +DECISION_POINT_RATED : String
 	{field} {static} +FACTION_MISMATCH : String

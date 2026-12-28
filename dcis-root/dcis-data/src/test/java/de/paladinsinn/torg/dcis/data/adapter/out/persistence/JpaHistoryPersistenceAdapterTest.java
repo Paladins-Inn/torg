@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapperImpl;
 import de.paladinsinn.torg.dcis.data.repository.HistoryEntryRepository;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -75,16 +74,6 @@ class JpaHistoryPersistenceAdapterTest {
         assertThat(appended).isEqualTo(entry);
         assertThat(appended.getData()).isEqualTo("Synthetic note");
         assertThat(appended.getType()).isEqualTo(HistoryType.PRIVATE);
-    }
-
-    @Test
-    void pseudonymizesTheEntriesOfTheFormerOwner() {
-        UUID owner = UUID.randomUUID();
-        when(repository.pseudonymize(HistoryOwnerType.OPERATIVE, owner, CREATOR,
-                HistoryEntry.PSEUDONYMIZED_DATA, NOW)).thenReturn(3);
-
-        assertThat(adapter.pseudonymize(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, owner, CREATOR,
-                HistoryEntry.PSEUDONYMIZED_DATA, NOW))).isEqualTo(3);
     }
 
     @Test

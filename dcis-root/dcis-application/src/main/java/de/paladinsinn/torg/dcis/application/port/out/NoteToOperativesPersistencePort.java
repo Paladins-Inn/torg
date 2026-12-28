@@ -39,7 +39,7 @@ public interface NoteToOperativesPersistencePort {
 
     /**
      * Stores the note. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053).
+     * the central history recorder writes the history entries after the commit (ADR-053).
      *
      * @param note  the note to create or update.
      * @return the persisted note.

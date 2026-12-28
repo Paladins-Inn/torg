@@ -16,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -59,6 +60,14 @@ public class JpaProfileHistoryPersistenceAdapter implements ProfileHistoryPersis
             return findByProfile(profileId, request);
         }
         return toPage(repository.findByProfileIdAndVisibilityIn(profileId, levels, pageable(request)), request);
+    }
+
+    @Override
+    @Transactional
+    public Set<UUID> lockProfiles(final Set<UUID> profiles) {
+        Set<UUID> missing = new HashSet<>(profiles);
+        repository.lockProfiles(profiles).forEach(missing::remove);
+        return missing;
     }
 
     @Override

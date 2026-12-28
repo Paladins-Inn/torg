@@ -21,9 +21,10 @@ This page describes the queries, the alert rules, and the Grafana dashboards tha
 
 == Alert Rules
 
-Download the rules as two `PrometheusRule` resources for the Prometheus Operator:
+Download the rules as three `PrometheusRule` resources for the Prometheus Operator:
 xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`]. `torg-codex-latency` holds the latency alerts, and
-`torg-codex-messaging` holds the alerts for the cluster events over RabbitMQ. Use `torg-codex-messaging` only for
+`torg-codex-messaging` holds the alerts for the cluster events over RabbitMQ. `torg-history` holds the alert for
+xref:common/administrators/monitoring-alerts.adoc#missing-history-entries[missing history entries] of every application. Use `torg-codex-messaging` only for
 instances with the profile `messaging`. Adjust the label `release` to the `ruleSelector` of your Prometheus instance
 and add the file to your GitOps repository next to the Helm values. `TorgCodexClusterEventConsumersMissing` names the
 vhost, the stream queue, the namespace, and the Deployment of one instance: adjust these names, and add one rule for

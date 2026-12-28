@@ -40,7 +40,7 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   `owner_type` (the kind of data object) and `owner_id` (its ID) tie an entry to its object. There is no database
   foreign key for the owner, because one column cannot reference 14 tables. The application service checks the owner.
   The creator is the ID of a user profile in `creator_profile_id`, with a foreign key to `torg_user_profile`
-  ({adr-056}, {adr-064}). Before the purge deletes a profile, the DCIS removes it as creator (decision 7), so this
+  ({adr-056}, {adr-064}). Before the purge deletes a profile, the DCIS removes it as creator (decision 10), so this
   foreign key never blocks the deletion. An empty creator means that the entry belongs to the organisation. An index on
   (`owner_type`, `owner_id`, `created`) serves the display. Each JPA entity maps its `Set<HistoryEntry>` with
   `@OneToMany(fetch = LAZY)` and a restriction on `owner_type`. The set is never loaded with the object: pages read the
@@ -51,21 +51,56 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   ADR decides. `torg-security` provides the history pages and `GET` and `POST /api/user-profile/<id>/history`. The
   migration of {adr-064} moved the entries of the owner type `USER_PROFILE` with their type, creator, text, and times.
   `history_entry` holds the history of every other data object.
-. **The history recorder writes the entries.** Every use case publishes a domain event of `dcis-domain` after it
-  stored its change ({adr-060}). The event carries the history: the acting user profile (the creator, empty for the
-  organisation and automatic steps), the optional text of the user, and one entry per data object that takes part, each
-  with owner type, owner ID, type, and default text. The central `HistoryRecorder` of `dcis-application` consumes the
-  events with a synchronous listener and writes every entry in the transaction of the change. If an entry cannot be
-  written, the change is rolled back, so the log has no gaps. The history fields of an event are never part of a
-  published event ({adr-003}).
+. **Every entry comes from an event.** An action never writes a history entry. Every use case publishes a domain event of
+  `dcis-domain` after it stored its change ({adr-060}). The event carries the history: the acting user profile (the
+  creator, empty for the organisation and automatic steps), the optional text of the user, and one entry per data object
+  that takes part, each with owner type, owner ID, type, and default text. The central `HistoryRecorder` of
+  `dcis-application` turns the event into entries. The history fields of an event are never part of a published event
+  ({adr-003}).
   * Create writes `Created <type>`, modify writes `Modified <type>`, and delete writes `Deleted <type>`. `<type>` is the
     English display name of the data object type, for example `operative`.
   * The recorder writes history entries in English only, whatever the language of the request. The default texts and
     the display names of the data object types come from an English source of their own. The texts and display names
     of the translated resource bundles ({adr-044}) are for the UI only and never go into an entry.
-  * The use case publishes its event after it persisted the object. Therefore the set is not mandatory in the database:
-    an object exists for a moment without entries.
+  * An object can exist without entries: the entries follow its creation, and an entry may be missing (decision 5).
   * The entry is `public` by default.
+. **The history never prevents an action.** An action and its entries have separate transactions.
+  * The action commits first. Its entries are written afterwards in a new transaction: in the same thread, after the
+    connection of the action is back in the pool, and before the caller gets the result. The next page therefore shows
+    them, and one connection in the pool is enough.
+  * A rolled-back action writes no entry.
+  * An entry has the time of the event, not the time of the writing. The visibility after an assignment depends on it
+    (decision 12). Entries of one event follow each other by one microsecond, and so do events of one action with the
+    same time, so their order is stable.
+  * The entries of one event are written together. If that fails, the DCIS tries it at most three times. All
+    repetitions of an action start within one second.
+  * An entry that is still missing causes a `WARN` with the UUID of the object, the kind of the entry, and the class of
+    the exception ({adr-022}). The counter `torg.history.entries.missing` counts it, and the user who acted gets one
+    toast ({adr-024}). An action of a job shows none.
+  * Nobody suppresses an entry with its text. The use cases MUST check the text of the user completely before they change
+    anything: at most 5,000 characters, no control characters apart from tabs and line breaks, and no incomplete
+    characters. If the database still refuses the text, the entry is written with its default text. A `WARN` and the
+    counter `torg.history.entries.defaulted` record this.
+  * Erasures win. The transaction that writes the entries reads the operative and the user profiles again and locks them.
+    An entry of an operative that was pseudonymized after the event gets its default text instead of a typed one. An
+    entry of a creator whose user profile was purged gets its default text and no creator. A purged user profile gets no
+    entry. A deletion or a purge that starts at the same time waits for the entry and then erases it.
+  * The order of the listeners does not matter: toasts about the result and published events depend only on the commit
+    of the action, never on the entries.
+  * Jobs and consumers of messages write their entries in the same way, before the next action. A transaction that no
+    use case surrounds hands its entries to another thread.
+  * There is no outbox. If the process ends between the commit and the writing, the entry is missing without a trace.
+    The project owner accepts this gap.
+  * No `@TransactionalEventListener` is used. The event publication registry of Spring Modulith is on the class path and
+    would store each event of such a listener in a table that the DCIS does not have. The writer registers a transaction
+    synchronisation instead, like the toasts and the published events.
+. **Legal entries have no gaps.** A legal entry records the beginning or the end of a declaration with a legal effect. It
+  is the exception to decision 5.
+  * It comes from the event as well: the use case marks the entry in its event as legal.
+  * It is written in the transaction of the action. If it cannot be written, the action does not take place, and the
+    user gets an error message (`503`).
+  * Its text is fixed. No text of a user replaces it, and nobody adds, changes, or removes it by hand.
+  * The column `legal` marks it. It belongs to a data object of the DCIS, never to a user profile.
 . **The user may replace the default text.** The edit page shows the input **History entry**, filled with the default
   text. The user may overwrite it. Create and update commands carry the optional field `historyEntry`. An empty value
   selects the default. The recorder stores a text of the user as the user wrote it, in any language. The text replaces
@@ -104,30 +139,34 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     also when the briefing or report hides its commander elsewhere.
 . **Two erasures of personal data change entries.** History entries are immutable, with two exceptions: the deletion of
   an operative and the purge of a user profile. Both are erasures and no history entries, so each runs in the transaction
-  of its use case, never through an event, and is never lost.
+  of its use case, never through an event, and is never lost. A failure rolls the deletion or the purge back.
   * The deletion of an operative ({adr-041}) replaces the `data` of the entries of this operative that its present owner
     created and typed with `Removed at the deletion of the operative`, and sets `modified` to the time of the change.
     The creator, the type, and `created` stay. The stored data does not tell a typed text from a default text, and not the
     action of a typed text either. So the DCIS replaces every text of the owner that differs from the known default
     texts, always with this one text.
-  * An entry that is kept as legal evidence, such as granting or withdrawing a consent, MUST NOT be replaced.
+  * The text of a legal entry MUST NOT be replaced.
 . **The purge of a user profile rewrites the entries of the user.** The transaction of the purge of a user profile
   ({adr-064}) changes every entry that the profile wrote, of any data object, and every entry that belongs to the profile: it removes the `creator`, sets the `data` to `Removed by
-  pseudonymization`, and sets `modified` to the time of the change. An entry without a creator belongs to the
-  organisation. The entry `Deleted operative` that the purge writes has no creator either. A test proves that no entry
+  pseudonymization`, and sets `modified` to the time of the change. A legal entry loses only its `creator`: its text and its
+  times stay. An entry without a creator belongs to the
+  organisation. The entry `Deleted operative` of the purge comes from the event of the operative and has no creator
+  either. A test proves that no entry
   has the profile as its creator afterwards. The ID of a purged profile stays in the `private` entry of an assignment, where it leads to nothing.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
   * `dcis-application`: the driving ports `HistoryQuery` and `HistoryCommand`, the driven ports
     `HistoryPersistencePort` and `ProfileHistoryPort`, the `HistoryService` (reads, manual entries, default texts),
-    the default entries `HistoryEntries`, and the `HistoryRecorder`. The use cases publish events and call no history
+    the default entries `HistoryEntries`, and the `HistoryRecorder`. ArchUnit rules allow the history ports only to the
+    recorder and to the `HistoryService` with its manual entries and its erasure. The use cases publish events and call no history
     writer. This includes the use cases of the DCIS data of a user profile (the blacklist and the commander factions):
-    they store the change through the persistence port of `torg-security` without a history event, and the recorder
-    writes the entry into the history of the shared profile in the same transaction ({adr-064}). The entry of the
+    they store the change through the persistence port of `torg-security`, and the recorder writes the entry into the
+    history of the shared profile ({adr-064}). The entry of the
     changed profile has the type `MODIFIED`; other entries of user profiles have the type `NOTE`.
   * `dcis-domain`: the domain events with their history (`HistoryEvent`, `EventHistory`, `EventHistoryEntry`).
   * `dcis-data`: the JPA entity, the repository, the adapter, and the MapStruct mapper.
-  * `dcis`: the REST controller, the JTE fragment, the synchronous listener `HistoryEventListener`, and the adapter
+  * `dcis`: the REST controller, the JTE fragment, the synchronous listener `HistoryEventListener`, which hands the entries to the `HistoryWriter` of `torg-security`
+    ({adr-064}), and the adapter
     `SharedProfileHistoryAdapter`, which stores the entries of user profiles in the history of `torg-security`.
 . **Visibility.** The service filters the entries with the type, the same way for UI and API.
   * `public`: everyone who may see the data object.
@@ -144,8 +183,9 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
     assignment, and an entry may be missing.
   * Without a value the time is unknown, for example for a row that an older version wrote. The owner then controls the
     history only if it shows that they are the first owner: they created its oldest entry, and no entry without a creator
-    shows a former owner. Otherwise they read like every other user. The creation of an operative always writes the oldest
-    entry with its owner as the creator, so the rule never hides the history of a normal first owner.
+    shows a former owner. Otherwise they read like every other user. The creation of an operative writes the oldest
+    entry with its owner as the creator, so the rule hides the history of a normal first owner only if that entry is
+    missing.
   * The migration of the existing operatives uses the same test. It sets the time of the creation for a proven first
     owner and its own time for every other operative with an owner. It never reads the text of an assignment, because
     users can write it. Such an owner does not see the `private` entries of others from before the migration.
@@ -168,7 +208,8 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   `HistoryEntry`, the version travels in the media type, and a request for an object of another faction (parameter `faction`) answers 404. The same
   sub-resource accepts `POST <entry url>/history` to add an entry (see the next point). There is no endpoint to change
   or delete an entry.
-. **Manual entries.** Users with the role `HANDLER`, `ORGA`, `JUDGE`, or `ADMIN` may add entries to the history of any data
+. **Manual entries.** Saving a manual entry is the action itself: the service stores it directly, and a failure is an
+  error for the user. Users with the role `HANDLER`, `ORGA`, `JUDGE`, or `ADMIN` may add entries to the history of any data
   object they may see, in the UI and with `POST <entry url>/history`. The request carries the type and the data;
   the creator is the user profile of the caller.
   * `JUDGE` and `ADMIN` may add entries of every type: `public`, `private`, and `secret`.
@@ -189,8 +230,11 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
 
 == Consequences
 
-* The change of a data object and its history entry commit or fail together. Every write use case becomes a little
-  slower, because it writes one more row.
+* The history can have gaps, but every gap that the DCIS notices is counted and logged. Only the legal entries are
+  complete evidence.
+* Every write use case becomes a little slower, because the thread of the request writes the entries. A failing history
+  delays an action by about one second, or longer if the pool has no connection.
+* An access rule MUST NOT rely on the existence of an entry.
 * The history table grows with every change. A retention rule for entries of deleted objects is part of the data
   protection concept and is not decided here.
 * An entry stores its text as written: the English default text or the text of the user. Entries are not translated,
@@ -211,6 +255,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Every entry comes from an event and follows the commit of the action in a transaction of its own: the history never
+  prevents an action. A missing entry is repeated, logged, counted, and shown as a toast. New legal entries stay in the
+  transaction of the action and keep their text in every erasure.
 | 2026-12-27
 | The deletion of an operative replaces the texts that its owner typed in the entries of the operative.
 | 2026-12-27

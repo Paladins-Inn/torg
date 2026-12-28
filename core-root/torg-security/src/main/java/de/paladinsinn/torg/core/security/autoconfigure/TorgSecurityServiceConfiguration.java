@@ -30,6 +30,8 @@ import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
+import de.paladinsinn.torg.core.security.history.HistoryBoundary;
+import de.paladinsinn.torg.core.security.history.HistoryWriter;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -55,7 +57,8 @@ import java.util.function.Supplier;
  * transaction on the primary database, and the methods of the read-only ports ({@link UserProfileQuery},
  * {@link ApiKeyQuery}, and {@link DiscordLink#findProfile(String)}) in a read-only transaction, which the lazy
  * connection proxy of torg-persistence sends to the read-only database. The use-case classes stay free of framework
- * annotations (ADR-005). The clock is the {@link Clock} bean of the application, otherwise UTC.
+ * annotations (ADR-005). {@link HistoryBoundary} surrounds the transaction and writes the history of the profiles after it
+ * (ADR-053). The clock is the {@link Clock} bean of the application, otherwise UTC.
  */
 @Configuration(proxyBeanMethods = false)
 public class TorgSecurityServiceConfiguration {
@@ -81,9 +84,9 @@ public class TorgSecurityServiceConfiguration {
             final IdentityProviderRolePort identityProvider, final UserProfilePolicy policy,
             final ProfileAccess access, final ObjectProvider<ProfileExtension> extensions,
             final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
-            final BeanFactory beanFactory) {
+            final HistoryWriter historyWriter, final BeanFactory beanFactory) {
         return transactional(new UserProfileService(persistence, history, identityProvider, policy, access,
-                extensions.orderedStream().toList(), clock(clock), ids(), events(events)), beanFactory);
+                extensions.orderedStream().toList(), clock(clock), ids(), events(events)), historyWriter, beanFactory);
     }
 
     @Bean
@@ -95,13 +98,13 @@ public class TorgSecurityServiceConfiguration {
             @Qualifier(TorgSecurityAutoConfiguration.API_KEY_DIGEST) final SecretDigest digest,
             final ApiKeyLifetime lifetime, final TorgSecurityProperties properties,
             final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
-            final BeanFactory beanFactory) {
+            final HistoryWriter historyWriter, final BeanFactory beanFactory) {
         return transactional(ApiKeyService.builder()
                 .persistence(persistence).profiles(profiles).identityProvider(identityProvider).access(access)
                 .format(format).digest(digest).lifetime(lifetime)
                 .roleCheckInterval(properties.getApiKeys().getRoleCheckInterval())
                 .random(new SecureRandom()).clock(clock(clock)).ids(ids()).events(events(events))
-                .build(), beanFactory);
+                .build(), historyWriter, beanFactory);
     }
 
     @Bean
@@ -113,13 +116,14 @@ public class TorgSecurityServiceConfiguration {
             @Qualifier(TorgSecurityAutoConfiguration.LINK_CODE_DIGEST) final SecretDigest codeDigest,
             @Qualifier(TorgSecurityAutoConfiguration.DISCORD_ID_DIGEST) final SecretDigest discordIdDigest,
             final TorgSecurityProperties properties, final ObjectProvider<Clock> clock,
-            final ObjectProvider<UserProfileEventPublisher> events, final BeanFactory beanFactory) {
+            final ObjectProvider<UserProfileEventPublisher> events, final HistoryWriter historyWriter,
+            final BeanFactory beanFactory) {
         return transactional(DiscordLinkService.builder()
                 .profiles(profiles).codes(codes).access(access).codeDigest(codeDigest)
                 .discordIdDigest(discordIdDigest)
                 .linkCodeLifetime(properties.getProfile().getLinkCodeLifetime())
-                .random(new SecureRandom()).clock(clock(clock)).ids(ids()).events(events(events))
-                .build(), beanFactory);
+                .random(new SecureRandom()).clock(clock(clock)).events(events(events))
+                .build(), historyWriter, beanFactory);
     }
 
     @Bean
@@ -128,11 +132,12 @@ public class TorgSecurityServiceConfiguration {
             final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
             final ProfileAccess access, final TorgSecurityProperties properties,
             final ObjectProvider<Clock> clock, final ObjectProvider<UserProfileEventPublisher> events,
-            final ObjectProvider<UserProfilePurgeHook> purgeHooks, final BeanFactory beanFactory) {
+            final ObjectProvider<UserProfilePurgeHook> purgeHooks, final HistoryWriter historyWriter,
+            final BeanFactory beanFactory) {
         // The purge hooks of the application run before each profile is deleted, in their order (ADR-064).
         return transactional(new AccountLifecycleService(profiles, codes, access,
-                properties.getProfile().getRetention(), clock(clock), ids(), events(events),
-                purgeHooks.orderedStream().toList()), beanFactory);
+                properties.getProfile().getRetention(), clock(clock), events(events),
+                purgeHooks.orderedStream().toList()), historyWriter, beanFactory);
     }
 
     private static Clock clock(final ObjectProvider<Clock> clock) {
@@ -150,18 +155,21 @@ public class TorgSecurityServiceConfiguration {
 
     /**
      * @param service     the use case.
+     * @param writer      writes the history of the use case after its transaction (ADR-053).
      * @param beanFactory the bean factory, where the interceptor finds the transaction manager when the first use
      *                    case runs.
      * @param <T>         the class of the use case.
      * @return a class-based proxy of the use case that runs the methods of its driving ports in transactions.
      */
-    static <T> T transactional(final T service, final BeanFactory beanFactory) {
+    static <T> T transactional(final T service, final HistoryWriter writer, final BeanFactory beanFactory) {
         PortTransactionAttributeSource source = new PortTransactionAttributeSource(PORTS, READ_ONLY_METHODS);
         TransactionInterceptor interceptor = new TransactionInterceptor();
         interceptor.setTransactionAttributeSource(source);
         interceptor.setBeanFactory(beanFactory);
         ProxyFactory factory = new ProxyFactory(service);
         factory.setProxyTargetClass(true);
+        // The first advice is the outermost one: the history follows the end of the transaction.
+        factory.addAdvice(new HistoryBoundary(() -> writer));
         factory.addAdvice(interceptor);
         @SuppressWarnings("unchecked")
         T proxy = (T) factory.getProxy(service.getClass().getClassLoader());

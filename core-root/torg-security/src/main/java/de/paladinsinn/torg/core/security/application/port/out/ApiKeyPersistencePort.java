@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.core.security.application.port.out;
 
 import de.paladinsinn.torg.core.security.domain.ApiKey;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 
 import java.time.Instant;
 import java.util.List;
@@ -37,31 +36,27 @@ public interface ApiKeyPersistencePort {
     Optional<ApiKey> findById(UUID id);
 
     /**
-     * Stores a new key and the history event of its profile in one transaction.
+     * Stores a new key.
      *
-     * @param key   the new key.
-     * @param event the history event.
+     * @param key the new key.
      * @return the stored key.
      */
-    ApiKey create(ApiKey key, ProfileHistoryEvent event);
+    ApiKey create(ApiKey key);
 
     /**
-     * Stores the changed description, roles, expiry, and rate limit and the history event in one transaction; prefix,
-     * digest, owner, and last use stay.
+     * Stores the changed description, roles, expiry, and rate limit; prefix, digest, owner, and last use stay.
      *
-     * @param key   the changed key.
-     * @param event the history event.
+     * @param key the changed key.
      * @return the stored key; empty if the key no longer exists.
      */
-    Optional<ApiKey> update(ApiKey key, ProfileHistoryEvent event);
+    Optional<ApiKey> update(ApiKey key);
 
     /**
-     * Deletes a key and stores the history event in one transaction.
+     * Deletes a key.
      *
-     * @param key   the key.
-     * @param event the history event.
+     * @param key the key.
      */
-    void delete(ApiKey key, ProfileHistoryEvent event);
+    void delete(ApiKey key);
 
     /**
      * Records the last use; changes neither the version nor the time of the last change.

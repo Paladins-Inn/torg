@@ -13,7 +13,6 @@ import de.paladinsinn.torg.dcis.application.port.out.DecisionPointPersistencePor
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionXpPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -82,7 +81,12 @@ final class DecisionPointFixtures {
             }
 
             @Override
-            public int pseudonymize(final HistoryPseudonymization pseudonymization) {
+            public Set<UUID> lockProfiles(final Set<UUID> profiles) {
+                return Set.of();
+            }
+
+            @Override
+            public boolean lockErasedOperative(final UUID operative, final Integer version) {
                 throw new UnsupportedOperationException();
             }
 

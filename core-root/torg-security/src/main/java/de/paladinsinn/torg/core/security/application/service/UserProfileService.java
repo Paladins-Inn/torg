@@ -58,7 +58,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Use cases of the user profiles (ADR-056, ADR-064): reading and editing profiles, locking, restoring, the
@@ -68,18 +67,19 @@ import java.util.stream.Collectors;
  * <p>The identity provider (Keycloak) leads the roles: the login copies the roles of the token into the profile, and a
  * change of the roles goes to the identity provider first and to the profile afterwards, with a compensation if the
  * profile cannot be stored. A change of a profile counts only the roles that the caller still holds
- * ({@link CurrentCaller}). Every change writes its history event in the transaction of the change. Logs carry ids and
- * role names only, never names, email addresses, credentials, or the OpenID Connect identity (ADR-022).</p>
+ * ({@link CurrentCaller}). Every change publishes its event, and the history recorder writes the entry from it after the
+ * commit ({@link ProfileHistoryRecorder}, ADR-053). Logs carry ids and role names only, never names, email addresses,
+ * credentials, or the OpenID Connect identity (ADR-022).</p>
  *
  * <p>The extensions of the role policy ({@code RolePolicy.Rules}) add the self-service and the resignation of the owner,
  * the manager roles, the restore roles, the base role of a new profile at its first web login, the public profiles,
- * and the manual entries of the history with their visibility (ADR-053, ADR-056). Every change of the stored roles
+ * and the manual entries of the history with their visibility (ADR-053, ADR-056). Saving a manual entry is the action
+ * itself, so the use case stores it. Every change of the stored roles
  * publishes {@link UserProfileRolesChanged} in the transaction of the change, the creation of a profile at its first
  * login {@link UserProfileCreated}, and a change of the name {@link UserProfileRenamed}.</p>
  */
 @Slf4j
 public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
-    private static final String NONE = "none";
     private static final String FIELD_ROLE = "role";
     /** The clock skew between the identity provider and the application, as at the validation of the tokens. */
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(1);
@@ -284,9 +284,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             log.debug("User profile unchanged. profile={}", id);
             return stored;
         }
-        UserProfile result = persistence.save(toSave, event(id, caller, ProfileHistoryType.MODIFIED,
-                "changed: " + String.join(", ", changed)));
-        changed(id, ProfileHistoryType.MODIFIED, caller);
+        UserProfile result = persistence.save(toSave);
+        changed(id, ProfileHistoryType.MODIFIED, "changed: " + String.join(", ", changed), caller);
         if (!Objects.equals(stored.getName(), toSave.getName())) {
             events.publish(new UserProfileRenamed(id, toSave.getName(), caller.profileId(), clock.instant()));
         }
@@ -345,9 +344,9 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (stored.isLocked()) {
             return stored;
         }
-        UserProfile result = persistence.save(stored.lock(clock), event(id, caller, ProfileHistoryType.LOCKED, null));
+        UserProfile result = persistence.save(stored.lock(clock));
         events.publish(new UserProfileLocked(id, caller.profileId(), clock.instant()));
-        changed(id, ProfileHistoryType.LOCKED, caller);
+        changed(id, ProfileHistoryType.LOCKED, null, caller);
         log.info("User profile locked. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -359,9 +358,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (!stored.isLocked()) {
             return stored;
         }
-        UserProfile result = persistence.save(stored.unlock(clock),
-                event(id, caller, ProfileHistoryType.UNLOCKED, null));
-        changed(id, ProfileHistoryType.UNLOCKED, caller);
+        UserProfile result = persistence.save(stored.unlock(clock));
+        changed(id, ProfileHistoryType.UNLOCKED, null, caller);
         log.info("User profile unlocked. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -383,9 +381,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (!stored.isClosed()) {
             return stored;
         }
-        UserProfile result = persistence.save(stored.reopen(clock),
-                event(id, caller, ProfileHistoryType.RESTORED, null));
-        changed(id, ProfileHistoryType.RESTORED, caller);
+        UserProfile result = persistence.save(stored.reopen(clock));
+        changed(id, ProfileHistoryType.RESTORED, null, caller);
         log.info("User profile restored. profile={}, caller={}", id, caller.logId());
         return result;
     }
@@ -427,8 +424,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             log.debug("Roles of user profile unchanged. profile={}", id);
             return stored;
         }
-        UserProfile result = writeRoles(stored, granted, revoked, caller, ProfileHistoryType.ROLES_CHANGED,
-                roleChanges(granted, revoked), RoleChangeCause.CHANGED);
+        UserProfile result = writeRoles(stored, granted, revoked, caller, RoleChangeCause.CHANGED);
         log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}", id, granted,
                 revoked, caller.logId());
         return result;
@@ -440,19 +436,16 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
      * state in the identity provider even if the stored profile differs from it. If the profile cannot be stored, the
      * identity provider is set back.
      */
-    @SuppressWarnings("java:S107") // the change, its caller, and its history event
     private UserProfile writeRoles(final UserProfile stored, final Set<String> granted, final Set<String> revoked,
-                                   final SecurityCaller caller, final ProfileHistoryType type, final String data,
-                                   final RoleChangeCause cause) {
+                                   final SecurityCaller caller, final RoleChangeCause cause) {
         RoleCatalogue catalogue = access.policy().catalogue();
         Set<String> target = new TreeSet<>(catalogue.knownOf(identityProvider.roles(stored.getSubject())));
         target.addAll(granted);
         target.removeAll(revoked);
         Set<String> before = identityProvider.replaceRoles(stored.getSubject(), Set.copyOf(target));
         try {
-            UserProfile result = persistence.save(stored.withRoles(target, clock),
-                    event(stored.getId(), caller, type, data));
-            rolesChanged(stored, target, cause, caller.profileId());
+            UserProfile result = persistence.save(stored.withRoles(target, clock));
+            rolesChanged(stored, target, cause, caller.profileId(), false);
             return result;
         } catch (RuntimeException failure) {
             compensate(stored.getId(), stored.getSubject(), before);
@@ -460,14 +453,15 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         }
     }
 
-    private void changed(final UUID id, final ProfileHistoryType change, final SecurityCaller caller) {
-        events.publish(new UserProfileChanged(id, change, caller.profileId(), clock.instant()));
+    private void changed(final UUID id, final ProfileHistoryType change, final String details,
+                         final SecurityCaller caller) {
+        events.publish(new UserProfileChanged(id, change, caller.profileId(), clock.instant(), details));
     }
 
     private void rolesChanged(final UserProfile stored, final Set<String> after, final RoleChangeCause cause,
-                              final UUID actor) {
+                              final UUID actor, final boolean userNameChanged) {
         events.publish(new UserProfileRolesChanged(stored.getId(), stored.getRoles(), after, cause, actor,
-                clock.instant()));
+                clock.instant(), userNameChanged));
     }
 
     @Override
@@ -486,8 +480,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (rolePolicy.isProtectedOwn(role)) {
             throw invalid(id, List.of(Violation.of(FIELD_ROLE, Violation.OWN_ROLE_PROTECTED, role)));
         }
-        UserProfile result = writeRoles(stored, Set.of(), Set.of(role), caller, ProfileHistoryType.ROLE_RESIGNED,
-                "resigned: " + role, RoleChangeCause.RESIGNED);
+        UserProfile result = writeRoles(stored, Set.of(), Set.of(role), caller, RoleChangeCause.RESIGNED);
         log.info("Role of user profile resigned. profile={}, role={}", id, role);
         return result;
     }
@@ -524,9 +517,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             log.debug("Roles of user profile already match the identity provider. profile={}", id);
             return stored;
         }
-        UserProfile result = persistence.save(stored.withRoles(roles, clock), event(id, caller,
-                ProfileHistoryType.ROLES_RELOADED, roleChanges(granted, revoked)));
-        rolesChanged(stored, roles, RoleChangeCause.RELOADED, caller.profileId());
+        UserProfile result = persistence.save(stored.withRoles(roles, clock));
+        rolesChanged(stored, roles, RoleChangeCause.RELOADED, caller.profileId(), false);
         log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}", id, granted,
                 revoked, caller.logId());
         return result;
@@ -536,9 +528,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     public UserProfile setDriveThruRpgApiKey(final UUID id, final String key, final SecurityCaller caller) {
         UserProfile stored = requireOwn(id, caller);
         reject(id, policy.violationsOfDriveThruRpgApiKey(key));
-        UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(key, clock),
-                event(id, caller, ProfileHistoryType.DRIVETHRU_KEY_SET, null));
-        changed(id, ProfileHistoryType.DRIVETHRU_KEY_SET, caller);
+        UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(key, clock));
+        changed(id, ProfileHistoryType.DRIVETHRU_KEY_SET, null, caller);
         log.info("DriveThruRPG API key of user profile stored. profile={}", id);
         return result;
     }
@@ -549,9 +540,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (!stored.hasDriveThruRpgApiKey()) {
             return stored;
         }
-        UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(null, clock),
-                event(id, caller, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, null));
-        changed(id, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, caller);
+        UserProfile result = persistence.save(stored.withDriveThruRpgApiKey(null, clock));
+        changed(id, ProfileHistoryType.DRIVETHRU_KEY_REMOVED, null, caller);
         log.info("DriveThruRPG API key of user profile removed. profile={}", id);
         return result;
     }
@@ -579,7 +569,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         reject(id, violations);
         ProfileHistoryEvent result = history.append(new ProfileHistoryEvent(ids.get(), profile.getId(),
                 caller.profileId(), ProfileHistoryType.NOTE, data.strip(), clock.instant(), visibility));
-        changed(id, ProfileHistoryType.NOTE, caller);
+        changed(id, ProfileHistoryType.NOTE, null, caller);
         log.info("History entry added. profile={}, entry={}, visibility={}, caller={}", id, result.id(), visibility,
                 caller.logId());
         return result;
@@ -626,9 +616,8 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
                     new UserProfile.Identity(identity.issuer(), identity.subject()), userName,
                     limit(identity.name(), UserProfilePolicy.NAME_MAX_LENGTH), fits(identity.email()), roles,
                     web ? identity.timeZone() : null, clock);
-            persistence.save(created, ProfileHistoryEvent.of(ids.get(), profileId, profileId,
-                    ProfileHistoryType.CREATED, "roles: " + names(roles), clock));
-            events.publish(new UserProfileCreated(profileId, created.getName(), clock.instant()));
+            persistence.save(created);
+            events.publish(new UserProfileCreated(profileId, created.getName(), roles, clock.instant()));
             log.info("User profile created at sign-in. profile={}, roles={}, bearerToken={}", profileId, roles, !web);
         } else {
             profileId = stored.get().getId();
@@ -702,16 +691,16 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             return;
         }
         UserProfile toSave = renamed ? stored.withUserName(userName, clock) : stored;
-        ProfileHistoryType type = ProfileHistoryType.USER_NAME_CHANGED;
-        String data = "user name changed";
         if (rolesChanged) {
             toSave = toSave.withRoles(roles, clock);
-            type = ProfileHistoryType.ROLES_SYNCHRONIZED;
-            data = roleChanges(granted, revoked) + (renamed ? "; user name changed" : "");
         }
-        persistence.save(toSave, ProfileHistoryEvent.of(ids.get(), stored.getId(), stored.getId(), type, data, clock));
+        persistence.save(toSave);
         if (rolesChanged) {
-            rolesChanged(stored, roles, RoleChangeCause.SYNCHRONIZED, stored.getId());
+            rolesChanged(stored, roles, RoleChangeCause.SYNCHRONIZED, stored.getId(), renamed);
+        } else {
+            // The user name itself is personal data and stays out of the event.
+            events.publish(new UserProfileChanged(stored.getId(), ProfileHistoryType.USER_NAME_CHANGED,
+                    stored.getId(), clock.instant()));
         }
         log.info("User profile synchronized at login. profile={}, granted={}, revoked={}, renamed={}",
                 stored.getId(), granted, revoked, renamed);
@@ -805,11 +794,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         return new InvalidProfileException(violations);
     }
 
-    private ProfileHistoryEvent event(final UUID profileId, final SecurityCaller caller,
-                                      final ProfileHistoryType type, final String data) {
-        return ProfileHistoryEvent.of(ids.get(), profileId, caller.profileId(), type, data, clock);
-    }
-
     private static Set<String> difference(final Set<String> minuend, final Set<String> subtrahend) {
         Set<String> result = new TreeSet<>(minuend);
         result.removeAll(subtrahend);
@@ -820,14 +804,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         Set<String> result = new TreeSet<>(first);
         result.retainAll(second);
         return result;
-    }
-
-    private static String roleChanges(final Set<String> granted, final Set<String> revoked) {
-        return "granted: " + names(granted) + "; revoked: " + names(revoked);
-    }
-
-    private static String names(final Set<String> roles) {
-        return roles.isEmpty() ? NONE : roles.stream().collect(Collectors.joining(", "));
     }
 
     private static String limit(final String value, final int maxLength) {

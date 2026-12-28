@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.dcis.api.profiles.SharedUserProfileDirectory;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
@@ -50,7 +49,6 @@ public class UserProfileConfiguration {
 
     /**
      * @param profiles   the persistence of the shared profiles (torg-security).
-     * @param history    the history of the shared profiles (torg-security).
      * @param extensions the DCIS data of the profiles.
      * @param dcisClock  the clock.
      * @return the directory of the DCIS read model of the profiles.
@@ -58,9 +56,8 @@ public class UserProfileConfiguration {
     @Bean
     public SharedUserProfileDirectory userProfileDirectory(
             final de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort profiles,
-            final ProfileHistoryPersistencePort history, final UserProfileExtensionPersistencePort extensions,
-            final Clock dcisClock) {
-        return new SharedUserProfileDirectory(profiles, history, extensions, dcisClock);
+            final UserProfileExtensionPersistencePort extensions, final Clock dcisClock) {
+        return new SharedUserProfileDirectory(profiles, extensions, dcisClock);
     }
 
     /**

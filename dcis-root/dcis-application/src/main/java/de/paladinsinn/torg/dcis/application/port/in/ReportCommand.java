@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing reports, the registrations of operatives, and their debriefs ({@link ReportVisibility}).
- * Every change writes its history entry in the transaction of the change (ADR-053).
+ * Every change writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.0.1

@@ -13,7 +13,6 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersist
 import de.paladinsinn.torg.core.security.application.service.FieldEncryption;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileExtensions;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import jakarta.persistence.criteria.Predicate;
 import lombok.NonNull;
@@ -56,10 +55,6 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     private final TorgUserProfileRepository repository;
     @NonNull
     private final UserProfileEntityMapper mapper;
-    @NonNull
-    private final TorgUserProfileHistoryRepository history;
-    @NonNull
-    private final ProfileHistoryEntityMapper historyMapper;
     @NonNull
     private final FieldEncryption encryption;
     @NonNull
@@ -142,21 +137,7 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
 
     @Override
     @Transactional
-    public UserProfile save(final UserProfile profile, final ProfileHistoryEvent event) {
-        // One transaction: the profile and the event of its change are stored together or not at all.
-        UserProfile result = store(profile);
-        history.saveAndFlush(historyMapper.toEntity(event));
-        return result;
-    }
-
-    @Override
-    @Transactional
     public UserProfile save(final UserProfile profile) {
-        // Joins the transaction of the caller, which writes the history event of the change in it (ADR-053).
-        return store(profile);
-    }
-
-    private UserProfile store(final UserProfile profile) {
         TorgUserProfileEntity entity;
         if (profile.getVersion() == null) {
             entity = mapper.toEntity(profile);

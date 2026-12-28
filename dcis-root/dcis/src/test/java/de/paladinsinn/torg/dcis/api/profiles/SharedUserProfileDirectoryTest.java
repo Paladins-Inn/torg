@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.api.profiles;
 
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
-import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
@@ -47,7 +46,7 @@ import static org.mockito.Mockito.when;
 /**
  * The anti-corruption layer of the DCIS over the shared user profiles of torg-security (ADR-056, ADR-064): the
  * directory maps the shared profiles to the DCIS read model with the blacklists and the commander factions, maps the
- * searches to the filter of torg-security, and stores the DCIS data with the history event of the change and the
+ * searches to the filter of torg-security, and stores the DCIS data and the
  * optimistic lock of the shared profile. All profiles are synthetic.
  */
 class SharedUserProfileDirectoryTest {
@@ -56,13 +55,12 @@ class SharedUserProfileDirectoryTest {
     private static final String ISSUER = "https://sso.example.invalid/realms/syn";
 
     private final UserProfilePersistencePort shared = mock(UserProfilePersistencePort.class);
-    private final ProfileHistoryPersistencePort history = mock(ProfileHistoryPersistencePort.class);
     private final UserProfileExtensionPersistencePort extensions = mock(UserProfileExtensionPersistencePort.class);
     private SharedUserProfileDirectory directory;
 
     @BeforeEach
     void setUp() {
-        directory = new SharedUserProfileDirectory(shared, history, extensions, CLOCK);
+        directory = new SharedUserProfileDirectory(shared, extensions, CLOCK);
         when(extensions.blacklists(anyCollection())).thenReturn(Map.of());
         when(extensions.commanderFactions(anyCollection())).thenReturn(Map.of());
     }
@@ -85,13 +83,11 @@ class SharedUserProfileDirectoryTest {
 
     @Test
     void theDirectoryNeedsItsCollaborators() {
-        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(null, history, extensions,
+        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(null, extensions,
                 CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(shared, null, extensions,
+        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(shared, null,
                 CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(shared, history, null,
-                CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(shared, history, extensions,
+        assertThatNullPointerException().isThrownBy(() -> new SharedUserProfileDirectory(shared, extensions,
                 null));
     }
 
@@ -244,7 +240,7 @@ class SharedUserProfileDirectoryTest {
         ArgumentCaptor<de.paladinsinn.torg.core.security.domain.UserProfile> saved =
                 ArgumentCaptor.forClass(de.paladinsinn.torg.core.security.domain.UserProfile.class);
         verify(shared).save(saved.capture());
-        verify(shared, never()).save(any(), any());
+        verify(shared).save(any());
         assertThat(saved.getValue().getVersion()).isEqualTo(4L);
         assertThat(saved.getValue().getModified()).isEqualTo(NOW);
         assertThat(saved.getValue().getRoles()).containsExactly("commander");

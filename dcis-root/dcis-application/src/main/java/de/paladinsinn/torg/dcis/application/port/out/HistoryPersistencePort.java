@@ -22,21 +22,13 @@ import java.util.UUID;
  */
 public interface HistoryPersistencePort {
     /**
-     * Stores a new entry; joins the transaction of the caller if there is one.
+     * Stores a new entry; joins the transaction of the caller if there is one. Storing the same entry again changes
+     * nothing.
      *
      * @param entry the new entry.
      * @return the stored entry.
      */
     HistoryEntry append(HistoryEntry entry);
-
-    /**
-     * Rewrites the entries of the former owner of a data object whose profile is purged (ADR-053, ADR-064): they lose
-     * their creator and get a neutral text; joins the transaction of the purge.
-     *
-     * @param pseudonymization the object, the former owner, and the new text and time.
-     * @return the number of rewritten entries.
-     */
-    int pseudonymize(HistoryPseudonymization pseudonymization);
 
     /**
      * @param ownerType the kind of the data object.
@@ -45,6 +37,25 @@ public interface HistoryPersistencePort {
      * @return every entry of the data object that the user profile created, of every type and deleted ones included.
      */
     List<HistoryEntry> findByCreator(HistoryOwnerType ownerType, UUID ownerId, UUID creator);
+
+    /**
+     * Locks user profiles against their purge until the end of the transaction, so that a purge finds the entries that
+     * the transaction stores (ADR-053). A purge that already runs is waited for.
+     *
+     * @param profiles the ids of user profiles; not empty.
+     * @return the ids of them that no longer exist.
+     */
+    Set<UUID> lockProfiles(Set<UUID> profiles);
+
+    /**
+     * Locks an operative against its deletion until the end of the transaction, so that the erasure finds the entries that
+     * the transaction stores (ADR-041, ADR-053). A deletion that already runs is waited for.
+     *
+     * @param operative the id of the operative.
+     * @param version   the version of the operative after the change that the entries record.
+     * @return {@code true} if the operative was pseudonymized after this version.
+     */
+    boolean lockErasedOperative(UUID operative, Integer version);
 
     /**
      * Whether the history shows that a user profile is the first one that controls a data object: the profile created the

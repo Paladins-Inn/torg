@@ -31,7 +31,7 @@ public interface FactionXpPersistencePort {
 
     /**
      * Stores the account. The use case publishes its domain event afterwards;
-     * the central history recorder writes the history entries in the same transaction (ADR-053). An account
+     * the central history recorder writes the history entries after the commit (ADR-053). An account
      * without version is created; an account with version must have the stored version (optimistic locking).
      *
      * @param account the account.

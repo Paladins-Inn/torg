@@ -27,7 +27,8 @@ dashboard of {codex}, with these differences:
 * The collapsed section **Usage** shows the error pages, the views of each article, and the page views of each area of
   the {dcis}: factions, operatives, missions, briefings, debriefs, reports, notes to operatives, and user profiles. Each
   area graph stacks the list views in blue and the detail views in orange. Detail views include the forms of an area.
-  Only `GET` requests count.
+  Only `GET` requests count. The panel **Missing history entries** at the end is empty in normal operation; see
+  xref:common/administrators/monitoring-alerts.adoc#missing-history-entries[Missing History Entries].
 
 === Public Status Dashboard of the DCIS
 

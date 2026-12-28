@@ -20,7 +20,8 @@ Spring Events allows objects to communicate with each other *without being tight
 * *Annotation-driven*: Methods that should handle events are annotated with `@EventListener`.
 * *Thread-safe*: Internally synchronized so that multiple threads can safely post events or register subscribers.
 * *Synchronous by default*: Spring calls the listeners in the thread of the publisher. A listener with
-  `@TransactionalEventListener` runs after the commit of the transaction of the publisher.
+  `@TransactionalEventListener` runs after the commit of the transaction of the publisher. The applications do not use
+  it, see <<after-the-commit>>.
 
 == Basic Components
 
@@ -53,6 +54,26 @@ public class UserEventListener {
 ----
 applicationEventPublisher.publishEvent(new UserCreatedEvent(id, "Alice"));
 ----
+
+[[after-the-commit, Work After the Commit]]
+== Work After the Commit
+
+A listener that works after the commit is a plain `@EventListener`. It registers a transaction synchronisation. The toasts
+({adr-024}), the published events ({adr-003}), and the history ({adr-053}) do this. `@TransactionalEventListener` MUST NOT
+be used: the event publication registry of Spring Modulith is on the class path of the applications and would store
+each event of such a listener in a table that they do not have.
+
+The callback of the commit still holds the database connection. A listener MUST NOT open a new transaction in it: with a
+small pool, it would wait for a connection that it blocks itself. The `HistoryWriter` of `torg-security` shows the way
+({adr-064}):
+
+. The listener takes the event and its time within the transaction.
+. The callback of the commit only notes the work.
+. The advice `HistoryBoundary` around the transaction does the work when the connection is free, in the same thread and
+  before the caller gets the result.
+
+A rolled-back action does no such work, and a failure of the work never reaches the action. A legal history entry is the
+exception: the listener writes it at once, in the transaction of the action.
 
 == ⚡ Use Cases
 

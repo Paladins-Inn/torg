@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.ProfilePurgeCommand;
 import de.paladinsinn.torg.dcis.application.port.out.DcisEventPort;
@@ -41,7 +42,7 @@ public class ProfilePurgeService implements ProfilePurgeCommand {
     /** Deletes the uploaded portraits on behalf of the owner and releases the other images (ADR-041, ADR-042). */
     @NonNull
     private final TitleImages titleImages;
-    /** The domain events of the pseudonymized operatives; their listener writes the history (ADR-053). */
+    /** The domain events of the pseudonymized operatives; the entry of the deletion comes from them (ADR-053). */
     @NonNull
     private final DcisEventPort events;
     @NonNull
@@ -53,12 +54,13 @@ public class ProfilePurgeService implements ProfilePurgeCommand {
     public PurgedProfile pseudonymizeForPurge(final UUID profileId) {
         List<Operative> owned = operatives.findByOwner(profileId);
         for (Operative operative : owned) {
-            // Only here the operative loses its owner (ADR-041) and the entries of the owner their creator (ADR-053).
+            // Only here the operative loses its owner (ADR-041).
             Operative result = operatives.save(operative.releaseToOrganisation(clock));
             events.publish(new OperativeEvent(DcisChange.UPDATED, result, EventHistory.of(null, null,
-                    HistoryEntries.pseudonymization(HistoryOwner.of(operative)))));
+                    HistoryEntries.change(HistoryOwner.of(operative), HistoryAction.DELETED))));
             titleImages.dropReplaced(operative.getPortraitUrl(), null, operative.getOwner());
         }
+        // Rewrites every history entry of the profile in this transaction, so the erasure is never lost (ADR-053).
         ReleasedReferences released = references.release(profileId, HistoryEntry.PSEUDONYMIZED_DATA,
                 OffsetDateTime.now(clock));
         // After the operatives: their portraits are deleted on behalf of the owner, who must still own them.

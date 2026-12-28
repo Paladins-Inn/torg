@@ -5,11 +5,17 @@
 
 package de.paladinsinn.torg.dcis.architecture;
 
+import com.tngtech.archunit.core.domain.JavaCall;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.properties.HasName;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import de.paladinsinn.torg.core.application.message.ActionToasts;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
+import de.paladinsinn.torg.dcis.api.configuration.DomainEventConfiguration;
+import de.paladinsinn.torg.dcis.api.events.HistoryEventListener;
+import de.paladinsinn.torg.dcis.application.service.HistoryRecorder;
+import de.paladinsinn.torg.dcis.application.service.PendingHistory;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,11 +135,34 @@ class DcisArchitectureTest {
                 .check(CLASSES);
     }
 
+    /** ADR-053: the history comes from the events, also outside the use cases. */
+    @Test
+    void onlyTheWiringAndTheAdaptersKnowThePortsOfTheHistory() {
+        noClasses().that().resideInAnyPackage("de.paladinsinn.torg.dcis.api..", "de.paladinsinn.torg.dcis.web..",
+                        "de.paladinsinn.torg.dcis.security..", "de.paladinsinn.torg.dcis.notifications..",
+                        "de.paladinsinn.torg.dcis.discord..")
+                .and().doNotHaveSimpleName("DomainEventConfiguration").and().doNotHaveSimpleName("OperativeConfiguration")
+                .and().doNotHaveSimpleName("SharedProfileHistoryAdapter")
+                .should().dependOnClassesThat().haveSimpleName("HistoryPersistencePort")
+                .orShould().dependOnClassesThat().haveSimpleName("ProfileHistoryPort")
+                .orShould().dependOnClassesThat().haveSimpleName("ProfileHistoryPersistencePort")
+                .check(CLASSES);
+        noClasses().that().doNotBelongToAnyOf(HistoryEventListener.class, DomainEventConfiguration.class,
+                        HistoryRecorder.class, PendingHistory.class)
+                .should().dependOnClassesThat().belongToAnyOf(HistoryRecorder.class, PendingHistory.class)
+                .check(CLASSES);
+        // The erasures are the two exceptions: they join the transaction of the deletion and of the purge.
+        noClasses().that().doNotHaveSimpleName("HistoryService").and().doNotHaveSimpleName("JpaHistoryPersistenceAdapter")
+                .should().callMethodWhere(JavaCall.Predicates.target(HasName.Predicates.name("replaceTexts")))
+                .check(CLASSES);
+    }
+
     @Test
     void onlyTheHistoryRecorderAndTheManualEntriesWriteTheHistory() {
         // The use cases publish domain events; HistoryService reads the history and stores the manual entries (ADR-053).
         noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.application.service..")
                 .and().doNotHaveSimpleName("HistoryRecorder").and().doNotHaveSimpleName("HistoryService")
+                .and().doNotHaveSimpleName("PendingHistory")
                 .should().dependOnClassesThat().haveSimpleName("HistoryPersistencePort")
                 .orShould().dependOnClassesThat().haveSimpleName("ProfileHistoryPort")
                 .orShould().dependOnClassesThat().haveSimpleName("HistoryRecorder")

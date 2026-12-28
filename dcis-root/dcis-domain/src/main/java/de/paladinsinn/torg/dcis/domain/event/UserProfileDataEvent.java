@@ -11,7 +11,7 @@ import java.util.Objects;
 
 /**
  * A change of the data that only the DCIS keeps of a user profile (ADR-053, ADR-056): the blacklist or the commander
- * factions. The history recorder writes its entries into the history of the shared profile, in the transaction of the
+ * factions. The history recorder writes its entries into the history of the shared profile, after the commit of the
  * change. The event is not published to other systems: the published events of the user profiles carry the id and the
  * name only and come from the shared user profiles (ADR-003, ADR-064).
  *

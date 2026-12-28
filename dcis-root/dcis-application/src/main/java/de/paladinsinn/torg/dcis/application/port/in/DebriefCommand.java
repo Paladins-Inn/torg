@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * Driving port: changing debriefs. The commander of the briefing and the managers change the debrief
  * ({@link BriefingVisibility#canEdit}). The debrief inherits the faction of its briefing; it has no faction of its
- * own. Every change writes its history entry in the transaction of the change (ADR-053).
+ * own. Every change writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.0.1

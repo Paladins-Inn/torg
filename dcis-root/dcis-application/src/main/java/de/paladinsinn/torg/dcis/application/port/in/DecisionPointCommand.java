@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing and rating decision points of the campaign (ADR-062). Only {@code ORGA} and {@code ADMIN}
- * use it ({@link DecisionPointVisibility}). Every change writes its history entry in the transaction of the change
+ * use it ({@link DecisionPointVisibility}). Every change writes its history entry after the commit of the change
  * (ADR-053); a rating also books the XP of the factions in the same transaction.
  *
  * @author klenkes74

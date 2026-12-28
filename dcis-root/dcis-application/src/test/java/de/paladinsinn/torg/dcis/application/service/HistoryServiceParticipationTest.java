@@ -74,9 +74,11 @@ class HistoryServiceParticipationTest {
 
     /** Writes the requested entry through a real recorder and returns what the persistence port received. */
     private HistoryEntry recorded(final HistoryOwner owner, final EventHistoryEntry requested, final UUID actor) {
-        new HistoryRecorder(persistence, persistence::append, ServiceFixtures.TEXTS, ServiceFixtures.CLOCK)
+        PendingHistory pending = new HistoryRecorder(persistence, persistence::append, ServiceFixtures.TEXTS,
+                ServiceFixtures.CLOCK)
                 .record(new MissionEvent(DcisChange.UPDATED, Mission.builder().id(owner.id()).build(),
                         EventHistory.of(actor, null, requested)));
+        pending.store(pending.occurredAt());
         ArgumentCaptor<HistoryEntry> appended = ArgumentCaptor.forClass(HistoryEntry.class);
         verify(persistence).append(appended.capture());
         clearInvocations(persistence);

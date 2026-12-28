@@ -54,7 +54,7 @@ import java.util.UUID;
 /**
  * Use cases for reading, changing, and rating the decision points of the campaign (ADR-062,
  * {@link DecisionPointVisibility}). A decision point spans one or more factions; a rating books the XP of the factions
- * in their XP accounts. Every change writes its history entry in the transaction of the change (ADR-053).
+ * in their XP accounts. Every change writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.1.1
@@ -258,7 +258,7 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final DecisionPoint changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

@@ -26,7 +26,7 @@ public interface ProfileHistoryPort {
 
     /**
      * Stores the entry of a change of the profile itself, for example of its blacklist, in the history of the shared
-     * profile; joins the transaction of the caller, which stored the change. By default it stores the entry like
+     * profile; joins the transaction of the caller. By default it stores the entry like
      * {@link #append}; the adapter of the shared profiles marks it as a change of the profile.
      *
      * @param entry the entry; its owner id is the id of the changed user profile, its type the visibility.

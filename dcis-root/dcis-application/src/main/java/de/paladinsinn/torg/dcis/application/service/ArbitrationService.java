@@ -59,7 +59,7 @@ import java.util.stream.Collectors;
 
 /**
  * Use cases for reading and changing arbitrations ({@link ArbitrationVisibility}, ADR-060). Arbitrations are global:
- * they belong to no faction (ADR-043). Every change writes its history entry in the transaction of the change
+ * they belong to no faction (ADR-043). Every change writes its history entry after the commit of the change
  * (ADR-053). A new arbitration asks for its preceding judge with the domain event {@link ArbitrationJudgeNeeded}; the
  * listener assigns the judge in the same transaction.
  *
@@ -382,7 +382,7 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         return persistence.findById(arbitration.getId()).orElse(arbitration.withoutJudge(clock));
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Arbitration changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

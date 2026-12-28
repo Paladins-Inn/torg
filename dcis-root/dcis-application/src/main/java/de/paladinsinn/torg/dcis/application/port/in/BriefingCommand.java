@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing briefings and the registrations of operatives ({@link BriefingVisibility}). Every change,
- * also of a registration, writes its history entry in the transaction of the change (ADR-053).
+ * also of a registration, writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.0.1

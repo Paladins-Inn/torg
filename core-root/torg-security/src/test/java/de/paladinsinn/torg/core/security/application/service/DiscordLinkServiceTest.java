@@ -17,7 +17,6 @@ import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.LinkCode;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -60,6 +59,7 @@ class DiscordLinkServiceTest {
     private final MovingClock clock = new MovingClock();
     private final UserProfilePersistencePort profiles = mock(UserProfilePersistencePort.class);
     private final LinkCodePersistencePort codes = mock(LinkCodePersistencePort.class);
+    private final RecordedHistory history = new RecordedHistory();
     private DiscordLinkService service;
     private UserProfile profile;
 
@@ -68,11 +68,11 @@ class DiscordLinkServiceTest {
         service = DiscordLinkService.builder().profiles(profiles).codes(codes)
                 .access(new ProfileAccess(Fixtures.policy())).codeDigest(CODES).discordIdDigest(DISCORD)
                 .linkCodeLifetime(Duration.ofMinutes(10)).random(new SecureRandom()).clock(clock)
-                .ids(UUID::randomUUID).build();
+                .events(history).build();
         profile = UserProfile.newFor(OWN_ID, new UserProfile.Identity(ISSUER, "sub-own"), "syn-own", null, null,
                 Set.of(), null, clock);
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
         when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
@@ -99,12 +99,11 @@ class DiscordLinkServiceTest {
 
         verify(codes).delete(stored.getValue());
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles).save(saved.capture(), event.capture());
+        verify(profiles).save(saved.capture());
         assertThat(saved.getValue().getDiscordId()).isEqualTo(DISCORD_ID);
         assertThat(saved.getValue().getDiscordIdDigest()).isEqualTo(DISCORD.digest(DISCORD_ID).value());
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.DISCORD_LINKED);
-        assertThat(event.getValue().data()).isNull();
+        assertThat(history.only().type()).isEqualTo(ProfileHistoryType.DISCORD_LINKED);
+        assertThat(history.only().data()).isNull();
     }
 
     @Test
@@ -137,7 +136,7 @@ class DiscordLinkServiceTest {
 
         clock.advance(Duration.ofMinutes(1));
         assertThatThrownBy(() -> service.confirm("ABCDEFGH", DISCORD_ID)).isInstanceOf(LinkCodeInvalidException.class);
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
     }
 
     @Test
@@ -157,9 +156,8 @@ class DiscordLinkServiceTest {
         assertThat(service.unlink(OWN_ID, OWNER)).isSameAs(profile);
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(linked));
         assertThat(service.unlink(OWN_ID, ADMIN).getDiscordId()).isNull();
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles).save(any(), event.capture());
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.DISCORD_UNLINKED);
+        verify(profiles).save(any());
+        assertThat(history.only().type()).isEqualTo(ProfileHistoryType.DISCORD_UNLINKED);
         assertThatThrownBy(() -> service.unlink(OWN_ID, SecurityCaller.anonymous()))
                 .isInstanceOf(ProfileNotFoundException.class);
 

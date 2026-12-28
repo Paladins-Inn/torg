@@ -214,7 +214,7 @@ public class MissionService implements MissionQuery, MissionCommand {
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Mission mission, final String text, final OperativeCaller caller,
             final HistoryAction action) {

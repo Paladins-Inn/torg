@@ -403,7 +403,7 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Operative changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

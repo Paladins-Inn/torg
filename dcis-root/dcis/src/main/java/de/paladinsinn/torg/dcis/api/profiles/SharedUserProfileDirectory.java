@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.api.profiles;
 
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
-import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -36,8 +35,8 @@ import java.util.UUID;
  * The adapter of the DCIS profile port over the shared user profiles of torg-security (ADR-056, ADR-064): the
  * anti-corruption layer of the DCIS. It reads the shared profiles with the persistence port of torg-security, which
  * checks no caller, and adds the blacklists and the commander factions of the DCIS tables. A change of the blacklist or
- * the commander factions stores the DCIS rows and the shared profile in the transaction of the use case, whose history
- * recorder writes the history event of the change in the same transaction (ADR-053): the version of the shared profile
+ * the commander factions stores the DCIS rows and the shared profile in the transaction of the use case; the entry of
+ * the change comes from its event (ADR-053). The version of the shared profile
  * grows, so a concurrent change is refused.
  *
  * <p>A search maps to the filter of torg-security: {@code everyone} lists every profile, without it only the public,
@@ -53,8 +52,6 @@ public class SharedUserProfileDirectory implements UserProfilePersistencePort {
 
     @NonNull
     private final de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort profiles;
-    @NonNull
-    private final ProfileHistoryPersistencePort history;
     @NonNull
     private final UserProfileExtensionPersistencePort extensions;
     @NonNull

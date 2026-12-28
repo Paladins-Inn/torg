@@ -20,6 +20,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidDecisionPointExceptio
 import de.paladinsinn.torg.dcis.application.port.in.InvalidMissionException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
+import de.paladinsinn.torg.dcis.application.port.in.LegalEntryNotWrittenException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
@@ -148,6 +149,19 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> badRequest(final Exception exception) {
         log.debug("API request malformed. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.BAD_REQUEST, "bad-request"));
+    }
+
+    /**
+     * The action was rolled back, because its legal history entry cannot be written (ADR-053). The caller may try it again.
+     *
+     * @param exception names the data object by its id.
+     * @return 503.
+     */
+    @ExceptionHandler(LegalEntryNotWrittenException.class)
+    public ResponseEntity<ProblemDetail> legalEntryNotWritten(final LegalEntryNotWrittenException exception) {
+        log.warn("API action rolled back: no legal history entry. type={}, id={}, error={}",
+                exception.getOwnerType(), exception.getOwnerId(), exception.getCause().getClass().getName());
+        return respond(problem(HttpStatus.SERVICE_UNAVAILABLE, "legal-entry-not-written"));
     }
 
     // --- User profiles (ADR-056) -------------------------------------------------------------------------------------

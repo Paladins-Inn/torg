@@ -35,6 +35,11 @@ section <<codex-user-profiles>> apply to it as well, with the differences below.
 * An active, publicly visible profile is visible to everyone. A deactivated profile is a closed account: only its
   owner, `JUDGE`, and `ADMIN` see it.
 * The history of a profile has the types `public`, `private`, and `secret` of {adr-053}.
+* The history is a log of the changes with possible gaps: an entry follows the commit of its action and may be missing
+  ({adr-053}). Only a legal entry is evidence without gaps, because the action does not take place without it. The two
+  erasures of personal data in the history, at the purge of a profile and at the deletion of an operative, are part of
+  their transactions and never get lost. They keep the text of a legal entry, which holds no data of the person.
+  An entry that is written after an erasure brings nothing back: it gets its default text and no purged creator.
 * A closed profile gets the deletion deadline three years after its closing. A scheduled job of the DCIS deletes it
   after the deadline unless a retention hold applies ({adr-064}). Before the deletion, the DCIS pseudonymizes the
   operatives of the profile, removes their owner, rewrites the history entries that it wrote or that belong to it, and removes it from the
@@ -102,7 +107,8 @@ earlier releases became user profiles with the same UUID; their display name bec
 * **Roles.** The profile stores a copy of the roles of the Keycloak groups and the time of the last role check.
   Keycloak leads ({adr-064}). Tokens and the sessions of the identity provider are never stored.
 * **History.** The history of a profile records role changes, API keys, locks, and Discord links, with the profile
-  that made the change. It never contains a secret.
+  that made the change. It never contains a secret. The entries come from the events of the changes ({adr-053}). What an
+  event carries only for the history never leaves the application.
 * **Link codes.** A Discord link code lives ten minutes. The database holds only its keyed digest, and the code is
   deleted when it is used or expires. The scheduled purge of each application also deletes the codes that expired
   without use.

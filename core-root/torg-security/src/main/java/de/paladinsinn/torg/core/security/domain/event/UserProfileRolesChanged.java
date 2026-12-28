@@ -21,9 +21,11 @@ import java.util.UUID;
  * @param cause          what changed the roles.
  * @param actorProfileId the profile of the user who changed them; {@code null} for the system.
  * @param occurredAt     the time of the change.
+ * @param userNameChanged whether the same login brought a new user name, for the history (ADR-053); the event names no
+ *                       user name.
  */
 public record UserProfileRolesChanged(UUID profileId, Set<String> before, Set<String> after, RoleChangeCause cause,
-                                      UUID actorProfileId, Instant occurredAt) implements UserProfileEvent {
+                                      UUID actorProfileId, Instant occurredAt, boolean userNameChanged) implements UserProfileEvent {
     /**
      * Validates the event and copies the roles.
      */
@@ -33,6 +35,21 @@ public record UserProfileRolesChanged(UUID profileId, Set<String> before, Set<St
         Objects.requireNonNull(occurredAt, "occurredAt");
         before = before == null ? Set.of() : Set.copyOf(before);
         after = after == null ? Set.of() : Set.copyOf(after);
+    }
+
+    /**
+     * A change of the roles alone.
+     *
+     * @param profileId      the id of the profile.
+     * @param before         the roles before the change.
+     * @param after          the roles after the change.
+     * @param cause          what changed the roles.
+     * @param actorProfileId the profile of the user who changed them; {@code null} for the system.
+     * @param occurredAt     the time of the change.
+     */
+    public UserProfileRolesChanged(final UUID profileId, final Set<String> before, final Set<String> after,
+                                   final RoleChangeCause cause, final UUID actorProfileId, final Instant occurredAt) {
+        this(profileId, before, after, cause, actorProfileId, occurredAt, false);
     }
 
     /**

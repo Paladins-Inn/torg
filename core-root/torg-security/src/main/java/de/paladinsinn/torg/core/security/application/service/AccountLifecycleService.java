@@ -14,7 +14,6 @@ import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistenc
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePurgeHook;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
@@ -30,12 +29,11 @@ import java.time.Period;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * The account lifecycle of the user profiles (data protection concept, ADR-064): closing, retention hold, and purging
- * after the retention. The operational entry point calls the methods without caller, whose history events have no
- * creator; the web calls the methods with caller, which check the caller. Closing an account publishes
+ * after the retention. The operational entry point calls the methods without caller, whose events have no acting
+ * profile; the web calls the methods with caller, which check the caller. Closing an account publishes
  * {@link UserProfileClosed} in the transaction of the closing, and the purge publishes one {@link UserProfileDeleted}
  * per deleted profile in the transaction of the purge. The purge hooks of the application ({@link UserProfilePurgeHook})
  * run for each profile after it is locked and before it is deleted.
@@ -54,8 +52,6 @@ public class AccountLifecycleService implements AccountLifecycle {
     private final Period retention;
     @NonNull
     private final Clock clock;
-    @NonNull
-    private final Supplier<UUID> ids;
     /** Publishes the closing and the deletion of an account. */
     @NonNull
     private final UserProfileEventPublisher events;
@@ -71,12 +67,10 @@ public class AccountLifecycleService implements AccountLifecycle {
      * @param access    who sees and changes what.
      * @param retention how long a closed account is kept.
      * @param clock     the clock.
-     * @param ids       the ids of the history events.
      */
     public AccountLifecycleService(final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
-                                   final ProfileAccess access, final Period retention, final Clock clock,
-                                   final Supplier<UUID> ids) {
-        this(profiles, codes, access, retention, clock, ids, UserProfileEventPublisher.NONE);
+                                   final ProfileAccess access, final Period retention, final Clock clock) {
+        this(profiles, codes, access, retention, clock, UserProfileEventPublisher.NONE);
     }
 
     /**
@@ -87,13 +81,12 @@ public class AccountLifecycleService implements AccountLifecycle {
      * @param access    who sees and changes what.
      * @param retention how long a closed account is kept.
      * @param clock     the clock.
-     * @param ids       the ids of the history events.
      * @param events    publishes the closing and the deletion of an account.
      */
     public AccountLifecycleService(final UserProfilePersistencePort profiles, final LinkCodePersistencePort codes,
                                    final ProfileAccess access, final Period retention, final Clock clock,
-                                   final Supplier<UUID> ids, final UserProfileEventPublisher events) {
-        this(profiles, codes, access, retention, clock, ids, events, List.of());
+                                   final UserProfileEventPublisher events) {
+        this(profiles, codes, access, retention, clock, events, List.of());
     }
 
     @Override
@@ -105,9 +98,9 @@ public class AccountLifecycleService implements AccountLifecycle {
         }
         if (!stored.get().isClosed()) {
             UserProfile closed = stored.get().close(retention, clock);
-            profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, null, ProfileHistoryType.CLOSED,
-                    "purge after: " + closed.getPurgeAfter(), clock));
-            events.publish(new UserProfileClosed(id, closed.getRoles(), null, clock.instant()));
+            profiles.save(closed);
+            events.publish(new UserProfileClosed(id, closed.getRoles(), null, clock.instant(),
+                    closed.getPurgeAfter()));
             log.info("Account closed. profile={}, purgeAfter={}", id, closed.getPurgeAfter());
         }
         return true;
@@ -121,9 +114,8 @@ public class AccountLifecycleService implements AccountLifecycle {
             return false;
         }
         if (stored.get().isRetentionHold() != held) {
-            profiles.save(stored.get().withRetentionHold(held, clock), ProfileHistoryEvent.of(ids.get(), id, null,
-                    held ? ProfileHistoryType.RETENTION_HOLD_SET : ProfileHistoryType.RETENTION_HOLD_RELEASED, null,
-                    clock));
+            profiles.save(stored.get().withRetentionHold(held, clock));
+            holdChanged(id, held, null);
             log.info("Retention hold changed. profile={}, held={}", id, held);
         }
         return true;
@@ -142,9 +134,9 @@ public class AccountLifecycleService implements AccountLifecycle {
             return stored;
         }
         UserProfile closed = stored.close(retention, clock);
-        UserProfile result = profiles.save(closed, ProfileHistoryEvent.of(ids.get(), id, caller.profileId(),
-                ProfileHistoryType.CLOSED, "purge after: " + closed.getPurgeAfter(), clock));
-        events.publish(new UserProfileClosed(id, closed.getRoles(), caller.profileId(), clock.instant()));
+        UserProfile result = profiles.save(closed);
+        events.publish(new UserProfileClosed(id, closed.getRoles(), caller.profileId(), clock.instant(),
+                closed.getPurgeAfter()));
         log.info("Account closed. profile={}, caller={}, purgeAfter={}", id, caller.logId(), closed.getPurgeAfter());
         return result;
     }
@@ -160,13 +152,15 @@ public class AccountLifecycleService implements AccountLifecycle {
         if (stored.isRetentionHold() == held) {
             return stored;
         }
-        UserProfile result = profiles.save(stored.withRetentionHold(held, clock), ProfileHistoryEvent.of(ids.get(),
-                id, caller.profileId(), held ? ProfileHistoryType.RETENTION_HOLD_SET
-                        : ProfileHistoryType.RETENTION_HOLD_RELEASED, null, clock));
-        events.publish(new UserProfileChanged(id, held ? ProfileHistoryType.RETENTION_HOLD_SET
-                : ProfileHistoryType.RETENTION_HOLD_RELEASED, caller.profileId(), clock.instant()));
+        UserProfile result = profiles.save(stored.withRetentionHold(held, clock));
+        holdChanged(id, held, caller.profileId());
         log.info("Retention hold changed. profile={}, held={}, caller={}", id, held, caller.logId());
         return result;
+    }
+
+    private void holdChanged(final UUID id, final boolean held, final UUID actor) {
+        events.publish(new UserProfileChanged(id, held ? ProfileHistoryType.RETENTION_HOLD_SET
+                : ProfileHistoryType.RETENTION_HOLD_RELEASED, actor, clock.instant()));
     }
 
     @Override

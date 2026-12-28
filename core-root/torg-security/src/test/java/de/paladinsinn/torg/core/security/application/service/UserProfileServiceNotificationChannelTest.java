@@ -23,7 +23,6 @@ import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Optional;
@@ -53,6 +52,7 @@ class UserProfileServiceNotificationChannelTest {
 
     private final MovingClock clock = new MovingClock();
     private final UserProfilePersistencePort persistence = mock(UserProfilePersistencePort.class);
+    private final RecordedHistory recorded = new RecordedHistory();
     private UserProfileService service;
     private UserProfile stored;
 
@@ -60,8 +60,9 @@ class UserProfileServiceNotificationChannelTest {
     void setUp() {
         service = new UserProfileService(persistence, mock(ProfileHistoryPersistencePort.class),
                 mock(IdentityProviderRolePort.class), new UserProfilePolicy(new ProfileExtensions(List.of())),
-                new ProfileAccess(Fixtures.dcisPolicy(false)), List.of(), clock, UUID::randomUUID);
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+                new ProfileAccess(Fixtures.dcisPolicy(false)), List.of(), clock, UUID::randomUUID,
+                recorded);
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         stored = UserProfile.newFor(OWN_ID, new UserProfile.Identity(ISSUER, "sub-own"), "syn-own", "Syn Own",
                 null, Set.of(Fixtures.HANDLER), null, clock).toBuilder().version(1L).build();
         when(persistence.findById(OWN_ID)).thenAnswer(call -> Optional.of(stored));
@@ -73,9 +74,7 @@ class UserProfileServiceNotificationChannelTest {
     }
 
     private ProfileHistoryEvent savedEvent() {
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).save(any(), event.capture());
-        return event.getValue();
+        return recorded.only();
     }
 
     @Test
@@ -103,13 +102,13 @@ class UserProfileServiceNotificationChannelTest {
 
         assertThat(service.update(OWN_ID, changes(null), OWNER)).isSameAs(stored);
         assertThat(service.update(OWN_ID, changes("email"), OWNER)).isSameAs(stored);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
     void aManagerDoesNotChangeTheChannel() {
         assertThat(service.update(OWN_ID, changes("email"), JUDGE)).isSameAs(stored);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -118,7 +117,7 @@ class UserProfileServiceNotificationChannelTest {
                 .isInstanceOfSatisfying(InvalidProfileException.class, e -> assertThat(e.getViolations())
                         .containsExactly(Violation.of("preferredNotificationChannel", Violation.NOT_ALLOWED,
                                 "discord, email, none")));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test

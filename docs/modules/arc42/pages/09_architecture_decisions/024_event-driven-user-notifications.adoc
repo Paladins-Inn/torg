@@ -154,6 +154,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      nothing, and a listener that runs after the commit can ask for a toast as well. A failure to show a toast is logged
      as `WARN` and never reaches the action.
    * Only the user who acted gets the toast. An event of a job, of another system, or of another user shows nothing.
+   * If the history entry of an action cannot be written, the user who acted gets the `WARNING` toast
+     `history-entry-missing` in addition to the result ({adr-053}). It appears once for an action, whatever the number of
+     missing entries.
    * One request shows at most one `SUCCESS` toast, so the consequences of an action show none of their own. A change
      that changes nothing has no event and no toast.
    * A page that is rendered in the same request shows its toasts at once. A redirect keeps them in the session for the
@@ -209,6 +212,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-28
+| Changed decision 9: a missing history entry shows the toast `history-entry-missing` to the user who acted ({adr-053}).
 | 2026-12-27
 | Added decision 9: toasts come from events, and one shared component delivers them. Changed decision 7: the DCIS names
 the notifications in the redirect only for visitors who are not signed in.

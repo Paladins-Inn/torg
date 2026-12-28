@@ -11,13 +11,13 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
-import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaProfileReferenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
@@ -80,6 +80,9 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
 
     @Autowired
     private JpaHistoryPersistenceAdapter history;
+
+    @Autowired
+    private JpaProfileReferenceAdapter references;
 
     @Autowired
     private PlatformTransactionManager transactions;
@@ -530,20 +533,17 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         history.append(entry(UUID.randomUUID(), PLAYER_C, HistoryType.PUBLIC, "other operative", now));
         Operative stored = adapter.findById(id).orElseThrow();
         assertThat(stored.getOwner()).isEqualTo(PLAYER_C);
-        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, PLAYER_C,
-                HistoryEntry.PSEUDONYMIZED_DATA, now);
 
-        // The use case and the history recorder share one transaction (ADR-053): a failing entry rolls back the rewrite
-        // and the pseudonymization.
+        // The erasure joins the transaction of the purge (ADR-053): a later failure of the purge rolls back both.
         TransactionTemplate useCase = new TransactionTemplate(transactions);
-        assertThatThrownBy(() -> useCase.executeWithoutResult(status -> pseudonymize(stored, rewrite,
+        assertThatThrownBy(() -> useCase.executeWithoutResult(status -> pseudonymize(stored, now,
                 entry(id, STRANGER, HistoryType.PUBLIC, "Deleted operative", now))))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(adapter.findById(id).orElseThrow().getOwner()).isEqualTo(PLAYER_C);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?",
                 Integer.class, PLAYER_C)).isEqualTo(3);
 
-        useCase.executeWithoutResult(status -> pseudonymize(stored, rewrite,
+        useCase.executeWithoutResult(status -> pseudonymize(stored, now,
                 entry(id, null, HistoryType.PUBLIC, "Deleted operative", now)));
 
         assertThat(adapter.findById(id).orElseThrow().getOwner()).isNull();
@@ -557,15 +557,14 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(entries).allSatisfy(entry -> assertThat(entry.getData()).doesNotContain("former owner"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_id = ?"
                 + " AND creator_profile_id IS NULL AND modified = ?", Integer.class, id, now)).isEqualTo(3);
-        // the entries of other objects stay
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?",
-                Integer.class, PLAYER_C)).isEqualTo(1);
+                Integer.class, PLAYER_C)).as("the entries of the profile about other objects are rewritten too").isZero();
     }
 
-    /** The steps before the purge of the owner: the use case stores the operative, the recorder writes the history. */
-    private void pseudonymize(final Operative stored, final HistoryPseudonymization rewrite, final HistoryEntry entry) {
+    /** The steps before the purge of the owner: the operative loses its owner, and the entries lose their creator. */
+    private void pseudonymize(final Operative stored, final OffsetDateTime now, final HistoryEntry entry) {
         adapter.save(stored.releaseToOrganisation(CLOCK));
-        history.pseudonymize(rewrite);
+        references.release(PLAYER_C, HistoryEntry.PSEUDONYMIZED_DATA, now);
         history.append(entry);
     }
 

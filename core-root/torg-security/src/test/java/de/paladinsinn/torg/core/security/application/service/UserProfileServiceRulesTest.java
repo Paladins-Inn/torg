@@ -31,6 +31,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.domain.event.RoleChangeCause;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
+import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileCreated;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +51,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -90,7 +92,7 @@ class UserProfileServiceRulesTest {
         service = new UserProfileService(persistence, history, idp, new UserProfilePolicy(new ProfileExtensions(
                 List.of())), new ProfileAccess(Fixtures.dcisPolicy(true)), List.of(), clock, UUID::randomUUID,
                 events);
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(history.append(any())).thenAnswer(call -> call.getArgument(0));
         when(idp.replaceRoles(anyString(), any())).thenReturn(Set.of());
         when(persistence.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
@@ -117,9 +119,11 @@ class UserProfileServiceRulesTest {
     }
 
     private ProfileHistoryEvent savedEvent() {
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).save(any(), event.capture());
-        return event.getValue();
+        ArgumentCaptor<UserProfileEvent> published = ArgumentCaptor.forClass(UserProfileEvent.class);
+        verify(events, atLeastOnce()).publish(published.capture());
+        RecordedHistory recorded = new RecordedHistory();
+        published.getAllValues().forEach(recorded::publish);
+        return recorded.only();
     }
 
     // ---- list ----
@@ -324,7 +328,7 @@ class UserProfileServiceRulesTest {
     void aFailedStoreOfAResignationSetsTheIdentityProviderBackAndPublishesNothing() {
         own(false, Fixtures.JUDGE);
         when(idp.replaceRoles(eq("sub-own"), eq(Set.of()))).thenReturn(Set.of(Fixtures.JUDGE));
-        when(persistence.save(any(), any())).thenThrow(new IllegalStateException("db"));
+        when(persistence.save(any())).thenThrow(new IllegalStateException("db"));
         assertThatThrownBy(() -> service.resignRole(OWN_ID, Fixtures.JUDGE, OWNER))
                 .isInstanceOf(IllegalStateException.class);
         verify(idp).replaceRoles("sub-own", Set.of(Fixtures.JUDGE));
@@ -406,7 +410,9 @@ class UserProfileServiceRulesTest {
         when(persistence.findByIdentity(ISSUER, "sub-new")).thenReturn(Optional.of(profile));
         when(persistence.findByUserName(any())).thenReturn(Optional.empty());
         service.signIn(login(Set.of(Fixtures.HANDLER)));
-        verifyNoInteractions(events);
+        verify(events).publish(new UserProfileChanged(OWN_ID, ProfileHistoryType.USER_NAME_CHANGED, OWN_ID,
+                clock.instant()));
+        verifyNoMoreInteractions(events);
     }
 
     private static LoginIdentity login(final Set<String> roles) {

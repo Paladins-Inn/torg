@@ -10,6 +10,9 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import de.paladinsinn.torg.core.application.message.ActionToasts;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
+import de.paladinsinn.torg.core.security.history.HistoryWriter;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -87,6 +90,14 @@ class CenArchitectureTest {
                 .should().dependOnClassesThat().belongToAnyOf(ActionToasts.class)
                 .orShould().accessField(UserToastRequested.Severity.class, "SUCCESS")
                 .because("ADR-024: a result follows the commit of the action")
+                .check(CLASSES);
+    }
+
+    /** The history of the user profiles comes from their events; torg-security alone writes it (ADR-053, ADR-064). */
+    @Test
+    void theApplicationWritesNoHistoryOfTheUserProfiles() {
+        noClasses().should().dependOnClassesThat().belongToAnyOf(ProfileHistoryPersistencePort.class,
+                        ProfileHistoryRecorder.class, HistoryWriter.class)
                 .check(CLASSES);
     }
 }

@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing the data that only the DCIS keeps for a user profile (ADR-056, ADR-064), the blacklist and the
- * commander factions. Every change writes an entry into the history of the shared profile in the transaction of the
+ * commander factions. Every change writes an entry into the history of the shared profile after the commit of the
  * change (ADR-053). The shared profiles of {@code torg-security} own every other change: the name, the visibility, the
  * time zone, the roles, the lifecycle, the API keys, and the Discord link.
  */

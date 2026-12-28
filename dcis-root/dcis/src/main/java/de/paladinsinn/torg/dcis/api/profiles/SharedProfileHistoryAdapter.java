@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
  * Stores the history entries of the user profiles in the history of the shared profiles of {@code torg-security}
  * (ADR-053, ADR-064): an entry becomes an event of the type {@code NOTE}, a text of an application, or, for a change of
  * the DCIS data of the profile itself, of the type {@code MODIFIED}, with the type of the entry as visibility and its
- * creator, text, and time. The event joins the transaction of the use case.
+ * creator, text, and time. The event joins the transaction of the history recorder.
  *
  * @author klenkes74
  * @since 4.1.0

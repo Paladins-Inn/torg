@@ -71,7 +71,8 @@ class TorgSecurityServiceConfigurationTest {
     private static final PlatformTransactionManager TRANSACTIONS = mock(PlatformTransactionManager.class);
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(Ports.class, TorgSecurityServiceConfiguration.class);
+            .withUserConfiguration(Ports.class, TorgHistoryConfiguration.class,
+                    TorgSecurityServiceConfiguration.class);
 
     @BeforeEach
     void resetTransactions() {
@@ -136,7 +137,8 @@ class TorgSecurityServiceConfigurationTest {
     void theApplicationReplacesTheUseCases() {
         // An auto-configuration comes after the beans of the application.
         new ApplicationContextRunner()
-                .withUserConfiguration(Ports.class, Overrides.class, TorgSecurityServiceConfiguration.class)
+                .withUserConfiguration(Ports.class, Overrides.class, TorgHistoryConfiguration.class,
+                        TorgSecurityServiceConfiguration.class)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(UserProfileService.class)

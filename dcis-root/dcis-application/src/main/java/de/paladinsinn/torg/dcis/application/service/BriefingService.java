@@ -64,7 +64,7 @@ import java.util.stream.Collectors;
 /**
  * Use cases for reading and changing briefings and the registrations of operatives ({@link BriefingVisibility}). A
  * briefing belongs to exactly one faction (tenant, ADR-043) of its mission. Every change, also of a registration,
- * writes its history entry in the transaction of the change (ADR-053).
+ * writes its history entry after the commit of the change (ADR-053).
  *
  * @author klenkes74
  * @since 2.0.1
@@ -615,7 +615,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Briefing changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {

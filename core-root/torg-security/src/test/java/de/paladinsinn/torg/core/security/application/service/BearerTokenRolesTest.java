@@ -55,7 +55,7 @@ class BearerTokenRolesTest {
         UserProfile stored = UserProfile.newFor(ID, new UserProfile.Identity(ISSUER, "sub"), "syn", null, null,
                 Set.of(Fixtures.CHIEF, Fixtures.EDITOR_A), null, clock).toBuilder().version(4L).build();
         when(profiles.findByIdentity(ISSUER, "sub")).thenReturn(Optional.of(stored));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private static LoginIdentity token(final Instant issuedAt, final String... roles) {
@@ -70,7 +70,7 @@ class BearerTokenRolesTest {
             assertThat(signedIn.roles()).as("issued at %s", issuedAt).containsExactly(Fixtures.CHIEF);
             assertThat(signedIn.active()).isTrue();
         }
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
     }
 
     @Test
@@ -78,7 +78,7 @@ class BearerTokenRolesTest {
         SignedIn signedIn = service.signInWithBearerToken(token(CHANGED.plusSeconds(61), Fixtures.ADMIN));
 
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        verify(profiles).save(saved.capture(), any());
+        verify(profiles).save(saved.capture());
         assertThat(saved.getValue().getRoles()).containsExactly(Fixtures.ADMIN);
         assertThat(saved.getValue().getUserName()).isEqualTo("syn-other");
         assertThat(signedIn.roles()).containsExactly(Fixtures.ADMIN);
@@ -89,6 +89,6 @@ class BearerTokenRolesTest {
         SignedIn signedIn = service.signIn(token(null, Fixtures.ADMIN));
 
         assertThat(signedIn.roles()).containsExactly(Fixtures.ADMIN);
-        verify(profiles).save(any(), any());
+        verify(profiles).save(any());
     }
 }

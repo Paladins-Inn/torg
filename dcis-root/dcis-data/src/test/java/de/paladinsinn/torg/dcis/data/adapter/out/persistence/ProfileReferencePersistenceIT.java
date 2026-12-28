@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationPartyRole;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import org.junit.jupiter.api.AfterEach;
@@ -108,6 +109,22 @@ class ProfileReferencePersistenceIT extends DcisPersistenceTestSupport {
         jdbc.update("DELETE FROM torg_user_profile WHERE id = ?", PLAYER_A);
         assertThat(references.release(PLAYER_A, DATA, BASE.plusDays(2)))
                 .isEqualTo(new ReleasedReferences(1, 0, 0, 0, 0));
+    }
+
+    @Test
+    void aLegalEntryLosesOnlyItsCreator() {
+        UUID operative = UUID.randomUUID();
+        HistoryEntry legal = entry(HistoryOwnerType.OPERATIVE, operative, PLAYER_A, "Synthetic legal entry").toBuilder()
+                .legal(true).build();
+        history.append(legal);
+        history.append(entry(HistoryOwnerType.OPERATIVE, operative, PLAYER_A, "Written by the profile"));
+
+        assertThat(references.release(PLAYER_A, DATA, BASE.plusDays(1)).historyEntries()).isEqualTo(2);
+
+        assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_id = ? AND creator_profile_id IS NULL"
+                + " ORDER BY legal", String.class, operative)).containsExactly(DATA, "Synthetic legal entry");
+        assertThat(count("SELECT count(*) FROM history_entry WHERE id = ? AND legal AND modified = created",
+                legal.getId())).as("it keeps its times").isOne();
     }
 
     private int count(final String sql, final Object... arguments) {

@@ -79,6 +79,7 @@ class UserProfileServiceTest {
     private final ProfileHistoryPersistencePort history = mock(ProfileHistoryPersistencePort.class);
     private final IdentityProviderRolePort idp = mock(IdentityProviderRolePort.class);
     private final ProfileExtension extension = mock(ProfileExtension.class);
+    private final RecordedHistory recorded = new RecordedHistory();
     private UserProfileService service;
     private UserProfileService leanService;
 
@@ -86,10 +87,10 @@ class UserProfileServiceTest {
     void setUp() {
         UserProfilePolicy policy = new UserProfilePolicy(new ProfileExtensions(List.of(LEVEL)));
         service = new UserProfileService(persistence, history, idp, policy, new ProfileAccess(Fixtures.policy()),
-                List.of(extension), clock, UUID::randomUUID);
+                List.of(extension), clock, UUID::randomUUID, recorded);
         leanService = new UserProfileService(persistence, history, idp, policy,
-                new ProfileAccess(Fixtures.policy(Fixtures.CHIEF)), List.of(extension), clock, UUID::randomUUID);
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+                new ProfileAccess(Fixtures.policy(Fixtures.CHIEF)), List.of(extension), clock, UUID::randomUUID, recorded);
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
         when(extension.violationsOf(any(), any(), anyString())).thenReturn(List.of());
         when(persistence.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
@@ -102,9 +103,7 @@ class UserProfileServiceTest {
     }
 
     private ProfileHistoryEvent savedEvent() {
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).save(any(), event.capture());
-        return event.getValue();
+        return recorded.only();
     }
 
     // ---- queries ----
@@ -190,7 +189,7 @@ class UserProfileServiceTest {
         when(persistence.findById(OWN_ID)).thenReturn(Optional.of(withLevel));
         assertThat(service.update(OWN_ID, new UserProfileChanges(null, "Syn Own", false, "UTC",
                 Map.of("level", " x ")), OWNER)).isSameAs(withLevel);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -286,7 +285,7 @@ class UserProfileServiceTest {
         assertThat(changed.getRoles()).containsExactlyInAnyOrder(Fixtures.EDITOR_A, granted)
                 .doesNotContain(Fixtures.ADMIN);
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        verify(persistence).save(saved.capture(), any());
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getRoles()).containsExactlyInAnyOrder(Fixtures.EDITOR_A, granted);
     }
 
@@ -368,7 +367,7 @@ class UserProfileServiceTest {
         own(Fixtures.EDITOR_A);
         when(idp.roles("sub-own")).thenReturn(Set.of(Fixtures.EDITOR_A));
         when(idp.replaceRoles("sub-own", Set.of(Fixtures.EDITOR_B))).thenReturn(Set.of(Fixtures.EDITOR_A));
-        when(persistence.save(any(), any())).thenThrow(new IllegalStateException("db down"));
+        when(persistence.save(any())).thenThrow(new IllegalStateException("db down"));
 
         assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_B), null, ADMIN))
                 .hasMessage("db down");
@@ -438,13 +437,12 @@ class UserProfileServiceTest {
         SignedIn signedIn = service.signIn(login("syn-own", Set.of("/x", Fixtures.EDITOR_A)));
 
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).save(saved.capture(), event.capture());
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getRoles()).containsExactly(Fixtures.EDITOR_A);
         assertThat(saved.getValue().getTimeZone()).isEqualTo("Europe/Berlin");
         assertThat(saved.getValue().getEmail()).isEqualTo("syn@example.invalid");
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.CREATED);
-        assertThat(event.getValue().creatorProfileId()).isEqualTo(saved.getValue().getId());
+        assertThat(savedEvent().type()).isEqualTo(ProfileHistoryType.CREATED);
+        assertThat(savedEvent().creatorProfileId()).isEqualTo(saved.getValue().getId());
         assertThat(signedIn.active()).isTrue();
         assertThat(signedIn.roles()).containsExactly(Fixtures.EDITOR_A);
         verify(persistence).recordRolesVerified(eq(saved.getValue().getId()), any(Instant.class));
@@ -456,7 +454,7 @@ class UserProfileServiceTest {
                 "ä".repeat(200), null, "Europe/Berlin"));
 
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        verify(persistence).save(saved.capture(), any());
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getUserName()).as("the subject stands in").isEqualTo("sub-own");
         assertThat(saved.getValue().getEmail()).as("too long, dropped").isNull();
         assertThat(saved.getValue().getTimeZone()).as("bearer tokens get UTC").isEqualTo("UTC");
@@ -468,7 +466,7 @@ class UserProfileServiceTest {
     void longNamesAreCutAndAMissingUserNameUsesTheSubject() {
         service.signInWithBearerToken(new LoginIdentity(ISSUER, "sub-own", null, "n".repeat(300), null, null, null));
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        verify(persistence).save(saved.capture(), any());
+        verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getUserName()).isEqualTo("sub-own");
         assertThat(saved.getValue().getName()).hasSize(255);
         service.signInWithBearerToken(login("u".repeat(300), Set.of()));
@@ -481,7 +479,7 @@ class UserProfileServiceTest {
         when(persistence.findByUserName("syn-own")).thenReturn(Optional.of(profile));
 
         service.signIn(login("syn-own", Set.of(Fixtures.EDITOR_A)));
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
 
         service.signIn(login("syn-renamed", Set.of(Fixtures.EDITOR_A)));
         ProfileHistoryEvent renamed = savedEvent();
@@ -521,7 +519,7 @@ class UserProfileServiceTest {
         SignedIn closedIn = service.signIn(login("other-name", Set.of()));
         assertThat(closedIn.active()).isFalse();
         assertThat(closedIn.profileId()).isEqualTo(OWN_ID);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -531,6 +529,6 @@ class UserProfileServiceTest {
         when(persistence.findByUserName("syn-own")).thenReturn(Optional.of(other));
         assertThatThrownBy(() -> service.signIn(login("syn-own", Set.of())))
                 .isInstanceOf(UserNameTakenException.class);
-        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).save(any());
     }
 }

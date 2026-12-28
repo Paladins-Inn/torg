@@ -5,15 +5,12 @@
 
 package de.paladinsinn.torg.dcis;
 
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -39,9 +36,7 @@ public final class SharedTestProfiles {
                 .userName(profile.getUserName()).name(profile.getName()).email(profile.getEmail())
                 .publiclyVisible(profile.isPubliclyVisible()).timeZone(profile.getTimeZone())
                 .roles(profile.getRoles().stream().map(UserRole::getGroup).collect(Collectors.toSet()))
-                .attributes(Map.of()).created(now).modified(now).build(),
-                new ProfileHistoryEvent(UUID.randomUUID(), profile.getId(), null, ProfileHistoryType.CREATED, null,
-                        now));
+                .attributes(Map.of()).created(now).modified(now).build());
         return directory.findById(profile.getId()).orElseThrow();
     }
 }

@@ -8,7 +8,6 @@ package de.paladinsinn.torg.core.security.application.port.out;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 
 import java.time.Instant;
@@ -69,25 +68,12 @@ public interface UserProfilePersistencePort {
     Page<UserProfile> find(UserProfileFilter filter, PageRequest request);
 
     /**
-     * Stores the profile, its roles, its attributes, and its history event in one transaction: all are stored, or
-     * nothing. A new profile has the version {@code null}; a stored profile whose version changed meanwhile is
-     * refused with an exception (optimistic locking). Unique keys: identity, user name, and Discord id digest.
+     * Stores the profile, its roles, and its attributes in one transaction: all are stored, or nothing. It joins the
+     * transaction of the caller. A new profile has the version {@code null}; a stored profile whose version changed
+     * meanwhile is refused with an exception (optimistic locking). Unique keys: identity, user name, and Discord id
+     * digest. The use case publishes the event of the change, and the history comes from the event (ADR-053).
      *
      * @param profile the profile to create or update.
-     * @param event   the history event of the change.
-     * @return the stored profile with its new version.
-     */
-    UserProfile save(UserProfile profile, ProfileHistoryEvent event);
-
-    /**
-     * Stores a change of a stored profile whose history event the caller writes itself in the same transaction, with
-     * {@link ProfileHistoryPersistencePort#append} (ADR-053, ADR-064): for example the history recorder of an
-     * application that stores the data of its own of the profile. The method joins the transaction of the caller, so
-     * the change and its history event commit or fail together. The rules of {@link #save(UserProfile,
-     * ProfileHistoryEvent)} apply: optimistic locking and unique keys. The use cases of {@code torg-security} always
-     * store a change with its history event.
-     *
-     * @param profile the stored profile with the version the change read.
      * @return the stored profile with its new version.
      */
     UserProfile save(UserProfile profile);

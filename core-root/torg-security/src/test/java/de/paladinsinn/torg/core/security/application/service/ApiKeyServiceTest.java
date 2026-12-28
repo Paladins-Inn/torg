@@ -48,7 +48,6 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -77,6 +76,7 @@ class ApiKeyServiceTest {
     private final ApiKeyPersistencePort persistence = mock(ApiKeyPersistencePort.class);
     private final UserProfilePersistencePort profiles = mock(UserProfilePersistencePort.class);
     private final IdentityProviderRolePort idp = mock(IdentityProviderRolePort.class);
+    private final RecordedHistory history = new RecordedHistory();
     private ApiKeyService service;
     private UserProfile profile;
 
@@ -86,13 +86,13 @@ class ApiKeyServiceTest {
                 .access(new ProfileAccess(Fixtures.policy())).format(FORMAT).digest(DIGEST)
                 .lifetime(new ApiKeyLifetime(Period.ofYears(2), Period.ofMonths(3), Set.of(Fixtures.ADMIN)))
                 .roleCheckInterval(Duration.ofMinutes(15)).random(new SecureRandom()).clock(clock)
-                .ids(UUID::randomUUID).build();
+                .ids(UUID::randomUUID).events(history).build();
         profile = UserProfile.newFor(OWN_ID, new UserProfile.Identity(ISSUER, "sub-own"), "syn-own", null, null,
                 Set.of(Fixtures.ADMIN, Fixtures.EDITOR_A), null, clock).toBuilder().version(1L).build();
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile));
-        when(profiles.save(any(), any())).thenAnswer(call -> call.getArgument(0));
-        when(persistence.create(any(), any())).thenAnswer(call -> call.getArgument(0));
-        when(persistence.update(any(), any())).thenAnswer(call -> Optional.of(call.getArgument(0)));
+        when(profiles.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.create(any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.update(any())).thenAnswer(call -> Optional.of(call.getArgument(0)));
         when(profiles.lockAndReadRoles(any(), any())).thenReturn(Fixtures.EVERY_ROLE);
     }
 
@@ -115,10 +115,9 @@ class ApiKeyServiceTest {
 
         assertThat(issued.secret()).startsWith(issued.key().getPrefix()).startsWith("codex_");
         assertThat(issued.key().getDescription()).isEqualTo("syn tool");
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).create(any(), event.capture());
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.API_KEY_CREATED);
-        assertThat(event.getValue().data()).contains(issued.key().getPrefix()).doesNotContain(issued.secret());
+        verify(persistence).create(any());
+        assertThat(history.entries().getLast().type()).isEqualTo(ProfileHistoryType.API_KEY_CREATED);
+        assertThat(history.entries().getLast().data()).contains(issued.key().getPrefix()).doesNotContain(issued.secret());
         assertThat(service.lifetime().standard()).isEqualTo(Period.ofYears(2));
     }
 
@@ -162,9 +161,8 @@ class ApiKeyServiceTest {
                 .as("a key of another profile counts as missing").isInstanceOf(ApiKeyNotFoundException.class);
 
         service.revoke(OWN_ID, issued.key().getId(), ADMIN);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence).delete(eq(issued.key()), event.capture());
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.API_KEY_REVOKED);
+        verify(persistence).delete(issued.key());
+        assertThat(history.entries().getLast().type()).isEqualTo(ProfileHistoryType.API_KEY_REVOKED);
     }
 
     // ---- update ----
@@ -182,9 +180,8 @@ class ApiKeyServiceTest {
         ApiKey both = service.update(OWN_ID, keyId, new ApiKeyChange(new ApiKeyDetails("both", Set.of(), days(5)),
                 ApiKey.UNLIMITED), OWN_ADMIN);
         assertThat(both.isRateLimited()).isFalse();
-        ArgumentCaptor<ProfileHistoryEvent> events = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(persistence, org.mockito.Mockito.times(3)).update(any(), events.capture());
-        assertThat(events.getAllValues()).extracting(ProfileHistoryEvent::data)
+        verify(persistence, org.mockito.Mockito.times(3)).update(any());
+        assertThat(history.entries()).extracting(ProfileHistoryEvent::data)
                 .anySatisfy(data -> assertThat(data).contains("rate limit: 10/min"))
                 .anySatisfy(data -> assertThat(data).contains("rate limit: unlimited"));
     }
@@ -206,7 +203,7 @@ class ApiKeyServiceTest {
         }
         assertThatThrownBy(() -> service.update(OWN_ID, keyId, new ApiKeyChange(new ApiKeyDetails("", Set.of(),
                 days(1)), null), OWNER)).isInstanceOf(InvalidApiKeyException.class);
-        org.mockito.Mockito.doReturn(Optional.empty()).when(persistence).update(any(), any());
+        org.mockito.Mockito.doReturn(Optional.empty()).when(persistence).update(any());
         assertThatThrownBy(() -> service.update(OWN_ID, keyId, new ApiKeyChange(null, 5), ADMIN))
                 .as("revoked meanwhile").isInstanceOf(ApiKeyNotFoundException.class);
     }
@@ -269,7 +266,7 @@ class ApiKeyServiceTest {
 
         assertThat(service.authenticate(issued.secret())).isPresent();
         verify(profiles).recordRolesVerified(OWN_ID, MovingClock.START);
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
     }
 
     @Test
@@ -282,12 +279,11 @@ class ApiKeyServiceTest {
         assertThat(signIn).isPresent();
         assertThat(signIn.get().roles()).as("the owner lost the role of the key").isEmpty();
         ArgumentCaptor<UserProfile> saved = ArgumentCaptor.forClass(UserProfile.class);
-        ArgumentCaptor<ProfileHistoryEvent> event = ArgumentCaptor.forClass(ProfileHistoryEvent.class);
-        verify(profiles).save(saved.capture(), event.capture());
+        verify(profiles).save(saved.capture());
         assertThat(saved.getValue().getRoles()).containsExactly(Fixtures.CHIEF);
         assertThat(saved.getValue().getRolesVerified()).isEqualTo(MovingClock.START);
-        assertThat(event.getValue().type()).isEqualTo(ProfileHistoryType.ROLES_SYNCHRONIZED);
-        assertThat(event.getValue().data()).contains("granted: chief-editor", "revoked: admin, editors/SYN-A");
+        assertThat(history.entries().getLast().type()).isEqualTo(ProfileHistoryType.ROLES_SYNCHRONIZED);
+        assertThat(history.entries().getLast().data()).contains("granted: chief-editor", "revoked: admin, editors/SYN-A");
     }
 
     @Test
@@ -297,6 +293,6 @@ class ApiKeyServiceTest {
         when(profiles.findById(OWN_ID)).thenReturn(Optional.of(profile), Optional.of(profile.lock(clock)));
 
         assertThat(service.authenticate(issued.secret())).isEmpty();
-        verify(profiles, never()).save(any(), any());
+        verify(profiles, never()).save(any());
     }
 }

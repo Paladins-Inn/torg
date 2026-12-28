@@ -44,7 +44,8 @@ class LinkCodeAndHistoryPersistenceIT extends SecurityPersistenceTestSupport {
     @BeforeEach
     void createOwner() {
         UserProfile profile = newProfile("syn-owner");
-        owner = profiles.save(profile, event(profile.getId(), ProfileHistoryType.CREATED)).getId();
+        owner = profiles.save(profile).getId();
+        history.append(event(owner, ProfileHistoryType.CREATED));
     }
 
     private static String digest(final char digit) {
@@ -87,11 +88,9 @@ class LinkCodeAndHistoryPersistenceIT extends SecurityPersistenceTestSupport {
 
     @Test
     void theHistoryListsTheNewestEventFirst() {
-        UserProfile stored = profiles.findById(owner).orElseThrow();
         for (int i = 1; i <= 4; i++) {
-            stored = profiles.save(stored.withRetentionHold(i % 2 == 1, CLOCK), new ProfileHistoryEvent(
-                    UUID.randomUUID(), owner, null, ProfileHistoryType.MODIFIED, "SYN " + i,
-                    now().plusSeconds(i)));
+            history.append(new ProfileHistoryEvent(UUID.randomUUID(), owner, null, ProfileHistoryType.MODIFIED,
+                    "SYN " + i, now().plusSeconds(i)));
         }
 
         Page<ProfileHistoryEvent> first = history.findByProfile(owner, new PageRequest(0, 2));

@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing notes to operatives. Only {@code ORGA} and {@code ADMIN} change notes
- * ({@link NoteToOperativesVisibility#canManage}). Every change writes its history entry in the transaction of the
+ * ({@link NoteToOperativesVisibility#canManage}). Every change writes its history entry after the commit of the
  * change (ADR-053).
  *
  * @author klenkes74

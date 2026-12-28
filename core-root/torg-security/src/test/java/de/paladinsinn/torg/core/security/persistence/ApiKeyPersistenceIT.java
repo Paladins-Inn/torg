@@ -12,7 +12,6 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersist
 import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
 import de.paladinsinn.torg.core.security.domain.ApiKeySecret;
-import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,7 +57,7 @@ class ApiKeyPersistenceIT extends SecurityPersistenceTestSupport {
     @BeforeEach
     void createOwner() {
         UserProfile profile = newProfile("syn-owner", "admin", "chief-editor");
-        owner = profiles.save(profile, event(profile.getId(), ProfileHistoryType.CREATED)).getId();
+        owner = profiles.save(profile).getId();
     }
 
     private ApiKey issue(final ApiKeySecret secret, final String description, final Clock clock,
@@ -68,7 +67,7 @@ class ApiKeyPersistenceIT extends SecurityPersistenceTestSupport {
     }
 
     private ApiKey create(final ApiKey key) {
-        return adapter.create(key, event(owner, ProfileHistoryType.API_KEY_CREATED));
+        return adapter.create(key);
     }
 
     private int events() {
@@ -99,7 +98,7 @@ class ApiKeyPersistenceIT extends SecurityPersistenceTestSupport {
         // The table never holds the secret.
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_api_key WHERE secret_hash = ? OR prefix = ?"
                 + " OR description = ?", Integer.class, secret.value(), secret.value(), secret.value())).isZero();
-        assertThat(events()).isEqualTo(2);
+        assertThat(events()).as("the history comes from the event of the use case").isZero();
     }
 
     @Test
@@ -108,8 +107,8 @@ class ApiKeyPersistenceIT extends SecurityPersistenceTestSupport {
         Instant expires = now().plus(Duration.ofDays(9));
 
         ApiKey changed = adapter.update(stored.withDetails("SYN changed", Set.of("chief-editor"), expires, CLOCK)
-                .withRateLimit(42, CLOCK).toBuilder().prefix("torg_ignored").secretHash("0".repeat(64)).build(),
-                event(owner, ProfileHistoryType.API_KEY_CHANGED)).orElseThrow();
+                .withRateLimit(42, CLOCK).toBuilder().prefix("torg_ignored").secretHash("0".repeat(64)).build())
+                .orElseThrow();
 
         ApiKey loaded = adapter.findById(stored.getId()).orElseThrow();
         assertThat(loaded).isEqualTo(changed);
@@ -120,11 +119,10 @@ class ApiKeyPersistenceIT extends SecurityPersistenceTestSupport {
         assertThat(loaded.getSecretHash()).isEqualTo(stored.getSecretHash());
         assertThat(loaded.getPrefix()).isEqualTo(stored.getPrefix());
         assertThat(loaded.getVersion()).isGreaterThan(stored.getVersion());
-        assertThat(events()).isEqualTo(3);
 
-        adapter.delete(loaded, event(owner, ProfileHistoryType.API_KEY_REVOKED));
-        assertThat(adapter.update(loaded, event(owner, ProfileHistoryType.API_KEY_CHANGED))).isEmpty();
-        assertThat(events()).as("no event for a change of a vanished key").isEqualTo(4);
+        adapter.delete(loaded);
+        assertThat(adapter.update(loaded)).as("a vanished key").isEmpty();
+        assertThat(events()).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM torg_api_key_role WHERE api_key_id = ?", Integer.class,
                 loaded.getId())).as("the roles go with the key").isZero();
     }

@@ -81,7 +81,7 @@ class ProfilePurgeServiceTest {
             assertThat(changed.history().actor()).as("the system acts").isNull();
             assertThat(changed.history().entries()).singleElement().satisfies(entry -> {
                 assertThat(entry.ownerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
-                assertThat(entry.pseudonymizedCreator()).isEqualTo(PROFILE);
+                assertThat(entry.textKey()).isEqualTo("history.default.deleted");
             });
         });
         assertThat(((OperativeEvent) events.get(1)).operative().getDeleted())

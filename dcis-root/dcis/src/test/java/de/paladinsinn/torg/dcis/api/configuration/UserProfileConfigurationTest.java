@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
-import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.security.LoginTimeZoneSource;
 import de.paladinsinn.torg.dcis.api.profiles.SharedUserProfileDirectory;
@@ -36,8 +35,8 @@ class UserProfileConfigurationTest {
         JpaUserProfileExtensionAdapter extensions = configuration.userProfileExtensionAdapter(
                 mock(UserProfileBlacklistRepository.class), mock(UserProfileCommanderFactionRepository.class));
         SharedUserProfileDirectory directory = configuration.userProfileDirectory(
-                mock(UserProfilePersistencePort.class), mock(ProfileHistoryPersistencePort.class),
-                mock(UserProfileExtensionPersistencePort.class), Clock.systemUTC());
+                mock(UserProfilePersistencePort.class), mock(UserProfileExtensionPersistencePort.class),
+                Clock.systemUTC());
 
         assertThat(extensions).isNotNull();
         assertThat(directory).isNotNull();

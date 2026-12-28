@@ -62,7 +62,7 @@ class ProfileLifecycleEventsTest {
         service = new UserProfileService(persistence, history, idp,
                 new UserProfilePolicy(new ProfileExtensions(List.of())), access, List.of(), clock, () -> NEW_ID,
                 published::add);
-        when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
+        when(persistence.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private UserProfile own(final String name) {
@@ -114,7 +114,7 @@ class ProfileLifecycleEventsTest {
         UUID other = UUID.fromString("0d000000-0000-4000-8000-000000000003");
         when(persistence.purge(MovingClock.START)).thenReturn(List.of(OWN_ID, other));
         AccountLifecycleService lifecycle = new AccountLifecycleService(persistence, codes, access, Period.ofYears(3),
-                clock, UUID::randomUUID, published::add);
+                clock, published::add);
 
         assertThat(lifecycle.purge()).isEqualTo(2);
 
@@ -126,7 +126,7 @@ class ProfileLifecycleEventsTest {
     void aPurgeWithoutDueProfilesPublishesNothing() {
         when(persistence.purge(MovingClock.START)).thenReturn(List.of());
         AccountLifecycleService lifecycle = new AccountLifecycleService(persistence, codes, access, Period.ofYears(3),
-                clock, UUID::randomUUID, published::add);
+                clock, published::add);
 
         assertThat(lifecycle.purge()).isZero();
         assertThat(published).isEmpty();

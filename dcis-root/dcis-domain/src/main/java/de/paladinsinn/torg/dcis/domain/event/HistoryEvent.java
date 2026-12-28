@@ -7,7 +7,8 @@ package de.paladinsinn.torg.dcis.domain.event;
 
 /**
  * A domain event of a use case that changes a data object or records a fact about it (ADR-053, ADR-060). The central
- * history recorder writes the entries of {@link #history()} in the transaction of the use case, and the adapter of the
+ * history recorder writes the entries of {@link #history()} after the commit of the use case (the legal ones in its
+ * transaction), and the adapter of the
  * module {@code dcis} sends the events of the published areas to other systems after the commit (ADR-003).
  *
  * @author klenkes74

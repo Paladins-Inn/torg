@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Driving port: changing user profiles (ADR-064). Every change writes a history event in the transaction of the change.
+ * Driving port: changing user profiles (ADR-064). Every change writes a history event after the commit of the change.
  * The login creates the profiles ({@link UserProfileLogin}).
  */
 public interface UserProfileCommand {

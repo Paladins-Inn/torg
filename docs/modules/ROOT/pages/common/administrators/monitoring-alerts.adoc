@@ -1,6 +1,6 @@
 = Latency Monitoring and Alerts
 include::partial$config.adoc[]
-:description: Response time metrics of the Torg Codex and the DCIS, how to share a public status dashboard in Grafana, and the Grafana dashboard Torganized Play.
+:description: Response time metrics of the Torg Codex and the DCIS, the alert for missing history entries, how to share a public status dashboard in Grafana, and the Grafana dashboard Torganized Play.
 
 Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
 (endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
@@ -28,6 +28,38 @@ The alert rules and the dashboards of each application are described on the page
 `http_server_requests_seconds`. They are the limits of the response time requirements US02 (1.5 s, 2 s, and 5 s) and
 US05 (3 s). The DCIS exports `le="2.0"`, `le="3.0"`, and `+Inf`. Neither application exports a full histogram, so
 percentiles (`histogram_quantile`) are not meaningful.
+
+[[missing-history-entries, Missing History Entries]]
+== Missing History Entries
+
+{codex}, the {dcis}, and Core Earth News write the history of an object after the change itself. If an entry cannot be
+written, the change stays, and the application counts the missing entry in `torg_history_entries_missing_total`. The label
+`kind` names the kind of the object. {codex} and Core Earth News have only `user-profile`.
+
+[cols="2,3"]
+|===
+| Query | Meaning
+
+| `sum by (job, kind) (increase(torg_history_entries_missing_total[24h]))`
+| Missing entries of the last 24 hours.
+
+| `sum by (job, kind) (increase(torg_history_entries_repeated_total[24h]))`
+| Repeated attempts of the last 24 hours. Repetitions without a missing entry show a slow or overloaded database.
+
+| `sum by (job, kind) (increase(torg_history_entries_defaulted_total[24h]))`
+| Entries of the last 24 hours whose text of the user the database refused. They exist with their default text.
+|===
+
+The file xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`] holds the resource `torg-history` with two alerts of
+the severity `warning`, for every application that exports the counters. `HistoryTextRefused` fires if a text of a user
+was refused: search the log for `History entry written with its default text`, and report it to the project, because the
+application should have refused the text before the change. `HistoryEntriesMissing` fires as soon as an entry is missing.
+To handle it:
+
+. Search the log of the application for `History entry not written`. The message names the UUID of the object, the kind of
+  the entry, and the class of the exception.
+. Check the state of the PostgreSQL cluster and the connection pool at that time.
+. Tell the project owner which objects have a gap. The application does not write the entry later.
 
 [[share-the-dashboard, Share the Dashboard]]
 == Share the Dashboard

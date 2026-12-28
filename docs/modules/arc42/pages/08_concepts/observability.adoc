@@ -308,6 +308,36 @@ through `ArticleViewObserver`; `ArticleViewObservabilityAdapter` registers one c
 Unknown slugs end in the not-found page and are not counted, so the tag values stay bounded by the article files. The
 counter records no caller identity. The read API `/api/articles` does not count as a view.
 
+[[missing-history-entries, Missing History Entries]]
+=== Missing History Entries ({adr-053}, {adr-064})
+
+The history of the user profiles and of the data objects of the DCIS is written after the commit of an action. The
+`HistoryWriter` of `torg-security` counts what goes wrong, in the Torg Codex, the DCIS, and Core Earth News:
+
+[cols="2,1,3",options="header"]
+|===
+| Meter | Tag | Meaning
+
+| `torg.history.entries.missing` (Counter; Prometheus `torg_history_entries_missing_total`)
+| `kind`
+| Entries that could not be written after all repetitions. The action itself took place.
+
+| `torg.history.entries.repeated` (Counter; Prometheus `torg_history_entries_repeated_total`)
+| `kind`
+| Repeated attempts to write an entry. Many of them without a missing entry show a slow or overloaded database.
+
+| `torg.history.entries.defaulted` (Counter; Prometheus `torg_history_entries_defaulted_total`)
+| `kind`
+| Entries that were written with their default text, because the database refused the text of the user. The use cases
+  check the text before the action, so the value stays `0`. Another value shows a gap in this check or an attempt to act
+  without a trace.
+|===
+
+The tag `kind` is the kind of the data object, for example `user-profile`, `operative`, or `arbitration`. The Torg Codex
+and Core Earth News have only `user-profile`. The counters exist with the value `0` from the start, so an alert sees
+the first missing entry. Each missing entry also causes a `WARN` with the UUID of the object, the kind of the entry, and the
+class of the exception. A legal entry that cannot be written is no missing entry: its action does not take place.
+
 === Editorial operations ({adr-025}, {adr-026})
 
 Both admin surfaces (`/admin` browser pages and `/api/admin`) call the same decorated use cases
@@ -406,6 +436,24 @@ groups:
         annotations:
           summary: "Catalog entries without product assignment in area {{ $labels.area }}"
           description: "Entries are hidden from every caller (fail-closed DRM). Fix the catalog data."
+----
+
+* A missing history entry needs a look at the database and at the log (<<missing-history-entries>>). The rule covers every
+  application that exports the counter and is part of the same `PrometheusRule` file:
+
+[source,yaml]
+----
+groups:
+  - name: torg-history
+    rules:
+      - alert: HistoryEntriesMissing
+        expr: sum by (namespace, job, kind) (increase(torg_history_entries_missing_total[15m])) > 0
+        labels:
+          severity: warning
+      - alert: HistoryTextRefused
+        expr: sum by (namespace, job, kind) (increase(torg_history_entries_defaulted_total[15m])) > 0
+        labels:
+          severity: warning
 ----
 
 * Latency: `http.server.requests` and `torg.codex.discord.interactions` export SLO histogram buckets
@@ -998,6 +1046,11 @@ counted as detail views.
 The label `uri` keeps the regular expression of a path variable, for example `/user-profile/+{id:[0-9a-fA-F-]{36}}+/edit`.
 The queries therefore select the routes by their prefix (`uri=~"/missions/.+"`), not by the full route pattern. An
 area that moves to another path prefix needs a change of its query, and a new area needs a panel of its own.
+
+The last panel of **Usage**, **Missing history entries**, stacks `torg_history_entries_missing_total` by `kind` and shows
+the repetitions (`torg_history_entries_repeated_total`) and the entries with a refused text
+(`torg_history_entries_defaulted_total`) as dashed lines (<<missing-history-entries>>). The panel is
+empty in normal operation.
 
 [[dcis-status-dashboard]]
 === DCIS Status Dashboard

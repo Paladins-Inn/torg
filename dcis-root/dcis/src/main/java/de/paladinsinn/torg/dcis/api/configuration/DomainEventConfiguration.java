@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.history.HistoryWriter;
 import de.paladinsinn.torg.dcis.api.events.ActionToastListener;
 import de.paladinsinn.torg.dcis.api.events.CloudEventPublisher;
 import de.paladinsinn.torg.dcis.api.events.HistoryEventListener;
@@ -20,9 +21,9 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 
 /**
- * Wiring of the listeners of the domain events with history (ADR-003, ADR-053): the central history recorder, which
- * writes the entries in the transaction of the use case, and the publisher of the events of the event catalogue, which
- * {@code torg-events} sends after the commit.
+ * Wiring of the listeners of the domain events with history (ADR-003, ADR-053): the central history recorder, whose
+ * entries follow the commit of the use case ({@link HistoryWriter}; the legal ones join its transaction), and the publisher
+ * of the events of the event catalogue, which {@code torg-events} sends after the commit.
  */
 @Configuration(proxyBeanMethods = false)
 public class DomainEventConfiguration {
@@ -36,7 +37,7 @@ public class DomainEventConfiguration {
     }
 
     /**
-     * @param history   the persistence of the history entries of the DCIS; joins the transaction of a change.
+     * @param history   the persistence of the history entries of the DCIS.
      * @param profiles  the history of the user profiles.
      * @param dcisClock the clock.
      * @return the central writer of the history entries.
@@ -49,11 +50,12 @@ public class DomainEventConfiguration {
 
     /**
      * @param recorder the central writer of the history entries.
+     * @param writer   writes entries after the commit of the use case (ADR-053, ADR-064).
      * @return the synchronous listener that writes the history of every domain event.
      */
     @Bean
-    public HistoryEventListener historyEventListener(final HistoryRecorder recorder) {
-        return new HistoryEventListener(recorder);
+    public HistoryEventListener historyEventListener(final HistoryRecorder recorder, final HistoryWriter writer) {
+        return new HistoryEventListener(recorder, writer);
     }
 
     /**

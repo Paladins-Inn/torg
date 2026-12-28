@@ -89,6 +89,8 @@ class UserProfileToastListenerTest {
                 List.of(UserProfileToastListener.CLOSED)).flatMap(codes -> codes.stream()).forEach(code ->
                 assertThat(listener.text("user-profile." + code, List.of(), language.locale)).as(code).isPresent()
                         .get().asString().endsWith("."));
+        assertThat(listener.text("history-entry-missing", List.of(), language.locale)).isPresent().get().asString()
+                .endsWith(".");
         assertThat(listener.text("user-profile.unknown", List.of(), language.locale)).isEmpty();
         assertThat(listener.text("mission-saved", List.of(), language.locale)).isEmpty();
     }

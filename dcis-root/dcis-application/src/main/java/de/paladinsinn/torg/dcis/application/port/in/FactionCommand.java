@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Driving port: changing factions (ADR-043). Only privileged callers ({@code ORGA}, {@code ADMIN}) change factions.
- * Every change writes a history entry in the transaction of the change (ADR-053). The variants by id and by slug do the
+ * Every change writes a history entry after the commit of the change (ADR-053). The variants by id and by slug do the
  * same; the adapter picks the variant that matches the request.
  */
 public interface FactionCommand {

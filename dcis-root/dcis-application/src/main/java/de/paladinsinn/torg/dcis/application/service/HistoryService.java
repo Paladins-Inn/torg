@@ -45,7 +45,7 @@ import java.util.stream.Stream;
 /**
  * The history of the DCIS data objects (ADR-053): who reads which entries, who adds which manual entries, and the
  * default texts of the common use cases. The use cases publish domain events, and the {@link HistoryRecorder} writes
- * their entries in the transaction of the change.
+ * their entries after the commit of the change.
  *
  * @author klenkes74
  * @since 2.0.1
@@ -206,10 +206,10 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
 
     /**
      * Whether the deletion of an operative may erase the text of an entry. The one place for exceptions: entries that
-     * are kept as legal evidence, such as granting or withdrawing a consent, MUST be excluded here.
+     * are kept as legal evidence, such as granting or withdrawing a consent, stay.
      */
     private static boolean isErasable(final HistoryEntry entry) {
-        return !HistoryEntry.ERASED_DATA.equals(entry.getData());
+        return !entry.isLegal() && !HistoryEntry.ERASED_DATA.equals(entry.getData());
     }
 
     /** Recognises the default texts of the entries of an operative that name its owner as their creator (ADR-053). */

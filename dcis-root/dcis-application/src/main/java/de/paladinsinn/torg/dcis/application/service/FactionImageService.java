@@ -56,7 +56,7 @@ import java.util.function.Supplier;
  *     <li>A replaced or removed image is deleted when no data object uses it anymore.</li>
  * </ul>
  *
- * <p>All changes of one call write one history entry in the transaction of the change (ADR-053).</p>
+ * <p>All changes of one call write one history entry after the commit of the change (ADR-053).</p>
  *
  * @author klenkes74
  */
@@ -138,7 +138,7 @@ public class FactionImageService implements FactionImageCommand {
         return result;
     }
 
-    /** Publishes the domain event of a change; its listener writes the history entry in this transaction. */
+    /** Publishes the domain event of a change; the history entry comes from it (ADR-053). */
     private void publish(
             final DcisChange change, final Faction changed, final HistoryOwner owner, final HistoryAction action,
             final String text, final OperativeCaller caller) {
