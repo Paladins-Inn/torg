@@ -169,6 +169,13 @@ jobs:
         echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
         echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+        # The commit of a schema release holds the released schema, but its consumers name the last snapshot until
+        # versions.yml follow moves them (ADR-048). This snapshot is nowhere: build the consumers with the schema of
+        # this commit.
+        SCHEMA_REFERENCE=$(./mvnw -B -q help:evaluate -pl :cen-data-open -Dexpression=cen-data-schema.version -DforceStdout)
+        if [[ "${SCHEMA_VERSION}" != *-SNAPSHOT && "${SCHEMA_REFERENCE}" == *-SNAPSHOT ]]; then
+          echo "SCHEMA_OVERRIDE=-Dcen-data-schema.version=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
+        fi
         BUILD=true
         if [[ "${GITHUB_EVENT_NAME}" == push && "${RELEASE_RUN}" != true \
               && "${SCHEMA_VERSION}" != *-SNAPSHOT && "${DATA_VERSION}" != *-SNAPSHOT ]] \
@@ -193,8 +200,8 @@ jobs:
     - name: Build and check cen-data-schema and cen-data-open
       if: env.BUILD == 'true'
       run: |
-        # shellcheck disable=SC2086 # SKIP_TESTS is empty or one Maven argument.
-        ./mvnw verify -U --batch-mode --no-transfer-progress -pl :cen-data-schema,:cen-data-open -am ${SKIP_TESTS}
+        # shellcheck disable=SC2086 # SKIP_TESTS and SCHEMA_OVERRIDE are each empty or one Maven argument.
+        ./mvnw verify -U --batch-mode --no-transfer-progress -pl :cen-data-schema,:cen-data-open -am ${SKIP_TESTS} ${SCHEMA_OVERRIDE:-}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SKIP_TESTS: ${{ steps.tested.outputs.tested == 'true' && '-DskipTests' || '' }}
