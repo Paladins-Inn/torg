@@ -19,8 +19,8 @@ Council. From top to bottom, it shows the following parts.
 . **Earlier decision points.** The second-latest decision point and the two before it, each in a third of the width. On
   a phone, the three tiles stand one below the other.
 . **Lead article.** The latest decision point, across the whole width. On a phone, the text stands below the image.
-. **Sections.** The released articles about missions, notes to operatives, reports, briefings, and heroic operatives,
-  each kind in a section of its own. A section shows four tiles side by side on a wide screen, two on a tablet, and one
+. **Sections.** The released articles about missions, rumours (the notes to operatives of the DCIS), reports, briefings,
+  and heroic operatives, each kind in a section of its own. A section shows four tiles side by side on a wide screen, two on a tablet, and one
   on a phone.
 
 image::cen/news/home-reader-desktop.png[The main page with the news ticker, three tiles of earlier decision points, the lead article across the whole width, and the sections with up to four tiles side by side, on a desktop screen]

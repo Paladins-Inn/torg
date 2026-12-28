@@ -64,11 +64,16 @@ class ContractResponse {
 
 
 class LayoutRules {
+	{field} {static} -TIMEOUT_MILLIS : double
 	{method}  {static} +assertAbsent ( element : Locator ) : void
 	{method}  {static} +assertColumns ( tiles : Locator , expected : int ) : void
 	{method}  {static} +assertInsideViewport ( element : Locator ) : void
 	{method}  {static} +assertNoHorizontalOverflow ( page : Page ) : void
 	{method}  {static} +assertVisible ( element : Locator ) : void
+	{method}  {static} -await ( page : Page , rule : Supplier ) : void
+	{method}  {static} -outsideOf ( element : Locator ) : String
+	{method}  {static} -overflowOf ( page : Page ) : String
+	{method}  {static} -wrongColumnsOf ( tiles : Locator , expected : int ) : String
 }
 
 
