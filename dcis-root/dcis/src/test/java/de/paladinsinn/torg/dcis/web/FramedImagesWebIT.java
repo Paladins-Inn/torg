@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImageQuery;
+import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.image.web.ImageRendition;
 import de.paladinsinn.torg.core.domain.image.ImageFraming;
 import de.paladinsinn.torg.core.domain.image.ImageFramingMode;
@@ -37,8 +38,11 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static de.paladinsinn.torg.dcis.DecisionPointTestData.SEED_FROM;
@@ -84,11 +88,14 @@ class FramedImagesWebIT {
     private MockMvc mvc;
     private DecisionPointTestData points;
     private RequestPostProcessor orga;
+    private ImageCaller own;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        orga = new TestUserProfiles.Users(profileLogin).get("framed-images-orga").login("ORGA");
+        TestUserProfiles.TestUser user = new TestUserProfiles.Users(profileLogin).get("framed-images-orga");
+        orga = user.login("ORGA");
+        own = new ImageCaller(user.profileId().toString(), true);
         DcisUiData.remove(jdbc);
         DcisUiData.insert(jdbc, TestUserProfiles.ISSUER);
         points = new DecisionPointTestData(jdbc);
@@ -102,7 +109,10 @@ class FramedImagesWebIT {
     }
 
     private UUID upload(final ImageFraming framing) {
-        ImageCaller caller = new ImageCaller(null, true);
+        return upload(framing, new ImageCaller(null, true));
+    }
+
+    private UUID upload(final ImageFraming framing, final ImageCaller caller) {
         UUID id = images.upload(TestImages.png(WIDTH, HEIGHT), caller).getId();
         images.frame(id, framing, caller);
         uploads.add(id);
@@ -250,6 +260,49 @@ class FramedImagesWebIT {
                 .param("imageFramingFocalX", "90").param("imageFramingFocalY", "90"))
                 .andExpect(status().isSeeOther());
         assertThat(framingOf(other)).isEqualTo(LEFT);
+    }
+
+    @Test
+    void theOtherFormsStoreTheFramingOfTheStoredImageOnlyAndNotOfATypedAddress() throws Exception {
+        String today = LocalDate.now(ZoneOffset.UTC).toString();
+        Map<String, String> mission = Map.of("name", "SYN framed mission", "description", "Invented.",
+                "start", today, "period", "P1M", "successCriteria", "One", "goodSuccessCriteria", "Two",
+                "outstandingSuccessCriteria", "Three", "factions", DcisUiData.FACTION_SLUG);
+        Map<String, String> report = Map.of("name", "SYN framed report", "date", today, "success", "GOOD");
+        Map<String, String> note = Map.of("name", "SYN framed note", "description", "Invented.",
+                "publishDate", today, "start", today, "period", "P1M", "factions", DcisUiData.FACTION_SLUG);
+        Map<String, String> operative = Map.of("name", "SYN Framed Operative", "cosm", "core-earth");
+
+        framesOnlyTheStoredImage("/missions/", "dcis_mission", "image", DcisUiData.MISSION, mission);
+        framesOnlyTheStoredImage("/reports/", "dcis_report", "image", DcisUiData.REPORT, report);
+        framesOnlyTheStoredImage("/notes-to-operatives/", "dcis_note_to_operatives", "image", DcisUiData.note(1), note);
+        framesOnlyTheStoredImage("/operative/", "dcis_operative", "portrait", DcisUiData.OPERATIVE_A1, operative);
+    }
+
+    private void framesOnlyTheStoredImage(final String path, final String table, final String field, final UUID object,
+                                          final Map<String, String> values) throws Exception {
+        UUID stored = attach(table, field + "_url", object, FRAME);
+        submitFraming(path, table, field, object, stored, values);
+        assertThat(framingOf(stored)).as("the stored image of " + path).isEqualTo(LEFT);
+
+        // The form did not preview another image whose address the user typed: it keeps its own framing.
+        UUID typed = upload(FRAME, own);
+        submitFraming(path, table, field, object, typed, values);
+        assertThat(framingOf(typed)).as("the typed address of " + path).isEqualTo(FRAME);
+    }
+
+    private void submitFraming(final String path, final String table, final String field, final UUID object,
+                               final UUID image, final Map<String, String> values) throws Exception {
+        Integer version = jdbc.queryForObject("select version from " + table + " where id = ?", Integer.class, object);
+        MockMultipartHttpServletRequestBuilder form = multipart(path + object + "/edit");
+        values.forEach(form::param);
+        mvc.perform(form.with(orga).with(csrf()).sessionAttr(FactionSelection.ATTRIBUTE, DcisUiData.FACTION_SLUG)
+                        .param("version", String.valueOf(version)).param(field + "Url", "/images/" + image)
+                        .param(field + "FramingMode", "FOCAL_POINT").param(field + "FramingFocalX", "0")
+                        .param(field + "FramingFocalY", "50")).andExpect(status().is3xxRedirection());
+        // An operative of another user gets a copy of the image.
+        ImageUrls.idOf(jdbc.queryForObject("select " + field + "_url from " + table + " where id = ?", String.class,
+                object)).ifPresent(uploads::add);
     }
 
     private MockMultipartHttpServletRequestBuilder pointForm(final UUID point) {

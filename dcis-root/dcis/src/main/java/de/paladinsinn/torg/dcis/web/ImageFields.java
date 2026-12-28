@@ -83,10 +83,12 @@ public class ImageFields {
     /**
      * Like {@link #resolve(String, MultipartFile, boolean, OperativeCaller, List)}, and stores the framing that the
      * shared image field sent with the inputs {@code <field>Framing*} (ADR-042): for the uploaded image, else for the
-     * stored image {@code /images/<id>} the form keeps. Without framing inputs (no JavaScript) the stored framing stays.
-     * A framing of an image of another user is ignored, because the image function refuses it.
+     * unchanged stored image {@code /images/<id>}, which the form previews. Another stored image whose address the user
+     * typed keeps its own framing. Without framing inputs (no JavaScript) the stored framing stays. A framing of an
+     * image of another user is ignored, because the image function refuses it.
      *
      * @param field  the prefix of the input names, for example {@code image} or {@code portrait}.
+     * @param before the stored URL of the data object, which the form previews; {@code null} for none.
      * @param url    the submitted URL; blank for none.
      * @param file   the uploaded file, if any.
      * @param remove whether the user removes the image.
@@ -94,11 +96,11 @@ public class ImageFields {
      * @param errors the errors of the form.
      * @return the chosen image.
      */
-    public Image resolve(final String field, final String url, final MultipartFile file, final boolean remove,
-                         final OperativeCaller caller, final List<String> errors) {
+    public Image resolve(final String field, final String before, final String url, final MultipartFile file,
+                         final boolean remove, final OperativeCaller caller, final List<String> errors) {
         Image image = resolve(url, file, remove, caller, errors);
         Optional.ofNullable(image.uploaded())
-                .or(() -> image.url() == null ? Optional.empty() : ImageUrls.idOf(image.url()))
+                .or(() -> image.url() != null && image.url().equals(before) ? ImageUrls.idOf(before) : Optional.empty())
                 .ifPresent(target -> frame(field, target, image.uploaded() != null, caller));
         return image;
     }

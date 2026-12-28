@@ -52,8 +52,8 @@ class ImageFieldsOwnerTest {
         request.addParameter("imageFramingMode", "FOCAL_POINT");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
-        fields.discard(fields.resolve("image", null, FILE, false, caller, new ArrayList<>()), caller);
-        fields.resolve("image", "/images/" + STORED, null, false, caller, new ArrayList<>());
+        fields.discard(fields.resolve("image", null, null, FILE, false, caller, new ArrayList<>()), caller);
+        fields.resolve("image", "/images/" + STORED, "/images/" + STORED, null, false, caller, new ArrayList<>());
     }
 
     @Test

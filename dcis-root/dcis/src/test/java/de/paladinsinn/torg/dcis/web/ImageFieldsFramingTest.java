@@ -64,7 +64,7 @@ class ImageFieldsFramingTest {
         when(images.upload(any(), any())).thenReturn(Image.builder().id(UPLOADED).build());
         request("imageFramingMode", "FOCAL_POINT", "imageFramingFocalX", "20", "imageFramingFocalY", "80");
 
-        var image = fields.resolve("image", null, new MockMultipartFile("imageFile", "a.png", "image/png",
+        var image = fields.resolve("image", null, null, new MockMultipartFile("imageFile", "a.png", "image/png",
                 new byte[]{1}), false, caller, errors);
 
         assertThat(image.uploaded()).isEqualTo(UPLOADED);
@@ -77,11 +77,11 @@ class ImageFieldsFramingTest {
         request("portraitFramingMode", "FRAME", "portraitFramingCropX", "10", "portraitFramingCropY", "10",
                 "portraitFramingCropWidth", "50", "portraitFramingCropHeight", "50");
 
-        fields.resolve("portrait", "/images/" + STORED, null, false, caller, errors);
+        fields.resolve("portrait", "/images/" + STORED, "/images/" + STORED, null, false, caller, errors);
         verify(images).frame(eq(STORED), any(), any());
 
         doThrow(new ImageAccessDeniedException("foreign")).when(images).frame(eq(STORED), any(), any());
-        assertThat(fields.resolve("portrait", "/images/" + STORED, null, false, caller, errors).url())
+        assertThat(fields.resolve("portrait", "/images/" + STORED, "/images/" + STORED, null, false, caller, errors).url())
                 .isEqualTo("/images/" + STORED);
         assertThat(errors).isEmpty();
     }
@@ -89,15 +89,28 @@ class ImageFieldsFramingTest {
     @Test
     void withoutFramingInputsAnExternalUrlOrARequestNothingIsFramed() {
         request();
-        fields.resolve("image", "/images/" + STORED, null, false, caller, errors);
+        fields.resolve("image", "/images/" + STORED, "/images/" + STORED, null, false, caller, errors);
 
         request("imageFramingMode", "FOCAL_POINT");
-        fields.resolve("image", "https://example.org/a.png", null, false, caller, errors);
-        fields.resolve("image", null, null, false, caller, errors);
-        fields.resolve("image", "/images/" + STORED, null, true, caller, errors);
+        String external = "https://example.org/a.png";
+        fields.resolve("image", external, external, null, false, caller, errors);
+        fields.resolve("image", "/images/" + STORED, null, null, false, caller, errors);
+        fields.resolve("image", "/images/" + STORED, "/images/" + STORED, null, true, caller, errors);
 
         RequestContextHolder.resetRequestAttributes();
-        fields.resolve("image", "/images/" + STORED, null, false, caller, errors);
+        fields.resolve("image", "/images/" + STORED, "/images/" + STORED, null, false, caller, errors);
+
+        verify(images, never()).frame(any(), any(), any());
+    }
+
+    @Test
+    void anotherStoredImageWhoseAddressTheUserTypedKeepsItsFraming() {
+        request("imageFramingMode", "FOCAL_POINT", "imageFramingFocalX", "20", "imageFramingFocalY", "80");
+
+        for (String before : new String[] {null, "/images/" + UPLOADED, "https://example.org/a.png"}) {
+            assertThat(fields.resolve("image", before, "/images/" + STORED, null, false, caller, errors).url())
+                    .isEqualTo("/images/" + STORED);
+        }
 
         verify(images, never()).frame(any(), any(), any());
     }

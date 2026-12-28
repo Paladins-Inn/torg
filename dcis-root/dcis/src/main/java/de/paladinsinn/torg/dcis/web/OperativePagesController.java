@@ -352,8 +352,8 @@ public class OperativePagesController {
             }
         }
 
-        ImageFields.Image portrait = imageFields.resolve("portrait", input.portraitUrl(), file, remove, caller,
-                errors);
+        ImageFields.Image portrait = imageFields.resolve("portrait", base.getPortraitUrl(), input.portraitUrl(), file,
+                remove, caller, errors);
         fieldErrors.link(t.text("error.image-invalid"), "f-portrait-file");
         builder.portraitUrl(portrait.url());
 
