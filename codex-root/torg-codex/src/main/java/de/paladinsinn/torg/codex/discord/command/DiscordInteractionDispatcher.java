@@ -6,10 +6,11 @@
 package de.paladinsinn.torg.codex.discord.command;
 
 import de.paladinsinn.torg.codex.discord.card.DiscordCard;
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordInteraction;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.*;
-import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
+import de.paladinsinn.torg.core.security.discord.DiscordCommands;
+import de.paladinsinn.torg.core.security.discord.DiscordInteraction;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.*;
+import de.paladinsinn.torg.core.security.discord.DiscordMessagingPort;
+import de.paladinsinn.torg.core.security.discord.DiscordRateLimiter;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryRegistry;
@@ -22,11 +23,12 @@ import org.springframework.core.task.TaskRejectedException;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar.*;
+import static de.paladinsinn.torg.codex.discord.command.DiscordCommandDefinitions.*;
 
 /**
  * Answers Discord interactions (ADR-038).
@@ -36,7 +38,7 @@ import static de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar.*
  * the bounded Discord worker executor via the messaging port.</p>
  */
 @Slf4j
-public class DiscordInteractionDispatcher {
+public class DiscordInteractionDispatcher implements DiscordCommands {
 
     /** Modal id of the registration form. */
     public static final String REGISTER_MODAL = "codex-register";
@@ -134,6 +136,7 @@ public class DiscordInteractionDispatcher {
      * @param interaction verified interaction
      * @return the immediate response
      */
+    @Override
     public InteractionResponse dispatch(final DiscordInteraction interaction) {
         Timer.Sample sample = Timer.start(meters);
         Result result = switch (interaction.type()) {
@@ -145,6 +148,11 @@ public class DiscordInteractionDispatcher {
         };
         sample.stop(meters.timer(METRIC, "command", result.command(), "outcome", result.outcome()));
         return result.response();
+    }
+
+    @Override
+    public List<Map<String, Object>> definitions() {
+        return commands();
     }
 
     private Result command(final DiscordInteraction interaction) {

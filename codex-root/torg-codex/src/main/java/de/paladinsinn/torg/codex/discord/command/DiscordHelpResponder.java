@@ -5,9 +5,9 @@
 
 package de.paladinsinn.torg.codex.discord.command;
 
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Field;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Embed;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Field;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Message;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 

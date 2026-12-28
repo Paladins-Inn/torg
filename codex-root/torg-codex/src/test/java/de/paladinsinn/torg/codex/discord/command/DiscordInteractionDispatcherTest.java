@@ -6,11 +6,11 @@
 package de.paladinsinn.torg.codex.discord.command;
 
 import de.paladinsinn.torg.codex.discord.card.DiscordCard;
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordInteraction;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordInteraction.*;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.*;
-import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
+import de.paladinsinn.torg.core.security.discord.DiscordMessagingPort;
+import de.paladinsinn.torg.core.security.discord.DiscordInteraction;
+import de.paladinsinn.torg.core.security.discord.DiscordInteraction.*;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.*;
+import de.paladinsinn.torg.core.security.discord.DiscordRateLimiter;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -24,6 +24,7 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +63,7 @@ class DiscordInteractionDispatcherTest {
                                                     final TaskExecutor executor) {
         return new DiscordInteractionDispatcher(new DiscordInteractionDispatcher.Settings(publicChannelCards),
                 new DiscordInteractionDispatcher.Collaborators(new DiscordHelpResponder(""), registration, catalog,
-                        sessions, new DiscordRateLimiter(commandsPerMinute, () -> 0L), messaging, executor, meters));
+                        sessions, new DiscordRateLimiter(commandsPerMinute, Clock.systemUTC()), messaging, executor, meters));
     }
 
     private DiscordInteractionDispatcher dispatcher() {
@@ -72,7 +73,7 @@ class DiscordInteractionDispatcherTest {
     @Test
     void answersPingWithPong() {
         InteractionResponse response = dispatcher().dispatch(
-                new DiscordInteraction("1", DiscordInteraction.PING, TOKEN, "app", null, null, null, null));
+                new DiscordInteraction("1", DiscordInteraction.PING, TOKEN, "app", null, null, null, null, null));
 
         assertThat(response.type()).isEqualTo(InteractionResponse.PONG);
         assertThat(count("ping", "success")).isEqualTo(1);
@@ -83,20 +84,25 @@ class DiscordInteractionDispatcherTest {
         DiscordInteractionDispatcher dispatcher = dispatcher();
 
         assertEphemeralText(dispatcher.dispatch(new DiscordInteraction("1", DiscordInteraction.MESSAGE_COMPONENT,
-                TOKEN, "app", null, null, new User(USER, "u"), null)), "not supported");
+                TOKEN, "app", null, null, null, new User(USER, "u"), null)), "not supported");
         assertEphemeralText(dispatcher.dispatch(new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND,
-                TOKEN, "app", null, null, null, new Data("codex", List.of(), null, List.of()))), "not supported");
+                TOKEN, "app", null, null, null, null, new Data("codex", List.of(), null, List.of()))), "not supported");
         assertEphemeralText(dispatcher.dispatch(new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND,
-                TOKEN, "app", null, null, new User(USER, "u"), null)), "not supported");
+                TOKEN, "app", null, null, null, new User(USER, "u"), null)), "not supported");
         assertEphemeralText(dispatcher.dispatch(new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND,
-                TOKEN, "app", null, null, new User(USER, "u"), new Data("other", List.of(), null, List.of()))),
+                TOKEN, "app", null, null, null, new User(USER, "u"), new Data("other", List.of(), null, List.of()))),
                 "not supported");
         assertEphemeralText(dispatcher.dispatch(command(null, "frobnicate")), "not supported");
         assertEphemeralText(dispatcher.dispatch(new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND,
-                TOKEN, "app", null, null, new User(USER, "u"), new Data("codex", null, null, null))),
+                TOKEN, "app", null, null, null, new User(USER, "u"), new Data("codex", null, null, null))),
                 "not supported");
         assertThat(meters.find(DiscordInteractionDispatcher.METRIC).tag("command", "frobnicate").timer())
                 .as("unknown sub-commands never become metric tags").isNull();
+    }
+
+    @Test
+    void theOnlyDefinedCommandIsCodex() {
+        assertThat(dispatcher().definitions()).isEqualTo(DiscordCommandDefinitions.commands());
     }
 
     @Test
@@ -497,22 +503,22 @@ class DiscordInteractionDispatcherTest {
     private static DiscordInteraction command(final String guildId, final String sub, final Option... options) {
         Data data = new Data("codex", List.of(new Option(sub, 1, null, false, List.of(options))), null, null);
         return guildId == null
-                ? new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND, TOKEN, "app", null, null,
+                ? new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND, TOKEN, "app", null, null, null,
                         new User(USER, "alice"), data)
-                : new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND, TOKEN, "app", guildId,
+                : new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND, TOKEN, "app", null, guildId,
                         new Member(new User(USER, "alice")), null, data);
     }
 
     private static DiscordInteraction autocomplete(final String userId, final String area, final Option focused) {
         Data data = new Data("codex", List.of(new Option("show", 1, null, false,
                 List.of(option("area", area), focused))), null, null);
-        return new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND_AUTOCOMPLETE, TOKEN, "app", null,
+        return new DiscordInteraction("1", DiscordInteraction.APPLICATION_COMMAND_AUTOCOMPLETE, TOKEN, "app", null, null,
                 null, userId == null ? null : new User(userId, "alice"), data);
     }
 
     private static DiscordInteraction modal(final String userId, final String customId, final String key) {
         Data data = new Data(null, null, customId, List.of(new ActionRow(List.of(new Component(API_KEY_INPUT, key)))));
-        return new DiscordInteraction("1", DiscordInteraction.MODAL_SUBMIT, TOKEN, "app", null, null,
+        return new DiscordInteraction("1", DiscordInteraction.MODAL_SUBMIT, TOKEN, "app", null, null, null,
                 userId == null ? null : new User(userId, "alice"), data);
     }
 }

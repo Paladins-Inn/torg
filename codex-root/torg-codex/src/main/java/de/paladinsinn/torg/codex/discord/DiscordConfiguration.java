@@ -10,19 +10,16 @@ import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseQuery;
 import de.paladinsinn.torg.codex.discord.card.DiscordCardMapper;
 import de.paladinsinn.torg.codex.discord.card.DiscordMarkdownConverter;
-import de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar;
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
-import de.paladinsinn.torg.codex.discord.client.DiscordRestClientAdapter;
 import de.paladinsinn.torg.codex.discord.command.DiscordCatalogService;
 import de.paladinsinn.torg.codex.discord.command.DiscordHelpResponder;
 import de.paladinsinn.torg.codex.discord.command.DiscordInteractionDispatcher;
 import de.paladinsinn.torg.codex.discord.command.DiscordProfileLinks;
 import de.paladinsinn.torg.codex.discord.command.DiscordRegistrationService;
-import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
 import de.paladinsinn.torg.codex.discord.security.DiscordSecurityScope;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
-import de.paladinsinn.torg.codex.discord.security.Ed25519SignatureVerifier;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
+import de.paladinsinn.torg.core.security.discord.DiscordMessagingPort;
+import de.paladinsinn.torg.core.security.discord.DiscordRateLimiter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
@@ -36,12 +33,12 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.client.RestClient;
-
-import java.time.Clock;
 
 /**
- * Wiring of the Discord interactions adapter (ADR-038). Active only with {@code torg.codex.discord.enabled=true}.
+ * Wiring of the Discord bot of the Torg Codex (ADR-038): its properties, its commands, and its registrations. Active
+ * only with {@code torg.codex.discord.enabled=true}. The interactions endpoint with its security filter chain, the
+ * command limit, and the client of the Discord REST API come from torg-security
+ * ({@code torg.security.discord.enabled}).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(DiscordProperties.class)
@@ -52,19 +49,8 @@ public class DiscordConfiguration {
     public static final String EXECUTOR = "discordInteractionExecutor";
 
     @Bean
-    Ed25519SignatureVerifier discordSignatureVerifier(final DiscordProperties properties) {
-        return new Ed25519SignatureVerifier(properties.getPublicKey(), properties.getMaxTimestampAge(),
-                Clock.systemUTC());
-    }
-
-    @Bean
     DiscordSessionRegistry discordSessionRegistry(final DiscordProperties properties) {
         return new DiscordSessionRegistry(properties.getSessionTtl(), Ticker.systemTicker());
-    }
-
-    @Bean
-    DiscordRateLimiter discordRateLimiter(final DiscordProperties properties) {
-        return new DiscordRateLimiter(properties.getCommandsPerMinute(), Ticker.systemTicker());
     }
 
     @Bean(name = EXECUTOR)
@@ -78,20 +64,6 @@ public class DiscordConfiguration {
         executor.setTaskDecorator(DiscordSecurityScope.clearingTaskDecorator());
         executor.setWaitForTasksToCompleteOnShutdown(false);
         return executor;
-    }
-
-    @Bean
-    DiscordMessagingPort discordMessagingPort(final DiscordProperties properties,
-                                              final RestClient.Builder restClientBuilder) {
-        return new DiscordRestClientAdapter(restClientBuilder.clone().baseUrl(properties.getApiBaseUrl()).build(),
-                properties.getApplicationId(), properties.getBotToken());
-    }
-
-    @Bean
-    @ConditionalOnProperty(prefix = "torg.codex.discord", name = "register-commands", havingValue = "true",
-            matchIfMissing = true)
-    DiscordCommandRegistrar discordCommandRegistrar(final DiscordMessagingPort messaging) {
-        return new DiscordCommandRegistrar(messaging);
     }
 
     @Bean

@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.codex.discord.card;
 
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Embed;
 
 import java.util.List;
 

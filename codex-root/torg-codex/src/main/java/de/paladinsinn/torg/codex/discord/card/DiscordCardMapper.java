@@ -10,9 +10,9 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.Resolve
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.LinkedEntryRef;
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.RequiredProductRef;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Field;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Footer;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Embed;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Field;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Footer;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor;

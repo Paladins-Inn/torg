@@ -7,6 +7,9 @@ package de.paladinsinn.torg.dcis.discord;
 
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.core.security.discord.DiscordInteractionController;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages;
+import de.paladinsinn.torg.core.test.discord.DiscordTestKeys;
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
@@ -108,17 +111,6 @@ class DiscordInteractionsIT {
         mvc.perform(post(DiscordInteractionController.PATH).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnauthorized());
         send(DiscordTestKeys.generate(), now, body).andExpect(status().isUnauthorized());
-        send(KEYS, Long.toString(Instant.now().minusSeconds(600).getEpochSecond()), body)
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void rejectsABodyAboveTheLimitBeforeVerifyingIt() throws Exception {
-        String body = "{\"type\":1,\"padding\":\"" + "x".repeat(70 * 1024) + "\"}";
-
-        signed(body).andExpect(status().is(413));
-        mvc.perform(post(DiscordInteractionController.PATH).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -138,11 +130,6 @@ class DiscordInteractionsIT {
     @Test
     void answersThePingWithAPong() throws Exception {
         signed("{\"type\":1}").andExpect(status().isOk()).andExpect(jsonPath("$.type").value(1));
-    }
-
-    @Test
-    void anUnreadablePayloadIsABadRequest() throws Exception {
-        signed("no json").andExpect(status().isBadRequest());
     }
 
     @Test

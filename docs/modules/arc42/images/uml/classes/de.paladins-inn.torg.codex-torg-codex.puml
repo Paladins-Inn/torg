@@ -1,13 +1,5 @@
 @startuml
 
-class ActionRow {
-	{method} +components () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-}
-
-
 class ActiveSessionMetrics {
 	{field} {static} +ACTIVE : String
 	{field} {static} +ACTIVE_AUTH : String
@@ -24,16 +16,6 @@ interface ActiveSessionSource {
 class AdminNotificationController {
 	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
-}
-
-
-class AllowedMentions {
-	{field} -parse : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method}  {static} +none () : AllowedMentions
-	{method} +parse () : List
-	{method} +toString () : String
 }
 
 
@@ -152,14 +134,6 @@ class Authoring {
 	{method} +hashCode () : int
 	{method} +links () : List
 	{method} +markers () : List
-	{method} +toString () : String
-}
-
-
-class Autocomplete {
-	{method} +choices () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -324,17 +298,6 @@ class CategoryCard {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
-}
-
-
-class Choice {
-	{field} -name : String
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +toString () : String
-	{method} +value () : String
 }
 
 
@@ -672,7 +635,9 @@ class CodexViewMapper {
 
 class Collaborators {
 	{field} -executor : TaskExecutor
+	{field} -messaging : DiscordMessagingPort
 	{field} -meters : MeterRegistry
+	{field} -rateLimiter : DiscordRateLimiter
 	{method} +catalog () : DiscordCatalogService
 	{method} +equals ( o : Object ) : boolean
 	{method} +executor () : TaskExecutor
@@ -729,17 +694,6 @@ class CommandLineJobRunner {
 	{method}  {static} +application () : SpringApplication
 	{method}  {static} +requested ( args : String[] ) : boolean
 	{method}  {static} +run ( application : SpringApplication , args : String[] ) : int
-}
-
-
-class Component {
-	{field} -customId : String
-	{field} -value : String
-	{method} +customId () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} +value () : String
 }
 
 
@@ -854,19 +808,6 @@ class CurrentUserCensorFactory {
 }
 
 
-class Data {
-	{field} -customId : String
-	{field} -name : String
-	{method} +components () : List
-	{method} +customId () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +options () : List
-	{method} +toString () : String
-}
-
-
 class DeckDownloadController {
 	{field} -archiveAssembler : DeckArchiveAssembler
 	{field} -downloadQuery : DeckDownloadQuery
@@ -955,6 +896,8 @@ class DifficultyNumberDto {
 
 
 class DiscordCard {
+	{field} -front : List
+	{field} -full : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +front () : List
 	{method} +full () : List
@@ -1019,7 +962,7 @@ class DiscordCatalogService {
 }
 
 
-class DiscordCommandRegistrar {
+class DiscordCommandDefinitions {
 	{field} {static} -CHAT_INPUT : int
 	{field} {static} +COMMAND : String
 	{field} {static} +OPTION_AREA : String
@@ -1030,10 +973,8 @@ class DiscordCommandRegistrar {
 	{field} {static} +OPTION_SUBAREA : String
 	{field} {static} -STRING : int
 	{field} {static} -SUB_COMMAND : int
-	{field} {static} -log : Logger
 	{method}  {static} +commands () : List
 	{method}  {static} -option ( name : String , description : String , required : boolean ) : Map
-	{method} +registerOnStartup () : void
 	{method}  {static} -subCommand ( name : String , description : String , options : List ) : Map
 }
 
@@ -1042,66 +983,21 @@ class DiscordConfiguration {
 	{field} {static} +EXECUTOR : String
 	{method} ~discordCardMapper ( censorFactory : CurrentUserCensorFactory , markdown : DiscordMarkdownConverter ) : DiscordCardMapper
 	{method} ~discordCatalogService ( browseQuery : CatalogBrowseQuery , cardMapper : DiscordCardMapper , sessions : DiscordSessionRegistry , transactionManager : PlatformTransactionManager ) : DiscordCatalogService
-	{method} ~discordCommandRegistrar ( messaging : DiscordMessagingPort ) : DiscordCommandRegistrar
 	{method} ~discordInteractionDispatcher ( properties : DiscordProperties , registration : DiscordRegistrationService , catalog : DiscordCatalogService , sessions : DiscordSessionRegistry , rateLimiter : DiscordRateLimiter , messaging : DiscordMessagingPort , executor : ThreadPoolTaskExecutor , meters : MeterRegistry , discordLink : ObjectProvider ) : DiscordInteractionDispatcher
 	{method} ~discordInteractionExecutor ( properties : DiscordProperties ) : ThreadPoolTaskExecutor
 	{method} ~discordMarkdownConverter ( properties : DiscordProperties ) : DiscordMarkdownConverter
-	{method} ~discordMessagingPort ( properties : DiscordProperties , restClientBuilder : Builder ) : DiscordMessagingPort
-	{method} ~discordRateLimiter ( properties : DiscordProperties ) : DiscordRateLimiter
 	{method} ~discordRegistrationService ( authenticationManager : AuthenticationManager , sessions : DiscordSessionRegistry ) : DiscordRegistrationService
 	{method} ~discordSessionRegistry ( properties : DiscordProperties ) : DiscordSessionRegistry
 	{method} ~discordSessionsGauge ( sessions : DiscordSessionRegistry ) : MeterBinder
-	{method} ~discordSignatureVerifier ( properties : DiscordProperties ) : Ed25519SignatureVerifier
 }
 
 
 class DiscordHelpResponder {
 	{field} {static} -BUNDLE : String
 	{field} {static} -HELP_COLOR : int
+	{field} -embed : Embed
 	{method} +help ( ephemeral : boolean ) : Message
 	{method}  {static} ~load ( resource : String ) : Properties
-}
-
-
-class DiscordInteraction {
-	{field} {static} +APPLICATION_COMMAND : int
-	{field} {static} +APPLICATION_COMMAND_AUTOCOMPLETE : int
-	{field} {static} +MESSAGE_COMPONENT : int
-	{field} {static} +MODAL_SUBMIT : int
-	{field} {static} +PING : int
-	{field} -applicationId : String
-	{field} -guildId : String
-	{field} -id : String
-	{field} -token : String
-	{field} -type : int
-	{method} +applicationId () : String
-	{method} +data () : Data
-	{method} +equals ( o : Object ) : boolean
-	{method} +focusedOption () : Optional
-	{method} +guildId () : String
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +inGuild () : boolean
-	{method} +invoker () : Optional
-	{method} +member () : Member
-	{method} +modalValue ( customId : String ) : Optional
-	{method} +optionValue ( name : String ) : Optional
-	{method} +subCommand () : Optional
-	{method} +toString () : String
-	{method} +token () : String
-	{method} +type () : int
-	{method} +user () : User
-}
-
-
-class DiscordInteractionController {
-	{field} {static} +PATH : String
-	{field} {static} ~SIGNATURE_HEADER : String
-	{field} {static} ~TIMESTAMP_HEADER : String
-	{field} -jsonMapper : JsonMapper
-	{field} {static} -log : Logger
-	{method} +interactions ( signature : String , timestamp : String , request : HttpServletRequest ) : ResponseEntity
-	{method}  {static} -rejected ( status : HttpStatus , reason : String ) : ResponseEntity
 }
 
 
@@ -1117,11 +1013,14 @@ class DiscordInteractionDispatcher {
 	{field} {static} -UNREGISTERED_HINT : String
 	{field} -executor : TaskExecutor
 	{field} {static} -log : Logger
+	{field} -messaging : DiscordMessagingPort
 	{field} -meters : MeterRegistry
+	{field} -rateLimiter : DiscordRateLimiter
 	{method}  {static} -area ( interaction : DiscordInteraction ) : Optional
 	{method} -autocomplete ( interaction : DiscordInteraction ) : Result
 	{method} -command ( interaction : DiscordInteraction ) : Result
 	{method} -deferred ( command : String , interaction : DiscordInteraction , ephemeral : boolean , work : Runnable ) : Result
+	{method} +definitions () : List
 	{method} +dispatch ( interaction : DiscordInteraction ) : InteractionResponse
 	{method}  {static} -ephemeral ( text : String ) : InteractionResponse
 	{method}  {static} -hasCosmFacet ( area : CatalogArea ) : boolean
@@ -1150,18 +1049,6 @@ class DiscordMarkdownConverter {
 }
 
 
-class DiscordMessages {
-	{field} {static} +EPHEMERAL : int
-}
-
-
-interface DiscordMessagingPort {
-	{method}  {abstract} +editOriginal ( interactionToken : String , message : Message ) : void
-	{method}  {abstract} +followUp ( interactionToken : String , message : Message ) : void
-	{method}  {abstract} +registerCommands ( commands : List ) : void
-}
-
-
 class DiscordProfileLinks {
 	{field} -link : DiscordLink
 	{field} {static} -log : Logger
@@ -1173,35 +1060,15 @@ class DiscordProfileLinks {
 
 
 class DiscordProperties {
-	{field} {static} -DEFAULT_COMMANDS_PER_MINUTE : int
-	{field} {static} -DEFAULT_MAX_BODY_BYTES : int
-	{field} {static} -DEFAULT_MAX_TIMESTAMP_AGE_MINUTES : int
 	{field} {static} -DEFAULT_SESSION_TTL_HOURS : int
 	{field} {static} -DEFAULT_WORKER_QUEUE_CAPACITY : int
 	{field} {static} -DEFAULT_WORKER_THREADS : int
-	{field} +apiBaseUrl : String
-	{field} +applicationId : String
-	{field} +botToken : String
-	{field} +commandsPerMinute : int
-	{field} +enabled : boolean
 	{field} +helpUrl : String
-	{field} +maxBodyBytes : int
-	{field} +maxTimestampAge : Duration
 	{field} +publicBaseUrl : String
 	{field} +publicChannelCards : boolean
-	{field} +publicKey : String
-	{field} +registerCommands : boolean
 	{field} +sessionTtl : Duration
 	{field} +workerQueueCapacity : int
 	{field} +workerThreads : int
-}
-
-
-class DiscordRateLimiter {
-	{field} {static} -WINDOW : Duration
-	{field} -commandsPerWindow : int
-	{field} -counters : Cache
-	{method} +tryAcquire ( discordUserId : String ) : boolean
 }
 
 
@@ -1209,21 +1076,6 @@ class DiscordRegistrationService {
 	{field} -authenticationManager : AuthenticationManager
 	{field} {static} -log : Logger
 	{method} +register ( discordUserId : String , apiKey : String ) : Outcome
-}
-
-
-class DiscordRestClientAdapter {
-	{field} -applicationId : String
-	{field} -botToken : String
-	{field} -restClient : RestClient
-	{method} +editOriginal ( interactionToken : String , message : Message ) : void
-	{method} +followUp ( interactionToken : String , message : Message ) : void
-	{method} +registerCommands ( commands : List ) : void
-}
-
-
-class DiscordSecurityConfig {
-	{method} ~discordSecurityFilterChain ( http : HttpSecurity ) : SecurityFilterChain
 }
 
 
@@ -1261,19 +1113,6 @@ class DriveThruSessionLifetimeFilter {
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , chain : FilterChain ) : void
 	{method}  {static} -driveThruSignIn ( session : HttpSession ) : boolean
 	{method} -expireOrRecord ( session : HttpSession ) : void
-}
-
-
-class Ed25519SignatureVerifier {
-	{field} {static} -RAW_KEY_LENGTH : int
-	{field} {static} -X509_ED25519_PREFIX : byte[]
-	{field} -clock : Clock
-	{field} -maxTimestampAge : Duration
-	{field} -publicKey : PublicKey
-	{method}  {static} -decodePublicKey ( publicKeyHex : String ) : PublicKey
-	{method} -isFresh ( timestamp : String ) : boolean
-	{method}  {static} ~securityCall ( call : SecurityCall , failure : String ) : Object
-	{method} +verify ( signatureHex : String , timestamp : String , body : byte[] ) : boolean
 }
 
 
@@ -1469,25 +1308,6 @@ class EditorialViews {
 }
 
 
-class Embed {
-	{field} -color : Integer
-	{field} -description : String
-	{field} -title : String
-	{field} -url : String
-	{method} +characterCount () : int
-	{method} +color () : Integer
-	{method} +description () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +fields () : List
-	{method} +footer () : Footer
-	{method} +hashCode () : int
-	{method}  {static} -length ( value : String ) : int
-	{method} +title () : String
-	{method} +toString () : String
-	{method} +url () : String
-}
-
-
 class EntryTeaserDto {
 	{field} -id : UUID
 	{field} -name : String
@@ -1520,19 +1340,6 @@ class Failed {
 	{method} +link () : NotificationLink
 	{method} +reauthRequired () : boolean
 	{method} +toString () : String
-}
-
-
-class Field {
-	{field} -inline : boolean
-	{field} -name : String
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +inline () : boolean
-	{method} +name () : String
-	{method} +toString () : String
-	{method} +value () : String
 }
 
 
@@ -1574,15 +1381,6 @@ class FilterPanelViewModel {
 	{method} +sortDir () : String
 	{method} +sortKey () : String
 	{method} +tags () : List
-	{method} +toString () : String
-}
-
-
-class Footer {
-	{field} -text : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +text () : String
 	{method} +toString () : String
 }
 
@@ -1797,27 +1595,6 @@ class InputBuilder {
 	{method} +toString () : String
 	{method} +value ( value : String ) : InputBuilder
 	{method} +values ( values : List ) : InputBuilder
-}
-
-
-class InteractionResponse {
-	{field} {static} +AUTOCOMPLETE_RESULT : int
-	{field} {static} +DEFERRED_MESSAGE : int
-	{field} {static} +MESSAGE : int
-	{field} {static} +MODAL : int
-	{field} {static} +PONG : int
-	{field} -data : Object
-	{field} -type : int
-	{method}  {static} +autocomplete ( choices : List ) : InteractionResponse
-	{method} +data () : Object
-	{method}  {static} +deferred ( ephemeral : boolean ) : InteractionResponse
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method}  {static} +message ( message : Message ) : InteractionResponse
-	{method}  {static} +modal ( modal : Modal ) : InteractionResponse
-	{method}  {static} +pong () : InteractionResponse
-	{method} +toString () : String
-	{method} +type () : int
 }
 
 
@@ -2040,14 +1817,6 @@ class LogoutTimingFilter {
 }
 
 
-class Member {
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} +user () : User
-}
-
-
 class Menu {
 	{field} -editorial : String
 	{field} -ownProfile : String
@@ -2066,22 +1835,6 @@ class Menu {
 	{method} +systemInformation () : String
 	{method} +toString () : String
 	{method} +userName () : String
-}
-
-
-class Message {
-	{field} -content : String
-	{field} -flags : Integer
-	{method} +allowedMentions () : AllowedMentions
-	{method} +content () : String
-	{method} +embeds () : List
-	{method}  {static} +embeds ( content : String , embeds : List , ephemeral : boolean ) : Message
-	{method} +ephemeral () : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +flags () : Integer
-	{method} +hashCode () : int
-	{method}  {static} +text ( content : String , ephemeral : boolean ) : Message
-	{method} +toString () : String
 }
 
 
@@ -2237,29 +1990,6 @@ class MiracleSummaryDto {
 	{method} +name () : String
 	{method} +publications () : List
 	{method} +toString () : String
-}
-
-
-class Modal {
-	{field} -customId : String
-	{field} -title : String
-	{method} +components () : List
-	{method} +customId () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +title () : String
-	{method} +toString () : String
-}
-
-
-class ModalRow {
-	{field} -type : int
-	{method} +components () : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method}  {static} +of ( input : TextInput ) : ModalRow
-	{method} +toString () : String
-	{method} +type () : int
 }
 
 
@@ -2430,22 +2160,6 @@ class Option {
 	{method} +hashCode () : int
 	{method} +label () : String
 	{method} +toString () : String
-	{method} +value () : String
-}
-
-
-class Option {
-	{field} -focused : Boolean
-	{field} -name : String
-	{field} -type : int
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +focused () : Boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +options () : List
-	{method} +toString () : String
-	{method} +type () : int
 	{method} +value () : String
 }
 
@@ -3665,31 +3379,6 @@ class TeaserViewModel {
 }
 
 
-class TextInput {
-	{field} {static} ~TEXT_INPUT_TYPE : int
-	{field} -customId : String
-	{field} -label : String
-	{field} -maxLength : int
-	{field} -minLength : int
-	{field} -placeholder : String
-	{field} -required : boolean
-	{field} -style : int
-	{field} -type : int
-	{method} +customId () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +label () : String
-	{method} +maxLength () : int
-	{method} +minLength () : int
-	{method} +placeholder () : String
-	{method} +required () : boolean
-	{method}  {static} +shortText ( customId : String , label : String , placeholder : String , minLength : int , maxLength : int ) : TextInput
-	{method} +style () : int
-	{method} +toString () : String
-	{method} +type () : int
-}
-
-
 class ThreatController {
 	{field} -catalogQuery : RestrictedCatalogQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
@@ -3910,17 +3599,6 @@ class Unavailable {
 }
 
 
-class User {
-	{field} -id : String
-	{field} -username : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +toString () : String
-	{method} +username () : String
-}
-
-
 class UserNotificationPublished {
 	{field} -channelId : String
 	{field} -notification : UserNotification
@@ -4087,7 +3765,6 @@ class WebObservabilityConfiguration {
 
 
 
-ActionRow "1" o-- "0..*"  Component : components
 ActiveSessionMetrics *--  ActiveSessionSource : source
 AdminNotificationController *--  WebNotificationSupport : notificationSupport
 ArticleController *--  ArticleMapper : mapper
@@ -4106,7 +3783,6 @@ AuthPageViewModel *--  NavContextViewModel : nav
 Authoring "1" o-- "0..*"  Option : links
 Authoring "1" o-- "0..*"  Option : markers
 Authoring *--  Authoring : NONE
-Autocomplete "1" o-- "0..*"  Choice : choices
 CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
 CatalogPageRequest *--  CatalogPageRequest : DEFAULT
 CatalogRouteRegistrar *--  CodexCategoryController : categoryController
@@ -4128,8 +3804,6 @@ CodexViewMapper *--  CurrentUserCensorFactory : censorFactory
 CodexViewMapper -->  WebNotificationSupport : notificationSupport
 Collaborators *--  DiscordCatalogService : catalog
 Collaborators *--  DiscordHelpResponder : help
-Collaborators *--  DiscordMessagingPort : messaging
-Collaborators *--  DiscordRateLimiter : rateLimiter
 Collaborators *--  DiscordRegistrationService : registration
 Collaborators *--  DiscordSessionRegistry : sessions
 Column "1" o-- "0..*"  Option : options
@@ -4145,8 +3819,6 @@ CosmMapperImpl ..|>  CosmMapper
 CosmSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmSummaryDto *--  CosmRefDto : cosm
 CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
-Data "1" o-- "0..*"  ActionRow : components
-Data "1" o-- "0..*"  Option : options
 Detail *--  Chrome : chrome
 DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
 DetailViewModel "1" o-- "0..*"  AttributeGroupViewModel : attributeGroups
@@ -4160,25 +3832,13 @@ DetailViewModel *--  DetailHeader : header
 DetailViewModel *--  NavContextViewModel : nav
 DetailViewModel *--  PublicationThumbnailViewModel : thumbnail
 DetailViewModel *--  TableViewModel : members
-DiscordCard "1" o-- "0..*"  Embed : front
-DiscordCard "1" o-- "0..*"  Embed : full
 DiscordCard *--  Kind : kind
 DiscordCardMapper *--  CurrentUserCensorFactory : censorFactory
 DiscordCardMapper *--  DiscordMarkdownConverter : markdown
 DiscordCatalogService *--  DiscordCardMapper : cardMapper
 DiscordCatalogService *--  DiscordSessionRegistry : sessions
-DiscordCommandRegistrar *--  DiscordMessagingPort : messaging
-DiscordHelpResponder *--  Embed : embed
-DiscordInteraction *--  Data : data
-DiscordInteraction *--  Member : member
-DiscordInteraction *--  User : user
-DiscordInteractionController *--  DiscordInteractionDispatcher : dispatcher
-DiscordInteractionController *--  DiscordProperties : properties
-DiscordInteractionController *--  Ed25519SignatureVerifier : verifier
 DiscordInteractionDispatcher *--  DiscordCatalogService : catalog
 DiscordInteractionDispatcher *--  DiscordHelpResponder : help
-DiscordInteractionDispatcher *--  DiscordMessagingPort : messaging
-DiscordInteractionDispatcher *--  DiscordRateLimiter : rateLimiter
 DiscordInteractionDispatcher *--  DiscordRegistrationService : registration
 DiscordInteractionDispatcher *--  DiscordSessionRegistry : sessions
 DiscordInteractionDispatcher *--  Settings : settings
@@ -4186,7 +3846,6 @@ DiscordInteractionDispatcher -->  DiscordProfileLinks : profileLinks
 DiscordProfileLinks *--  DiscordRegistrationService : registration
 DiscordProfileLinks *--  DiscordSessionRegistry : sessions
 DiscordRegistrationService *--  DiscordSessionRegistry : sessions
-DiscordRestClientAdapter ..|>  DiscordMessagingPort
 EditPage "1" o-- "0..*"  Input : inputs
 EditPage "1" o-- "0..*"  Message : messages
 EditPage *--  Chrome : chrome
@@ -4194,8 +3853,6 @@ EditPage *--  Preview : preview
 EditorialApiErrors *--  EditorialApiMapper : mapper
 EditorialApiMapperImpl ..|>  EditorialApiMapper
 EditorialCatalogApiController *--  EditorialApiMapper : mapper
-Embed "1" o-- "0..*"  Field : fields
-Embed *--  Footer : footer
 EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
 EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport
 EntryTeaserMapperImpl ..|>  EntryTeaserMapper
@@ -4239,10 +3896,7 @@ LibrarySyncUserNotifications *--  CodexUserNotificationProperties : properties
 Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
 ListPage *--  Chrome : chrome
-Member *--  User : user
 Menu *--  Menu : NONE
-Message "1" o-- "0..*"  Embed : embeds
-Message *--  AllowedMentions : allowedMentions
 MiracleController *--  CatalogAccessResponses : responses
 MiracleController *--  CurrentUserCensorFactory : censorFactory
 MiracleController *--  MiracleMapper : mapper
@@ -4262,8 +3916,6 @@ MiracleListSummaryDto *--  CosmRefDto : cosm
 MiracleMapperImpl -->  TorgMappingSupport : torgMappingSupport
 MiracleMapperImpl ..|>  MiracleMapper
 MiracleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
-Modal "1" o-- "0..*"  ModalRow : components
-ModalRow "1" o-- "0..*"  TextInput : components
 NavContextViewModel "1" o-- "0..*"  NavSectionGroup : sections
 NavContextViewModel *--  CsrfViewModel : csrf
 NavContextViewModel *--  ToastRegionViewModel : toastRegion
@@ -4277,7 +3929,6 @@ NotificationEnqueuedV1 ..|>  ClusterEventEnvelope
 NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 NotificationsAcknowledgedV1 *--  NotificationsAcknowledged : event
 NotificationsAcknowledgedV1 ..|>  ClusterEventEnvelope
-Option "1" o-- "0..*"  Option : options
 Options "1" o-- "0..*"  Option : options
 Overview *--  Chrome : chrome
 PaginationViewModel "1" o-- "0..*"  PageLink : pageLinks

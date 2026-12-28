@@ -4,8 +4,8 @@
  */
 package de.paladinsinn.torg.codex.discord.command;
 
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Embed;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Message;
 import org.junit.jupiter.api.Test;
 
 import java.io.UncheckedIOException;

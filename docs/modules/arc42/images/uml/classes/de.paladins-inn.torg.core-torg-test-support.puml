@@ -63,6 +63,16 @@ class ContractResponse {
 }
 
 
+class DiscordTestKeys {
+	{field} {static} -RAW_KEY_LENGTH : int
+	{field} -pair : KeyPair
+	{method}  {static} +generate () : DiscordTestKeys
+	{method} +publicKeyHex () : String
+	{method} +sign ( timestamp : String , body : byte[] ) : String
+	{method}  {static} ~unchecked ( call : SecurityCall ) : Object
+}
+
+
 class LayoutRules {
 	{field} {static} -TIMEOUT_MILLIS : double
 	{method}  {static} +assertAbsent ( element : Locator ) : void

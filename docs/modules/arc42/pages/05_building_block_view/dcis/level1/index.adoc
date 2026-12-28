@@ -136,8 +136,8 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
   The profile pages and the REST contract `/api/user-profile` come from `torg-security`, which also changes the role
   groups in Keycloak through the service account of the SSO client; the DCIS adds its tabs and sub-resources
   (`DcisProfileExtension`, `UserProfileExtensionsApiController`) and the directory `SharedUserProfileDirectory`
-  ({adr-056}, {adr-064}). The package `de.paladinsinn.torg.dcis.discord` is the inbound adapter for Discord with the
-  command `/link` ({adr-038}). `MissionPagesController` and `MissionApiController` provide the missions in the UI and in the REST API.
+  ({adr-056}, {adr-064}). The package `de.paladinsinn.torg.dcis.discord` provides the command `/link`
+  to the shared inbound Discord adapter of `torg-security` ({adr-038}). `MissionPagesController` and `MissionApiController` provide the missions in the UI and in the REST API.
   `SystemInformationPagesController` provides the admin pages of the shared system information and the bar above every
   page; the REST API comes from `torg-content` ({adr-059}).
 | Java 25, Spring Boot 4, Spring Security, JTE, Bootstrap 5, htmx

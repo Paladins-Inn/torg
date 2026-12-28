@@ -165,7 +165,8 @@ The following table describes these modules.
   The JTE template sources render the profile pages in the layout of the application, and the REST contract
   `/api/user-profile` serves the profiles. Its Liquibase changelog creates the tables `torg_user_profile*` and
   `torg_api_key*` in the schema of the application. `TorgSecurityAutoConfiguration` wires it into an application that
-  enables it.
+  enables it. The package `discord` is the shared inbound adapter of the Discord bots, wired by
+  `TorgDiscordAutoConfiguration` ({adr-038}; see xref:05_building_block_view/core/level2/discord-adapter.adoc[]).
 | Java 25, Spring Security, OAuth2 client and resource server, Spring Data JPA, MapStruct, Liquibase, JTE, `RestClient`
 
 | **torg-events**
@@ -180,7 +181,8 @@ The following table describes these modules.
 
 | **torg-test-support**
 | Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`
-  checks localisation bundles. Applications MUST NOT use this module at runtime.
+  checks localisation bundles. `DiscordTestKeys` signs requests like Discord. Applications MUST NOT use this module at
+  runtime.
 | Java 25, JUnit Jupiter, AssertJ
 
 | **torg-keycloak-theme**

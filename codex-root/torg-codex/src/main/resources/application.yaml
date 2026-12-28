@@ -197,6 +197,10 @@ torg:
     # function is switched on only with the profile "sso" (document below): without it the Torg Codex runs without
     # OIDC, profiles, and admin surfaces, and reading anonymously or with the DriveThruRPG key works as before.
     enabled: false
+    discord:
+      # The Discord interactions endpoint of torg-security (ADR-038), independent of the user profiles: its filter chain is
+      # always there, the endpoint only with the bot of the profile "discord-bot" (document below).
+      enabled: true
     # The scheduled purge of closed user profiles; see torg.codex.profile-purge below.
     profile-purge:
       enabled: ${torg.codex.profile-purge.enabled}

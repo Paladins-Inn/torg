@@ -5,10 +5,11 @@
 
 package de.paladinsinn.torg.codex.discord;
 
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
+import de.paladinsinn.torg.core.security.discord.DiscordMessagingPort;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Message;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.web.admin.EditorialTestSupport;
+import de.paladinsinn.torg.core.security.discord.DiscordInteractionController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

@@ -161,7 +161,7 @@ Without Discord configuration the application starts as before and `/discord/int
 
 |[[MT03,Hexagonal Architecture (MT03)]] **MT03**
 |The software follows the ports-and-adapters structure described by the hexagonal architecture.
-The Discord adapter (package `discord..`) is an isolated inbound adapter that uses only core ports; this is verified by the ArchUnit tests `AdapterConventionArchitectureTest` (rule W1) and `DiscordAdapterArchitectureTest` ({adr-038}).
+The Discord adapter (package `discord..`) is an isolated inbound adapter that uses only core ports, behind the shared interactions endpoint of `torg-security`; this is verified by the ArchUnit tests `AdapterConventionArchitectureTest` (rule W1), `DiscordAdapterArchitectureTest`, and `SecurityArchitectureTest` ({adr-038}).
 
 
 2+h| Security

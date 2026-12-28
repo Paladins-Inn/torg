@@ -215,7 +215,7 @@ skinparam sequenceMessageAlign center
 
 actor "Discord user" as user
 participant "Discord" as discord
-participant "DiscordInteraction\nController" as controller
+participant "DiscordInteraction\nController\n(torg-security)" as controller
 participant "Dispatcher" as dispatcher
 participant "discordInteraction\nExecutor" as executor
 participant "Registration\nService" as registration
@@ -522,7 +522,8 @@ session at the next login and loses a revoked role in the running session within
 == Linking a Discord Account in the DCIS
 
 A user links the Discord account to the user profile with a one-time code ({adr-038}, {adr-064}). The DCIS has an
-interactions endpoint for a Discord application of its own; the link flow is the one of `torg-security`.
+interactions endpoint for a Discord application of its own; the endpoint and the link flow come from `torg-security`,
+and the DCIS provides the command.
 
 .Sequence of the Discord Link
 [plantuml, runtime-dcis-discord-link]
@@ -534,8 +535,8 @@ actor "User" as user
 participant "Profile page\n(torg-security)" as page
 participant "Discord" as discord
 participant "DiscordInteraction\nController" as controller
-participant "Ed25519\nSignatureVerifier" as verifier
-participant "DiscordInteraction\nDispatcher" as dispatcher
+participant "Ed25519\nSignatureVerifier\n(torg-security)" as verifier
+participant "DiscordInteraction\nDispatcher\n(dcis)" as dispatcher
 participant "DiscordLink\n(torg-security)" as link
 
 user -> page : creates a link code

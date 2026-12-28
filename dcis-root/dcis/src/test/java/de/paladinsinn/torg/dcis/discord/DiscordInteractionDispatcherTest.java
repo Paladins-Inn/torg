@@ -8,7 +8,11 @@ package de.paladinsinn.torg.dcis.discord;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordIdTakenException;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.LinkCodeInvalidException;
-import de.paladinsinn.torg.dcis.discord.DiscordMessages.InteractionResponse;
+import de.paladinsinn.torg.core.security.discord.DiscordInteraction;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.InteractionResponse;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Message;
+import de.paladinsinn.torg.core.security.discord.DiscordRateLimiter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,10 +46,23 @@ class DiscordInteractionDispatcherTest {
 
     private static DiscordInteraction command(final String locale, final String user, final String code) {
         List<DiscordInteraction.Option> options = code == null ? List.of()
-                : List.of(new DiscordInteraction.Option("code", code));
-        return new DiscordInteraction(DiscordInteraction.APPLICATION_COMMAND, locale,
-                null, user == null ? null : new DiscordInteraction.User(user),
-                new DiscordInteraction.Data("link", options));
+                : List.of(new DiscordInteraction.Option("code", 3, code, null, null));
+        return interaction(DiscordInteraction.APPLICATION_COMMAND, locale,
+                user == null ? null : new DiscordInteraction.User(user, "someone"), data("link", options));
+    }
+
+    private static DiscordInteraction interaction(final int type, final String locale,
+                                                  final DiscordInteraction.User user,
+                                                  final DiscordInteraction.Data data) {
+        return new DiscordInteraction("1", type, "token", "app", locale, null, null, user, data);
+    }
+
+    private static DiscordInteraction.Data data(final String command, final List<DiscordInteraction.Option> options) {
+        return new DiscordInteraction.Data(command, options, null, null);
+    }
+
+    private static Message message(final InteractionResponse response) {
+        return (Message) response.data();
     }
 
     private double count(final String outcome) {
@@ -55,7 +72,7 @@ class DiscordInteractionDispatcherTest {
     @Test
     void answersAPingWithAPong() {
         InteractionResponse response = dispatcher.dispatch(
-                new DiscordInteraction(DiscordInteraction.PING, null, null, null, null));
+                interaction(DiscordInteraction.PING, null, null, null));
 
         assertThat(response.type()).isEqualTo(InteractionResponse.PONG);
         assertThat(response.data()).isNull();
@@ -69,8 +86,8 @@ class DiscordInteractionDispatcherTest {
 
         verify(link).confirm(CODE, USER);
         assertThat(response.type()).isEqualTo(InteractionResponse.MESSAGE);
-        assertThat(response.data().content()).contains("Dein Discord-Konto ist jetzt mit deinem DCIS-Profil");
-        assertThat(response.data().flags()).isEqualTo(DiscordMessages.EPHEMERAL);
+        assertThat(message(response).content()).contains("Dein Discord-Konto ist jetzt mit deinem DCIS-Profil");
+        assertThat(message(response).flags()).isEqualTo(DiscordMessages.EPHEMERAL);
         assertThat(count("linked")).isEqualTo(1);
         assertThat(output.getAll()).doesNotContain(CODE).doesNotContain(USER);
     }
@@ -81,7 +98,7 @@ class DiscordInteractionDispatcherTest {
 
         InteractionResponse response = dispatcher.dispatch(command("en-GB", USER, CODE));
 
-        assertThat(response.data().content()).contains("unknown or expired");
+        assertThat(message(response).content()).contains("unknown or expired");
         assertThat(count("invalid")).isEqualTo(1);
     }
 
@@ -91,7 +108,7 @@ class DiscordInteractionDispatcherTest {
 
         InteractionResponse response = dispatcher.dispatch(command("fr", USER, CODE));
 
-        assertThat(response.data().content()).contains("déjà relié à un autre profil");
+        assertThat(message(response).content()).contains("déjà relié à un autre profil");
         assertThat(count("taken")).isEqualTo(1);
     }
 
@@ -101,18 +118,24 @@ class DiscordInteractionDispatcherTest {
 
         InteractionResponse response = dispatcher.dispatch(command("es", USER, CODE));
 
-        assertThat(response.data().content()).contains("problema técnico");
+        assertThat(message(response).content()).contains("problema técnico");
         assertThat(count("unavailable")).isEqualTo(1);
         assertThat(output.getAll()).contains("Discord link failed").doesNotContain(CODE);
     }
 
     @Test
     void aMissingCodeOrUserNeedsNoLookup() {
-        assertThat(dispatcher.dispatch(command("en", USER, null)).data().content()).contains("`/link <code>`");
-        assertThat(dispatcher.dispatch(command("en", null, CODE)).data().content()).contains("`/link <code>`");
+        assertThat(message(dispatcher.dispatch(command("en", USER, null))).content()).contains("`/link <code>`");
+        assertThat(message(dispatcher.dispatch(command("en", null, CODE))).content()).contains("`/link <code>`");
 
         verify(link, never()).confirm(anyString(), anyString());
         assertThat(count("missing-code")).isEqualTo(2);
+    }
+
+    @Test
+    void theOnlyDefinedCommandIsLink() {
+        assertThat(dispatcher.definitions()).singleElement()
+                .satisfies(command -> assertThat(command).containsEntry("name", "link"));
     }
 
     @Test
@@ -123,22 +146,21 @@ class DiscordInteractionDispatcherTest {
 
         InteractionResponse third = dispatcher.dispatch(command("en", USER, "THREE"));
 
-        assertThat(third.data().content()).contains("too many commands");
+        assertThat(message(third).content()).contains("too many commands");
         assertThat(count("rate-limited")).isEqualTo(1);
         verify(link, never()).confirm("THREE", USER);
     }
 
     @Test
     void otherCommandsAndOtherInteractionTypesAreUnknown() {
-        DiscordInteraction other = new DiscordInteraction(DiscordInteraction.APPLICATION_COMMAND, "en", null, null,
-                new DiscordInteraction.Data("codex", List.of()));
-        DiscordInteraction modal = new DiscordInteraction(5, "en", null, null, null);
-        DiscordInteraction noData = new DiscordInteraction(DiscordInteraction.APPLICATION_COMMAND, "en", null, null,
-                null);
+        DiscordInteraction other = interaction(DiscordInteraction.APPLICATION_COMMAND, "en", null,
+                data("codex", List.of()));
+        DiscordInteraction modal = interaction(5, "en", null, null);
+        DiscordInteraction noData = interaction(DiscordInteraction.APPLICATION_COMMAND, "en", null, null);
 
-        assertThat(dispatcher.dispatch(other).data().content()).contains("not known");
-        assertThat(dispatcher.dispatch(modal).data().content()).contains("not known");
-        assertThat(dispatcher.dispatch(noData).data().content()).contains("not known");
+        assertThat(message(dispatcher.dispatch(other)).content()).contains("not known");
+        assertThat(message(dispatcher.dispatch(modal)).content()).contains("not known");
+        assertThat(message(dispatcher.dispatch(noData)).content()).contains("not known");
         assertThat(count("unknown")).isEqualTo(3);
     }
 }

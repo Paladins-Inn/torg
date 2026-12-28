@@ -1,1 +1,2 @@
+de.paladinsinn.torg.core.security.autoconfigure.TorgDiscordAutoConfiguration
 de.paladinsinn.torg.core.security.autoconfigure.TorgSecurityAutoConfiguration

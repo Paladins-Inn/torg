@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.codex.discord;
 
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
+import de.paladinsinn.torg.core.security.discord.DiscordMessagingPort;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;

@@ -65,14 +65,19 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **Internal layers.** The module is hexagonal inside ({adr-005}). Its packages are `domain`, `application` (ports and
   services), `persistence` (JPA entities, repositories, adapters, and MapStruct mappers), `web` (controllers and JTE
   fragments as template source, like `torg-content`), `api` (REST), and `security` (Spring Security integration,
-  filters, and authority mappers), next to the wiring in `autoconfigure`. The base package is
+  filters, and authority mappers), next to the wiring in `autoconfigure`. The package `discord` is the inbound Discord
+  adapter ({adr-038}); it and the other packages do not know each other. The base package is
   `de.paladinsinn.torg.core.security`. ArchUnit tests enforce the boundaries between the packages.
 . **Dependencies.** The module MAY depend on `torg-domain`, `torg-application`, `torg-i18n`, Spring Core, Context,
   Web, Security, the OAuth2 client and resource server, Spring Data JPA, MapStruct, Micrometer, and the Spring
   `RestClient`; JTE is
-  allowed in test scope and as template source. It MUST NOT depend on any `codex*` or `dcis*` module.
+  allowed in test scope and as template source. It MUST NOT depend on any `codex*` or `dcis*` module, on
+  `torg-notifications`, or on `torg-content`.
 . **Auto-configuration.** The auto-configuration `TorgSecurityAutoConfiguration` wires the module, like the
-  auto-configurations of `torg-content`. An application opts in with properties below `torg.security`.
+  auto-configurations of `torg-content`. An application opts in with properties below `torg.security`. The
+  auto-configuration `TorgDiscordAutoConfiguration` wires the inbound Discord adapter for an application that sets
+  `torg.security.discord.enabled`. It does not need `torg.security.enabled`, because the bot of the Torg Codex also runs
+  without user profiles.
 
 === Schema
 
@@ -515,8 +520,10 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
   form keeps its hidden field, so that it also works without JavaScript. The layout renders no token if that alone
   would create a session.
 
-=== Discord Link
+=== Discord Adapter and Discord Link
 
+. **Shared inbound adapter.** The technical part of the Discord bots of the Torg Codex and the DCIS is in the package
+  `discord` of `torg-security` ({adr-038}). An application provides its commands through the SPI `DiscordCommands`.
 . **Discord ID as core field.** The Discord ID stays a core field of the profile and is the persistent mapping of the
   Discord bot of the Torg Codex.
 . **One-time code.** The profile page shows a one-time code. The code lives ten minutes and is stored only as a keyed
@@ -618,6 +625,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-28
 | The purge of the Torg Codex replaces the profile as the owner of its images, like the purges of the other applications.
+| 2026-12-28
+| `torg-security` holds the technical part of the inbound Discord adapters of the Torg Codex and the DCIS
+  ({adr-038}). The module depends on neither `torg-notifications` nor `torg-content`.
 | 2026-12-28
 | `torg-security` serves the script `/torg/js/csrf.js`, which adds the CSRF token to the htmx requests of every
   application ({adr-020}).

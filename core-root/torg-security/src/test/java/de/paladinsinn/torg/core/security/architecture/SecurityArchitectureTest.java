@@ -19,6 +19,8 @@ import de.paladinsinn.torg.core.security.persistence.TorgSecurityPersistenceConf
 import de.paladinsinn.torg.core.security.persistence.TorgUserProfileHistoryRepository;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -32,6 +34,7 @@ class SecurityArchitectureTest {
     private static final String API = ROOT + ".api..";
     private static final String SECURITY = ROOT + ".security..";
     private static final String HISTORY = ROOT + ".history..";
+    private static final String DISCORD = ROOT + ".discord..";
     private static final String AUTOCONFIGURE = ROOT + ".autoconfigure..";
     private static final JavaClasses MODULE = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -114,7 +117,26 @@ class SecurityArchitectureTest {
     void theModuleKnowsNoSystem() {
         noClasses().should().dependOnClassesThat().resideInAnyPackage(
                         "de.paladinsinn.torg.codex..", "de.paladinsinn.torg.dcis..", "de.paladinsinn.torg.torgen..",
-                        "de.paladinsinn.security..")
+                        "de.paladinsinn.torg.cen..", "de.paladinsinn.security..")
+                .check(MODULE);
+    }
+
+    /** ADR-038: the sibling core modules stay out, and the bot needs no Discord library. */
+    @Test
+    void theModuleKnowsNeitherTheNotificationsNorTheContentNorADiscordLibrary() {
+        noClasses().should().dependOnClassesThat().resideInAnyPackage("de.paladinsinn.torg.core.notifications..",
+                        "de.paladinsinn.torg.core.content..", "net.dv8tion..", "discord4j..")
+                .check(MODULE);
+    }
+
+    /** ADR-038: the shared Discord adapter stands on its own; only the auto-configuration knows it. */
+    @Test
+    void theDiscordAdapterAndTheOtherPackagesDoNotKnowEachOther() {
+        noClasses().that().resideInAPackage(DISCORD)
+                .should().dependOnClassesThat(resideInAPackage(ROOT + "..").and(not(resideInAPackage(DISCORD))))
+                .check(MODULE);
+        noClasses().that().resideOutsideOfPackages(DISCORD, AUTOCONFIGURE)
+                .should().dependOnClassesThat().resideInAPackage(DISCORD)
                 .check(MODULE);
     }
 }

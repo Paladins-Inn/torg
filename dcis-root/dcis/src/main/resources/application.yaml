@@ -306,6 +306,10 @@ torg:
     # the profile lost ends in the running session (ADR-064).
     session-state:
       enabled: true
+    discord:
+      # The Discord interactions endpoint of torg-security (ADR-038): its filter chain is always there, the endpoint only
+      # with the bot of the profile "discord-bot" (document below).
+      enabled: true
     web:
       # The shared profile pages at /user-profile (ADR-064), with the Discord link (/link of the DCIS bot).
       enabled: true

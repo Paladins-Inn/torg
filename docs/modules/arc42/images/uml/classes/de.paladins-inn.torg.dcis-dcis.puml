@@ -100,16 +100,6 @@ class ActivityView {
 }
 
 
-class AllowedMentions {
-	{field} -parse : List
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method}  {static} +none () : AllowedMentions
-	{method} +parse () : List
-	{method} +toString () : String
-}
-
-
 class ApiContext {
 	{field} -caller : OperativeCaller
 	{field} -contextPath : String
@@ -1676,16 +1666,6 @@ class CsrfViewModel {
 }
 
 
-class Data {
-	{field} -name : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +options () : List
-	{method} +toString () : String
-}
-
-
 class DataObjectHistoryPagesController {
 	{field} {static} -BRIEFING : String
 	{field} {static} -DEBRIEF : String
@@ -2754,99 +2734,37 @@ class DetailView {
 }
 
 
-class DiscordCommandRegistrar {
-	{field} {static} -CHAT_INPUT : int
-	{field} {static} -STRING : int
-	{field} -applicationId : String
-	{field} -botToken : String
-	{field} {static} -log : Logger
-	{field} -restClient : RestClient
-	{method} ~commands () : List
-	{method}  {static} ~discordLocales ( language : Locale ) : List
-	{method} -localized ( key : String ) : Map
-	{method} +registerOnStartup () : void
-}
-
-
 class DiscordConfiguration {
-	{method} ~discordCommandRegistrar ( properties : DiscordProperties , builder : Builder , replies : DiscordReplies ) : DiscordCommandRegistrar
 	{method} ~discordInteractionDispatcher ( link : DiscordLink , rateLimiter : DiscordRateLimiter , replies : DiscordReplies , meters : MeterRegistry ) : DiscordInteractionDispatcher
-	{method} ~discordRateLimiter ( properties : DiscordProperties ) : DiscordRateLimiter
 	{method} ~discordReplies () : DiscordReplies
-	{method} ~discordSignatureVerifier ( properties : DiscordProperties ) : Ed25519SignatureVerifier
-}
-
-
-class DiscordInteraction {
-	{field} {static} +APPLICATION_COMMAND : int
-	{field} {static} +PING : int
-	{field} -locale : String
-	{field} -type : int
-	{method} +data () : Data
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +invoker () : Optional
-	{method} +locale () : String
-	{method} +member () : Member
-	{method} +optionValue ( name : String ) : Optional
-	{method} +toString () : String
-	{method} +type () : int
-	{method} +user () : User
-}
-
-
-class DiscordInteractionController {
-	{field} {static} +PATH : String
-	{field} {static} ~SIGNATURE_HEADER : String
-	{field} {static} ~TIMESTAMP_HEADER : String
-	{field} -jsonMapper : JsonMapper
-	{field} {static} -log : Logger
-	{method} +interactions ( signature : String , timestamp : String , request : HttpServletRequest ) : ResponseEntity
-	{method}  {static} -rejected ( status : HttpStatus , reason : String ) : ResponseEntity
 }
 
 
 class DiscordInteractionDispatcher {
-	{field} {static} +COMMAND : String
 	{field} {static} ~METRIC : String
-	{field} {static} +OPTION_CODE : String
 	{field} -link : DiscordLink
 	{field} {static} -log : Logger
 	{field} -meters : MeterRegistry
+	{field} -rateLimiter : DiscordRateLimiter
 	{method} -answer ( outcome : Outcome , interaction : DiscordInteraction ) : InteractionResponse
+	{method} +definitions () : List
 	{method} +dispatch ( interaction : DiscordInteraction ) : InteractionResponse
 	{method} -link ( interaction : DiscordInteraction ) : Outcome
 }
 
 
-class DiscordMessages {
-	{field} {static} +EPHEMERAL : int
+class DiscordLinkCommand {
+	{field} {static} -CHAT_INPUT : int
+	{field} {static} +COMMAND : String
+	{field} {static} +OPTION_CODE : String
+	{field} {static} -STRING : int
+	{method} +definitions () : List
+	{method}  {static} ~discordLocales ( language : Locale ) : List
+	{method} -localized ( key : String ) : Map
 }
 
 
 class DiscordProperties {
-	{field} {static} -DEFAULT_COMMANDS_PER_MINUTE : int
-	{field} {static} -DEFAULT_MAX_BODY_BYTES : int
-	{field} {static} -DEFAULT_MAX_TIMESTAMP_AGE_MINUTES : int
-	{field} +apiBaseUrl : String
-	{field} +applicationId : String
-	{field} +botToken : String
-	{field} +commandsPerMinute : int
-	{field} +enabled : boolean
-	{field} +maxBodyBytes : int
-	{field} +maxTimestampAge : Duration
-	{field} +publicKey : String
-	{field} +registerCommands : boolean
-}
-
-
-class DiscordRateLimiter {
-	{field} {static} -PRUNE_AT : int
-	{field} {static} -WINDOW : Duration
-	{field} -clock : Clock
-	{field} -commandsPerWindow : int
-	{field} -windows : ConcurrentMap
-	{method} +tryAcquire ( discordUserId : String ) : boolean
 }
 
 
@@ -2859,29 +2777,12 @@ class DiscordReplies {
 }
 
 
-class DiscordSecurityConfig {
-	{method} ~discordSecurityFilterChain ( http : HttpSecurity ) : SecurityFilterChain
-}
-
-
 class DomainEventConfiguration {
 	{method} +actionToastListener ( publisher : ApplicationEventPublisher ) : ActionToastListener
 	{method} +cloudEventPublisher ( publisher : ApplicationEventPublisher ) : CloudEventPublisher
 	{method} +historyEventListener ( recorder : HistoryRecorder , writer : HistoryWriter ) : HistoryEventListener
 	{method} +historyRecorder ( history : HistoryPersistencePort , profiles : ProfileHistoryPort , dcisClock : Clock ) : HistoryRecorder
 	{method} +profileHistoryPort ( history : ProfileHistoryPersistencePort ) : ProfileHistoryPort
-}
-
-
-class Ed25519SignatureVerifier {
-	{field} {static} -RAW_KEY_LENGTH : int
-	{field} {static} -X509_ED25519_PREFIX : byte[]
-	{field} -clock : Clock
-	{field} -maxTimestampAge : Duration
-	{field} -publicKey : PublicKey
-	{method}  {static} -decodePublicKey ( publicKeyHex : String , keyFactory : KeyFactories ) : PublicKey
-	{method} -isFresh ( timestamp : String ) : boolean
-	{method} +verify ( signatureHex : String , timestamp : String , body : byte[] ) : boolean
 }
 
 
@@ -4040,20 +3941,6 @@ class InactiveProfileWrites {
 }
 
 
-class InteractionResponse {
-	{field} {static} +MESSAGE : int
-	{field} {static} +PONG : int
-	{field} -type : int
-	{method} +data () : Message
-	{method}  {static} +ephemeral ( content : String ) : InteractionResponse
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method}  {static} +pong () : InteractionResponse
-	{method} +toString () : String
-	{method} +type () : int
-}
-
-
 class InvalidFilterException {
 	{field} -parameter : String
 	{field} {static} -serialVersionUID : long
@@ -4223,14 +4110,6 @@ class Look {
 
 
 class Member {
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} +user () : User
-}
-
-
-class Member {
 	{field} -description : String
 	{field} -name : String
 	{field} -operativeId : String
@@ -4240,18 +4119,6 @@ class Member {
 	{method} +name () : String
 	{method} +operativeId () : String
 	{method} +successes () : List
-	{method} +toString () : String
-}
-
-
-class Message {
-	{field} -content : String
-	{field} -flags : Integer
-	{method} +allowedMentions () : AllowedMentions
-	{method} +content () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +flags () : Integer
-	{method} +hashCode () : int
 	{method} +toString () : String
 }
 
@@ -5790,17 +5657,6 @@ class Option {
 }
 
 
-class Option {
-	{field} -name : String
-	{field} -value : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +toString () : String
-	{method} +value () : String
-}
-
-
 class OptionGroup {
 	{field} -label : String
 	{method} +equals ( o : Object ) : boolean
@@ -7173,15 +7029,6 @@ enum Unit {
 }
 
 
-class User {
-	{field} -id : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : String
-	{method} +toString () : String
-}
-
-
 class UserProfileActivitiesApiController {
 	{field} {static} +BASE : String
 	{field} -activities : ActivityQuery
@@ -7517,7 +7364,6 @@ CalendarView "1" o-- "0..*"  Week : weeks
 CalendarView *--  Frame : frame
 CatalogReferenceApiController *--  Factions : factions
 CommanderFactionsView "1" o-- "0..*"  FactionChoice : choices
-Data "1" o-- "0..*"  Option : options
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
 DcisViewMapper *--  Factions : factions
@@ -7596,15 +7442,8 @@ DetailParts *--  OutcomeListView : operatives
 DetailParts *--  OutcomeListView : rows
 DetailView *--  CosmBadge : cosm
 DetailView *--  Frame : frame
-DiscordCommandRegistrar *--  DiscordReplies : replies
-DiscordInteraction *--  Data : data
-DiscordInteraction *--  Member : member
-DiscordInteraction *--  User : user
-DiscordInteractionController *--  DiscordInteractionDispatcher : dispatcher
-DiscordInteractionController *--  DiscordProperties : properties
-DiscordInteractionController *--  Ed25519SignatureVerifier : verifier
-DiscordInteractionDispatcher *--  DiscordRateLimiter : rateLimiter
 DiscordInteractionDispatcher *--  DiscordReplies : replies
+DiscordLinkCommand *--  DiscordReplies : replies
 ErrorView *--  Frame : frame
 EvaluationView "1" o-- "0..*"  ChartRow : debriefRows
 EvaluationView "1" o-- "0..*"  ChartRow : reportRows
@@ -7677,7 +7516,6 @@ HomeView *--  CalendarSectionView : calendar
 HomeView *--  Frame : frame
 HomeView *--  HomeBriefingsView : briefings
 HomeViewMapper *--  BriefingViewMapper : briefings
-InteractionResponse *--  Message : data
 Layout "1" o-- "0..*"  Placement : placements
 Layout "1" o-- "0..*"  Tick : ticks
 Layout *--  Unit : unit
@@ -7691,8 +7529,6 @@ ListView "1" o-- "0..*"  Tile : tiles
 ListView *--  Frame : frame
 ListView *--  Paging : paging
 Member "1" o-- "0..*"  Option : successes
-Member *--  User : user
-Message *--  AllowedMentions : allowedMentions
 MissionApiController *--  Factions : factions
 MissionApiController *--  MissionApiMapper : mapper
 MissionApiMapperImpl ..|>  MissionApiMapper

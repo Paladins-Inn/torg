@@ -31,10 +31,9 @@ class AdapterConventionArchitectureTest {
         ArchitectureTestSupport.assertNoUnfrozenViolations(classes()
                 .that().areAnnotatedWith(RestController.class)
                 .should().resideInAnyPackage("de.paladinsinn.torg.codex.api.controller..",
-                        "de.paladinsinn.torg.codex.api.admin..",
-                        "de.paladinsinn.torg.codex.discord..")
-                .as("@RestController classes must live under api.controller, the editorial api.admin or the "
-                        + "Discord interactions adapter discord (W1, ADR-038)"));
+                        "de.paladinsinn.torg.codex.api.admin..")
+                .as("@RestController classes must live under api.controller or the editorial api.admin; "
+                        + "the Discord interactions endpoint comes from torg-security (W1, ADR-038)"));
     }
 
     @Test

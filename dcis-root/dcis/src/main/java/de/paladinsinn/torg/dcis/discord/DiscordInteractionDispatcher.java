@@ -8,10 +8,16 @@ package de.paladinsinn.torg.dcis.discord;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordIdTakenException;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.LinkCodeInvalidException;
-import de.paladinsinn.torg.dcis.discord.DiscordMessages.InteractionResponse;
+import de.paladinsinn.torg.core.security.discord.DiscordCommands;
+import de.paladinsinn.torg.core.security.discord.DiscordInteraction;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.InteractionResponse;
+import de.paladinsinn.torg.core.security.discord.DiscordRateLimiter;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * Answers the interactions of Discord (ADR-038): the ping and the command <code>/link &lt;code&gt;</code>. The command
@@ -21,12 +27,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RequiredArgsConstructor
-public class DiscordInteractionDispatcher {
-    /** The name of the slash command. */
-    public static final String COMMAND = "link";
-    /** The name of the option with the one-time code. */
-    public static final String OPTION_CODE = "code";
-
+public class DiscordInteractionDispatcher implements DiscordCommands {
     static final String METRIC = "dcis.discord.link";
 
     private final DiscordLink link;
@@ -38,20 +39,26 @@ public class DiscordInteractionDispatcher {
      * @param interaction the verified interaction.
      * @return the answer to Discord.
      */
+    @Override
     public InteractionResponse dispatch(final DiscordInteraction interaction) {
         if (interaction.type() == DiscordInteraction.PING) {
             return InteractionResponse.pong();
         }
         if (interaction.type() != DiscordInteraction.APPLICATION_COMMAND || interaction.data() == null
-                || !COMMAND.equals(interaction.data().name())) {
+                || !DiscordLinkCommand.COMMAND.equals(interaction.data().name())) {
             return answer(Outcome.UNKNOWN, interaction);
         }
         return answer(link(interaction), interaction);
     }
 
+    @Override
+    public List<Map<String, Object>> definitions() {
+        return new DiscordLinkCommand(replies).definitions();
+    }
+
     private Outcome link(final DiscordInteraction interaction) {
         String user = interaction.invoker().map(DiscordInteraction.User::id).orElse(null);
-        String code = interaction.optionValue(OPTION_CODE).orElse(null);
+        String code = interaction.optionValue(DiscordLinkCommand.OPTION_CODE).orElse(null);
         if (user == null || code == null) {
             return Outcome.MISSING_CODE;
         }

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.discord;
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
 import de.paladinsinn.torg.codex.api.observability.UserRequestClassification;
 import de.paladinsinn.torg.codex.api.observability.UserRequestClassification.RequestTier;
+import de.paladinsinn.torg.core.security.discord.DiscordInteractionController;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

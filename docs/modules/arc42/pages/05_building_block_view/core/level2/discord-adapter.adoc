@@ -1,12 +1,18 @@
-= Level 2: Discord Adapter in torg-codex
+= Level 2: Discord Adapter
 include::partial$config.adoc[]
 
-The Discord bot is another inbound (driving) adapter in `torg-codex`, in the package
-`de.paladinsinn.torg.codex.discord` ({adr-038}). It sits next to the reader web UI (`web.codex..`) and the REST API
-(`api.controller..`). It uses only ports of the core and never accesses the persistence. Discord calls the HTTPS
-endpoint `POST /discord/interactions`. There is no gateway connection and no Discord library. The adapter is active
-only with the Spring profile `discord-bot` (`torg.codex.discord.enabled=true`). Otherwise, the endpoint responds with
-`404`.
+The Discord bot is another inbound (driving) adapter of an application ({adr-038}). It has two parts:
+
+* The technical part is in `torg-security`, in the package `de.paladinsinn.torg.core.security.discord` ({adr-064}). The
+  Torg Codex and the DCIS share it.
+* The commands are in the application. This page shows the commands of the Torg Codex, in the package
+  `de.paladinsinn.torg.codex.discord`, next to the reader web UI (`web.codex..`) and the REST API (`api.controller..`).
+  They use only ports of the core and never access the persistence. The DCIS has only the command `/link <code>`, in the
+  package `de.paladinsinn.torg.dcis.discord`.
+
+Discord calls the HTTPS endpoint `POST /discord/interactions`. There is no gateway connection and no Discord library.
+The bot is active only with the Spring profile `discord-bot` (`torg.codex.discord.enabled=true` in the Torg Codex and
+`dcis.discord.enabled=true` in the DCIS). Otherwise, the endpoint responds with `404`.
 
 == Overview Diagram
 
@@ -21,12 +27,20 @@ skinparam defaultFontSize 12
 node "Discord" <<external>> as discord
 node "DriveThruRPG" <<external>> as drivethru
 
-rectangle "torg-codex: de.paladinsinn.torg.codex.discord" as adapter {
+rectangle "torg-security: de.paladinsinn.torg.core.security.discord" as shared {
   [DiscordInteractionController] as controller
-  [DiscordSecurityConfig] as secconfig
+  [discordSecurityFilterChain] as secconfig
   [Ed25519SignatureVerifier] as verifier
-  [DiscordInteractionDispatcher] as dispatcher
   [DiscordRateLimiter] as limiter
+  [DiscordCommands] <<SPI>> as commands
+  [DiscordMessagingPort] <<port out>> as port
+  [DiscordRestClientAdapter] as restadapter
+  [DiscordCommandRegistrar] as registrar
+}
+
+rectangle "torg-codex: de.paladinsinn.torg.codex.discord" as adapter {
+  [DiscordInteractionDispatcher] as dispatcher
+  [DiscordCommandDefinitions] as definitions
   [DiscordRegistrationService] as registration
   [DiscordSessionRegistry] as sessions
   [DiscordSecurityScope\n(TaskDecorator)] as scope
@@ -34,9 +48,6 @@ rectangle "torg-codex: de.paladinsinn.torg.codex.discord" as adapter {
   [DiscordCardMapper] as cardmapper
   [DiscordMarkdownConverter] as md
   [DiscordHelpResponder] as help
-  [DiscordMessagingPort] <<port out>> as port
-  [DiscordRestClientAdapter] as restadapter
-  [DiscordCommandRegistrar] as registrar
   [discordInteractionExecutor] as executor
 }
 
@@ -53,7 +64,9 @@ rectangle "codex-application" as application {
 discord --> controller : HTTPS POST\n(signed)
 secconfig ..> controller : own stateless\nfilter chain /discord/**
 controller --> verifier
-controller --> dispatcher
+controller --> commands
+dispatcher ..|> commands
+dispatcher --> definitions
 dispatcher --> limiter
 dispatcher --> help
 dispatcher --> registration
@@ -75,33 +88,69 @@ cardmapper --> md
 restadapter ..|> port
 restadapter --> discord : HTTPS REST\n(Bot Token)
 registrar --> port
+registrar --> commands
 @enduml
 ----
 
 == Building Blocks
 
-The following table describes the building blocks of the adapter.
+The following table describes the shared building blocks in `torg-security`.
 
-.Building Blocks of the Discord Adapter
+.Shared Building Blocks in torg-security
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
 | Building Block | Responsibility | Dependencies
 
 | `DiscordInteractionController`
-| Receives `POST /discord/interactions`. It checks the signature, reads the JSON, and passes it to the dispatcher. A
-  missing, invalid, or too old signature results in `401`. Unreadable JSON results in `400`. The controller contains
-  no business logic.
-| `Ed25519SignatureVerifier`, `DiscordInteractionDispatcher`
+| Receives `POST /discord/interactions`. It checks the signature over the raw body, reads the JSON, and passes it to the
+  commands of the application. A missing, invalid, or too old signature results in `401`, a body above the limit in
+  `413`, and unreadable JSON in `400`. The controller contains no business logic.
+| `Ed25519SignatureVerifier`, `DiscordCommands`
+
+| `DiscordCommands`
+| SPI of the application: it answers a verified interaction and defines the slash commands.
+| ./.
 
 | `Ed25519SignatureVerifier`
 | Checks the Ed25519 signature over the timestamp and the body with the public key of the Discord application (JDK
   `Signature`). It rejects timestamps that are older than five minutes (replay protection, SE06).
 | JDK
 
-| `DiscordSecurityConfig`
-| Separate stateless `SecurityFilterChain` for `/discord/**` without CSRF and without the `ApiKey` header filter. The
-  signature replaces both.
-| Spring Security
+| `TorgDiscordAutoConfiguration`
+| Wires the shared part with `torg.security.discord.enabled`. Its separate stateless `SecurityFilterChain` for
+  `/discord/**` has no CSRF protection and no API key filter, because the signature replaces both. The chain is always
+  there; the endpoint needs the `DiscordBotProperties` of a configured bot.
+| Spring Boot, Spring Security
+
+| `DiscordBotProperties`
+| Common configuration of a bot. The application binds it to its own prefix.
+| ./.
+
+| `DiscordRateLimiter`
+| Limits the commands of each Discord user per minute (TR-005).
+| JDK
+
+| `DiscordMessagingPort`
+| Outbound port that registers commands, edits the original response, and sends follow-ups.
+| ./.
+
+| `DiscordRestClientAdapter`
+| Implements the port with a Spring `RestClient` against the versioned Discord REST API (bot token). It uses no
+  Discord library.
+| Spring `RestClient`
+
+| `DiscordCommandRegistrar`
+| Registers the slash commands on `ApplicationReadyEvent`. If the registration fails, the registrar logs the
+  error. The error does not stop the startup.
+| `DiscordMessagingPort`, `DiscordCommands`
+|===
+
+The following table describes the building blocks of the commands of the Torg Codex.
+
+.Building Blocks of the Commands of the Torg Codex
+[cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
+|===
+| Building Block | Responsibility | Dependencies
 
 | `DiscordInteractionDispatcher`
 | Dispatches by interaction type (`PING`, command, autocomplete, modal submit) and by subcommand. It answers slow
@@ -110,10 +159,6 @@ The following table describes the building blocks of the adapter.
   option `subarea`, it answers at once with a private notice in two cases: the area has no lists, or the user gives
   `cosm` for a member area without cosms. The autocompletion of `subarea` suggests lists only in list areas.
 | Registration, catalog, help, session registry, rate limiter, messaging port, executor
-
-| `DiscordRateLimiter`
-| Limits the commands of each Discord user per minute (TR-005).
-| Caffeine
 
 | `DiscordRegistrationService`
 | Passes the API key once to the existing `AuthenticationManager` (`DriveThruAuthenticationProvider`, shared cache
@@ -154,19 +199,9 @@ The following table describes the building blocks of the adapter.
 | Builds the response of `/codex help` from `discord/help.properties` (US06).
 | Properties file
 
-| `DiscordMessagingPort`
-| Outbound port that registers commands, edits the original response, and sends follow-ups.
-| ./.
-
-| `DiscordRestClientAdapter`
-| Implements the port with a Spring `RestClient` against the versioned Discord REST API (bot token). It uses no
-  Discord library.
-| Spring `RestClient`
-
-| `DiscordCommandRegistrar`
-| Registers the slash commands on `ApplicationReadyEvent`. If the registration fails, the registrar logs the
-  error. The error does not stop the startup.
-| `DiscordMessagingPort`
+| `DiscordCommandDefinitions`
+| The definition of the slash command `/codex` with its subcommands and options.
+| `CatalogArea`
 
 | `DiscordConfiguration`, `DiscordProperties`
 | Wiring of the beans (only with `torg.codex.discord.enabled=true`) and the configuration parameters
@@ -190,8 +225,9 @@ as `ROLE_<codex-id>` in the `SecurityContext` of the worker thread.
 * Censoring and access decisions come from the core. `CurrentUserCensorFactory` (in `torg-codex`) evaluates
   `ROLE_<codex-id>` from the `SecurityContext`, exactly as for the web UI ({adr-019}). There is no parallel
   ownership service.
-* The ArchUnit rule W1 allows `de.paladinsinn.torg.codex.discord..` as the third inbound surface for
-  `@RestController` (MT03). `DiscordAdapterArchitectureTest` checks that the adapter uses none of the following: the
+* The ArchUnit rule W1 allows no `@RestController` in `de.paladinsinn.torg.codex.discord..`, because the endpoint comes
+  from `torg-security` (MT03). `SecurityArchitectureTest` checks that the shared part and the other packages of
+  `torg-security` do not know each other. `DiscordAdapterArchitectureTest` checks that the adapter uses none of the following: the
   web UI, the persistence, driven ports, or the `ProductOwnershipResolver`. The test also checks that the web UI and
   the REST API do not depend on the adapter.
 * As an intentional exception, the bot shows the front of a card publicly in guild channels; see {adr-038} and

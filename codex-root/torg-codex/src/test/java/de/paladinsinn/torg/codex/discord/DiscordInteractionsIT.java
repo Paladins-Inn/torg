@@ -11,11 +11,12 @@ import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruUserDetails;
-import de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
-import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
+import de.paladinsinn.torg.core.security.discord.DiscordCommandRegistrar;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Embed;
+import de.paladinsinn.torg.core.security.discord.DiscordMessages.Message;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
+import de.paladinsinn.torg.core.security.discord.DiscordInteractionController;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,7 +107,7 @@ class DiscordInteractionsIT extends DiscordEnabledTestSupport {
     }
 
     @Test
-    void rejectsUnsignedForgedAndUnreadableRequests() throws Exception {
+    void rejectsUnsignedAndForgedRequests() throws Exception {
         byte[] ping = "{\"type\":1}".getBytes(StandardCharsets.UTF_8);
 
         mockMvc.perform(post(DiscordInteractionController.PATH).contentType(MediaType.APPLICATION_JSON).content(ping))
@@ -118,17 +119,6 @@ class DiscordInteractionsIT extends DiscordEnabledTestSupport {
                         .header(DiscordInteractionController.TIMESTAMP_HEADER, now)
                         .content(ping))
                 .andExpect(status().isUnauthorized());
-        signed("not json").andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void refusesABodyAboveTheLimitBeforeItIsVerified() throws Exception {
-        String now = Long.toString(Instant.now().getEpochSecond());
-        mockMvc.perform(post(DiscordInteractionController.PATH).contentType(MediaType.APPLICATION_JSON)
-                        .header(DiscordInteractionController.SIGNATURE_HEADER, "00")
-                        .header(DiscordInteractionController.TIMESTAMP_HEADER, now)
-                        .content(new byte[64 * 1024 + 1]))
-                .andExpect(status().is(413));
     }
 
     @Test

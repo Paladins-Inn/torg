@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Registrations, rate limit and security scope of the Discord adapter (ADR-038, SE07, TR-004, TR-005).
+ * Registrations and security scope of the Discord adapter (ADR-038, SE07, TR-004).
  */
 class DiscordSessionStateTest {
 
@@ -50,19 +50,6 @@ class DiscordSessionStateTest {
         assertThat(registry.remove("1")).isTrue();
         assertThat(registry.remove("1")).isFalse();
         assertThat(registry.find("1")).isEmpty();
-    }
-
-    @Test
-    void rateLimiterAllowsTheConfiguredCommandsPerMinutePerUser() {
-        DiscordRateLimiter limiter = new DiscordRateLimiter(2, nanos::get);
-
-        assertThat(limiter.tryAcquire("1")).isTrue();
-        assertThat(limiter.tryAcquire("1")).isTrue();
-        assertThat(limiter.tryAcquire("1")).isFalse();
-        assertThat(limiter.tryAcquire("2")).isTrue();
-
-        nanos.addAndGet(Duration.ofMinutes(1).plusSeconds(1).toNanos());
-        assertThat(limiter.tryAcquire("1")).isTrue();
     }
 
     @Test

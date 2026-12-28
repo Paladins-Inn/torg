@@ -386,7 +386,8 @@ tokens and role sets are never used as tags:
 |===
 
 The adapter logs ECS events with `event.action`: `discord-registration` (`event.outcome` `success`/`failure`, reason
-`invalid-api-key` or `unavailable`), `discord-interaction-rejected` (reason `invalid-signature`),
+`invalid-api-key` or `unavailable`), `discord-interaction-rejected` (reason `missing-signature`,
+`invalid-signature`, or `body-too-large`),
 `discord-follow-up` (failed deferred work, with `discordCommand` and `exceptionClass`),
 `discord-commands-registered` and `discord-commands-registration-failed`. Refusals are ordinary outcomes, not
 `ERROR` ({adr-022}). Alerts should watch the interaction timer (TR-006), the follow-up errors, the executor queue
