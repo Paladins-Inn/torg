@@ -55,7 +55,7 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
   profiles of `torg-security`; the script sets a dummy key of the field encryption (`TORG_ENCRYPTION_CURRENTKEY=local`,
   `TORG_ENCRYPTION_KEYS_LOCAL`), because the application does not start without one, and the changelog bundle
   carries the tables `torg_user_profile*` and `torg_api_key*`. The stand-in is `ghcr.io/navikt/mock-oauth2-server`
-  with issuer `http://localhost:8180/torg`; the script sets the properties of the
+  with issuer `http://localhost:8180/realms/torg`; the script sets the properties of the
   registration `sso` and the resource server (client `torg-codex`, also the audience, dummy secret) as environment
   variables, standing in for the `application-sso.yaml` of the Helm chart.
   The mock server signs the claims entered at login. The application trusts only the Keycloak groups in the claim

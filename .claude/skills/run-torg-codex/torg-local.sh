@@ -23,7 +23,7 @@ OIDC_PORT="${OIDC_PORT:-8180}"
 STUB_PORT="${STUB_PORT:-8089}"
 APP_PORT="${APP_PORT:-8080}"
 DB_PREP="${DB_PREP:-updater}"        # updater | none
-ISSUER="http://localhost:${OIDC_PORT}/torg"
+ISSUER="http://localhost:${OIDC_PORT}/realms/torg"
 CLIENT="torg-codex"  # sign-in client; also the API audience in local runs
 DB_UPDATE_IMAGE="${DB_UPDATE_IMAGE:-localhost/torg-codex-db-update:local}"
 
