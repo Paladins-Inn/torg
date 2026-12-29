@@ -36,7 +36,9 @@ class AboutArticleTest {
 
     /** The language variants of the about article with their titles. */
     private static final Map<String, String> VARIANTS = Map.of(
-            "about.de.md", "Über den Torg Codex");
+            "about.de.md", "Über den Torg Codex",
+            "about.fr.md", "À propos du Torg Codex",
+            "about.es.md", "Acerca del Torg Codex");
 
     /** Slugs and ids of the articles that the application {@code torg-codex} and {@code torg-content} bring along. */
     private static final Map<String, UUID> OTHER_ARTICLES = Map.of(
@@ -79,7 +81,7 @@ class AboutArticleTest {
     void theAboutArticleDoesNotClashWithTheOtherArticles() throws IOException {
         try (var files = Files.list(ARTICLES)) {
             assertThat(files.map(path -> path.getFileName().toString()).filter(name -> name.startsWith("about.")).toList())
-                    .containsExactlyInAnyOrder("about.md", "about.de.md");
+                    .containsExactlyInAnyOrder("about.md", "about.de.md", "about.fr.md", "about.es.md");
         }
         UUID id = UUID.fromString(header(source(ABOUT)).get("id").toString());
 

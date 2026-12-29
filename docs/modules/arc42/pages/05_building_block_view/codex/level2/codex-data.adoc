@@ -164,7 +164,7 @@ and the images that they build.
   teasers. It also holds the credits article `credits.md` and the article `about`. Decks are closed data and are not
   part of it.
 | `quay.io/paladinsinn/codex-data-open`: `/data/db/` (the master, the load changeset, the CSV files, and the CLOB
-  files), `/data/articles/` (`credits.md` and `about.md` with its translation), and `/data/torg-data.yaml` (the data version and the compatible versions of
+  files), `/data/articles/` (`credits.md` and `about.md` with its translations), and `/data/torg-data.yaml` (the data version and the compatible versions of
   `codex-data-schema`).
 |===
 

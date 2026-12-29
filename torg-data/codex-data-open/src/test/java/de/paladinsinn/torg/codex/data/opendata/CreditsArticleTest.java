@@ -55,7 +55,7 @@ class CreditsArticleTest {
     void theCreditsDoNotClashWithTheArticlesOfTheApplication() throws IOException {
         try (var files = Files.list(ARTICLES)) {
             assertThat(files.map(path -> path.getFileName().toString()).toList())
-                    .containsExactlyInAnyOrder("credits.md", "about.md", "about.de.md");
+                    .containsExactlyInAnyOrder("credits.md", "about.md", "about.de.md", "about.fr.md", "about.es.md");
         }
         UUID id = UUID.fromString(header(source()).get("id").toString());
 
