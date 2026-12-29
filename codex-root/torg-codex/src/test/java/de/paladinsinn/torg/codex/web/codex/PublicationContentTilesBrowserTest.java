@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.web.codex;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import de.paladinsinn.torg.codex.web.ChromeProcesses;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -279,7 +280,8 @@ class PublicationContentTilesBrowserTest {
         String targetUrl = uri.getRawQuery() == null || uri.getRawQuery().isEmpty()
                 ? path
                 : path + "?" + uri.getRawQuery();
-        MockHttpServletRequestBuilder req = get(targetUrl);
+        // The visitor has decided about the cookies; the consent dialog would lock the page (ADR-067).
+        MockHttpServletRequestBuilder req = get(targetUrl).cookie(new Cookie("TORG_CONSENT", "1"));
         if (signedIn.get()) {
             req.with(PAID_A_OWNER);
         }
