@@ -5,6 +5,10 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
+import de.paladinsinn.torg.core.security.application.port.in.Page;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
+import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.AdminActions;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ApiKeyCreatedView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ApiKeyFormView;
@@ -20,8 +24,6 @@ import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ErrorView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Fact;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FamilyChoice;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FormView;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryRow;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Option;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Paging;
@@ -35,10 +37,12 @@ import gg.jte.output.StringOutput;
 import gg.jte.resolve.DirectoryCodeResolver;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static de.paladinsinn.torg.core.security.web.WebFixtures.EN;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,7 +80,7 @@ class UserProfileFragmentsTest {
     void theListShowsTheFilterTheRowsAndThePager() {
         var view = new ListView("/up", "Na<me", List.of(new Option("", "All roles", true),
                 new Option("admin", "Administrator", false)), true, true, false,
-                List.of(new Row("1", "Jane <b>", "jane", List.of("Administrator"), "Active", "/up/1")), MIDDLE, false);
+                List.of(new Row("1", "Jane <b>", "jane", List.of("Administrator"), "Active", "/up/1", List.of())), MIDDLE, false);
 
         var html = page(UserProfilePage.Kind.LIST, view);
 
@@ -89,7 +93,7 @@ class UserProfileFragmentsTest {
     @Test
     void theLeanListHasNoStateAndAnEmptyListSaysSo() {
         var lean = new ListView("/up", "", List.of(), false, false, false,
-                List.of(new Row("1", "Jane", "jane", List.of(), "Active", "/up/1")), ONE_PAGE, true);
+                List.of(new Row("1", "Jane", "jane", List.of(), "Active", "/up/1", List.of())), ONE_PAGE, true);
         var empty = new ListView("/up", "", List.of(), false, false, false, List.of(), ONE_PAGE, true);
 
         var html = render("torg/user-profile/results.jte", Map.of("view", lean, "t", EN));
@@ -228,15 +232,21 @@ class UserProfileFragmentsTest {
 
     @Test
     void theHistoryListsTheEventsAndAnEmptyHistorySaysSo() {
-        var view = new HistoryView(List.of(new HistoryRow("2026-12-24 13:00", "Profile locked", null, true),
-                new HistoryRow("2026-12-24 12:00", "Profile changed", "changed: name", false)), MIDDLE);
+        var locked = new ProfileHistoryEvent(UUID.randomUUID(), WebFixtures.OWNER_ID, WebFixtures.ADMIN_ID,
+                ProfileHistoryType.LOCKED, null, WebFixtures.NOW);
+        var changed = new ProfileHistoryEvent(UUID.randomUUID(), WebFixtures.OWNER_ID, WebFixtures.OWNER_ID,
+                ProfileHistoryType.MODIFIED, "changed: name", WebFixtures.NOW, null, 7L);
 
-        var html = render("torg/user-profile/history.jte", Map.of("view", view, "t", EN));
+        var html = HistoryFragment.render(history(new Page<>(List.of(locked, changed), 1, 2, 6)));
 
         assertThat(html).contains("Profile locked", "by another user", "changed: name",
-                "hx-target=\"#torg-up-history\"");
-        assertThat(render("torg/user-profile/history.jte",
-                Map.of("view", new HistoryView(List.of(), ONE_PAGE), "t", EN))).contains("There are no events.");
+                "hx-target=\"#torg-up-history\"", "/history/" + changed.id() + "/changes")
+                .doesNotContain(locked.id().toString());
+        assertThat(HistoryFragment.render(history(new Page<>(List.of(), 0, 20, 0)))).contains("No history entries.");
+    }
+
+    private static HistoryView history(final Page<ProfileHistoryEvent> page) {
+        return WebFixtures.views(true).history(new MockHttpServletRequest(), WebFixtures.OWNER_ID, page, EN);
     }
 
     @Test

@@ -14,6 +14,7 @@ import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileExcep
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
@@ -124,11 +125,12 @@ class UserProfileFieldErrorsTest {
         when(query.history(any(), any(), any())).thenReturn(new Page<>(List.of(), 0, 20, 0));
         doThrow(invalid("visibility", "data")).when(command).addHistoryEntry(any(), any(), any(), any());
 
-        String html = render("torg/user-profile/history.jte", send("/history").getModelAndView().getModel());
+        String html = HistoryFragment.render((HistoryView) send("/history").getModelAndView().getModel()
+                .get("view"));
 
-        assertThat(html).contains("href=\"#torg-up-history-visibility\"", "href=\"#torg-up-history-data\"",
-                "aria-describedby=\"torg-up-history-visibility-error\"",
-                "aria-describedby=\"torg-up-history-data-error\"");
+        assertThat(html).contains("href=\"#torg-up-history-add-type\"", "href=\"#torg-up-history-add-data\"",
+                "aria-describedby=\"torg-up-history-add-type-error\"",
+                "aria-describedby=\"torg-up-history-add-data-error\"");
     }
 
     @Test

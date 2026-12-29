@@ -35,6 +35,7 @@ import java.util.Arrays;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -58,7 +59,7 @@ public class UserProfileApiController {
     public static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     /** The default page size. */
     public static final int DEFAULT_PAGE_SIZE = 20;
-    private static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
+    static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
 
     private final UserProfileQuery query;
     private final UserProfileCommand command;
@@ -115,6 +116,7 @@ public class UserProfileApiController {
      * @param includeClosed  whether closed profiles are listed too (admin only).
      * @param page           the zero based page.
      * @param size           the page size, at most 100.
+     * @param parameters     every parameter, for the additional filter and sort key of the application.
      * @param authentication the caller.
      * @return a page of the profiles, ordered by name.
      */
@@ -127,10 +129,12 @@ public class UserProfileApiController {
             @RequestParam(defaultValue = "false") final boolean includeClosed,
             @RequestParam(defaultValue = "0") final int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) final int size,
+            @RequestParam final Map<String, String> parameters,
             final Authentication authentication) {
         SecurityCaller caller = reader(authentication);
         return mapper.toPage(query.list(new UserProfileFilter(role == null || role.isBlank() ? null : role, text,
-                includeLocked, includeClosed), new PageRequest(page, size), caller));
+                includeLocked, includeClosed, query.listChoice(parameters::get, caller)), new PageRequest(page, size),
+                caller));
     }
 
     /**

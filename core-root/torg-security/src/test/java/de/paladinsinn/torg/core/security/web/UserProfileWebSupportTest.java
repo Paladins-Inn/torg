@@ -207,6 +207,20 @@ class UserProfileWebSupportTest {
     }
 
     @Test
+    void theFormOfAManualEntryCarriesTheCsrfTokenAndTheRefusedText() {
+        var request = new MockHttpServletRequest();
+        request.setAttribute(CsrfToken.class.getName(), new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token-1"));
+
+        var form = WebFixtures.views(true).history(request, WebFixtures.OWNER_ID, new Page<>(List.of(), 0, 20, 0),
+                java.util.EnumSet.of(de.paladinsinn.torg.core.security.domain.HistoryVisibility.PRIVATE), "SYN refused",
+                List.of(), en).form();
+
+        assertThat(form.csrfName()).isEqualTo("_csrf");
+        assertThat(form.csrfToken()).isEqualTo("token-1");
+        assertThat(form.data()).isEqualTo("SYN refused");
+    }
+
+    @Test
     void theHistoryPagesAndKnowsSystemEvents() {
         var views = WebFixtures.views(true);
         var event = new de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent(java.util.UUID.randomUUID(),
@@ -216,9 +230,9 @@ class UserProfileWebSupportTest {
         var history = views.history(new MockHttpServletRequest(), WebFixtures.OWNER_ID,
                 new Page<>(List.of(event), 1, 1, 3), en);
 
-        assertThat(history.rows().getFirst().byOther()).isFalse();
-        assertThat(history.paging().previousUrl()).endsWith("/history?page=1");
-        assertThat(history.paging().nextUrl()).endsWith("/history?page=3");
+        assertThat(history.rows().getFirst().author()).isNull();
+        assertThat(history.paging().newer()).endsWith("/history?page=1");
+        assertThat(history.paging().older()).endsWith("/history?page=3");
     }
 
     @Test

@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryOption;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
@@ -25,7 +28,6 @@ import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.DetailView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FragmentContext;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Tab;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -240,14 +242,14 @@ class UserProfilePagesRulesTest {
 
         HistoryView view = (HistoryView) result.getModelAndView().getModel().get("view");
         assertThat(view.rows()).singleElement().satisfies(row -> {
-            assertThat(row.visibility()).isEqualTo("Secret");
+            assertThat(row.badge()).isEqualTo("Secret");
             assertThat(row.type()).isEqualTo("Note");
         });
-        assertThat(view.form().action()).isEqualTo(BASE + "/" + OWNER_ID + "/history");
-        assertThat(view.form().visibilities()).extracting(UserProfileViewModels.Option::value)
+        assertThat(view.url()).isEqualTo(BASE + "/" + OWNER_ID + "/history");
+        assertThat(view.form().types()).extracting(HistoryOption::value)
                 .containsExactly("public", "private", "secret");
         assertThat(view.form().maxLength()).isEqualTo(ProfileHistoryEvent.MAX_DATA_LENGTH);
-        assertThat(view.errors()).isEmpty();
+        assertThat(view.form().errors()).isEmpty();
     }
 
     @Test
@@ -255,16 +257,17 @@ class UserProfilePagesRulesTest {
         when(query.history(eq(OWNER_ID), any(), any())).thenReturn(new Page<>(List.of(), 0, 20, 0));
         var added = mvc.perform(post(BASE + "/" + OWNER_ID + "/history").param("visibility", "private")
                 .param("data", "A note").principal(judge())).andReturn();
-        assertThat(added.getModelAndView().getViewName()).isEqualTo("torg/user-profile/history");
+        assertThat(added.getModelAndView().getViewName()).isEqualTo("torg/history/history");
         verify(command).addHistoryEntry(eq(OWNER_ID), eq(HistoryVisibility.PRIVATE), eq("A note"), any());
 
+        when(query.manualHistoryVisibilities(eq(OWNER_ID), any())).thenReturn(EnumSet.allOf(HistoryVisibility.class));
         when(command.addHistoryEntry(eq(OWNER_ID), isNull(), eq(""), any())).thenThrow(new InvalidProfileException(
                 List.of(Violation.of("data", Violation.REQUIRED))));
         var refused = mvc.perform(post(BASE + "/" + OWNER_ID + "/history").param("visibility", "loud")
                 .principal(judge())).andReturn();
         assertThat(refused.getResponse().getStatus()).isEqualTo(422);
-        assertThat(((HistoryView) refused.getModelAndView().getModel().get("view")).errors())
-                .containsExactly("Text is required.");
+        assertThat(((HistoryView) refused.getModelAndView().getModel().get("view")).form().errors())
+                .containsExactly(new HistoryForm.Error(HistoryForm.DATA, "Text is required."));
     }
 
     @Test
@@ -283,22 +286,19 @@ class UserProfilePagesRulesTest {
         var request = new org.springframework.mock.web.MockHttpServletRequest();
         var page = new Page<>(List.of(new ProfileHistoryEvent(UUID.randomUUID(), OTHER_ID, null,
                 ProfileHistoryType.CREATED, null, NOW)), 0, 20, 1);
-        HistoryView view = views.history(request, OTHER_ID, page, Set.of(), List.of(), WebFixtures.EN);
+        HistoryView view = views.history(request, OTHER_ID, page, Set.of(), null, List.of(), WebFixtures.EN);
         assertThat(view.form()).isNull();
-        assertThat(view.rows()).singleElement().satisfies(row -> assertThat(row.visibility()).isEqualTo("Public"));
+        assertThat(view.rows()).singleElement().satisfies(row -> assertThat(row.badge()).isEqualTo("Public"));
         var context = new FragmentContext("id", true, false, true, "/p", null, WebFixtures.EN);
         assertThat(context.manages()).isTrue();
         assertThat(context.viewerRoles()).isEmpty();
         assertThat(new FragmentContext("id", false, false, true, "/p", null, WebFixtures.EN, false, null, null)
                 .viewerRoles()).isEmpty();
-        var row = new UserProfileViewModels.HistoryRow("t", "type", null, false);
-        assertThat(row.visibility()).isNull();
         var roles = new UserProfileViewModels.RoleForm("/r", List.of(), List.of(), null);
         assertThat(roles.resign()).isEmpty();
         assertThat(roles.resigns()).isFalse();
         assertThat(new UserProfileViewModels.RoleForm("/r", List.of(), List.of(), null, null, "/x").resigns())
                 .isFalse();
-        assertThat(new HistoryView(List.of(), null, null, null).errors()).isEmpty();
         SecurityCaller anonymous = SecurityCaller.anonymous();
         assertThat(views.fragmentContext(request, WebFixtures.owner(), anonymous, WebFixtures.EN).owner()).isFalse();
     }

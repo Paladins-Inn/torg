@@ -11,12 +11,15 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyLogin;
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyQuery;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryChangeQuery;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileChangeExtension;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileChangeLogPort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
@@ -25,13 +28,14 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfilePurgeHo
 import de.paladinsinn.torg.core.security.application.service.AccountLifecycleService;
 import de.paladinsinn.torg.core.security.application.service.ApiKeyService;
 import de.paladinsinn.torg.core.security.application.service.DiscordLinkService;
+import de.paladinsinn.torg.core.security.application.service.ProfileHistoryChangeService;
 import de.paladinsinn.torg.core.security.application.service.UserProfileService;
 import de.paladinsinn.torg.core.security.domain.ApiKeyFormat;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.SecretDigest;
 import de.paladinsinn.torg.core.security.domain.UserProfilePolicy;
-import de.paladinsinn.torg.core.security.history.HistoryBoundary;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryBoundary;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -65,6 +69,7 @@ public class TorgSecurityServiceConfiguration {
     /** The driving ports of torg-security: {@code true} for a read-only port. */
     static final Map<Class<?>, Boolean> PORTS = Map.of(
             UserProfileQuery.class, true,
+            ProfileHistoryChangeQuery.class, true,
             UserProfileCommand.class, false,
             UserProfileLogin.class, false,
             ApiKeyQuery.class, true,
@@ -87,6 +92,18 @@ public class TorgSecurityServiceConfiguration {
             final HistoryWriter historyWriter, final BeanFactory beanFactory) {
         return transactional(new UserProfileService(persistence, history, identityProvider, policy, access,
                 extensions.orderedStream().toList(), clock(clock), ids(), events(events)), historyWriter, beanFactory);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(ProfileHistoryChangeQuery.class)
+    @SuppressWarnings("java:S107") // the use case takes its ports and policies
+    ProfileHistoryChangeService torgProfileHistoryChangeService(
+            final UserProfilePersistencePort profiles, final ProfileHistoryPersistencePort history,
+            final ProfileChangeLogPort changeLog, final ProfileAccess access,
+            final ObjectProvider<ProfileChangeExtension> extensions, final HistoryWriter historyWriter,
+            final BeanFactory beanFactory) {
+        return transactional(new ProfileHistoryChangeService(profiles, history, changeLog, access,
+                extensions.orderedStream().toList()), historyWriter, beanFactory);
     }
 
     @Bean

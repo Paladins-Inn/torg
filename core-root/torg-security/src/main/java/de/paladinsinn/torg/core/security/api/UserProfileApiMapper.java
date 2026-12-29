@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.api;
 
 import de.paladinsinn.torg.core.security.application.port.in.Page;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileChanges;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.NotificationChannelPreference;
@@ -94,7 +95,31 @@ public interface UserProfileApiMapper {
      * @return the event of the API.
      */
     @Mapping(target = "creator", source = "creatorProfileId")
+    @Mapping(target = "hasChanges", expression = "java(event.revision() != null)")
     UserProfileHistoryEntryDto toHistoryEntry(ProfileHistoryEvent event);
+
+    /**
+     * @param changes the changes of an entry that the caller may see.
+     * @return the changes of the API.
+     */
+    ProfileChangesDto toChanges(ProfileChanges changes);
+
+    /**
+     * @param change the change of one field.
+     * @return the change of the API: timestamps in UTC, the roles as they are, and the channel as in the profile.
+     */
+    default ProfileChangesDto.Change toChange(final ProfileChanges.Change change) {
+        boolean channel = "preferredNotificationChannel".equals(change.field());
+        return new ProfileChangesDto.Change(change.field(), changeValue(change.before(), channel),
+                changeValue(change.after(), channel), change.beforeHidden() ? Boolean.TRUE : null);
+    }
+
+    private Object changeValue(final Object value, final boolean channel) {
+        if (value instanceof Instant time) {
+            return timestamp(time);
+        }
+        return channel && value != null ? value.toString().toLowerCase(Locale.ROOT) : value;
+    }
 
     /**
      * @param visibility the visibility of an entry.

@@ -1,0 +1,8 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+databaseChangeLog:
+  # The revisions of the change log (ADR-066). The changelog of torg-security includes this file, and the schema master of
+  # every application includes that one, so every application keeps its own revisions in its own schema (ADR-047).
+  - include:
+      file: 2026-12-28-001-expand.yaml
+      relativeToChangelogFile: true

@@ -12,13 +12,39 @@ import de.paladinsinn.torg.core.events.fixtures.SampleCreatedV1;
 import de.paladinsinn.torg.core.events.fixtures.SampleCreatedV2;
 import de.paladinsinn.torg.core.events.fixtures.SamplePingV1;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CloudEventTypeRegistryTest {
+
+    /** The pattern before the change to possessive repetitions; it needs a stack as deep as the input is long. */
+    private static final Pattern PREVIOUS = Pattern.compile(
+            "de\\.paladinsinn\\.torg\\.[a-z0-9-]+\\.[a-z0-9-]+(\\.[a-z0-9-]+)+\\.v[1-9][0-9]*");
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sample.thing.created.v2", "sample.thing.created", "sample.thing.v1", "sample.v1", "v1",
+        "sample.thing.v1.v2", "sample.thing.a.v1.v2.v3", "sample.thing.created.v0", "sample.thing.created.v10",
+        "sample.thing.created.v1x", "sample.thing.created.v1.", "sample.thing.created.v1\n", "sample..created.v1",
+        "sample.thing.vote-1.v1", "sample.thing.Created.v1", "sample.thing.created.x.y.v12"})
+    void theTypesAreTheSameAsBefore(final String rest) {
+        String type = "de.paladinsinn.torg." + rest;
+
+        assertThat(CloudEventTypeRegistry.TYPE.matcher(type).matches()).isEqualTo(PREVIOUS.matcher(type).matches());
+    }
+
+    @Test
+    void aVeryLongTypeIsCheckedWithoutADeepStack() {
+        String type = "de.paladinsinn.torg.sample.thing" + ".a".repeat(100_000);
+
+        assertThat(CloudEventTypeRegistry.TYPE.matcher(type + ".v1").matches()).isTrue();
+        assertThat(CloudEventTypeRegistry.TYPE.matcher(type).matches()).isFalse();
+    }
 
     @Test
     void mapsClassesAndTypesBothWays() {

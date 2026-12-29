@@ -9,6 +9,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.service.ProfileHistoryChangeService;
 import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
 import de.paladinsinn.torg.core.security.application.service.UserProfileService;
 import de.paladinsinn.torg.core.security.autoconfigure.TorgHistoryConfiguration;
@@ -93,6 +94,7 @@ class SecurityArchitectureTest {
                 .check(MODULE);
         noClasses().that().resideOutsideOfPackage(PERSISTENCE)
                 .and().doNotBelongToAnyOf(ProfileHistoryRecorder.class, UserProfileService.class,
+                        ProfileHistoryChangeService.class,
                         TorgHistoryConfiguration.class, TorgSecurityServiceConfiguration.class,
                         ProfileHistoryPersistencePort.class)
                 .should().dependOnClassesThat().belongToAnyOf(ProfileHistoryPersistencePort.class)

@@ -11,6 +11,7 @@ import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,6 +39,12 @@ public interface ProfileHistoryPersistencePort {
      */
     Page<ProfileHistoryEvent> findByProfile(UUID profileId, Set<HistoryVisibility> visible, UUID privateCreator,
                                             PageRequest request);
+
+    /**
+     * @param id the id of an event.
+     * @return the event.
+     */
+    Optional<ProfileHistoryEvent> findById(UUID id);
 
     /**
      * Locks profiles against their purge until the end of the transaction (ADR-053): a purge that starts now finds the

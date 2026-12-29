@@ -130,6 +130,17 @@ class TorgEventsPropertiesTest {
     }
 
     @Test
+    void checksAVeryLongNameWithoutADeepStack() {
+        TorgEventsProperties properties = valid();
+        String system = "a" + "-a".repeat(100_000);
+        properties.setSystem(system);
+        assertThatCode(() -> properties.validate("app")).doesNotThrowAnyException();
+
+        properties.setSystem(system + "-");
+        assertThatThrownBy(() -> properties.validate("app")).hasMessageContaining("torg.events.system");
+    }
+
+    @Test
     void reportsEveryProblem() {
         TorgEventsProperties properties = new TorgEventsProperties();
         properties.setSystem("Bad System");

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.security.history;
 
+import de.paladinsinn.torg.core.persistence.history.HistoryTask;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
@@ -68,8 +70,8 @@ public class ProfileHistoryListener {
         }
 
         @Override
-        public void store(final Instant time) {
-            recorder.store(entry, time);
+        public void store(final Instant time, final Long revision) {
+            recorder.store(entry, time, revision);
         }
     }
 }

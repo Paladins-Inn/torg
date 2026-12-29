@@ -7,12 +7,15 @@ package de.paladinsinn.torg.core.security.autoconfigure;
 
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.ActingProfile;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.Revisions;
 import de.paladinsinn.torg.core.security.history.ProfileHistoryListener;
 import de.paladinsinn.torg.core.security.security.CurrentProfile;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,17 +30,25 @@ import java.util.UUID;
 
 /**
  * Wires the history of the user profiles and the writer that every application uses for its histories (ADR-053,
- * ADR-064), imported by {@link TorgSecurityAutoConfiguration}.
+ * ADR-064), and the actor of the change log (ADR-066), imported by {@link TorgSecurityAutoConfiguration}.
  */
 @Configuration(proxyBeanMethods = false)
 public class TorgHistoryConfiguration {
     /** The longest time in seconds of one attempt to write the entries of an event, for example behind a lock. */
     static final int TIMEOUT = 2;
 
+    /** Names the user profile of the current user in the revisions of the change log (ADR-066). */
+    @Bean
+    @ConditionalOnMissingBean
+    ActingProfile torgActingProfile() {
+        return CurrentProfile::id;
+    }
+
     @Bean
     HistoryWriter torgHistoryWriter(final ObjectProvider<PlatformTransactionManager> transactionManager,
                                     final ObjectProvider<MeterRegistry> meters,
-                                    final ApplicationEventPublisher publisher) {
+                                    final ApplicationEventPublisher publisher,
+                                    final ObjectProvider<Revisions> revisions) {
         return HistoryWriter.builder()
                 .transactions(newTransactions(transactionManager))
                 .meters(meters.getIfAvailable(SimpleMeterRegistry::new))
@@ -46,6 +57,7 @@ public class TorgHistoryConfiguration {
                 .executor(task -> Thread.ofVirtual().name("torg-history").start(task))
                 .pause(TorgHistoryConfiguration::pause)
                 .nanoTime(System::nanoTime)
+                .revisions(() -> revisions.getObject().current())
                 .build();
     }
 

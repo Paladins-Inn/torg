@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.core.security.history;
+package de.paladinsinn.torg.core.persistence.history;
 
 import java.time.Instant;
 import java.util.List;
@@ -32,10 +32,12 @@ public interface HistoryTask {
      * Stores all entries in the current transaction. A repetition stores the same entries again, with the same ids, so an
      * entry whose commit was not confirmed is never doubled.
      *
-     * @param time the time of the first entry: the time of the event, or slightly later to keep the order of the events
-     *             of one action. Each following entry is one microsecond later.
+     * @param time     the time of the first entry: the time of the event, or slightly later to keep the order of the
+     *                 events of one action. Each following entry is one microsecond later.
+     * @param revision the revision of the action in the change log (ADR-066), which the entries keep; {@code null} if the
+     *                 action changed no audited object.
      */
-    void store(Instant time);
+    void store(Instant time, Long revision);
 
     /**
      * Uses the default texts instead of a text of the user from now on. The writer asks for it once, when the database

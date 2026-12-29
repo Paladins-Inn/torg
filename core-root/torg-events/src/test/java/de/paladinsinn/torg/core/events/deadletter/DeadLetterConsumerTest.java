@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -355,8 +356,8 @@ class DeadLetterConsumerTest {
     }
 
     @Test
-    void sleepsWithThePauseOfTheModule() throws InterruptedException {
-        DeadLetterConsumer.Pause.SLEEP.pause(Duration.ZERO);
+    void sleepsWithThePauseOfTheModule() {
+        assertThatCode(() -> DeadLetterConsumer.Pause.SLEEP.pause(Duration.ZERO)).doesNotThrowAnyException();
     }
 
     @Test

@@ -27,6 +27,9 @@
                                     <span class="badge text-bg-secondary me-1">${role}</span>
                                 @endfor
                             </p>
+                            @if(view.key() != null && !row.values().isEmpty())
+                                <p class="card-text small mt-2 mb-0"><span class="text-body-secondary">${view.key().label()}:</span> ${String.join(", ", row.values())}</p>
+                            @endif
                         </div>
                         @if(!view.lean())
                             <div class="card-footer small text-body-secondary">${row.status()}</div>
@@ -44,6 +47,9 @@
                     <th scope="col">${t.text("user-profile.field.name")}</th>
                     <th scope="col">${t.text("user-profile.field.userName")}</th>
                     <th scope="col">${t.text("user-profile.field.roles")}</th>
+                    @if(view.key() != null)
+                        <th scope="col">${view.key().label()}</th>
+                    @endif
                     @if(!view.lean())
                         <th scope="col">${t.text("user-profile.field.status")}</th>
                     @endif
@@ -59,6 +65,9 @@
                                 <span class="badge text-bg-secondary me-1">${role}</span>
                             @endfor
                         </td>
+                        @if(view.key() != null)
+                            <td>${String.join(", ", row.values())}</td>
+                        @endif
                         @if(!view.lean())
                             <td>${row.status()}</td>
                         @endif

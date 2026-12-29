@@ -5,11 +5,14 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryOption;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryPaging;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryTexts;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Csrf;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.DetailView;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryForm;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryRow;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Option;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Paging;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.RoleChoice;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static de.paladinsinn.torg.core.security.web.WebFixtures.EN;
@@ -51,6 +55,11 @@ class UserProfileRulesFragmentsTest {
         return output.toString();
     }
 
+    private static String history(final HistoryForm form, final HistoryRow row) {
+        return HistoryFragment.render(HistoryView.builder().id("torg-up-history").t(HistoryTexts.forLocale(Locale.ENGLISH))
+                .url("/up/1/history").form(form).rows(List.of(row)).paging(HistoryPaging.of(1, 1, page -> "")).build());
+    }
+
     @Test
     void theOwnerResignsTheResignableRoles() {
         var roles = new RoleForm("/up/1/roles", List.of(new RoleChoice("handler", "Handler", true)), List.of(), null,
@@ -68,12 +77,12 @@ class UserProfileRulesFragmentsTest {
 
     @Test
     void theHistoryLabelsTheVisibilityAndOffersTheFormOfAManualEntry() {
-        var form = new HistoryForm("/up/1/history", List.of(new Option("public", "Public", true),
-                new Option("secret", "Secret", false)), 5000, CSRF);
-        var view = new HistoryView(List.of(new HistoryRow("2026-12-26 11:00", "Note", "A <note>", true, "Secret")),
-                ONE_PAGE, form, List.of("Text is required."));
+        var form = HistoryForm.builder().typeName("visibility").types(List.of(new HistoryOption("public", "Public", true),
+                new HistoryOption("secret", "Secret", false))).maxLength(5000).csrfName("_csrf").csrfToken("token-1")
+                .errors(List.of(new HistoryForm.Error(HistoryForm.DATA, "Text is required."))).build();
 
-        var html = render("torg/user-profile/history.jte", Map.of("view", view, "t", EN));
+        var html = history(form, HistoryRow.builder().date("2026-12-26 11:00").type("Note").badge("Secret")
+                .author("by another user").parts(HistoryRow.Part.plain("A <note>")).build());
 
         assertThat(html).contains("Secret</span>", "A &lt;note&gt;", "Text is required.", "hx-post=\"/up/1/history\"",
                 "name=\"visibility\"", "value=\"public\" selected", "value=\"secret\"", "maxlength=\"5000\"",
@@ -82,11 +91,10 @@ class UserProfileRulesFragmentsTest {
 
     @Test
     void aFormWithoutCsrfAndARowWithoutLabelRenderPlainly() {
-        var form = new HistoryForm("/up/1/history", List.of(new Option("private", "Private", false)), 5000, null);
-        var html = render("torg/user-profile/history.jte", Map.of("view",
-                new HistoryView(List.of(new HistoryRow("t", "Note", null, false)), ONE_PAGE, form, List.of()),
-                "t", EN));
+        var form = HistoryForm.builder().typeName("visibility").types(List.of(new HistoryOption("private", "Private",
+                false))).maxLength(5000).build();
+        var html = history(form, HistoryRow.builder().date("t").type("Note").parts(List.of()).build());
         assertThat(html).contains("name=\"visibility\"").doesNotContain("name=\"_csrf\"", "badge text-bg-secondary",
-                "torg-up-errors");
+                "torg-up-history-errors");
     }
 }

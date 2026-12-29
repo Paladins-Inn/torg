@@ -14,7 +14,7 @@ import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileClosed;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileEvent;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileRolesChanged;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.security.CurrentProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

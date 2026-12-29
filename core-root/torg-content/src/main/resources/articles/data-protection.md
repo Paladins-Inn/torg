@@ -5,7 +5,7 @@ id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Datenschutzerklärung](/articles/data-protection?lang=de), is legally binding.
 
-As of: 28 December 2026
+As of: 29 December 2026
 
 This privacy policy informs you which personal data is processed when you use the services of the Torg Platform,
 for which purposes this happens, and which rights you have under the General Data Protection Regulation (GDPR).
@@ -507,6 +507,9 @@ For keeping data because of a lawsuit, Art. 17(3)(e) GDPR.
 **What you allow:** Core Earth News may name your operative in all articles about the campaign, for example in an article
 about it, about a mission, about a report, or about a note to operatives.
 All readers see the released articles, even without an account.
+Core Earth News may publish these articles in full on its website and on Discord.
+Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
+Whether this access exists is outside the influence of Torganized Play.
 The consent covers all articles that are published while it exists.
 
 **How you consent:**
@@ -520,6 +523,8 @@ The consent covers all articles that are published while it exists.
 * Only you as the handler of the operative can consent.
   Nobody can do this for you, not even an admin.
 * The consent is voluntary.
+  It always covers the website and Discord; there is no consent for the website only.
+  If you do not want Discord to receive the data of your operative, do not give it.
 
 **How you withdraw:**
 
@@ -549,10 +554,11 @@ Write to us if this does not happen.
 
 #### Wording of the declaration
 
-Version 2026-12-28.
+Version 2026-12-29.
 The DCIS shows you the declaration in your language; all versions in the four languages have the same content.
 If we change the text, it gets a new version.
 Your consent then keeps the version and the content that you confirmed.
+A consent to version 2026-12-28 stays valid for its content, but it does not cover the publication on Discord.
 
 English:
 
@@ -560,6 +566,9 @@ English:
 > faction, and experience points, and with a link to its page in the DCIS.
 > This applies to all articles that are published while this consent exists, whatever they are about.
 > Everybody can read these articles on the internet.
+> Core Earth News may publish these articles in full on its website and on Discord.
+> Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
+> Whether this access exists is outside the influence of Torganized Play.
 >
 > I warrant that I hold all necessary rights to the texts and images of the operative.
 > I also warrant that I may use the data of other persons that it contains for this purpose.
@@ -577,7 +586,10 @@ German:
 <p>Ich willige ein, dass Core Earth News meinen Agenten in seinen Artikeln über die Kampagne nennt: mit Name,
 Beschreibung, Fraktion und Erfahrungspunkten und mit einem Link auf seine Seite im DCIS.
 Das gilt für alle Artikel, die veröffentlicht werden, solange diese Einwilligung besteht, gleich wovon sie handeln.
-Alle Menschen können diese Artikel im Internet lesen.</p>
+Alle Menschen können diese Artikel im Internet lesen.
+Core Earth News darf diese Artikel vollständig auf seiner Webseite und auf Discord veröffentlichen.
+Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
+Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.</p>
 <p>Ich versichere, dass ich alle nötigen Rechte an den Texten und Bildern des Agenten habe.
 Ich versichere auch, dass ich die Daten anderer Personen, die er enthält, dafür verwenden darf.
 Ich bin mindestens 16 Jahre alt.</p>
@@ -593,7 +605,10 @@ French:
 <p>J’accepte que Core Earth News nomme mon agent dans ses articles sur la campagne : avec son nom, sa
 description, sa faction et ses points d’expérience, et avec un lien vers sa page dans le DCIS.
 Cela vaut pour tous les articles publiés tant que ce consentement existe, quel que soit leur sujet.
-Tout le monde peut lire ces articles sur Internet.</p>
+Tout le monde peut lire ces articles sur Internet.
+Core Earth News peut publier ces articles dans leur intégralité sur son site web et sur Discord.
+Torganized Play ne peut modifier ou retirer des articles sur Discord que tant qu’il a accès aux salons.
+L’existence de cet accès échappe à l’influence de Torganized Play.</p>
 <p>Je garantis que je possède tous les droits nécessaires sur les textes et les images de l’agent.
 Je garantis aussi que je peux utiliser à cette fin les données d’autres personnes qu’il contient.
 J’ai au moins 16 ans.</p>
@@ -609,7 +624,10 @@ Spanish:
 <p>Consiento que Core Earth News nombre a mi operativo en sus artículos sobre la campaña: con su nombre, su
 descripción, su facción y sus puntos de experiencia, y con un enlace a su página en el DCIS.
 Esto se aplica a todos los artículos que se publiquen mientras exista este consentimiento, sea cual sea su tema.
-Cualquier persona puede leer estos artículos en Internet.</p>
+Cualquier persona puede leer estos artículos en Internet.
+Core Earth News puede publicar estos artículos íntegramente en su sitio web y en Discord.
+Torganized Play solo puede modificar o retirar artículos en Discord mientras tenga acceso a los canales.
+Que este acceso exista o no queda fuera de la influencia de Torganized Play.</p>
 <p>Garantizo que tengo todos los derechos necesarios sobre los textos y las imágenes del operativo.
 Garantizo también que puedo usar para ello los datos de otras personas que contiene.
 Tengo al menos 16 años.</p>
@@ -904,6 +922,10 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **Discord** (Discord Inc., USA, or the company named in Discord's privacy policy for your place of residence):
   Discord transmits the interactions to the Bot and delivers its replies. Discord is itself responsible for this.
   Discord also delivers the direct messages of the DCIS (see "Notifications").
+  When Core Earth News publishes an article on Discord, Discord receives the full article with its images.
+  If the article names your operative, this includes the data of the operative: name, description, faction, experience
+  points, and the link to its page in the DCIS.
+  This happens only with your consent (see "Your consent: your operative in Core Earth News").
 * **Mail relay of the operator of the platform**: Delivery of the email notifications of the DCIS to the address in your
   user profile, as a processor under Art. 28 GDPR.
 * **DriveThruRPG** (operator of the DriveThruRPG platform, USA): Recipient of your API key when you sign in to the
@@ -930,6 +952,7 @@ requested (Art. 49(1)(b) GDPR): without a transfer to Discord, the Bot cannot re
 DriveThruRPG, the Torg Codex cannot read your library.
 A direct message of the DCIS is delivered by Discord; the transfer is necessary to notify you about the changes to the
 system and the status changes (Art. 49(1)(b) GDPR, where there is no adequacy decision).
+Articles of Core Earth News that name your operative go to Discord only with your consent (Art. 6(1)(a) GDPR).
 An email goes through the mail relay of the operator of the platform to your mailbox; the provider of your mailbox may
 be in a third country, which we cannot influence.
 

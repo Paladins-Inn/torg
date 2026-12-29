@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  * @param arguments the arguments of the text; the page escapes them.
  */
 public record UserToastRequested(Severity severity, String code, List<String> arguments) {
-    private static final Pattern CODE_PATTERN = Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*");
+    /** Possessive, so a long input needs neither a deep stack nor backtracking. */
+    private static final Pattern CODE_PATTERN = Pattern.compile("[a-z][a-z0-9]*+(?:[.-][a-z0-9]++)*+");
 
     /** The severities of a toast. */
     public enum Severity {

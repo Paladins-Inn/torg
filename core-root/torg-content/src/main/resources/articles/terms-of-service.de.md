@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
 
-Stand: 28. Dezember 2026
+Stand: 29. Dezember 2026
 
 ## § 1 Anbieter und Geltungsbereich
 
@@ -244,6 +244,9 @@ Dafür gilt:
    Den Wortlaut und seine Version enthält die [Datenschutzerklärung](/articles/data-protection).
 1. Die Einwilligung umfasst die Nennung in allen Artikeln, die veröffentlicht werden, solange sie besteht, gleich ob der
    Artikel von dem Agenten, einer Mission, einem Bericht oder einer Notiz an Agenten handelt.
+   Core Earth News darf diese Artikel vollständig auf seiner Webseite und auf Discord veröffentlichen.
+   Torganized Play kann Artikel auf Discord nur ändern oder zurückziehen, solange es Zugriff auf die Kanäle hat.
+   Ob dieser Zugriff besteht, liegt außerhalb des Einflusses von Torganized Play.
    Core Earth News prüft sie bei der Veröffentlichung eines Artikels.
 1. Der Führungsoffizier kann die Einwilligung jederzeit im DCIS widerrufen.
    Ein Admin schaltet sie auf seinen Wunsch aus.

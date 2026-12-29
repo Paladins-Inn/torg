@@ -88,6 +88,14 @@ class RoutingKeyPatternTest {
     }
 
     @Test
+    void aVeryLongRoutingKeyIsCheckedWithoutADeepStack() {
+        String key = "dcis" + ".a".repeat(100_000);
+
+        assertThat(RoutingKeyPattern.isValidRoutingKey(key)).isTrue();
+        assertThat(RoutingKeyPattern.isValidRoutingKey(key + ".")).isFalse();
+    }
+
+    @Test
     void nullIsNoValidRoutingKey() {
         assertThat(RoutingKeyPattern.isValidRoutingKey(null)).isFalse();
     }

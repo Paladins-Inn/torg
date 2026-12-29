@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -60,6 +61,11 @@ public class JpaProfileHistoryPersistenceAdapter implements ProfileHistoryPersis
             return findByProfile(profileId, request);
         }
         return toPage(repository.findByProfileIdAndVisibilityIn(profileId, levels, pageable(request)), request);
+    }
+
+    @Override
+    public Optional<ProfileHistoryEvent> findById(final UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override

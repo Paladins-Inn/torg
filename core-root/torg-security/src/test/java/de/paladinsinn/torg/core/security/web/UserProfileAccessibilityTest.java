@@ -50,7 +50,7 @@ class UserProfileAccessibilityTest {
     @Test
     void theResultListIsNoLiveRegionAndNamesTheNumberFound() {
         var view = new ListView("/up", "", List.of(), false, false, false,
-                List.of(new Row("1", "Jane", "jane", List.of(), "Active", "/up/1")), MIDDLE, false);
+                List.of(new Row("1", "Jane", "jane", List.of(), "Active", "/up/1", List.of())), MIDDLE, false);
 
         var html = render("torg/user-profile/results.jte", Map.of("view", view, "t", EN));
 

@@ -50,6 +50,14 @@ public final class Fixtures {
                 List.of("editors/*")), List.of(ADMIN), ADMIN, List.of(listers));
     }
 
+    /**
+     * @return a role policy with public profiles whose chief editor sees the lean list of every profile.
+     */
+    public static RolePolicy leanPublicPolicy() {
+        return new RolePolicy(catalogue(), Map.of(), List.of(ADMIN), ADMIN, List.of(CHIEF),
+                RolePolicy.Rules.builder().publicProfiles(true).build());
+    }
+
     /** The DCIS base role. */
     public static final String HANDLER = "handler";
     /** The DCIS self-service role besides the handler. */

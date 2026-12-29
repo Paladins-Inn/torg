@@ -5,7 +5,9 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.security.TestListKey;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView;
@@ -35,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UserProfileListViewSwitchTest {
     private static final Paging MIDDLE = new Paging(2, 3, 50, "/up?view=tiles&page=1", "/up?view=tiles&page=3");
     private static final List<Row> ROWS = List.of(new Row("1", "Jane <b>", "jane", List.of("Administrator"), "Active",
-            "/up/1"));
+            "/up/1", List.of()));
     private static final SecurityCaller ADMIN = new SecurityCaller(WebFixtures.ADMIN_ID, WebFixtures.ISSUER, "admin",
             Set.of("admin"));
     private static TemplateEngine engine;
@@ -126,5 +128,37 @@ class UserProfileListViewSwitchTest {
                 .contains("<h1 class=\"h4 mb-4\">").doesNotContain("torg-up-page-header", "btn-group");
         assertThat(render("torg/user-profile/results.jte", Map.of("view", leanTiles, "t", EN)))
                 .contains("torg-up-tiles", "<code>jane</code>").doesNotContain("card-footer", "Active");
+    }
+
+    /** The additional key of the application (ADR-064): the filter, the sort key, the column, and the links keep it. */
+    @Test
+    void theListShowsTheKeyOfTheApplication() {
+        TestListKey key = new TestListKey();
+        var player = WebFixtures.owner("player");
+        var admin = WebFixtures.other("admin");
+        key.labels.put(player.getId(), List.of("Alpha team", "Beta team"));
+        key.labels.put(admin.getId(), List.of("Not shown"));
+        var settings = new UserProfileWebSettings("/user-profile", "app/userProfilePage", "/login", "X-API-Key",
+                "/link", 20, true, true, true);
+        var views = new UserProfileViews(WebFixtures.access(false), WebFixtures.lifetime(), settings, WebFixtures.time(),
+                List.of(key), WebFixtures.CLOCK, WebFixtures.messages());
+        var request = new MockHttpServletRequest("GET", "/user-profile");
+        var chosen = new ProfileListChoice(key, "a", true, List.of("z", "a"));
+
+        ListView view = views.list(request, new UserProfileFilter(null, null, false, false, chosen),
+                new Page<>(List.of(player, admin), 1, 2, 6), ADMIN, EN);
+
+        assertThat(view.rows()).extracting(Row::values).as("only a profile with the role shows its values")
+                .containsExactly(List.of("Alpha team", "Beta team"), List.of());
+        assertThat(view.paging().nextUrl()).contains("team=a", "sort=team");
+        var html = render("torg/user-profile/list.jte", Map.of("view", view, "t", EN));
+        assertThat(html).contains("name=\"team\"", "<option value=\"a\" selected", "name=\"sort\"",
+                "<option value=\"team\" selected", "Alpha team, Beta team").doesNotContain("Not shown");
+        request.setParameter(UserProfileViews.VIEW_PARAMETER, "tiles");
+        ListView tiles = views.list(request, new UserProfileFilter(null, null, false, false,
+                new ProfileListChoice(key, null, false, List.of())), new Page<>(List.of(player, admin), 0, 2, 2), ADMIN, EN);
+        assertThat(render("torg/user-profile/list.jte", Map.of("view", tiles, "t", EN)))
+                .contains("Alpha team, Beta team", "<option value=\"\" selected");
+        assertThat(tiles.listUrl()).doesNotContain("team", "sort");
     }
 }

@@ -9,6 +9,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyNotFoundExcep
 import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryEntryNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ErrorView;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +26,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
  * change 403, a concurrent change 409, and an unreachable identity provider 503. A full page renders the layout view of
  * the application; an HTMX request for a tab gets the error fragment. The messages name no profile.
  */
-@ControllerAdvice(assignableTypes = {UserProfilePagesController.class, UserProfileApiKeyPagesController.class})
+@ControllerAdvice(assignableTypes = {UserProfilePagesController.class, UserProfileApiKeyPagesController.class,
+        UserProfileHistoryChangesController.class})
 @RequiredArgsConstructor
 public class UserProfilePagesExceptionHandler {
     private static final String FRAGMENT = "torg/user-profile/error";
@@ -39,7 +41,8 @@ public class UserProfilePagesExceptionHandler {
      * @param model     the model.
      * @return the error page.
      */
-    @ExceptionHandler({ProfileNotFoundException.class, ApiKeyNotFoundException.class})
+    @ExceptionHandler({ProfileNotFoundException.class, ApiKeyNotFoundException.class,
+            ProfileHistoryEntryNotFoundException.class})
     public String notFound(final RuntimeException exception, final HttpServletRequest request,
                            final HttpServletResponse response, final Model model) {
         return error(HttpStatus.NOT_FOUND, "not-found", request, response, model);

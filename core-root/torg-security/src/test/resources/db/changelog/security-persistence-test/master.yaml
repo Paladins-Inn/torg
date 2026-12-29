@@ -15,3 +15,16 @@ databaseChangeLog:
             tableName: security_probe
             columns:
               - column: {name: id, type: bigint, constraints: {nullable: false, primaryKey: true}}
+  - changeSet:
+      id: 2026-12-29-900-expand
+      author: paladins-inn
+      labels: torg-security-test
+      comment: The values of the additional key of the profile list in the stand-in application.
+      changes:
+        - createTable:
+            tableName: security_value
+            columns:
+              - column: {name: id, type: bigint, autoIncrement: true, constraints: {nullable: false, primaryKey: true}}
+              - column: {name: owner_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: content, type: varchar(64), constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: security_value, baseColumnNames: owner_id, constraintName: security_value_owner_fk, referencedTableName: torg_user_profile, referencedColumnNames: id, onDelete: CASCADE}

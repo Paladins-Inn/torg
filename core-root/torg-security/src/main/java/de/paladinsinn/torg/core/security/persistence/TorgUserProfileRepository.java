@@ -115,4 +115,24 @@ public interface TorgUserProfileRepository extends JpaRepository<TorgUserProfile
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "DELETE FROM torg_user_profile WHERE id IN (:ids)", nativeQuery = true)
     int deleteByIds(@Param("ids") Collection<UUID> ids);
+
+    /**
+     * Deletes the former values of the profiles from the change log (ADR-066).
+     *
+     * @param ids the ids of the profiles; not empty.
+     * @return the number of deleted rows.
+     */
+    @Modifying
+    @Query(value = "DELETE FROM torg_user_profile_aud WHERE id IN (:ids)", nativeQuery = true)
+    int deleteAuditRows(@Param("ids") Collection<UUID> ids);
+
+    /**
+     * Deletes the former roles of the profiles from the change log (ADR-066).
+     *
+     * @param ids the ids of the profiles; not empty.
+     * @return the number of deleted rows.
+     */
+    @Modifying
+    @Query(value = "DELETE FROM torg_user_profile_role_aud WHERE user_profile_id IN (:ids)", nativeQuery = true)
+    int deleteRoleAuditRows(@Param("ids") Collection<UUID> ids);
 }

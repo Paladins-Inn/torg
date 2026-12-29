@@ -17,6 +17,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyCommand;
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyQuery;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryChangeQuery;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
@@ -195,6 +196,11 @@ class TorgSecurityWebAndApiConfigurationTest {
         @Bean
         UserProfileQuery query() {
             return mock(UserProfileQuery.class);
+        }
+
+        @Bean
+        ProfileHistoryChangeQuery historyChanges() {
+            return mock(ProfileHistoryChangeQuery.class);
         }
 
         @Bean

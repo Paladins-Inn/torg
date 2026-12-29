@@ -25,8 +25,7 @@ public final class UserProfileFieldErrors {
     private static final String ATTRIBUTE_ID = "torg-up-attribute-";
     /** The inputs of the fields of the profile; the attributes of the profile extensions derive theirs. */
     private static final Map<String, String> IDS = Map.of("name", "torg-up-name", "timeZone", "torg-up-time-zone",
-            "preferredNotificationChannel", "torg-up-channel", "driveThruRpgApiKey", "torg-up-drivethru-key",
-            "visibility", "torg-up-history-visibility", "data", "torg-up-history-data");
+            "preferredNotificationChannel", "torg-up-channel", "driveThruRpgApiKey", "torg-up-drivethru-key");
     /** The inputs of the fields of an API key. */
     private static final Map<String, String> API_KEY_IDS = Map.of("description", "torg-up-ak-description",
             "roles", "torg-up-ak-roles", "expires", "torg-up-ak-expires", "rateLimit", "torg-up-ak-rate-limit");

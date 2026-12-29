@@ -20,3 +20,19 @@ databaseChangeLog:
       # The preferred notification channel of the user profiles (ADR-055).
       file: 2026-12-27-500-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      # The revisions of the change log (ADR-066), shipped inside the torg-persistence jar, which torg-security depends on.
+      # Absent in the schema tests of the data modules that read only the sources of torg-security; the applications and the
+      # schema images carry it.
+      file: db/changelog/torg-persistence/torg-persistence.changelog.yaml
+      errorIfMissing: false
+  - include:
+      # The audit tables of the user profiles, the revision of their history entries, and their present state (ADR-066).
+      file: 2026-12-28-500-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-501-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-28-502-migrate.yaml
+      relativeToChangelogFile: true

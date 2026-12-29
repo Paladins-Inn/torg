@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
  */
 public record RoutingKeyPattern(String pattern) {
     private static final Pattern WORD = Pattern.compile("[a-z0-9-]+|\\*|#");
-    private static final Pattern ROUTING_KEY = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)+");
+    /** Possessive, so a long input needs neither a deep stack nor backtracking. */
+    private static final Pattern ROUTING_KEY = Pattern.compile("[a-z0-9-]++(?:\\.[a-z0-9-]++)++");
 
     /**
      * Checks the syntax of the pattern.

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.core.security.history;
+package de.paladinsinn.torg.core.persistence.history;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;

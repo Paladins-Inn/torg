@@ -1,0 +1,44 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Test master of the change log (ADR-066): the revisions of torg-persistence and the synthetic tables of the tests with their
+# audit tables.
+databaseChangeLog:
+  - include:
+      file: db/changelog/torg-persistence/torg-persistence.changelog.yaml
+  - changeSet:
+      id: 2026-12-28-900-expand
+      author: paladins-inn
+      labels: torg-persistence-test
+      comment: The synthetic tables of the tests of the change log.
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE sample_object (id uuid PRIMARY KEY, version integer NOT NULL, modified timestamptz, deleted timestamptz,
+                name varchar(255), state varchar(16), secret varchar(255), picture_id uuid, picture_alt varchar(255));
+              CREATE TABLE sample_object_tag (object_id uuid NOT NULL REFERENCES sample_object, tag varchar(255) NOT NULL,
+                PRIMARY KEY (object_id, tag));
+              CREATE TABLE sample_object_member (object_id uuid NOT NULL REFERENCES sample_object, person varchar(255) NOT NULL,
+                state varchar(16), PRIMARY KEY (object_id, person));
+              CREATE TABLE sample_object_line (object_id uuid NOT NULL REFERENCES sample_object, position integer NOT NULL,
+                line varchar(255) NOT NULL, PRIMARY KEY (object_id, position));
+              CREATE TABLE sample_object_text (object_id uuid NOT NULL REFERENCES sample_object, language varchar(255) NOT NULL,
+                text varchar(255), PRIMARY KEY (object_id, language));
+              CREATE TABLE sample_link (owner_id uuid NOT NULL, target varchar(255) NOT NULL, PRIMARY KEY (owner_id, target));
+              CREATE TABLE sample_object_aud (rev bigint NOT NULL REFERENCES torg_revision, id uuid NOT NULL, revtype smallint,
+                deleted timestamptz, name varchar(255), state varchar(16), picture_id uuid, picture_alt varchar(255),
+                deleted_mod boolean, name_mod boolean, state_mod boolean, picture_mod boolean, tags_mod boolean,
+                members_mod boolean, lines_mod boolean, texts_mod boolean, PRIMARY KEY (rev, id));
+              CREATE TABLE sample_object_tag_aud (rev bigint NOT NULL REFERENCES torg_revision, object_id uuid NOT NULL,
+                tag varchar(255) NOT NULL, revtype smallint, PRIMARY KEY (rev, object_id, tag));
+              CREATE TABLE sample_object_member_aud (rev bigint NOT NULL REFERENCES torg_revision, revtype smallint NOT NULL,
+                object_id uuid NOT NULL, setordinal integer NOT NULL, person varchar(255), state varchar(16),
+                PRIMARY KEY (rev, revtype, object_id, setordinal));
+              CREATE TABLE sample_object_line_aud (rev bigint NOT NULL REFERENCES torg_revision, object_id uuid NOT NULL,
+                position integer NOT NULL, line varchar(255) NOT NULL, revtype smallint,
+                PRIMARY KEY (rev, object_id, position, line));
+              CREATE TABLE sample_object_text_aud (rev bigint NOT NULL REFERENCES torg_revision, object_id uuid NOT NULL,
+                language varchar(255) NOT NULL, text varchar(255) NOT NULL, revtype smallint,
+                PRIMARY KEY (rev, object_id, language, text));
+              CREATE TABLE sample_link_aud (rev bigint NOT NULL REFERENCES torg_revision, owner_id uuid NOT NULL,
+                target varchar(255) NOT NULL, revtype smallint, PRIMARY KEY (rev, owner_id, target))

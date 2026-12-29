@@ -19,10 +19,12 @@ import java.util.UUID;
  *                   see it.
  * @param created    when it happened, UTC.
  * @param visibility who reads it: {@code public}, {@code private}, or {@code secret} (ADR-053).
+ * @param hasChanges whether the change log knows what the action changed (ADR-066): the sub-resource {@code changes} of the
+ *                   entry then answers.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record UserProfileHistoryEntryDto(UUID id, String type, String data, UUID creator, String created,
-                                         String visibility) {
+                                         String visibility, boolean hasChanges) {
     /**
      * An entry without visibility.
      *
@@ -34,6 +36,6 @@ public record UserProfileHistoryEntryDto(UUID id, String type, String data, UUID
      */
     public UserProfileHistoryEntryDto(final UUID id, final String type, final String data, final UUID creator,
                                       final String created) {
-        this(id, type, data, creator, created, null);
+        this(id, type, data, creator, created, null, false);
     }
 }

@@ -67,4 +67,8 @@ public class TorgUserProfileHistoryEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility", length = ColumnLengths.VISIBILITY, nullable = false, updatable = false)
     private HistoryVisibility visibility;
+
+    /** The revision of the change in the change log (ADR-066); {@code null} if there is none. */
+    @Column(name = "revision", updatable = false)
+    private Long revision;
 }

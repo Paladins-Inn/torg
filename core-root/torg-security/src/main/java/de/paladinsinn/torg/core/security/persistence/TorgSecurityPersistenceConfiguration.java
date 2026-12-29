@@ -5,8 +5,11 @@
 
 package de.paladinsinn.torg.core.security.persistence;
 
+import de.paladinsinn.torg.core.persistence.history.ChangeLog;
+import de.paladinsinn.torg.core.persistence.history.Revisions;
 import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileChangeLogPort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.application.service.FieldEncryption;
@@ -32,9 +35,9 @@ public class TorgSecurityPersistenceConfiguration {
     @ConditionalOnMissingBean(UserProfilePersistencePort.class)
     JpaUserProfilePersistenceAdapter torgUserProfilePersistenceAdapter(
             final TorgUserProfileRepository repository, final FieldEncryption encryption,
-            final UserProfilePolicy policy) {
+            final UserProfilePolicy policy, final Revisions revisions) {
         return new JpaUserProfilePersistenceAdapter(repository, new UserProfileEntityMapperImpl(), encryption,
-                policy.extensions());
+                policy.extensions(), revisions);
     }
 
     @Bean
@@ -54,5 +57,11 @@ public class TorgSecurityPersistenceConfiguration {
     JpaProfileHistoryPersistenceAdapter torgProfileHistoryPersistenceAdapter(
             final TorgUserProfileHistoryRepository repository) {
         return new JpaProfileHistoryPersistenceAdapter(repository, new ProfileHistoryEntityMapperImpl());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(ProfileChangeLogPort.class)
+    JpaProfileChangeLogAdapter torgProfileChangeLogAdapter(final ChangeLog changeLog) {
+        return new JpaProfileChangeLogAdapter(changeLog);
     }
 }

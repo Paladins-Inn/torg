@@ -8,8 +8,10 @@ package de.paladinsinn.torg.core.security.autoconfigure;
 import de.paladinsinn.torg.core.security.api.UserProfileApiController;
 import de.paladinsinn.torg.core.security.api.UserProfileApiExceptionHandler;
 import de.paladinsinn.torg.core.security.api.UserProfileApiMapper;
+import de.paladinsinn.torg.core.security.api.UserProfileHistoryChangesApiController;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryChangeQuery;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
@@ -42,6 +44,13 @@ public class TorgSecurityApiConfiguration {
             final ObjectProvider<TorgSecurityProperties> properties) {
         return new UserProfileApiController(query, command, lifecycle, access, mapper, callers,
                 properties.getIfAvailable(TorgSecurityProperties::new).getProfile().getDrivethruKey().isEnabled());
+    }
+
+    @Bean
+    UserProfileHistoryChangesApiController torgUserProfileHistoryChangesApiController(
+            final ProfileHistoryChangeQuery query, final ProfileAccess access, final UserProfileApiMapper mapper,
+            final SecurityCallerFactory callers) {
+        return new UserProfileHistoryChangesApiController(query, access, mapper, callers);
     }
 
     @Bean

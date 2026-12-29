@@ -5,9 +5,11 @@
 
 package de.paladinsinn.torg.core.security.persistence;
 
+import de.paladinsinn.torg.core.security.TestListKey;
 import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
@@ -33,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,8 +76,8 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
         Set<String> entities = entityManagerFactory.getMetamodel().getEntities().stream()
                 .map(EntityType::getName).collect(Collectors.toSet());
 
-        assertThat(entities).containsExactlyInAnyOrder("SecurityProbeEntity", "TorgUserProfileEntity",
-                "TorgUserProfileHistoryEntity", "TorgLinkCodeEntity", "TorgApiKeyEntity");
+        assertThat(entities).containsExactlyInAnyOrder("SecurityProbeEntity", "SecurityValueEntity", "TorgUserProfileEntity",
+                "TorgUserProfileHistoryEntity", "TorgLinkCodeEntity", "TorgApiKeyEntity", "TorgRevision");
         assertThat(adapter).isInstanceOf(JpaUserProfilePersistenceAdapter.class);
     }
 
@@ -290,5 +293,49 @@ class UserProfilePersistenceIT extends SecurityPersistenceTestSupport {
                 .as("the entry of the change comes from its event").isOne();
         assertThatThrownBy(() -> adapter.save(stored.withRetentionHold(false, CLOCK)))
                 .isInstanceOf(ConcurrentChangeException.class);
+    }
+
+    private UserProfile team(final String name, final boolean visible, final String role, final String... teams) {
+        UserProfile profile = save(newProfile("syn-" + name, role).toBuilder().name(name).publiclyVisible(visible).build());
+        for (String team : teams) {
+            jdbc.update("INSERT INTO security_value (owner_id, content) VALUES (?, ?)", profile.getId(), team);
+        }
+        return profile;
+    }
+
+    /** The additional key of the application (ADR-064): the database filters and sorts, and the filter of the viewer stays. */
+    @Test
+    void theListFiltersAndSortsByTheKeyOfTheApplication() {
+        TestListKey key = new TestListKey();
+        UserProfile beta = team("anna", true, "player", "a");
+        UserProfile both = team("carl", true, "player", "a", "z");
+        UserProfile alpha = team("Bert", true, "player", "z");
+        UserProfile none = team("adam", true, "player");
+        UserProfile otherRole = team("dora", true, "judge", "z");
+        UserProfile unknown = team("emil", true, "player", "gone");
+        UserProfile hidden = team("fritz", false, "player", "z");
+        ProfileListChoice filter = new ProfileListChoice(key, "z", false, List.of());
+        ProfileListChoice sort = new ProfileListChoice(key, null, true, List.of("z", "a"));
+
+        assertThat(adapter.find(new UserProfileFilter(null, null, false, false, filter), FIRST).content())
+                .as("by name, only with the role").containsExactly(alpha, both, hidden);
+        Page<UserProfile> visible = adapter.find(new UserProfileFilter(null, null, false, false, filter).publicFor(null),
+                FIRST);
+        assertThat(visible.content()).containsExactly(alpha, both);
+        assertThat(visible.totalElements()).as("the count reveals no hidden profile").isEqualTo(2);
+        assertThat(adapter.find(new UserProfileFilter(null, null, false, false,
+                new ProfileListChoice(key, "nobody", true, List.of("z", "a"))), FIRST).content()).isEmpty();
+
+        List<UserProfile> sorted = List.of(alpha, both, hidden, beta, unknown, none, otherRole);
+        assertThat(adapter.find(new UserProfileFilter(null, null, false, false, sort), FIRST).content())
+                .as("the first label, the name, and nobody without a value before the others")
+                .containsExactlyElementsOf(sorted);
+        assertThat(IntStream.range(0, 4).mapToObj(page -> adapter.find(new UserProfileFilter(null, null, false, false, sort),
+                new PageRequest(page, 2)).content()).flatMap(List::stream)).as("stable pages")
+                .containsExactlyElementsOf(sorted);
+        assertThat(adapter.find(new UserProfileFilter(null, null, false, false,
+                new ProfileListChoice(key, null, true, List.of())), FIRST).content())
+                .as("without labels only the existence of a value counts")
+                .containsExactly(beta, alpha, both, unknown, hidden, none, otherRole);
     }
 }

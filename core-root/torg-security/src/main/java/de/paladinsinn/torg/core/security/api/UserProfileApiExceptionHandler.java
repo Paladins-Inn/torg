@@ -9,6 +9,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeExc
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryEntryNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -35,7 +36,8 @@ import java.util.stream.Collectors;
  * the violations, and 503 if the identity provider fails. The messages of the violations follow the language of the
  * request; the codes are language neutral. No message names a profile.
  */
-@RestControllerAdvice(assignableTypes = UserProfileApiController.class)
+@RestControllerAdvice(assignableTypes = {UserProfileApiController.class,
+        UserProfileHistoryChangesApiController.class})
 public class UserProfileApiExceptionHandler {
     /** The bundle of the texts, shared with the profile pages. */
     static final String BUNDLE = "i18n/torg-user-profile";
@@ -65,6 +67,16 @@ public class UserProfileApiExceptionHandler {
     @ExceptionHandler(ProfileNotFoundException.class)
     public ResponseEntity<ProblemDetail> notFound(final ProfileNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "Not Found", "The user profile does not exist.", List.of());
+    }
+
+    /**
+     * @param exception the history entry without changes that the caller may read.
+     * @return 404.
+     */
+    @ExceptionHandler(ProfileHistoryEntryNotFoundException.class)
+    public ResponseEntity<ProblemDetail> entryNotFound(final ProfileHistoryEntryNotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "Not Found",
+                "The history entry does not exist, or its changes are not recorded.", List.of());
     }
 
     /**

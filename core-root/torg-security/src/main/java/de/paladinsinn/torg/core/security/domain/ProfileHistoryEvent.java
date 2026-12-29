@@ -22,9 +22,10 @@ import java.util.UUID;
  * @param data             the details, at most {@value #MAX_DATA_LENGTH} characters; may be {@code null}.
  * @param created          the time of the event.
  * @param visibility       who reads the event; {@code null} for the visibility of the type.
+ * @param revision         the revision of the change in the change log (ADR-066); {@code null} if there is none.
  */
 public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId, ProfileHistoryType type,
-                                  String data, Instant created, HistoryVisibility visibility) {
+                                  String data, Instant created, HistoryVisibility visibility, Long revision) {
     /** The longest data (column {@code data}). */
     public static final int MAX_DATA_LENGTH = 5000;
 
@@ -44,6 +45,23 @@ public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId
         if (visibility == null) {
             visibility = type.defaultVisibility();
         }
+    }
+
+    /**
+     * An event without a revision.
+     *
+     * @param id               the id of the event.
+     * @param profileId        the profile the event belongs to.
+     * @param creatorProfileId the profile of the user who caused the event; {@code null} for the system.
+     * @param type             the type.
+     * @param data             the details; may be {@code null}.
+     * @param created          the time of the event.
+     * @param visibility       who reads the event; {@code null} for the visibility of the type.
+     */
+    public ProfileHistoryEvent(final UUID id, final UUID profileId, final UUID creatorProfileId,
+                               final ProfileHistoryType type, final String data, final Instant created,
+                               final HistoryVisibility visibility) {
+        this(id, profileId, creatorProfileId, type, data, created, visibility, null);
     }
 
     /**
@@ -79,6 +97,6 @@ public record ProfileHistoryEvent(UUID id, UUID profileId, UUID creatorProfileId
      * @return a copy without the creator, for a reader who may not see it (ADR-053).
      */
     public ProfileHistoryEvent withoutCreator() {
-        return new ProfileHistoryEvent(id, profileId, null, type, data, created, visibility);
+        return new ProfileHistoryEvent(id, profileId, null, type, data, created, visibility, revision);
     }
 }

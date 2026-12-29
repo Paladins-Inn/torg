@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
@@ -29,7 +31,6 @@ import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.DetailView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ErrorView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FormView;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Tab;
 import org.junit.jupiter.api.BeforeEach;
@@ -625,13 +626,13 @@ class UserProfilePagesControllerTest {
         var result = mvc.perform(get(BASE + "/" + OWNER_ID + "/history").param("page", "-3")
                 .principal(WebFixtures.ownerUser())).andReturn();
 
-        assertThat(result.getModelAndView().getViewName()).isEqualTo("torg/user-profile/history");
+        assertThat(result.getModelAndView().getViewName()).isEqualTo("torg/history/history");
         HistoryView view = (HistoryView) result.getModelAndView().getModel().get("view");
-        assertThat(view.rows()).extracting(UserProfileViewModels.HistoryRow::type)
+        assertThat(view.rows()).extracting(HistoryRow::type)
                 .containsExactly("Profile locked", "Profile changed");
-        assertThat(view.rows()).extracting(UserProfileViewModels.HistoryRow::byOther).containsExactly(true, false);
-        assertThat(view.paging().previousUrl()).isNull();
-        assertThat(view.paging().nextUrl()).isNull();
+        assertThat(view.rows()).extracting(HistoryRow::author).containsExactly("by another user", null);
+        assertThat(view.paging().newer()).isNull();
+        assertThat(view.paging().older()).isNull();
     }
 
     @Test

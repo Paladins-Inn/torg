@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.core.security.history;
+package de.paladinsinn.torg.core.persistence.history;
 
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import io.micrometer.core.instrument.Counter;
@@ -30,6 +30,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Writes the history entries of the domain events after the commit of the action, in a transaction of their own
@@ -48,6 +49,9 @@ import java.util.function.Predicate;
  *     <li><b>Refused texts.</b> If the database refuses the data and an entry has a text of the user, the writer stores it
  *     with its default text at once, logs a {@code WARN}, and counts it in {@link #DEFAULTED}.</li>
  * </ul>
+ *
+ * <p>The entries of a transaction get the revision that Hibernate Envers wrote in it (ADR-066), so a reader can compare the
+ * object before and after the action.</p>
  *
  * <p>There is no outbox: a stop of the process between the commit and the entry leaves a gap. An entry that must not have
  * a gap is a legal entry, which the recorder of the DCIS writes in the transaction of the action.</p>
@@ -71,6 +75,7 @@ public class HistoryWriter {
     static final Duration BUDGET = Duration.ofMillis(900);
     /** The pause before the first repetition; it doubles with each further one. */
     static final Duration INITIAL_PAUSE = Duration.ofMillis(100);
+    private static final Supplier<Long> NO_REVISION = () -> null;
 
     /** Runs an action in a new transaction. */
     @NonNull
@@ -92,8 +97,12 @@ public class HistoryWriter {
     /** The time in nanoseconds for the measurement of the {@link #BUDGET}. */
     @NonNull
     private final LongSupplier nanoTime;
+    /** Finds the revision of the running action in the change log (ADR-066); its number is known after the commit. */
+    @NonNull
+    @Builder.Default
+    private final Supplier<Supplier<Long>> revisions = () -> NO_REVISION;
     /** The committed entries of the use case that runs in this thread; no value outside of a boundary. */
-    private final ThreadLocal<Deque<HistoryTask>> committed = new ThreadLocal<>();
+    private final ThreadLocal<Deque<Pending>> committed = new ThreadLocal<>();
 
     /**
      * Registers the counters of a kind with the value zero, so that an alert sees the first missing entry.
@@ -114,16 +123,17 @@ public class HistoryWriter {
      */
     public void write(final HistoryTask task) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            store(List.of(task));
+            store(List.of(new Pending(task, NO_REVISION)));
             return;
         }
         // No @TransactionalEventListener: an event publication registry on the class path of an application, for example of
         // Spring Modulith, would store every event of such a listener in the database of the application.
+        Pending pending = new Pending(task, revisions.get());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(final int status) {
                 if (status == STATUS_COMMITTED) {
-                    committed(task);
+                    committed(pending);
                 }
             }
         });
@@ -144,7 +154,7 @@ public class HistoryWriter {
 
     /** Ends the boundary of the outermost use case and writes its committed entries. */
     void close() {
-        Deque<HistoryTask> tasks = committed.get();
+        Deque<Pending> tasks = committed.get();
         committed.remove();
         if (tasks.isEmpty()) {
             return;
@@ -157,8 +167,8 @@ public class HistoryWriter {
         }
     }
 
-    private void committed(final HistoryTask task) {
-        Deque<HistoryTask> tasks = committed.get();
+    private void committed(final Pending task) {
+        Deque<Pending> tasks = committed.get();
         if (tasks == null) {
             handOver(List.of(task));
         } else {
@@ -167,15 +177,15 @@ public class HistoryWriter {
     }
 
     /** The other thread has neither a request nor a security context, and it needs none: the event names the actor. */
-    private void handOver(final Collection<HistoryTask> tasks) {
+    private void handOver(final Collection<Pending> tasks) {
         try {
             executor.execute(() -> store(tasks));
         } catch (RuntimeException rejected) {
-            tasks.forEach(task -> missing(task, rejected, 0));
+            tasks.forEach(pending -> missing(pending.task(), rejected, 0));
         }
     }
 
-    private void store(final Collection<HistoryTask> tasks) {
+    private void store(final Collection<Pending> tasks) {
         Run run = new Run(nanoTime.getAsLong());
         tasks.forEach(run::store);
         if (run.userMisses) {
@@ -217,6 +227,15 @@ public class HistoryWriter {
         return meters.counter(name, KIND, kind);
     }
 
+    /**
+     * The entries of an event with the revision of their action.
+     *
+     * @param task     the entries.
+     * @param revision gives the number of the revision after the commit.
+     */
+    private record Pending(HistoryTask task, Supplier<Long> revision) {
+    }
+
     /** The entries of one action, one event after the other. */
     private final class Run {
         private final long start;
@@ -230,15 +249,16 @@ public class HistoryWriter {
             this.start = start;
         }
 
-        private void store(final HistoryTask task) {
+        private void store(final Pending pending) {
+            HistoryTask task = pending.task();
             Instant time = task.occurredAt().isBefore(next) ? next : task.occurredAt();
             next = time.plus(task.lines().size(), ChronoUnit.MICROS);
-            if (!stored(task, time)) {
+            if (!stored(task, time, pending.revision().get())) {
                 userMisses |= currentUser.test(task.actor());
             }
         }
 
-        private boolean stored(final HistoryTask task, final Instant time) {
+        private boolean stored(final HistoryTask task, final Instant time, final Long revision) {
             if (unreachable != null) {
                 missing(task, unreachable, 0);
                 return false;
@@ -248,7 +268,7 @@ public class HistoryWriter {
             List<HistoryTask.Line> refused = List.of();
             while (true) {
                 try {
-                    transactions.executeWithoutResult(status -> task.store(time));
+                    transactions.executeWithoutResult(status -> task.store(time, revision));
                     defaulted(refused);
                     return true;
                 } catch (RuntimeException failure) {

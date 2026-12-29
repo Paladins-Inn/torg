@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.api;
 
 import de.paladinsinn.torg.core.security.Fixtures;
+import de.paladinsinn.torg.core.security.TestListKey;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
@@ -14,6 +15,7 @@ import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileChanges;
@@ -61,6 +63,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -189,7 +192,7 @@ class UserProfileApiControllerTest {
     @Test
     void theContractIsUsable() {
         assertThat(contract.problems()).isEmpty();
-        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("1.4.0");
+        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("1.6.0");
     }
 
     @Test
@@ -218,6 +221,23 @@ class UserProfileApiControllerTest {
         verify(query).list(filter.capture(), request.capture(), any());
         assertThat(filter.getValue()).isEqualTo(new UserProfileFilter(EDITOR, "Name", true, true));
         assertThat(request.getValue()).isEqualTo(new PageRequest(1, 3));
+    }
+
+    /** The additional key of the application has the same parameters as in the web UI (ADR-064). */
+    @Test
+    void theListTakesTheKeyOfTheApplication() throws Exception {
+        var choice = new ProfileListChoice(new TestListKey(), "a", true, List.of("a"));
+        when(query.listChoice(any(), any())).thenAnswer(call -> {
+            UnaryOperator<String> parameters = call.getArgument(0);
+            assertThat(parameters.apply("team")).isEqualTo("a");
+            assertThat(parameters.apply("sort")).isEqualTo("team");
+            return choice;
+        });
+        when(query.list(any(), any(), any())).thenReturn(new Page<>(List.of(), 0, 20, 0));
+
+        call(get(BASE).param("team", "a").param("sort", "team").accept(MEDIA_TYPE).principal(admin()), 200, null);
+
+        verify(query).list(eq(new UserProfileFilter(null, null, false, false, choice)), any(), any());
     }
 
     @Test

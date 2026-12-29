@@ -31,6 +31,15 @@ class UserToastRequestedTest {
     }
 
     @Test
+    void aVeryLongCodeIsCheckedWithoutADeepStack() {
+        String code = "a" + ".b-1".repeat(100_000);
+
+        assertThat(UserToastRequested.of(UserToastRequested.Severity.INFO, code).code()).isEqualTo(code);
+        assertThatIllegalArgumentException().isThrownBy(() -> UserToastRequested.of(UserToastRequested.Severity.INFO,
+                code + "."));
+    }
+
+    @Test
     void severityAndCodeAreRequired() {
         assertThatNullPointerException().isThrownBy(() -> UserToastRequested.of(null, "a"));
         assertThatNullPointerException().isThrownBy(() -> UserToastRequested.of(UserToastRequested.Severity.SUCCESS, null));

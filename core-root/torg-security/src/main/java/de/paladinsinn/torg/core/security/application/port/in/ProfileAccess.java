@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.application.port.in;
 
+import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension.FragmentViewer;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.RolePolicy;
@@ -94,6 +95,15 @@ public final class ProfileAccess {
      */
     public boolean seesContactData(final SecurityCaller caller, final UserProfile profile) {
         return owns(caller, profile) || isAdmin(caller);
+    }
+
+    /**
+     * @param caller  the viewer.
+     * @param profile the shown profile.
+     * @return the viewer for the decisions of the extensions of the application.
+     */
+    public FragmentViewer viewer(final SecurityCaller caller, final UserProfile profile) {
+        return new FragmentViewer(owns(caller, profile), manages(caller, profile), caller.roles(), profile.getRoles());
     }
 
     /**

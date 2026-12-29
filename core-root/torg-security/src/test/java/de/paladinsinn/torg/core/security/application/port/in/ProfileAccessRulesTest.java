@@ -175,8 +175,8 @@ class ProfileAccessRulesTest {
         assertThat(filter.publicOnly()).isFalse();
         assertThat(filter.ownProfileId()).isNull();
         UserProfileFilter publicOnes = filter.publicFor(OWN_ID);
-        assertThat(publicOnes).isEqualTo(new UserProfileFilter("judge", "x", false, false, true, OWN_ID));
-        assertThat(new UserProfileFilter(null, null, false, false, false, OWN_ID).ownProfileId())
+        assertThat(publicOnes).isEqualTo(new UserProfileFilter("judge", "x", false, false, true, OWN_ID, null));
+        assertThat(new UserProfileFilter(null, null, false, false, false, OWN_ID, null).ownProfileId())
                 .as("only the public filter keeps the own profile").isNull();
     }
 

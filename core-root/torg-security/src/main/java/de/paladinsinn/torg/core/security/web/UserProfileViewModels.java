@@ -79,8 +79,21 @@ public final class UserProfileViewModels {
      * @param status   the label of the state: active, locked, or closed.
      * @param url      the URL of the detail page; {@code null} if the viewer may not open the profile, for example
      *                 after a search by the id.
+     * @param values the labels of the additional key of the application; empty for none.
      */
-    public record Row(String id, String name, String userName, List<String> roles, String status, String url) {
+    public record Row(String id, String name, String userName, List<String> roles, String status, String url,
+                      List<String> values) {
+    }
+
+    /**
+     * The additional filter and sort key of the application (ADR-064).
+     *
+     * @param parameter the request parameter of the filter, also the value of the parameter {@code sort}.
+     * @param label     the label of the filter and of the column.
+     * @param options   the options of the filter; the first shows the profiles with every value.
+     * @param sorted    whether the list sorts by the key.
+     */
+    public record ListKeyView(String parameter, String label, List<Option> options, boolean sorted) {
     }
 
     /**
@@ -100,11 +113,13 @@ public final class UserProfileViewModels {
      * @param listUrl         the URL of the list as table with the same filter; {@code null} without view switch.
      * @param tilesUrl        the URL of the list as tiles with the same filter; {@code null} without view switch.
      * @param idSearch        whether the viewer finds every profile by its complete id in the search field.
+     * @param key the additional filter and sort key of the application; {@code null} for none.
      */
     @SuppressWarnings("java:S107") // the list combines the filter, the rows, and the view switch
     public record ListView(String action, String text, List<Option> roles, boolean mayFilterState,
                            boolean includeLocked, boolean includeClosed, List<Row> rows, Paging paging,
-                           boolean lean, boolean tiles, String listUrl, String tilesUrl, boolean idSearch) {
+                           boolean lean, boolean tiles, String listUrl, String tilesUrl, boolean idSearch,
+                           ListKeyView key) {
         /**
          * A list for a viewer who does not search by id.
          *
@@ -127,7 +142,7 @@ public final class UserProfileViewModels {
                         final List<Row> rows, final Paging paging, final boolean lean, final boolean tiles,
                         final String listUrl, final String tilesUrl) {
             this(action, text, roles, mayFilterState, includeLocked, includeClosed, rows, paging, lean, tiles, listUrl,
-                    tilesUrl, false);
+                    tilesUrl, false, null);
         }
 
         /**
@@ -416,68 +431,6 @@ public final class UserProfileViewModels {
      *                the chosen channel has an address.
      */
     public record ChannelChoice(List<Option> options, boolean invalid, String warning) {
-    }
-
-    /**
-     * An event of the history of a profile.
-     *
-     * @param created    when it happened, formatted in the zone of the user.
-     * @param type       the label of the type.
-     * @param data       the details; never secrets.
-     * @param byOther    whether another user caused it, for example an admin; {@code false} if the viewer may not see
-     *                   the creator.
-     * @param visibility the label of the visibility (ADR-053); {@code null} to show none.
-     */
-    public record HistoryRow(String created, String type, String data, boolean byOther, String visibility) {
-        /**
-         * A row without the label of the visibility.
-         *
-         * @param created when it happened.
-         * @param type    the label of the type.
-         * @param data    the details.
-         * @param byOther whether another user caused it.
-         */
-        public HistoryRow(final String created, final String type, final String data, final boolean byOther) {
-            this(created, type, data, byOther, null);
-        }
-    }
-
-    /**
-     * The form of a manual entry of the history (ADR-053).
-     *
-     * @param action       the URL of the form.
-     * @param visibilities the visibilities that the viewer writes.
-     * @param maxLength    the longest text.
-     * @param csrf         the CSRF token; {@code null} if none.
-     */
-    public record HistoryForm(String action, List<Option> visibilities, int maxLength, Csrf csrf) {
-    }
-
-    /**
-     * The history tab of a profile.
-     *
-     * @param rows   the events of the page, the newest first.
-     * @param paging the pager; its links load the page into the tab.
-     * @param form   the form of a manual entry; {@code null} if the viewer adds none.
-     * @param errors the error messages of the last manual entry.
-     */
-    public record HistoryView(List<HistoryRow> rows, Paging paging, HistoryForm form, List<String> errors) {
-        /**
-         * Copies the errors.
-         */
-        public HistoryView {
-            errors = errors == null ? List.of() : List.copyOf(errors);
-        }
-
-        /**
-         * A history without form.
-         *
-         * @param rows   the events of the page, the newest first.
-         * @param paging the pager.
-         */
-        public HistoryView(final List<HistoryRow> rows, final Paging paging) {
-            this(rows, paging, null, List.of());
-        }
     }
 
     /**

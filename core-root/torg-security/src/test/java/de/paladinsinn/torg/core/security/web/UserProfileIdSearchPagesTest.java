@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.security.web;
 
 import de.paladinsinn.torg.core.security.Fixtures;
+import de.paladinsinn.torg.core.security.TestListKey;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
@@ -75,7 +76,7 @@ class UserProfileIdSearchPagesTest {
         assertThat(view.mayFilterState()).isFalse();
         assertThat(view.rows()).singleElement().satisfies(row -> assertThat(row.url()).isNull());
         ListView tiles = new ListView(view.action(), view.text(), view.roles(), false, false, false, view.rows(),
-                view.paging(), false, true, view.listUrl(), view.tilesUrl(), true);
+                view.paging(), false, true, view.listUrl(), view.tilesUrl(), true, null);
         for (String html : List.of(render(view), render(tiles))) {
             assertThat(html).contains("Syn Hidden", "syn-hidden", "Locked", "Name, user name, or complete UUID")
                     .doesNotContain("href=\"/user-profile/" + PROFILE_ID, "hidden@example.test",
@@ -96,5 +97,23 @@ class UserProfileIdSearchPagesTest {
         assertThat(handler.lean()).isTrue();
         assertThat(handler.idSearch()).isFalse();
         assertThat(render(handler)).contains(">Name or user name<").doesNotContain("UUID");
+    }
+
+    /** Who only finds a profile by its id does not see its values of the additional key either (ADR-064). */
+    @Test
+    void theSearchByIdShowsNoValueOfTheKeyOfTheApplication() {
+        TestListKey key = new TestListKey();
+        UserProfile player = locked().toBuilder().roles(Set.of("player")).build();
+        key.labels.put(PROFILE_ID, List.of("Alpha team"));
+        var settings = new UserProfileWebSettings("/user-profile", "app/userProfilePage", "/login", "X-API-Key",
+                "/link", 20, false, false, true);
+        var views = new UserProfileViews(new ProfileAccess(Fixtures.dcisPolicy(true)), WebFixtures.lifetime(),
+                settings, WebFixtures.time(), List.of(key), WebFixtures.CLOCK, WebFixtures.messages());
+
+        ListView view = views.list(new MockHttpServletRequest("GET", "/user-profile"),
+                new UserProfileFilter(null, PROFILE_ID.toString(), false, false), new Page<>(List.of(player), 0, 20, 1),
+                new SecurityCaller(UUID.randomUUID(), WebFixtures.ISSUER, "sub-orga", Set.of(Fixtures.ORGA)), EN);
+
+        assertThat(view.rows()).singleElement().satisfies(row -> assertThat(row.values()).isEmpty());
     }
 }

@@ -5,7 +5,7 @@ id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
 
 **Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-As of: 28 December 2026
+As of: 29 December 2026
 
 ## § 1 Provider and Scope
 
@@ -236,6 +236,9 @@ The following applies:
    The [Privacy Policy](/articles/data-protection) contains the wording and its version.
 1. The consent covers the naming in all articles that are published while it exists, whether the article is about the
    operative, a mission, a report, or a note to operatives.
+   Core Earth News may publish these articles in full on its website and on Discord.
+   Torganized Play can change or withdraw articles on Discord only as long as it has access to the channels.
+   Whether this access exists is outside the influence of Torganized Play.
    Core Earth News checks it when an article is published.
 1. The handler can withdraw the consent in the DCIS at any time.
    An admin switches it off at the request of the handler.

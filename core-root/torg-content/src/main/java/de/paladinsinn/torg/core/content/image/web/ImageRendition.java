@@ -66,7 +66,9 @@ public record ImageRendition(String boxStyle, String imageStyle) {
     }
 
     static String number(final double value) {
-        String text = String.format(Locale.ROOT, "%.4f", value + 0.0).replaceAll("0+$", "").replaceAll("\\.$", "");
+        String text = String.format(Locale.ROOT, "%.4f", value + 0.0)
+                // The zeros at the end only, from the first one on: a linear search.
+                .replaceAll("(?<!0)0++$", "").replaceAll("\\.$", "");
         return "-0".equals(text) ? "0" : text;
     }
 }

@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Driving port: reading user profiles (ADR-064). {@link ProfileAccess} decides who sees what; the adapters hide the
@@ -37,6 +38,15 @@ public interface UserProfileQuery {
     UserProfile get(UUID id, SecurityCaller caller);
 
     /**
+     * Reads the choice for the additional filter and sort key of the application from a request (ADR-064).
+     *
+     * @param parameters gives the value of a request parameter, or {@code null}.
+     * @param caller     the caller.
+     * @return the choice for {@link UserProfileFilter#choice()}; {@link ProfileListChoice#NONE} without a key or a choice.
+     */
+    ProfileListChoice listChoice(UnaryOperator<String> parameters, SecurityCaller caller);
+
+    /**
      * Lists the profiles. If the text of the filter is a complete id and the caller finds profiles by their id
      * ({@link ProfileAccess#searchesById}), the list holds exactly this profile, whatever its state and visibility and
      * whatever else the filter says; it is empty if no profile has the id. For every other caller, the id is a normal
@@ -46,7 +56,7 @@ public interface UserProfileQuery {
      * @param request the requested page.
      * @param caller  an admin or a manager (every filter), a role of the profile list (active profiles), or, with
      *                public profiles, anybody (active, publicly visible profiles and the own profile).
-     * @return a page of the matching profiles, ordered by name.
+     * @return a page of the matching profiles, ordered by name or by the additional key of the application.
      * @throws ProfileAccessDeniedException if the caller may not list profiles, or asks for locked or closed profiles
      *                                      that only an admin or a manager lists in the list of public profiles.
      */

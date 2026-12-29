@@ -21,9 +21,10 @@ import java.util.regex.Pattern;
  * @param publicOnly    whether only publicly visible profiles are listed, besides the own profile (ADR-056).
  * @param ownProfileId  the own profile of the caller, listed with {@code publicOnly} although it is not public;
  *                      {@code null} for none.
+ * @param choice        the choice for the additional filter and sort key of the application (ADR-064).
  */
 public record UserProfileFilter(String role, String text, boolean includeLocked, boolean includeClosed,
-                                boolean publicOnly, UUID ownProfileId) {
+                                boolean publicOnly, UUID ownProfileId, ProfileListChoice choice) {
     /** Every active profile. */
     public static final UserProfileFilter ACTIVE = new UserProfileFilter(null, null, false, false);
 
@@ -36,6 +37,7 @@ public record UserProfileFilter(String role, String text, boolean includeLocked,
     public UserProfileFilter {
         text = text == null || text.isBlank() ? null : text.strip();
         ownProfileId = publicOnly ? ownProfileId : null;
+        choice = choice == null ? ProfileListChoice.NONE : choice;
     }
 
     /**
@@ -48,7 +50,21 @@ public record UserProfileFilter(String role, String text, boolean includeLocked,
      */
     public UserProfileFilter(final String role, final String text, final boolean includeLocked,
                              final boolean includeClosed) {
-        this(role, text, includeLocked, includeClosed, false, null);
+        this(role, text, includeLocked, includeClosed, ProfileListChoice.NONE);
+    }
+
+    /**
+     * A filter of every profile, publicly visible or not, with the additional key of the application.
+     *
+     * @param role          only profiles with this role; {@code null} for all.
+     * @param text          only profiles whose user name or name contains the text; {@code null} or blank for all.
+     * @param includeLocked whether locked profiles are listed.
+     * @param includeClosed whether closed accounts are listed.
+     * @param choice        the choice for the additional key; {@code null} for none.
+     */
+    public UserProfileFilter(final String role, final String text, final boolean includeLocked,
+                             final boolean includeClosed, final ProfileListChoice choice) {
+        this(role, text, includeLocked, includeClosed, false, null, choice);
     }
 
     /**
@@ -65,6 +81,6 @@ public record UserProfileFilter(String role, String text, boolean includeLocked,
      *         this filter.
      */
     public UserProfileFilter publicFor(final UUID ownProfileId) {
-        return new UserProfileFilter(role, text, false, false, true, ownProfileId);
+        return new UserProfileFilter(role, text, false, false, true, ownProfileId, choice);
     }
 }

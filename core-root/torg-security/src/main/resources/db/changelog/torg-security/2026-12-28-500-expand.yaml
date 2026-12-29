@@ -1,0 +1,89 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The audit tables of the shared user profiles for the change log of Hibernate Envers (ADR-066): one row for each revision of a
+# profile, with a flag <field>_mod for each audited field, and one row for each added or removed role. They hold neither the
+# identity of the user nor contact data, a credential, or an extension attribute. The purge of a profile deletes its rows
+# (ADR-064). Net-new, additive (ADR-011). The changeset waits while the table of the revisions (torg-persistence) is absent.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-500-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-3.2.1
+      # Stable logical path: the changelog is shipped inside the torg-security jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-security/2026-12-28-500-expand.yaml
+      comment: Creates the audit tables of the user profiles (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_revision is missing (torg-persistence not on the classpath); the changeset runs later.
+        - tableExists:
+            tableName: torg_revision
+      changes:
+        - createTable:
+            tableName: torg_user_profile_aud
+            remarks: The former values of the user profiles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: id, type: uuid, constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint, remarks: "0 for a new, 1 for a changed, and 2 for a removed row."}
+              - column: {name: user_name, type: varchar(255)}
+              - column: {name: name, type: varchar(255)}
+              - column: {name: preferred_notification_channel, type: varchar(16)}
+              - column: {name: time_zone, type: varchar(64)}
+              - column: {name: publicly_visible, type: boolean}
+              - column: {name: locked, type: timestamp with time zone}
+              - column: {name: closed_at, type: timestamp with time zone}
+              - column: {name: purge_after, type: timestamp with time zone}
+              - column: {name: retention_hold, type: boolean}
+              - column: {name: user_name_mod, type: boolean}
+              - column: {name: name_mod, type: boolean}
+              - column: {name: preferred_notification_channel_mod, type: boolean}
+              - column: {name: time_zone_mod, type: boolean}
+              - column: {name: publicly_visible_mod, type: boolean}
+              - column: {name: locked_mod, type: boolean}
+              - column: {name: closed_at_mod, type: boolean}
+              - column: {name: purge_after_mod, type: boolean}
+              - column: {name: retention_hold_mod, type: boolean}
+              - column: {name: roles_mod, type: boolean}
+        - addPrimaryKey:
+            tableName: torg_user_profile_aud
+            columnNames: rev, id
+            constraintName: torg_user_profile_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_aud
+            baseColumnNames: rev
+            constraintName: torg_user_profile_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_user_profile_aud
+            indexName: torg_user_profile_aud_id_idx
+            columns:
+              - column: {name: id}
+              - column: {name: rev}
+        - createTable:
+            tableName: torg_user_profile_role_aud
+            remarks: The added and the removed roles of the user profiles.
+            columns:
+              - column: {name: rev, type: bigint, constraints: {nullable: false}}
+              - column: {name: user_profile_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: role, type: varchar(255), constraints: {nullable: false}}
+              - column: {name: revtype, type: smallint}
+        - addPrimaryKey:
+            tableName: torg_user_profile_role_aud
+            columnNames: rev, user_profile_id, role
+            constraintName: torg_user_profile_role_aud_pk
+        - addForeignKeyConstraint:
+            baseTableName: torg_user_profile_role_aud
+            baseColumnNames: rev
+            constraintName: torg_user_profile_role_aud_rev_fk
+            referencedTableName: torg_revision
+            referencedColumnNames: id
+        - createIndex:
+            tableName: torg_user_profile_role_aud
+            indexName: torg_user_profile_role_aud_profile_idx
+            columns:
+              - column: {name: user_profile_id}
+              - column: {name: rev}

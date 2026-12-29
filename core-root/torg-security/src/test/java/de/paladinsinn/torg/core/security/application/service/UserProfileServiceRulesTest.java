@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.application.service;
 
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.MovingClock;
+import de.paladinsinn.torg.core.security.TestListKey;
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
@@ -14,6 +15,7 @@ import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.SignedIn;
@@ -40,6 +42,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -426,5 +429,28 @@ class UserProfileServiceRulesTest {
             return invalid.getViolations().stream().map(Violation::code).toList();
         }
         throw new AssertionError("No violation.");
+    }
+
+    /** The additional key of the application (ADR-064): the choice of a request, and the filter of each viewer keeps it. */
+    @Test
+    void theChoiceForTheKeyOfTheApplicationComesFromTheRequest() {
+        TestListKey key = new TestListKey();
+        UserProfileService extended = new UserProfileService(persistence, history, idp, new UserProfilePolicy(
+                new ProfileExtensions(List.of())), new ProfileAccess(Fixtures.dcisPolicy(true)), List.of(key), clock,
+                UUID::randomUUID, events);
+
+        assertThat(service.listChoice(name -> "x", OWNER)).isSameAs(ProfileListChoice.NONE);
+        assertThat(extended.listChoice(name -> null, OWNER)).isEqualTo(new ProfileListChoice(key, null, false, List.of()));
+        assertThat(extended.listChoice(Map.of("team", " ", "sort", "name")::get, OWNER).value()).isNull();
+        assertThat(extended.listChoice(Map.of("team", " a ", "sort", "team")::get, ANONYMOUS))
+                .isEqualTo(new ProfileListChoice(key, "a", true, List.of("z", "a")));
+        assertThat(key.everyProfile).as("a visitor sees the public profiles only").isFalse();
+        extended.listChoice(Map.of("sort", "team")::get, JUDGE);
+        assertThat(key.everyProfile).isTrue();
+
+        ProfileListChoice choice = extended.listChoice(Map.of("team", "a")::get, OWNER);
+        when(persistence.find(any(), any())).thenReturn(new Page<>(List.of(), 0, 10, 0));
+        extended.list(new UserProfileFilter(null, null, false, false, choice), FIRST, OWNER);
+        verify(persistence).find(new UserProfileFilter(null, null, false, false, true, OWN_ID, choice), FIRST);
     }
 }

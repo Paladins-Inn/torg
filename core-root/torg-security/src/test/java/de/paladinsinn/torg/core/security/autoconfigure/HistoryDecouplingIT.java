@@ -17,7 +17,7 @@ import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersist
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryEvent;
 import de.paladinsinn.torg.core.security.domain.ProfileHistoryType;
 import de.paladinsinn.torg.core.security.domain.event.UserProfileChanged;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import de.paladinsinn.torg.core.security.persistence.SecurityPersistenceTestSupport;
 import de.paladinsinn.torg.core.security.security.UserProfileAuthority;
 import de.paladinsinn.torg.core.securitytest.SecurityPersistenceTestApplication;

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The state of the existing user profiles as their first revision in the change log (ADR-066), so that the first change of a
+# profile has a value before it. The revision has no actor. Changes of an older version of the application after this
+# changeset are not in the change log (rolling update, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-502-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-security that ships the changeset.
+      labels: torg-security-3.2.1
+      # Stable logical path: the changelog is shipped inside the torg-security jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-security/2026-12-28-502-migrate.yaml
+      comment: Starts the change log of the user profiles with their present state (ADR-066).
+      preConditions:
+        - onFail: CONTINUE
+        - onFailMessage: torg_user_profile_aud is missing; the changeset runs later.
+        - tableExists:
+            tableName: torg_user_profile_aud
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO torg_revision (id, created) VALUES (nextval('torg_revision_seq'), now())
+        - sql:
+            comment: Like the first revision of a new object, every field counts as changed.
+            sql: >-
+              INSERT INTO torg_user_profile_aud (rev, id, revtype, user_name, name, preferred_notification_channel,
+              time_zone, publicly_visible, locked, closed_at, purge_after, retention_hold, user_name_mod, name_mod,
+              preferred_notification_channel_mod, time_zone_mod, publicly_visible_mod, locked_mod, closed_at_mod,
+              purge_after_mod, retention_hold_mod, roles_mod) SELECT currval('torg_revision_seq'), id, 0, user_name,
+              name, preferred_notification_channel, time_zone, publicly_visible, locked, closed_at, purge_after,
+              retention_hold, true, true, true, true, true, true, true, true, true, true FROM torg_user_profile
+        - sql:
+            sql: >-
+              INSERT INTO torg_user_profile_role_aud (rev, user_profile_id, role, revtype) SELECT
+              currval('torg_revision_seq'), user_profile_id, role, 0 FROM torg_user_profile_role

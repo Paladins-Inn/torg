@@ -1,0 +1,35 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The revisions of the change log of Hibernate Envers (ADR-066): one row for each transaction that changed an audited object.
+# The audit tables <table>_aud refer to it. Net-new, additive (ADR-011). The sequence hands out single numbers, so the
+# revisions of an object keep the order of its changes with several application instances. Applied changesets are immutable:
+# never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of torg-persistence that ships the changeset.
+      labels: torg-persistence-3.2.1
+      # Stable logical path: the changelog is shipped inside the torg-persistence jar and included by several applications,
+      # so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-persistence/2026-12-28-001-expand.yaml
+      comment: Creates the table of the revisions of the change log (ADR-066).
+      changes:
+        - createSequence:
+            sequenceName: torg_revision_seq
+            dataType: bigint
+            startValue: 1
+            incrementBy: 1
+            cacheSize: 1
+        - createTable:
+            tableName: torg_revision
+            remarks: The revisions of the change log; one for every transaction that changed an audited object.
+            columns:
+              - column: {name: id, type: bigint, constraints: {nullable: false, primaryKey: true, primaryKeyName: torg_revision_pk}}
+              - column: {name: created, type: timestamp with time zone, remarks: "The time of the change.", constraints: {nullable: false}}
+              - column: {name: actor_profile_id, type: uuid, remarks: "The user profile that acted; NULL for a job, for an event, and after the purge of the profile."}
+        - createIndex:
+            tableName: torg_revision
+            indexName: torg_revision_actor_idx
+            columns:
+              - column: {name: actor_profile_id}

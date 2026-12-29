@@ -51,7 +51,8 @@ public class TorgEventsProperties {
     /** {@code first}, {@code last}, {@code next}, an offset, or an interval such as {@code 10m} or {@code 1D}. */
     private static final Pattern STREAM_OFFSET = Pattern.compile("first|last|next|[0-9]+|[0-9]+[YMDhms]");
 
-    private static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    /** Possessive, so a long input needs neither a deep stack nor backtracking. */
+    private static final Pattern NAME = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
 
     /** Switches the broker on or off; if not set, the profile {@code messaging} decides. */
     private Boolean enabled;

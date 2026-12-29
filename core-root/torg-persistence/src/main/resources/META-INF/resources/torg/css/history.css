@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * The shared display of a history (ADR-053, ADR-066, fragment torg/history/history.jte). The colours come from Bootstrap, so
+ * the theme of the application decides them.
+ */
+.torg-history-text,
+.torg-history-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.torg-history-toolbar > .torg-history-add {
+    flex: 1 1 24rem;
+}
+
+.torg-history-changes {
+    white-space: normal;
+}
+
+.torg-history-changes > summary {
+    width: fit-content;
+    cursor: pointer;
+}
+
+@media (min-width: 992px) {
+    .torg-history-toolbar > .torg-history-add:not(:first-child) {
+        border-left: 1px solid var(--bs-border-color);
+        padding-left: 1rem;
+    }
+}
+
+/*
+ * A fixed layout from the medium breakpoint upwards: the date fits into one line, a long name of an author is shortened (the
+ * full name is in the title attribute), and the text takes the rest.
+ */
+@media (min-width: 768px) {
+    .torg-history-table {
+        table-layout: fixed;
+    }
+
+    .torg-history-table .torg-history-date {
+        width: 11.5rem;
+        padding-right: 0.75rem;
+    }
+
+    .torg-history-table .torg-history-type {
+        width: 9rem;
+        overflow-wrap: anywhere;
+    }
+
+    .torg-history-table .torg-history-author {
+        width: 6rem;
+    }
+
+    .torg-history-table td.torg-history-author {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .torg-history-values {
+        table-layout: fixed;
+    }
+}
+
+/*
+ * Narrow screens: every row becomes a block, and every cell shows its column title from data-label. The header row stays
+ * available to assistive technology.
+ */
+@media (max-width: 767.98px) {
+    .torg-history-table > thead,
+    .torg-history-values > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .torg-history-table,
+    .torg-history-table tbody,
+    .torg-history-table tr,
+    .torg-history-table td,
+    .torg-history-table th[scope="row"] {
+        display: block;
+        width: auto;
+    }
+
+    .torg-history-table > tbody > tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .torg-history-table td,
+    .torg-history-table th[scope="row"] {
+        border: 0;
+        padding: 0.15rem 0;
+        overflow-wrap: anywhere;
+    }
+
+    .torg-history-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--bs-secondary-color);
+    }
+}

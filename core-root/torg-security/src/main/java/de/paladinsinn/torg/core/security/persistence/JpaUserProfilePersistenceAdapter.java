@@ -5,16 +5,25 @@
 
 package de.paladinsinn.torg.core.security.persistence;
 
+import de.paladinsinn.torg.core.persistence.history.Revisions;
 import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileListKey;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.application.service.FieldEncryption;
 import de.paladinsinn.torg.core.security.domain.ProfileAttributeDefinition;
 import de.paladinsinn.torg.core.security.domain.ProfileExtensions;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Nulls;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,6 +68,9 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     private final FieldEncryption encryption;
     @NonNull
     private final ProfileExtensions extensions;
+    /** The revisions of the change log (ADR-066), which name the profile that acted. */
+    @NonNull
+    private final Revisions revisions;
 
     @Override
     public Optional<UserProfile> findById(final UUID id) {
@@ -95,7 +107,9 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     @Override
     public Page<UserProfile> find(final UserProfileFilter filter, final PageRequest request) {
         org.springframework.data.domain.Page<TorgUserProfileEntity> page = repository.findAll(matching(filter),
-                org.springframework.data.domain.PageRequest.of(request.page(), request.size(), BY_NAME));
+                org.springframework.data.domain.PageRequest.of(request.page(), request.size(),
+                        // The specification orders by the key of the application itself.
+                        filter.choice().sorted() ? Sort.unsorted() : BY_NAME));
         return new Page<>(page.getContent().stream().map(this::toDomain).toList(), request.page(), request.size(),
                 page.getTotalElements());
     }
@@ -127,8 +141,42 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
                 predicates.add(filter.ownProfileId() == null ? visible
                         : builder.or(visible, builder.equal(root.get("id"), filter.ownProfileId())));
             }
+            ProfileListChoice choice = filter.choice();
+            if (choice.value() != null) {
+                Subquery<Integer> matching = query.subquery(Integer.class);
+                Root<?> link = matching.from(choice.key().entity());
+                predicates.add(builder.exists(matching.select(builder.literal(1)).where(ofProfile(choice.key(), link, root,
+                        builder), builder.equal(link.get(choice.key().valueField()), choice.value()))));
+            }
+            if (choice.sorted() && query.getResultType() == TorgUserProfileEntity.class) {
+                query.orderBy(builder.asc(rank(choice, root, query, builder), Nulls.LAST),
+                        builder.asc(builder.lower(root.get("name"))), builder.asc(root.get("id")));
+            }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    /** The rows of a profile count only while the profile has the role of the key. */
+    private static Predicate ofProfile(final ProfileListKey key, final Root<?> link,
+                                       final Root<TorgUserProfileEntity> profile, final CriteriaBuilder builder) {
+        return builder.and(builder.equal(link.get(key.profileField()), profile.get("id")),
+                builder.isMember(key.role(), profile.<Collection<String>>get("roles")));
+    }
+
+    /** The place of the first value of a profile in the order of the labels; {@code null} without a value. */
+    private static Subquery<Integer> rank(final ProfileListChoice choice, final Root<TorgUserProfileEntity> profile,
+                                          final CriteriaQuery<?> query, final CriteriaBuilder builder) {
+        Subquery<Integer> rank = query.subquery(Integer.class);
+        Root<?> link = rank.from(choice.key().entity());
+        CriteriaBuilder.Case<Integer> place = builder.selectCase();
+        List<String> order = choice.order();
+        for (int index = 0; index < order.size(); index++) {
+            place = place.when(builder.equal(link.get(choice.key().valueField()), order.get(index)), index);
+        }
+        // A value without a label, for example of a deleted faction, comes after the others.
+        Expression<Integer> last = builder.literal(order.size());
+        return rank.select(builder.min(order.isEmpty() ? last : place.otherwise(last)))
+                .where(ofProfile(choice.key(), link, profile, builder));
     }
 
     private static String escaped(final String text) {
@@ -170,7 +218,7 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     public List<UUID> purge(final Instant now) {
         // The due rows stay locked until the commit, so the deleted rows are exactly the reported ones.
         List<UUID> due = repository.lockPurgeDue(now);
-        int purged = due.isEmpty() ? 0 : repository.deleteByIds(due);
+        int purged = due.isEmpty() ? 0 : deleteWithTraces(due);
         log.info("Purged closed user profiles. count={}", purged);
         return List.copyOf(due);
     }
@@ -190,9 +238,18 @@ public class JpaUserProfilePersistenceAdapter implements UserProfilePersistenceP
     @Override
     @Transactional
     public boolean delete(final UUID id) {
-        int deleted = repository.deleteByIds(List.of(id));
+        int deleted = deleteWithTraces(List.of(id));
         log.debug("Deleted a user profile. id={}, deleted={}", id, deleted);
         return deleted > 0;
+    }
+
+    /** Deletes the profiles and everything that the change log knows about them (ADR-066), in one transaction. */
+    private int deleteWithTraces(final List<UUID> ids) {
+        int deleted = repository.deleteByIds(ids);
+        int values = repository.deleteAuditRows(ids) + repository.deleteRoleAuditRows(ids);
+        log.debug("Deleted the former values of user profiles. rows={}, actions={}", values,
+                revisions.removeActors(ids));
+        return deleted;
     }
 
     private UserProfile toDomain(final TorgUserProfileEntity entity) {

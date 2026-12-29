@@ -43,6 +43,23 @@
             @endfor
         </select>
     </div>
+    @if(view.key() != null)
+        <div class="col-sm-3">
+            <label class="form-label" for="torg-up-key">${view.key().label()}</label>
+            <select class="form-select" id="torg-up-key" name="${view.key().parameter()}">
+                @for(var option : view.key().options())
+                    <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                @endfor
+            </select>
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label" for="torg-up-sort">${t.text("user-profile.sort.label")}</label>
+            <select class="form-select" id="torg-up-sort" name="sort">
+                <option value="" selected="${!view.key().sorted()}">${t.text("user-profile.field.name")}</option>
+                <option value="${view.key().parameter()}" selected="${view.key().sorted()}">${view.key().label()}</option>
+            </select>
+        </div>
+    @endif
     @if(view.mayFilterState())
         <div class="col-sm-3">
             <div class="form-check">

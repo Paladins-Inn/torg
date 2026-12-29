@@ -27,6 +27,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -42,8 +44,12 @@ import java.util.UUID;
  * {@link EncryptedStringConverter} (ADR-009); the adapter encrypts the attributes that the extensions mark as
  * encrypted. The schema comes from the configuration, never from the entity (ADR-047). Equality uses the id only;
  * {@link #toString()} shows no personal data.
+ *
+ * <p>The change log keeps the former values (ADR-066), but never the identity, contact data, a credential, or an extension
+ * attribute, which may be encrypted. The purge of a profile deletes its audit rows.</p>
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(
         name = "torg_user_profile",
         uniqueConstraints = {
@@ -70,17 +76,21 @@ public class TorgUserProfileEntity {
     @ToString.Include
     private Long version;
 
+    @NotAudited
     @Column(name = "created", nullable = false, updatable = false)
     private Instant created;
 
+    @NotAudited
     @Column(name = "modified", nullable = false)
     private Instant modified;
 
     /** The OpenID Connect issuer; with the subject the immutable identity of the user. */
+    @NotAudited
     @Column(name = "issuer", length = ColumnLengths.ISSUER, nullable = false, updatable = false)
     private String issuer;
 
     /** The OpenID Connect subject, the user id at the identity provider. */
+    @NotAudited
     @Column(name = "subject", length = ColumnLengths.NAME, nullable = false, updatable = false)
     private String subject;
 
@@ -91,20 +101,24 @@ public class TorgUserProfileEntity {
     private String name;
 
     /** Encrypted (ADR-009). */
+    @NotAudited
     @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "email", length = ColumnLengths.EMAIL)
     private String email;
 
     /** Encrypted (ADR-009). */
+    @NotAudited
     @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "discord_id", length = ColumnLengths.DISCORD_ID)
     private String discordId;
 
     /** The keyed digest of the Discord id; unique, because the encrypted values differ for the same id. */
+    @NotAudited
     @Column(name = "discord_id_digest", length = ColumnLengths.DIGEST)
     private String discordIdDigest;
 
     /** Encrypted (ADR-009). */
+    @NotAudited
     @Convert(converter = EncryptedStringConverter.class)
     @Column(name = "drivethru_api_key", length = ColumnLengths.DRIVETHRU_API_KEY)
     private String driveThruRpgApiKey;
@@ -126,6 +140,7 @@ public class TorgUserProfileEntity {
     @ToString.Include
     private Set<String> roles = new HashSet<>();
 
+    @NotAudited
     @Column(name = "roles_verified")
     private Instant rolesVerified;
 
@@ -145,6 +160,7 @@ public class TorgUserProfileEntity {
     private boolean retentionHold;
 
     /** The values of the extensions by name; encrypted values hold the stored form of the encryption. */
+    @NotAudited
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_user_profile_attribute", joinColumns = @JoinColumn(name = "user_profile_id"))
     @MapKeyColumn(name = "name", length = ColumnLengths.ATTRIBUTE_NAME, nullable = false)

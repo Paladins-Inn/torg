@@ -14,8 +14,10 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyCommand;
 import de.paladinsinn.torg.core.security.application.port.in.ApiKeyQuery;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryChangeQuery;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileChangeExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
@@ -24,6 +26,7 @@ import de.paladinsinn.torg.core.security.security.SecurityCallerFactory;
 import de.paladinsinn.torg.core.security.web.OwnProfiles;
 import de.paladinsinn.torg.core.security.web.RoleScopeNames;
 import de.paladinsinn.torg.core.security.web.UserProfileApiKeyPagesController;
+import de.paladinsinn.torg.core.security.web.UserProfileHistoryChangesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesController;
 import de.paladinsinn.torg.core.security.web.UserProfilePagesExceptionHandler;
 import de.paladinsinn.torg.core.security.web.UserProfileToastListener;
@@ -88,6 +91,16 @@ public class TorgSecurityWebConfiguration {
             final AccountLifecycle lifecycle, final ProfileAccess access, final SecurityCallerFactory callers,
             final UserProfileViews views, final UserProfileWebSettings settings) {
         return new UserProfilePagesController(query, command, discord, lifecycle, access, callers, views, settings);
+    }
+
+    @Bean
+    @SuppressWarnings("java:S107") // the controller uses the ports, the formats, and the extensions
+    UserProfileHistoryChangesController torgUserProfileHistoryChangesController(
+            final ProfileHistoryChangeQuery query, final UserProfileQuery profiles, final ProfileAccess access,
+            final SecurityCallerFactory callers, final UserTime time, final ObjectProvider<RoleScopeNames> scopeNames,
+            final ObjectProvider<ProfileChangeExtension> extensions) {
+        return new UserProfileHistoryChangesController(query, profiles, access, callers, time,
+                scopeNames.getIfAvailable(() -> RoleScopeNames.NONE), extensions.orderedStream().toList());
     }
 
     @Bean

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -44,6 +45,14 @@ public interface ProfileExtension {
      */
     default List<ProfilePageFragment> fragments(final FragmentViewer viewer) {
         return fragments().stream().filter(fragment -> viewer.manages() || fragment.publicTab()).toList();
+    }
+
+    /**
+     * @return the additional filter and sort key of the profile list; none by default. The first extension with a key
+     *         gives it.
+     */
+    default Optional<ProfileListKey> listKey() {
+        return Optional.empty();
     }
 
     /**

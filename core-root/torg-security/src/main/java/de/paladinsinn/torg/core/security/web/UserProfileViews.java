@@ -7,12 +7,20 @@ package de.paladinsinn.torg.core.security.web;
 
 import de.paladinsinn.torg.core.i18n.time.TimeZones;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryForm;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryOption;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryPaging;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryRow;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryTexts;
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.application.port.in.IssuedLinkCode;
 import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileListKey;
 import de.paladinsinn.torg.core.security.domain.ApiKey;
 import de.paladinsinn.torg.core.security.domain.ApiKeyLifetime;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
@@ -40,9 +48,7 @@ import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Fact;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FamilyChoice;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FormView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.FragmentContext;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryForm;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryRow;
-import de.paladinsinn.torg.core.security.web.UserProfileViewModels.HistoryView;
+import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListKeyView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.ListView;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Option;
 import de.paladinsinn.torg.core.security.web.UserProfileViewModels.Paging;
@@ -72,6 +78,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Builds the view models of the shared profile pages (ADR-064) from the domain objects: only the values that the
@@ -91,6 +98,12 @@ public class UserProfileViews {
     public static final String TAB_API_KEYS = "api-keys";
     /** The tab of the history. */
     public static final String TAB_HISTORY = "history";
+    /** The end of the path of the changed values of a history entry. */
+    static final String CHANGES = "changes";
+    /** The id of the history fragment. */
+    private static final String HISTORY_ID = "torg-up-history";
+    private static final String FIELD_VISIBILITY = "visibility";
+    private static final String VISIBILITY = "user-profile.history.visibility.";
     /** The path segment of the tabs of the profile extensions. */
     public static final String EXTENSION_TABS = "tabs";
     /** The query parameter of the view of the profile list. */
@@ -198,9 +211,14 @@ public class UserProfileViews {
         RolePolicy rolePolicy = access.policy();
         rolePolicy.catalogue().fixedRoles().stream().sorted()
                 .forEach(role -> roles.add(new Option(role, t.role(role), role.equals(filter.role()))));
+        ProfileListKey key = extensions.stream().map(ProfileExtension::listKey).flatMap(Optional::stream).findFirst()
+                .orElse(null);
+        Map<UUID, List<String>> values = key == null ? Map.of() : key.labels(found.content().stream()
+                .filter(profile -> access.sees(caller, profile) && profile.getRoles().contains(key.role()))
+                .map(UserProfile::getId).toList());
         List<Row> rows = found.content().stream().map(profile -> new Row(profile.getId().toString(),
                 profile.getName(), profile.getUserName(), roleLabels(profile.getRoles(), t), status(profile, t),
-                access.sees(caller, profile) ? profile(request, profile.getId()) : null)).toList();
+                access.sees(caller, profile) ? profile(request, profile.getId()) : null, values.getOrDefault(profile.getId(), List.of()))).toList();
         boolean tiles = settings.viewSwitch() && VIEW_TILES.equals(request.getParameter(VIEW_PARAMETER));
         IntFunction<String> pageUrl = page -> filtered(action, filter, tiles).queryParam("page", page).encode()
                 .build().toUriString();
@@ -208,12 +226,32 @@ public class UserProfileViews {
         String tilesUrl = settings.viewSwitch() ? filtered(action, filter, true).encode().build().toUriString() : null;
         return new ListView(action, filter.text() == null ? "" : filter.text(), roles, admin,
                 filter.includeLocked(), filter.includeClosed(), rows, paging(found, pageUrl), lean, tiles, listUrl,
-                tilesUrl, idSearch);
+                tilesUrl, idSearch, keyView(key, filter, caller, t));
+    }
+
+    private ListKeyView keyView(final ProfileListKey key, final UserProfileFilter filter, final SecurityCaller caller,
+                                final UserProfileTexts t) {
+        if (key == null) {
+            return null;
+        }
+        String chosen = filter.choice().value();
+        List<Option> options = new ArrayList<>();
+        options.add(new Option("", label(key.allKey(), t), chosen == null));
+        key.choices(access.listsProfiles(caller), chosen).forEach(choice ->
+                options.add(new Option(choice.value(), choice.label(), choice.value().equals(chosen))));
+        return new ListKeyView(key.parameter(), label(key.labelKey(), t), options, filter.choice().sorted());
     }
 
     private static UriComponentsBuilder filtered(final String action, final UserProfileFilter filter,
                                                  final boolean tiles) {
-        return UriComponentsBuilder.fromUriString(action)
+        ProfileListChoice choice = filter.choice();
+        UriComponentsBuilder url = UriComponentsBuilder.fromUriString(action);
+        if (choice.key() != null) {
+            url.queryParamIfPresent(choice.key().parameter(), Optional.ofNullable(choice.value()))
+                    .queryParamIfPresent(ProfileListChoice.SORT, choice.sorted() ? Optional.of(choice.key().parameter())
+                            : Optional.empty());
+        }
+        return url
                 .queryParamIfPresent("text", Optional.ofNullable(filter.text()))
                 .queryParamIfPresent("role", Optional.ofNullable(filter.role()))
                 .queryParamIfPresent("includeLocked", filter.includeLocked() ? Optional.of(true)
@@ -560,7 +598,7 @@ public class UserProfileViews {
      */
     public HistoryView history(final HttpServletRequest request, final UUID id, final Page<ProfileHistoryEvent> found,
                                final UserProfileTexts t) {
-        return history(request, id, found, Set.of(), List.of(), t);
+        return history(request, id, found, Set.of(), null, List.of(), t);
     }
 
     /**
@@ -568,29 +606,44 @@ public class UserProfileViews {
      * @param id           the id of the profile.
      * @param found        the page of the events that the viewer reads.
      * @param visibilities the visibilities of the manual entries that the viewer adds; empty for none.
-     * @param errors       the error messages of the last manual entry.
+     * @param data         the text to show again in the form; {@code null} for none.
+     * @param violations   the violated rules of the last manual entry.
      * @param t            the texts.
      * @return the history view; it labels the visibility of the entries if the viewer adds manual entries or reads
      *         entries of more than one visibility.
      */
     @SuppressWarnings("java:S107") // the page, the form, and its errors
     public HistoryView history(final HttpServletRequest request, final UUID id, final Page<ProfileHistoryEvent> found,
-                               final Set<HistoryVisibility> visibilities, final List<String> errors,
-                               final UserProfileTexts t) {
-        String base = profile(request, id) + "/" + TAB_HISTORY;
-        String url = base + "?page=";
+                               final Set<HistoryVisibility> visibilities, final String data,
+                               final List<Violation> violations, final UserProfileTexts t) {
+        String url = profile(request, id) + "/" + TAB_HISTORY;
         boolean labels = !visibilities.isEmpty() || access.policy().rules().publicProfiles();
-        HistoryForm form = visibilities.isEmpty() ? null : new HistoryForm(base,
-                Arrays.stream(HistoryVisibility.values()).filter(visibilities::contains)
-                        .map(visibility -> new Option(visibility.slug(),
-                                t.text("user-profile.history.visibility." + visibility.slug()),
-                                visibility == HistoryVisibility.PUBLIC))
-                        .toList(), ProfileHistoryEvent.MAX_DATA_LENGTH, csrf(request));
-        return new HistoryView(found.content().stream().map(event -> new HistoryRow(format(event.created()),
-                t.text("user-profile.history.type." + event.type().name()), event.data(),
-                event.creatorProfileId() != null && !event.creatorProfileId().equals(id),
-                labels ? t.text("user-profile.history.visibility." + event.visibility().slug()) : null)).toList(),
-                paging(found, page -> url + page), form, errors);
+        return HistoryView.builder().id(HISTORY_ID).t(HistoryTexts.forLocale(t.locale())).url(url)
+                .form(visibilities.isEmpty() ? null : historyForm(request, visibilities, data, violations, t))
+                .rows(found.content().stream().map(event -> HistoryRow.builder().date(format(event.created()))
+                        .type(t.text("user-profile.history.type." + event.type().name()))
+                        .badge(labels ? t.text(VISIBILITY + event.visibility().slug()) : null)
+                        .author(event.creatorProfileId() != null && !event.creatorProfileId().equals(id)
+                                ? t.text("user-profile.history.by-other") : null)
+                        .parts(event.data() == null ? List.of() : HistoryRow.Part.plain(event.data()))
+                        .changesUrl(event.revision() == null ? null : url + "/" + event.id() + "/" + CHANGES).build())
+                        .toList())
+                .paging(HistoryPaging.of(found.page() + 1, found.totalPages(), page -> url + "?page=" + page)).build();
+    }
+
+    private HistoryForm historyForm(final HttpServletRequest request, final Set<HistoryVisibility> visibilities,
+                                    final String data, final List<Violation> violations, final UserProfileTexts t) {
+        Csrf csrf = csrf(request);
+        List<String> messages = messages(violations, t);
+        return HistoryForm.builder().typeName(FIELD_VISIBILITY)
+                .types(Arrays.stream(HistoryVisibility.values()).filter(visibilities::contains)
+                        .map(visibility -> new HistoryOption(visibility.slug(), t.text(VISIBILITY + visibility.slug()),
+                                visibility == HistoryVisibility.PUBLIC)).toList())
+                .maxLength(ProfileHistoryEvent.MAX_DATA_LENGTH).csrfName(csrf == null ? null : csrf.parameterName())
+                .csrfToken(csrf == null ? null : csrf.token()).data(data)
+                .errors(IntStream.range(0, messages.size()).mapToObj(i -> new HistoryForm.Error(
+                        FIELD_VISIBILITY.equals(violations.get(i).field()) ? HistoryForm.TYPE : HistoryForm.DATA,
+                        messages.get(i))).toList()).build();
     }
 
     // ---- API keys ----

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.core.security.history;
+package de.paladinsinn.torg.core.persistence.history;
 
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -146,7 +146,7 @@ class HistoryWriterTest {
         }
 
         @Override
-        public void store(final Instant first) {
+        public void store(final Instant first, final Long revision) {
             if (!failures.isEmpty()) {
                 elapsed += Duration.ofMillis(1).toNanos();
                 throw failures.removeFirst();
@@ -333,9 +333,9 @@ class HistoryWriterTest {
             elapsed = 0;
             writer.write(new Task("slow", failures(1)) {
                 @Override
-                public void store(final Instant first) {
+                public void store(final Instant first, final Long revision) {
                     elapsed += Duration.ofSeconds(2).toNanos();
-                    super.store(first);
+                    super.store(first, revision);
                 }
             });
             writer.write(new Task("next"));
@@ -419,7 +419,7 @@ class HistoryWriterTest {
             }
 
             @Override
-            public void store(final Instant time) {
+            public void store(final Instant time, final Long revision) {
                 // nothing to store
             }
         }.dropUserText()).as("the default").isEmpty();

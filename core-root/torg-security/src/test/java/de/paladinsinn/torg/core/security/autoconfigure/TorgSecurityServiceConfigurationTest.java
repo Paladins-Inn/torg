@@ -13,6 +13,7 @@ import de.paladinsinn.torg.core.security.application.port.in.ApiKeyQuery;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileHistoryChangeQuery;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
@@ -20,6 +21,7 @@ import de.paladinsinn.torg.core.security.application.port.out.ApiKeyPersistenceP
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.port.out.LinkCodePersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileChangeLogPort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.application.service.AccountLifecycleService;
@@ -96,6 +98,7 @@ class TorgSecurityServiceConfigurationTest {
             assertThat(context.getBean(ApiKeyCommand.class)).isSameAs(keys);
             assertThat(context.getBean(ApiKeyLogin.class)).isSameAs(keys);
 
+            assertThat(AopUtils.isCglibProxy(context.getBean(ProfileHistoryChangeQuery.class))).isTrue();
             assertThat(AopUtils.isCglibProxy(context.getBean(DiscordLink.class))).isTrue();
             assertThat(context.getBean(DiscordLink.class)).isInstanceOf(DiscordLinkService.class);
             assertThat(AopUtils.isCglibProxy(context.getBean(AccountLifecycle.class))).isTrue();
@@ -189,6 +192,11 @@ class TorgSecurityServiceConfigurationTest {
         @Bean
         ProfileHistoryPersistencePort historyPersistence() {
             return mock(ProfileHistoryPersistencePort.class);
+        }
+
+        @Bean
+        ProfileChangeLogPort changeLog() {
+            return mock(ProfileChangeLogPort.class);
         }
 
         @Bean

@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.security.web;
 
+import de.paladinsinn.torg.core.persistence.history.web.HistoryView;
 import de.paladinsinn.torg.core.security.application.port.in.AccountLifecycle;
 import de.paladinsinn.torg.core.security.application.port.in.DiscordLink;
 import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
@@ -68,7 +69,7 @@ public class UserProfilePagesController {
     /** One profile by its id. */
     static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
     private static final String VIEW_RESULTS = "torg/user-profile/results";
-    private static final String VIEW_HISTORY = "torg/user-profile/history";
+    private static final String VIEW_HISTORY = HistoryView.VIEW;
     private static final String ATTRIBUTE = "attribute.";
     /** The marker of the check box of the public visibility in the edit form. */
     private static final String VISIBILITY_OFFERED = "_publiclyVisible";
@@ -108,7 +109,7 @@ public class UserProfilePagesController {
             final Model model) {
         SecurityCaller caller = callers.from(authentication);
         UserProfileFilter filter = new UserProfileFilter(role == null || role.isBlank() ? null : role.strip(), text,
-                includeLocked, includeClosed);
+                includeLocked, includeClosed, query.listChoice(request::getParameter, caller));
         var found = query.list(filter, new PageRequest(Math.max(page, 1) - 1, settings.pageSize()), caller);
         UserProfileTexts t = texts();
         var view = views.list(request, filter, found, caller, t);
@@ -491,7 +492,7 @@ public class UserProfilePagesController {
             final HttpServletRequest request,
             final Model model) {
         SecurityCaller caller = callers.from(authentication);
-        return historyFragment(model, request, id, Math.max(page, 1) - 1, caller, List.of());
+        return historyFragment(model, request, id, Math.max(page, 1) - 1, caller, null, List.of());
     }
 
     /**
@@ -519,22 +520,20 @@ public class UserProfilePagesController {
         SecurityCaller caller = callers.from(authentication);
         try {
             command.addHistoryEntry(id, HistoryVisibility.ofSlug(visibility).orElse(null), data, caller);
-            return historyFragment(model, request, id, 0, caller, List.of());
+            return historyFragment(model, request, id, 0, caller, null, List.of());
         } catch (InvalidProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            model.addAttribute(UserProfileFieldErrors.ATTRIBUTE, views.fieldErrors(invalid.getViolations(), texts()));
-            return historyFragment(model, request, id, 0, caller, views.messages(invalid.getViolations(), texts()));
+            return historyFragment(model, request, id, 0, caller, data, invalid.getViolations());
         }
     }
 
     @SuppressWarnings("java:S107") // the fragment combines the page, the viewer, and the errors of the form
     private String historyFragment(final Model model, final HttpServletRequest request, final UUID id,
-                                   final int page, final SecurityCaller caller, final List<String> errors) {
-        UserProfileTexts t = texts();
+                                   final int page, final SecurityCaller caller, final String data,
+                                   final List<Violation> violations) {
         model.addAttribute("view", views.history(request, id,
                 query.history(id, new PageRequest(page, settings.pageSize()), caller),
-                query.manualHistoryVisibilities(id, caller), errors, t));
-        model.addAttribute("t", t);
+                query.manualHistoryVisibilities(id, caller), data, violations, texts()));
         return VIEW_HISTORY;
     }
 

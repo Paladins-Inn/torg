@@ -109,6 +109,9 @@ class ImageFramingWebTest {
                 null, 1).imageStyle()).endsWith("object-position:10% 90%;");
         assertThat(ImageRendition.number(-0.00001)).isEqualTo("0");
         assertThat(ImageRendition.number(12.5)).isEqualTo("12.5");
+        assertThat(ImageRendition.number(100)).isEqualTo("100");
+        assertThat(ImageRendition.number(10.0203)).isEqualTo("10.0203");
+        assertThat(ImageRendition.number(0.1)).isEqualTo("0.1");
     }
 
     @Test

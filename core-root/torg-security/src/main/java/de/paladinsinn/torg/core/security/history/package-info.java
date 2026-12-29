@@ -4,8 +4,7 @@
  */
 
 /**
- * Writes the history from the domain events, apart from the actions (ADR-053): an action commits first, and its entries
- * follow in a transaction of their own. {@code HistoryWriter} does this for every application; the recorder of the
- * user profiles uses it here, and the DCIS uses it for its data objects.
+ * Writes the history of the user profiles from their events, apart from the actions (ADR-053): the
+ * {@code HistoryWriter} of {@code torg-persistence} stores the entries after the commit of the change.
  */
 package de.paladinsinn.torg.core.security.history;

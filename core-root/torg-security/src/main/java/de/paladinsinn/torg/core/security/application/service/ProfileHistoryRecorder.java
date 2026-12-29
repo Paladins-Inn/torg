@@ -79,6 +79,17 @@ public class ProfileHistoryRecorder {
      * @param time  the time of the entry.
      */
     public void store(final ProfileHistoryEvent entry, final Instant time) {
+        store(entry, time, null);
+    }
+
+    /**
+     * Stores an entry like {@link #store(ProfileHistoryEvent, Instant)}, with the revision of the change.
+     *
+     * @param entry    the entry of a change.
+     * @param time     the time of the entry.
+     * @param revision the revision of the change log (ADR-066); {@code null} if the change has none.
+     */
+    public void store(final ProfileHistoryEvent entry, final Instant time, final Long revision) {
         Set<UUID> profiles = new TreeSet<>(Set.of(entry.profileId()));
         if (entry.creatorProfileId() != null) {
             profiles.add(entry.creatorProfileId());
@@ -91,7 +102,7 @@ public class ProfileHistoryRecorder {
         UUID creator = entry.creatorProfileId() == null || purged.contains(entry.creatorProfileId()) ? null
                 : entry.creatorProfileId();
         history.append(new ProfileHistoryEvent(entry.id(), entry.profileId(), creator, entry.type(), entry.data(), time,
-                entry.visibility()));
+                entry.visibility(), revision));
         log.debug("Recorded history of a user profile. profile={}, type={}", entry.profileId(), entry.type());
     }
 

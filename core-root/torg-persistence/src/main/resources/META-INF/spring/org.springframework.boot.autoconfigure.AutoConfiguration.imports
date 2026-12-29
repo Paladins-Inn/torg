@@ -1,2 +1,4 @@
+de.paladinsinn.torg.core.persistence.TorgChangelogAutoConfiguration
+de.paladinsinn.torg.core.persistence.TorgHistoryAutoConfiguration
 de.paladinsinn.torg.core.persistence.TorgPersistenceAutoConfiguration
 de.paladinsinn.torg.core.persistence.UseCaseTransactionAutoConfiguration

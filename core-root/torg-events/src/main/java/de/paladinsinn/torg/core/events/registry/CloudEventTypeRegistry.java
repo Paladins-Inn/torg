@@ -25,9 +25,12 @@ import java.util.regex.Pattern;
  * event do.</p>
  */
 public final class CloudEventTypeRegistry {
-    /** de.paladinsinn.torg.&lt;system&gt;.&lt;area&gt;.&lt;event&gt;.v&lt;N&gt;. */
-    private static final Pattern TYPE =
-            Pattern.compile("de\\.paladinsinn\\.torg\\.[a-z0-9-]+\\.[a-z0-9-]+(\\.[a-z0-9-]+)+\\.v[1-9][0-9]*");
+    /**
+     * de.paladinsinn.torg.&lt;system&gt;.&lt;area&gt;.&lt;event&gt;.v&lt;N&gt;. The repetition is possessive, so a long input needs neither
+     * a deep stack nor backtracking; the look-ahead leaves the version at the end.
+     */
+    static final Pattern TYPE = Pattern.compile("de\\.paladinsinn\\.torg\\.[a-z0-9-]++\\.[a-z0-9-]++"
+            + "(?:\\.(?!v[1-9][0-9]*+\\z)[a-z0-9-]++)++\\.v[1-9][0-9]*+");
 
     private final Map<String, EventTypeDescriptor> byType = new LinkedHashMap<>();
     private final Map<Class<?>, EventTypeDescriptor> byClass = new LinkedHashMap<>();

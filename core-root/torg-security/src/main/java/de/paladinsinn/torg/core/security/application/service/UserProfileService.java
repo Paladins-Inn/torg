@@ -13,6 +13,7 @@ import de.paladinsinn.torg.core.security.application.port.in.Page;
 import de.paladinsinn.torg.core.security.application.port.in.PageRequest;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccess;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileAccessDeniedException;
+import de.paladinsinn.torg.core.security.application.port.in.ProfileListChoice;
 import de.paladinsinn.torg.core.security.application.port.in.ProfileNotFoundException;
 import de.paladinsinn.torg.core.security.application.port.in.SecurityCaller;
 import de.paladinsinn.torg.core.security.application.port.in.SignedIn;
@@ -25,6 +26,7 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
+import de.paladinsinn.torg.core.security.application.port.out.ProfileListKey;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfileEventPublisher;
 import de.paladinsinn.torg.core.security.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
@@ -58,6 +60,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Use cases of the user profiles (ADR-056, ADR-064): reading and editing profiles, locking, restoring, the
@@ -176,7 +179,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         if (access.listsAll(caller)) {
             effective = filter;
         } else if (access.listsProfiles(caller)) {
-            effective = new UserProfileFilter(filter.role(), filter.text(), false, false);
+            effective = new UserProfileFilter(filter.role(), filter.text(), false, false, filter.choice());
         } else if (access.publicProfiles()) {
             if (filter.includeLocked() || filter.includeClosed()) {
                 // Closed accounts are blocked: only admins and managers list them (ADR-056).
@@ -192,6 +195,18 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         log.debug("Loaded page of user profiles. caller={}, page={}, total={}", caller.logId(), result.page(),
                 result.totalElements());
         return result;
+    }
+
+    @Override
+    public ProfileListChoice listChoice(final UnaryOperator<String> parameters, final SecurityCaller caller) {
+        return extensions.stream().map(ProfileExtension::listKey).flatMap(Optional::stream).findFirst().map(key -> {
+            String value = parameters.apply(key.parameter());
+            String chosen = value == null || value.isBlank() ? null : value.strip();
+            boolean sorted = key.parameter().equals(parameters.apply(ProfileListChoice.SORT));
+            List<String> order = sorted ? key.choices(access.listsProfiles(caller), chosen)
+                    .stream().map(ProfileListKey.Choice::value).toList() : List.of();
+            return new ProfileListChoice(key, chosen, sorted, order);
+        }).orElse(ProfileListChoice.NONE);
     }
 
     /** The one profile of the id as a page of the list, whatever its state and visibility; an empty page for none. */
