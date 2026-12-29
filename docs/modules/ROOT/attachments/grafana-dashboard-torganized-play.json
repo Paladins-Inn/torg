@@ -2755,7 +2755,7 @@
         "type": "yesoreyeram-infinity-datasource",
         "uid": "${rules}"
       },
-      "description": "All production alert rules of the DCIS (application and PostgreSQL) and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
+      "description": "All production alert rules of the DCIS (application, PostgreSQL, and messaging) and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2862,7 +2862,7 @@
           "format": "table",
           "parser": "backend",
           "refId": "A",
-          "root_selector": "(data.groups[$contains(file, /torganized-play-dcis-(alerts|postgres)-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
+          "root_selector": "(data.groups[$contains(file, /torganized-play-dcis-(alerts|postgres|messaging)-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
           "source": "url",
           "type": "json",
           "url": "/api/v1/rules?type=alert",

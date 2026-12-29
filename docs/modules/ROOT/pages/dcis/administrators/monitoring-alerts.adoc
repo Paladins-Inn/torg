@@ -19,11 +19,14 @@ xref:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 The dashboard shows the production instance `dcis`; the dev instance is not monitored. It has the same sections as the
 dashboard of {codex}, with these differences:
 
-* **Pods** shows the pods of the {dcis}, including Redis, but no broker nodes.
 * **SLA Conformance** shows web, API, and Discord with one limit: 90 % of the requests within 2 s.
 * **Communication** shows the database connection pool, the requests of the last 24 hours against one week earlier,
-  and the memory and the reads of Redis.
-* There is no section **Messaging**.
+  the queue with the events of {codex}, and the memory and the reads of Redis.
+* **Event consumers** is green when the broker has at least one consumer of the queue `dcis.codex-events` for each
+  running pod, and red below that. It is grey (`No queue`) for a {dcis} version that does not read these events.
+* **Queued messages** shows the events that wait in this queue. It is `0` in normal operation.
+* The collapsed section **Messaging** shows the broker nodes, and below them the events that the {dcis} sends and
+  receives. The event panels are empty until the first event.
 * The collapsed section **Usage** shows the error pages, the views of each article, and the page views of each area of
   the {dcis}: factions, operatives, missions, briefings, debriefs, reports, notes to operatives, and user profiles. Each
   area graph stacks the list views in blue and the detail views in orange. Detail views include the forms of an area.

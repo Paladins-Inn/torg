@@ -3319,7 +3319,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Consumers of the cluster event stream in RabbitMQ (${stream}) compared with the running application pods: red when fewer consumers than pods are subscribed, green when the numbers match, yellow when there are more consumers than pods.",
+      "description": "Minimum number of consumers of the cluster event stream in RabbitMQ (${stream}): one for each running application pod. Red when the queue has fewer consumers than running pods, green otherwise. More consumers than pods are no fault.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -3334,38 +3334,28 @@
           ],
           "mappings": [
             {
+              "type": "range",
               "options": {
                 "from": -1000000,
+                "to": -0.5,
                 "result": {
                   "color": "red",
                   "index": 0,
                   "text": "Consumers missing"
-                },
-                "to": -0.5
-              },
-              "type": "range"
+                }
+              }
             },
             {
+              "type": "range",
               "options": {
-                "0": {
+                "from": -0.5,
+                "to": 1000000,
+                "result": {
                   "color": "green",
                   "index": 1,
-                  "text": "All pods subscribed"
+                  "text": "Enough consumers"
                 }
-              },
-              "type": "value"
-            },
-            {
-              "options": {
-                "from": 0.5,
-                "result": {
-                  "color": "yellow",
-                  "index": 2,
-                  "text": "Extra consumers"
-                },
-                "to": 1000000
-              },
-              "type": "range"
+              }
             }
           ],
           "noValue": "No stream",
@@ -3379,10 +3369,6 @@
               {
                 "color": "green",
                 "value": 0
-              },
-              {
-                "color": "yellow",
-                "value": 1
               }
             ]
           },
@@ -4418,12 +4404,8 @@
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "red",
-                    "value": null
-                  },
-                  {
                     "color": "blue",
-                    "value": 1
+                    "value": null
                   }
                 ]
               },

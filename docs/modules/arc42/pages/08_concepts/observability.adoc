@@ -884,8 +884,9 @@ each limit in a sliding window of one hour, from 80 % to 100 %. The mean line co
 as share of Hikari connections in use (yellow from 70 %, red from 90 %); **AMQP** with the connections of the RabbitMQ
 client on the left and its channels on the right, each with a sparkline; **Version / started** with the tag of the
 container image on top and the start of the pod below. The RabbitMQ client shares one connection for all consumers and
-opens a second one for publishing, so a pod has one or two connections; `0` is red. Without the profile `messaging`,
-the cell shows `–`.
+opens a second one for publishing, so a pod has one or two connections. A pod that only sends has `0` connections until
+its first event. The column is therefore information only; the consumers are checked at the broker, in **Cluster event
+stream**. Without the profile `messaging`, the cell shows `–`.
 
 | **Application Support**, **Database**, **Messaging** (one line per pod)
 | The same columns as for the application pods, with three changes. **Status / role** shows the status on top and the
@@ -925,8 +926,9 @@ is green up to 50 % of the pool size, yellow up to 75 %, red above. `pending` is
 each file-based article (`torg_codex_article_views_total`, from version 1.5.0 on).
 
 | **Cluster event stream**, **Messages in the stream**
-| Consumers of the cluster event stream compared with the running pods: red (`Consumers missing`), green
-(`All pods subscribed`), or yellow (`Extra consumers`); and the messages that the stream holds.
+| The minimum number of consumers of the cluster event stream at the broker, which is one for each running pod: red
+(`Consumers missing`) below it, green (`Enough consumers`) from it on. More consumers are no fault, because a pod can
+have several consumers on the stream. The second panel shows the messages that the stream holds.
 
 | **Redis memory**, **Redis reads**
 | Memory of Redis as share of `maxmemory` (green up to 80 %, yellow up to 95 %, red above), and the hits and misses of
@@ -1011,32 +1013,55 @@ xref:ROOT:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
 * **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
 * **job** (hidden): the Prometheus `job` of the DCIS, fixed to the production instance `dcis`. The dev instance is not
   monitored.
-* **pod**, **sup**, **db** (hidden): the pods of the sections **Application**, **Application Support**, and
-  **Database**. The dashboard has no variables for the cluster event stream, for the broker nodes, or for the
-  catalog categories.
+* **pod**, **sup**, **db**, **mq** (hidden): the pods of the sections **Application**, **Application Support**,
+  **Database**, and **Messaging**. The dashboard has no variables for the cluster event stream or for the catalog
+  categories.
 
 ==== Layout
 
-The dashboard has seven sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
 loads; the other sections are collapsed and load their data only when they are expanded.
 
-.Wireframe of the DCIS dashboard, from top to bottom (the section **Usage** is shown open)
+.Wireframe of the DCIS dashboard, from top to bottom (the sections **Messaging** and **Usage** are shown open)
 [plantuml, grafana-dashboard-dcis, svg]
 ----
 include::image$wireframes/grafana-dashboard-dcis.puml[]
 ----
 
-The sections differ from the Torg Codex dashboard in five points:
+The sections differ from the Torg Codex dashboard in these points:
 
 * **SLA Conformance** has the same gauges and graphs for web, API, and Discord, but with one limit: 90 % of the requests
   within 2 s. Discord stands for the interactions endpoint of the bot below `/discord/` ({adr-038}).
 * **Communication** holds the connection pool, the graph **Requests: last 24 hours and one week earlier**, and the
-  panels **Redis memory** and **Redis reads**. The panels for sessions and the cluster event stream are missing. Redis
-  holds only the sessions of the DCIS; the caches stay in the application pods.
-* **Pods** shows no broker nodes, because the DCIS uses no messaging. Like in the Torg Codex dashboard, it shows the
-  Redis pod `dcis-redis-<n>`.
-* The section **Messaging** is missing.
+  panels **Redis memory** and **Redis reads**. The panel for sessions is missing. Redis holds only the sessions of the
+  DCIS; the caches stay in the application pods.
+* **Event consumers** and **Queued messages** replace the panels of the cluster event stream. They show the queue
+  `dcis.codex-events` with the events of the Torg Codex ({adr-043}). **Event consumers** checks the same minimum: one
+  consumer at the broker for each running pod. It is grey (`No queue`) when the queue does not exist, because a DCIS
+  without this subscription only sends events.
+* **Messaging** shows the broker nodes like the Torg Codex dashboard, and the events of the DCIS below them.
 * **Usage** replaces the catalog graphs.
+
+.Event panels of the section Messaging
+[cols="1,2",options="header"]
+|===
+| Panel | Metric
+
+| **Published events**
+| `torg_events_published_total` by `outcome`
+
+| **Events by outcome**, **Events by type**
+| `torg_events_consumed_total` by `outcome` and by `type`
+
+| **Dead letters**
+| `torg_events_dead_letter_retried_total`, `torg_events_dead_letter_parked_total`, and
+`torg_events_dead_letter_dropped_total`
+
+| **Messages in the queues**
+| `rabbitmq_detailed_queue_messages` of the queues `dcis.codex-events*`, from the shared broker
+|===
+
+A counter exists only after its first event, so these panels are empty until then.
 
 ==== Usage
 
@@ -1106,13 +1131,15 @@ include::image$wireframes/grafana-dashboard-cen.puml[]
 
 The sections differ from the DCIS dashboard in these points:
 
-* **Alerts** also shows the alert rules of Redis and of the messaging subscription.
+* **Alerts** also shows the alert rules of Redis.
 * **SLA Conformance** has the gauges and the graphs for web and Discord, but not for API, because Core Earth News has no
   REST API ({adr-065}). Without a Discord interface, the gauge for Discord shows 100 % and its graph shows no requests.
-* **Messaging** is a new section, because Core Earth News gets its content from the events of the DCIS ({adr-003}).
+* **Event consumers** and **Queued messages** show the queue `cen.dcis-events` with the events of the DCIS ({adr-003}). A
+  missing queue is red, because Core Earth News gets its content from these events.
+* **Messaging** has no panel **Published events**, because Core Earth News sends no events.
 * **Usage** has the areas of Core Earth News and no panel **Article views**.
 
-.Panels of the section Messaging
+.Event panels of the section Messaging of Core Earth News
 [cols="1,2",options="header"]
 |===
 | Panel | Metric
@@ -1185,6 +1212,9 @@ The dashboard has three open sections, one for each system:
   **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
 * **Core Earth News**: the panels of the same sections of <<cen-dashboard>>, that is **Pods**, **Alerts**, and the
   gauges and the graphs for web and Discord.
+
+Only **Pods** and **Alerts** of {system} show the broker nodes and the alert rules of the broker, because all systems share
+them.
 
 The panels keep the queries, colours, descriptions, and links to Explore of their source dashboards. The queries fix
 the jobs `torg-codex-ng`, `dcis`, and `cen` instead of the variable **job**, because one dashboard shows three jobs. The

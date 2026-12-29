@@ -33,15 +33,29 @@
   {#
     {<b>DB pool (Hikari)
      (active) (idle) (pending)} | {<b>Requests: last 24 hours and one week earlier
-                                   ~~~ last 24 hours · - - one week earlier} | {<b>Redis memory
-                                                                                 (== 1 %)}
-    . | . | {<b>Redis reads
-             [hits|misses]}
+                                   ~~~ last 24 hours · - - one week earlier} | {<b>Event consumers
+                                                                                 [■ Enough consumers]} | {<b>Redis memory
+                                                                                                          (== 1 %)}
+    . | . | {<b>Queued messages
+             0} | {<b>Redis reads
+                   [hits|misses]}
   }
   .
   <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
   <b>▸ Application Support</b>  (collapsed: watcher and Redis, then their resources)
   <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
+  <b>▾ Messaging</b>  (collapsed; opened here)
+  {#
+    {<b>Broker nodes
+     one line per node, then CPU, memory, network, disk I/O, volumes}
+    {<b>Published events
+     ~~~} | {<b>Events by outcome
+             ~~~} | {<b>Events by type
+                     ~~~} | {<b>Dead letters
+                             ~~~} | {<b>Messages in the queues
+                                     ~~~}
+  }
+  .
   <b>▾ Usage</b>  (collapsed; opened here)
   {#
     {<b>/error

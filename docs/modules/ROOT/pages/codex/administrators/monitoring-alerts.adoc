@@ -53,8 +53,8 @@ not fire the alert. The dashboard shows the connections in the column **AMQP**.
 | `TorgCodexClusterEventConsumersMissing`
 | warning
 | For 10 minutes, the cluster event stream has fewer consumers than running pods of the instance, for example because
-a pod is connected but does not consume. The dashboard shows the same comparison in the panel **Cluster event
-stream**.
+a pod is connected but does not consume. The dashboard checks the same minimum in the panel **Cluster event
+stream**: red below one consumer for each running pod, green from it on.
 |===
 
 Alertmanager routes the alerts by their `severity` label (for example critical to a pager, warning to a chat

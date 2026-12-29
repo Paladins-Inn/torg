@@ -20,13 +20,17 @@ xref:dcis/administrators/monitoring-alerts.adoc[dashboard of the DCIS], with the
 
 * **SLA Conformance** shows web and Discord, because Core Earth News has no REST API. Without a Discord interface, the gauge
   for Discord shows 100 %.
-* The collapsed section **Messaging** shows the events that Core Earth News receives from the {dcis}.
+* **Event consumers** and **Queued messages** show the queue `cen.dcis-events`. A missing queue is red.
+* The collapsed section **Messaging** shows the broker nodes, and below them the events that Core Earth News receives from
+  the {dcis}.
 * The collapsed section **Usage** shows the error pages, the page views of each area, and the panel **Missing history
   entries**. The areas are news, information articles, the editor area, user profiles, and system information. Only `GET`
   requests count.
 
 [[messaging, Section Messaging]]
 === Section Messaging
+
+The event panels below the broker nodes are:
 
 [cols="1,2",options="header"]
 |===

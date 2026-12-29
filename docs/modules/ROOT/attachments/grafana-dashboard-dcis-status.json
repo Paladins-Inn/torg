@@ -39,7 +39,7 @@
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
-      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, and PostgreSQL. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
+      "description": "Readiness of all pods of the instance: application pods, configuration watcher, Redis, PostgreSQL, and the RabbitMQ nodes. Green: all containers ready; red: at least one container not ready. Click a block for the details.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -108,7 +108,7 @@
             "uid": "PBFA97CFB590B2093"
           },
           "editorMode": "code",
-          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"dcis-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"})",
+          "expr": "min by (pod) (kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"dcis-([0-9a-f]+-[a-z0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+|[0-9]+)\"}) or min by (pod) (kube_pod_container_status_ready{namespace=\"messaging\", pod=~\"rabbitmq-server-[0-9]+\"})",
           "instant": true,
           "legendFormat": "{{pod}}",
           "range": false,
@@ -123,7 +123,7 @@
         "type": "yesoreyeram-infinity-datasource",
         "uid": "prometheus-rules"
       },
-      "description": "All production alert rules of the DCIS (application and PostgreSQL) and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
+      "description": "All production alert rules of the DCIS (application, PostgreSQL, and messaging), RabbitMQ, and the Keycloak database, with their current state from the Prometheus rules API (Infinity data source). Hover: \"<alert> / <state>\". Green: inactive. Yellow: pending. Blue: firing, severity info. Orange: firing, severity warning. Red: firing, severity critical. Click a block for the alert in Explore.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -223,7 +223,7 @@
           "format": "table",
           "parser": "backend",
           "refId": "A",
-          "root_selector": "(data.groups[$contains(file, /torganized-play-dcis-(alerts|postgres)-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
+          "root_selector": "(data.groups[$contains(file, /torganized-play-dcis-(alerts|postgres|messaging)-|messaging-rabbitmq-|keycloak-keycloak-db-postgres-/)].(\n  $kc := $contains(file, \"keycloak-db\");\n  rules.{\n    \"alert\": name,\n    \"label\": name & ($kc ? \" (keycloak-db)\" : \"\") & \" / \" & state,\n    \"value\": state = \"firing\"\n      ? (labels.severity = \"critical\" ? 4 : labels.severity = \"warning\" ? 3 : 2)\n      : (state = \"pending\" ? 1 : 0)\n  }\n))^(>value, label)",
           "source": "url",
           "type": "json",
           "url": "/api/v1/rules?type=alert",
@@ -1839,7 +1839,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 15,
+        "w": 12,
         "x": 6,
         "y": 22
       },
@@ -1875,6 +1875,180 @@
       ],
       "title": "HTTP requests by status",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Minimum number of consumers of the queue dcis.codex-events in RabbitMQ (the events of the factions and cosms of the Torg Codex): one for each running application pod. Red when the queue has fewer consumers than running pods, green otherwise. More consumers than pods are no fault. Grey without the queue, which exists from the DCIS version on that reads these events.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1000000,
+                "to": -0.5,
+                "result": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "Consumers missing"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": -0.5,
+                "to": 1000000,
+                "result": {
+                  "color": "green",
+                  "index": 1,
+                  "text": "Enough consumers"
+                }
+              }
+            }
+          ],
+          "noValue": "No queue",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7077",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": -1000000
+              },
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 22
+      },
+      "id": 51,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "max(rabbitmq_detailed_queue_consumers{vhost=\"torganized-play\", queue=\"dcis.codex-events\"}) - sum(kube_pod_status_phase{namespace=\"torganized-play\", pod=~\"dcis-[0-9a-f]+-[a-z0-9]+\", phase=\"Running\"})",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Event consumers",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Messages that wait in the queue dcis.codex-events. The number is a backlog: it is 0 in normal operation, and a growing number shows that the DCIS does not read its events.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "No queue"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 26
+      },
+      "id": 52,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 24
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "editorMode": "code",
+          "expr": "max(rabbitmq_detailed_queue_messages{vhost=\"torganized-play\", queue=\"dcis.codex-events\"})",
+          "legendFormat": "",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Queued messages",
+      "type": "stat"
     },
     {
       "datasource": {
