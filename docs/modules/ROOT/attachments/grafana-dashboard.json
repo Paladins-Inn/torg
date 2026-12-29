@@ -231,6 +231,11 @@
           },
           {
             "selected": false,
+            "text": "factions",
+            "value": "factions"
+          },
+          {
+            "selected": false,
             "text": "groups",
             "value": "groups"
           },
@@ -300,7 +305,7 @@
             "value": "threats"
           }
         ],
-        "query": "cosms,decks,groups,vehicles,miracle-lists,miracles,perks,power-lists,powers,publications,races,shards,spell-lists,spells,tags,threats",
+        "query": "cosms,decks,factions,groups,vehicles,miracle-lists,miracles,perks,power-lists,powers,publications,races,shards,spell-lists,spells,tags,threats",
         "type": "custom"
       }
     ]

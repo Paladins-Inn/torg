@@ -37,7 +37,10 @@
      ~~~} | {<b>SLA API ↗
              (≤ 2 s)
              <b>Response times API ↗
-             ~~~}
+             ~~~} | {<b>SLA Discord ↗
+                     (≤ 2 s)
+                     <b>Response times Discord ↗
+                     ~~~}
   }
   .
   <b>▾ Core Earth News
@@ -50,7 +53,10 @@
     {<b>SLA web ↗
      (≤ 2 s)
      <b>Response times web ↗
-     ~~~}
+     ~~~} | {<b>SLA Discord ↗
+             (≤ 2 s)
+             <b>Response times Discord ↗
+             ~~~}
   }
   .
   ↗ panel link: opens the full dashboard of the system with the same time range

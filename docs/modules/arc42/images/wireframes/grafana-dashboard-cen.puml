@@ -19,7 +19,10 @@
      <b>Response times web
      mean ~~~ · max ∙ ∙ ∙
      - - 2 s
-     requests, SLA fulfilment}
+     requests, SLA fulfilment} | {<b>SLA Discord
+                                  (≤ 2 s)
+                                  <b>Response times Discord
+                                  …}
   }
   .
   <b>▾ Communication

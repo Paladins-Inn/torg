@@ -20,7 +20,7 @@ The dashboard shows the production instance `dcis`; the dev instance is not moni
 dashboard of {codex}, with these differences:
 
 * **Pods** shows the pods of the {dcis}, including Redis, but no broker nodes.
-* **SLA Conformance** shows web and API, but not Discord.
+* **SLA Conformance** shows web, API, and Discord with one limit: 90 % of the requests within 2 s.
 * **Communication** shows the database connection pool, the requests of the last 24 hours against one week earlier,
   and the memory and the reads of Redis.
 * There is no section **Messaging**.

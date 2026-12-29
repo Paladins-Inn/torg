@@ -1028,8 +1028,8 @@ include::image$wireframes/grafana-dashboard-dcis.puml[]
 
 The sections differ from the Torg Codex dashboard in five points:
 
-* **SLA Conformance** has the gauges and graphs for web and API, but not for Discord, because the DCIS has no Discord
-  interface.
+* **SLA Conformance** has the same gauges and graphs for web, API, and Discord, but with one limit: 90 % of the requests
+  within 2 s. Discord stands for the interactions endpoint of the bot below `/discord/` ({adr-038}).
 * **Communication** holds the connection pool, the graph **Requests: last 24 hours and one week earlier**, and the
   panels **Redis memory** and **Redis reads**. The panels for sessions and the cluster event stream are missing. Redis
   holds only the sessions of the DCIS; the caches stay in the application pods.
@@ -1107,7 +1107,8 @@ include::image$wireframes/grafana-dashboard-cen.puml[]
 The sections differ from the DCIS dashboard in these points:
 
 * **Alerts** also shows the alert rules of Redis and of the messaging subscription.
-* **SLA Conformance** has the gauge and the graph for web only, because Core Earth News has no REST API ({adr-065}).
+* **SLA Conformance** has the gauges and the graphs for web and Discord, but not for API, because Core Earth News has no
+  REST API ({adr-065}). Without a Discord interface, the gauge for Discord shows 100 % and its graph shows no requests.
 * **Messaging** is a new section, because Core Earth News gets its content from the events of the DCIS ({adr-003}).
 * **Usage** has the areas of Core Earth News and no panel **Article views**.
 
@@ -1181,9 +1182,9 @@ The dashboard has three open sections, one for each system:
 * **Torg Codex**: the panels of the sections **Alerting** and **SLA Conformance** of <<torg-codex-dashboard>>, that is
   **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
 * **Delphi Council Information System (DCIS)**: the panels of the same sections of <<dcis-dashboard>>, that is
-  **Pods**, **Alerts**, and the gauges and graphs for web and API.
+  **Pods**, **Alerts**, and the gauges and graphs for web, API, and Discord.
 * **Core Earth News**: the panels of the same sections of <<cen-dashboard>>, that is **Pods**, **Alerts**, and the
-  gauge and the graph for web.
+  gauges and the graphs for web and Discord.
 
 The panels keep the queries, colours, descriptions, and links to Explore of their source dashboards. The queries fix
 the jobs `torg-codex-ng`, `dcis`, and `cen` instead of the variable **job**, because one dashboard shows three jobs. The
