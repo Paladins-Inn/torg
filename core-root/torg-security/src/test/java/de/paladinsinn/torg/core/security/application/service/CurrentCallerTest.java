@@ -153,11 +153,11 @@ class CurrentCallerTest {
         UUID key = UUID.randomUUID();
         return switch (name) {
             case "update" -> () -> service().update(TARGET,
-                    new UserProfileChanges(1L, "Syn New", false, "UTC", null), caller);
+                    new UserProfileChanges("Syn New", false, "UTC", null), caller);
             case "lock" -> () -> service().lock(TARGET, caller);
             case "unlock" -> () -> service().unlock(TARGET, caller);
             case "restore" -> () -> service().restore(TARGET, caller);
-            case "changeRoles" -> () -> service().changeRoles(TARGET, Set.of(Fixtures.ADMIN), null, caller);
+            case "changeRoles" -> () -> service().changeRoles(TARGET, Set.of(Fixtures.ADMIN), caller);
             case "grantRole" -> () -> service().grantRole(TARGET, Fixtures.ADMIN, caller);
             case "revokeRole" -> () -> service().revokeRole(TARGET, Fixtures.HANDLER, caller);
             case "reloadRoles" -> () -> service().reloadRoles(TARGET, caller);

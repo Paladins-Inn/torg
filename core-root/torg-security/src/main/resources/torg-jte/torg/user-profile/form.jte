@@ -18,7 +18,6 @@
     @if(view.csrf() != null)
         <input type="hidden" name="${view.csrf().parameterName()}" value="${view.csrf().token()}">
     @endif
-    <input type="hidden" name="version" value="${view.version()}">
     <div class="mb-3">
         <label class="form-label" for="torg-up-name">${t.text("user-profile.field.name")}
             <span class="text-body-secondary" aria-hidden="true">(${t.text("user-profile.field.required")})</span></label>

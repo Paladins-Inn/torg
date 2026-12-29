@@ -64,7 +64,7 @@ class UserProfileRulesFragmentsTest {
     void theOwnerResignsTheResignableRoles() {
         var roles = new RoleForm("/up/1/roles", List.of(new RoleChoice("handler", "Handler", true)), List.of(), null,
                 List.of(new RoleChoice("judge", "Judge <j>", true)), "/up/1/roles/resign");
-        var view = new DetailView("id-1", "Jane", 2L, List.of(), List.of("Handler"),
+        var view = new DetailView("id-1", "Jane", List.of(), List.of("Handler"),
                 List.of(new Tab("details", "Details", null, true)), null, roles, null, null, null, null, List.of(),
                 null, CSRF);
 

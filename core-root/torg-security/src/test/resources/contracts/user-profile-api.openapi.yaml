@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: Torg User Profiles API
-  version: 1.6.0
+  version: 2.0.0
   description: >-
     The user profiles of a Torg system (ADR-064). A user profile is the account of a user who signs in with OpenID
     Connect; the login creates it, so there is no request that creates one. The application mounts the resource below
@@ -27,7 +27,8 @@ info:
     application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and errors are RFC 9457 problem details
     (application/problem+json). The messages of the violations follow the Accept-Language header; the codes are
     language neutral. Every timestamp is UTC (ISO 8601 with seconds and the suffix Z); the time zone of a profile is only
-    the setting of the web UI.
+    the setting of the web UI. Version 2.0.0 of this contract removed the field version from the requests and the
+    responses without a parallel old version, an approved exception of section III of the constitution (ADR-006).
 servers:
   - url: /
 security:
@@ -158,7 +159,7 @@ paths:
       operationId: changeUserProfileRoles
       tags: [user-profiles]
       summary: >-
-        Replaces the roles of a profile. Every granted and every revoked role needs the permission of the role policy
+        Replaces the roles of a profile; the last request wins. Every granted and every revoked role needs the permission of the role policy
         (403 otherwise); the roles change at the identity provider first, and nothing changes if it fails (503).
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -454,7 +455,9 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     ConcurrentChange:
-      description: Another request changed the profile since the client read it. Read it again and repeat the change.
+      description: >-
+        Another request changed the profile at the same moment. Read it again and repeat the change. Without such a
+        collision the last change wins; the API carries no version of a profile.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -516,7 +519,6 @@ components:
           type: array
           items: {type: string}
         status: {$ref: '#/components/schemas/Status'}
-        version: {type: integer, format: int64, description: 'The version for optimistic locking. Owner, admin, and managers.'}
         publiclyVisible: {type: boolean, description: 'Owner, admin, and managers.'}
         timeZone: {type: string, maxLength: 64, example: Europe/Berlin, description: 'The IANA time zone of the web UI. Owner, admin, and managers.'}
         email: {type: string, description: The email address. Owner and admin.}
@@ -545,7 +547,6 @@ components:
       additionalProperties: false
       required: [name, publiclyVisible]
       properties:
-        version: {type: integer, format: int64, description: The version that the client read; absent skips the check.}
         name: {type: string, minLength: 1, maxLength: 255}
         publiclyVisible: {type: boolean, description: Whether everyone may see the profile.}
         timeZone:
@@ -577,7 +578,6 @@ components:
           type: array
           description: The new roles of the role catalogue; an empty list removes every role.
           items: {type: string}
-        version: {type: integer, format: int64, description: The version that the client read; absent skips the check.}
     UserProfileRetentionHoldWrite:
       type: object
       additionalProperties: false

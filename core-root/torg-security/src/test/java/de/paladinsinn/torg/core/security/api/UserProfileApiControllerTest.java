@@ -192,7 +192,7 @@ class UserProfileApiControllerTest {
     @Test
     void theContractIsUsable() {
         assertThat(contract.problems()).isEmpty();
-        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("1.6.0");
+        assertThat(contract.openApi().getInfo().getVersion()).isEqualTo("2.0.0");
     }
 
     @Test
@@ -260,7 +260,7 @@ class UserProfileApiControllerTest {
 
         assertThat(body).contains("\"email\":\"owner@example.test\"", "\"driveThruRpgKeyStored\":true",
                 "\"discordId\":\"123456789012345678\"", "\"attributes\":{\"pronouns\":\"they\"}",
-                "\"created\":\"2026-12-24T11:59:00Z\"", "\"version\":7", "\"timeZone\":\"Europe/Berlin\"")
+                "\"created\":\"2026-12-24T11:59:00Z\"", "\"timeZone\":\"Europe/Berlin\"")
                 .doesNotContain("issuer", "subject", "tier", "dtrpg-secret", "retentionHold");
     }
 
@@ -307,7 +307,7 @@ class UserProfileApiControllerTest {
 
     @Test
     void theOwnerChangesTheOwnData() throws Exception {
-        String request = "{\"version\":7,\"name\":\"New\",\"publiclyVisible\":false,\"timeZone\":\"Europe/Paris\","
+        String request = "{\"name\":\"New\",\"publiclyVisible\":false,\"timeZone\":\"Europe/Paris\","
                 + "\"attributes\":{\"pronouns\":\"she\"}}";
         when(command.update(eq(OWNER_ID), any(), any())).thenReturn(profile(OWNER_ID, "owner"));
 
@@ -316,7 +316,7 @@ class UserProfileApiControllerTest {
 
         var changes = ArgumentCaptor.forClass(UserProfileChanges.class);
         verify(command).update(eq(OWNER_ID), changes.capture(), any());
-        assertThat(changes.getValue()).isEqualTo(new UserProfileChanges(7L, "New", false, "Europe/Paris",
+        assertThat(changes.getValue()).isEqualTo(new UserProfileChanges("New", false, "Europe/Paris",
                 Map.of("pronouns", "she")));
     }
 
@@ -355,7 +355,7 @@ class UserProfileApiControllerTest {
 
     @Test
     void aConcurrentChangeAnswers409() throws Exception {
-        String request = "{\"version\":1,\"name\":\"N\",\"publiclyVisible\":true}";
+        String request = "{\"name\":\"N\",\"publiclyVisible\":true}";
         when(command.update(eq(OWNER_ID), any(), any())).thenThrow(new ConcurrentChangeException(OWNER_ID, 1L, 2L));
 
         call(put(BASE + "/" + OWNER_ID).contentType(MEDIA_TYPE).accept(MEDIA_TYPE).content(request)
@@ -364,21 +364,21 @@ class UserProfileApiControllerTest {
 
     @Test
     void theRolesChangeWithThePolicy() throws Exception {
-        String request = "{\"roles\":[\"chief-editor\",\"editors/SYN1\"],\"version\":7}";
-        when(command.changeRoles(eq(OTHER_ID), any(), any(), any())).thenReturn(profile(OTHER_ID, "other",
+        String request = "{\"roles\":[\"chief-editor\",\"editors/SYN1\"]}";
+        when(command.changeRoles(eq(OTHER_ID), any(), any())).thenReturn(profile(OTHER_ID, "other",
                 Fixtures.CHIEF, EDITOR));
 
         var body = call(put(BASE + "/" + OTHER_ID + "/roles").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
                 .content(request).principal(admin()), 200, request).getContentAsString();
 
         assertThat(body).contains("\"roles\":[\"chief-editor\",\"editors/SYN1\"]");
-        verify(command).changeRoles(eq(OTHER_ID), eq(Set.of(Fixtures.CHIEF, EDITOR)), eq(7L), any());
+        verify(command).changeRoles(eq(OTHER_ID), eq(Set.of(Fixtures.CHIEF, EDITOR)), any());
     }
 
     @Test
     void absentRolesAreEmptyAndARefusedRoleAnswers403() throws Exception {
         String request = "{\"roles\":[]}";
-        when(command.changeRoles(eq(OTHER_ID), any(), any(), any()))
+        when(command.changeRoles(eq(OTHER_ID), any(), any()))
                 .thenThrow(new ProfileAccessDeniedException("x", OTHER_ID));
 
         call(put(BASE + "/" + OTHER_ID + "/roles").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).content("{}")
@@ -386,7 +386,7 @@ class UserProfileApiControllerTest {
         call(put(BASE + "/" + OTHER_ID + "/roles").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).content(request)
                 .principal(chief()), 403, request);
 
-        verify(command, org.mockito.Mockito.times(2)).changeRoles(eq(OTHER_ID), eq(Set.of()), eq(null), any());
+        verify(command, org.mockito.Mockito.times(2)).changeRoles(eq(OTHER_ID), eq(Set.of()), any());
     }
 
     @Test

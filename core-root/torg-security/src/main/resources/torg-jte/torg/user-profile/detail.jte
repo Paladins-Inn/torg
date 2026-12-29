@@ -131,7 +131,9 @@
                                     @if(csrf != null)
                                         <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                     @endif
-                                    <input type="hidden" name="version" value="${view.version()}">
+                                    @for(var role : view.roleForm().shown())
+                                        <input type="hidden" name="shownRoles" value="${role}">
+                                    @endfor
                                     @if(!view.roleForm().fixed().isEmpty())
                                         <fieldset class="mb-3">
                                             <legend class="form-label fs-6">${t.text("user-profile.roles.fixed")}</legend>

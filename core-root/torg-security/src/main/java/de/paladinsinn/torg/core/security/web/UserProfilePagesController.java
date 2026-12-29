@@ -20,7 +20,6 @@ import de.paladinsinn.torg.core.security.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.core.security.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileExtension;
 import de.paladinsinn.torg.core.security.domain.HistoryVisibility;
-import de.paladinsinn.torg.core.security.domain.RolePolicy;
 import de.paladinsinn.torg.core.security.domain.UserProfile;
 import de.paladinsinn.torg.core.security.domain.Violation;
 import de.paladinsinn.torg.core.security.security.LoginReturnTo;
@@ -68,6 +67,8 @@ import java.util.UUID;
 public class UserProfilePagesController {
     /** One profile by its id. */
     static final String BY_ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
+    /** The form field of the roles that the form showed as checked. */
+    static final String SHOWN_ROLES = "shownRoles";
     private static final String VIEW_RESULTS = "torg/user-profile/results";
     private static final String VIEW_HISTORY = HistoryView.VIEW;
     private static final String ATTRIBUTE = "attribute.";
@@ -180,7 +181,6 @@ public class UserProfilePagesController {
      * attributes of the profile extensions.
      *
      * @param id             the id of the profile.
-     * @param version        the version the user opened.
      * @param name           the name.
      * @param publiclyVisible whether everyone may see the profile; a browser sends nothing for an unchecked box.
      * @param visibilityOffered the marker of the check box: present if the form offered it. Without the box and the
@@ -199,7 +199,6 @@ public class UserProfilePagesController {
     @SuppressWarnings("java:S107") // a form handler takes its request parameters and the servlet objects
     public String edit(
             @PathVariable final UUID id,
-            @RequestParam(required = false) final Long version,
             @RequestParam(defaultValue = "") final String name,
             @RequestParam(required = false) final Boolean publiclyVisible,
             @RequestParam(name = VISIBILITY_OFFERED, required = false) final String visibilityOffered,
@@ -222,14 +221,14 @@ public class UserProfilePagesController {
         boolean visible = visibility(profile, publiclyVisible, visibilityOffered != null);
         String channel = settings.notificationChannel() ? preferredNotificationChannel : null;
         try {
-            command.update(id, new UserProfileChanges(version, name, visible, zone, attributes, channel), caller);
+            command.update(id, new UserProfileChanges(name, visible, zone, attributes, channel), caller);
             return redirect(request, path(id));
         } catch (InvalidProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             UserProfileTexts t = texts();
             return page(model, t.text("user-profile.form.title"), UserProfilePage.Kind.FORM,
                     views.form(request, profile, t,
-                            new ProfileFormInput(version, name, visible, zone, attributes, channel),
+                            new ProfileFormInput(name, visible, zone, attributes, channel),
                             invalid.getViolations(), query.editableAttributes(id, caller),
                             access.seesContactData(caller, profile)), t, views.fieldErrors(invalid.getViolations(), t));
         }
@@ -321,11 +320,13 @@ public class UserProfilePagesController {
 
     /**
      * Changes the roles. The form offers only the roles that the viewer grants and revokes; the roles without a box
-     * stay as they are. A sent role that the viewer may not change goes to the use case, which refuses it.
+     * stay as they are. Only the difference between the shown and the checked roles counts: a role that somebody else
+     * revoked meanwhile does not come back, and one that somebody else granted stays. A sent
+     * role that the viewer may not change goes to the use case, which refuses it.
      *
      * @param id             the id of the profile.
      * @param roles          the checked roles.
-     * @param version        the version the viewer opened.
+     * @param shownRoles     the roles that the form showed as checked; a form without them revokes none.
      * @param parameters     all form fields; {@code scope-<family>} grants a new role of a scoped family.
      * @param authentication the viewer.
      * @param request        the request.
@@ -338,7 +339,7 @@ public class UserProfilePagesController {
     public String changeRoles(
             @PathVariable final UUID id,
             @RequestParam(required = false) final List<String> roles,
-            @RequestParam(required = false) final Long version,
+            @RequestParam(name = SHOWN_ROLES, required = false) final List<String> shownRoles,
             @RequestParam final Map<String, String> parameters,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -346,20 +347,19 @@ public class UserProfilePagesController {
             final Model model) {
         SecurityCaller caller = callers.from(authentication);
         UserProfile profile = query.get(id, caller);
-        RolePolicy policy = access.policy();
-        boolean own = access.owns(caller, profile);
-        Set<String> requested = new LinkedHashSet<>();
-        profile.getRoles().stream().filter(role -> !policy.mayGrant(caller.roles(), role, own))
-                .forEach(requested::add);
-        Optional.ofNullable(roles).orElse(List.of()).forEach(requested::add);
-        policy.changeableFamilies(caller.roles()).forEach(family -> {
+        List<String> checked = Optional.ofNullable(roles).orElse(List.of());
+        List<String> shown = Optional.ofNullable(shownRoles).orElse(List.of());
+        Set<String> requested = new LinkedHashSet<>(profile.getRoles());
+        shown.stream().filter(role -> !checked.contains(role)).forEach(requested::remove);
+        checked.stream().filter(role -> !shown.contains(role)).forEach(requested::add);
+        access.policy().changeableFamilies(caller.roles()).forEach(family -> {
             String scope = parameters.get("scope-" + family);
             if (scope != null && !scope.isBlank()) {
                 requested.add(family + "/" + scope.strip());
             }
         });
         try {
-            command.changeRoles(id, requested, version, caller);
+            command.changeRoles(id, requested, caller);
             return redirect(request, path(id));
         } catch (InvalidProfileException invalid) {
             return rejected(response, model, request, id, caller, null, invalid.getViolations());

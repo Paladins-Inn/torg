@@ -186,7 +186,7 @@ public class UserProfileApiController {
                                             final Authentication authentication) {
         SecurityCaller caller = signedIn(authentication);
         return detail(command.changeRoles(id, new LinkedHashSet<>(Optional.ofNullable(body.roles())
-                .orElse(List.of())), body.version(), caller), caller);
+                .orElse(List.of())), caller), caller);
     }
 
     /**

@@ -111,7 +111,7 @@ class UserProfileFieldErrorsTest {
     @Test
     void aRefusedKeyIsNamedAtItsInputAndARefusedRoleIsPlainText() throws Exception {
         doThrow(invalid("driveThruRpgApiKey")).when(command).setDriveThruRpgApiKey(any(), any(), any());
-        when(command.changeRoles(any(), any(), any(), any())).thenThrow(invalid("roles"));
+        when(command.changeRoles(any(), any(), any())).thenThrow(invalid("roles"));
 
         assertThat(page(send("/drivethrurpg-key"))).contains("href=\"#torg-up-drivethru-key\"",
                 "aria-describedby=\"torg-up-drivethru-hint torg-up-drivethru-key-error\"",

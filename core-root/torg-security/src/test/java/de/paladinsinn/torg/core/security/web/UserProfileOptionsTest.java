@@ -148,7 +148,7 @@ class UserProfileOptionsTest {
         mvc(settings(false, false)).perform(post(EDIT).param("name", "New").param(MARKER, "on")
                 .param(VISIBLE, String.valueOf(!stored)).param(CHANNEL, "email").principal(WebFixtures.ownerUser()));
 
-        assertThat(changes()).isEqualTo(new UserProfileChanges(null, "New", stored, null, Map.of(), null));
+        assertThat(changes()).isEqualTo(new UserProfileChanges("New", stored, null, Map.of(), null));
     }
 
     @ParameterizedTest

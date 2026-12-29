@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.core.security.application.service;
 
-import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
@@ -277,7 +276,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     public UserProfile update(final UUID id, final UserProfileChanges changes, final SecurityCaller requester) {
         SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         UserProfile stored = requireManaged(id, caller);
-        checkVersion(stored, changes.version());
         boolean owner = access.owns(caller, stored);
         boolean admin = access.isAdmin(caller);
         Map<String, String> attributes = changes.attributes() == null ? stored.getAttributes()
@@ -403,14 +401,12 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
     }
 
     @Override
-    public UserProfile changeRoles(final UUID id, final Set<String> roles, final Long version,
-                                   final SecurityCaller caller) {
-        return changeRolesNow(id, roles, version, CurrentCaller.of(caller, id, persistence));
+    public UserProfile changeRoles(final UUID id, final Set<String> roles, final SecurityCaller caller) {
+        return changeRolesNow(id, roles, CurrentCaller.of(caller, id, persistence));
     }
 
     /** Changes the roles for a caller whose roles count now ({@link CurrentCaller}). */
-    private UserProfile changeRolesNow(final UUID id, final Set<String> roles, final Long version,
-                                       final SecurityCaller caller) {
+    private UserProfile changeRolesNow(final UUID id, final Set<String> roles, final SecurityCaller caller) {
         UserProfile stored = requireVisible(id, caller);
         RolePolicy rolePolicy = access.policy();
         if (roles == null) {
@@ -430,7 +426,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
                     caller.logId());
             throw new ProfileAccessDeniedException(caller.logId(), id);
         }
-        checkVersion(stored, version);
         if (own) {
             reject(id, revoked.stream().filter(rolePolicy::isProtectedOwn)
                     .map(role -> Violation.of("roles", Violation.OWN_ROLE_PROTECTED, role)).toList());
@@ -505,7 +500,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         Set<String> roles = new TreeSet<>(requireVisible(id, caller).getRoles());
         roles.add(Objects.requireNonNull(role, "role"));
-        return changeRolesNow(id, roles, null, caller);
+        return changeRolesNow(id, roles, caller);
     }
 
     @Override
@@ -513,7 +508,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
         SecurityCaller caller = CurrentCaller.of(requester, id, persistence);
         Set<String> roles = new TreeSet<>(requireVisible(id, caller).getRoles());
         roles.remove(Objects.requireNonNull(role, "role"));
-        return changeRolesNow(id, roles, null, caller);
+        return changeRolesNow(id, roles, caller);
     }
 
     @Override
@@ -787,14 +782,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand,
             throw new ProfileAccessDeniedException(caller.logId(), id);
         }
         return require(id);
-    }
-
-    private static void checkVersion(final UserProfile stored, final Long version) {
-        if (version != null && !version.equals(stored.getVersion())) {
-            log.info("User profile not changed: changed concurrently. profile={}, expected={}, actual={}",
-                    stored.getId(), version, stored.getVersion());
-            throw new ConcurrentChangeException(stored.getId(), version, stored.getVersion());
-        }
     }
 
     private static void reject(final UUID id, final List<Violation> violations) {

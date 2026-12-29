@@ -70,7 +70,7 @@ class UserProfileServiceNotificationChannelTest {
     }
 
     private UserProfileChanges changes(final String channel) {
-        return new UserProfileChanges(null, stored.getName(), stored.isPubliclyVisible(), null, null, channel);
+        return new UserProfileChanges(stored.getName(), stored.isPubliclyVisible(), null, null, channel);
     }
 
     private ProfileHistoryEvent savedEvent() {
@@ -122,8 +122,8 @@ class UserProfileServiceNotificationChannelTest {
 
     @Test
     void theChangesWithoutAChannelKeepTheStoredOne() {
-        assertThat(new UserProfileChanges(1L, "n", false, null, null).preferredNotificationChannel()).isNull();
-        assertThat(new UserProfileChanges(1L, "n", false, null, null, "email").preferredNotificationChannel())
+        assertThat(new UserProfileChanges("n", false, null, null).preferredNotificationChannel()).isNull();
+        assertThat(new UserProfileChanges("n", false, null, null, "email").preferredNotificationChannel())
                 .isEqualTo("email");
     }
 }

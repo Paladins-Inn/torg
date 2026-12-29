@@ -133,7 +133,7 @@ class UserProfileWebSupportTest {
         var views = WebFixtures.views(true);
 
         var form = views.form(new MockHttpServletRequest(), WebFixtures.owner(), en,
-                new UserProfileViews.ProfileFormInput(1L, "n", false, "Mars/Base", null), List.of(),
+                new UserProfileViews.ProfileFormInput("n", false, "Mars/Base", null), List.of(),
                 WebFixtures.profilePolicy().extensions().definitions());
 
         assertThat(form.zones()).noneMatch(UserProfileViewModels.Option::selected);

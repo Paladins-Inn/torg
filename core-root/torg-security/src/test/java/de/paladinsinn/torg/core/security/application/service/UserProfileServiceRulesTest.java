@@ -265,7 +265,7 @@ class UserProfileServiceRulesTest {
     @Test
     void theOwnerSetsTheSelfServiceRolesAndTheChangeIsPublished() {
         own(false, Fixtures.HANDLER);
-        UserProfile result = service.changeRoles(OWN_ID, Set.of(Fixtures.HANDLER, Fixtures.COMMANDER), 2L, OWNER);
+        UserProfile result = service.changeRoles(OWN_ID, Set.of(Fixtures.HANDLER, Fixtures.COMMANDER), OWNER);
         assertThat(result.getRoles()).containsExactlyInAnyOrder(Fixtures.HANDLER, Fixtures.COMMANDER);
         verify(idp).replaceRoles("sub-own", Set.of(Fixtures.HANDLER, Fixtures.COMMANDER));
         UserProfileRolesChanged change = publishedChange();
@@ -279,9 +279,9 @@ class UserProfileServiceRulesTest {
         UserProfile profile = own(false, Fixtures.ORGA).toBuilder().build();
         SecurityCaller orgaOwner = new SecurityCaller(OWN_ID, ISSUER, "sub-own", Set.of(Fixtures.ORGA));
         assertThat(profile.getRoles()).containsExactly(Fixtures.ORGA);
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.ORGA, Fixtures.JUDGE), null, orgaOwner))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.ORGA, Fixtures.JUDGE), orgaOwner))
                 .isInstanceOf(ProfileAccessDeniedException.class);
-        assertThat(service.changeRoles(OWN_ID, Set.of(), null, orgaOwner).getRoles())
+        assertThat(service.changeRoles(OWN_ID, Set.of(), orgaOwner).getRoles())
                 .as("the resignation has its own use case, but the role form may revoke the role too").isEmpty();
         verify(events).publish(any());
     }

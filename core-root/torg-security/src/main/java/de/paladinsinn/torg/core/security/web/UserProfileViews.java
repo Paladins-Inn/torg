@@ -329,7 +329,7 @@ public class UserProfileViews {
                 fragmentViewer(profile, caller)), activeTab, t);
         boolean openOwn = owner && !profile.isClosed();
         boolean closes = access.closes(caller, profile);
-        return new DetailView(id.toString(), profile.getName(), profile.getVersion(), List.copyOf(facts),
+        return new DetailView(id.toString(), profile.getName(), List.copyOf(facts),
                 roleLabels(profile.getRoles(), t), tabs, manages ? base + "/edit" : null,
                 roleForm(base, profile, caller, owner, t), discord, driveThru,
                 lifecycle(base, profile, caller, owner, admin), openOwn && closes ? base + "/close" : null,
@@ -508,7 +508,6 @@ public class UserProfileViews {
                 .toList();
         String base = profile(request, profile.getId());
         return new FormView(profile.getId().toString(), base + "/edit", base,
-                input == null ? profile.getVersion() : input.version(),
                 input == null ? profile.getName() : input.name(), UserProfilePolicy.NAME_MAX_LENGTH,
                 invalid.contains("name"), input == null ? profile.isPubliclyVisible() : input.publiclyVisible(),
                 zones, invalid.contains("timeZone"), attributes, messages(violations, t), csrf(request),
@@ -813,7 +812,6 @@ public class UserProfileViews {
     /**
      * The values of the edit form as entered.
      *
-     * @param version         the version the user opened.
      * @param name            the name.
      * @param publiclyVisible whether the profile is publicly visible.
      * @param timeZone        the time zone.
@@ -821,7 +819,7 @@ public class UserProfileViews {
      * @param preferredNotificationChannel the value of the preferred notification channel; {@code null} for the
      *                        stored one.
      */
-    public record ProfileFormInput(Long version, String name, boolean publiclyVisible, String timeZone,
+    public record ProfileFormInput(String name, boolean publiclyVisible, String timeZone,
                                    Map<String, String> attributes, String preferredNotificationChannel) {
         /**
          * Copies the attributes.
@@ -833,15 +831,14 @@ public class UserProfileViews {
         /**
          * The values as entered without a preferred notification channel: the form shows the stored one.
          *
-         * @param version         the version the user opened.
          * @param name            the name.
          * @param publiclyVisible whether the profile is publicly visible.
          * @param timeZone        the time zone.
          * @param attributes      the attributes by name.
          */
-        public ProfileFormInput(final Long version, final String name, final boolean publiclyVisible,
+        public ProfileFormInput(final String name, final boolean publiclyVisible,
                                 final String timeZone, final Map<String, String> attributes) {
-            this(version, name, publiclyVisible, timeZone, attributes, null);
+            this(name, publiclyVisible, timeZone, attributes, null);
         }
     }
 

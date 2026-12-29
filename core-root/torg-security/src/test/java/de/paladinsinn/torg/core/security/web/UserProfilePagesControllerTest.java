@@ -347,7 +347,6 @@ class UserProfilePagesControllerTest {
         assertThat(page.kind()).isEqualTo(UserProfilePage.Kind.FORM);
         FormView view = page.form();
         assertThat(view.name()).isEqualTo("Name owner");
-        assertThat(view.version()).isEqualTo(3L);
         assertThat(view.attributes()).extracting(UserProfileViewModels.AttributeField::name)
                 .containsExactly("pronouns");
         assertThat(view.zones()).filteredOn(UserProfileViewModels.Option::selected)
@@ -367,7 +366,7 @@ class UserProfilePagesControllerTest {
     void savingTheFormChangesTheProfile() throws Exception {
         when(query.get(eq(OWNER_ID), any())).thenReturn(WebFixtures.owner());
 
-        var result = mvc.perform(post(BASE + "/" + OWNER_ID + "/edit").param("version", "3").param("name", "New")
+        var result = mvc.perform(post(BASE + "/" + OWNER_ID + "/edit").param("name", "New")
                 .param("publiclyVisible", "true").param("timeZone", "Europe/Paris")
                 .param("attribute.pronouns", "she").principal(WebFixtures.ownerUser())).andReturn();
 
@@ -375,7 +374,7 @@ class UserProfilePagesControllerTest {
         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo(BASE + "/" + OWNER_ID);
         var changes = ArgumentCaptor.forClass(UserProfileChanges.class);
         verify(command).update(eq(OWNER_ID), changes.capture(), any());
-        assertThat(changes.getValue()).isEqualTo(new UserProfileChanges(3L, "New", true, "Europe/Paris",
+        assertThat(changes.getValue()).isEqualTo(new UserProfileChanges("New", true, "Europe/Paris",
                 java.util.Map.of("pronouns", "she")));
     }
 
@@ -393,7 +392,6 @@ class UserProfilePagesControllerTest {
         FormView view = page(result).form();
         assertThat(view.nameInvalid()).isTrue();
         assertThat(view.zoneInvalid()).isTrue();
-        assertThat(view.version()).isNull();
         assertThat(view.publiclyVisible()).isFalse();
         assertThat(view.attributes().getFirst().invalid()).isTrue();
         assertThat(view.attributes().getFirst().value()).hasSize(50);
@@ -469,13 +467,13 @@ class UserProfilePagesControllerTest {
     void theChiefEditorKeepsTheOtherRolesAndGrantsANewScope() throws Exception {
         when(query.get(eq(OTHER_ID), any())).thenReturn(WebFixtures.other(Fixtures.ADMIN, EDITOR));
 
-        var result = mvc.perform(post(BASE + "/" + OTHER_ID + "/roles").param("version", "3")
-                .param("scope-editors", " SYN2 ").principal(WebFixtures.chief())).andReturn();
+        var result = mvc.perform(post(BASE + "/" + OTHER_ID + "/roles")
+                .param("shownRoles", EDITOR).param("scope-editors", " SYN2 ").principal(WebFixtures.chief())).andReturn();
 
         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo(BASE + "/" + OTHER_ID);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<String>> roles = ArgumentCaptor.forClass(Set.class);
-        verify(command).changeRoles(eq(OTHER_ID), roles.capture(), eq(3L), any());
+        verify(command).changeRoles(eq(OTHER_ID), roles.capture(), any());
         assertThat(roles.getValue()).containsExactlyInAnyOrder(Fixtures.ADMIN, "editors/SYN2");
     }
 
@@ -488,14 +486,28 @@ class UserProfilePagesControllerTest {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Set<String>> roles = ArgumentCaptor.forClass(Set.class);
-        verify(command).changeRoles(eq(OTHER_ID), roles.capture(), eq(null), any());
+        verify(command).changeRoles(eq(OTHER_ID), roles.capture(), any());
         assertThat(roles.getValue()).containsExactlyInAnyOrder(Fixtures.CHIEF, EDITOR);
+    }
+
+    /** Somebody else revoked a role and granted another one while the form was open: only the own change counts. */
+    @Test
+    void anOpenRoleFormBringsNoRevokedRoleBackAndRemovesNoGrantedOne() throws Exception {
+        when(query.get(eq(OTHER_ID), any())).thenReturn(WebFixtures.other("editors/SYN2", EDITOR));
+
+        mvc.perform(post(BASE + "/" + OTHER_ID + "/roles").param("shownRoles", Fixtures.ADMIN, EDITOR)
+                .param("roles", Fixtures.ADMIN, Fixtures.CHIEF).principal(WebFixtures.admin())).andReturn();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Set<String>> roles = ArgumentCaptor.forClass(Set.class);
+        verify(command).changeRoles(eq(OTHER_ID), roles.capture(), any());
+        assertThat(roles.getValue()).containsExactlyInAnyOrder("editors/SYN2", Fixtures.CHIEF);
     }
 
     @Test
     void aRefusedRoleChangeShowsTheDetailsWithTheError() throws Exception {
         when(query.get(eq(ADMIN_ID), any())).thenReturn(WebFixtures.profile(ADMIN_ID, "admin", Fixtures.ADMIN));
-        when(command.changeRoles(eq(ADMIN_ID), any(), any(), any())).thenThrow(new InvalidProfileException(List.of(
+        when(command.changeRoles(eq(ADMIN_ID), any(), any())).thenThrow(new InvalidProfileException(List.of(
                 Violation.of("roles", Violation.OWN_ROLE_PROTECTED, Fixtures.ADMIN))));
 
         var result = mvc.perform(post(BASE + "/" + ADMIN_ID + "/roles").principal(WebFixtures.admin())).andReturn();

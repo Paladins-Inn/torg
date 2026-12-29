@@ -70,7 +70,7 @@ public interface UserProfileApiMapper {
                                           final Map<String, String> attributes) {
         UserProfileDetailDto full = toFullDetail(profile);
         return new UserProfileDetailDto(full.id(), full.userName(), full.name(), full.roles(), full.status(),
-                manages ? full.version() : null, manages ? full.publiclyVisible() : null,
+                manages ? full.publiclyVisible() : null,
                 manages ? full.timeZone() : null, contact ? full.email() : null, contact ? full.discordId() : null,
                 contact && driveThruKey ? full.driveThruRpgKeyStored() : null,
                 contact ? full.preferredNotificationChannel() : null,
@@ -144,7 +144,7 @@ public interface UserProfileApiMapper {
      */
     default UserProfileChanges toChanges(final UserProfileWriteDto body) {
         String zone = body.timeZone() == null || body.timeZone().isBlank() ? null : body.timeZone();
-        return new UserProfileChanges(body.version(), body.name(), Boolean.TRUE.equals(body.publiclyVisible()), zone,
+        return new UserProfileChanges(body.name(), Boolean.TRUE.equals(body.publiclyVisible()), zone,
                 body.attributes(), body.preferredNotificationChannel());
     }
 

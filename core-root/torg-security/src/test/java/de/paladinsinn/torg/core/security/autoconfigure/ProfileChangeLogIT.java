@@ -104,7 +104,7 @@ class ProfileChangeLogIT {
     }
 
     private void change(final UUID profile, final String name, final SecurityCaller caller) {
-        profiles.update(profile, new UserProfileChanges(null, name, false, null, null), caller);
+        profiles.update(profile, new UserProfileChanges(name, false, null, null), caller);
     }
 
     private int count(final String sql, final Object... arguments) {
@@ -130,7 +130,7 @@ class ProfileChangeLogIT {
     void aReaderOfTheEntryComparesTheValuesThatTheReaderSees() {
         SecurityCaller owner = user("SYN Before", "admin");
         actAs(owner);
-        profiles.update(owner.profileId(), new UserProfileChanges(null, "SYN After", true, "Europe/Berlin", null), owner);
+        profiles.update(owner.profileId(), new UserProfileChanges("SYN After", true, "Europe/Berlin", null), owner);
         UUID entry = newestEntry(owner.profileId()).id();
 
         ProfileChanges read = comparison.changes(owner.profileId(), entry, owner);
@@ -149,7 +149,7 @@ class ProfileChangeLogIT {
         SecurityCaller owner = user("SYN Visible", "admin");
         SecurityCaller other = user("SYN Elsewhere", "admin");
         long hidden = newestEntry(other.profileId()).revision();
-        profiles.update(owner.profileId(), new UserProfileChanges(null, "SYN Visible", true, null, null), owner);
+        profiles.update(owner.profileId(), new UserProfileChanges("SYN Visible", true, null, null), owner);
         change(other.profileId(), "SYN Elsewhere Two", other);
         long visible = newestEntry(other.profileId()).revision();
 

@@ -168,8 +168,8 @@ class UserProfileApiRulesTest {
         when(query.get(eq(OWNER_ID), any())).thenReturn(profile());
         var body = call(get(BASE + "/" + OWNER_ID).accept(MEDIA_TYPE).principal(user(JUDGE_ID, "judge",
                 Fixtures.JUDGE)), 200, null).getContentAsString();
-        assertThat(body).contains("\"version\":4", "\"timeZone\":\"UTC\"")
-                .doesNotContain("email", "discordId", "driveThruRpgKeyStored", "issuer");
+        assertThat(body).contains("\"timeZone\":\"UTC\"")
+                .doesNotContain("email", "discordId", "driveThruRpgKeyStored", "issuer", "version");
         var own = call(get(BASE + "/" + OWNER_ID).accept(MEDIA_TYPE).principal(user(OWNER_ID, "owner")), 200, null)
                 .getContentAsString();
         assertThat(own).contains("\"email\":\"owner@example.test\"").doesNotContain("driveThruRpgKeyStored");

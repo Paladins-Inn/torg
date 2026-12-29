@@ -108,8 +108,8 @@ class SecurityPortsTest {
         assertThat(UserProfileFilter.ACTIVE.includeClosed()).isFalse();
         Map<String, String> attributes = new HashMap<>();
         attributes.put("a", null);
-        assertThat(new UserProfileChanges(1L, "n", false, null, attributes).attributes()).containsKey("a");
-        assertThat(new UserProfileChanges(1L, "n", false, null, null).attributes()).isNull();
+        assertThat(new UserProfileChanges("n", false, null, attributes).attributes()).containsKey("a");
+        assertThat(new UserProfileChanges("n", false, null, null).attributes()).isNull();
         assertThat(new ApiKeyDetails("d", null, null).roles()).isEmpty();
         assertThat(new ApiKeyChange(null, null).isEmpty()).isTrue();
         assertThat(new ApiKeyChange(new ApiKeyDetails("d", Set.of(), null), null).isEmpty()).isFalse();

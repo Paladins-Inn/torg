@@ -10,7 +10,6 @@ import java.util.Map;
 /**
  * The changeable data of a user profile in the REST API (ADR-064).
  *
- * @param version         the version that the client read; absent skips the check.
  * @param name            the name.
  * @param publiclyVisible whether everyone may see the profile.
  * @param timeZone        the time zone of the web UI; absent or blank keeps the stored zone.
@@ -19,6 +18,6 @@ import java.util.Map;
  *                        {@code none} for the default order; absent keeps the stored one (ADR-055). Only the owner
  *                        and an admin change it.
  */
-public record UserProfileWriteDto(Long version, String name, Boolean publiclyVisible, String timeZone,
+public record UserProfileWriteDto(String name, Boolean publiclyVisible, String timeZone,
                                   Map<String, String> attributes, String preferredNotificationChannel) {
 }

@@ -70,7 +70,7 @@ class UserProfileAccessibilityTest {
 
     @Test
     void theErrorSummaryTakesTheFocusAndRequiredFieldsAreMarked() {
-        var view = new FormView("id-1", "/up/1/edit", "/up/1", 3L, "", 255, true, true,
+        var view = new FormView("id-1", "/up/1/edit", "/up/1", "", 255, true, true,
                 List.of(new Option("UTC", "UTC (+00:00)", true)), false, List.of(), List.of("Name is required."),
                 null);
 

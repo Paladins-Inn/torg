@@ -727,7 +727,6 @@ class DetailView {
 	{field} -listUrl : String
 	{field} -name : String
 	{field} -roles : List
-	{field} -version : Long
 	{method} +active ( tab : String ) : boolean
 	{method} +admin () : AdminActions
 	{method} +closeOwn () : String
@@ -747,7 +746,6 @@ class DetailView {
 	{method} +roles () : List
 	{method} +tabs () : List
 	{method} +toString () : String
-	{method} +version () : Long
 }
 
 
@@ -1114,7 +1112,6 @@ class FormView {
 	{field} -nameInvalid : boolean
 	{field} -nameMaxLength : int
 	{field} -publiclyVisible : boolean
-	{field} -version : Long
 	{field} -visibilityShown : boolean
 	{field} -zoneInvalid : boolean
 	{method} +action () : String
@@ -1131,7 +1128,6 @@ class FormView {
 	{method} +nameMaxLength () : int
 	{method} +publiclyVisible () : boolean
 	{method} +toString () : String
-	{method} +version () : Long
 	{method} +visibilityShown () : boolean
 	{method} +zoneInvalid () : boolean
 	{method} +zones () : List
@@ -1862,7 +1858,6 @@ class ProfileFormInput {
 	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : boolean
 	{field} -timeZone : String
-	{field} -version : Long
 	{method} +attributes () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -1871,7 +1866,6 @@ class ProfileFormInput {
 	{method} +publiclyVisible () : boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
-	{method} +version () : Long
 }
 
 
@@ -2204,6 +2198,7 @@ class RoleForm {
 	{method} +resign () : List
 	{method} +resignAction () : String
 	{method} +resigns () : boolean
+	{method} +shown () : List
 	{method} +toString () : String
 }
 
@@ -3033,7 +3028,6 @@ class UserProfileChanges {
 	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : boolean
 	{field} -timeZone : String
-	{field} -version : Long
 	{method} +attributes () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -3042,7 +3036,6 @@ class UserProfileChanges {
 	{method} +publiclyVisible () : boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
-	{method} +version () : Long
 }
 
 
@@ -3065,7 +3058,7 @@ class UserProfileClosed {
 
 interface UserProfileCommand {
 	{method}  {abstract} +addHistoryEntry ( id : UUID , visibility : HistoryVisibility , data : String , caller : SecurityCaller ) : ProfileHistoryEvent
-	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
+	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +grantRole ( id : UUID , role : String , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +lock ( id : UUID , caller : SecurityCaller ) : UserProfile
 	{method}  {abstract} +reloadRoles ( id : UUID , caller : SecurityCaller ) : UserProfile
@@ -3128,7 +3121,6 @@ class UserProfileDetailDto {
 	{field} -subject : String
 	{field} -timeZone : String
 	{field} -userName : String
-	{field} -version : Long
 	{method} +attributes () : Map
 	{method} +closedAt () : String
 	{method} +created () : String
@@ -3152,7 +3144,6 @@ class UserProfileDetailDto {
 	{method} +timeZone () : String
 	{method} +toString () : String
 	{method} +userName () : String
-	{method} +version () : Long
 }
 
 
@@ -3353,15 +3344,16 @@ class UserProfilePageDto {
 class UserProfilePagesController {
 	{field} {static} -ATTRIBUTE : String
 	{field} {static} ~BY_ID : String
+	{field} {static} ~SHOWN_ROLES : String
 	{field} {static} -VIEW_HISTORY : String
 	{field} {static} -VIEW_RESULTS : String
 	{field} {static} -VISIBILITY_OFFERED : String
 	{method} +addHistoryEntry ( id : UUID , visibility : String , data : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +changeRoles ( id : UUID , roles : List , version : Long , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +changeRoles ( id : UUID , roles : List , shownRoles : List , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +close ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -detailPage ( model : Model , request : HttpServletRequest , profile : UserProfile , caller : SecurityCaller , tab : String , violations : List , code : IssuedLinkCode ) : String
-	{method} +edit ( id : UUID , version : Long , name : String , publiclyVisible : Boolean , visibilityOffered : String , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +edit ( id : UUID , name : String , publiclyVisible : Boolean , visibilityOffered : String , timeZone : String , preferredNotificationChannel : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +extensionTab ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +history ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -3506,12 +3498,10 @@ class UserProfileRolesChanged {
 
 class UserProfileRolesWriteDto {
 	{field} -roles : List
-	{field} -version : Long
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +roles () : List
 	{method} +toString () : String
-	{method} +version () : Long
 }
 
 
@@ -3524,11 +3514,10 @@ class UserProfileService {
 	{field} -ids : Supplier
 	{field} {static} -log : Logger
 	{method} +addHistoryEntry ( id : UUID , visibility : HistoryVisibility , data : String , requester : SecurityCaller ) : ProfileHistoryEvent
-	{method} +changeRoles ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
-	{method} -changeRolesNow ( id : UUID , roles : Set , version : Long , caller : SecurityCaller ) : UserProfile
+	{method} +changeRoles ( id : UUID , roles : Set , caller : SecurityCaller ) : UserProfile
+	{method} -changeRolesNow ( id : UUID , roles : Set , caller : SecurityCaller ) : UserProfile
 	{method} -changed ( id : UUID , change : ProfileHistoryType , details : String , caller : SecurityCaller ) : void
 	{method}  {static} -changedFields ( stored : UserProfile , changed : UserProfile ) : List
-	{method}  {static} -checkVersion ( stored : UserProfile , version : Long ) : void
 	{method}  {static} -common ( first : Set , second : Set ) : Set
 	{method} -compensate ( id : UUID , subject : String , before : Set ) : void
 	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
@@ -3729,7 +3718,6 @@ class UserProfileWriteDto {
 	{field} -preferredNotificationChannel : String
 	{field} -publiclyVisible : Boolean
 	{field} -timeZone : String
-	{field} -version : Long
 	{method} +attributes () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -3738,7 +3726,6 @@ class UserProfileWriteDto {
 	{method} +publiclyVisible () : Boolean
 	{method} +timeZone () : String
 	{method} +toString () : String
-	{method} +version () : Long
 }
 
 

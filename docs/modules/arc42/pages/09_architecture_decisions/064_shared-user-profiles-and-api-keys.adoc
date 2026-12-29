@@ -150,6 +150,10 @@ The project owner decided on 2026-12-26 that the DCIS switches to `torg-security
 . **A profile for every OIDC login.** The first login with OpenID Connect (OIDC) creates the profile, in the web UI or
   with a bearer token at the REST API, as in the DCIS ({adr-056}). A user who signs in only with the DriveThruRPG key
   has no profile.
+. **Concurrent changes.** The last change of a profile wins. Its version stays inside the application and refuses only a change at
+  the same moment with `409` ({adr-006}). The role form sends back the roles that it showed as checked. Only the difference to
+  the checked roles counts, so an open form never grants a role again that somebody else revoked. The REST API replaces the
+  roles as a whole.
 . **Core fields.** A profile has an ID, a version, the issuer and the subject, the user name, the name, the email
   address (encrypted), the Discord ID (encrypted), the preferred notification channel, the time zone, the public
   visibility, the roles, the time of the last role check, the lifecycle of closing and deletion, the soft lock, the
@@ -657,6 +661,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-29
 | The SSO client needs the client scope `kc-admin-api` as a default client scope, because the Admin REST API requires it
   from Keycloak 26.8.2.
+| 2026-12-29
+| The version of a profile leaves the pages and the REST API. The last change wins, and the role form changes only the difference to
+  the shown roles.
 | 2026-12-29
 | The profile list has an SPI for one additional filter and sort key of the application. The DCIS filters and sorts by the
   commander factions, which show to everybody who sees the profile.

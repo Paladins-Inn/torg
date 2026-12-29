@@ -25,7 +25,7 @@ public interface UserProfileCommand {
      * @param caller  the owner, an admin, or a manager.
      * @return the changed profile.
      * @throws ProfileNotFoundException   if the profile does not exist or the caller may not see it.
-     * @throws ConcurrentChangeException  if the profile changed since the user opened it.
+     * @throws ConcurrentChangeException  if another transaction changes the profile at the same moment.
      * @throws InvalidProfileException    if the data violates the rules.
      */
     UserProfile update(UUID id, UserProfileChanges changes, SecurityCaller caller);
@@ -70,17 +70,16 @@ public interface UserProfileCommand {
      *
      * @param id      the id of the profile.
      * @param roles   the new roles; an empty set removes every role.
-     * @param version the version the user opened; {@code null} skips the check.
      * @param caller  a caller whose roles may change the roles.
      * @return the changed profile.
      * @throws ProfileNotFoundException              if the profile does not exist or the caller may not see it.
      * @throws ProfileAccessDeniedException          if the caller may not change one of the changed roles.
-     * @throws ConcurrentChangeException             if the profile changed since the user opened it.
+     * @throws ConcurrentChangeException             if another transaction changes the profile at the same moment.
      * @throws InvalidProfileException               if a role is not in the catalogue or a protected own role is
      *                                               removed.
      * @throws IdentityProviderUnavailableException if the identity provider could not change the roles.
      */
-    UserProfile changeRoles(UUID id, Set<String> roles, Long version, SecurityCaller caller);
+    UserProfile changeRoles(UUID id, Set<String> roles, SecurityCaller caller);
 
     /**
      * Grants one role with the write path of {@link #changeRoles}.

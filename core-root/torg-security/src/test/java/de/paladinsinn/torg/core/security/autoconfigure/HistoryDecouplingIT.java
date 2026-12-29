@@ -142,7 +142,7 @@ class HistoryDecouplingIT {
     }
 
     private void rename(final String name) {
-        profiles.update(owner.profileId(), new UserProfileChanges(null, name, false, null, null), owner);
+        profiles.update(owner.profileId(), new UserProfileChanges(name, false, null, null), owner);
     }
 
     private String storedName() {

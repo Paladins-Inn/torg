@@ -90,7 +90,7 @@ class UserProfileChangedEventsTest {
 
     @Test
     void theOwnerChangesTheDataTheKeyAndTheHistory() {
-        var changes = new UserProfileChanges(null, "Syn Own", true, stored.getTimeZone(), null);
+        var changes = new UserProfileChanges("Syn Own", true, stored.getTimeZone(), null);
         service.update(OWN_ID, changes, OWNER);
         service.update(OWN_ID, changes, OWNER);
         service.removeDriveThruRpgApiKey(OWN_ID, OWNER);

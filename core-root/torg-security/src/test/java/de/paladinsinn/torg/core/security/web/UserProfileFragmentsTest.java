@@ -117,7 +117,7 @@ class UserProfileFragmentsTest {
 
     private static DetailView detail(final RoleForm roleForm, final DiscordView discord, final DriveThruView drive,
                                      final AdminActions admin, final String closeOwn, final Csrf csrf) {
-        return new DetailView("id-1", "Jane <b>", 4L,
+        return new DetailView("id-1", "Jane <b>",
                 List.of(new Fact("User name", "jane", true), new Fact("Email address", null, false),
                         new Fact("Status", "Active", false)),
                 List.of("Administrator"),
@@ -141,7 +141,7 @@ class UserProfileFragmentsTest {
 
         assertThat(html).contains("Jane &lt;b&gt;", "<code>jane</code>", "None", "Name is required.",
                 "hx-get=\"/up/1/api-keys\"", "hx-trigger=\"shown.bs.tab once\"", "id=\"torg-up-slot-history\"",
-                "name=\"_csrf\" value=\"token-1\"", "name=\"version\" value=\"4\"", "value=\"editors/A\"",
+                "name=\"_csrf\" value=\"token-1\"", "name=\"shownRoles\" value=\"editors/A\"", "value=\"editors/A\"",
                 "name=\"scope-editors\"", "Grant a new role of Editors", "/up/1/roles/reload",
                 "Linked to the Discord account 123456789012345678.", "<code class=\"fs-5\">CODE1234</code>",
                 "The code is valid until 2026-12-24 13:10", "A DriveThruRPG API key is stored.", "type=\"password\"",
@@ -180,7 +180,7 @@ class UserProfileFragmentsTest {
 
     @Test
     void theLeanDetailHasNoActions() {
-        var view = new DetailView("id-1", "Jane", 1L, List.of(), List.of(),
+        var view = new DetailView("id-1", "Jane", List.of(), List.of(),
                 List.of(new Tab("details", "Details", null, false), new Tab("history", "History", "/h", true)),
                 null, null, null, null, null, null, List.of(), null, null);
 
@@ -201,7 +201,7 @@ class UserProfileFragmentsTest {
 
     @Test
     void aTabThatIsSelectedAtTheLoadOfThePageLoadsAtOnce() {
-        var view = new DetailView("id-1", "Jane", 1L, List.of(), List.of(),
+        var view = new DetailView("id-1", "Jane", List.of(), List.of(),
                 List.of(new Tab("details", "Details", null, false), new Tab("history", "History", "/h", true),
                         new Tab("api-keys", "API keys", "/k", false)),
                 null, null, null, null, null, null, List.of(), null, null);
@@ -214,7 +214,7 @@ class UserProfileFragmentsTest {
 
     @Test
     void theFormShowsTheFieldsAndTheErrors() {
-        var view = new FormView("id-1", "/up/1/edit", "/up/1", 3L, "Jane <b>", 255, true, true,
+        var view = new FormView("id-1", "/up/1/edit", "/up/1", "Jane <b>", 255, true, true,
                 List.of(new Option("UTC", "UTC (+00:00)", false), new Option("Europe/Berlin", "Europe/Berlin", true)),
                 true, List.of(new AttributeField("pronouns", "Pronouns", "they", List.of(), false, 40, true),
                         new AttributeField("tier", "Tier", "gold", List.of(new Option("", "None", false),
@@ -224,7 +224,7 @@ class UserProfileFragmentsTest {
         var html = page(UserProfilePage.Kind.FORM, view);
 
         assertThat(html).contains("action=\"/up/1/edit\"", "value=\"Jane &lt;b>\"", "maxlength=\"255\"",
-                "is-invalid", "aria-invalid=\"true\"", "name=\"version\" value=\"3\"", "checked",
+                "is-invalid", "aria-invalid=\"true\"", "checked",
                 "value=\"Europe/Berlin\" selected", "name=\"attribute.pronouns\"", "name=\"attribute.tier\"",
                 "(required)", "value=\"gold\" selected", "Name is required.", "href=\"/up/1\"",
                 "name=\"_csrf\"");

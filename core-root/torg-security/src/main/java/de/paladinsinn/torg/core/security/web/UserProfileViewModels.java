@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.security.web;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The view models of the shared JTE fragments of the profile pages (ADR-064). They carry only the values that the
@@ -231,6 +232,14 @@ public final class UserProfileViewModels {
         }
 
         /**
+         * @return the roles that the form shows as checked; the form sends them back, so only a change of the viewer counts.
+         */
+        public List<String> shown() {
+            return Stream.concat(fixed.stream(), families.stream().flatMap(family -> family.roles().stream()))
+                    .filter(RoleChoice::selected).map(RoleChoice::value).toList();
+        }
+
+        /**
          * @return {@code true} if the form offers at least one role.
          */
         public boolean changesRoles() {
@@ -290,7 +299,6 @@ public final class UserProfileViewModels {
      *
      * @param id        the id of the profile.
      * @param name      the name.
-     * @param version   the version, for the forms.
      * @param facts     the labelled values that the viewer may see.
      * @param roles     the labels of the roles.
      * @param tabs      the tabs; the first is the details.
@@ -307,7 +315,7 @@ public final class UserProfileViewModels {
      * @param listUrl   the URL of the profile list; {@code null} if the viewer sees no list.
      * @param csrf      the CSRF token; {@code null} if none.
      */
-    public record DetailView(String id, String name, Long version, List<Fact> facts, List<String> roles,
+    public record DetailView(String id, String name, List<Fact> facts, List<String> roles,
                              List<Tab> tabs, String editUrl, RoleForm roleForm, DiscordView discord,
                              DriveThruView driveThru, AdminActions admin, String closeOwn, String closeOwnHint,
                              List<String> errors, String listUrl, Csrf csrf) {
@@ -316,7 +324,6 @@ public final class UserProfileViewModels {
          *
          * @param id        the id of the profile.
          * @param name      the name.
-         * @param version   the version, for the forms.
          * @param facts     the labelled values that the viewer may see.
          * @param roles     the labels of the roles.
          * @param tabs      the tabs; the first is the details.
@@ -331,12 +338,12 @@ public final class UserProfileViewModels {
          * @param csrf      the CSRF token; {@code null} if none.
          */
         @SuppressWarnings("java:S107") // the parts of the page
-        public DetailView(final String id, final String name, final Long version, final List<Fact> facts,
+        public DetailView(final String id, final String name, final List<Fact> facts,
                           final List<String> roles, final List<Tab> tabs, final String editUrl,
                           final RoleForm roleForm, final DiscordView discord, final DriveThruView driveThru,
                           final AdminActions admin, final String closeOwn, final List<String> errors,
                           final String listUrl, final Csrf csrf) {
-            this(id, name, version, facts, roles, tabs, editUrl, roleForm, discord, driveThru, admin, closeOwn, null,
+            this(id, name, facts, roles, tabs, editUrl, roleForm, discord, driveThru, admin, closeOwn, null,
                     errors, listUrl, csrf);
         }
 
@@ -376,7 +383,6 @@ public final class UserProfileViewModels {
      * @param id              the id of the profile.
      * @param action          the URL of the form.
      * @param cancelUrl       the URL of the detail page.
-     * @param version         the version the user opened.
      * @param name            the name as entered.
      * @param nameMaxLength   the longest name.
      * @param nameInvalid     whether the name violates a rule.
@@ -390,7 +396,7 @@ public final class UserProfileViewModels {
      *                        change it (only the owner and an admin do) or the application hides it.
      * @param visibilityShown whether the form offers the public visibility.
      */
-    public record FormView(String id, String action, String cancelUrl, Long version, String name, int nameMaxLength,
+    public record FormView(String id, String action, String cancelUrl, String name, int nameMaxLength,
                            boolean nameInvalid, boolean publiclyVisible, List<Option> zones, boolean zoneInvalid,
                            List<AttributeField> attributes, List<String> errors, Csrf csrf, ChannelChoice channel,
                            boolean visibilityShown) {
@@ -400,7 +406,6 @@ public final class UserProfileViewModels {
          * @param id              the id of the profile.
          * @param action          the URL of the form.
          * @param cancelUrl       the URL of the detail page.
-         * @param version         the version the user opened.
          * @param name            the name as entered.
          * @param nameMaxLength   the longest name.
          * @param nameInvalid     whether the name violates a rule.
@@ -412,11 +417,11 @@ public final class UserProfileViewModels {
          * @param csrf            the CSRF token; {@code null} if none.
          */
         @SuppressWarnings("java:S107") // the fields of the form
-        public FormView(final String id, final String action, final String cancelUrl, final Long version,
+        public FormView(final String id, final String action, final String cancelUrl,
                         final String name, final int nameMaxLength, final boolean nameInvalid,
                         final boolean publiclyVisible, final List<Option> zones, final boolean zoneInvalid,
                         final List<AttributeField> attributes, final List<String> errors, final Csrf csrf) {
-            this(id, action, cancelUrl, version, name, nameMaxLength, nameInvalid, publiclyVisible, zones,
+            this(id, action, cancelUrl, name, nameMaxLength, nameInvalid, publiclyVisible, zones,
                     zoneInvalid, attributes, errors, csrf, null, true);
         }
     }

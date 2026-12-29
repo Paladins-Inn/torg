@@ -96,9 +96,9 @@ class UserProfileNotificationChannelPagesTest {
 
     @Test
     void theFormKeepsTheEnteredValueAndMarksAnInvalidOne() {
-        var entered = new UserProfileViews.ProfileFormInput(3L, "n", false, "UTC", Map.of(), "discord");
-        var unknown = new UserProfileViews.ProfileFormInput(3L, "n", false, "UTC", Map.of(), "pigeon");
-        var blank = new UserProfileViews.ProfileFormInput(3L, "n", false, "UTC", Map.of(), " ");
+        var entered = new UserProfileViews.ProfileFormInput("n", false, "UTC", Map.of(), "discord");
+        var unknown = new UserProfileViews.ProfileFormInput("n", false, "UTC", Map.of(), "pigeon");
+        var blank = new UserProfileViews.ProfileFormInput("n", false, "UTC", Map.of(), " ");
 
         assertThat(selected(form(WebFixtures.owner(), entered, List.of(), true).channel()))
                 .containsExactly("discord");
@@ -130,7 +130,7 @@ class UserProfileNotificationChannelPagesTest {
                 "for=\"torg-up-channel-email\"", "torg-up-channel-hint torg-up-channel-warning",
                 "No Discord account is linked");
         assertThat(html).containsPattern("value=\"discord\"\\s+checked");
-        String invalid = render(form(WebFixtures.owner(), new UserProfileViews.ProfileFormInput(3L, "n", false,
+        String invalid = render(form(WebFixtures.owner(), new UserProfileViews.ProfileFormInput("n", false,
                 "UTC", Map.of(), "pigeon"), List.of(Violation.of("preferredNotificationChannel",
                 Violation.NOT_ALLOWED, "x")), true));
         assertThat(invalid).contains("form-check-input is-invalid").doesNotContain("torg-up-channel-warning");

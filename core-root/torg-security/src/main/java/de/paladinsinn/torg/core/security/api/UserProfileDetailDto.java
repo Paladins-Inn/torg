@@ -21,7 +21,6 @@ import java.util.UUID;
  * @param name                  the name.
  * @param roles                 the roles of the role catalogue, sorted.
  * @param status                {@code active}, {@code locked}, or {@code closed}.
- * @param version               the version for optimistic locking; owner and admin.
  * @param publiclyVisible       whether the profile is publicly visible; owner and admin.
  * @param timeZone              the time zone of the web UI; owner and admin.
  * @param email                 the email address; owner and admin.
@@ -42,7 +41,7 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @SuppressWarnings("java:S107") // the fields of the resource
 public record UserProfileDetailDto(UUID id, String userName, String name, List<String> roles, String status,
-                                   Long version, Boolean publiclyVisible, String timeZone, String email,
+                                   Boolean publiclyVisible, String timeZone, String email,
                                    String discordId, Boolean driveThruRpgKeyStored,
                                    String preferredNotificationChannel, Map<String, String> attributes,
                                    String created, String modified, String issuer, String subject, String locked,

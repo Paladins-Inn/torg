@@ -7,7 +7,6 @@ package de.paladinsinn.torg.core.security.application.service;
 
 import de.paladinsinn.torg.core.security.Fixtures;
 import de.paladinsinn.torg.core.security.MovingClock;
-import de.paladinsinn.torg.core.security.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.core.security.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.core.security.application.port.in.InvalidProfileException;
 import de.paladinsinn.torg.core.security.application.port.in.LoginIdentity;
@@ -167,7 +166,7 @@ class UserProfileServiceTest {
     @Test
     void theOwnerChangesTheDetailsAndTheHistoryNamesTheFieldsOnly() {
         own();
-        UserProfile changed = service.update(OWN_ID, new UserProfileChanges(3L, "New Name", true, "Europe/Berlin",
+        UserProfile changed = service.update(OWN_ID, new UserProfileChanges("New Name", true, "Europe/Berlin",
                 Map.of("level", "high")), OWNER);
 
         assertThat(changed.getName()).isEqualTo("New Name");
@@ -183,28 +182,26 @@ class UserProfileServiceTest {
     @Test
     void anUnchangedProfileIsNotStored() {
         UserProfile profile = own();
-        assertThat(service.update(OWN_ID, new UserProfileChanges(null, "Syn Own", false, null, null), ADMIN))
+        assertThat(service.update(OWN_ID, new UserProfileChanges("Syn Own", false, null, null), ADMIN))
                 .isSameAs(profile);
         UserProfile withLevel = profile.toBuilder().attributes(Map.of("level", "x")).build();
         when(persistence.findById(OWN_ID)).thenReturn(Optional.of(withLevel));
-        assertThat(service.update(OWN_ID, new UserProfileChanges(null, "Syn Own", false, "UTC",
+        assertThat(service.update(OWN_ID, new UserProfileChanges("Syn Own", false, "UTC",
                 Map.of("level", " x ")), OWNER)).isSameAs(withLevel);
         verify(persistence, never()).save(any());
     }
 
     @Test
-    void invalidDataStaleVersionsAndStrangersAreRefused() {
+    void invalidDataAndStrangersAreRefused() {
         own();
         when(extension.violationsOf(any(), any(), eq("bad"))).thenReturn(List.of(Violation.of("level", "x")));
-        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges(2L, "n", false, null, null), OWNER))
-                .isInstanceOf(ConcurrentChangeException.class);
-        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges(null, " ", false, null,
+        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges(" ", false, null,
                 Map.of("unknown", "x")), OWNER))
                 .isInstanceOfSatisfying(InvalidProfileException.class,
                         e -> assertThat(e.getViolations()).hasSize(2));
-        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges(null, "n", false, null,
+        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges("n", false, null,
                 Map.of("level", "bad")), OWNER)).isInstanceOf(InvalidProfileException.class);
-        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges(null, "n", false, null, null), CHIEF))
+        assertThatThrownBy(() -> service.update(OWN_ID, new UserProfileChanges("n", false, null, null), CHIEF))
                 .isInstanceOf(ProfileNotFoundException.class);
     }
 
@@ -246,7 +243,7 @@ class UserProfileServiceTest {
         when(idp.roles("sub-own")).thenReturn(Set.of(Fixtures.EDITOR_A));
         when(idp.replaceRoles(anyString(), any())).thenReturn(Set.of(Fixtures.EDITOR_A));
 
-        UserProfile changed = service.changeRoles(OWN_ID, Set.of(Fixtures.CHIEF, Fixtures.EDITOR_B), 3L, ADMIN);
+        UserProfile changed = service.changeRoles(OWN_ID, Set.of(Fixtures.CHIEF, Fixtures.EDITOR_B), ADMIN);
 
         assertThat(changed.getRoles()).containsExactly(Fixtures.CHIEF, Fixtures.EDITOR_B);
         verify(idp).replaceRoles("sub-own", Set.of(Fixtures.CHIEF, Fixtures.EDITOR_B));
@@ -310,7 +307,7 @@ class UserProfileServiceTest {
             when(persistence.findById(OWN_ID)).thenReturn(Optional.of(inactive));
 
             assertThatThrownBy(() -> leanService.get(OWN_ID, CHIEF)).isInstanceOf(ProfileNotFoundException.class);
-            assertThatThrownBy(() -> leanService.changeRoles(OWN_ID, Set.of(), null, CHIEF))
+            assertThatThrownBy(() -> leanService.changeRoles(OWN_ID, Set.of(), CHIEF))
                     .isInstanceOf(ProfileNotFoundException.class);
             assertThatThrownBy(() -> leanService.grantRole(OWN_ID, Fixtures.EDITOR_B, CHIEF))
                     .isInstanceOf(ProfileNotFoundException.class);
@@ -328,14 +325,12 @@ class UserProfileServiceTest {
     @Test
     void invalidRoleChangesAreRefusedBeforeKeycloak() {
         own(Fixtures.ADMIN);
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, null, null, ADMIN))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, null, ADMIN))
                 .isInstanceOf(InvalidProfileException.class);
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of("nobody"), null, ADMIN))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of("nobody"), ADMIN))
                 .isInstanceOf(InvalidProfileException.class);
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.ADMIN, Fixtures.CHIEF), 1L, ADMIN))
-                .isInstanceOf(ConcurrentChangeException.class);
         SecurityCaller anonymousAdmin = new SecurityCaller(ADMIN_ID, null, null, Set.of(Fixtures.ADMIN));
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(), null, anonymousAdmin))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(), anonymousAdmin))
                 .isInstanceOf(ProfileNotFoundException.class);
         verify(idp, never()).replaceRoles(anyString(), any());
     }
@@ -347,18 +342,18 @@ class UserProfileServiceTest {
         when(idp.roles("sub-own")).thenReturn(Set.of(Fixtures.ADMIN, Fixtures.EDITOR_A));
         when(idp.replaceRoles(anyString(), any())).thenReturn(Set.of());
 
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(), null, ownAdmin))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(), ownAdmin))
                 .isInstanceOfSatisfying(InvalidProfileException.class, e -> assertThat(e.getViolations())
                         .extracting(Violation::code).containsExactly(Violation.OWN_ROLE_PROTECTED));
-        assertThat(service.changeRoles(OWN_ID, Set.of(Fixtures.ADMIN), null, ownAdmin).getRoles())
+        assertThat(service.changeRoles(OWN_ID, Set.of(Fixtures.ADMIN), ownAdmin).getRoles())
                 .containsExactly(Fixtures.ADMIN);
-        assertThat(service.changeRoles(OWN_ID, Set.of(), null, ADMIN).getRoles()).as("another admin may").isEmpty();
+        assertThat(service.changeRoles(OWN_ID, Set.of(), ADMIN).getRoles()).as("another admin may").isEmpty();
     }
 
     @Test
     void anUnchangedRoleSetCallsNobody() {
         UserProfile profile = own(Fixtures.EDITOR_A);
-        assertThat(service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_A), 3L, ADMIN)).isSameAs(profile);
+        assertThat(service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_A), ADMIN)).isSameAs(profile);
         verify(idp, never()).replaceRoles(anyString(), any());
     }
 
@@ -369,13 +364,13 @@ class UserProfileServiceTest {
         when(idp.replaceRoles("sub-own", Set.of(Fixtures.EDITOR_B))).thenReturn(Set.of(Fixtures.EDITOR_A));
         when(persistence.save(any())).thenThrow(new IllegalStateException("db down"));
 
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_B), null, ADMIN))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_B), ADMIN))
                 .hasMessage("db down");
         verify(idp).replaceRoles("sub-own", Set.of(Fixtures.EDITOR_A));
 
         when(idp.replaceRoles("sub-own", Set.of(Fixtures.EDITOR_A)))
                 .thenThrow(new IdentityProviderUnavailableException("idp down", null));
-        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_B), null, ADMIN))
+        assertThatThrownBy(() -> service.changeRoles(OWN_ID, Set.of(Fixtures.EDITOR_B), ADMIN))
                 .as("a failed compensation keeps the original failure").hasMessage("db down");
     }
 

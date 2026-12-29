@@ -74,7 +74,7 @@ class ProfileLifecycleEventsTest {
     }
 
     private static UserProfileChanges changes(final String name, final boolean visible) {
-        return new UserProfileChanges(2L, name, visible, null, null, null);
+        return new UserProfileChanges(name, visible, null, null, null);
     }
 
     @Test
