@@ -16,6 +16,9 @@ name: "Release: one system"
 
 on:
   workflow_call:
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        required: false
     inputs:
       system:
         description: codex, dcis, cen, or shared

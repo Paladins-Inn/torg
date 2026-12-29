@@ -27,6 +27,11 @@ name: "OCI: torganized-play-keycloak-theme"
 
 on:
   workflow_call:
+    secrets:
+      QUAY_ORG_USER:
+        required: false
+      QUAY_ORG_TOKEN:
+        required: false
     inputs:
       release:
         description: "Release run: push only a release version"
@@ -77,6 +82,19 @@ jobs:
           - 8025:8025
 
     steps:
+    # The release run passes the commit to build. Only a commit of main is checked out and executed, so a ref can
+    # never run foreign code with the caches and secrets of main (CodeQL: cache poisoning, untrusted checkout).
+    - name: Check that the release commit is on main
+      if: inputs.ref != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REF: ${{ inputs.ref }}
+      run: |
+        [[ "${REF}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The ref is not a full commit SHA."; exit 1; }
+        STATUS=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${REF}" --jq .status)
+        [[ "${STATUS}" == identical || "${STATUS}" == behind ]] \
+          || { echo "::error::Commit ${REF} is not on main."; exit 1; }
+
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:

@@ -103,7 +103,8 @@ jobs:
     uses: ./.github/workflows/release-please-system.yml
     with:
       system: shared
-    secrets: inherit
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   codex:
     name: "Release: codex"
@@ -116,7 +117,8 @@ jobs:
     uses: ./.github/workflows/release-please-system.yml
     with:
       system: codex
-    secrets: inherit
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   dcis:
     name: "Release: dcis"
@@ -129,7 +131,8 @@ jobs:
     uses: ./.github/workflows/release-please-system.yml
     with:
       system: dcis
-    secrets: inherit
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   cen:
     name: "Release: cen"
@@ -142,7 +145,8 @@ jobs:
     uses: ./.github/workflows/release-please-system.yml
     with:
       system: cen
-    secrets: inherit
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # The release images come from the release run, built from the release commit, and only images with a release
   # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows). The input ref
@@ -164,7 +168,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.codex.outputs.application }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   dcis-release-image:
     name: "OCI: dcis"
@@ -181,7 +187,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.dcis.outputs.application }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   cen-release-image:
     name: "OCI: cen"
@@ -198,7 +206,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.cen.outputs.application }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   codex-data-release-images:
     name: "OCI: codex-data-schema, codex-data-open"
@@ -214,7 +224,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.codex.outputs.data }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   dcis-data-release-images:
     name: "OCI: dcis-data-schema, dcis-data-open"
@@ -230,7 +242,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.dcis.outputs.data }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   cen-data-release-images:
     name: "OCI: cen-data-schema, cen-data-open"
@@ -246,7 +260,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.cen.outputs.data }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   # The theme image is built only for a release of the component keycloak-theme, never for a release of core-root
   # (ADR-063). The workflow runs the structure tests and the smoke test with Keycloak before it pushes.
@@ -262,7 +278,9 @@ jobs:
     with:
       release: true
       ref: ${{ needs.shared.outputs.keycloak-theme }}
-    secrets: inherit
+    secrets:
+      QUAY_ORG_USER: ${{ secrets.QUAY_ORG_USER }}
+      QUAY_ORG_TOKEN: ${{ secrets.QUAY_ORG_TOKEN }}
 
   # After a release, the consumers of the released components move to the new releases and to -SNAPSHOT versions
   # (ADR-048). They are not released: their release pull requests wait for a person. One call serves all systems; it also
@@ -277,4 +295,5 @@ jobs:
     uses: ./.github/workflows/versions.yml
     with:
       command: follow
-    secrets: inherit
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

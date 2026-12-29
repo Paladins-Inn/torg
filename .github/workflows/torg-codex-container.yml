@@ -69,6 +69,11 @@ on:
   # The push of a merged release pull request builds nothing, because it could push no image; the release run builds
   # it. The release run skips the tests if the release pull request passed this workflow on the same source (ADR-048).
   workflow_call:
+    secrets:
+      QUAY_ORG_USER:
+        required: false
+      QUAY_ORG_TOKEN:
+        required: false
     inputs:
       release:
         description: "Release run: push only images with a release version"
@@ -121,6 +126,19 @@ jobs:
       build: ${{ steps.version.outputs.build }}
 
     steps:
+    # The release run passes the commit to build. Only a commit of main is checked out and executed, so a ref can
+    # never run foreign code with the caches and secrets of main (CodeQL: cache poisoning, untrusted checkout).
+    - name: Check that the release commit is on main
+      if: inputs.ref != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REF: ${{ inputs.ref }}
+      run: |
+        [[ "${REF}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The ref is not a full commit SHA."; exit 1; }
+        STATUS=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${REF}" --jq .status)
+        [[ "${STATUS}" == identical || "${STATUS}" == behind ]] \
+          || { echo "::error::Commit ${REF} is not on main."; exit 1; }
+
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
