@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.service;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefExistsException;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefFilter;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefNotFoundException;
@@ -413,17 +412,23 @@ class DebriefServiceTest {
         assertThat(savedEntry().getCreator()).isEqualTo(ADMIN_ID);
     }
 
+    /** The version of the change has no effect: the last save wins. */
     @Test
-    void updateDetectsConcurrentChangesInvalidDataAndForeignEditors() {
+    void theLastSaveWins() {
+        Debrief stored = stored(debrief(briefing, entry(opA)));
+        Debrief outdated = debrief(briefing, entry(opA)).toBuilder().version(stored.getVersion() + 1)
+                .description("SYN later").build();
+
+        assertThat(service.update(ALPHA, stored.getId(), outdated, null, COMMANDER).getDescription())
+                .isEqualTo("SYN later");
+    }
+
+    @Test
+    void updateDetectsInvalidDataAndForeignEditors() {
         Debrief stored = stored(debrief(briefing, entry(opA)));
         Debrief outdated = debrief(briefing, entry(opA)).toBuilder().version(stored.getVersion() + 1).build();
         Debrief invalid = debrief(briefing, entry(opB)).toBuilder().version(stored.getVersion()).build();
 
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, null, COMMANDER))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
-                    assertThat(exception.getType()).isEqualTo(HistoryOwnerType.DEBRIEF);
-                    assertThat(exception.getId()).isEqualTo(stored.getId());
-                });
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, COMMANDER))
                 .isInstanceOfSatisfying(InvalidDebriefException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::code)

@@ -15,7 +15,6 @@ import java.util.List;
  * @param action       the target of the form.
  * @param cancelUrl    where cancel leads to.
  * @param id           the id of the briefing; {@code null} when creating.
- * @param version      the version the form was opened with; {@code null} when creating.
  * @param missions     the missions to choose from (when creating).
  * @param missionName  the name of the mission (when editing).
  * @param factions     the factions to choose from.
@@ -38,7 +37,6 @@ public record BriefingFormView(
         String action,
         String cancelUrl,
         String id,
-        Integer version,
         List<Option> missions,
         String missionName,
         List<Option> factions,

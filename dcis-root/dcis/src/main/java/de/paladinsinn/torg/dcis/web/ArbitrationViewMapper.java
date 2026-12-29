@@ -9,6 +9,7 @@ import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
@@ -50,6 +51,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Builds the view models of the arbitration pages (ADR-060) and reads the submitted forms. Every action that the user
@@ -162,7 +164,9 @@ public class ArbitrationViewMapper {
         List<Option> partyOptions = blocks ? names.entrySet().stream()
                 .map(entry -> new Option(entry.getKey().toString(), entry.getValue(), false))
                 .toList() : List.of();
-        return new ArbitrationDetailView(frame, arbitration.getId().toString(), arbitration.getVersion(),
+        return new ArbitrationDetailView(frame, arbitration.getId().toString(),
+                new ArbitrationShown(arbitration.getClaim(), arbitration.partyIds(), arbitration.getJudgment()),
+                arbitration.getJudge() == null ? null : arbitration.getJudge().toString(),
                 arbitration.getName(), status(arbitration), statusCss(arbitration), subject(arbitration.getSubject()),
                 subjectUrl(frame, arbitration.getSubject()), profileName(arbitration.getStartedByName()),
                 time.dateTime(arbitration.getCreated()), time.dateTime(arbitration.getModified()),
@@ -221,10 +225,9 @@ public class ArbitrationViewMapper {
                 .filter(profile -> !profile.getId().equals(arbitration.getJudge()))
                 .forEach(profile -> candidateOptions.add(new Option(profile.getId().toString(), profile.getName(),
                         false)));
-        // After a rejected change the form keeps the version the user opened, so a change of another user in the
-        // meantime is still detected.
+        // A rejected form keeps the judgment that it showed at first, so a conclusion in the meantime is still detected.
         return new ArbitrationFormView(frame, true, arbitration.getId().toString(),
-                input == null ? arbitration.getVersion() : input.version(), base + "/edit", base, base + "/history",
+                input == null ? arbitration.getJudgment() : input.shownJudgment(), base + "/edit", base, base + "/history",
                 subject(arbitration.getSubject()),
                 subjectUrl(frame, arbitration.getSubject()), null, null, null, null,
                 input == null ? arbitration.getName() : blank(input.name()),
@@ -266,11 +269,20 @@ public class ArbitrationViewMapper {
     /**
      * @param input  the submitted edit form.
      * @param stored the stored arbitration.
-     * @return the changes for the use case: name, claim, the parties, and the version the user opened.
+     * @return the changes for the use case: name, claim, and the parties.
      */
     public static Arbitration changes(final ArbitrationFormInput input, final Arbitration stored) {
-        return stored.toBuilder().version(input.version()).name(strip(input.name())).claim(strip(input.claim()))
+        return stored.toBuilder().name(strip(input.name())).claim(strip(input.claim()))
                 .clearParties().parties(partiesOf(input)).build();
+    }
+
+    /**
+     * @param input the submitted edit form.
+     * @return the parties and the judgment that the form showed; it lists each party, also one that the user removes.
+     */
+    public static ArbitrationShown shown(final ArbitrationFormInput input) {
+        return new ArbitrationShown(null, input.parties().stream().map(ArbitrationViewMapper::uuid)
+                .flatMap(Optional::stream).collect(Collectors.toSet()), input.shownJudgment());
     }
 
     /**

@@ -133,8 +133,7 @@ public class MissionApiController {
     }
 
     /**
-     * Changes a mission. The version of the body is the version the caller read; a different stored version answers
-     * 409.
+     * Changes a mission; the last save wins.
      *
      * @param id             the mission id.
      * @param faction        the faction named by the request, if any; the mission must be assigned to it.
@@ -152,7 +151,7 @@ public class MissionApiController {
             final HttpServletRequest request) {
         OperativeCaller caller = callers.from(authentication);
         Mission stored = require(id, faction, false, caller);
-        Mission saved = command.update(faction, id, mapper.apply(body, stored, request.getContextPath()),
+        Mission saved = command.update(faction, id, mapper.apply(body, stored, request.getContextPath()), null,
                 body.historyEntry(), caller);
         return mapper.toDetail(saved, request.getContextPath());
     }

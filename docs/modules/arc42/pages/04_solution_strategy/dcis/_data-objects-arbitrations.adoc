@@ -29,7 +29,11 @@ include::partial$wireframes/dcis/arbitration-edit.adoc[]
 
 | Version | {mand}
 | Integer
-| Version for optimistic locking. A change of an outdated version is refused.
+| Version for optimistic locking.
+It is internal and never leaves the DCIS except in the events between the systems: no page and
+no REST API shows or takes it.
+The last save wins; two saves at the same moment fail with a conflict (`ConcurrentChangeException`).
+A judgment, a new judge, and an edit after a judgment need the state that the caller saw ({adr-060}).
 
 | Name | {mand}
 | String (1 to 100 characters)

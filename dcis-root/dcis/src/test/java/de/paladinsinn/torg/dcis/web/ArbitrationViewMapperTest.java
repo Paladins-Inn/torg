@@ -10,6 +10,7 @@ import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
 import de.paladinsinn.torg.core.i18n.time.UserTime;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
@@ -163,7 +164,6 @@ class ArbitrationViewMapperTest {
         assertThat(view.isConcluded()).isFalse();
         assertThat(view.judgmentInput()).isEmpty();
         assertThat(view.judgmentInvalid()).isFalse();
-        assertThat(view.version()).isEqualTo(3);
     }
 
     @Test
@@ -276,7 +276,6 @@ class ArbitrationViewMapperTest {
         ArbitrationFormView form = mapper.editForm(frame, arbitration(), candidates, null, null);
 
         assertThat(form.editing()).isTrue();
-        assertThat(form.version()).isEqualTo(3);
         assertThat(form.action()).isEqualTo("/ctx/arbitrations/" + ID + "/edit");
         assertThat(form.cancelUrl()).isEqualTo("/ctx/arbitrations/" + ID);
         assertThat(form.historyUrl()).isEqualTo("/ctx/arbitrations/" + ID + "/history");
@@ -294,15 +293,14 @@ class ArbitrationViewMapperTest {
     }
 
     @Test
-    void theEditFormShowsTheSubmittedPartiesWithTheVersionTheUserOpened() {
-        ArbitrationFormInput input = new ArbitrationFormInput(2, " Changed ", " New claim ", "Why",
+    void theEditFormShowsTheSubmittedPartiesWithTheJudgmentTheFormShowed() {
+        ArbitrationFormInput input = new ArbitrationFormInput(null, " Changed ", " New claim ", "Why",
                 null, null, null, null, List.of(CLAIMANT.toString(), RESPONDENT.toString(), "no-uuid"),
                 List.of("WITNESS", "", "OTHER"), OTHER_JUDGE.toString(), "nonsense");
 
         ArbitrationFormView form = mapper.editForm(frame, arbitration(), List.of(judgeProfile(OTHER_JUDGE,
                 "SYN Newcomer")), input, null);
 
-        assertThat(form.version()).isEqualTo(2);
         assertThat(form.name()).isEqualTo(" Changed ");
         assertThat(form.historyEntry()).isEqualTo("Why");
         assertThat(form.parties()).extracting("name").containsExactly("SYN Claimant", "SYN Newcomer");
@@ -310,8 +308,8 @@ class ArbitrationViewMapperTest {
     }
 
     @Test
-    void theChangesTakeNameClaimPartiesAndTheVersion() {
-        ArbitrationFormInput input = new ArbitrationFormInput(2, " Changed ", " New claim ", null, null, null,
+    void theChangesTakeNameClaimAndParties() {
+        ArbitrationFormInput input = new ArbitrationFormInput(null, " Changed ", " New claim ", null, null, null,
                 null, null, List.of(CLAIMANT.toString(), RESPONDENT.toString()), List.of("claimant"),
                 RESPONDENT.toString(), "EXPERT");
 
@@ -319,7 +317,9 @@ class ArbitrationViewMapperTest {
         Arbitration noParties = ArbitrationViewMapper.changes(new ArbitrationFormInput(null, null, null, null,
                 null, null, null, null, null, null, " ", null), arbitration());
 
-        assertThat(changes.getVersion()).isEqualTo(2);
+        ArbitrationShown shown = ArbitrationViewMapper.shown(input);
+        assertThat(shown.parties()).containsExactlyInAnyOrder(CLAIMANT, RESPONDENT);
+        assertThat(shown.judgment()).isNull();
         assertThat(changes.getName()).isEqualTo("Changed");
         assertThat(changes.getClaim()).isEqualTo("New claim");
         assertThat(changes.getParties()).extracting(ArbitrationParty::getProfile, ArbitrationParty::getRole)

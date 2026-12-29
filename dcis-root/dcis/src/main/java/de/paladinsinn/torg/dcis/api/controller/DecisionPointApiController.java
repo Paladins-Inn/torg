@@ -146,7 +146,7 @@ public class DecisionPointApiController {
 
     /**
      * @param id             the id of the decision point.
-     * @param body           the new fields; the version is the version the caller read.
+     * @param body           the new fields; the last save wins.
      * @param authentication the caller; {@code ORGA} or {@code ADMIN}.
      * @param request        the request.
      * @return the changed decision point.
@@ -159,7 +159,7 @@ public class DecisionPointApiController {
             final HttpServletRequest request) {
         OperativeCaller caller = callers.from(authentication);
         DecisionPoint stored = require(id, false, caller);
-        return detail(command.update(id, apply(body, stored), body.historyEntry(), caller), request);
+        return detail(command.update(id, apply(body, stored), null, body.historyEntry(), caller), request);
     }
 
     /**
@@ -189,7 +189,7 @@ public class DecisionPointApiController {
 
     /**
      * @param id             the id of the decision point.
-     * @param body           the XP per faction, the version the caller read, and the text of the history entry.
+     * @param body           the XP per faction, the rating that the caller read, and the text of the history entry.
      * @param authentication the caller; {@code ORGA} or {@code ADMIN}.
      * @param request        the request.
      * @return the rated decision point.
@@ -200,7 +200,7 @@ public class DecisionPointApiController {
             @RequestBody final DecisionPointRatingDto body,
             final Authentication authentication,
             final HttpServletRequest request) {
-        return detail(command.rate(id, body.xp(), body.version(), body.historyEntry(), callers.from(authentication)),
+        return detail(command.rate(id, body.xp(), body.expectedXp(), body.historyEntry(), callers.from(authentication)),
                 request);
     }
 
@@ -286,7 +286,6 @@ public class DecisionPointApiController {
     private DecisionPoint apply(final DecisionPointWriteDto body, final DecisionPoint base) {
         List<Violation> violations = new ArrayList<>();
         DecisionPoint.DecisionPointBuilder builder = base.toBuilder()
-                .version(body.version())
                 .name(body.name())
                 .shortDescription(body.shortDescription())
                 .longText(body.longText())

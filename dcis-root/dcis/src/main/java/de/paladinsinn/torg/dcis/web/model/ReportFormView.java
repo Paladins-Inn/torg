@@ -15,7 +15,6 @@ import java.util.List;
  * @param action       the target of the form.
  * @param cancelUrl    where Cancel leads.
  * @param id           the id of the report; {@code null} when creating.
- * @param version      the version the user opened; {@code null} when creating.
  * @param commander    the commander; the signed in user when creating.
  * @param commanderUrl the page of the commander.
  * @param name         the name.
@@ -36,7 +35,6 @@ public record ReportFormView(
         String action,
         String cancelUrl,
         String id,
-        String version,
         String commander,
         String commanderUrl,
         String name,

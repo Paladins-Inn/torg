@@ -127,6 +127,7 @@
                                 @if(csrf != null)
                                     <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
                                 @endif
+                                @if(member.declined())<input type="hidden" name="shownDeclined" value="true">@endif
                                 @if(member.mismatchNote() != null)
                                     <div class="form-check">
                                         <input class="form-check-input" id="ack-${member.id()}" name="factionMismatchAcknowledged" type="checkbox" value="true">

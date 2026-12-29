@@ -101,10 +101,10 @@ Nobody can choose a withdrawn faction any more.
 
 | Version | {mand}
 | Number
-| Version counter for optimistic locking.
-The UI and the REST API never show it; the edit form carries it back in a hidden field.
-A change of an outdated version fails with a conflict (`ConcurrentChangeException`): the UI shows the page
-**Changed by another user**, and the REST API answers `409` (`concurrent-change`).
+| Version for optimistic locking.
+It is internal and never leaves the DCIS except in the events between the systems: no page and
+no REST API shows or takes it.
+The last save wins; two saves at the same moment fail with a conflict (`ConcurrentChangeException`).
 
 | History |
 | Set<HistoryEntry>

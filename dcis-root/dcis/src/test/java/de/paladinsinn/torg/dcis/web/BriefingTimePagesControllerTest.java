@@ -99,7 +99,7 @@ class BriefingTimePagesControllerTest {
     private static BriefingFormInput input(final UUID mission, final String date, final String hour,
                                            final String minute, final String zone) {
         return new BriefingFormInput(mission == null ? null : mission.toString(), FACTION, date, "Table", "5", "0",
-                null, null, hour, minute, zone, null);
+                null, hour, minute, zone, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -168,7 +168,7 @@ class BriefingTimePagesControllerTest {
                 .date(OffsetDateTime.parse("2027-01-10T18:00:00Z")).timeZone("Europe/Berlin").build();
         when(briefings.findByIdForRequest(eq(briefingId), any(), anyBoolean(), any())).thenReturn(Optional.of(stored));
 
-        controller.edit(briefingId, new BriefingFormInput(null, FACTION, "2027-01-10", "Table", "5", "0", null, 1,
+        controller.edit(briefingId, new BriefingFormInput(null, FACTION, "2027-01-10", "Table", "5", "0", null,
                 "08", "30", "Asia/Tokyo", null), authentication, request, response, model);
 
         ArgumentCaptor<Briefing> saved = ArgumentCaptor.forClass(Briefing.class);

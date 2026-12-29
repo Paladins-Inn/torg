@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidReportException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -756,17 +755,20 @@ class ReportServiceTest {
         verify(operatives, never()).findByIds(any());
     }
 
+    /** The version of the change has no effect: the last save wins. */
     @Test
-    void updateDetectsConcurrentChangesInvalidDataForeignEditorsAndMissingReports() {
+    void theLastSaveWins() {
+        Report stored = stored(report());
+        Report outdated = report().toBuilder().version(stored.getVersion() + 1).name("SYN Later").build();
+
+        assertThat(service.update(ALPHA, stored.getId(), outdated, null, COMMANDER).getName()).isEqualTo("SYN Later");
+    }
+
+    @Test
+    void updateDetectsInvalidDataForeignEditorsAndMissingReports() {
         Report stored = stored(report());
         Report deleted = stored(report().delete(CLOCK));
-        Report outdated = report().toBuilder().version(stored.getVersion() + 1).build();
 
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, null, COMMANDER))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
-                    assertThat(exception.getType()).isEqualTo(HistoryOwnerType.REPORT);
-                    assertThat(exception.getId()).isEqualTo(stored.getId());
-                });
         assertThat(violations(() -> service.update(ALPHA, stored.getId(), report().toBuilder().date(null).build(),
                 null, COMMANDER))).containsExactly(tuple("date", Violation.REQUIRED));
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), report(), null, OTHER_COMMANDER))
@@ -887,13 +889,13 @@ class ReportServiceTest {
         Report stored = stored(report(member(opA, ParticipationStatus.TENTATIVE)));
         Report confirmed = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
 
-        assertThat(service.confirm(ALPHA, stored.getId(), opA.getId(), false, JUDGE).member(opA.getId())).get()
+        assertThat(service.confirm(ALPHA, stored.getId(), opA.getId(), false, false, JUDGE).member(opA.getId())).get()
                 .extracting(OperativeReportDebrief::getStatus).isEqualTo(ParticipationStatus.CONFIRMED);
         assertThat(savedEntry().getData()).isEqualTo("Confirmed operative " + opA.getId());
-        assertThat(service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER)).isSameAs(confirmed);
-        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A))
+        assertThat(service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, false, COMMANDER)).isSameAs(confirmed);
+        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThat(violations(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), false, COMMANDER)))
+        assertThat(violations(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), false, false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.NOT_A_PARTICIPANT));
     }
 
@@ -904,19 +906,19 @@ class ReportServiceTest {
         UUID vanished = stored.getTeam().stream().map(OperativeReportDebrief::getOperative)
                 .filter(id -> !id.equals(opB.getId())).findFirst().orElseThrow();
 
-        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), true, ORGA))
+        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), true, false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), false, COMMANDER))
+        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), false, false, COMMANDER))
                 .isInstanceOfSatisfying(InvalidReportException.class, exception -> {
                     assertThat(exception.violationCodes()).extracting(Violation::code)
                             .containsExactly(Violation.FACTION_MISMATCH);
                     assertThat(exception.violationCodes().getFirst().args()).containsExactly(BETA, ALPHA);
                 });
-        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), vanished, false, COMMANDER))
+        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), vanished, false, false, COMMANDER))
                 .isInstanceOf(OperativeNotFoundException.class);
         verify(persistence, never()).save(any());
 
-        assertThat(service.confirm(ALPHA, stored.getId(), opB.getId(), true, COMMANDER).member(opB.getId())).get()
+        assertThat(service.confirm(ALPHA, stored.getId(), opB.getId(), true, false, COMMANDER).member(opB.getId())).get()
                 .extracting(OperativeReportDebrief::getStatus).isEqualTo(ParticipationStatus.CONFIRMED);
     }
 
@@ -1012,7 +1014,7 @@ class ReportServiceTest {
         assertThat(service.findByIdForRequest(stored.getId(), ALPHA, false, PLAYER_A)).isEmpty();
 
         // the commander consented by registering; the owner confirms
-        stored(service.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A));
+        stored(service.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A));
 
         assertThat(service.findByIdForRequest(stored.getId(), ALPHA, false, PLAYER_A)).get()
                 .satisfies(report -> {
@@ -1059,7 +1061,7 @@ class ReportServiceTest {
         Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, false),
                 member(opB, ParticipationStatus.CONFIRMED)));
 
-        Report reduced = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+        Report reduced = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, false, PLAYER_A);
 
         assertThat(reduced.getId()).isEqualTo(waiting.getId());
         assertThat(reduced.getVersion()).isEqualTo(waiting.getVersion());
@@ -1076,7 +1078,7 @@ class ReportServiceTest {
         Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, true),
                 member(opB, ParticipationStatus.CONFIRMED)));
 
-        Report full = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+        Report full = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, false, PLAYER_A);
 
         assertThat(full.getName()).isEqualTo("SYN Report");
         assertThat(full.getCommander()).isEqualTo(COMMANDER_ID);
@@ -1088,8 +1090,8 @@ class ReportServiceTest {
         Report confirmed = stored(report(member(opA, ParticipationStatus.CONFIRMED),
                 member(opB, ParticipationStatus.CONFIRMED)));
 
-        Report full = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, PLAYER_A);
-        Report byCommander = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER);
+        Report full = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, false, PLAYER_A);
+        Report byCommander = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, false, COMMANDER);
 
         assertThat(full.getName()).isEqualTo("SYN Report");
         assertThat(full.getTeam()).hasSize(2);
@@ -1261,7 +1263,7 @@ class ReportServiceTest {
     void confirmingAndApprovingPublishRegistrationChangedEventsWithTheirOwnActions() {
         Report tentative = stored(report(member(opA, ParticipationStatus.TENTATIVE)));
 
-        service.confirm(ALPHA, tentative.getId(), opA.getId(), false, COMMANDER);
+        service.confirm(ALPHA, tentative.getId(), opA.getId(), false, false, COMMANDER);
 
         EventAsserts.assertEvent(events.single(ReportEvent.class), DcisChange.REGISTRATION_CHANGED, COMMANDER_ID,
                 null, HistoryEntries.registration(HistoryOwner.of(tentative), HistoryAction.CONFIRMED, opA.getId(),
@@ -1270,7 +1272,7 @@ class ReportServiceTest {
         // The owner consents, the commander has not yet: the registration is approved, not confirmed.
         Report waiting = stored(report().toBuilder().team(List.of(
                 OperativeReportDebrief.registered(opA.getId(), false, false))).build());
-        service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+        service.confirm(ALPHA, waiting.getId(), opA.getId(), false, false, PLAYER_A);
 
         assertThat(events.history(ReportEvent.class)).hasSize(2);
         ReportEvent approved = EventAsserts.assertEvent(events.history(ReportEvent.class).getLast(),
@@ -1325,7 +1327,7 @@ class ReportServiceTest {
         Report confirmed = stored(report(member(opA, ParticipationStatus.CONFIRMED)));
         Report deleted = stored(report().delete(CLOCK));
 
-        service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER);
+        service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, false, COMMANDER);
         service.restore(ALPHA, confirmed.getId(), COMMANDER);
         service.delete(ALPHA, deleted.getId(), COMMANDER);
 

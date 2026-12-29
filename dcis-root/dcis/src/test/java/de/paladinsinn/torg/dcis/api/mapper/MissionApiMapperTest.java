@@ -47,7 +47,6 @@ class MissionApiMapperTest {
         MissionDetailDto detail = mapper.toDetail(mission(), "/ctx");
 
         assertThat(detail.id()).isEqualTo(ID);
-        assertThat(detail.version()).isEqualTo(2);
         assertThat(detail.factions()).containsExactly("alpha-faction", "zeta-faction");
         assertThat(detail.start()).isEqualTo(Instant.parse("2027-01-15T18:00:00Z"));
         assertThat(detail.end()).isEqualTo(Instant.parse("2027-04-15T18:00:00Z"));
@@ -92,14 +91,13 @@ class MissionApiMapperTest {
 
     @Test
     void aFullBodyReplacesEveryFieldAndStoresTheStartInUtc() {
-        MissionWriteDto body = new MissionWriteDto(7, "New", "New text.", List.of("beta-faction"),
+        MissionWriteDto body = new MissionWriteDto("New", "New text.", List.of("beta-faction"),
                 OffsetDateTime.parse("2027-03-01T10:00:00-05:00"), " P6W ", false, null, "A", "B", "C",
                 "/ctx/images/" + ID, "entry", null);
 
         Mission applied = mapper.apply(body, mission(), "/ctx");
 
         assertThat(applied.getId()).isEqualTo(ID);
-        assertThat(applied.getVersion()).isEqualTo(7);
         assertThat(applied.getName()).isEqualTo("New");
         assertThat(applied.getDescription()).isEqualTo("New text.");
         assertThat(applied.getFactions()).containsExactly("beta-faction");
@@ -116,18 +114,17 @@ class MissionApiMapperTest {
 
     @Test
     void absentOptionalFieldsKeepTheirValueAndABadPeriodIsAViolation() {
-        MissionWriteDto minimal = new MissionWriteDto(null, "Only a name", null, null, null, null, null, null, null,
+        MissionWriteDto minimal = new MissionWriteDto("Only a name", null, null, null, null, null, null, null,
                 null, null, null, null, null);
 
         Mission applied = mapper.apply(minimal, mission(), "");
-        assertThat(applied.getVersion()).isNull();
         assertThat(applied.getFactions()).containsExactlyInAnyOrder("alpha-faction", "zeta-faction");
         assertThat(applied.getStart()).isEqualTo(START);
         assertThat(applied.getPeriod()).isEqualTo(Period.ofMonths(3));
         assertThat(applied.isPublished()).isTrue();
         assertThat(applied.getDescription()).isNull();
 
-        MissionWriteDto bad = new MissionWriteDto(null, "X", null, null, null, "soon", null, null, null, null, null,
+        MissionWriteDto bad = new MissionWriteDto("X", null, null, null, "soon", null, null, null, null, null,
                 null, null, null);
         assertThatThrownBy(() -> mapper.apply(bad, mission(), ""))
                 .isInstanceOfSatisfying(InvalidMissionException.class, exception ->

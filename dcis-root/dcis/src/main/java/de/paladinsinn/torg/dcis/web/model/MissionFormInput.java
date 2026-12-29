@@ -25,7 +25,9 @@ import java.util.List;
  * @param outstandingSuccessCriteria the criteria of an outstanding success.
  * @param factions           the chosen factions; only used for ORGA and ADMIN.
  * @param historyEntry       the text of the history entry.
- * @param version            the version the form was opened with.
+ * @param shownPublished     whether the form showed the mission as published; {@code null} for a new mission.
+ * @param shownFactions      the slugs of the factions that the form showed as assigned; a faction that somebody else
+ *         removed meanwhile does not come back.
  * @param imageUrl           the external URL or the stored URL of the title image; blank for none.
  * @param imageFile          the uploaded title image, if any; it replaces the URL.
  * @param imageRemove        whether the user removes the title image; {@code null} if the check box is missing.
@@ -46,7 +48,8 @@ public record MissionFormInput(
         String outstandingSuccessCriteria,
         List<String> factions,
         String historyEntry,
-        Integer version,
+        Boolean shownPublished,
+        List<String> shownFactions,
         String imageUrl,
         MultipartFile imageFile,
         Boolean imageRemove,
@@ -59,9 +62,9 @@ public record MissionFormInput(
     public MissionFormInput(final String name, final String description, final String start, final String period,
                             final Boolean published, final String driveThruUrl, final String successCriteria,
                             final String goodSuccessCriteria, final String outstandingSuccessCriteria,
-                            final List<String> factions, final String historyEntry, final Integer version) {
+                            final List<String> factions, final String historyEntry) {
         this(name, description, start, period, published, driveThruUrl, successCriteria, goodSuccessCriteria,
-                outstandingSuccessCriteria, factions, historyEntry, version, null, null, null);
+                outstandingSuccessCriteria, factions, historyEntry, null, null, null);
     }
 
     // Explicit constructor: it keeps the form without the fields of the period picker (tests, older callers), which
@@ -70,10 +73,10 @@ public record MissionFormInput(
     public MissionFormInput(final String name, final String description, final String start, final String period,
                             final Boolean published, final String driveThruUrl, final String successCriteria,
                             final String goodSuccessCriteria, final String outstandingSuccessCriteria,
-                            final List<String> factions, final String historyEntry, final Integer version,
+                            final List<String> factions, final String historyEntry,
                             final String imageUrl, final MultipartFile imageFile, final Boolean imageRemove) {
         this(name, description, start, period, published, driveThruUrl, successCriteria, goodSuccessCriteria,
-                outstandingSuccessCriteria, factions, historyEntry, version, imageUrl, imageFile, imageRemove, null,
+                outstandingSuccessCriteria, factions, historyEntry, null, null, imageUrl, imageFile, imageRemove, null,
                 null, null, null);
     }
 

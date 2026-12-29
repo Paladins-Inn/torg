@@ -363,7 +363,7 @@ class BriefingPagesControllerTest {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
         when(command.create(any(), any(), any())).thenReturn(briefing);
         BriefingFormInput input = new BriefingFormInput(missionId.toString(), "other-faction", "2026-03-01",
-                "Berlin", "7", "2", "created", null, "18", "00", "UTC", null);
+                "Berlin", "7", "2", "created", "18", "00", "UTC", null);
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -382,7 +382,7 @@ class BriefingPagesControllerTest {
     @Test
     void createWithBlankFieldsStoresNulls() {
         when(command.create(any(), any(), any())).thenReturn(briefing);
-        BriefingFormInput input = new BriefingFormInput(missionId.toString(), " ", " ", "", "5", "0", null, null);
+        BriefingFormInput input = new BriefingFormInput(missionId.toString(), " ", " ", "", "5", "0", null);
 
         controller.create(input, authentication, request, response, model);
 
@@ -398,7 +398,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         when(missions.search(any(), any(), any(), any())).thenReturn(page(List.of()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, null, "18", "00", "UTC", null);
+        BriefingFormInput input = new BriefingFormInput("no-uuid", null, "garbage", null, "5", "0", null, "18", "00", "UTC", null);
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -417,7 +417,7 @@ class BriefingPagesControllerTest {
         when(missions.search(any(), any(), any(), any())).thenReturn(page(List.of()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(mock(BriefingFormView.class));
 
-        controller.create(new BriefingFormInput(null, null, null, null, "5", "0", null, null), authentication, request,
+        controller.create(new BriefingFormInput(null, null, null, null, "5", "0", null), authentication, request,
                 response, model);
 
         assertThat(response.getStatus()).isEqualTo(422);
@@ -430,7 +430,7 @@ class BriefingPagesControllerTest {
         invalidOnCreateAndUpdate();
         when(missions.search(any(), any(), any(), any())).thenReturn(page(List.of()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput(missionId.toString(), null, null, null, "5", "0", null, null);
+        BriefingFormInput input = new BriefingFormInput(missionId.toString(), null, null, null, "5", "0", null);
 
         String name = controller.create(input, authentication, request, response, model);
 
@@ -446,7 +446,7 @@ class BriefingPagesControllerTest {
     void createIsDeniedWithoutTheCommanderRole() {
         when(callers.from(authentication)).thenReturn(player);
 
-        assertThatThrownBy(() -> controller.create(new BriefingFormInput(null, null, null, null, "5", "0", null, null),
+        assertThatThrownBy(() -> controller.create(new BriefingFormInput(null, null, null, null, "5", "0", null),
                 authentication, request, response, model)).isInstanceOf(OperativeAccessDeniedException.class);
     }
 
@@ -486,7 +486,7 @@ class BriefingPagesControllerTest {
     void editUpdatesTheBriefingAndRedirects() {
         OffsetDateTime date = OffsetDateTime.parse("2026-03-01T18:00:00Z");
         BriefingFormInput input = new BriefingFormInput("ignored", "other-faction", "2026-03-01",
-                "Hamburg", " 9 ", "4", "changed", 3, "18", "00", "UTC", null);
+                "Hamburg", " 9 ", "4", "changed", "18", "00", "UTC", null);
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -501,14 +501,13 @@ class BriefingPagesControllerTest {
         assertThat(changes.getValue().getLocation()).isEqualTo("Hamburg");
         assertThat(changes.getValue().getMaxOperatives()).isEqualTo(9);
         assertThat(changes.getValue().getReservedPlaces()).isEqualTo(4);
-        assertThat(changes.getValue().getVersion()).isEqualTo(3);
     }
 
     @Test
     void editWithBlankOrMalformedPlacesRendersTheFormAndDoesNotUpdate() {
         mission("Mission One");
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(mock(BriefingFormView.class));
-        BriefingFormInput input = new BriefingFormInput(null, null, null, null, " ", "many", null, 1);
+        BriefingFormInput input = new BriefingFormInput(null, null, null, null, " ", "many", null);
 
         controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -526,7 +525,7 @@ class BriefingPagesControllerTest {
         mission("Mission One");
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(mock(BriefingFormView.class));
 
-        controller.edit(briefingId, new BriefingFormInput(null, null, null, null, null, null, null, 1),
+        controller.edit(briefingId, new BriefingFormInput(null, null, null, null, null, null, null),
                 authentication, request, response, model);
 
         assertThat(response.getStatus()).isEqualTo(422);
@@ -538,7 +537,7 @@ class BriefingPagesControllerTest {
         BriefingFormView view = mock(BriefingFormView.class);
         mission("Mission One");
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
-        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, 1, "18", "00", "UTC", null);
+        BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, "5", "0", null, "18", "00", "UTC", null);
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -557,7 +556,7 @@ class BriefingPagesControllerTest {
     void editReportsTheViolationsOfTheUseCase() {
         invalidOnCreateAndUpdate();
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(mock(BriefingFormView.class));
-        BriefingFormInput input = new BriefingFormInput(null, null, null, null, "5", "0", null, 1);
+        BriefingFormInput input = new BriefingFormInput(null, null, null, null, "5", "0", null);
 
         String name = controller.edit(briefingId, input, authentication, request, response, model);
 
@@ -574,7 +573,7 @@ class BriefingPagesControllerTest {
         when(callers.from(authentication)).thenReturn(player);
 
         assertThatThrownBy(() -> controller.edit(briefingId,
-                new BriefingFormInput(null, null, null, null, "5", "0", null, 1), authentication, request, response,
+                new BriefingFormInput(null, null, null, null, "5", "0", null), authentication, request, response,
                 model))
                 .isInstanceOf(OperativeAccessDeniedException.class);
     }
@@ -664,11 +663,11 @@ class BriefingPagesControllerTest {
     void confirmPassesTheAcknowledgement() {
         UUID operative = UUID.randomUUID();
 
-        String name = controller.confirm(briefingId, "f", operative.toString(), true, authentication, request,
+        String name = controller.confirm(briefingId, "f", operative.toString(), true, false, authentication, request,
                 response, model);
 
         assertThat(name).isEqualTo("redirect:/briefings/" + briefingId);
-        verify(command).confirm("f", briefingId, operative, true, commander);
+        verify(command).confirm("f", briefingId, operative, true, false, commander);
     }
 
     @Test
@@ -721,11 +720,11 @@ class BriefingPagesControllerTest {
     void aRejectedRegistrationRendersTheDetailPageWithTheViolations() {
         BriefingDetailView view = mock(BriefingDetailView.class);
         UUID operative = UUID.randomUUID();
-        when(command.confirm(any(), any(), any(), anyBoolean(), any())).thenThrow(
+        when(command.confirm(any(), any(), any(), anyBoolean(), anyBoolean(), any())).thenThrow(
                 new InvalidBriefingException(List.of(Violation.of("operative", Violation.RETIRED))));
         when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
-        String name = controller.confirm(briefingId, null, operative.toString(), false, authentication, request,
+        String name = controller.confirm(briefingId, null, operative.toString(), false, false, authentication, request,
                 response, model);
 
         assertThat(name).isEqualTo("dcis/pages/briefingDetail");

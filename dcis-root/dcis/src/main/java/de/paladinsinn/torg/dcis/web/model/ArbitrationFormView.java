@@ -10,12 +10,12 @@ import java.util.Set;
 
 /**
  * The form of an arbitration (ADR-060): the start form names the subject and asks for name and claim; the edit form
- * adds the parties and carries the version as a hidden field.
+ * adds the parties and carries the present judgment as a hidden field.
  *
  * @param frame        the layout data.
  * @param editing      {@code true} for the edit form, {@code false} for the start form.
  * @param id           the id of the arbitration; {@code null} in the start form.
- * @param version      the version the user opened; {@code null} in the start form.
+ * @param shownJudgment the judgment when the form was opened, sent back hidden; {@code null} for none.
  * @param action       the target of the form.
  * @param cancelUrl    the page that Cancel leads back to.
  * @param historyUrl   the history fragment of the edit form; {@code null} in the start form.
@@ -36,7 +36,7 @@ import java.util.Set;
  *                     {@code historyEntry}.
  */
 public record ArbitrationFormView(
-        Frame frame, boolean editing, String id, Integer version, String action, String cancelUrl, String historyUrl,
+        Frame frame, boolean editing, String id, String shownJudgment, String action, String cancelUrl, String historyUrl,
         String subject, String subjectUrl, String subjectType, String subjectId, String first, String second,
         String name, String claim, String historyEntry, List<ArbitrationPartyView> parties, List<Option> candidates,
         List<Option> roles, List<String> errors, Set<String> invalid) {
@@ -46,7 +46,6 @@ public record ArbitrationFormView(
      * @param frame        the layout data.
      * @param editing      whether this is the edit form.
      * @param id           the id of the arbitration.
-     * @param version      the version.
      * @param action       the target of the form.
      * @param cancelUrl    the page of Cancel.
      * @param historyUrl   the history fragment.

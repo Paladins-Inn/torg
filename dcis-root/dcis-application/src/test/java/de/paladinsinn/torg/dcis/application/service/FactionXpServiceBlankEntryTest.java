@@ -26,7 +26,7 @@ class FactionXpServiceBlankEntryTest {
         FactionXpService service = new FactionXpService(DecisionPointFixtures.factions(), accounts,
                 DecisionPointFixtures.events(new DecisionPointFixtures.Points(), accounts), CLOCK);
 
-        service.change(ALPHA, 10, null, "  ", JUDGE);
+        service.change(ALPHA, 10, 0, "  ", JUDGE);
 
         assertThat(accounts.entries).extracting(HistoryEntry::getData).containsExactly("Changed XP from 0 to 10");
     }

@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.util.List;
 import java.util.Optional;
@@ -81,7 +82,8 @@ public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     @Override
     @Transactional
     public Briefing save(final Briefing model) {
-        Briefing result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
+        Briefing result = mapper.toDomain(CampaignPersistenceSupport.store(HistoryOwnerType.BRIEFING,
+                model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved briefing. id={}", result.getId());
         return result;

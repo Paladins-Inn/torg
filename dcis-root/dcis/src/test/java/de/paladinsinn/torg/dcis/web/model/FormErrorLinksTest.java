@@ -29,8 +29,7 @@ class FormErrorLinksTest {
     @Test
     void theOperativeFormAndTheOwnerPageLinkTheirField() {
         FormView form = new FormView(null, true, "/a", "/c", null, null, null, null, null, null, false, "", List.of(),
-                "", null, null, "", "", "", false, "", null, List.of("Name missing.", "Other."), "Name missing.",
-                null);
+                "", null, null, "", "", "", false, "", null, List.of("Name missing.", "Other."), "Name missing.");
         AssignOwnerView owner = new AssignOwnerView(null, "id", "Name", "/a", "/c", List.of(), "", List.of(
                 "Owner missing."), "Owner missing.");
 

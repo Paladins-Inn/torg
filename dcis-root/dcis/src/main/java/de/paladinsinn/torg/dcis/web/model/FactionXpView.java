@@ -12,11 +12,11 @@ import java.util.List;
  *
  * @param balance   the localised balance.
  * @param value     the value of the number field: the stored balance, or the submitted value after an error.
- * @param version   the version of the XP account; {@code null} while nothing was booked.
+ * @param expectedBalance the balance that the page shows, sent back hidden, so a second submit books nothing.
  * @param canChange whether the viewer may change the balance (JUDGE, ORGA, ADMIN).
  * @param action    the target of the form.
  * @param errors    the localised errors of the last change.
  */
-public record FactionXpView(String balance, String value, Integer version, boolean canChange, String action,
+public record FactionXpView(String balance, String value, int expectedBalance, boolean canChange, String action,
                             List<String> errors) {
 }

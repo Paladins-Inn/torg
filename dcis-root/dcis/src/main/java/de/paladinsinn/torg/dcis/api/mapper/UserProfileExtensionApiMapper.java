@@ -30,19 +30,17 @@ public interface UserProfileExtensionApiMapper {
     BlacklistedProfileDto toBlacklisted(BlacklistEntry entry);
 
     /**
-     * @param profile the profile.
      * @param entries the blocked profiles in the order of the use case.
-     * @return the blacklist with the version of the profile.
+     * @return the blacklist.
      */
-    @Mapping(target = "version", source = "profile.version")
-    @Mapping(target = "blacklist", source = "entries")
-    UserProfileBlacklistDto toBlacklist(UserProfile profile, List<BlacklistEntry> entries);
+    default UserProfileBlacklistDto toBlacklist(final List<BlacklistEntry> entries) {
+        return new UserProfileBlacklistDto(entries.stream().map(this::toBlacklisted).toList());
+    }
 
     /**
      * @param profile the profile.
-     * @return the commander factions, sorted, with the version of the profile.
+     * @return the commander factions, sorted.
      */
-    @Mapping(target = "version", source = "version")
     @Mapping(target = "factions", source = "commanderFactions")
     UserProfileCommanderFactionsDto toCommanderFactions(UserProfile profile);
 

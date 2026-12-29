@@ -23,7 +23,6 @@ import de.paladinsinn.torg.dcis.web.model.AssignOwnerView;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
-import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -139,14 +138,4 @@ class DcisViewMapperOwnerAssignmentTest {
                 .hasSize(2);
     }
 
-    @Test
-    void theEditFormCarriesTheVersionHidden() {
-        assertThat(mapper.form(frame, owned, null, ORGA, List.of()).version()).isEqualTo("6");
-        assertThat(mapper.form(frame, owned.toBuilder().version(null).build(), null, ORGA, List.of()).version())
-                .isNull();
-        assertThat(mapper.form(frame, null, null, ORGA, List.of()).version()).isNull();
-        OperativeFormInput submitted = new OperativeFormInput("Syn-Runner", "core-earth", null, null, null, "0", null,
-                null, "5");
-        assertThat(mapper.form(frame, owned, submitted, ORGA, List.of("e")).version()).isEqualTo("5");
-    }
 }

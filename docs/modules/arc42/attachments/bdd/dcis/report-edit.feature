@@ -21,8 +21,8 @@ Feature: Editing a report
     And the user is the commander of the report or is an orga, judge, or admin
     And the saved report has changed since the user opened it
     When the user saves their changes
-    Then the form shows the message that someone else changed the report and asks the user to open it again
-    And the changes of the user are not saved
+    Then the report has the values of the user, because the last save wins
+    And the history shows both changes
 
   Scenario: Editing a report when the system fails
     Given a user is logged in

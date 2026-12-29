@@ -16,7 +16,9 @@ include::partial$wireframes/dcis/report-edit.adoc[]
 | Version | {mand}
 | Integer
 | Version for optimistic locking.
-A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+It is internal and never leaves the DCIS except in the events between the systems: no page and
+no REST API shows or takes it.
+The last save wins; two saves at the same moment fail with a conflict (`ConcurrentChangeException`).
 
 | Name | {mand}
 | String

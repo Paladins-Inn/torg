@@ -101,7 +101,7 @@ first, as summaries. Anonymous callers and users without a managing role see pub
 
 | GET /api/mission/+{id}+
 | Anonymous
-| The detail of a mission with its `version`. An unpublished or deleted mission answers `404` like a missing one,
+| The detail of a mission. An unpublished or deleted mission answers `404` like a missing one,
 unless a manager reads it; a manager reads a deleted mission with `includeDeleted=true`.
 
 | POST /api/mission
@@ -110,7 +110,7 @@ unless a manager reads it; a manager reads a deleted mission with `includeDelete
 
 | PUT /api/mission/+{id}+
 | `ORGA`, `JUDGE`, `ADMIN`
-| Changes a mission. A `version` that is not the stored version answers `409`.
+| Changes a mission; the last change wins.
 
 | DELETE /api/mission/+{id}+
 | `ORGA`, `ADMIN`

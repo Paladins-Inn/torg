@@ -36,18 +36,19 @@ public interface NoteToOperativesCommand {
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the note.
-     * @param changes          the changed note; its version is the version the user opened ({@code null} skips the
-     *                         check).
+     * @param changes          the changed note; the last save wins.
+     * @param shown            what the form showed.
      * @param historyEntry     the text of the history entry; {@code null} or blank for the default text.
      * @param caller           the caller; {@code ORGA} or {@code ADMIN}.
      * @return the changed note.
      * @throws NoteToOperativesNotFoundException if the note does not exist, is deleted, or is not assigned to the
      *                                           named faction.
      * @throws OperativeAccessDeniedException    if the caller is neither {@code ORGA} nor {@code ADMIN}.
-     * @throws ConcurrentChangeException         if the note has changed since the user opened it.
+     * @throws ConcurrentChangeException         if the note got another publish date since the user opened
+     *                                           the form, or if somebody else saves it at the same moment.
      * @throws InvalidNoteToOperativesException if the note violates the rules or names an unknown faction.
      */
-    NoteToOperatives update(String requestedFaction, UUID id, NoteToOperatives changes, String historyEntry,
+    NoteToOperatives update(String requestedFaction, UUID id, NoteToOperatives changes, NoteToOperativesShown shown, String historyEntry,
                             OperativeCaller caller);
 
     /**

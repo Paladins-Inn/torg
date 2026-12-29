@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.notifications;
 
 import de.paladinsinn.torg.core.notifications.api.UserNotificationRequested;
 import de.paladinsinn.torg.dcis.api.events.SpringDcisEventAdapter;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.ArbitrationPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
@@ -99,6 +100,12 @@ class ArbitrationOutcomeEventFlowTest {
                 .created(now.minusDays(3)).modified(now.minusDays(3)).build());
     }
 
+    /** What the page shows of the stored arbitration. */
+    private ArbitrationShown shown() {
+        Arbitration present = store.get(ID);
+        return new ArbitrationShown(present.getClaim(), present.partyIds(), present.getJudgment());
+    }
+
     private List<UUID> recipients() {
         return published.stream().map(UserNotificationRequested.class::cast).map(UserNotificationRequested::profileId)
                 .toList();
@@ -106,14 +113,14 @@ class ArbitrationOutcomeEventFlowTest {
 
     @Test
     void theJudgmentOfTheJudgeInformsOnlyThePartiesAndOnlyTheFirstTime() {
-        service.conclude(ID, "Syn judgment", 2, null, JUDGE_CALLER);
+        service.conclude(ID, "Syn judgment", shown(), null, JUDGE_CALLER);
 
         assertThat(recipients()).containsExactly(CLAIMANT, RESPONDENT);
         assertThat(published).allSatisfy(event ->
                 assertThat(((UserNotificationRequested) event).templateId()).isEqualTo(ArbitrationTemplates.CONCLUDED));
 
         published.clear();
-        service.conclude(ID, "Syn corrected judgment", null, null, JUDGE_CALLER);
+        service.conclude(ID, "Syn corrected judgment", shown(), null, JUDGE_CALLER);
 
         assertThat(published).isEmpty();
     }
@@ -121,7 +128,7 @@ class ArbitrationOutcomeEventFlowTest {
     @Test
     void theJudgmentOfAnAdminInformsThePartiesAndTheJudge() {
         // The judge learns about a judgment of an admin, but not about the own judgment (see the test above).
-        service.conclude(ID, "Syn judgment", 2, null, ADMIN_CALLER);
+        service.conclude(ID, "Syn judgment", shown(), null, ADMIN_CALLER);
 
         assertThat(recipients()).containsExactly(CLAIMANT, RESPONDENT, JUDGE);
     }

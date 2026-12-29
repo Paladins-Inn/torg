@@ -49,7 +49,7 @@ class ArbitrationApiMapperTest {
 
     @Test
     void aDraftTakesNameClaimAndSubjectOnly() {
-        Arbitration draft = mapper.toDraft(new ArbitrationWriteDto(7, "Name", debriefSubject(),
+        Arbitration draft = mapper.toDraft(new ArbitrationWriteDto("Name", debriefSubject(),
                 "Claim", List.of(new ArbitrationPartyDto(ONE, null, ArbitrationPartyRole.WITNESS)), "Entry"));
 
         assertThat(draft.getName()).isEqualTo("Name");
@@ -61,7 +61,7 @@ class ArbitrationApiMapperTest {
 
     @Test
     void aDraftWithoutSubjectHasNone() {
-        assertThat(mapper.toDraft(new ArbitrationWriteDto(null, "Name", null, null, null, null)).getSubject())
+        assertThat(mapper.toDraft(new ArbitrationWriteDto("Name", null, null, null, null)).getSubject())
                 .isNull();
     }
 
@@ -71,14 +71,12 @@ class ArbitrationApiMapperTest {
                 .subject(ArbitrationSubject.debrief(ID)).party(ArbitrationParty.of(ONE, ArbitrationPartyRole.CLAIMANT))
                 .build();
 
-        Arbitration kept = mapper.apply(new ArbitrationWriteDto(null, "New", null, "New claim", null, null), stored);
-        Arbitration replaced = mapper.apply(new ArbitrationWriteDto(2, "New", null, "New claim",
+        Arbitration kept = mapper.apply(new ArbitrationWriteDto("New", null, "New claim", null, null), stored);
+        Arbitration replaced = mapper.apply(new ArbitrationWriteDto("New", null, "New claim",
                 List.of(new ArbitrationPartyDto(TWO, "ignored", ArbitrationPartyRole.EXPERT)), null), stored);
 
-        assertThat(kept.getVersion()).isNull();
         assertThat(kept.getName()).isEqualTo("New");
         assertThat(kept.getParties()).extracting(ArbitrationParty::getProfile).containsExactly(ONE);
-        assertThat(replaced.getVersion()).isEqualTo(2);
         assertThat(replaced.getParties()).extracting(ArbitrationParty::getProfile).containsExactly(TWO);
         assertThat(replaced.getParties().iterator().next().getName()).isNull();
         assertThat(replaced.getSubject()).isEqualTo(ArbitrationSubject.debrief(ID));

@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
@@ -44,6 +45,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -171,7 +173,7 @@ class ArbitrationApiControllerTest {
 
         mvc.perform(get(BASE + "/" + ID).accept(MEDIA_TYPE).principal(caller))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.version").doesNotExist())
                 .andExpect(jsonPath("$.claim").value("Synthetic claim."))
                 .andExpect(jsonPath("$.judgeAssignedAt").value("2027-01-15T18:00:00Z"))
                 .andExpect(jsonPath("$.modified").value("2027-01-15T18:00:00Z"))
@@ -297,46 +299,45 @@ class ArbitrationApiControllerTest {
     @Test
     void updateAppliesNameClaimAndPartiesToTheStoredArbitration() throws Exception {
         when(query.findById(eq(ID), eq(false), any())).thenReturn(Optional.of(arbitration()));
-        when(command.update(eq(ID), any(), any(), any())).thenReturn(arbitration());
+        when(command.update(eq(ID), any(), any(), any(), any())).thenReturn(arbitration());
 
         mvc.perform(put(BASE + "/" + ID).contentType(MEDIA_TYPE).principal(caller)
-                        .content("{\"version\":3,\"name\":\"New name\",\"claim\":\"New claim\","
+                        .content("{\"version\":9,\"name\":\"New name\",\"claim\":\"New claim\","
                                 + "\"historyEntry\":\"Why\",\"parties\":[{\"profile\":\"" + HIGH
                                 + "\",\"role\":\"WITNESS\"}]}"))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<Arbitration> changes = ArgumentCaptor.forClass(Arbitration.class);
-        verify(command).update(eq(ID), changes.capture(), eq("Why"), any());
+        verify(command).update(eq(ID), changes.capture(), any(), eq("Why"), any());
         assertThat(changes.getValue().getName()).isEqualTo("New name");
         assertThat(changes.getValue().getClaim()).isEqualTo("New claim");
-        assertThat(changes.getValue().getVersion()).isEqualTo(3);
+        assertThat(changes.getValue().getVersion()).as("a sent version has no effect").isEqualTo(3);
         assertThat(changes.getValue().getSubject()).isEqualTo(ArbitrationSubject.debrief(DEBRIEF));
         assertThat(changes.getValue().getParties()).extracting(ArbitrationParty::getProfile, ArbitrationParty::getRole)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(HIGH, ArbitrationPartyRole.WITNESS));
     }
 
     @Test
-    void updateKeepsThePartiesIfTheBodyNamesNoneAndSkipsAVersionCheckWithoutVersion() throws Exception {
+    void updateKeepsThePartiesIfTheBodyNamesNone() throws Exception {
         when(query.findById(eq(ID), eq(false), any())).thenReturn(Optional.of(arbitration()));
-        when(command.update(eq(ID), any(), any(), any())).thenReturn(arbitration());
+        when(command.update(eq(ID), any(), any(), any(), any())).thenReturn(arbitration());
 
         mvc.perform(put(BASE + "/" + ID).contentType(MEDIA_TYPE).principal(caller).content(body("")))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<Arbitration> changes = ArgumentCaptor.forClass(Arbitration.class);
-        verify(command).update(eq(ID), changes.capture(), isNull(), any());
-        assertThat(changes.getValue().getVersion()).isNull();
+        verify(command).update(eq(ID), changes.capture(), any(), isNull(), any());
         assertThat(changes.getValue().getParties()).hasSize(2);
     }
 
     @Test
-    void updateOfAMissingArbitrationAnswers404AndOfAnOutdatedVersionAnswers409() throws Exception {
+    void updateOfAMissingArbitrationAnswers404AndTwoSavesAtTheSameMomentAnswer409() throws Exception {
         when(query.findById(eq(ID), eq(false), any())).thenReturn(Optional.empty());
         mvc.perform(put(BASE + "/" + ID).contentType(MEDIA_TYPE).principal(caller).content(body("")))
                 .andExpect(status().isNotFound());
 
         when(query.findById(eq(ID), eq(false), any())).thenReturn(Optional.of(arbitration()));
-        when(command.update(any(), any(), any(), any()))
+        when(command.update(any(), any(), any(), any(), any()))
                 .thenThrow(new ConcurrentChangeException(HistoryOwnerType.ARBITRATION, ID, 3, 4));
         mvc.perform(put(BASE + "/" + ID).contentType(MEDIA_TYPE).principal(caller).content(body("")))
                 .andExpect(status().isConflict())
@@ -349,12 +350,20 @@ class ArbitrationApiControllerTest {
                 .thenReturn(arbitration().toBuilder().judgment("Done.").build());
 
         mvc.perform(post(BASE + "/" + ID + "/conclude").contentType(MEDIA_TYPE).principal(caller)
-                        .content("{\"judgment\":\"Done.\",\"version\":3,\"historyEntry\":\"Final\"}"))
+                        .content("{\"judgment\":\"Done.\",\"historyEntry\":\"Final\",\"expected\":{\"claim\":\"C\","
+                                + "\"parties\":[null,\"" + HIGH + "\"],\"judgment\":\"Old\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.judgment").value("Done."))
                 .andExpect(jsonPath("$.concluded").value(true));
 
-        verify(command).conclude(eq(ID), eq("Done."), eq(3), eq("Final"), any());
+        // Without the expected state, the request matches no arbitration.
+        for (String expected : List.of("", ",\"expected\":{}")) {
+            mvc.perform(post(BASE + "/" + ID + "/conclude").contentType(MEDIA_TYPE).principal(caller)
+                    .content("{\"judgment\":\"Blind.\"" + expected + "}")).andExpect(status().isOk());
+        }
+        verify(command, org.mockito.Mockito.times(2)).conclude(eq(ID), eq("Blind."), eq(ArbitrationShown.NOTHING), isNull(), any());
+        verify(command).conclude(eq(ID), eq("Done."), eq(new ArbitrationShown("C", Set.of(HIGH), "Old")),
+                eq("Final"), any());
     }
 
     @Test
@@ -379,9 +388,9 @@ class ArbitrationApiControllerTest {
     void assignJudgeAnswers409WithoutDetailsForABarredJudge() throws Exception {
         when(command.assignJudge(any(), any(), any(), any())).thenReturn(arbitration());
         mvc.perform(put(BASE + "/" + ID + "/judge").contentType(MEDIA_TYPE).principal(caller)
-                        .content("{\"judge\":\"" + JUDGE + "\",\"version\":3}"))
+                        .content("{\"judge\":\"" + JUDGE + "\",\"expectedJudge\":\"" + HIGH + "\"}"))
                 .andExpect(status().isOk());
-        verify(command).assignJudge(eq(ID), eq(JUDGE), eq(3), any());
+        verify(command).assignJudge(eq(ID), eq(JUDGE), eq(HIGH), any());
 
         when(command.assignJudge(any(), any(), any(), any())).thenThrow(new ArbitrationJudgeConflictException(ID));
         mvc.perform(put(BASE + "/" + ID + "/judge").contentType(MEDIA_TYPE).principal(caller)

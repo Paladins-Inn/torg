@@ -128,7 +128,7 @@ Feature: Setting, appointing, and resigning the roles of a user profile
     And the user may change a role of a user profile
     And the user profile has changed since the user opened it
     When the user saves the roles
-    Then the change is rejected with a conflict, and the roles remain unchanged
+    Then only the roles that the user changed in the form are granted or revoked, so a revoked role does not come back
 
   Scenario: Removing the own admin role
     Given a user is logged in

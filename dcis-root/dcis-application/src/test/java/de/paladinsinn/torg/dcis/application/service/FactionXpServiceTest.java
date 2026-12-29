@@ -118,9 +118,9 @@ class FactionXpServiceTest {
 
     @Test
     void judgeOrgaAndAdminSetABalanceWithAHistoryEntry() {
-        FactionXp first = service.change(ALPHA, 10, null, null, JUDGE);
-        FactionXp second = service.change(ALPHA, 0, first.getVersion(), "  SYN correction ", ORGA);
-        FactionXp third = service.change(ALPHA, FactionXp.MAX_BALANCE, null, null, ADMIN);
+        FactionXp first = service.change(ALPHA, 10, 0, null, JUDGE);
+        FactionXp second = service.change(ALPHA, 0, first.getBalance(), "  SYN correction ", ORGA);
+        FactionXp third = service.change(ALPHA, FactionXp.MAX_BALANCE, 0, null, ADMIN);
 
         assertThat(first.getBalance()).isEqualTo(10);
         assertThat(first.getVersion()).isZero();
@@ -136,29 +136,40 @@ class FactionXpServiceTest {
         assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
     }
 
+    /** The page shows the balance and sends it back: a double submit and an unseen booking change nothing (ADR-062). */
     @Test
-    void aChangeOfAnOutdatedVersionIsRefused() {
+    void aChangeOfAnUnseenBalanceAndADoubleSubmitAreRefused() {
         accounts.put(ALPHA_ID, ALPHA, 5);
 
-        assertThatThrownBy(() -> service.change(ALPHA, 6, 3, null, ORGA))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, error -> {
-                    assertThat(error.getType()).isEqualTo(HistoryOwnerType.FACTION);
-                    assertThat(error.getId()).isEqualTo(ALPHA_ID);
-                });
-        // an account without bookings has no version: a user who opened it with a version is refused as well
-        assertThatThrownBy(() -> service.change(BETA, 6, 0, null, ORGA))
-                .isInstanceOf(ConcurrentChangeException.class);
-        assertThat(service.change(ALPHA, 6, 4, null, ORGA).getBalance()).isEqualTo(6);
+        assertThat(service.change(ALPHA, 6, 5, null, ORGA).getBalance()).isEqualTo(6);
+        for (Integer expected : new Integer[] {5, null}) {
+            assertThatThrownBy(() -> service.change(ALPHA, 7, expected, null, ORGA))
+                    .isInstanceOfSatisfying(ConcurrentChangeException.class, error -> {
+                        assertThat(error.getType()).isEqualTo(HistoryOwnerType.FACTION);
+                        assertThat(error.getId()).isEqualTo(ALPHA_ID);
+                    });
+        }
+        assertThat(accounts.entries).hasSize(1);
+    }
+
+    @Test
+    void theStoredBalanceAsNewBalanceBooksNothing() {
+        accounts.put(ALPHA_ID, ALPHA, 5);
+
+        assertThat(service.change(ALPHA, 5, 5, "SYN text", ORGA).getBalance()).isEqualTo(5);
+
+        assertThat(events.all).isEmpty();
+        assertThat(accounts.entries).isEmpty();
     }
 
     @Test
     void aBalanceStaysInItsRange() {
-        assertThatThrownBy(() -> service.change(ALPHA, -1, null, tooLongEntry(), ORGA))
+        assertThatThrownBy(() -> service.change(ALPHA, -1, 0, tooLongEntry(), ORGA))
                 .isInstanceOfSatisfying(InvalidDecisionPointException.class, error ->
                         assertThat(error.violationCodes()).containsExactly(
                                 Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE),
                                 Violation.of("historyEntry", Violation.LENGTH, 1, HistoryEntry.MAX_DATA_LENGTH)));
-        assertThatThrownBy(() -> service.change(ALPHA, FactionXp.MAX_BALANCE + 1, null, null, ORGA))
+        assertThatThrownBy(() -> service.change(ALPHA, FactionXp.MAX_BALANCE + 1, 0, null, ORGA))
                 .isInstanceOf(InvalidDecisionPointException.class);
         assertThat(accounts.entries).isEmpty();
     }
@@ -186,7 +197,7 @@ class FactionXpServiceTest {
     void aBalanceChangePublishesAnUpdatedEventWithTheOldAndTheNewBalance() {
         accounts.put(ALPHA_ID, ALPHA, 4);
 
-        FactionXp result = service.change(ALPHA, 10, null, " SYN text ", JUDGE);
+        FactionXp result = service.change(ALPHA, 10, 4, " SYN text ", JUDGE);
 
         FactionXpEvent event = EventAsserts.assertEvent(events.single(FactionXpEvent.class), DcisChange.UPDATED,
                 ServiceFixtures.JUDGE_ID, " SYN text ",
@@ -199,7 +210,7 @@ class FactionXpServiceTest {
 
     @Test
     void aRefusedBalanceChangePublishesNoEvent() {
-        assertThatThrownBy(() -> service.change(ALPHA, -1, null, null, JUDGE))
+        assertThatThrownBy(() -> service.change(ALPHA, -1, 0, null, JUDGE))
                 .isInstanceOf(InvalidDecisionPointException.class);
         assertThatThrownBy(() -> service.change(ALPHA, 1, null, null, HANDLER))
                 .isInstanceOf(OperativeAccessDeniedException.class);

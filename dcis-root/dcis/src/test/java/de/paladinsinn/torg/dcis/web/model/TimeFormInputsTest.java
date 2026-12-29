@@ -17,8 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TimeFormInputsTest {
     private static MissionFormInput mission(final String months, final String weeks, final String days) {
-        return new MissionFormInput("M", null, "2027-01-01", null, true, null, null, null, null, List.of(), null,
-                null, null, null, null, months, weeks, days, null);
+        return new MissionFormInput("M", null, "2027-01-01", null, true, null, null, null, null, List.of(), null, null, null, null, null, null, months, weeks, days, null);
     }
 
     @Test
@@ -32,8 +31,8 @@ class TimeFormInputsTest {
     @Test
     void theConstructorsOfOlderCallersLeaveTheTimeFieldsEmpty() {
         assertThat(new MissionFormInput("M", null, "2027-01-01", "P3M", true, null, null, null, null, List.of(),
-                null, null).periodMonths()).isNull();
-        BriefingFormInput briefing = new BriefingFormInput("m", "f", "2027-01-01", "l", "5", "0", null, null);
+                null).periodMonths()).isNull();
+        BriefingFormInput briefing = new BriefingFormInput("m", "f", "2027-01-01", "l", "5", "0", null);
         assertThat(briefing.hour()).isNull();
         assertThat(briefing.minute()).isNull();
         assertThat(briefing.timeZone()).isNull();

@@ -38,14 +38,13 @@ public interface ReportCommand {
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the report.
-     * @param changes          the changed report; its version is the version the user opened ({@code null} skips the
-     *                         check).
+     * @param changes          the changed report; the last save wins.
      * @param historyEntry     the text of the history entry; {@code null} or blank for {@code Modified report}.
      * @param caller           the caller; the commander or a manager.
      * @return the changed report.
      * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction.
      * @throws OperativeAccessDeniedException if the caller may not change the report.
-     * @throws ConcurrentChangeException      if the report has changed since the user opened it.
+     * @throws ConcurrentChangeException      if somebody else saves the report at the same moment.
      * @throws InvalidReportException         if the report violates the rules or the faction is not known.
      */
     Report update(String requestedFaction, UUID id, Report changes, String historyEntry, OperativeCaller caller);
@@ -104,6 +103,7 @@ public interface ReportCommand {
      * @param operative                   the id of the operative.
      * @param factionMismatchAcknowledged {@code true} if the caller reviewed the note on the faction mismatch and
      *                                    approves the participation despite it.
+     * @param expectedDeclined whether the caller saw the registration as declined; nobody lifts a decline unseen.
      * @param caller                      the caller: the owner of the operative, the commander, a judge, or an
      *                                    admin.
      * @return the changed report if the caller may read it; otherwise a reduced report with only its id, version, and
@@ -116,9 +116,10 @@ public interface ReportCommand {
      * @throws OperativeAccessDeniedException if the caller may not confirm the registration.
      * @throws InvalidReportException         if the operative is not registered, or the faction mismatch is not
      *                                        approved.
+     * @throws ConcurrentChangeException if the registration was declined, or its decline was lifted, meanwhile.
      */
-    Report confirm(String requestedFaction, UUID report, UUID operative, boolean factionMismatchAcknowledged,
-                   OperativeCaller caller);
+    Report confirm(String requestedFaction, UUID report, UUID operative, boolean factionMismatchAcknowledged, boolean expectedDeclined,
+                    OperativeCaller caller);
 
     /**
      * Declines the registration of an operative and takes back both consents: its handler cannot register it again for

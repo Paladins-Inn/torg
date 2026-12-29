@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.application.port.in.DecisionPointEvaluationQuery
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointFilter;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointQuery;
+import de.paladinsinn.torg.dcis.application.port.in.DecisionPointShown;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.FactionXpQuery;
@@ -25,6 +26,7 @@ import de.paladinsinn.torg.dcis.domain.model.OutcomeLevel;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
+import de.paladinsinn.torg.dcis.domain.model.FactionAward;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
@@ -59,6 +61,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * The pages of the decision points of the campaign (ADR-020, ADR-021, ADR-062). The list and the rated decision points
@@ -93,6 +96,7 @@ public class DecisionPointPagesController {
     private static final Set<String> SECRET_TABS = Set.of("reports", "notes", "rows", "operatives");
     /** The prefix of the XP fields of the rating form. */
     private static final String XP_PREFIX = "xp.";
+    private static final String EXPECTED_XP_PREFIX = "expectedXp.";
     /** The most missions and reports the filter of one mission or report offers. */
     private static final int TARGET_LIMIT = 100;
 
@@ -308,16 +312,18 @@ public class DecisionPointPagesController {
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = requireManager(authentication, id);
-        model.addAttribute("view", mapper.rating(frame(request, caller), requireActive(id, caller), xp.balances(),
-                null, null, List.of()));
+        DecisionPoint point = requireActive(id, caller);
+        model.addAttribute("view", mapper.rating(frame(request, caller), point, xp.balances(), null,
+                point.getAwards().stream().collect(Collectors.toMap(FactionAward::faction, FactionAward::xp)), null,
+                List.of()));
         return VIEW_RATING;
     }
 
     /**
      * @param id             the id of the decision point.
-     * @param version        the version of the opened decision point.
      * @param historyEntry   the text of the history entry.
-     * @param parameters     all parameters of the form; the XP of a faction is {@code xp.<slug>}.
+     * @param parameters     all parameters of the form; the XP of a faction is {@code xp.<slug>}, the XP of the rating
+     *                       that the form showed is {@code expectedXp.<slug>}.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
@@ -327,7 +333,6 @@ public class DecisionPointPagesController {
     @PostMapping(RATE)
     public String rate(
             @PathVariable final UUID id,
-            @RequestParam(required = false) final Integer version,
             @RequestParam(required = false) final String historyEntry,
             @RequestParam final Map<String, String> parameters,
             final Authentication authentication,
@@ -336,6 +341,7 @@ public class DecisionPointPagesController {
             final Model model) {
         OperativeCaller caller = requireManager(authentication, id);
         DecisionPoint point = requireActive(id, caller);
+        Map<String, Integer> expected = expectedXp(parameters);
         Map<String, String> values = new LinkedHashMap<>();
         Map<String, Integer> awards = new LinkedHashMap<>();
         List<String> errors = new ArrayList<>();
@@ -357,7 +363,7 @@ public class DecisionPointPagesController {
         }
         if (errors.isEmpty()) {
             try {
-                command.rate(id, awards, version, historyEntry, caller);
+                command.rate(id, awards, expected, historyEntry, caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDecisionPointException invalid) {
                 invalid.violationCodes().forEach(violation -> fieldErrors.add(violation.field(),
@@ -365,8 +371,8 @@ public class DecisionPointPagesController {
             }
         }
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("view", mapper.rating(frame(request, caller), point, xp.balances(), values, historyEntry,
-                errors));
+        model.addAttribute("view", mapper.rating(frame(request, caller), point, xp.balances(), values, expected,
+                historyEntry, errors));
         model.addAttribute(FormErrors.ATTRIBUTE, fieldErrors);
         return VIEW_RATING;
     }
@@ -401,6 +407,18 @@ public class DecisionPointPagesController {
         return PageSupport.redirect(request, LIST + "/" + id);
     }
 
+    /** The rating that the form showed; a malformed value matches no rating, so the use case refuses the change. */
+    private static Map<String, Integer> expectedXp(final Map<String, String> parameters) {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        parameters.forEach((name, value) -> {
+            if (name.startsWith(EXPECTED_XP_PREFIX)) {
+                result.put(name.substring(EXPECTED_XP_PREFIX.length()),
+                        value.matches("\\d{1,9}") ? Integer.parseInt(value) : -1);
+            }
+        });
+        return result;
+    }
+
     private String submit(
             final DecisionPoint stored,
             final DecisionPointFormInput input,
@@ -412,7 +430,6 @@ public class DecisionPointPagesController {
         List<Violation> violations = new ArrayList<>();
         FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         DecisionPoint.DecisionPointBuilder builder = DecisionPoint.builder()
-                .version(input.version())
                 .name(PageSupport.blankToNull(input.name()))
                 .shortDescription(PageSupport.blankToNull(input.shortDescription()))
                 .longText(PageSupport.blankToNull(input.longText()))
@@ -439,7 +456,9 @@ public class DecisionPointPagesController {
                 DecisionPoint changes = builder.build();
                 DecisionPoint saved = stored == null
                         ? command.create(changes, input.historyEntry(), caller)
-                        : command.update(stored.getId(), changes, input.historyEntry(), caller);
+                        : command.update(stored.getId(), changes, new DecisionPointShown(
+                                Boolean.TRUE.equals(input.shownRated()), input.shownFactions() == null ? Set.of()
+                                : Set.copyOf(input.shownFactions())), input.historyEntry(), caller);
                 if (upload.uploaded() != null) {
                     imageFields.frame(DecisionPointImages.FIELD, upload.uploaded(), true, caller);
                 } else if (stored != null && stored.getImage() != null

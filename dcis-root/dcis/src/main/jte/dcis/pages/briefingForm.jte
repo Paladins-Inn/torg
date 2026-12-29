@@ -23,7 +23,6 @@
 
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-        @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
         <div class="row g-4 mb-3">
         <div class="col-12 col-lg-8">
         @if(view.create())

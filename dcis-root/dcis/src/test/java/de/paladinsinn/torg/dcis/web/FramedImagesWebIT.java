@@ -44,6 +44,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -300,11 +301,16 @@ class FramedImagesWebIT {
 
     private void submitFraming(final String path, final String table, final String field, final UUID object,
                                final UUID image, final Map<String, String> values) throws Exception {
-        Integer version = jdbc.queryForObject("select version from " + table + " where id = ?", Integer.class, object);
+        boolean published = "dcis_mission".equals(table) && Boolean.TRUE.equals(jdbc.queryForObject(
+                "select published from dcis_mission where id = ?", Boolean.class, object));
         MockMultipartHttpServletRequestBuilder form = multipart(path + object + "/edit");
         values.forEach(form::param);
+        if (values.containsKey("publishDate")) {
+            form.param("shownPublishDate", jdbc.queryForObject("select publish_date from " + table + " where id = ?",
+                    OffsetDateTime.class, object).toInstant().toString());
+        }
         mvc.perform(form.with(orga).with(csrf()).sessionAttr(FactionSelection.ATTRIBUTE, DcisUiData.FACTION_SLUG)
-                        .param("version", String.valueOf(version)).param(field + "Url", "/images/" + image)
+                        .param("shownPublished", String.valueOf(published)).param(field + "Url", "/images/" + image)
                         .param(field + "FramingMode", "FOCAL_POINT").param(field + "FramingFocalX", "0")
                         .param(field + "FramingFocalY", "50")).andExpect(status().is3xxRedirection());
         // An operative of another user gets a copy of the image.
@@ -313,10 +319,8 @@ class FramedImagesWebIT {
     }
 
     private MockMultipartHttpServletRequestBuilder pointForm(final UUID point) {
-        Integer version = jdbc.queryForObject("select version from dcis_decision_point where id = ?", Integer.class,
-                point);
         MockMultipartHttpServletRequestBuilder form = multipart("/history/" + point + "/edit");
-        form.with(orga).with(csrf()).param("version", String.valueOf(version)).param("name", "SYN framed form")
+        form.with(orga).with(csrf()).param("name", "SYN framed form")
                 .param("shortDescription", "Invented.").param("earliestStart", "2026-01-01")
                 .param("target", "2099-06-30").param("factions", DcisUiData.FACTION_SLUG);
         return form;

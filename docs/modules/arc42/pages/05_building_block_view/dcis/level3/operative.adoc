@@ -20,14 +20,14 @@ The following blocks implement the operative.
 
 | Service
 | `OperativeService` checks the ownership and the uniqueness of the name among the operatives of the owner (rule violation `violation.name-taken`, shown at the name field of the form and answered with `422` by the API). It retires, reactivates, and pseudonymizes operatives and publishes the
-events from which their history entries come ({adr-053}). It compares the version of an edit form with the stored one (`ConcurrentChangeException`)
-and adds the manual history entries of a frozen operative for `ADMIN`, `JUDGE`, and `ORGA` only (`addHistory`).
+events from which their history entries come ({adr-053}). The last save of an edit form wins.
+It adds the manual history entries of a frozen operative for `ADMIN`, `JUDGE`, and `ORGA` only (`addHistory`).
 `OperativeOwnerService` assigns an operative to another handler and lists the candidates ({adr-041}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
 
 | Adapter
 | `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
 The adapter also translates a violation of the unique constraint `dcis_operative_owner_name_uk` into the rule violation `violation.name-taken`.
-It compares the version of the operative with the stored one before it saves and turns a failed optimistic lock of JPA
+It compares the version that the use case read with the stored one before it saves and turns a failed optimistic lock of JPA
 into a `ConcurrentChangeException`, so a change of another user between the checks of a use case and its save is
 refused.
 

@@ -240,8 +240,14 @@ how a change reaches the other one.
   `public`, `private`, and `secret` and the rules of {adr-053} ({adr-064}). The owner of the profile controls it in
   the sense of {adr-053} and sees its `private` entries. The owner is the reader whose issuer and
   subject match the profile; the user name decides nothing.
-. **Concurrent changes.** A profile has a version for optimistic locking. A change of an outdated version answers
-  `409`. The REST API follows the shared contract of `torg-security` ({adr-064}).
+. **Concurrent changes.** The version for optimistic locking is internal ({adr-006}, {adr-020}). The last save wins, and
+  two saves at the same moment answer `409`.
+  * The forms of the blacklist and of the commander factions send the entries that they showed, and only the difference
+    counts: an entry that somebody else removed does not come back, and an added one stays.
+  * The REST API replaces the complete list. The profile itself follows the shared contract of `torg-security`
+    ({adr-064}).
+  * Whoever confirms a registration for a briefing or a report sees its status. A registration that was declined
+    meanwhile answers `409`, so nobody lifts a decline unseen.
 . **Hexagonal split** ({adr-005}).
   * `torg-security`: the profile, its role policy, the ports, the services, the Keycloak adapter, the login mapper,
     the resolver of bearer tokens, the authority `UserProfileAuthority`, the shared pages, and the REST API of the
@@ -363,6 +369,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| No JPA version reaches a user. The forms of the blacklist and the commander factions change only what the user changed, and nobody lifts a decline unseen.
 | 2026-12-29
 | The commander factions show to everybody who sees the profile, and the profile list filters and sorts by them.
 | 2026-12-29

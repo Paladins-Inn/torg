@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
@@ -28,7 +27,6 @@ import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.NewsConsentChange;
 import de.paladinsinn.torg.dcis.domain.event.OperativeEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -219,7 +217,6 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         stored.ifPresent(original -> {
             authorize(original, caller, OperativeVisibility::canEdit);
             refuseFrozen(original, caller);
-            checkVersion(operative, original);
         });
 
         Operative built = withId(stored
@@ -270,20 +267,6 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
             return false;
         }
         return persistence.existsByOwnerAndName(toSave.getOwner(), toSave.getName(), toSave.getId());
-    }
-
-    /**
-     * The version the user opened has to be the stored one (optimistic locking, to-do 37). Without a version, for
-     * example from the REST API, the stored version read by this use case counts; the persistence compares it again
-     * when it saves, so a change of another user in between is refused as well.
-     */
-    private static void checkVersion(final Operative operative, final Operative stored) {
-        if (operative.getVersion() != null && !operative.getVersion().equals(stored.getVersion())) {
-            log.info("Operative not saved: changed by another user. operative={}, expected={}, actual={}",
-                    stored.getId(), operative.getVersion(), stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.OPERATIVE, stored.getId(), operative.getVersion(),
-                    stored.getVersion());
-        }
     }
 
     /** Privileged callers change everything except faction, owner, and consent (and the lifecycle timestamps). */

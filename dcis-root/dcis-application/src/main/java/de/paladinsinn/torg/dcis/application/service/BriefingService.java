@@ -377,12 +377,6 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         log.debug("Changing briefing. briefing={}, caller={}", id, caller.logId());
         Briefing stored = requireActive(requestedFaction, id);
         authorizeEdit(stored, caller);
-        if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
-            log.info("Briefing not changed: changed by another user. briefing={}, expected={}, actual={}",
-                    id, changes.getVersion(), stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.BRIEFING, id, changes.getVersion(),
-                    stored.getVersion());
-        }
 
         Briefing toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
@@ -474,7 +468,8 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     @Override
     public Briefing confirm(
             final String requestedFaction, final UUID briefing, final UUID operative,
-            final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
+            final boolean factionMismatchAcknowledged, final boolean expectedDeclined,
+            final OperativeCaller caller) {
         log.debug("Confirming registration. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         OperativeParticipant participant = requireParticipant(stored, operative);
@@ -497,6 +492,11 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         if (confirmed) {
             // Nothing to confirm: a confirmed registration needs no acknowledgement again.
             return stored;
+        }
+        if (declined != expectedDeclined) {
+            // Nobody lifts a decline without having seen it.
+            log.info("Registration not confirmed: the status changed. briefing={}, operative={}", briefing, operative);
+            throw new ConcurrentChangeException(HistoryOwnerType.BRIEFING, briefing);
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,

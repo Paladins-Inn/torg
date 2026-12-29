@@ -15,8 +15,6 @@ import java.util.List;
  * factions assign the mission to the faction of the request, an absent start is now, an absent period is three months,
  * and an absent publication is unpublished.
  *
- * @param version                    the version that the caller read; {@code null} skips the check of concurrent
- *                                   changes.
  * @param name                       the name.
  * @param description                the description.
  * @param factions                   the slugs of the factions (tenants); they replace the stored factions.
@@ -34,7 +32,6 @@ import java.util.List;
  * @param ced                        the Core Earth Date (CED), a day without a time zone, or {@code null}.
  */
 public record MissionWriteDto(
-        Integer version,
         String name,
         String description,
         List<String> factions,

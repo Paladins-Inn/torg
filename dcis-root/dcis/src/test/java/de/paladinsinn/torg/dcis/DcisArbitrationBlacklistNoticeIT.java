@@ -87,7 +87,7 @@ class DcisArbitrationBlacklistNoticeIT {
         OperativeCaller caller = new OperativeCaller("u-" + claimant.getId(), Set.of("HANDLER"),
                 claimant.getIssuer(), claimant.getSubject(), claimant.getId());
 
-        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), null, null, caller);
 
         assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isEqualTo(judge.getId());
         assertThat(jdbc.queryForList("SELECT data FROM history_entry WHERE owner_type = 'ARBITRATION' AND owner_id = ?"
@@ -110,7 +110,7 @@ class DcisArbitrationBlacklistNoticeIT {
                 other.getIssuer(), other.getSubject(), other.getId());
         OperativeCaller admin = new OperativeCaller("u-admin", Set.of("ADMIN"), "iss", "sub-admin", null);
 
-        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), null, null, caller);
 
         HistoryOwner owner = new HistoryOwner(HistoryOwnerType.ARBITRATION, id, null);
         assertThat(blacklistEntries(owner, caller)).hasSize(1);
@@ -136,8 +136,8 @@ class DcisArbitrationBlacklistNoticeIT {
         OperativeCaller claimantCaller = new OperativeCaller("u-" + claimant.getId(), Set.of("HANDLER"),
                 claimant.getIssuer(), claimant.getSubject(), claimant.getId());
 
-        profileCommand.updateBlacklist(stranger.getId(), Set.of(judge.getId()), stranger.getVersion(), null, caller);
-        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), claimant.getVersion(), null,
+        profileCommand.updateBlacklist(stranger.getId(), Set.of(judge.getId()), null, null, caller);
+        profileCommand.updateBlacklist(claimant.getId(), Set.of(judge.getId()), null, null,
                 claimantCaller);
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_type = 'ARBITRATION'"

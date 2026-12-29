@@ -100,7 +100,7 @@ class ActionToastsWebIT {
     void theLifeCycleOfAMissionShowsOneToastForEachAction() throws Exception {
         create();
         String page = "/missions/" + mission;
-        MvcResult edited = mvc.perform(form(page + "/edit", "SYN Toast mission II").param("version", "0"))
+        MvcResult edited = mvc.perform(form(page + "/edit", "SYN Toast mission II").param("shownPublished", "false"))
                 .andExpect(Toasts.redirect(page, "mission-saved")).andReturn();
 
         // The page shows it once, visible without JavaScript; a reload shows nothing.

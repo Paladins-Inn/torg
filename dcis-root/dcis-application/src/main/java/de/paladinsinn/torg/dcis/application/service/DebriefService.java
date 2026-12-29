@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefCommand;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefExistsException;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefFilter;
@@ -35,7 +34,6 @@ import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
@@ -170,12 +168,6 @@ public class DebriefService implements DebriefQuery, DebriefCommand {
         Stored stored = stored(requestedFaction, id).filter(found -> !found.debrief().isDeleted())
                 .orElseThrow(() -> notFound(requestedFaction, id));
         authorizeEdit(stored.briefing(), id, caller);
-        Integer version = stored.debrief().getVersion();
-        if (changes.getVersion() != null && !changes.getVersion().equals(version)) {
-            log.info("Debrief not changed: changed by another user. debrief={}, expected={}, actual={}",
-                    id, changes.getVersion(), version);
-            throw new ConcurrentChangeException(HistoryOwnerType.DEBRIEF, id, changes.getVersion(), version);
-        }
 
         Debrief toSave = stored.debrief().withDetailsOf(changes, clock);
         validate(toSave, stored.briefing(), historyEntry);

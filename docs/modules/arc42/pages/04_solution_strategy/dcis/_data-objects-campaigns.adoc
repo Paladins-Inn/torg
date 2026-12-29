@@ -54,7 +54,10 @@ See xref:05_building_block_view/dcis/level3/campaign.adoc[Campaign] for the spec
 
 | Version | {mand}
 | Number
-| Version counter for optimistic locking
+| Version for optimistic locking.
+It is internal and never leaves the DCIS except in the events between the systems: no page and
+no REST API shows or takes it.
+The last save wins; two saves at the same moment fail with a conflict (`ConcurrentChangeException`).
 
 | History |
 | Set<HistoryEntry>

@@ -17,7 +17,9 @@
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-        @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        <%-- What the form showed: a rating makes the decision point public, and only changed factions count. --%>
+        @if(!view.create())<input type="hidden" name="shownRated" value="${String.valueOf(view.shownRated())}">@endif
+        @for(var slug : view.shownFactions())<input type="hidden" name="shownFactions" value="${slug}">@endfor
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("decision-point.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control${fieldErrors.css("f-name")}" id="f-name" name="name" type="text" maxlength="100" value="${view.name()}" required

@@ -14,7 +14,6 @@ import java.util.List;
  * @param create       whether a debrief is created.
  * @param action       the target of the form.
  * @param cancelUrl    where cancel leads to.
- * @param version      the version the form was opened with; {@code null} when creating.
  * @param briefing     the name of the mission and the date of the briefing.
  * @param success      the chosen success.
  * @param successes    the successes to choose from.
@@ -30,7 +29,6 @@ public record DebriefFormView(
         boolean create,
         String action,
         String cancelUrl,
-        Integer version,
         String briefing,
         String success,
         List<Option> successes,

@@ -17,7 +17,6 @@ import org.springframework.web.multipart.MultipartFile;
  * @param date         the date as the input shows it.
  * @param success      the success state.
  * @param historyEntry the text of the history entry.
- * @param version      the version the user opened; {@code null} or blank for a new report.
  * @param imageUrl     the external URL or the stored URL of the title image; blank for none.
  * @param imageFile    the uploaded title image, if any; it replaces the URL.
  * @param imageRemove  whether the user removes the title image; {@code null} if the check box is missing.
@@ -31,7 +30,6 @@ public record ReportFormInput(
         String date,
         String success,
         String historyEntry,
-        String version,
         String imageUrl,
         MultipartFile imageFile,
         Boolean imageRemove,
@@ -39,8 +37,8 @@ public record ReportFormInput(
 ) {
     // Explicit constructor: it keeps the form without image fields (tests, older callers) and leaves them empty.
     public ReportFormInput(final String name, final String factionSlug, final String note, final String date,
-                           final String success, final String historyEntry, final String version, final String ced) {
-        this(name, factionSlug, note, date, success, historyEntry, version, null, null, null, ced);
+                           final String success, final String historyEntry, final String ced) {
+        this(name, factionSlug, note, date, success, historyEntry, null, null, null, ced);
     }
 
     /**

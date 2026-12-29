@@ -39,18 +39,19 @@ public interface MissionCommand {
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the mission.
-     * @param changes          the changed mission; its version is the version the user opened ({@code null} skips
-     *                         the check).
+     * @param changes          the changed mission; the last save wins.
+     * @param shown            what the form showed; {@code null} if the caller sends the complete new state.
      * @param historyEntry     the text of the history entry; {@code null} or blank for {@code Modified mission}.
      * @param caller           the caller.
      * @return the changed mission.
      * @throws MissionNotFoundException       if the mission does not exist, is deleted, or is not assigned to the named
      *                                        faction.
      * @throws OperativeAccessDeniedException if the caller may not change the mission or its factions.
-     * @throws ConcurrentChangeException      if the mission has changed since the user opened it.
+     * @throws ConcurrentChangeException      if the mission was published or withdrawn since the user opened
+     *                                        the form, or if somebody else saves it at the same moment.
      * @throws InvalidMissionException        if the mission violates the rules or names an unknown faction.
      */
-    Mission update(String requestedFaction, UUID id, Mission changes, String historyEntry, OperativeCaller caller);
+    Mission update(String requestedFaction, UUID id, Mission changes, MissionShown shown, String historyEntry, OperativeCaller caller);
 
     /**
      * Assigns a mission to further factions; the factions it is assigned to already stay (faction-assign-mission).

@@ -112,6 +112,7 @@
                                 <form method="post" action="${view.url()}/confirm">
                                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
                                     <input type="hidden" name="operative" value="${member.operativeId()}">
+                                    @if(member.declined())<input type="hidden" name="shownDeclined" value="true">@endif
                                     @if(member.needsAcknowledgement())
                                         <div class="form-check small mb-1">
                                             <input class="form-check-input" type="checkbox" name="acknowledged" value="true" id="ack-${member.operativeId()}" required>

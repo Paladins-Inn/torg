@@ -22,7 +22,9 @@
 
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-        @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        <%-- What the form showed: the publication state decides, and only changed factions count. --%>
+        @if(!view.create())<input type="hidden" name="shownPublished" value="${String.valueOf(view.shownPublished())}">@endif
+        @for(var slug : view.shownFactions())<input type="hidden" name="shownFactions" value="${slug}">@endfor
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("mission.name")} @template.dcis.fragments.required(t = t)</label>
             <input class="form-control${fieldErrors.css("f-name")}" id="f-name" name="name" type="text" maxlength="100" value="${view.name()}" required

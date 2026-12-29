@@ -6,7 +6,7 @@
 openapi: 3.0.3
 info:
   title: DCIS User Profile Sub-Resources API
-  version: 3.1.0
+  version: 4.0.0
   description: >-
     The data that only the Delphi Council Information System keeps for a user profile (ADR-056): the operatives, the
     briefings, and the reports of a profile, its blacklist, and its commander factions. The user profile itself, its
@@ -354,9 +354,8 @@ components:
     UserProfileBlacklist:
       type: object
       additionalProperties: false
-      required: [version, blacklist]
+      required: [blacklist]
       properties:
-        version: {type: integer, description: The version of the profile; send it back with a change.}
         blacklist:
           type: array
           description: >-
@@ -367,9 +366,6 @@ components:
       type: object
       additionalProperties: false
       properties:
-        version:
-          type: integer
-          description: The version of the profile that the caller read; absent skips the check.
         blacklist:
           type: array
           description: >-
@@ -385,9 +381,8 @@ components:
     UserProfileCommanderFactions:
       type: object
       additionalProperties: false
-      required: [version, factions]
+      required: [factions]
       properties:
-        version: {type: integer, description: The version of the profile; send it back with a change.}
         factions:
           type: array
           description: >-
@@ -399,9 +394,6 @@ components:
       additionalProperties: false
       required: [factions]
       properties:
-        version:
-          type: integer
-          description: The version of the profile that the caller read; absent skips the check.
         factions:
           type: array
           description: >-

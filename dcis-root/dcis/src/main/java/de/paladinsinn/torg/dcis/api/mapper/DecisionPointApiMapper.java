@@ -144,8 +144,7 @@ public interface DecisionPointApiMapper {
      * @return its representation.
      */
     default FactionXpDto toXp(final FactionXp account) {
-        return new FactionXpDto(account.getSlug(), account.getBalance(), account.getVersion(),
-                utc(account.getModified()));
+        return new FactionXpDto(account.getSlug(), account.getBalance(), utc(account.getModified()));
     }
 
     /**

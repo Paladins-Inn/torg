@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The form to rate a decision point (ADR-062): XP per faction and the text of the history entry. The long text, the
@@ -16,7 +17,8 @@ import java.util.List;
  * @param cancelUrl    the detail page.
  * @param editUrl      the edit form, for the long text.
  * @param name         the name of the decision point.
- * @param version      the version of the opened decision point.
+ * @param expectedXp   the XP per faction of the rating that the form was opened with, sent back hidden; empty without a
+ *                     rating.
  * @param again        whether the decision point is rated already.
  * @param longTextMissing whether the long text is empty, so the rating will be refused.
  * @param rows         the factions with their XP.
@@ -24,6 +26,6 @@ import java.util.List;
  * @param errors       the localised errors.
  */
 public record DecisionPointRatingView(Frame frame, String action, String cancelUrl, String editUrl, String name,
-                                      Integer version, boolean again, boolean longTextMissing, List<RatingRow> rows,
+                                      Map<String, Integer> expectedXp, boolean again, boolean longTextMissing, List<RatingRow> rows,
                                       String historyEntry, List<String> errors) {
 }

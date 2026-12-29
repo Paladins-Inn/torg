@@ -26,11 +26,11 @@ Feature: Managing the XP balance of a faction
 
   Scenario Outline: Setting the XP balance directly
     Given a user is logged in with only the <role> role
-    And the XP balance of faction alpha is 13 and the user opened this version
+    And the XP balance of faction alpha is 13 and the page shows this balance
     When the user sets the balance to 20
     Then the balance of faction alpha is 20
     And the history of faction alpha has the public entry "Changed XP from 13 to 20"
-    And the data of the faction itself and its version are unchanged
+    And a second submit of the same form is refused with a conflict and books nothing
 
     Examples:
       | role  |

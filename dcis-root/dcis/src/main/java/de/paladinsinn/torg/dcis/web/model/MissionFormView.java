@@ -17,7 +17,8 @@ import java.util.Map;
  * @param action             the target of the form.
  * @param cancelUrl          where cancel leads to.
  * @param id                 the id of the mission; {@code null} when creating.
- * @param version            the version the form was opened with; {@code null} when creating.
+ * @param shownPublished     whether the mission was published when the form was opened, sent back hidden.
+ * @param shownFactions      the factions that were assigned when the form was opened, sent back hidden.
  * @param name               the name.
  * @param description        the description.
  * @param start              the start as value of a date field ({@code yyyy-MM-dd}).
@@ -42,7 +43,8 @@ public record MissionFormView(
         String action,
         String cancelUrl,
         String id,
-        Integer version,
+        boolean shownPublished,
+        List<String> shownFactions,
         String name,
         String description,
         String start,

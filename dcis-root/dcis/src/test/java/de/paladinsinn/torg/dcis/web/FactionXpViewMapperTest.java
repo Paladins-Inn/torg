@@ -90,7 +90,6 @@ class FactionXpViewMapperTest {
                 account, null, List.of());
         assertThat(judged.xp().balance()).isEqualTo("42");
         assertThat(judged.xp().value()).isEqualTo("42");
-        assertThat(judged.xp().version()).isEqualTo(3);
         assertThat(judged.xp().canChange()).isTrue();
         assertThat(judged.xp().action()).isEqualTo("/ctx/factions/delphi-council/xp");
 

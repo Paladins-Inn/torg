@@ -35,7 +35,7 @@ public before its rating.
 
 . **The campaign is a data object, and there is exactly one.** The campaign (`Campaign`) leads the current Core Earth
   Date (CED), the day of the game world. It has:
-  * an ID, a version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
+  * an ID, an internal version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
   * a slug that never changes, a name (one to 100 characters), and an optional short description (at most 500
     characters),
   * the current CED: a day (`LocalDate`, column `date`, JSON `YYYY-MM-DD`) without a time. Nothing converts it into a
@@ -72,7 +72,7 @@ public before its rating.
   that is not deleted. The events carry the present state, no actor, and no history entry, because nothing changes. A
   receiver needs this after the migration, or if it starts later than the DCIS.
 . **A decision point is an object of the campaign.** A decision point (`DecisionPoint`) has:
-  * an ID, a version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
+  * an ID, an internal version for optimistic locking, and the timestamps `created`, `modified`, and `deleted`,
   * a name (one to 100 characters) and a short description (one to 500 characters),
   * a long text of at most 20000 characters: the long text **is** the world history; there is no separate result text,
   * an optional image: the ID of an image of the shared image function ({adr-042}),
@@ -109,6 +109,13 @@ public before its rating.
     missions, whose briefing belongs to a faction of the point.
   * A change of a mission, a report, a note, or the point itself changes the assignment at once. Deleted objects never
     count.
+. **The last save wins.** The version of a campaign object is internal ({adr-006}, {adr-020}). Two saves at the same moment
+  answer `409`.
+  * A rating makes a decision point public. A form that showed an unrated point therefore does not change a rated one.
+  * A form does not change a mission that was published or withdrawn, or a note to operatives with another publish date,
+    since the form was opened.
+  * The forms send the factions that they showed, and only the difference counts: a faction that somebody else removed
+    does not come back. The REST API replaces the factions.
 . **The evaluation counts the results of debriefs and reports.**
   * For missions: the number of debriefs per success level (`failed`, `success`, `good`, `outstanding`), and the
     number of assigned missions without any debrief of the point as "without result". "Without result" is a row of
@@ -132,14 +139,18 @@ public before its rating.
   * The rating stores, for each faction, the XP and the balance of the account after the booking. A new rating
     replaces these values and the time of the rating.
   * The rating, the bookings, and their history entries share one transaction: all are stored, or none.
+  * The form and the REST API send the XP of the present rating that the caller saw. Another stored rating answers
+    `409`. So a second submit books nothing, and no organiser replaces a rating unseen.
   * Deleting or restoring a rated point books nothing; the XP stay with the factions.
 . **Each faction has an XP account.** The account holds the XP balance of the faction, a whole number that starts at
   `0`.
   * The account is part of the faction data object, but it lives in a table of its own with its own version. A change
     of the faction and a booking of XP therefore never conflict.
   * Everybody sees the balances, anonymous visitors included.
-  * `JUDGE`, `ORGA`, and `ADMIN` set the balance directly to a whole number from `0` to `10000000`. The change checks
-    the version that the user opened and writes a `public` history entry of the faction.
+  * `JUDGE`, `ORGA`, and `ADMIN` set the balance directly to a whole number from `0` to `10000000`. The page
+    and the REST API send the balance that the caller saw. Another stored balance answers `409`, so a second submit
+    books nothing. The change writes a `public` history entry of the faction. The stored balance as the new balance
+    changes nothing and writes no entry.
   * A balance never becomes negative. A new rating whose difference would make the balance of a faction negative, for
     example after a direct change, is refused with the violation `violation.xp-negative` on the field `xp.<faction>`;
     nothing is booked.
@@ -192,6 +203,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| No JPA version reaches a user. The last save wins; a rating and a change of an XP balance name the state that the caller saw.
 | 2026-12-29
 | Missions, briefings, debriefs, reports, notes to operatives, and decision points have a CED of their own. A migration dates
   the existing objects, and an admin sends all objects again.

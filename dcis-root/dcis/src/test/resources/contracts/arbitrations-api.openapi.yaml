@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Arbitrations API
-  version: 1.0.0
+  version: 2.0.0
   description: >-
     The arbitrations of the Delphi Council Information System. An arbitration is a conflict that a judge decides, for
     example about a debrief, a report, a preceding judge, or an entry of the arbitration-blocklist. Arbitrations are
@@ -122,8 +122,7 @@ paths:
       tags: [arbitrations]
       summary: >-
         Changes name, claim, and parties and writes the history entry (ADR-053). Subject, judge, judgment, and blocklist stay.
-        The version of the body is the version the caller read; a different stored version answers 409. Needs the preceding
-        judge (role JUDGE) or ADMIN. A deleted arbitration answers 404.
+        The last change wins; two changes at the same moment answer 409. Needs the preceding judge (role JUDGE) or ADMIN. A deleted arbitration answers 404.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -166,7 +165,8 @@ paths:
       tags: [arbitrations]
       summary: >-
         Records the judgment; the arbitration is concluded afterwards. A judgment is text only and changes no other data
-        object. Recording it again replaces the judgment. Needs the preceding judge (role JUDGE) or ADMIN.
+        object. Recording it again replaces the judgment. The body names the claim, the parties, and the judgment that the
+        caller read; another stored state answers 409, so a repeated request records nothing twice. Needs the preceding judge (role JUDGE) or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -330,8 +330,8 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     ConcurrentChange:
       description: >-
-        The arbitration changed since the caller read it: the version of the request is not the stored version. Read
-        the arbitration again and repeat the change.
+        The arbitration is not in the state that the request names as expected, or somebody else changed it at the same
+        moment. Read the arbitration again and repeat the change.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -401,12 +401,9 @@ components:
     ArbitrationDetail:
       type: object
       additionalProperties: false
-      required: [id, version, name, subject, concluded, parties, blocklist, deleted]
+      required: [id, name, subject, concluded, parties, blocklist, deleted]
       properties:
         id: {type: string, format: uuid}
-        version:
-          type: integer
-          description: The stored version. A change sends it back, so that a concurrent change answers 409.
         name: {type: string}
         subject: {$ref: '#/components/schemas/Subject'}
         claim: {type: string, description: The statement of claim.}
@@ -452,11 +449,6 @@ components:
       additionalProperties: false
       required: [name]
       properties:
-        version:
-          type: integer
-          description: >-
-            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
-            the check. Ignored at creation.
         name: {type: string, minLength: 1}
         subject:
           description: What the arbitration is about. Needed at creation; ignored at a change.
@@ -477,10 +469,21 @@ components:
     ArbitrationConclude:
       type: object
       additionalProperties: false
-      required: [judgment]
+      required: [judgment, expected]
       properties:
         judgment: {type: string, minLength: 1, description: The judgment. A missing or too long judgment answers 422.}
-        version: {type: integer, description: The version that the caller read. Absent skips the check.}
+        expected:
+          type: object
+          additionalProperties: false
+          required: [claim, parties]
+          description: What the caller read of the arbitration. An absent object answers 409.
+          properties:
+            claim: {type: string, description: The statement of claim.}
+            parties:
+              type: array
+              description: The user profiles of the parties.
+              items: {type: string, format: uuid}
+            judgment: {type: string, description: The present judgment. Absent for an open arbitration.}
         historyEntry: {type: string, description: Text of the history entry. Absent or blank selects the default text.}
     ArbitrationJudgeWrite:
       type: object
@@ -488,7 +491,12 @@ components:
       required: [judge]
       properties:
         judge: {type: string, format: uuid, description: The user profile of the judge.}
-        version: {type: integer, description: The version that the caller read. Absent skips the check.}
+        expectedJudge:
+          type: string
+          format: uuid
+          description: >-
+            The preceding judge that the caller read. Absent for an arbitration without a judge. If another judge
+            presides, the request answers 409.
     ArbitrationBlockWrite:
       type: object
       additionalProperties: false

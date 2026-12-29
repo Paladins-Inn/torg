@@ -115,13 +115,13 @@ class ArbitrationBlacklistService {
 
 interface ArbitrationCommand {
 	{method}  {abstract} +addBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
-	{method}  {abstract} +assignJudge ( id : UUID , judge : UUID , version : Integer , caller : OperativeCaller ) : Arbitration
-	{method}  {abstract} +conclude ( id : UUID , judgment : String , version : Integer , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +assignJudge ( id : UUID , judge : UUID , expected : UUID , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +conclude ( id : UUID , judgment : String , shown : ArbitrationShown , historyEntry : String , caller : OperativeCaller ) : Arbitration
 	{method}  {abstract} +create ( draft : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +removeBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
 	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : Arbitration
-	{method}  {abstract} +update ( id : UUID , changes : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method}  {abstract} +update ( id : UUID , changes : Arbitration , shown : ArbitrationShown , historyEntry : String , caller : OperativeCaller ) : Arbitration
 }
 
 
@@ -171,10 +171,11 @@ class ArbitrationService {
 	{field} -policy : ArbitrationPolicy
 	{method} -actsAsAdminOrActiveJudge ( caller : OperativeCaller ) : boolean
 	{method} +addBlock ( id : UUID , first : UUID , second : UUID , caller : OperativeCaller ) : Arbitration
-	{method} +assignJudge ( id : UUID , judge : UUID , version : Integer , caller : OperativeCaller ) : Arbitration
+	{method} +assignJudge ( id : UUID , judge : UUID , expected : UUID , caller : OperativeCaller ) : Arbitration
 	{method} -authorizeEdit ( arbitration : Arbitration , caller : OperativeCaller ) : void
-	{method}  {static} -checkVersion ( stored : Arbitration , version : Integer ) : void
-	{method} +conclude ( id : UUID , judgment : String , version : Integer , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method}  {static} -byProfile ( arbitration : Arbitration ) : Map
+	{method}  {static} -changedMeanwhile ( stored : Arbitration ) : ConcurrentChangeException
+	{method} +conclude ( id : UUID , judgment : String , shown : ArbitrationShown , historyEntry : String , caller : OperativeCaller ) : Arbitration
 	{method} +create ( draft : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
 	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method} +findById ( id : UUID , includeDeleted : boolean , caller : OperativeCaller ) : Optional
@@ -182,6 +183,7 @@ class ArbitrationService {
 	{method}  {static} -invalid ( id : UUID , violations : List ) : InvalidArbitrationException
 	{method}  {static} -isOrga ( caller : OperativeCaller ) : boolean
 	{method} +mayStart ( subject : ArbitrationSubject , caller : OperativeCaller ) : boolean
+	{method}  {static} -mergedParties ( stored : Arbitration , changes : Arbitration , shown : ArbitrationShown ) : List
 	{method}  {static} -notFound ( id : UUID ) : ArbitrationNotFoundException
 	{method}  {static} -parties ( involvement : Involvement , involved : boolean , caller : OperativeCaller ) : List
 	{method} -publish ( change : DcisChange , changed : Arbitration , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
@@ -194,7 +196,23 @@ class ArbitrationService {
 	{method} -requireReadable ( id : UUID , caller : OperativeCaller ) : Arbitration
 	{method} +restore ( id : UUID , caller : OperativeCaller ) : Arbitration
 	{method} +search ( filter : ArbitrationFilter , request : PageRequest , caller : OperativeCaller ) : Page
-	{method} +update ( id : UUID , changes : Arbitration , historyEntry : String , caller : OperativeCaller ) : Arbitration
+	{method} +update ( id : UUID , changes : Arbitration , shown : ArbitrationShown , historyEntry : String , caller : OperativeCaller ) : Arbitration
+}
+
+
+class ArbitrationShown {
+	{field} -claim : String
+	{field} -judgment : String
+	{field} -parties : Set
+	{method} +claim () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +judgment () : String
+	{method} +matches ( arbitration : Arbitration ) : boolean
+	{method} +parties () : Set
+	{method} +sameJudgment ( arbitration : Arbitration ) : boolean
+	{method}  {static} -text ( value : String ) : String
+	{method} +toString () : String
 }
 
 
@@ -242,7 +260,7 @@ class BlacklistEntry {
 
 interface BriefingCommand {
 	{method}  {abstract} +add ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
-	{method}  {abstract} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , expectedDeclined : boolean , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
@@ -321,7 +339,7 @@ class BriefingService {
 	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -change ( stored : Briefing , participant : OperativeParticipant , action : HistoryAction , caller : OperativeCaller ) : Briefing
 	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
-	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
+	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , expectedDeclined : boolean , caller : OperativeCaller ) : Briefing
 	{method} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
 	{method}  {static} -dateViolations ( briefing : Briefing , mission : Mission ) : List
 	{method} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
@@ -648,9 +666,9 @@ interface DecisionPointAssignmentPort {
 interface DecisionPointCommand {
 	{method}  {abstract} +create ( point : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
-	{method}  {abstract} +rate ( id : UUID , xp : Map , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +rate ( id : UUID , xp : Map , expectedXp : Map , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : DecisionPoint
-	{method}  {abstract} +update ( id : UUID , changes : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method}  {abstract} +update ( id : UUID , changes : DecisionPoint , shown : DecisionPointShown , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 }
 
 
@@ -762,18 +780,29 @@ class DecisionPointService {
 	{method} +newDecisionPoint ( faction : String ) : DecisionPoint
 	{method}  {static} -notFound ( id : UUID ) : DecisionPointNotFoundException
 	{method}  {static} -owner ( id : UUID ) : HistoryOwner
+	{method}  {static} -presentXp ( point : DecisionPoint ) : Map
 	{method} -publish ( change : DcisChange , changed : DecisionPoint , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : void
-	{method} +rate ( id : UUID , xp : Map , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} +rate ( id : UUID , xp : Map , expectedXp : Map , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method} +ratedOfFaction ( faction : String , request : PageRequest ) : Page
 	{method} -requireActive ( id : UUID ) : DecisionPoint
 	{method} -requireKnown ( faction : String ) : void
-	{method}  {static} -requireVersion ( stored : DecisionPoint , expected : Integer ) : void
 	{method} +restore ( id : UUID , caller : OperativeCaller ) : DecisionPoint
 	{method} +search ( filter : DecisionPointFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +state ( point : DecisionPoint ) : DecisionPointState
 	{method} -unknownFactions ( violations : List , point : DecisionPoint , stored : DecisionPoint ) : void
-	{method} +update ( id : UUID , changes : DecisionPoint , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
+	{method} +update ( id : UUID , changes : DecisionPoint , shown : DecisionPointShown , historyEntry : String , caller : OperativeCaller ) : DecisionPoint
 	{method} -validate ( id : UUID , violations : List , historyEntry : String ) : void
+}
+
+
+class DecisionPointShown {
+	{field} -factions : Set
+	{field} -rated : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +hashCode () : int
+	{method} +rated () : boolean
+	{method} +toString () : String
 }
 
 
@@ -802,9 +831,7 @@ interface FactionCommand {
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
 	{method}  {abstract} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method}  {abstract} +update ( id : UUID , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method}  {abstract} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method}  {abstract} +updateBySlug ( slug : String , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 }
 
 
@@ -899,7 +926,7 @@ class FactionService {
 	{field} {static} -log : Logger
 	{field} -policy : FactionNamingPolicy
 	{method}  {static} -authorize ( id : UUID , caller : OperativeCaller ) : void
-	{method} -change ( stored : Faction , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} -change ( stored : Faction , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
@@ -911,9 +938,7 @@ class FactionService {
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
 	{method} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method} +update ( id : UUID , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method} +updateBySlug ( slug : String , version : Integer , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} -validate ( faction : Faction , historyEntry : String ) : void
 }
 
@@ -925,7 +950,7 @@ class FactionSlugTakenException {
 
 
 interface FactionXpCommand {
-	{method}  {abstract} +change ( faction : String , balance : int , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
+	{method}  {abstract} +change ( faction : String , balance : int , expectedBalance : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
 }
 
 
@@ -949,7 +974,7 @@ class FactionXpService {
 	{method} -account ( faction : Faction ) : FactionXp
 	{method} +balance ( faction : String ) : FactionXp
 	{method} +balances () : Map
-	{method} +change ( faction : String , balance : int , expectedVersion : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
+	{method} +change ( faction : String , balance : int , expectedBalance : Integer , historyEntry : String , caller : OperativeCaller ) : FactionXp
 	{method} -requireActive ( faction : String ) : Faction
 }
 
@@ -1246,7 +1271,7 @@ interface MissionCommand {
 	{method}  {abstract} +create ( mission : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
 	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Mission
-	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Mission , shown : MissionShown , historyEntry : String , caller : OperativeCaller ) : Mission
 }
 
 
@@ -1304,8 +1329,19 @@ class MissionService {
 	{method} +search ( faction : String , filter : MissionFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +selectableForBriefing ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
-	{method} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+	{method} +update ( requestedFaction : String , id : UUID , changes : Mission , shown : MissionShown , historyEntry : String , caller : OperativeCaller ) : Mission
 	{method} -validate ( mission : Mission , historyEntry : String , imageViolations : List ) : void
+}
+
+
+class MissionShown {
+	{field} -factions : Set
+	{field} -published : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +hashCode () : int
+	{method} +published () : boolean
+	{method} +toString () : String
 }
 
 
@@ -1486,7 +1522,7 @@ interface NoteToOperativesCommand {
 	{method}  {abstract} +create ( note : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
 	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : NoteToOperatives
-	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , shown : NoteToOperativesShown , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
 }
 
 
@@ -1543,10 +1579,21 @@ class NoteToOperativesService {
 	{method} +search ( faction : String , filter : NoteToOperativesFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +selectableForReport ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
-	{method} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+	{method} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , shown : NoteToOperativesShown , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
 	{method} -validate ( note : NoteToOperatives , historyEntry : String , imageViolations : List ) : void
 	{method}  {static} ~visible ( note : NoteToOperatives , caller : OperativeCaller , operatives : OperativePersistencePort , clock : Clock ) : Optional
 	{method}  {static} -withVisibleInternalNote ( note : NoteToOperatives , caller : OperativeCaller ) : NoteToOperatives
+}
+
+
+class NoteToOperativesShown {
+	{field} -factions : Set
+	{field} -publishDate : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +factions () : Set
+	{method} +hashCode () : int
+	{method} +publishDate () : OffsetDateTime
+	{method} +toString () : String
 }
 
 
@@ -1762,7 +1809,6 @@ class OperativeService {
 	{field} -profilePolicy : OperativeProfilePolicy
 	{method} +addHistory ( operative : Operative , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
 	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller , rule : BiPredicate ) : void
-	{method}  {static} -checkVersion ( operative : Operative , stored : Operative ) : void
 	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method}  {static} -event ( change : DcisChange , changed : Operative , owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : OperativeEvent
@@ -2075,7 +2121,7 @@ interface RemoteImagePort {
 
 
 interface ReportCommand {
-	{method}  {abstract} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
+	{method}  {abstract} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , expectedDeclined : boolean , caller : OperativeCaller ) : Report
 	{method}  {abstract} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
 	{method}  {abstract} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : OutcomeLevel , caller : OperativeCaller ) : Report
 	{method}  {abstract} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
@@ -2140,7 +2186,7 @@ class ReportService {
 	{method}  {static} -authorizeEdit ( report : Report , caller : OperativeCaller ) : void
 	{method} +awaitingOwnerConsent ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Set
 	{method} -change ( stored : Report , member : OperativeReportDebrief , action : HistoryAction , caller : OperativeCaller ) : Report
-	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
+	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , expectedDeclined : boolean , caller : OperativeCaller ) : Report
 	{method} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
 	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : OutcomeLevel , caller : OperativeCaller ) : Report
 	{method} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
@@ -2219,8 +2265,8 @@ class UnknownFactionException {
 
 
 interface UserProfileCommand {
-	{method}  {abstract} +updateBlacklist ( id : UUID , blacklist : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
-	{method}  {abstract} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +updateBlacklist ( id : UUID , blacklist : Set , shown : Set , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +updateCommanderFactions ( id : UUID , factionSlugs : Set , shown : Set , caller : OperativeCaller ) : UserProfile
 }
 
 
@@ -2298,7 +2344,6 @@ class UserProfileService {
 	{method}  {static} -authorizeManage ( profile : UserProfile , caller : OperativeCaller ) : void
 	{method} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
 	{method} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
-	{method}  {static} -checkVersion ( stored : UserProfile , version : Integer ) : void
 	{method}  {static} -entries ( profiles : Collection , caller : OperativeCaller ) : List
 	{method} +findOwn ( caller : OperativeCaller ) : Optional
 	{method} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
@@ -2309,8 +2354,8 @@ class UserProfileService {
 	{method} -requireManaged ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method} -requireVisible ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method}  {static} -sorted ( profiles : Collection ) : List
-	{method} +updateBlacklist ( id : UUID , blacklist : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
-	{method} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
+	{method} +updateBlacklist ( id : UUID , blacklist : Set , shown : Set , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method} +updateCommanderFactions ( id : UUID , factionSlugs : Set , shown : Set , caller : OperativeCaller ) : UserProfile
 }
 
 
@@ -2350,6 +2395,7 @@ ArbitrationService *--  DcisEventPort : events
 ArbitrationService *--  UserProfilePersistencePort : profiles
 ArbitrationService ..|>  ArbitrationCommand
 ArbitrationService ..|>  ArbitrationQuery
+ArbitrationShown *--  ArbitrationShown : NOTHING
 ArbitrationSubjects *--  ArbitrationPersistencePort : arbitrations
 ArbitrationSubjects *--  BriefingPersistencePort : briefings
 ArbitrationSubjects *--  DebriefPersistencePort : debriefs

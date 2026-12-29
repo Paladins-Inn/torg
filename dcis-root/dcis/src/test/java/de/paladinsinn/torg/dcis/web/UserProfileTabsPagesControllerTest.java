@@ -143,7 +143,6 @@ class UserProfileTabsPagesControllerTest {
         assertThat(view.name()).isEqualTo("Alice");
         assertThat(view.action()).isEqualTo("/ctx" + PROFILE + "/blacklist/edit");
         assertThat(view.cancelUrl()).isEqualTo("/ctx" + PROFILE + "?tab=blacklist");
-        assertThat(view.version()).isEqualTo(4);
         assertThat(view.historyEntry()).isEmpty();
         assertThat(view.errors()).isEmpty();
     }
@@ -152,11 +151,11 @@ class UserProfileTabsPagesControllerTest {
     void anUnchangedOrReducedBlacklistLeadsBackToItsTab() {
         when(query.get(ID, owner)).thenReturn(profile(UserRole.HANDLER));
 
-        String target = controller.updateBlacklist(ID, null, 4, " ", auth, request, response, model);
+        String target = controller.updateBlacklist(ID, null, null, " ", auth, request, response, model);
 
         assertThat(target).isEqualTo("redirect:" + PROFILE + "?tab=blacklist");
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
-        verify(command).updateBlacklist(ID, Set.of(), 4, null, owner);
+        verify(command).updateBlacklist(ID, Set.of(), Set.of(), null, owner);
         verify(query, never()).arbitrationsKeepingJudge(any(), anyCollection(), any());
     }
 
@@ -165,10 +164,10 @@ class UserProfileTabsPagesControllerTest {
         when(query.get(ID, owner)).thenReturn(profile(UserRole.HANDLER));
         when(query.arbitrationsKeepingJudge(ID, Set.of(NEW), owner)).thenReturn(List.of(HIDDEN));
 
-        String target = controller.updateBlacklist(ID, List.of(SEEN, NEW), 4, "Text", auth, request, response, model);
+        String target = controller.updateBlacklist(ID, List.of(SEEN, NEW), List.of(SEEN), "Text", auth, request, response, model);
 
         assertThat(target).isEqualTo("redirect:" + PROFILE + "?tab=blacklist&notice=arbitration-judge-stays");
-        verify(command).updateBlacklist(ID, Set.of(SEEN, NEW), 4, "Text", owner);
+        verify(command).updateBlacklist(ID, Set.of(SEEN, NEW), Set.of(SEEN), "Text", owner);
     }
 
     @Test
@@ -176,7 +175,7 @@ class UserProfileTabsPagesControllerTest {
         when(query.get(ID, owner)).thenReturn(profile(UserRole.HANDLER));
         when(query.arbitrationsKeepingJudge(ID, Set.of(NEW), owner)).thenReturn(List.of());
 
-        assertThat(controller.updateBlacklist(ID, List.of(NEW), null, null, auth, request, response, model))
+        assertThat(controller.updateBlacklist(ID, List.of(NEW), List.of(SEEN), null, auth, request, response, model))
                 .isEqualTo("redirect:" + PROFILE + "?tab=blacklist");
     }
 
@@ -188,13 +187,14 @@ class UserProfileTabsPagesControllerTest {
         doThrow(new InvalidUserProfileException(List.of(Violation.of("blacklist", "violation.blacklist-self"))))
                 .when(command).updateBlacklist(eq(ID), any(), any(), any(), eq(owner));
 
-        String view = controller.updateBlacklist(ID, List.of(NEW), 4, "Why", auth, request, response, model);
+        String view = controller.updateBlacklist(ID, List.of(NEW), List.of(SEEN), "Why", auth, request, response, model);
 
         assertThat(view).isEqualTo("dcis/pages/profileBlacklistForm");
         assertThat(response.getStatus()).isEqualTo(422);
         ProfileBlacklistFormView form = (ProfileBlacklistFormView) model.getAttribute("view");
         assertThat(form.candidates()).containsExactly(new Option(SEEN.toString(), "Bob", false),
                 new Option(NEW.toString(), "Hidden user profile " + NEW, true));
+        assertThat(form.shown()).as("the refused form keeps what it showed at first").containsExactly(SEEN);
         assertThat(form.historyEntry()).isEqualTo("Why");
         assertThat(form.errors()).hasSize(1).first().asString().isNotBlank().doesNotStartWith("violation.");
     }
@@ -202,9 +202,9 @@ class UserProfileTabsPagesControllerTest {
     @Test
     void theOwnerOfACommanderProfileSeesTheFactionsAndTheLinkToTheForm() {
         UserProfile profile = profile(UserRole.COMMANDER);
-        CommanderFactionsView chosen = new CommanderFactionsView(false, null, 4, List.of());
+        CommanderFactionsView chosen = new CommanderFactionsView(false, null, Set.of(), List.of());
         when(query.get(ID, owner)).thenReturn(profile);
-        when(factionViews.commanderFactions(factions, Set.of("f"), false, null, 4)).thenReturn(chosen);
+        when(factionViews.commanderFactions(factions, Set.of("f"), false, null, Set.of())).thenReturn(chosen);
 
         assertThat(controller.commanderFactions(ID, auth, request, model))
                 .isEqualTo("dcis/fragments/profileCommanderFactions");
@@ -253,10 +253,10 @@ class UserProfileTabsPagesControllerTest {
     @Test
     void theOwnerOpensTheFormOfTheCommanderFactions() {
         CommanderFactionsView choices = new CommanderFactionsView(true, "/ctx" + PROFILE + "/commander-factions/edit",
-                4, List.of());
+                Set.of("f"), List.of());
         when(query.get(ID, owner)).thenReturn(profile(UserRole.COMMANDER));
         when(factionViews.commanderFactions(factions, Set.of("f"), true,
-                "/ctx" + PROFILE + "/commander-factions/edit", 4)).thenReturn(choices);
+                "/ctx" + PROFILE + "/commander-factions/edit", Set.of("f"))).thenReturn(choices);
 
         assertThat(controller.commanderFactionsForm(ID, auth, request, model))
                 .isEqualTo("dcis/pages/profileCommanderFactionsForm");
@@ -284,13 +284,13 @@ class UserProfileTabsPagesControllerTest {
     void changedCommanderFactionsLeadBackToTheirTab() {
         when(query.get(ID, owner)).thenReturn(profile(UserRole.COMMANDER));
 
-        assertThat(controller.updateCommanderFactions(ID, List.of("f"), 4, auth, request, response, model))
+        assertThat(controller.updateCommanderFactions(ID, List.of("f"), List.of("old"), auth, request, response, model))
                 .isEqualTo("redirect:" + PROFILE + "?tab=commander-factions");
-        assertThat(controller.updateCommanderFactions(ID, null, 5, auth, request, response, model))
+        assertThat(controller.updateCommanderFactions(ID, null, null, auth, request, response, model))
                 .isEqualTo("redirect:" + PROFILE + "?tab=commander-factions");
 
-        verify(command).updateCommanderFactions(ID, Set.of("f"), 4, owner);
-        verify(command).updateCommanderFactions(ID, Set.of(), 5, owner);
+        verify(command).updateCommanderFactions(ID, Set.of("f"), Set.of("old"), owner);
+        verify(command).updateCommanderFactions(ID, Set.of(), Set.of(), owner);
     }
 
     @Test
@@ -298,15 +298,15 @@ class UserProfileTabsPagesControllerTest {
         when(query.get(ID, owner)).thenReturn(profile(UserRole.HANDLER));
         doThrow(new InvalidUserProfileException(List.of(Violation.of("commanderFactions",
                 "violation.commander-role-required"))))
-                .when(command).updateCommanderFactions(ID, Set.of("f"), 4, owner);
+                .when(command).updateCommanderFactions(ID, Set.of("f"), Set.of("old"), owner);
 
-        String view = controller.updateCommanderFactions(ID, List.of("f"), 4, auth, request, response, model);
+        String view = controller.updateCommanderFactions(ID, List.of("f"), List.of("old"), auth, request, response, model);
 
         assertThat(view).isEqualTo("dcis/pages/profileCommanderFactionsForm");
         assertThat(response.getStatus()).isEqualTo(422);
         ProfileCommanderFactionsFormView form = (ProfileCommanderFactionsFormView) model.getAttribute("view");
         assertThat(form.errors()).hasSize(1);
         verify(factionViews).commanderFactions(factions, Set.of("f"), true,
-                "/ctx" + PROFILE + "/commander-factions/edit", 4);
+                "/ctx" + PROFILE + "/commander-factions/edit", Set.of("old"));
     }
 }

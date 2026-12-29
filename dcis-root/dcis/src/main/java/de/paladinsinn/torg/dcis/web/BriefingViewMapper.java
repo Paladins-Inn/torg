@@ -306,7 +306,8 @@ public class BriefingViewMapper {
         Set<String> chosen = values.factions() == null ? Set.of() : Set.copyOf(values.factions());
         String base = create ? frame.url(Frame.MISSIONS) : frame.missionUrl(mission.getId());
         return new MissionFormView(frame, create, create ? frame.url(Frame.MISSIONS + "/new") : base + "/edit",
-                base, create ? null : mission.getId().toString(), values.version(), values.name(),
+                base, create ? null : mission.getId().toString(), Boolean.TRUE.equals(values.shownPublished()),
+                values.shownFactions() == null ? List.of() : values.shownFactions(), values.name(),
                 values.description(), values.start(), periodPicker(values, input != null),
                 Boolean.TRUE.equals(values.published()),
                 values.driveThruUrl(),
@@ -325,7 +326,8 @@ public class BriefingViewMapper {
                 dates.time().dateField(mission.getStart()), period == null ? null : period.toString(),
                 mission.isPublished(), mission.getDriveThruUrl(), mission.getSuccessCriteria(),
                 mission.getGoodSuccessCriteria(), mission.getOutstandingSuccessCriteria(),
-                List.copyOf(mission.getFactions()), null, mission.getVersion(), null, null, null,
+                List.copyOf(mission.getFactions()), null, mission.isPublished(),
+                List.copyOf(mission.getFactions()), null, null, null,
                 parts == null ? "" : String.valueOf(parts.months()), parts == null ? "" : String.valueOf(parts.weeks()),
                 parts == null ? "" : String.valueOf(parts.days()), Ceds.field(mission.getCed()));
     }
@@ -473,7 +475,7 @@ public class BriefingViewMapper {
                             active && (editor || own)
                                     && !(declined && !BriefingVisibility.canLiftDecline(briefing, caller)),
                             rating.map(entry -> successLabel(entry.getSuccess())).orElse(null),
-                            rating.map(OperativeDebrief::getDescription).orElse(null));
+                            rating.map(OperativeDebrief::getDescription).orElse(null), declined);
                 }).toList();
         Set<UUID> registered = team.stream().map(ParticipantTile::operative).collect(Collectors.toSet());
         List<Option> options = !active ? List.<Option>of() : mine.stream()
@@ -538,7 +540,7 @@ public class BriefingViewMapper {
         String zone = values.timeZone() == null || values.timeZone().isBlank() ? dates.time().zoneId()
                 : values.timeZone();
         return new BriefingFormView(frame, create, create ? base + "/new" : base + "/edit", base,
-                create ? null : briefing.getId().toString(), values.version(), missions,
+                create ? null : briefing.getId().toString(), missions,
                 missionName == null ? t.text("briefing.mission.unknown") : missionName,
                 factionOptions(values.faction() == null ? Set.of() : Set.of(values.faction())),
                 values.date(), values.location(), values.maxOperatives(), values.reservedPlaces(),
@@ -555,13 +557,13 @@ public class BriefingViewMapper {
     private BriefingFormInput stored(final Briefing briefing, final String defaultFaction) {
         if (briefing == null) {
             return new BriefingFormInput(null, defaultFaction, null, null,
-                    String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null, null, null,
+                    String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null, null,
                     dates.time().zoneId(), Ceds.field(campaignCed.get()));
         }
         DateTimeFields fields = dates.time().fields(briefing.getDate(), zoneOf(briefing));
         return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(), fields.date(),
                 briefing.getLocation(), String.valueOf(briefing.getMaxOperatives()),
-                String.valueOf(briefing.getReservedPlaces()), null, briefing.getVersion(), fields.hour(),
+                String.valueOf(briefing.getReservedPlaces()), null, fields.hour(),
                 fields.minute(), fields.zone(), Ceds.field(briefing.getCed()));
     }
 
@@ -800,7 +802,7 @@ public class BriefingViewMapper {
                 }).toList();
         String base = create ? frame.briefingUrl(briefing.getId()) + "/debrief" : frame.debriefUrl(debrief.getId());
         return new DebriefFormView(frame, create, create ? base + "/new" : base + "/edit",
-                create ? frame.briefingUrl(briefing.getId()) : base, create ? null : debrief.getVersion(),
+                create ? frame.briefingUrl(briefing.getId()) : base,
                 briefingName(briefing, missionName), success, successOptions(success), description, members,
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.DEBRIEF, create),
                 create ? null : base + "/history", errors, ced);

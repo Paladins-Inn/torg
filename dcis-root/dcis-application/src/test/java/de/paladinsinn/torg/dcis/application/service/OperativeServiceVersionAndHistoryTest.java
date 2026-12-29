@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
@@ -101,29 +100,14 @@ class OperativeServiceVersionAndHistoryTest {
     }
 
     @Test
-    void aFormOfAnOlderVersionIsRefused() {
-        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
-        Operative older = stored.toBuilder().name("Syn Renamed").version(2).build();
-
-        for (OperativeCaller caller : new OperativeCaller[] {OWNER, ORGA}) {
-            assertThatThrownBy(() -> service.save(FACTION, older, null, caller))
-                    .isInstanceOfSatisfying(ConcurrentChangeException.class, changed -> {
-                        assertThat(changed.getType()).isEqualTo(HistoryOwnerType.OPERATIVE);
-                        assertThat(changed.getId()).isEqualTo(stored.getId());
-                    });
-        }
-        verify(persistence, never()).save(any(Operative.class));
-    }
-
-    @Test
     void theStoredVersionGoesToThePersistenceForPlayersAndPrivilegedCallers() {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.save(any(Operative.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // The form of the current version, and a request without version (REST API), are compared with the state
-        // the use case reads; the persistence compares that version again when it saves.
-        Operative current = stored.toBuilder().name("Syn Renamed").build();
+        // The version of the change has no effect: the last save wins, and the persistence compares the state that the
+        // use case reads, so only two saves at the same moment are refused.
+        Operative current = stored.toBuilder().name("Syn Renamed").version(2).build();
         Operative withoutVersion = stored.toBuilder().name("Syn Again").version(null).build();
         assertThat(service.save(FACTION, current, null, OWNER).getVersion()).isEqualTo(3);
         assertThat(service.save(FACTION, withoutVersion, null, ORGA).getVersion()).isEqualTo(3);

@@ -56,12 +56,12 @@ public class UserProfileExtensionsApiController {
     public UserProfileBlacklistDto blacklist(@PathVariable final UUID id, final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         UserProfile profile = query.get(id, caller);
-        return mapper.toBlacklist(profile, query.blacklisted(id, caller));
+        return mapper.toBlacklist(query.blacklisted(id, caller));
     }
 
     /**
      * @param id             the id of the profile.
-     * @param body           the new blacklist, the version, and the text of the history entry.
+     * @param body           the new blacklist and the text of the history entry.
      * @param authentication the owner, a judge, or an admin.
      * @return the changed blacklist.
      */
@@ -72,8 +72,8 @@ public class UserProfileExtensionsApiController {
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         Set<UUID> blacklist = body.blacklist() == null ? Set.of() : Set.copyOf(body.blacklist());
-        UserProfile changed = command.updateBlacklist(id, blacklist, body.version(), body.historyEntry(), caller);
-        return mapper.toBlacklist(changed, query.blacklisted(id, caller));
+        command.updateBlacklist(id, blacklist, null, body.historyEntry(), caller);
+        return mapper.toBlacklist(query.blacklisted(id, caller));
     }
 
     /**
@@ -89,7 +89,7 @@ public class UserProfileExtensionsApiController {
 
     /**
      * @param id             the id of the profile.
-     * @param body           the new commander factions and the version.
+     * @param body           the new commander factions.
      * @param authentication the owner or an admin.
      * @return the changed commander factions.
      * @throws IllegalArgumentException if the body names no factions (400).
@@ -103,7 +103,7 @@ public class UserProfileExtensionsApiController {
         if (factions == null) {
             throw new IllegalArgumentException("The commander factions are required.");
         }
-        return mapper.toCommanderFactions(command.updateCommanderFactions(id, Set.copyOf(factions), body.version(),
+        return mapper.toCommanderFactions(command.updateCommanderFactions(id, Set.copyOf(factions), null,
                 callers.from(authentication)));
     }
 }

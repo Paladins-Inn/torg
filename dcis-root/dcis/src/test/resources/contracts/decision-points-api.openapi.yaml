@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Decision Points API
-  version: 1.1.0
+  version: 2.0.0
   description: >-
     The decision points of the campaign of the Delphi Council Information System (ADR-062). At a decision point, the
     organisers decide how the world changes, and they give experience points (XP) to the factions of the point. A
@@ -110,8 +110,7 @@ paths:
       summary: >-
         Changes name, short description, long text, image, time window, and factions of a decision point and writes the
         history entry (ADR-053). The factions of a rated decision point do not change. A deleted decision point answers
-        404; restore it first. The version of the body is the version the caller read; a different stored version
-        answers 409. Needs ORGA or ADMIN.
+        404; restore it first. The last change wins; two changes at the same moment answer 409. Needs ORGA or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -177,7 +176,8 @@ paths:
         accounts of the factions; a new rating books the difference to the previous one. A balance never becomes
         negative: a booking that would make it negative answers 422 with violation.xp-negative on the field
         xp.<faction>. Each booking writes a public history entry of the faction. The long text of the decision point
-        must not be empty. Needs ORGA or ADMIN.
+        must not be empty. The body names the rating that the caller read; another stored rating answers 409, so a
+        repeated request books nothing twice. Needs ORGA or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -371,7 +371,8 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     ConcurrentChange:
       description: >-
-        The decision point or an XP account changed since the caller read it. Read the decision point again and repeat
+        The rating of the decision point is not the one that the request names as expected, or somebody else changed
+        the decision point or an XP account at the same moment. Read the decision point again and repeat
         the change.
       content:
         application/problem+json:
@@ -419,13 +420,10 @@ components:
     DecisionPointDetail:
       type: object
       additionalProperties: false
-      required: [id, version, name, factions, state, awards, created, modified, deleted]
+      required: [id, name, factions, state, awards, created, modified, deleted]
       properties:
         ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
-        version:
-          type: integer
-          description: The stored version. A change or a rating sends it back, so that a concurrent change answers 409.
         name: {type: string}
         shortDescription: {type: string}
         longText: {type: string, description: The world history of the decision point, as Markdown.}
@@ -465,11 +463,6 @@ components:
       required: [name]
       properties:
         ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world. Absent in a new object for the current date of the campaign, and in a change to keep the stored one."}
-        version:
-          type: integer
-          description: >-
-            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
-            the check. Ignored at creation.
         name: {type: string, minLength: 1, maxLength: 100}
         shortDescription: {type: string, maxLength: 500}
         longText: {type: string, maxLength: 20000, description: The world history as Markdown.}
@@ -502,9 +495,12 @@ components:
       additionalProperties: false
       required: [xp]
       properties:
-        version:
-          type: integer
-          description: The version of the decision point that the caller read. Absent skips the check.
+        expectedXp:
+          type: object
+          description: >-
+            The XP per faction slug of the rating that the caller read, the awards of the decision point. Absent or
+            empty for a decision point without a rating. Another stored rating answers 409.
+          additionalProperties: {type: integer}
         xp:
           type: object
           description: The XP per faction slug, 0 to 100000, for every faction of the decision point.

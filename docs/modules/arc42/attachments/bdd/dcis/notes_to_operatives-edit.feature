@@ -22,9 +22,9 @@ Feature: Editing a note to operatives
     And the user is an orga or admin
     And the saved note has changed since the user opened it
     When the user saves their changes
-    Then the changes are rejected and the form shows a conflict message
-    And the saved note remains unchanged
-    And the user opens the note again to see the intervening changes before repeating their own
+    Then the last save wins, but a faction that the other user removed does not come back
+    And a note with another publish date than the form showed remains unchanged
+    And the form then shows a conflict message, and the user opens the note again
 
   Scenario: Editing a note when the system fails
     Given a user is logged in

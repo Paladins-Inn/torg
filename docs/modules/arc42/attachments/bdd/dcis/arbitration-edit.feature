@@ -20,8 +20,8 @@ Feature: Editing an arbitration
     And the user is the preceding judge of the arbitration or is an admin
     And the saved arbitration has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the last save wins, but a party that the other user removed does not come back
+    And an arbitration that was concluded meanwhile remains unchanged, and the page shows a conflict notification
 
   Scenario: Editing an arbitration when the system fails
     Given a user is logged in

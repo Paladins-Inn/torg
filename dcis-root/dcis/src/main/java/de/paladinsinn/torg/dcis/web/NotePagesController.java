@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesShown;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -249,7 +250,7 @@ public class NotePagesController {
         OperativeCaller caller = callers.from(authentication);
         NoteToOperatives stored = require(id, faction, caller);
         return submit(stored, stored, input, caller, request, response, model, (changes, entry) ->
-                command.update(faction, id, changes, entry, caller));
+                command.update(faction, id, changes, shown(input), entry, caller));
     }
 
     /**
@@ -337,7 +338,6 @@ public class NotePagesController {
                 .publishDate(date(input.publishDate(), "publishDate", fieldErrors))
                 .start(date(input.start(), "start", fieldErrors))
                 .period(period(input.period(), fieldErrors))
-                .version(version(input.version()))
                 .clearFactions().factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
         ImageFields.Image image = imageFields.resolve("image", base.getImageUrl(), input.imageUrl(),
                 input.imageFile(), input.removesImage(), caller, errors);
@@ -406,12 +406,16 @@ public class NotePagesController {
         return caller;
     }
 
-    private static Integer version(final String version) {
+    /** A missing or malformed publish date matches no note, so the use case refuses the change. */
+    private static NoteToOperativesShown shown(final NoteFormInput input) {
+        OffsetDateTime publishDate;
         try {
-            return version == null || version.isBlank() ? null : Integer.valueOf(version.strip());
-        } catch (NumberFormatException malformed) {
-            return null;
+            publishDate = input.shownPublishDate() == null ? null : OffsetDateTime.parse(input.shownPublishDate());
+        } catch (DateTimeParseException malformed) {
+            publishDate = null;
         }
+        return new NoteToOperativesShown(publishDate,
+                input.shownFactions() == null ? Set.of() : Set.copyOf(input.shownFactions()));
     }
 
     private static String blankToNull(final String value) {

@@ -7,19 +7,23 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.data.model.Mission;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -67,7 +71,7 @@ class CampaignPersistenceSupportTest {
         stored.setId(id);
         when(repository.findById(id)).thenReturn(Optional.of(stored));
 
-        Mission result = CampaignPersistenceSupport.store(id, repository, Mission::new,
+        Mission result = CampaignPersistenceSupport.store(HistoryOwnerType.MISSION, id, repository, Mission::new,
                 entity -> entity.setName("Syn Updated"));
 
         assertThat(result).isSameAs(stored);
@@ -81,7 +85,7 @@ class CampaignPersistenceSupportTest {
         when(repository.findById(id)).thenReturn(Optional.empty());
         Mission created = new Mission();
 
-        Mission result = CampaignPersistenceSupport.store(id, repository, () -> created,
+        Mission result = CampaignPersistenceSupport.store(HistoryOwnerType.MISSION, id, repository, () -> created,
                 entity -> entity.setName("never applied"));
 
         assertThat(result).isSameAs(created);
@@ -92,10 +96,25 @@ class CampaignPersistenceSupportTest {
     void createsANewEntityWithoutLookingUpAMissingId() {
         Mission created = new Mission();
 
-        Mission result = CampaignPersistenceSupport.store(null, repository, () -> created,
+        Mission result = CampaignPersistenceSupport.store(HistoryOwnerType.MISSION, null, repository, () -> created,
                 entity -> entity.setName("never applied"));
 
         assertThat(result).isSameAs(created);
         verify(repository, never()).findById(any());
+    }
+
+    /** Two saves at the same moment: the second one answers 409, without an own version check of the caller. */
+    @Test
+    void aChangeOfAnotherTransactionWhileSavingIsAConcurrentChange() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.of(new Mission()));
+        when(repository.saveAndFlush(any())).thenThrow(new ObjectOptimisticLockingFailureException(Mission.class, id));
+
+        assertThatThrownBy(() -> CampaignPersistenceSupport.store(HistoryOwnerType.MISSION, id, repository, Mission::new,
+                entity -> entity.setName("Syn Updated")))
+                .isInstanceOfSatisfying(ConcurrentChangeException.class, changed -> {
+                    assertThat(changed.getType()).isEqualTo(HistoryOwnerType.MISSION);
+                    assertThat(changed.getId()).isEqualTo(id);
+                });
     }
 }

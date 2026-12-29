@@ -228,16 +228,17 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(detail, "$.state")).isEqualTo("open");
         assertThat((String) JsonPath.read(detail, "$.earliestStart")).isEqualTo("2026-12-31T23:00:00Z");
         assertThat((String) JsonPath.read(detail, "$.target")).isEqualTo("2099-06-30T21:00:00Z");
-        int version = JsonPath.read(detail, "$.version");
+        assertThat(detail).doesNotContain("\"version\"");
 
         // A judge changes nothing.
         call(bearer(put(BASE + "/" + id), "judge").contentType(MEDIA_TYPE).content(body(name, "")), 403);
         String changed = call(bearer(put(BASE + "/" + id), "admin").contentType(MEDIA_TYPE)
-                .content(body(name, ",\"version\":" + version + ",\"factions\":[\"" + HOME + "\",\"" + OTHER
+                .content(body(name, ",\"factions\":[\"" + HOME + "\",\"" + OTHER
                         + "\"],\"historyEntry\":\"SYN changed\"")), 200).getContentAsString();
         assertThat((List<String>) JsonPath.read(changed, "$.factions")).containsExactly(HOME, OTHER);
+        // The last change wins.
         call(bearer(put(BASE + "/" + id), "orga").contentType(MEDIA_TYPE)
-                .content(body(name, ",\"version\":" + version)), 409);
+                .content(body(name, ",\"factions\":[\"" + HOME + "\",\"" + OTHER + "\"]")), 200);
 
         // Not due yet: the first rating is refused.
         MockHttpServletResponse early = call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
@@ -256,12 +257,16 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((List<Integer>) JsonPath.read(rated, "$.awards[*].xp")).containsExactly(3, 4);
         assertThat((List<Integer>) JsonPath.read(rated, "$.awards[0:1].balanceAfter")).containsExactly(before + 3);
         call(get(BASE + "/" + id), 200);
+        // The repeated request names no present rating: it books nothing.
+        call(bearer(put(BASE + "/" + id + "/rating"), "orga").contentType(MEDIA_TYPE)
+                .content("{\"xp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 409);
 
         // A new rating that would make a balance negative is refused (F45).
         jdbc.update("update dcis_faction_xp set balance = 1 where faction_id = (select id from dcis_faction"
                 + " where slug = ?)", HOME);
         MockHttpServletResponse negative = call(bearer(put(BASE + "/" + id + "/rating"), "admin")
-                .contentType(MEDIA_TYPE).content("{\"xp\":{\"" + HOME + "\":0,\"" + OTHER + "\":4}}"), 422);
+                .contentType(MEDIA_TYPE).content("{\"xp\":{\"" + HOME + "\":0,\"" + OTHER
+                        + "\":4},\"expectedXp\":{\"" + HOME + "\":3,\"" + OTHER + "\":4}}"), 422);
         assertThat((List<String>) JsonPath.read(negative.getContentAsString(), "$.violations[*].field"))
                 .containsExactly("xp." + HOME);
         assertThat((List<String>) JsonPath.read(negative.getContentAsString(), "$.violations[*].code"))
@@ -310,13 +315,12 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
                 .allMatch(balance -> balance >= 0);
         String account = call(factionContract, get("/api/faction/" + HOME + "/xp"), 200).getContentAsString();
         int balance = JsonPath.read(account, "$.balance");
-        // Without any booking, the account has no version yet.
-        Integer version = (Integer) ((Map<String, Object>) JsonPath.read(account, "$")).get("version");
+        assertThat(account).doesNotContain("\"version\"");
         assertThat((Integer) JsonPath.read(call(factionContract, get("/api/faction/" + HOME), 200)
                 .getContentAsString(), "$.xp")).isEqualTo(balance);
 
         String body = "{\"balance\":" + (balance + 7) + ",\"historyEntry\":\"SYN XP correction\""
-                + (version == null ? "" : ",\"version\":" + version) + "}";
+                + ",\"expectedBalance\":" + balance + "}";
         call(factionContract, put("/api/faction/" + HOME + "/xp").contentType(MEDIA_TYPE).content(body), 401);
         call(factionContract, bearer(put("/api/faction/" + HOME + "/xp"), "handler").contentType(MEDIA_TYPE)
                 .content(body), 403);
@@ -325,7 +329,7 @@ class DecisionPointsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((Integer) JsonPath.read(changed, "$.balance")).isEqualTo(balance + 7);
         assertThat((String) JsonPath.read(changed, "$.modified")).matches(UTC);
         call(factionContract, bearer(put("/api/faction/" + HOME + "/xp"), "orga").contentType(MEDIA_TYPE)
-                .content(body), version == null ? 200 : 409);
+                .content(body), 409);
         String invalid = call(factionContract, bearer(put("/api/faction/" + HOME + "/xp"), "admin")
                 .contentType(MEDIA_TYPE).content("{\"balance\":-1}"), 422).getContentAsString();
         assertThat((List<String>) JsonPath.read(invalid, "$.violations[*].code")).containsExactly("violation.range");

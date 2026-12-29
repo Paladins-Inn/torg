@@ -15,7 +15,8 @@ import java.util.List;
  * @param action       the target of the form.
  * @param cancelUrl    where Cancel leads.
  * @param id           the id of the note; {@code null} when creating.
- * @param version      the version the user opened; {@code null} when creating.
+ * @param shownPublishDate the stored publish date, sent back hidden as an instant; {@code null} when creating.
+ * @param shownFactions the assigned factions, sent back hidden.
  * @param name         the name.
  * @param factions     the factions to select, with the assigned ones selected.
  * @param description  the description.
@@ -36,7 +37,8 @@ public record NoteFormView(
         String action,
         String cancelUrl,
         String id,
-        String version,
+        String shownPublishDate,
+        List<String> shownFactions,
         String name,
         List<Option> factions,
         String description,

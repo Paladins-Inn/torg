@@ -99,8 +99,8 @@ Keycloak leads the roles of a user profile ({adr-056}).
   appoints nobody. A change of another role answers `403`. A profile that the caller may not see answers `404` in the
   REST API and leads to the home page with the notice `not-found` in the web UI.
 * Every change of roles takes one write path: Keycloak first and the profile afterwards. If storing the profile fails,
-  the service sets the roles in Keycloak back. The change checks the version of the profile and writes a history
-  entry: `Changed roles: granted <roles>; revoked <roles>`, or `Resigned the role <role>` for a resignation.
+  the service sets the roles in Keycloak back. The form sends the roles that it showed, and only the
+  difference counts, so a role that somebody else revoked does not come back. The change writes a history entry: `Changed roles: granted <roles>; revoked <roles>`, or `Resigned the role <role>` for a resignation.
 * When a judge resigns, every arbitration that the judge presides over gets a new preceding judge by the automatic
   assignment of the xref:05_building_block_view/dcis/level3/arbitration.adoc[arbitration]. If no judge is available,
   the arbitration has no judge, and its history records an error.

@@ -135,7 +135,8 @@ public class UserProfileTabsPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         UserProfile profile = HiddenProfiles.visible(query, id, caller);
-        model.addAttribute(MODEL, blacklistForm(request, caller, profile, profile.getBlacklist(), null, List.of()));
+        model.addAttribute(MODEL, blacklistForm(request, caller, profile, profile.getBlacklist(), profile.getBlacklist(),
+                null, List.of()));
         return "dcis/pages/profileBlacklistForm";
     }
 
@@ -145,7 +146,7 @@ public class UserProfileTabsPagesController {
      *
      * @param id             the id of the profile.
      * @param blacklist      the ids of the blocked profiles; none clears the blacklist.
-     * @param version        the version the user opened.
+     * @param shownBlacklist the profiles that the form showed as blocked.
      * @param historyEntry   the text of the history entry; blank for the default text.
      * @param authentication the owner, a judge, or an admin.
      * @param request        the request.
@@ -158,7 +159,7 @@ public class UserProfileTabsPagesController {
     public String updateBlacklist(
             @PathVariable final UUID id,
             @RequestParam(required = false) final List<UUID> blacklist,
-            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final List<UUID> shownBlacklist,
             @RequestParam(required = false) final String historyEntry,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -167,13 +168,14 @@ public class UserProfileTabsPagesController {
         OperativeCaller caller = callers.from(authentication);
         UserProfile profile = HiddenProfiles.visible(query, id, caller);
         Set<UUID> chosen = blacklist == null ? Set.of() : Set.copyOf(blacklist);
+        Set<UUID> shown = shownBlacklist == null ? Set.of() : Set.copyOf(shownBlacklist);
         Set<UUID> added = new HashSet<>(chosen);
         added.removeAll(profile.getBlacklist());
         try {
-            command.updateBlacklist(id, chosen, version, PageSupport.blankToNull(historyEntry), caller);
+            command.updateBlacklist(id, chosen, shown, PageSupport.blankToNull(historyEntry), caller);
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            model.addAttribute(MODEL, blacklistForm(request, caller, profile, chosen, historyEntry,
+            model.addAttribute(MODEL, blacklistForm(request, caller, profile, shown, chosen, historyEntry,
                     invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t))
                             .toList()));
             fieldErrors(model, invalid, Map.of("blacklist", "dcis-blacklist",
@@ -203,7 +205,7 @@ public class UserProfileTabsPagesController {
         UserProfile profile = HiddenProfiles.visible(query, id, caller);
         boolean commander = profile.hasRole(UserRole.COMMANDER);
         CommanderFactionsView chosen = factionViews.commanderFactions(factions(), profile.getCommanderFactions(), false,
-                null, profile.getVersion());
+                null, Set.of());
         String editUrl = commander && UserProfileVisibility.changesCommanderFactions(caller, profile)
                 ? request.getContextPath() + path(id, DcisProfileExtension.TAB_COMMANDER_FACTIONS) + EDIT : null;
         model.addAttribute(MODEL, new ProfileCommanderFactionsView(t, commander, chosen, editUrl));
@@ -229,7 +231,7 @@ public class UserProfileTabsPagesController {
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         model.addAttribute(MODEL, commanderFactionsForm(request, caller, profile, profile.getCommanderFactions(),
-                List.of()));
+                profile.getCommanderFactions(), List.of()));
         return "dcis/pages/profileCommanderFactionsForm";
     }
 
@@ -238,7 +240,7 @@ public class UserProfileTabsPagesController {
      *
      * @param id             the id of the profile.
      * @param factions       the checked factions; none clears the choice.
-     * @param version        the version the user opened.
+     * @param shownFactions  the factions that the form showed as checked.
      * @param authentication the owner or an admin.
      * @param request        the request.
      * @param response       the response.
@@ -250,7 +252,7 @@ public class UserProfileTabsPagesController {
     public String updateCommanderFactions(
             @PathVariable final UUID id,
             @RequestParam(required = false) final List<String> factions,
-            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final List<String> shownFactions,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
@@ -258,11 +260,12 @@ public class UserProfileTabsPagesController {
         OperativeCaller caller = callers.from(authentication);
         UserProfile profile = HiddenProfiles.visible(query, id, caller);
         Set<String> chosen = factions == null ? Set.of() : Set.copyOf(factions);
+        Set<String> shown = shownFactions == null ? Set.of() : Set.copyOf(shownFactions);
         try {
-            command.updateCommanderFactions(id, chosen, version, caller);
+            command.updateCommanderFactions(id, chosen, shown, caller);
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            model.addAttribute(MODEL, commanderFactionsForm(request, caller, profile, chosen,
+            model.addAttribute(MODEL, commanderFactionsForm(request, caller, profile, shown, chosen,
                     invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t))
                             .toList()));
             fieldErrors(model, invalid, Map.of("commanderFactions", "dcis-commander-factions",
@@ -281,7 +284,8 @@ public class UserProfileTabsPagesController {
     }
 
     private ProfileBlacklistFormView blacklistForm(final HttpServletRequest request, final OperativeCaller caller,
-                                                   final UserProfile profile, final Collection<UUID> blocked,
+                                                   final UserProfile profile, final Set<UUID> shown,
+                                                   final Collection<UUID> blocked,
                                                    final String historyEntry, final List<String> errors) {
         UUID id = profile.getId();
         List<Option> candidates = query.blacklistCandidates(id, caller).stream()
@@ -290,17 +294,17 @@ public class UserProfileTabsPagesController {
         Frame frame = frame(request, caller);
         return new ProfileBlacklistFormView(frame, id.toString(), profile.getName(),
                 frame.ctx() + path(id, DcisProfileExtension.TAB_BLACKLIST) + EDIT,
-                frame.ctx() + tab(id, DcisProfileExtension.TAB_BLACKLIST), profile.getVersion(), candidates,
+                frame.ctx() + tab(id, DcisProfileExtension.TAB_BLACKLIST), shown, candidates,
                 historyEntry == null ? "" : historyEntry, errors);
     }
 
     private ProfileCommanderFactionsFormView commanderFactionsForm(
             final HttpServletRequest request, final OperativeCaller caller, final UserProfile profile,
-            final Set<String> chosen, final List<String> errors) {
+            final Set<String> shown, final Set<String> chosen, final List<String> errors) {
         UUID id = profile.getId();
         Frame frame = frame(request, caller);
         CommanderFactionsView choices = factionViews.commanderFactions(factions(), chosen, true,
-                frame.ctx() + path(id, DcisProfileExtension.TAB_COMMANDER_FACTIONS) + EDIT, profile.getVersion());
+                frame.ctx() + path(id, DcisProfileExtension.TAB_COMMANDER_FACTIONS) + EDIT, shown);
         return new ProfileCommanderFactionsFormView(frame, id.toString(), profile.getName(),
                 frame.ctx() + tab(id, DcisProfileExtension.TAB_COMMANDER_FACTIONS), choices, errors);
     }

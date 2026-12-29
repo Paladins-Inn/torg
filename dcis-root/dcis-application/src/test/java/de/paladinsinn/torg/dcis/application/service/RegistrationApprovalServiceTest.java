@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidBriefingException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidReportException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
@@ -190,14 +191,14 @@ class RegistrationApprovalServiceTest {
     void theOwnerConfirmsARegistrationOfTheCommander() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opA.getId(), false, true));
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, COMMANDER))
                 .as("nobody confirms the own registration").isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_B))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_B))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, ORGA))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, ORGA))
                 .as("orga never confirms").isInstanceOf(OperativeAccessDeniedException.class);
 
-        Briefing result = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A);
+        Briefing result = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A);
 
         assertThat(consents(result, opA)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
         assertThat(savedBriefingEntry().getData()).isEqualTo("Confirmed operative " + opA.getId());
@@ -207,14 +208,14 @@ class RegistrationApprovalServiceTest {
     void aRegistrationOfAThirdPartyNeedsBothSides() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opA.getId(), false, false));
 
-        Briefing approved = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A);
+        Briefing approved = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A);
         assertThat(consents(approved, opA)).containsExactly(ParticipationStatus.TENTATIVE, true, false);
         assertThat(savedBriefingEntry().getData()).isEqualTo("Approved operative " + opA.getId());
         briefingStore.put(approved.getId(), approved);
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A))
                 .as("the owner consented already").isInstanceOf(OperativeAccessDeniedException.class);
-        Briefing confirmed = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER);
+        Briefing confirmed = briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, COMMANDER);
         assertThat(consents(confirmed, opA)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
     }
 
@@ -222,17 +223,17 @@ class RegistrationApprovalServiceTest {
     void judgesAndAdminsConfirmAtOnceAlsoAcrossFactionsWithTheAcknowledgement() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opB.getId(), false, false));
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), false, ADMIN))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), false, false, ADMIN))
                 .isInstanceOfSatisfying(InvalidBriefingException.class, exception -> assertThat(
                         exception.violationCodes()).extracting(Violation::code)
                         .containsExactly(Violation.FACTION_MISMATCH));
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, ORGA))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verify(briefings, never()).save(any());
 
-        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, ADMIN), opB))
+        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, false, ADMIN), opB))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
-        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, JUDGE), opB))
+        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, false, JUDGE), opB))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
     }
 
@@ -240,10 +241,10 @@ class RegistrationApprovalServiceTest {
     void theOwnerConfirmsAcrossFactionsOnlyWithTheAcknowledgement() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opB.getId(), false, false));
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), false, PLAYER_B))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opB.getId(), false, false, PLAYER_B))
                 .isInstanceOf(InvalidBriefingException.class);
 
-        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, PLAYER_B), opB))
+        assertThat(consents(briefingService.confirm(ALPHA, stored.getId(), opB.getId(), true, false, PLAYER_B), opB))
                 .containsExactly(ParticipationStatus.TENTATIVE, true, false);
     }
 
@@ -251,9 +252,9 @@ class RegistrationApprovalServiceTest {
     void theSidesOfAConfirmedRegistrationConfirmingAgainChangeNothing() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opA.getId(), true, true));
 
-        assertThat(briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A)).isSameAs(stored);
-        assertThat(briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER)).isSameAs(stored);
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_B))
+        assertThat(briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A)).isSameAs(stored);
+        assertThat(briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, COMMANDER)).isSameAs(stored);
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_B))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verify(briefings, never()).save(any());
     }
@@ -263,7 +264,7 @@ class RegistrationApprovalServiceTest {
         Briefing full = storedBriefing(1, 0, OperativeParticipant.registered(opOfCommander.getId(), true, true),
                 OperativeParticipant.registered(opA.getId(), false, false));
 
-        Briefing approved = briefingService.confirm(ALPHA, full.getId(), opA.getId(), false, PLAYER_A);
+        Briefing approved = briefingService.confirm(ALPHA, full.getId(), opA.getId(), false, false, PLAYER_A);
 
         assertThat(consents(approved, opA)).containsExactly(ParticipationStatus.TENTATIVE, true, false);
     }
@@ -305,11 +306,11 @@ class RegistrationApprovalServiceTest {
         Briefing stale = storedBriefing(OperativeParticipant.registered(opA.getId(), false, true)
                 .withStatus(ParticipationStatus.DECLINED));
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stale.getId(), opA.getId(), false, PLAYER_A))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stale.getId(), opA.getId(), false, false, PLAYER_A))
                 .isInstanceOfSatisfying(InvalidBriefingException.class, exception -> assertThat(
                         exception.violationCodes()).extracting(Violation::code)
                         .containsExactly(Violation.REGISTRATION_BLOCKED));
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stale.getId(), opA.getId(), false, ORGA))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stale.getId(), opA.getId(), false, false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verify(briefings, never()).save(any());
     }
@@ -320,10 +321,26 @@ class RegistrationApprovalServiceTest {
         Briefing declined = storedBriefing(OperativeParticipant.tentative(opA.getId())
                 .withStatus(ParticipationStatus.DECLINED));
 
-        assertThat(consents(briefingService.confirm(ALPHA, declined.getId(), opA.getId(), false, COMMANDER), opA))
+        assertThat(consents(briefingService.confirm(ALPHA, declined.getId(), opA.getId(), false, true, COMMANDER), opA))
                 .as("the owner consents anew").containsExactly(ParticipationStatus.TENTATIVE, false, true);
-        assertThat(consents(briefingService.confirm(ALPHA, declined.getId(), opA.getId(), false, JUDGE), opA))
+        assertThat(consents(briefingService.confirm(ALPHA, declined.getId(), opA.getId(), false, true, JUDGE), opA))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
+    }
+
+    /** A decline that the page did not show is not lifted by a confirmation (ADR-056). */
+    @Test
+    void nobodyLiftsADeclineUnseenAndNobodyConfirmsAgainstAnUnseenState() {
+        Briefing declinedBriefing = storedBriefing(OperativeParticipant.registered(opA.getId(), true, true).declined());
+        Report declinedReport = storedReport(OperativeReportDebrief.registered(opA.getId(), true, true).declined());
+
+        for (OperativeCaller caller : List.of(COMMANDER, JUDGE)) {
+            assertThatThrownBy(() -> briefingService.confirm(ALPHA, declinedBriefing.getId(), opA.getId(), false,
+                    false, caller)).isInstanceOf(ConcurrentChangeException.class);
+            assertThatThrownBy(() -> reportService.confirm(ALPHA, declinedReport.getId(), opA.getId(), false, false,
+                    caller)).isInstanceOf(ConcurrentChangeException.class);
+        }
+        verify(briefings, never()).save(any());
+        verify(reports, never()).save(any());
     }
 
     @Test
@@ -335,13 +352,13 @@ class RegistrationApprovalServiceTest {
         Report report = storedReport(OperativeReportDebrief.registered(opOfCommander.getId(), true, true).declined(),
                 OperativeReportDebrief.registered(opOfJudge.getId(), true, true).declined());
 
-        assertThat(consents(briefingService.confirm(ALPHA, briefing.getId(), opOfCommander.getId(), false,
+        assertThat(consents(briefingService.confirm(ALPHA, briefing.getId(), opOfCommander.getId(), false, true,
                 COMMANDING_OWNER), opOfCommander)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
-        assertThat(consents(briefingService.confirm(ALPHA, briefing.getId(), opOfJudge.getId(), false, JUDGE),
+        assertThat(consents(briefingService.confirm(ALPHA, briefing.getId(), opOfJudge.getId(), false, true, JUDGE),
                 opOfJudge)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
-        assertThat(consents(reportService.confirm(ALPHA, report.getId(), opOfCommander.getId(), false,
+        assertThat(consents(reportService.confirm(ALPHA, report.getId(), opOfCommander.getId(), false, true,
                 COMMANDING_OWNER), opOfCommander)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
-        assertThat(consents(reportService.confirm(ALPHA, report.getId(), opOfJudge.getId(), false, JUDGE),
+        assertThat(consents(reportService.confirm(ALPHA, report.getId(), opOfJudge.getId(), false, true, JUDGE),
                 opOfJudge)).containsExactly(ParticipationStatus.CONFIRMED, true, true);
     }
 
@@ -435,8 +452,8 @@ class RegistrationApprovalServiceTest {
         Briefing briefing = storedBriefing(OperativeParticipant.registered(opB.getId(), true, true));
         Report report = storedReport(OperativeReportDebrief.registered(opB.getId(), true, true));
 
-        assertThat(briefingService.confirm(ALPHA, briefing.getId(), opB.getId(), false, COMMANDER)).isSameAs(briefing);
-        assertThat(reportService.confirm(ALPHA, report.getId(), opB.getId(), false, PLAYER_B)).isSameAs(report);
+        assertThat(briefingService.confirm(ALPHA, briefing.getId(), opB.getId(), false, false, COMMANDER)).isSameAs(briefing);
+        assertThat(reportService.confirm(ALPHA, report.getId(), opB.getId(), false, false, PLAYER_B)).isSameAs(report);
         verify(briefings, never()).save(any());
         verify(reports, never()).save(any());
     }
@@ -506,14 +523,14 @@ class RegistrationApprovalServiceTest {
 
         briefingService.register(ALPHA, id, opA.getId(), PLAYER_A);
         briefingStore.put(id, stored.withParticipant(OperativeParticipant.tentative(opA.getId()), CLOCK));
-        briefingService.confirm(ALPHA, id, opA.getId(), false, COMMANDER);
+        briefingService.confirm(ALPHA, id, opA.getId(), false, false, COMMANDER);
         briefingService.decline(ALPHA, id, opA.getId(), COMMANDER);
         briefingService.unregister(ALPHA, id, opA.getId(), PLAYER_A);
         briefingStore.put(id, stored);
         briefingService.add(ALPHA, id, opA.getId(), false, COMMANDER);
         briefingStore.put(id, stored.withParticipant(OperativeParticipant.registered(opA.getId(), false, false),
                 CLOCK));
-        briefingService.confirm(ALPHA, id, opA.getId(), false, PLAYER_A);
+        briefingService.confirm(ALPHA, id, opA.getId(), false, false, PLAYER_A);
 
         assertThat(appended()).extracting(HistoryEntry::getOwnerType, HistoryEntry::getOwnerId,
                         HistoryEntry::getCreator, HistoryEntry::getType, HistoryEntry::getData)
@@ -548,7 +565,7 @@ class RegistrationApprovalServiceTest {
     void theEntryOfTheOperativeNamesWhoActedAlsoACommander() {
         Briefing stored = storedBriefing(OperativeParticipant.tentative(opA.getId()));
 
-        briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER);
+        briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, COMMANDER);
 
         // The owner reads the private entries of the operative and sees who acted (decision of the user, 2026-12-23).
         assertThat(appended()).extracting(HistoryEntry::getOwnerType, HistoryEntry::getOwnerId,
@@ -562,7 +579,7 @@ class RegistrationApprovalServiceTest {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opA.getId(), false, false));
         OperativeCaller judgeWithoutProfile = new OperativeCaller("test-judge", Set.of("JUDGE"));
 
-        briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, judgeWithoutProfile);
+        briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, judgeWithoutProfile);
 
         assertThat(appended()).extracting(HistoryEntry::getOwnerType, HistoryEntry::getCreator)
                 .containsExactly(tuple(HistoryOwnerType.OPERATIVE, null));
@@ -572,7 +589,7 @@ class RegistrationApprovalServiceTest {
     void aDeniedChangeWritesNoEntry() {
         Briefing stored = storedBriefing(OperativeParticipant.registered(opA.getId(), true, false));
 
-        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, ORGA))
+        assertThatThrownBy(() -> briefingService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
 
         verify(historyPersistence, never()).append(any());
@@ -601,17 +618,17 @@ class RegistrationApprovalServiceTest {
         Report byThirdParty = storedReport(OperativeReportDebrief.registered(opA.getId(), false, false));
         Report crossFaction = storedReport(OperativeReportDebrief.registered(opB.getId(), false, false));
 
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, COMMANDER))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, false, COMMANDER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, ORGA))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThat(consents(reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, PLAYER_A), opA))
+        assertThat(consents(reportService.confirm(ALPHA, byCommander.getId(), opA.getId(), false, false, PLAYER_A), opA))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
-        assertThat(consents(reportService.confirm(ALPHA, byThirdParty.getId(), opA.getId(), false, COMMANDER), opA))
+        assertThat(consents(reportService.confirm(ALPHA, byThirdParty.getId(), opA.getId(), false, false, COMMANDER), opA))
                 .containsExactly(ParticipationStatus.TENTATIVE, false, true);
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, crossFaction.getId(), opB.getId(), false, JUDGE))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, crossFaction.getId(), opB.getId(), false, false, JUDGE))
                 .isInstanceOf(InvalidReportException.class);
-        assertThat(consents(reportService.confirm(ALPHA, crossFaction.getId(), opB.getId(), true, JUDGE), opB))
+        assertThat(consents(reportService.confirm(ALPHA, crossFaction.getId(), opB.getId(), true, false, JUDGE), opB))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
     }
 
@@ -619,10 +636,10 @@ class RegistrationApprovalServiceTest {
     void confirmingAConfirmedReportRegistrationAgainChangesNothing() {
         Report stored = storedReport(OperativeReportDebrief.registered(opA.getId(), true, true));
 
-        assertThat(reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A)).isSameAs(stored);
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_B))
+        assertThat(reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_A)).isSameAs(stored);
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_B))
                 .as("no party and no reader: like a missing report").isInstanceOf(ReportNotFoundException.class);
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, ORGA))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, ORGA))
                 .as("a reader who is no party").isInstanceOf(OperativeAccessDeniedException.class);
         verify(reports, never()).save(any());
     }
@@ -656,13 +673,13 @@ class RegistrationApprovalServiceTest {
 
         assertThat(consents(reportService.decline(ALPHA, byCommander.getId(), opA.getId(), PLAYER_A), opA))
                 .containsExactly(ParticipationStatus.DECLINED, false, false);
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, stale.getId(), opA.getId(), false, PLAYER_A))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, stale.getId(), opA.getId(), false, false, PLAYER_A))
                 .isInstanceOfSatisfying(InvalidReportException.class, exception -> assertThat(
                         exception.violationCodes()).extracting(Violation::code)
                         .containsExactly(Violation.REGISTRATION_BLOCKED));
-        assertThat(consents(reportService.confirm(ALPHA, legacy.getId(), opA.getId(), false, COMMANDER), opA))
+        assertThat(consents(reportService.confirm(ALPHA, legacy.getId(), opA.getId(), false, true, COMMANDER), opA))
                 .containsExactly(ParticipationStatus.TENTATIVE, false, true);
-        assertThat(consents(reportService.confirm(ALPHA, legacy.getId(), opA.getId(), false, ADMIN), opA))
+        assertThat(consents(reportService.confirm(ALPHA, legacy.getId(), opA.getId(), false, true, ADMIN), opA))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
     }
 
@@ -735,17 +752,17 @@ class RegistrationApprovalServiceTest {
                 OperativeReportDebrief.registered(opB2.getId(), true, true));
 
         // a stranger to the registration of opA, also for an unknown operative
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_B))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, stored.getId(), opA.getId(), false, false, PLAYER_B))
                 .isInstanceOf(ReportNotFoundException.class);
         assertThatThrownBy(() -> reportService.decline(ALPHA, stored.getId(), UUID.randomUUID(), PLAYER_B))
                 .isInstanceOf(ReportNotFoundException.class);
         verify(reports, never()).save(any());
 
         // the owner of the tentative registration confirms without reading the report
-        assertThat(consents(reportService.confirm(ALPHA, stored.getId(), opB2.getId(), false, PLAYER_B), opB2))
+        assertThat(consents(reportService.confirm(ALPHA, stored.getId(), opB2.getId(), false, false, PLAYER_B), opB2))
                 .containsExactly(ParticipationStatus.CONFIRMED, true, true);
         // a reader of the report who is no party gets the answer of the rule, not of a missing report
-        assertThatThrownBy(() -> reportService.confirm(ALPHA, withReader.getId(), opA.getId(), false, PLAYER_B))
+        assertThatThrownBy(() -> reportService.confirm(ALPHA, withReader.getId(), opA.getId(), false, false, PLAYER_B))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         // the commander and the managers read the report anyway
         assertThatThrownBy(() -> reportService.decline(ALPHA, stored.getId(), opA.getId(), ORGA))

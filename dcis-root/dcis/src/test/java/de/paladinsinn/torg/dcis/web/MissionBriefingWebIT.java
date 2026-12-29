@@ -176,9 +176,9 @@ class MissionBriefingWebIT {
             mvc.perform(get("/missions/" + id + "/edit").with(login("it-orga", "ORGA")))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("value=\"2027-01-15\"")))
-                    .andExpect(content().string(containsString("name=\"version\"")));
+                    .andExpect(content().string(not(containsString("name=\"version\""))));
             mvc.perform(post("/missions/" + id + "/edit").with(login("it-orga", "ORGA")).with(csrf())
-                            .param("version", "0").param("name", "Invented Mission II").param("description", "Made up.")
+                            .param("shownPublished", "true").param("name", "Invented Mission II").param("description", "Made up.")
                             .param("start", "2027-01-15").param("period", "P2M").param("published", "true")
                             .param("successCriteria", "One").param("goodSuccessCriteria", "Two")
                             .param("outstandingSuccessCriteria", "Three").param("factions", "delphi-council"))
@@ -249,7 +249,7 @@ class MissionBriefingWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Changing the faction")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-02-01").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
+                        .param("faction", "delphi-council").param("date", "2026-02-01").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 10")
                         .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther());
@@ -539,12 +539,12 @@ class MissionBriefingWebIT {
                 .andExpect(content().string(containsString("name=\"maxOperatives\"")))
                 .andExpect(content().string(containsString("name=\"reservedPlaces\"")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
+                        .param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 4").param("maxOperatives", "many")
                         .param("reservedPlaces", "1"))
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
+                        .param("faction", "delphi-council").param("date", "2026-03-02").param("hour", "19").param("minute", "30").param("timeZone", "UTC")
                         .param("location", "Invented table 4").param("maxOperatives", "2")
                         .param("reservedPlaces", "1"))
                 .andExpect(status().isSeeOther());

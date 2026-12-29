@@ -138,8 +138,9 @@ link your Discord account. The edit form and your profile then show a note that 
 linked Discord account and without an email address, you get no notifications. Only you and admins see and change
 your choice.
 
-Click **Save** to store your change. If somebody else saved the profile after you opened it, the DCIS rejects your
-change with the page **Changed meanwhile**. Open the profile again and make your change again.
+Click **Save** to store your change. If somebody else saved the profile after you opened it, your values
+replace theirs. If both save at the same moment, the DCIS rejects the second change with the page **Changed
+meanwhile**. Open the profile again and make your change again.
 
 == What Others See
 

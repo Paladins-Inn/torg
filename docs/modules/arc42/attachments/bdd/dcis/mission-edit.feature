@@ -20,8 +20,8 @@ Feature: Editing a mission
     And the user is an orga, judge, or admin
     And the saved mission has changed since the user opened it
     When the user saves their changes
-    Then the user receives the error page "Conflict", which asks the user to open the page again
-    And the changes of the user are not saved
+    Then the last save wins, but a faction that the other user removed does not come back
+    And a mission that was published or withdrawn meanwhile keeps its data, and the user receives the page "Conflict"
 
   Scenario: Editing a mission when the system fails
     Given a user is logged in

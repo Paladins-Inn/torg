@@ -231,7 +231,7 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * @param exception the change of an outdated version.
+     * @param exception a change of a state that the caller did not see, or two saves at the same moment.
      * @return 409.
      */
     @ExceptionHandler(ConcurrentChangeException.class)

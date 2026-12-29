@@ -197,10 +197,10 @@ class DecisionPointWebIT {
 
         String form = page(LIST + "/" + id + "/edit", login("ADMIN"));
         assertThat(form).contains("value=\"" + name + "\"", "value=\"2099-06-30\"");
-        Integer version = jdbc.queryForObject("select version from dcis_decision_point where id = ?", Integer.class,
-                id);
+        assertThat(form).contains("name=\"shownRated\" value=\"false\"", "name=\"shownFactions\" value=\"" + HOME)
+                .doesNotContain("name=\"version\"");
         mvc.perform(multipart(LIST + "/" + id + "/edit").with(login("ADMIN")).with(csrf())
-                        .param("version", String.valueOf(version)).param("name", name + " changed")
+                        .param("shownRated", "false").param("shownFactions", HOME, OTHER).param("name", name + " changed")
                         .param("shortDescription", "Changed.").param("longText", "Changed history.")
                         .param("earliestStart", "2026-01-01").param("target", "2099-06-30").param("factions", HOME)
                         .param("historyEntry", "SYN edited"))
@@ -219,6 +219,11 @@ class DecisionPointWebIT {
         mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf())
                         .param("xp." + HOME, "4").param("historyEntry", "SYN rated"))
                 .andExpect(status().isSeeOther());
+        // A second submit of the same form showed no rating: it books nothing.
+        mvc.perform(post(LIST + "/" + id + "/rate").with(login("ORGA")).with(csrf()).param("xp." + HOME, "4"))
+                .andExpect(status().isConflict());
+        assertThat(page(LIST + "/" + id + "/rate", login("ORGA")))
+                .contains("name=\"expectedXp." + HOME + "\" value=\"4\"").doesNotContain("name=\"version\"");
         assertThat(page(LIST + "/" + id, null)).contains(name + " changed", "Rated");
 
         mvc.perform(post(LIST + "/" + id + "/delete").with(login("ORGA")).with(csrf()))
@@ -257,7 +262,10 @@ class DecisionPointWebIT {
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post("/factions/" + HOME + "/xp").with(login("JUDGE")).with(csrf()).param("balance", "-4"))
                 .andExpect(status().isUnprocessableContent());
+        Integer balance = jdbc.queryForObject("select coalesce(max(balance), 0) from dcis_faction_xp where faction_id = "
+                + "(select id from dcis_faction where slug = ?)", Integer.class, HOME);
         mvc.perform(post("/factions/" + HOME + "/xp").with(login("JUDGE")).with(csrf()).param("balance", "4711")
+                        .param("expectedBalance", String.valueOf(balance))
                         .param("historyEntry", "SYN XP set by the judge"))
                 .andExpect(status().isSeeOther());
         assertThat(page("/factions/" + HOME, null)).contains("4,711");

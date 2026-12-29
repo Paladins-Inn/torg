@@ -172,17 +172,17 @@ class ReportWebIT {
         mvc.perform(get(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"" + name + "\"")))
-                .andExpect(content().string(containsString("name=\"version\"")));
+                .andExpect(content().string(not(containsString("name=\"version\""))));
         mvc.perform(post(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")).with(csrf())
                         .param("name", name + " II").param("factionSlug", HOME).param("note", "").param("date", DATE)
-                        .param("success", "OUTSTANDING").param("version", "0").param("historyEntry", "Renamed"))
+                        .param("success", "OUTSTANDING").param("historyEntry", "Renamed"))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST + "/" + id));
+        // Another form that was opened before: the last save wins.
         mvc.perform(post(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")).with(csrf())
                         .param("name", name).param("factionSlug", HOME).param("note", "").param("date", DATE)
-                        .param("success", "GOOD").param("version", "0"))
-                .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("changed by someone else")));
+                        .param("success", "GOOD"))
+                .andExpect(status().isSeeOther());
         mvc.perform(post(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")).with(csrf())
                         .param("name", " ").param("factionSlug", HOME).param("note", "").param("date", "never")
                         .param("success", "GOOD"))

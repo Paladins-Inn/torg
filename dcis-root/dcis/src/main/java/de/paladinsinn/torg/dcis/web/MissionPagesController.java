@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionShown;
 import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -347,7 +348,6 @@ public class MissionPagesController {
         List<String> errors = new ArrayList<>();
         FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         Mission.MissionBuilder builder = Mission.builder()
-                .version(input.version())
                 .name(PageSupport.blankToNull(input.name()))
                 .description(PageSupport.blankToNull(input.description()))
                 .ced(Ceds.parse(input.ced(), fieldErrors, t))
@@ -375,7 +375,9 @@ public class MissionPagesController {
                 Mission changes = builder.build();
                 Mission saved = stored == null
                         ? command.create(changes, input.historyEntry(), caller)
-                        : command.update(faction, stored.getId(), changes, input.historyEntry(), caller);
+                        : command.update(faction, stored.getId(), changes, new MissionShown(
+                                Boolean.TRUE.equals(input.shownPublished()), input.shownFactions() == null ? Set.of()
+                                : Set.copyOf(input.shownFactions())), input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidDataException invalid) {
                 fieldErrors.addAll(invalid.violationCodes(), t);

@@ -20,7 +20,7 @@
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
-        <input type="hidden" name="version" value="${view.factions().version()}">
+        @for(var shown : view.factions().shown())<input type="hidden" name="shownFactions" value="${shown}">@endfor
         <fieldset class="mb-3" id="dcis-commander-factions" aria-describedby="${fieldErrors.describedBy("dcis-commander-factions", "dcis-commander-factions-hint")}">
             <legend class="form-label fs-6">${t.text("userProfiles.commanderFactions.heading")}</legend>
             @for(var choice : view.factions().choices())

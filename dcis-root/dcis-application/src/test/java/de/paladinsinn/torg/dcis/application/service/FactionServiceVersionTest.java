@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
@@ -13,7 +12,6 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -80,31 +78,12 @@ class FactionServiceVersionTest {
     }
 
     @Test
-    void aFormOfAnOlderVersionIsRefusedByIdAndBySlug() {
-        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
-        when(persistence.findBySlug(stored.getSlug())).thenReturn(Optional.of(stored));
-
-        assertThatThrownBy(() -> service.update(stored.getId(), 3, "SYN Renamed", null, null, null, ORGA))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, changed -> {
-                    assertThat(changed.getType()).isEqualTo(HistoryOwnerType.FACTION);
-                    assertThat(changed.getId()).isEqualTo(stored.getId());
-                });
-        assertThatThrownBy(() -> service.updateBySlug(stored.getSlug(), 5, "SYN Renamed", null, null, null, ORGA))
-                .isInstanceOf(ConcurrentChangeException.class);
-        verify(persistence, never()).save(any(Faction.class));
-    }
-
-    @Test
-    void theCurrentVersionOrNoVersionSavesWithTheStoredVersion() {
+    void aChangeSavesWithTheStoredVersion() {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.findBySlug(stored.getSlug())).thenReturn(Optional.of(stored));
         when(persistence.save(any(Faction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(service.update(stored.getId(), 4, "SYN Renamed", null, null, null, ORGA).getVersion())
-                .isEqualTo(4);
-        assertThat(service.updateBySlug(stored.getSlug(), null, "SYN Again", null, null, null, ORGA).getVersion())
-                .isEqualTo(4);
         assertThat(service.update(stored.getId(), "SYN Third", null, null, null, ORGA).getVersion()).isEqualTo(4);
         assertThat(service.updateBySlug(stored.getSlug(), "SYN Fourth", null, null, null, ORGA).getVersion())
                 .isEqualTo(4);

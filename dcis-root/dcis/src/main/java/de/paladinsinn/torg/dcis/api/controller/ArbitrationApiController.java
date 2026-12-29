@@ -137,8 +137,7 @@ public class ArbitrationApiController {
     }
 
     /**
-     * Changes name, claim, and parties. The version of the body is the version the caller read; a different stored
-     * version answers 409.
+     * Changes name, claim, and parties; the last save wins.
      *
      * @param id             the arbitration id.
      * @param body           the new fields.
@@ -152,7 +151,7 @@ public class ArbitrationApiController {
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         Arbitration stored = require(id, false, caller);
-        return mapper.toDetail(command.update(id, mapper.apply(body, stored), body.historyEntry(), caller));
+        return mapper.toDetail(command.update(id, mapper.apply(body, stored), null, body.historyEntry(), caller));
     }
 
     /**
@@ -168,7 +167,7 @@ public class ArbitrationApiController {
             @PathVariable final UUID id,
             @RequestBody final ArbitrationConcludeDto body,
             final Authentication authentication) {
-        return mapper.toDetail(command.conclude(id, body.judgment(), body.version(), body.historyEntry(),
+        return mapper.toDetail(command.conclude(id, body.judgment(), mapper.toShown(body.expected()), body.historyEntry(),
                 callers.from(authentication)));
     }
 
@@ -199,7 +198,7 @@ public class ArbitrationApiController {
      * Makes a judge the preceding judge by hand.
      *
      * @param id             the arbitration id.
-     * @param body           the judge and the version the caller read.
+     * @param body           the judge and the preceding judge that the caller read.
      * @param authentication the caller: {@code ADMIN}.
      * @return the changed arbitration.
      */
@@ -208,7 +207,7 @@ public class ArbitrationApiController {
             @PathVariable final UUID id,
             @RequestBody final ArbitrationJudgeWriteDto body,
             final Authentication authentication) {
-        return mapper.toDetail(command.assignJudge(id, body.judge(), body.version(), callers.from(authentication)));
+        return mapper.toDetail(command.assignJudge(id, body.judge(), body.expectedJudge(), callers.from(authentication)));
     }
 
     /**

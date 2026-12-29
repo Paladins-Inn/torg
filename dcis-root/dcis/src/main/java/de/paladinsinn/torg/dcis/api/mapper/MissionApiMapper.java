@@ -76,8 +76,7 @@ public interface MissionApiMapper {
 
     /**
      * Applies the submitted fields to a mission. Name, description, DriveThruRPG URL, the success criteria, and the
-     * title image are replaced; factions, start, period, and publication keep their value when absent. The version of
-     * the body is the version the caller read; {@code null} skips the check.
+     * title image are replaced; factions, start, period, and publication keep their value when absent.
      *
      * @param dto         the submitted fields.
      * @param base        the mission to change, or the draft of a new mission.
@@ -87,7 +86,6 @@ public interface MissionApiMapper {
      */
     default Mission apply(final MissionWriteDto dto, final Mission base, final String contextPath) {
         Mission.MissionBuilder builder = base.toBuilder()
-                .version(dto.version())
                 .ced(dto.ced())
                 .name(dto.name())
                 .description(dto.description())

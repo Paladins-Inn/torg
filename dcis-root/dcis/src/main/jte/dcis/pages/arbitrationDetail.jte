@@ -159,7 +159,7 @@
                     @else
                         <form method="post" action="${actions.judgeUrl()}" class="row g-2 align-items-end">
                             @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-                            <input type="hidden" name="version" value="${view.version()}">
+                            <input type="hidden" name="shownJudge" value="${view.shownJudge()}">
                             <div class="col-sm-6">
                                 <label class="form-label" for="arb-judge-select">${t.text("arbitration.judge")} @template.dcis.fragments.required(t = t)</label>
                                 <select class="form-select${fieldErrors.css("arb-judge-select")}" id="arb-judge-select" name="judge" required
@@ -186,7 +186,9 @@
                     <h2 class="h5 card-title" id="arb-conclude">${view.isConcluded() ? t.text("arbitration.conclude.replace") : t.text("arbitration.conclude.heading")}</h2>
                     <form method="post" action="${actions.concludeUrl()}" novalidate id="arb-conclude-form">
                         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-                        <input type="hidden" name="version" value="${view.version()}">
+                        <input type="hidden" name="shownClaim" value="${view.shown().claim()}">
+                        <input type="hidden" name="shownJudgment" value="${view.shown().judgment()}">
+                        @for(var party : view.shown().parties())<input type="hidden" name="shownParties" value="${party.toString()}">@endfor
                         <div class="mb-3">
                             <label class="form-label" for="arb-judgment-input">${t.text("arbitration.judgment")} @template.dcis.fragments.required(t = t)</label>
                             <textarea class="form-control${view.judgmentInvalid() ? " is-invalid" : ""}" id="arb-judgment-input" name="judgment" rows="5"

@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.application.service;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
@@ -224,7 +223,7 @@ class UserProfileServiceTest {
 
         assertThatThrownBy(() -> service.get(profile.getId(), impostor))
                 .isInstanceOf(UserProfileNotFoundException.class);
-        assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), null, 3, null, impostor))
+        assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), null, null, null, impostor))
                 .isInstanceOf(UserProfileNotFoundException.class);
         verify(persistence, never()).save(any());
     }
@@ -306,7 +305,7 @@ class UserProfileServiceTest {
         when(persistence.findAllById(Set.of(blocked.getId()))).thenReturn(List.of(blocked));
         saveReturnsTheProfile();
 
-        UserProfile result = service.updateBlacklist(profile.getId(), Set.of(blocked.getId()), 3, null, OWNER);
+        UserProfile result = service.updateBlacklist(profile.getId(), Set.of(blocked.getId()), null, null, OWNER);
 
         assertThat(result.getName()).isEqualTo(profile.getName());
         assertThat(result.isPubliclyVisible()).isFalse();
@@ -327,7 +326,7 @@ class UserProfileServiceTest {
         when(persistence.findAllById(anyCollection())).thenReturn(List.of(hidden, formerlyBlocked));
 
         assertThatThrownBy(() -> service.updateBlacklist(profile.getId(),
-                Set.of(hidden.getId(), formerlyBlocked.getId()), 3, null, OWNER))
+                Set.of(hidden.getId(), formerlyBlocked.getId()), null, null, OWNER))
                 .isInstanceOfSatisfying(InvalidUserProfileException.class, invalid ->
                         assertThat(invalid.violationCodes()).containsExactly(
                                 Violation.of("blacklist", UserProfilePolicy.UNKNOWN_USER, hidden.getId())));
@@ -350,22 +349,27 @@ class UserProfileServiceTest {
         UserProfile profile = profile("syn-owner", true);
         when(persistence.findById(profile.getId())).thenReturn(Optional.of(profile));
         for (OperativeCaller denied : List.of(OperativeCaller.anonymous(), OTHER, ORGA)) {
-            assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(), 3, null, denied))
+            assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(), null, null, denied))
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
         verify(persistence, never()).save(any());
     }
 
+    /** Only what the user changed in the form counts: a removed entry does not come back, an added one stays. */
     @Test
-    void aConcurrentChangeIsRefused() {
-        UserProfile profile = stored(profile("syn-owner", false));
+    void theFormOfTheBlacklistKeepsTheChangesOfOthers() {
+        UserProfile kept = profile("syn-kept", true);
+        UserProfile chosen = profile("syn-chosen", true);
+        UUID removedByOthers = UUID.randomUUID();
+        UUID removedByTheUser = UUID.randomUUID();
+        UserProfile profile = stored(profile("syn-owner", false).toBuilder()
+                .blacklist(Set.of(kept.getId(), removedByTheUser)).build());
+        when(persistence.findAllById(any())).thenReturn(List.of(kept, chosen));
+        saveReturnsTheProfile();
 
-        assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(), 2, null, OWNER))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, conflict -> {
-                    assertThat(conflict.getType()).isEqualTo(HistoryOwnerType.USER_PROFILE);
-                    assertThat(conflict.getId()).isEqualTo(profile.getId());
-                });
-        verify(persistence, never()).save(any());
+        assertThat(service.updateBlacklist(profile.getId(), Set.of(removedByOthers, chosen.getId()),
+                Set.of(removedByOthers, removedByTheUser), null, OWNER).getBlacklist())
+                .containsExactlyInAnyOrder(kept.getId(), chosen.getId());
     }
 
     @Test
@@ -374,7 +378,7 @@ class UserProfileServiceTest {
         UUID unknown = UUID.randomUUID();
         when(persistence.findAllById(anyCollection())).thenReturn(List.of(profile));
 
-        assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(profile.getId(), unknown), 3,
+        assertThatThrownBy(() -> service.updateBlacklist(profile.getId(), Set.of(profile.getId(), unknown), null,
                 "x".repeat(5001), OWNER))
                 .isInstanceOfSatisfying(InvalidUserProfileException.class, invalid ->
                         assertThat(invalid.violationCodes()).containsExactly(
@@ -393,7 +397,7 @@ class UserProfileServiceTest {
         when(catalog.isKnownFaction("syn-beta")).thenReturn(true);
         saveReturnsTheProfile();
 
-        UserProfile result = service.updateCommanderFactions(profile.getId(), Set.of("syn-beta", "syn-alpha"), 3,
+        UserProfile result = service.updateCommanderFactions(profile.getId(), Set.of("syn-beta", "syn-alpha"), null,
                 OWNER);
 
         assertThat(result.getCommanderFactions()).containsExactly("syn-alpha", "syn-beta");
@@ -420,8 +424,8 @@ class UserProfileServiceTest {
     void anUnchangedChoiceWritesNothingAndNullMeansNone() {
         UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
 
-        assertThat(service.updateCommanderFactions(profile.getId(), null, 3, OWNER)).isSameAs(profile);
-        assertThat(service.updateCommanderFactions(profile.getId(), Set.of(), 3, OWNER)).isSameAs(profile);
+        assertThat(service.updateCommanderFactions(profile.getId(), null, null, OWNER)).isSameAs(profile);
+        assertThat(service.updateCommanderFactions(profile.getId(), Set.of(), null, OWNER)).isSameAs(profile);
         verify(persistence, never()).save(any());
     }
 
@@ -430,7 +434,7 @@ class UserProfileServiceTest {
         UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
 
         for (OperativeCaller denied : List.of(OperativeCaller.anonymous(), OTHER, ORGA, JUDGE)) {
-            assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, denied))
+            assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), null, denied))
                     .isInstanceOf(OperativeAccessDeniedException.class);
         }
         verify(persistence, never()).save(any());
@@ -440,7 +444,7 @@ class UserProfileServiceTest {
     void aProfileWithoutTheCommanderRoleHasNoCommanderFactions() {
         UserProfile profile = stored(profile("syn-owner", false));
 
-        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, OWNER))
+        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), null, OWNER))
                 .isInstanceOf(InvalidUserProfileException.class);
         verify(persistence, never()).save(any());
     }
@@ -450,17 +454,20 @@ class UserProfileServiceTest {
         UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
         when(catalog.isKnownFaction("syn-missing")).thenReturn(false);
 
-        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-missing"), 3, OWNER))
+        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-missing"), null, OWNER))
                 .isInstanceOf(UnknownFactionException.class);
         verify(persistence, never()).save(any());
     }
 
     @Test
-    void aConcurrentChangeOfTheCommanderFactionsIsRefused() {
-        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+    void theFormOfTheCommanderFactionsKeepsTheChangesOfOthers() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER).toBuilder()
+                .commanderFactions(Set.of("syn-added")).build());
+        when(catalog.isKnownFaction(any())).thenReturn(true);
+        saveReturnsTheProfile();
 
-        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of(), 1, OWNER))
-                .isInstanceOf(ConcurrentChangeException.class);
+        assertThat(service.updateCommanderFactions(profile.getId(), Set.of("syn-removed", "syn-new"),
+                Set.of("syn-removed"), OWNER).getCommanderFactions()).containsExactly("syn-added", "syn-new");
     }
 
     @Test
@@ -468,7 +475,7 @@ class UserProfileServiceTest {
         UUID id = UUID.randomUUID();
         when(persistence.findById(id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.updateCommanderFactions(id, Set.of(), 3, OWNER))
+        assertThatThrownBy(() -> service.updateCommanderFactions(id, Set.of(), null, OWNER))
                 .isInstanceOf(UserProfileNotFoundException.class);
     }
 }

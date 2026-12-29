@@ -113,34 +113,40 @@ class NoteViewMapperTest {
 
         assertThat(create.create()).isTrue();
         assertThat(create.action()).isEqualTo("/ctx/notes-to-operatives/new");
-        assertThat(create.version()).isNull();
         assertThat(create.historyEntry()).isEqualTo("Created entry");
         assertThat(create.historyUrl()).isNull();
         assertThat(create.period()).isEqualTo("P1M");
         assertThat(create.publishDate()).isEqualTo("2026-12-01");
 
         var edit = mapper.form(frame, note(), null, null, List.of());
-        assertThat(edit.version()).isEqualTo("3");
         assertThat(edit.historyEntry()).isEqualTo("Modified entry");
         assertThat(edit.factions()).allMatch(Option::selected);
         assertThat(edit.historyUrl()).isEqualTo("/ctx/notes-to-operatives/" + NOTE_ID + "/history");
 
-        var unversioned = mapper.form(frame, note().toBuilder().version(null).build(), null, null, List.of());
-        assertThat(unversioned.version()).isNull();
+        assertThat(edit.shownPublishDate()).isEqualTo(note().getPublishDate().toInstant().toString());
+        assertThat(edit.shownFactions()).containsExactlyElementsOf(note().getFactions());
+        assertThat(create.shownPublishDate()).isNull();
+        assertThat(create.shownFactions()).isEmpty();
     }
 
     @Test
     void submittedValuesWinAfterAnError() {
         var view = mapper.form(frame, note(), new NoteFormInput("Typed", List.of(OTHER), "d", "i", "p", "s", "P2W",
-                "My entry", "3", null), null, List.of("Oops"));
+                "My entry", null), null, List.of("Oops"));
         var noFactions = mapper.form(frame, note(), new NoteFormInput("Typed", null, "d", "i", "p", "s", "P2W",
-                "My entry", "3", null), null, List.of());
+                "My entry", null), null, List.of());
 
         assertThat(view.name()).isEqualTo("Typed");
         assertThat(view.historyEntry()).isEqualTo("My entry");
         assertThat(view.factions()).filteredOn(Option::selected).extracting(Option::value).containsExactly(OTHER);
         assertThat(view.errors()).containsExactly("Oops");
         assertThat(noFactions.factions()).noneMatch(Option::selected);
+        assertThat(noFactions.shownFactions()).isEmpty();
+        // A refused form keeps what it showed at first.
+        var kept = mapper.form(frame, note(), new NoteFormInput("Typed", List.of(OTHER), "d", "i", "p", "s", "P2W",
+                "My entry", "2026-01-01T00:00:00Z", List.of("old"), null, null, null, null), null, List.of());
+        assertThat(kept.shownPublishDate()).isEqualTo("2026-01-01T00:00:00Z");
+        assertThat(kept.shownFactions()).containsExactly("old");
     }
 
     @Test

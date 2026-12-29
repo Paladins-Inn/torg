@@ -189,7 +189,7 @@ class ArbitrationTemplatesTest {
                 .doesNotContain("dcis-history-modal");
         assertThat(plainStart).doesNotContain("name=\"first\"").doesNotContain("id=\"arb-errors\"")
                 .contains("href=\"/ctx/reports/" + ID + "\"");
-        assertThat(edit).contains("name=\"version\" value=\"2\"").contains("name=\"partyRole\"")
+        assertThat(edit).doesNotContain("name=\"version\"").contains("name=\"shownJudgment\"").contains("name=\"partyRole\"")
                 .contains("id=\"arb-new-party\"").contains("dcis-history-modal")
                 .contains("name=\"party\" value=\"" + CLAIMANT + "\"");
     }

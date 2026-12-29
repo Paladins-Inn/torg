@@ -206,6 +206,7 @@ interface ArbitrationApiMapper {
 	{method}  {abstract} +toDetail ( arbitration : Arbitration ) : ArbitrationDetailDto
 	{method} +toDraft ( dto : ArbitrationWriteDto ) : Arbitration
 	{method} +toPage ( page : Page ) : ArbitrationPageDto
+	{method} +toShown ( expected : Expected ) : ArbitrationShown
 	{method}  {abstract} +toSubject ( subject : ArbitrationSubject ) : ArbitrationSubjectDto
 	{method}  {abstract} +toSubject ( subject : ArbitrationSubjectDto ) : ArbitrationSubject
 	{method}  {abstract} +toSummary ( arbitration : Arbitration ) : ArbitrationSummaryDto
@@ -267,13 +268,12 @@ class ArbitrationBlockWriteDto {
 class ArbitrationConcludeDto {
 	{field} -historyEntry : String
 	{field} -judgment : String
-	{field} -version : Integer
 	{method} +equals ( o : Object ) : boolean
+	{method} +expected () : Expected
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
 	{method} +judgment () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -363,7 +363,6 @@ class ArbitrationDetailDto {
 	{field} -name : String
 	{field} -startedBy : UUID
 	{field} -startedByName : String
-	{field} -version : Integer
 	{method} +blocklist () : List
 	{method} +claim () : String
 	{method} +concluded () : boolean
@@ -384,7 +383,6 @@ class ArbitrationDetailDto {
 	{method} +startedByName () : String
 	{method} +subject () : ArbitrationSubjectDto
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -400,12 +398,13 @@ class ArbitrationDetailView {
 	{field} -judgmentInvalid : boolean
 	{field} -modified : String
 	{field} -name : String
+	{field} -shown : ArbitrationShown
+	{field} -shownJudge : String
 	{field} -startedBy : String
 	{field} -status : String
 	{field} -statusCss : String
 	{field} -subject : String
 	{field} -subjectUrl : String
-	{field} -version : Integer
 	{method} +actions () : ArbitrationActions
 	{method} +blocklist () : List
 	{method} +claim () : String
@@ -426,13 +425,14 @@ class ArbitrationDetailView {
 	{method} +name () : String
 	{method} +parties () : List
 	{method} +partyOptions () : List
+	{method} +shown () : ArbitrationShown
+	{method} +shownJudge () : String
 	{method} +startedBy () : String
 	{method} +status () : String
 	{method} +statusCss () : String
 	{method} +subject () : String
 	{method} +subjectUrl () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -454,9 +454,9 @@ class ArbitrationFormInput {
 	{field} -party : List
 	{field} -partyRole : List
 	{field} -second : String
+	{field} -shownJudgment : String
 	{field} -subject : String
 	{field} -type : String
-	{field} -version : Integer
 	{method} +claim () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +first () : String
@@ -470,10 +470,10 @@ class ArbitrationFormInput {
 	{method} +partyRole () : List
 	{method} +partyRoles () : List
 	{method} +second () : String
+	{method} +shownJudgment () : String
 	{method} +subject () : String
 	{method} +toString () : String
 	{method} +type () : String
-	{method} +version () : Integer
 }
 
 
@@ -490,11 +490,11 @@ class ArbitrationFormView {
 	{field} -invalid : Set
 	{field} -name : String
 	{field} -second : String
+	{field} -shownJudgment : String
 	{field} -subject : String
 	{field} -subjectId : String
 	{field} -subjectType : String
 	{field} -subjectUrl : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +candidates () : List
@@ -513,12 +513,12 @@ class ArbitrationFormView {
 	{method} +parties () : List
 	{method} +roles () : List
 	{method} +second () : String
+	{method} +shownJudgment () : String
 	{method} +subject () : String
 	{method} +subjectId () : String
 	{method} +subjectType () : String
 	{method} +subjectUrl () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -547,13 +547,13 @@ class ArbitrationJudgeAssignedV1 {
 
 
 class ArbitrationJudgeWriteDto {
+	{field} -expectedJudge : UUID
 	{field} -judge : UUID
-	{field} -version : Integer
 	{method} +equals ( o : Object ) : boolean
+	{method} +expectedJudge () : UUID
 	{method} +hashCode () : int
 	{method} +judge () : UUID
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -645,9 +645,9 @@ class ArbitrationPagesController {
 	{field} -profiles : UserProfileQuery
 	{field} -query : ArbitrationQuery
 	{method} +addBlock ( id : UUID , first : String , second : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +assignJudge ( id : UUID , judge : String , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +assignJudge ( id : UUID , judge : String , shownJudge : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -candidates ( caller : OperativeCaller ) : List
-	{method} +conclude ( id : UUID , judgment : String , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +conclude ( id : UUID , judgment : String , shownClaim : String , shownParties : Set , shownJudgment : String , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method}  {static} -conflict ( request : HttpServletRequest , id : UUID ) : String
 	{method} +create ( input : ArbitrationFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +delete ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
@@ -834,6 +834,7 @@ class ArbitrationViewMapper {
 	{method} -profileName ( name : String ) : String
 	{method} -role ( role : ArbitrationPartyRole ) : String
 	{method} -roleOptions ( selected : ArbitrationPartyRole , removable : boolean ) : List
+	{method}  {static} +shown ( input : ArbitrationFormInput ) : ArbitrationShown
 	{method}  {static} -sortedParties ( arbitration : Arbitration ) : List
 	{method} +startForm ( frame : Frame , subject : ArbitrationSubject , input : ArbitrationFormInput , invalid : InvalidDataException ) : ArbitrationFormView
 	{method}  {static} +startUrl ( frame : Frame , subject : ArbitrationSubject ) : String
@@ -863,7 +864,6 @@ class ArbitrationWriteDto {
 	{field} -claim : String
 	{field} -historyEntry : String
 	{field} -name : String
-	{field} -version : Integer
 	{method} +claim () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -872,7 +872,6 @@ class ArbitrationWriteDto {
 	{method} +parties () : List
 	{method} +subject () : ArbitrationSubjectDto
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -1168,7 +1167,6 @@ class BriefingFormInput {
 	{field} -mission : String
 	{field} -reservedPlaces : String
 	{field} -timeZone : String
-	{field} -version : Integer
 	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1183,7 +1181,6 @@ class BriefingFormInput {
 	{method} +reservedPlaces () : String
 	{method} +timeZone () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -1201,7 +1198,6 @@ class BriefingFormView {
 	{field} -maxOperatives : String
 	{field} -missionName : String
 	{field} -reservedPlaces : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +ced () : String
@@ -1223,7 +1219,6 @@ class BriefingFormView {
 	{method} +missions () : List
 	{method} +reservedPlaces () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 	{method} +zones () : List
 }
 
@@ -1285,7 +1280,7 @@ class BriefingPagesController {
 	{method} +add ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +calendar ( month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -change ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , change : Change ) : String
-	{method} +confirm ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +confirm ( id : UUID , faction : String , operative : String , acknowledged : boolean , shownDeclined : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +create ( input : BriefingFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -date ( input : BriefingFormInput , errors : FormErrors ) : Optional
 	{method} +decline ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -1870,15 +1865,15 @@ class CommanderFactionListKey {
 
 class CommanderFactionsView {
 	{field} -editable : boolean
+	{field} -shown : Set
 	{field} -url : String
-	{field} -version : Integer
 	{method} +choices () : List
 	{method} +editable () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +shown () : Set
 	{method} +toString () : String
 	{method} +url () : String
-	{method} +version () : Integer
 }
 
 
@@ -2189,7 +2184,6 @@ class DcisViewMapper {
 	{method} -tile ( frame : Frame , operative : Operative ) : Tile
 	{method} -typeLabel ( type : HistoryType ) : String
 	{method} -userName ( request : HttpServletRequest , caller : OperativeCaller ) : String
-	{method}  {static} -versionOf ( operative : Operative ) : String
 	{method} -xp ( operative : Operative ) : String
 }
 
@@ -2283,7 +2277,6 @@ class DebriefFormInput {
 	{field} -memberDescription : Map
 	{field} -memberSuccess : Map
 	{field} -success : String
-	{field} -version : Integer
 	{method} +ced () : String
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
@@ -2293,7 +2286,6 @@ class DebriefFormInput {
 	{method} +memberSuccess () : Map
 	{method} +success () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2308,7 +2300,6 @@ class DebriefFormView {
 	{field} -historyEntry : String
 	{field} -historyUrl : String
 	{field} -success : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +briefing () : String
 	{method} +cancelUrl () : String
@@ -2325,7 +2316,6 @@ class DebriefFormView {
 	{method} +success () : String
 	{method} +successes () : List
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2535,7 +2525,6 @@ class DecisionPointDetailDto {
 	{field} -shortDescription : String
 	{field} -state : String
 	{field} -target : Instant
-	{field} -version : Integer
 	{method} +awards () : List
 	{method} +ced () : LocalDate
 	{method} +created () : Instant
@@ -2556,7 +2545,6 @@ class DecisionPointDetailDto {
 	{method} +state () : String
 	{method} +target () : Instant
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2640,8 +2628,9 @@ class DecisionPointFormInput {
 	{field} -name : String
 	{field} -removeImage : Boolean
 	{field} -shortDescription : String
+	{field} -shownFactions : List
+	{field} -shownRated : Boolean
 	{field} -target : String
-	{field} -version : Integer
 	{method} +ced () : String
 	{method} +earliestStart () : String
 	{method} +equals ( o : Object ) : boolean
@@ -2655,9 +2644,10 @@ class DecisionPointFormInput {
 	{method} +removeImage () : Boolean
 	{method} +removesImage () : boolean
 	{method} +shortDescription () : String
+	{method} +shownFactions () : List
+	{method} +shownRated () : Boolean
 	{method} +target () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2675,8 +2665,9 @@ class DecisionPointFormView {
 	{field} -longText : String
 	{field} -name : String
 	{field} -shortDescription : String
+	{field} -shownFactions : List
+	{field} -shownRated : boolean
 	{field} -target : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +ced () : String
@@ -2694,9 +2685,10 @@ class DecisionPointFormView {
 	{method} +longText () : String
 	{method} +name () : String
 	{method} +shortDescription () : String
+	{method} +shownFactions () : List
+	{method} +shownRated () : boolean
 	{method} +target () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2750,6 +2742,7 @@ class DecisionPointPageDto {
 class DecisionPointPagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
+	{field} {static} -EXPECTED_XP_PREFIX : String
 	{field} {static} -FIELD_IDS : Map
 	{field} {static} -FIELD_IDS_OF_THE_RATING : Map
 	{field} {static} -LIST : String
@@ -2776,13 +2769,14 @@ class DecisionPointPagesController {
 	{method} +detail ( id : UUID , tab : String , page : int , outcome : String , source : String , target : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +edit ( id : UUID , input : DecisionPointFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -expectedXp ( parameters : Map ) : Map
 	{method}  {static} ~filter ( outcome : String , source : String , target : String ) : OutcomeFilter
 	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
 	{method} +list ( q : String , faction : String , state : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -message ( violation : Violation , label : UnaryOperator ) : String
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method}  {static} -parse ( value : String , parser : Function ) : Object
-	{method} +rate ( id : UUID , version : Integer , historyEntry : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +rate ( id : UUID , historyEntry : String , parameters : Map , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +ratingForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -renderDetail ( request : HttpServletRequest , model : Model , caller : OperativeCaller , point : DecisionPoint , tab : String , page : int , filter : OutcomeFilter , errors : List ) : String
 	{method} -require ( id : UUID , caller : OperativeCaller ) : DecisionPoint
@@ -2818,14 +2812,14 @@ class DecisionPointRatedV1 {
 
 
 class DecisionPointRatingDto {
+	{field} -expectedXp : Map
 	{field} -historyEntry : String
-	{field} -version : Integer
 	{field} -xp : Map
 	{method} +equals ( o : Object ) : boolean
+	{method} +expectedXp () : Map
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 	{method} +xp () : Map
 }
 
@@ -2836,16 +2830,17 @@ class DecisionPointRatingView {
 	{field} -cancelUrl : String
 	{field} -editUrl : String
 	{field} -errors : List
+	{field} -expectedXp : Map
 	{field} -historyEntry : String
 	{field} -longTextMissing : boolean
 	{field} -name : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +again () : boolean
 	{method} +cancelUrl () : String
 	{method} +editUrl () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +errors () : List
+	{method} +expectedXp () : Map
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
@@ -2853,7 +2848,6 @@ class DecisionPointRatingView {
 	{method} +name () : String
 	{method} +rows () : List
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -2997,7 +2991,7 @@ class DecisionPointViewMapper {
 	{method} -outcomeOptions ( selected : OutcomeLevel ) : List
 	{method} -percent ( share : double ) : String
 	{method}  {static} -query ( filter : OutcomeFilter ) : Map
-	{method} +rating ( frame : Frame , point : DecisionPoint , balances : Map , values : Map , text : String , errors : List ) : DecisionPointRatingView
+	{method} +rating ( frame : Frame , point : DecisionPoint , balances : Map , values : Map , expectedXp : Map , text : String , errors : List ) : DecisionPointRatingView
 	{method} +reports ( frame : Frame , id : UUID , page : Page ) : LinkListView
 	{method} -row ( outcome : OutcomeLevel , count : long , total : long ) : ChartRow
 	{method}  {static} -rowUrl ( frame : Frame , row : OutcomeRow ) : String
@@ -3024,7 +3018,6 @@ class DecisionPointWriteDto {
 	{field} -name : String
 	{field} -shortDescription : String
 	{field} -target : OffsetDateTime
-	{field} -version : Integer
 	{method} +ced () : LocalDate
 	{method} +earliestStart () : OffsetDateTime
 	{method} +equals ( o : Object ) : boolean
@@ -3037,7 +3030,6 @@ class DecisionPointWriteDto {
 	{method} +shortDescription () : String
 	{method} +target () : OffsetDateTime
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -3260,6 +3252,19 @@ class EvidenceDeletion {
 	{field} {static} +DEFAULT_CRON : String
 	{field} +cron : String
 	{field} +enabled : boolean
+}
+
+
+class Expected {
+	{field} -claim : String
+	{field} -judgment : String
+	{field} -parties : List
+	{method} +claim () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +judgment () : String
+	{method} +parties () : List
+	{method} +toString () : String
 }
 
 
@@ -3576,7 +3581,7 @@ class FactionPagesController {
 	{field} -t : MessageLocalizer
 	{field} -xp : FactionXpQuery
 	{field} -xpCommand : FactionXpCommand
-	{method} +changeXp ( slug : String , balance : String , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +changeXp ( slug : String , balance : String , expectedBalance : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -detail ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +detailBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -3650,7 +3655,7 @@ class FactionUpdatedV1 {
 class FactionViewMapper {
 	{field} {static} +PAGE_SIZE : int
 	{field} -t : MessageLocalizer
-	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , version : Integer ) : CommanderFactionsView
+	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , shown : Set ) : CommanderFactionsView
 	{method} -cosm ( faction : Faction ) : CosmBadge
 	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionDetailView
 	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller , account : FactionXp , value : String , errors : List ) : FactionDetailView
@@ -3696,14 +3701,12 @@ class FactionXpDto {
 	{field} -balance : int
 	{field} -faction : String
 	{field} -modified : Instant
-	{field} -version : Integer
 	{method} +balance () : int
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
 	{method} +hashCode () : int
 	{method} +modified () : Instant
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -3712,30 +3715,30 @@ class FactionXpView {
 	{field} -balance : String
 	{field} -canChange : boolean
 	{field} -errors : List
+	{field} -expectedBalance : int
 	{field} -value : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +balance () : String
 	{method} +canChange () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +errors () : List
+	{method} +expectedBalance () : int
 	{method} +hashCode () : int
 	{method} +toString () : String
 	{method} +value () : String
-	{method} +version () : Integer
 }
 
 
 class FactionXpWriteDto {
 	{field} -balance : Integer
+	{field} -expectedBalance : Integer
 	{field} -historyEntry : String
-	{field} -version : Integer
 	{method} +balance () : Integer
 	{method} +equals ( o : Object ) : boolean
+	{method} +expectedBalance () : Integer
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -3813,7 +3816,6 @@ class FormView {
 	{field} -retired : boolean
 	{field} -retiredAt : String
 	{field} -status : String
-	{field} -version : String
 	{field} -xp : String
 	{method} +action () : String
 	{method} +cancelUrl () : String
@@ -3842,7 +3844,6 @@ class FormView {
 	{method} +retiredAt () : String
 	{method} +status () : String
 	{method} +toString () : String
-	{method} +version () : String
 	{method} +xp () : String
 }
 
@@ -4543,7 +4544,6 @@ class MissionDetailDto {
 	{field} -published : boolean
 	{field} -start : Instant
 	{field} -successCriteria : String
-	{field} -version : Integer
 	{method} +ced () : LocalDate
 	{method} +created () : Instant
 	{method} +deleted () : boolean
@@ -4565,7 +4565,6 @@ class MissionDetailDto {
 	{method} +start () : Instant
 	{method} +successCriteria () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -4641,9 +4640,10 @@ class MissionFormInput {
 	{field} -periodMonths : String
 	{field} -periodWeeks : String
 	{field} -published : Boolean
+	{field} -shownFactions : List
+	{field} -shownPublished : Boolean
 	{field} -start : String
 	{field} -successCriteria : String
-	{field} -version : Integer
 	{method} +ced () : String
 	{method} +description () : String
 	{method} +driveThruUrl () : String
@@ -4664,10 +4664,11 @@ class MissionFormInput {
 	{method} +picksPeriod () : boolean
 	{method} +published () : Boolean
 	{method} +removesImage () : boolean
+	{method} +shownFactions () : List
+	{method} +shownPublished () : Boolean
 	{method} +start () : String
 	{method} +successCriteria () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -4689,9 +4690,10 @@ class MissionFormView {
 	{field} -name : String
 	{field} -outstandingSuccessCriteria : String
 	{field} -published : boolean
+	{field} -shownFactions : List
+	{field} -shownPublished : boolean
 	{field} -start : String
 	{field} -successCriteria : String
-	{field} -version : Integer
 	{method} +action () : String
 	{method} +canAssignFactions () : boolean
 	{method} +cancelUrl () : String
@@ -4714,10 +4716,11 @@ class MissionFormView {
 	{method} +outstandingSuccessCriteria () : String
 	{method} +period () : PeriodPicker
 	{method} +published () : boolean
+	{method} +shownFactions () : List
+	{method} +shownPublished () : boolean
 	{method} +start () : String
 	{method} +successCriteria () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -4880,7 +4883,6 @@ class MissionWriteDto {
 	{field} -published : Boolean
 	{field} -start : OffsetDateTime
 	{field} -successCriteria : String
-	{field} -version : Integer
 	{method} +ced () : LocalDate
 	{method} +description () : String
 	{method} +driveThruUrl () : String
@@ -4897,7 +4899,6 @@ class MissionWriteDto {
 	{method} +start () : OffsetDateTime
 	{method} +successCriteria () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -5338,8 +5339,9 @@ class NoteFormInput {
 	{field} -name : String
 	{field} -period : String
 	{field} -publishDate : String
+	{field} -shownFactions : List
+	{field} -shownPublishDate : String
 	{field} -start : String
-	{field} -version : String
 	{method} +ced () : String
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
@@ -5354,9 +5356,10 @@ class NoteFormInput {
 	{method} +period () : String
 	{method} +publishDate () : String
 	{method} +removesImage () : boolean
+	{method} +shownFactions () : List
+	{method} +shownPublishDate () : String
 	{method} +start () : String
 	{method} +toString () : String
-	{method} +version () : String
 }
 
 
@@ -5376,8 +5379,9 @@ class NoteFormView {
 	{field} -name : String
 	{field} -period : String
 	{field} -publishDate : String
+	{field} -shownFactions : List
+	{field} -shownPublishDate : String
 	{field} -start : String
-	{field} -version : String
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +ced () : String
@@ -5397,9 +5401,10 @@ class NoteFormView {
 	{method} +name () : String
 	{method} +period () : String
 	{method} +publishDate () : String
+	{method} +shownFactions () : List
+	{method} +shownPublishDate () : String
 	{method} +start () : String
 	{method} +toString () : String
-	{method} +version () : String
 }
 
 
@@ -5453,8 +5458,8 @@ class NotePagesController {
 	{method} +reports ( id : UUID , faction : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -require ( id : UUID , faction : String , caller : OperativeCaller ) : NoteToOperatives
 	{method} +restore ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
+	{method}  {static} -shown ( input : NoteFormInput ) : NoteToOperativesShown
 	{method} -submit ( stored : NoteToOperatives , base : NoteToOperatives , input : NoteFormInput , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model , save : BiFunction ) : String
-	{method}  {static} -version ( version : String ) : Integer
 }
 
 
@@ -5574,6 +5579,7 @@ class NoteViewMapper {
 	{method} -inputOf ( note : NoteToOperatives ) : NoteFormInput
 	{method} +list ( frame : Frame , filter : NoteToOperativesFilter , caller : OperativeCaller , page : Page ) : NoteListView
 	{method}  {static} -pageUrl ( list : String , filter : NoteToOperativesFilter , page : int ) : String
+	{method}  {static} -shownFactions ( input : NoteFormInput , stored : NoteToOperatives ) : List
 	{method} +tile ( frame : Frame , note : NoteToOperatives ) : NoteTile
 	{method} +time () : UserTime
 }
@@ -5767,7 +5773,6 @@ class OperativeFormInput {
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -portraitUrl : String
-	{field} -version : String
 	{field} -xp : String
 	{method} +cosm () : String
 	{method} +description () : String
@@ -5779,7 +5784,6 @@ class OperativeFormInput {
 	{method} +occupation () : String
 	{method} +portraitUrl () : String
 	{method} +toString () : String
-	{method} +version () : String
 	{method} +xp () : String
 }
 
@@ -5891,7 +5895,6 @@ class OperativePagesController {
 	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +selectFaction ( faction : String , returnTo : String , request : HttpServletRequest ) : String
 	{method} -submit ( faction : String , base : Operative , create : boolean , input : OperativeFormInput , file : MultipartFile , remove : boolean , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method}  {static} -version ( version : String ) : Integer
 }
 
 
@@ -6329,7 +6332,7 @@ class ProfileBlacklistFormView {
 	{field} -historyEntry : String
 	{field} -id : String
 	{field} -name : String
-	{field} -version : Integer
+	{field} -shown : Set
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +candidates () : List
@@ -6340,8 +6343,8 @@ class ProfileBlacklistFormView {
 	{method} +historyEntry () : String
 	{method} +id () : String
 	{method} +name () : String
+	{method} +shown () : Set
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -6616,7 +6619,6 @@ class ReportFormInput {
 	{field} -name : String
 	{field} -note : String
 	{field} -success : String
-	{field} -version : String
 	{method} +ced () : String
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
@@ -6631,7 +6633,6 @@ class ReportFormInput {
 	{method} +removesImage () : boolean
 	{method} +success () : String
 	{method} +toString () : String
-	{method} +version () : String
 }
 
 
@@ -6651,7 +6652,6 @@ class ReportFormView {
 	{field} -imageSrc : String
 	{field} -imageUrl : String
 	{field} -name : String
-	{field} -version : String
 	{method} +action () : String
 	{method} +cancelUrl () : String
 	{method} +ced () : String
@@ -6673,7 +6673,6 @@ class ReportFormView {
 	{method} +notes () : List
 	{method} +successes () : List
 	{method} +toString () : String
-	{method} +version () : String
 }
 
 
@@ -6762,7 +6761,7 @@ class ReportPagesController {
 	{field} -t : MessageLocalizer
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method} -commanderNameOf ( caller : OperativeCaller ) : String
-	{method} +confirm ( id : UUID , operative : UUID , faction : String , factionMismatchAcknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +confirm ( id : UUID , operative : UUID , faction : String , factionMismatchAcknowledged : boolean , shownDeclined : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +create ( shownFor : String , input : ReportFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +debrief ( id : UUID , operative : UUID , faction : String , description : String , success : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +decline ( id : UUID , operative : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -6789,7 +6788,6 @@ class ReportPagesController {
 	{method}  {static} -tabOf ( tab : String ) : String
 	{method} -team ( id : UUID , faction : String , needsRead : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , action : TeamAction ) : String
 	{method} +unregister ( id : UUID , operative : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method}  {static} -versionOf ( version : String ) : Integer
 }
 
 
@@ -7177,6 +7175,7 @@ class TeamMember {
 	{field} -canConfirm : boolean
 	{field} -canDecline : boolean
 	{field} -canUnregister : boolean
+	{field} -declined : boolean
 	{field} -needsAcknowledgement : boolean
 	{field} -operativeId : String
 	{field} -success : String
@@ -7184,6 +7183,7 @@ class TeamMember {
 	{method} +canConfirm () : boolean
 	{method} +canDecline () : boolean
 	{method} +canUnregister () : boolean
+	{method} +declined () : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +needsAcknowledgement () : boolean
@@ -7202,6 +7202,7 @@ class TeamMemberView {
 	{field} -canDecline : boolean
 	{field} -canUnregister : boolean
 	{field} -debriefVisible : boolean
+	{field} -declined : boolean
 	{field} -description : String
 	{field} -id : String
 	{field} -mismatchNote : String
@@ -7213,6 +7214,7 @@ class TeamMemberView {
 	{method} +canDecline () : boolean
 	{method} +canUnregister () : boolean
 	{method} +debriefVisible () : boolean
+	{method} +declined () : boolean
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -7410,47 +7412,39 @@ class UserProfileActivityApiMapperImpl {
 
 
 class UserProfileBlacklistDto {
-	{field} -version : Integer
 	{method} +blacklist () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
 class UserProfileBlacklistWriteDto {
 	{field} -blacklist : List
 	{field} -historyEntry : String
-	{field} -version : Integer
 	{method} +blacklist () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
 class UserProfileCommanderFactionsDto {
 	{field} -factions : List
-	{field} -version : Integer
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
 	{method} +hashCode () : int
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
 class UserProfileCommanderFactionsWriteDto {
 	{field} -factions : List
-	{field} -version : Integer
 	{method} +equals ( o : Object ) : boolean
 	{method} +factions () : List
 	{method} +hashCode () : int
 	{method} +toString () : String
-	{method} +version () : Integer
 }
 
 
@@ -7501,15 +7495,13 @@ class UserProfileEventListener {
 
 interface UserProfileExtensionApiMapper {
 	{method} +sorted ( slugs : Collection ) : List
-	{method}  {abstract} +toBlacklist ( profile : UserProfile , entries : List ) : UserProfileBlacklistDto
+	{method} +toBlacklist ( entries : List ) : UserProfileBlacklistDto
 	{method}  {abstract} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
 	{method}  {abstract} +toCommanderFactions ( profile : UserProfile ) : UserProfileCommanderFactionsDto
 }
 
 
 class UserProfileExtensionApiMapperImpl {
-	{method} #blacklistEntryListToBlacklistedProfileDtoList ( list : List ) : List
-	{method} +toBlacklist ( profile : UserProfile , entries : List ) : UserProfileBlacklistDto
 	{method} +toBlacklisted ( entry : BlacklistEntry ) : BlacklistedProfileDto
 	{method} +toCommanderFactions ( profile : UserProfile ) : UserProfileCommanderFactionsDto
 }
@@ -7553,10 +7545,10 @@ class UserProfileTabsPagesController {
 	{field} -t : MessageLocalizer
 	{method} +blacklist ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +blacklistForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -blacklistForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , blocked : Collection , historyEntry : String , errors : List ) : ProfileBlacklistFormView
+	{method} -blacklistForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , shown : Set , blocked : Collection , historyEntry : String , errors : List ) : ProfileBlacklistFormView
 	{method} +commanderFactions ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +commanderFactionsForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -commanderFactionsForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , chosen : Set , errors : List ) : ProfileCommanderFactionsFormView
+	{method} -commanderFactionsForm ( request : HttpServletRequest , caller : OperativeCaller , profile : UserProfile , shown : Set , chosen : Set , errors : List ) : ProfileCommanderFactionsFormView
 	{method} -factions () : List
 	{method} -fieldErrors ( model : Model , invalid : InvalidUserProfileException , ids : Map ) : void
 	{method} +formerCommanderTab ( id : UUID ) : String
@@ -7565,8 +7557,8 @@ class UserProfileTabsPagesController {
 	{method} -label ( entry : BlacklistEntry ) : String
 	{method}  {static} -path ( id : UUID , sub : String ) : String
 	{method}  {static} -tab ( id : UUID , tab : String ) : String
-	{method} +updateBlacklist ( id : UUID , blacklist : List , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +updateCommanderFactions ( id : UUID , factions : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +updateBlacklist ( id : UUID , blacklist : List , shownBlacklist : List , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +updateCommanderFactions ( id : UUID , factions : List , shownFactions : List , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
@@ -7632,6 +7624,7 @@ ActivityPagesController *--  DcisViewMapper : views
 ActivityPagesController *--  FactionSelection : selection
 ArbitrationApiController *--  ArbitrationApiMapper : mapper
 ArbitrationApiMapperImpl ..|>  ArbitrationApiMapper
+ArbitrationConcludeDto *--  Expected : expected
 ArbitrationConcludedV1 *--  ArbitrationData : data
 ArbitrationCreatedV1 *--  ArbitrationData : data
 ArbitrationData "1" o-- "0..*"  BlockData : blocklist

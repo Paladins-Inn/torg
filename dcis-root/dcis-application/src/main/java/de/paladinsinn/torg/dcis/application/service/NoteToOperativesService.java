@@ -17,6 +17,7 @@ import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesShown;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -187,19 +188,18 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
 
     @Override
     public NoteToOperatives update(
-            final String requestedFaction, final UUID id, final NoteToOperatives changes, final String historyEntry,
-            final OperativeCaller caller) {
+            final String requestedFaction, final UUID id, final NoteToOperatives changes,
+            final NoteToOperativesShown shown, final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = requireActive(requestedFaction, id);
-        if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
-            log.info("Note not changed: changed by another user. note={}, expected={}, actual={}",
-                    id, changes.getVersion(), stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.NOTE_TO_OPERATIVE, id, changes.getVersion(),
-                    stored.getVersion());
+        if (shown.publishDate() == null || !shown.publishDate().isEqual(stored.getPublishDate())) {
+            log.info("Note not changed: another user changed the publish date. note={}", id);
+            throw new ConcurrentChangeException(HistoryOwnerType.NOTE_TO_OPERATIVE, id);
         }
 
-        NoteToOperatives toSave = stored.withDetailsOf(changes, clock).withFactions(changes.getFactions(), clock);
+        NoteToOperatives toSave = stored.withDetailsOf(changes, clock)
+                .withFactions(ShownEntries.merge(stored.getFactions(), shown.factions(), changes.getFactions()), clock);
         validate(toSave, historyEntry, titleImages.violationsOfAttached(stored.getImageUrl(),
                 toSave.getImageUrl(), caller.profileId()));
         NoteToOperatives result = persistence.save(toSave);

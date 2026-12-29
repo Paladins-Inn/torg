@@ -84,7 +84,7 @@ Reactivate it first. `PUT /api/operative/+{id}+/owner` is allowed.
 A name that starts with `pseudonym-`, in any case of the letters, belongs to a pseudonymized operative. A new or changed
 name like this answers `422` with the code `violation.reserved`.
 
-* The API carries no version of an operative or a faction. A change that another user saves at the same moment answers
+* No resource of the campaign data carries a version, and the last change wins. A change that another user saves at the same moment answers
   `409` with the problem `Changed concurrently` (`concurrent-change`); read the data again and repeat the change.
 
 * A name that another operative of the same owner already has answers `422` with the violation code
@@ -136,10 +136,9 @@ overwrites their changes. The operations of the XP balance stay.
   the body is ignored
 | `DELETE /api/faction/+{id}+` | `Orga`, `Admin` | Deprecated. Soft delete; `204`
 | `GET /api/faction/+{slug}+/xp` | anonymous
-| XP account of the faction (`faction`, `balance`, `version`, `modified`); a faction without a booking has the balance
-  `0` and no `version`
+| XP account of the faction (`faction`, `balance`, `modified`); a faction without a booking has the balance `0`
 | `PUT /api/faction/+{slug}+/xp` | `Judge`, `Orga`, `Admin`
-| Set the balance from `balance` (`0` to `10000000`), with `version` and `historyEntry`; the history entry of the
+| Set the balance from `balance` (`0` to `10000000`), with `expectedBalance` and `historyEntry`; the history entry of the
   faction is `historyEntry` or `Changed XP from <old> to <new>`
 |===
 
@@ -160,8 +159,8 @@ overwrites their changes. The operations of the XP balance stay.
 * The `name` in the answers is the translation of the catalog in the language of the request. A faction without a
   translation shows its stored name.
 * `xp` is the XP balance of the faction ({adr-062}); it is read-only in the faction representations. A balance never
-  becomes negative. A changed XP account answers `409` to a `PUT` with an outdated `version`, and a balance outside the
-  range answers `422` with `violation.range`.
+  becomes negative. `expectedBalance` is the balance that the caller read. Another stored balance, or none in the
+  body, answers `409`, so a repeated request books nothing twice. A balance outside the range answers `422` with `violation.range`.
 
 [[user-profiles]]
 === User Profiles
@@ -237,11 +236,11 @@ The DCIS adds these sub-resources, which are not part of the shared contract:
   `orga`, and `admin`
 | `GET /api/user-profile/+{id}+/blacklist` | owner, `judge`, `admin` | The blacklist of the profile (`id` and `name`)
 | `PUT /api/user-profile/+{id}+/blacklist` | owner, `judge`, `admin`
-| Replace the blacklist, with `version` and `historyEntry`
+| Replace the blacklist, with `historyEntry`
 | `GET /api/user-profile/+{id}+/commander-factions` | anonymous | The factions for which a commander runs missions and
   notes to operatives
 | `PUT /api/user-profile/+{id}+/commander-factions` | owner, `admin`
-| Replace the commander factions (faction slugs), with `version`; only for a profile with the role `commander`
+| Replace the commander factions (faction slugs); only for a profile with the role `commander`
 |===
 
 * A rule violation answers `422` with violation codes, as for operatives: for example `violation.required`,
@@ -272,14 +271,14 @@ read unpublished missions, and only `ORGA` and `ADMIN` create and delete mission
   (`id`, `name`, `factions`, `start`, `end`, `period`, `published`, `imageUrl`, `deleted`, `deletedAt`); at most 100
   per page. `includeDeleted=true` is for `ORGA`, `JUDGE`, and `ADMIN`; all other callers get `403`.
 | `GET /api/mission/+{id}+?faction&includeDeleted` | anonymous
-| Detail with `version`, `description`, `driveThruUrl`, the three success criteria, `created`, and `modified`. An
+| Detail with `description`, `driveThruUrl`, the three success criteria, `created`, and `modified`. An
   unpublished mission answers `404` for all callers apart from `ORGA`, `JUDGE`, and `ADMIN`. A deleted mission answers
   `404` unless one of them asks with `includeDeleted=true`.
 | `POST /api/mission?faction` | `Orga`, `Admin`
 | Create; `201` with `Location`. Without `factions` in the body, the mission is assigned to the faction of the request.
   The history entry is `historyEntry` or `Created mission`.
 | `PUT /api/mission/+{id}+` | `Orga`, `Judge`, `Admin`
-| Change, with `version` and `historyEntry`. `factions`, `start`, `period`, and `published` keep their value when
+| Change, with `historyEntry`. `factions`, `start`, `period`, and `published` keep their value when
   absent. A deleted mission answers `404`.
 | `DELETE /api/mission/+{id}+` | `Orga`, `Admin`
 | Soft delete: the mission gets the deletion timestamp and the history entry `Deleted mission`; `204`, also for a
@@ -291,7 +290,7 @@ read unpublished missions, and only `ORGA` and `ADMIN` create and delete mission
 * A `faction` parameter that names a faction the mission is not assigned to answers `404`, like a missing mission.
 * All timestamps are UTC with seconds and the suffix `Z`, for example `2027-01-15T18:00:00Z`. The period is an ISO 8601
   period, for example `P3M`. The `start` of a body may have any offset; the DCIS stores it in UTC.
-* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* The last change wins. Two changes at the same moment answer `409` to the second one.
 * A rule violation answers `422` with violation codes: `violation.required`, `violation.length`, `violation.period` (no
   positive ISO 8601 period), `violation.url` (no `https` URL), `violation.pattern` and `violation.unknown-faction` (a
   faction slug), and `violation.image-url` and `violation.image-foreign` (the title image).
@@ -320,11 +319,11 @@ decision points.
 | Create from `name`, `shortDescription`, `longText`, `image` (the id of a stored image), `earliestStart`, `target`,
   `factions`, and `historyEntry`; `201` with `Location`
 | `PUT /api/history/+{id}+` | `Orga`, `Admin`
-| Change, with `version` and `historyEntry`; `earliestStart`, `target`, and `factions` keep their value when absent
+| Change, with `historyEntry`; `earliestStart`, `target`, and `factions` keep their value when absent
 | `DELETE /api/history/+{id}+` | `Orga`, `Admin` | Soft delete; `204`, also when there is nothing to delete
 | `POST /api/history/+{id}+/restore` | `Orga`, `Admin` | Restore a deleted decision point
 | `PUT /api/history/+{id}+/rating` | `Orga`, `Admin`
-| Rate or rate again from `xp` (XP per faction slug), with `version` and `historyEntry`
+| Rate or rate again from `xp` (XP per faction slug), with `expectedXp` and `historyEntry`
 | `GET /api/history/+{id}+/evaluation` | anonymous
 | Debriefs per success level, missions without result, reports per success level, and the totals
 | `GET /api/history/+{id}+/missions?page&size` | anonymous
@@ -337,7 +336,9 @@ decision points.
 
 * All timestamps are UTC with seconds and the suffix `Z`. The `earliestStart` and `target` of a body may have any
   offset; the DCIS stores them in UTC.
-* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* The last change wins. Two changes at the same moment answer `409` to the second one.
+* `expectedXp` is the XP per faction slug of the rating that the caller read, the `awards` of the detail. Leave it out
+  for a decision point without a rating. Another stored rating answers `409`, so a repeated request books nothing twice.
 * A rule violation answers `422` with violation codes, among them `violation.time-order`, `violation.not-in-future`,
   `violation.decision-point-not-due`, `violation.decision-point-rated`, `violation.range`, `violation.image-url`, and
   `violation.xp-negative` (a new rating would make a balance negative; field `xp.<faction>`).
@@ -364,22 +365,22 @@ arbitration, and the preceding judge and `Admin` change, conclude, and restore i
 | `{"allowed": true}` if the caller may start an arbitration for the subject. `type` is `DEBRIEF`, `REPORT`, `JUDGE`, or
   `BLOCKLIST_ENTRY`; `first` and `second` are needed for `BLOCKLIST_ENTRY` only.
 | `GET /api/arbitration/+{id}+?includeDeleted` | any login
-| Detail with `version`, `claim`, `judgment`, `judgeAssignedAt`, `startedBy`, the `parties`, and the `blocklist`. An
+| Detail with `claim`, `judgment`, `judgeAssignedAt`, `startedBy`, the `parties`, and the `blocklist`. An
   arbitration that does not exist, is deleted, or that the caller may not read answers `404`.
 | `POST /api/arbitration` | involved user, `Orga`
 | Start an arbitration from `name`, `claim`, `subject` (`type`, `id`, and for `BLOCKLIST_ENTRY` also `first` and
   `second`), and `historyEntry`; `201` with `Location`. The involvement of the caller decides the roles of the parties:
   `parties` of the body is ignored. An unknown subject, or a subject in which the caller is not involved, answers `404`.
 | `PUT /api/arbitration/+{id}+` | preceding judge, `Admin`
-| Change `name`, `claim`, and `parties`, with `version` and `historyEntry`; `parties` keeps its value when absent.
+| Change `name`, `claim`, and `parties`, with `historyEntry`; `parties` keeps its value when absent.
 | `POST /api/arbitration/+{id}+/conclude` | preceding judge, `Admin`
-| Record the `judgment`, with `version` and `historyEntry`; the arbitration is concluded afterwards.
+| Record the `judgment`, with `expected` and `historyEntry`; the arbitration is concluded afterwards.
 | `DELETE /api/arbitration/+{id}+` | `Admin`
 | Soft delete; `204`, also for an arbitration that does not exist or is deleted already.
 | `POST /api/arbitration/+{id}+/restore` | preceding judge, `Admin`
 | Restore a deleted arbitration; an active arbitration stays unchanged.
 | `PUT /api/arbitration/+{id}+/judge` | `Admin`
-| Make the user profile `judge` the preceding judge, with `version`. A judge who is barred from the arbitration answers
+| Make the user profile `judge` the preceding judge, with `expectedJudge`. A judge who is barred from the arbitration answers
   `409` without details.
 | `POST /api/arbitration/+{id}+/blocklist` | `Judge`, `Admin`
 | Add the pair `first` and `second` to the arbitration-blocklist; both must be different parties.
@@ -388,7 +389,10 @@ arbitration, and the preceding judge and `Admin` change, conclude, and restore i
 |===
 
 * All timestamps are UTC with seconds and the suffix `Z`.
-* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* The last change wins. Two changes at the same moment answer `409` to the second one.
+* `expected` of a judgment names the `claim`, the `parties` (profile ids), and the `judgment` that the caller read; leave
+  `judgment` out for an open arbitration. `expectedJudge` names the preceding judge that the caller read; leave it out
+  for an arbitration without a judge. Another stored state answers `409`.
 * A rule violation answers `422` with violation codes, for example `violation.required` (name, claim, subject, or
   judgment) and `violation.no-judge` (the challenged arbitration has no judge).
 

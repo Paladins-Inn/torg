@@ -45,10 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The owner and the version of operatives and factions in the UI (ADR-041, to-do 37): ORGA, JUDGE, and ADMIN
+ * The owner of operatives in the UI (ADR-041): ORGA, JUDGE, and ADMIN
  * assign every operative to another owner, managers see the owner, a frozen operative takes manual history entries of ADMIN,
- * JUDGE, and ORGA only, the forms carry the version hidden and an older one leads to the page "Changed by another
- * user", and the Operatives tab of a user profile. All users and data are synthetic.
+ * JUDGE, and ORGA only, the last save of a form wins, and the Operatives tab of a user profile. All users and data are synthetic.
  */
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
@@ -332,26 +331,22 @@ class OperativeOwnerWebIT {
                 .andExpect(content().string(containsString("Orga note on a frozen operative")));
     }
 
+    /** The user decided on 2026-12-29 that no form shows a JPA version and that the last save wins. */
     @Test
-    void theOperativeFormCarriesTheVersionAndRefusesAnOlderOne() throws Exception {
+    void theOperativeFormShowsNoVersionAndTheLastSaveWins() throws Exception {
         Operative operative = persist("alice");
         String edit = OPERATIVE + operative.getId() + "/edit";
-        String version = operative.getVersion().toString();
 
         mvc.perform(get(edit).with(login("alice", "HANDLER")))
-                .andExpect(content().string(containsString("name=\"version\" value=\"" + version + "\"")));
+                .andExpect(content().string(not(containsString("name=\"version\""))));
         // Another user changes the operative after the form was opened.
         command.save(FACTION, query.findById(operative.getId()).orElseThrow().toBuilder().occupation("Changed")
                 .version(null).build(), SYSTEM_ORGA);
 
         mvc.perform(multipart(edit).with(login("alice", "HANDLER")).with(csrf()).param("name", operative.getName())
-                        .param("cosm", "core-earth").param("version", version))
-                .andExpect(status().isConflict())
-                .andExpect(content().string(containsString("Changed by another user")));
-        // A malformed version counts as none: the state the use case reads decides.
-        mvc.perform(multipart(edit).with(login("alice", "HANDLER")).with(csrf()).param("name", operative.getName())
-                        .param("cosm", "core-earth").param("version", "x"))
+                        .param("cosm", "core-earth").param("occupation", "SYN later").param("version", "0"))
                 .andExpect(status().isSeeOther());
+        assertThat(query.findById(operative.getId()).orElseThrow().getOccupation()).isEqualTo("SYN later");
     }
 
     @Test

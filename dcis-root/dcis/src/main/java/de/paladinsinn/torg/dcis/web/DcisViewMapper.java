@@ -318,9 +318,7 @@ public class DcisViewMapper {
                 values.name(), cosms, values.occupation(), values.portraitUrl(),
                 create ? null : PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                 values.description(), values.xp(), values.notes(), caller.isPrivileged(), historyEntry,
-                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError,
-                // The version the form was opened with goes back hidden; a submitted form keeps its own (to-do 37).
-                create ? null : values.version());
+                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError);
     }
 
     /**
@@ -431,10 +429,6 @@ public class DcisViewMapper {
                 .csrfToken(csrf == null ? null : csrf.token()).data(data).errors(errors).build();
     }
 
-    private static String versionOf(final Operative operative) {
-        return operative.getVersion() == null ? null : operative.getVersion().toString();
-    }
-
     private String typeLabel(final HistoryType type) {
         return t.text("history.type." + type.getSlug());
     }
@@ -480,13 +474,13 @@ public class DcisViewMapper {
     private static OperativeFormInput stored(final Operative operative) {
         return new OperativeFormInput(operative.getName(), operative.getCosm(), operative.getOccupation(),
                 operative.getPortraitUrl(), operative.getDescription(), String.valueOf(operative.getXp()),
-                operative.getNotes(), null, versionOf(operative));
+                operative.getNotes(), null);
     }
 
     /**
      * @return the default values of the form to register a new operative.
      */
     public static OperativeFormInput defaults() {
-        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null, null, null);
+        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null, null);
     }
 }

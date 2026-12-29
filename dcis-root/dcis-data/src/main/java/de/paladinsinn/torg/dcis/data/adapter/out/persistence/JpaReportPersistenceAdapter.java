@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -70,7 +71,8 @@ public class JpaReportPersistenceAdapter implements ReportPersistencePort {
     @Override
     @Transactional
     public Report save(final Report model) {
-        Report result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
+        Report result = mapper.toDomain(CampaignPersistenceSupport.store(HistoryOwnerType.REPORT,
+                model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved report. id={}", result.getId());
         return result;

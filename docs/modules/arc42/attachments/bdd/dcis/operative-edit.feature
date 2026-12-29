@@ -54,9 +54,9 @@ Feature: Editing the detail data of an operative
     And the user is the handler of the operative, an orga, or an admin
     When The user attempts to save the detail data of an operative
     And The persisted data of the operative has changed since loading it
-    Then The save fails with a conflict: the user receives the page "Changed by another user", and the REST API answers 409
-    And the change of the other user stays unchanged, and the user opens the operative again to repeat the own change
-    And the edit page carries the version of the operative only in a hidden field and never shows it
+    Then The operative has the values of the user, because the last save wins, and the history shows both changes
+    And two saves at the same moment fail for the second user: the page "Changed by another user", in the REST API 409
+    And neither the edit page nor the REST API carries the version of the operative
 
   Scenario Outline: Attempting to bypass the faction membership workflows
     Given a user is logged in as the handler of an operative

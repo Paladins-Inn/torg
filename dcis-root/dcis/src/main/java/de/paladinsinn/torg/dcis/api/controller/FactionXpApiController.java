@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * The XP account of a faction as REST resource (ADR-006, ADR-062): {@code /api/faction/<slug>/xp}. Everybody reads the
- * balance; {@code JUDGE}, {@code ORGA}, and {@code ADMIN} set it directly, with the version they read and a history
+ * balance; {@code JUDGE}, {@code ORGA}, and {@code ADMIN} set it directly, with the balance they read and a history
  * entry of the faction. Thin controller: the use cases decide.
  */
 @RestController
@@ -55,7 +55,7 @@ public class FactionXpApiController {
 
     /**
      * @param slug           the slug of the faction.
-     * @param body           the new balance, the version the caller read, and the text of the history entry.
+     * @param body           the new balance, the balance that the caller read, and the text of the history entry.
      * @param authentication the caller; {@code JUDGE}, {@code ORGA}, or {@code ADMIN}.
      * @return the changed XP account.
      */
@@ -67,7 +67,7 @@ public class FactionXpApiController {
         if (body.balance() == null) {
             throw new InvalidDecisionPointException(List.of(Violation.of("balance", Violation.REQUIRED)));
         }
-        return mapper.toXp(command.change(slug, body.balance(), body.version(), body.historyEntry(),
+        return mapper.toXp(command.change(slug, body.balance(), body.expectedBalance(), body.historyEntry(),
                 callers.from(authentication)));
     }
 }

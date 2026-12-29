@@ -252,7 +252,7 @@ public class DebriefPagesController {
         DebriefFormInput input = input(params);
         List<ParticipantTile> team = confirmed(briefing, faction, caller);
         try {
-            command.update(faction, id, build(input, team).toBuilder().version(input.version()).build(),
+            command.update(faction, id, build(input, team),
                     input.historyEntry(), caller);
             return PageSupport.redirect(request, LIST + "/" + id);
         } catch (InvalidDataException invalid) {
@@ -425,14 +425,7 @@ public class DebriefPagesController {
                 descriptions.put(entry.getKey().substring(DESCRIPTION_PREFIX.length()), entry.getValue());
             }
         });
-        Integer version;
-        try {
-            version = params.get("version") == null || params.get("version").isBlank() ? null
-                    : Integer.valueOf(params.get("version").trim());
-        } catch (NumberFormatException invalid) {
-            version = null;
-        }
         return new DebriefFormInput(params.get("success"), params.get("description"), params.get("historyEntry"),
-                version, successes, descriptions, params.get("ced"));
+                successes, descriptions, params.get("ced"));
     }
 }

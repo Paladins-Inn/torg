@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.web.model;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 /**
  * The submitted fields of the form of a note to operatives.
  *
@@ -18,7 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
  * @param start        the start as the input shows it.
  * @param period       the period as ISO 8601 text.
  * @param historyEntry the text of the history entry.
- * @param version      the version the user opened; {@code null} or blank for a new note.
+ * @param shownPublishDate the publish date that the form showed, as an instant; {@code null} for a new note.
+ * @param shownFactions the slugs of the factions that the form showed as assigned; a faction that somebody else
+ *         removed meanwhile does not come back.
  * @param imageUrl     the external URL or the stored URL of the title image; blank for none.
  * @param imageFile    the uploaded title image, if any; it replaces the URL.
  * @param imageRemove  whether the user removes the title image; {@code null} if the check box is missing.
@@ -27,24 +31,25 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public record NoteFormInput(
         String name,
-        java.util.List<String> factions,
+        List<String> factions,
         String description,
         String internalNote,
         String publishDate,
         String start,
         String period,
         String historyEntry,
-        String version,
+        String shownPublishDate,
+        List<String> shownFactions,
         String imageUrl,
         MultipartFile imageFile,
         Boolean imageRemove,
         String ced
 ) {
     // Explicit constructor: it keeps the form without image fields (tests, older callers) and leaves them empty.
-    public NoteFormInput(final String name, final java.util.List<String> factions, final String description,
+    public NoteFormInput(final String name, final List<String> factions, final String description,
                          final String internalNote, final String publishDate, final String start, final String period,
-                         final String historyEntry, final String version, final String ced) {
-        this(name, factions, description, internalNote, publishDate, start, period, historyEntry, version, null,
+                         final String historyEntry, final String ced) {
+        this(name, factions, description, internalNote, publishDate, start, period, historyEntry, null, null, null,
                 null, null, ced);
     }
 

@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesCommand;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesShown;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -93,7 +94,7 @@ class NotePagesControllerTest {
 
     private static NoteFormInput input(final String period, final String publish, final List<String> factions) {
         return new NoteFormInput("Rumour", factions, "Heard", "Secret", publish, "2026-12-01", period,
-                "entry", "3", null);
+                "entry", null);
     }
 
     @Test
@@ -180,36 +181,21 @@ class NotePagesControllerTest {
         verify(command).create(draft.capture(), eq("entry"), eq(ORGA));
         assertThat(draft.getValue().getPeriod()).isEqualTo(Period.ofWeeks(2));
         assertThat(draft.getValue().getFactions()).containsExactlyInAnyOrder(HOME, OTHER);
-        assertThat(draft.getValue().getVersion()).isEqualTo(3);
         assertThat(draft.getValue().getInternalNote()).isEqualTo("Secret");
     }
 
     @Test
-    void noFactionsAndABlankVersionAreHandedOnForTheUseCaseToJudge() {
+    void noFactionsAreHandedOnForTheUseCaseToJudge() {
         when(command.create(any(), any(), any())).thenReturn(note());
         NoteFormInput noFactions = new NoteFormInput("N", null, " ", " ", "2026-12-01", "2026-12-01",
-                "P1M", null, " ", null);
+                "P1M", null, null);
 
         controller.create(noFactions, authentication, request, response, model);
 
         ArgumentCaptor<NoteToOperatives> draft = ArgumentCaptor.forClass(NoteToOperatives.class);
         verify(command).create(draft.capture(), isNull(), eq(ORGA));
         assertThat(draft.getValue().getFactions()).isEmpty();
-        assertThat(draft.getValue().getVersion()).isNull();
         assertThat(draft.getValue().getDescription()).isNull();
-    }
-
-    @Test
-    void aMalformedVersionIsIgnored() {
-        when(command.create(any(), any(), any())).thenReturn(note());
-        NoteFormInput malformed = new NoteFormInput("N", List.of(HOME), "d", null, "2026-12-01",
-                "2026-12-01", "P1M", null, "x", null);
-
-        controller.create(malformed, authentication, request, response, model);
-
-        ArgumentCaptor<NoteToOperatives> draft = ArgumentCaptor.forClass(NoteToOperatives.class);
-        verify(command).create(draft.capture(), isNull(), eq(ORGA));
-        assertThat(draft.getValue().getVersion()).isNull();
     }
 
     @Test
@@ -220,7 +206,7 @@ class NotePagesControllerTest {
         assertThat(view).isEqualTo("dcis/pages/noteForm");
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(((NoteFormView) model.get("view")).errors()).hasSize(2);
-        NoteFormInput missing = new NoteFormInput("N", List.of(HOME), "d", null, null, null, null, null, null, null);
+        NoteFormInput missing = new NoteFormInput("N", List.of(HOME), "d", null, null, null, null, null, null);
         controller.create(missing, authentication, request, response, model);
         assertThat(((NoteFormView) model.get("view")).errors()).hasSize(3);
         verify(command, never()).create(any(), any(), any());
@@ -239,8 +225,8 @@ class NotePagesControllerTest {
 
     @Test
     void aConcurrentChangeAnswersWithConflict() {
-        when(command.update(any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
-                HistoryOwnerType.NOTE_TO_OPERATIVE, NOTE_ID, 1, 2));
+        when(command.update(any(), any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
+                HistoryOwnerType.NOTE_TO_OPERATIVE, NOTE_ID));
 
         controller.edit(NOTE_ID, null, input("P1M", "2026-12-01", List.of(HOME)), authentication, request,
                 response, model);
@@ -250,13 +236,23 @@ class NotePagesControllerTest {
 
     @Test
     void editingRunsTheUpdateAndRedirects() {
-        when(command.update(any(), any(), any(), any(), any())).thenReturn(note());
+        when(command.update(any(), any(), any(), any(), any(), any())).thenReturn(note());
 
         String view = controller.edit(NOTE_ID, HOME, input("P1M", "2026-12-01", List.of(HOME)),
                 authentication, request, response, model);
 
         assertThat(view).isEqualTo("redirect:/notes-to-operatives/" + NOTE_ID);
-        verify(command).update(eq(HOME), eq(NOTE_ID), any(), eq("entry"), eq(ORGA));
+        verify(command).update(eq(HOME), eq(NOTE_ID), any(), eq(new NoteToOperativesShown(null, Set.of())), eq("entry"),
+                eq(ORGA));
+        for (String shown : List.of("2026-01-01T00:00:00Z", "no date")) {
+            controller.edit(NOTE_ID, HOME, new NoteFormInput("N", List.of(HOME), "d", null, "2026-12-01", "2026-12-01",
+                    "P1M", "entry", shown, List.of(OTHER), null, null, null, null), authentication, request, response,
+                    model);
+        }
+        verify(command).update(eq(HOME), eq(NOTE_ID), any(), eq(new NoteToOperativesShown(
+                java.time.OffsetDateTime.parse("2026-01-01T00:00:00Z"), Set.of(OTHER))), eq("entry"), eq(ORGA));
+        verify(command).update(eq(HOME), eq(NOTE_ID), any(), eq(new NoteToOperativesShown(null, Set.of(OTHER))),
+                eq("entry"), eq(ORGA));
     }
 
     @Test

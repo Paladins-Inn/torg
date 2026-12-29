@@ -1,7 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The form of an arbitration (ADR-060): the start form, opened by a button "Request arbitration", names the subject
-     and asks for name and claim; the edit form adds the parties and sends the version it opened as a hidden field. --%>
+     and asks for name and claim; the edit form adds the parties and sends the judgment it showed as a hidden field. --%>
 @param de.paladinsinn.torg.dcis.web.model.ArbitrationFormView view
 @param de.paladinsinn.torg.dcis.web.model.FormErrors fieldErrors = de.paladinsinn.torg.dcis.web.model.FormErrors.none()
 
@@ -46,7 +46,7 @@
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
         @if(view.editing())
-            <input type="hidden" name="version" value="${view.version()}">
+            <input type="hidden" name="shownJudgment" value="${view.shownJudgment()}">
         @else
             <input type="hidden" name="type" value="${view.subjectType()}">
             <input type="hidden" name="subject" value="${view.subjectId()}">

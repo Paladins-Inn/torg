@@ -406,6 +406,7 @@ public class ReportPagesController {
      * @param operative                   the id of the operative.
      * @param faction                     the faction named by the request, if any.
      * @param factionMismatchAcknowledged whether the commander approves the faction mismatch.
+     * @param shownDeclined               whether the page showed the registration as declined.
      * @param authentication              the signed in user.
      * @param request                     the request.
      * @param response                    the response.
@@ -418,6 +419,7 @@ public class ReportPagesController {
             @PathVariable final UUID operative,
             @RequestParam(required = false) final String faction,
             @RequestParam(defaultValue = "false") final boolean factionMismatchAcknowledged,
+            @RequestParam(defaultValue = "false") final boolean shownDeclined,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
@@ -425,7 +427,7 @@ public class ReportPagesController {
         // The owner confirms without reading the report: the narrow page offers the consent, and the service checks
         // who may confirm (ReportVisibility.canConfirm).
         return team(id, faction, false, authentication, request, response, model,
-                caller -> command.confirm(faction, id, operative, factionMismatchAcknowledged, caller));
+                caller -> command.confirm(faction, id, operative, factionMismatchAcknowledged, shownDeclined, caller));
     }
 
     /**
@@ -599,7 +601,7 @@ public class ReportPagesController {
         Report draft = base.toBuilder().name(blankToNull(input.name())).faction(faction)
                 .note(noteOf(input.note(), fieldErrors)).date(date).success(success).imageUrl(image.url())
                 .ced(Ceds.parse(input.ced(), fieldErrors, t))
-                .version(versionOf(input.version())).build();
+                .build();
         if (errors.isEmpty()) {
             try {
                 Report saved = save.apply(draft, input.historyEntry());
@@ -669,14 +671,6 @@ public class ReportPagesController {
 
     private static String tabOf(final String tab) {
         return "team".equals(tab) ? tab : "details";
-    }
-
-    private static Integer versionOf(final String version) {
-        try {
-            return version == null || version.isBlank() ? null : Integer.valueOf(version.strip());
-        } catch (NumberFormatException malformed) {
-            return null;
-        }
     }
 
     private static String blankToNull(final String value) {

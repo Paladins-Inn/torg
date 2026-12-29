@@ -151,8 +151,8 @@ A booking writes `Booked <xp> XP for world history <id>, balance <balance>` in t
 Each faction has an XP balance, a whole number that starts at `0` and never becomes negative.
 It lives in a table of its own with its own version, so that a change of the faction and a booking never conflict.
 Everybody sees the balances.
-`JUDGE`, `ORGA`, and `ADMIN` set a balance directly, from `0` to `10000000`; the change checks the version and writes
-the public history entry `Changed XP from <old> to <new>`.
+`JUDGE`, `ORGA`, and `ADMIN` set a balance directly, from `0` to `10000000`; the page sends back the
+balance that it showed, so a second submit or an unseen booking is refused. The change writes the public history entry `Changed XP from <old> to <new>`.
 
 === Visibility
 
@@ -277,10 +277,9 @@ It has the same rights as the web UI, and every timestamp is UTC.
 | GET /api/history/{id}/operatives | The operatives of the rows, filtered and paged. `ORGA`, `JUDGE`, `ADMIN`.
 |===
 
-The faction resource carries the XP balance in its representations (contract `factions-api.openapi.yaml`, version
-`1.2.0`).
-`GET /api/faction/{slug}/xp` reads the XP account of a faction with its version, and `PUT /api/faction/{slug}/xp` sets
-the balance for `JUDGE`, `ORGA`, and `ADMIN`.
+The faction resource carries the XP balance in its representations (contract `factions-api.openapi.yaml`).
+`GET /api/faction/{slug}/xp` reads the XP account of a faction, and `PUT /api/faction/{slug}/xp` sets
+the balance for `JUDGE`, `ORGA`, and `ADMIN`; `expectedBalance` names the balance that the caller read.
 
 == Decision Point Workflow
 

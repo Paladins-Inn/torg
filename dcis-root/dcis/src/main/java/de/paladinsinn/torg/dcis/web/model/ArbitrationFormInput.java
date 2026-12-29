@@ -9,9 +9,9 @@ import java.util.List;
 
 /**
  * The submitted fields of the form of an arbitration (ADR-060): the start form names the subject, the edit form the
- * version and the parties.
+ * parties.
  *
- * @param version      the version the user opened; {@code null} in the start form.
+ * @param shownJudgment the judgment that the arbitration had when the form was opened; blank for none (edit form).
  * @param name         the name of the arbitration.
  * @param claim        the statement of claim.
  * @param historyEntry the text of the history entry; blank for the default text (ADR-053).
@@ -25,7 +25,7 @@ import java.util.List;
  * @param newParty     the id of the user profile of a new party (edit form); blank for none.
  * @param newPartyRole the role of the new party (edit form).
  */
-public record ArbitrationFormInput(Integer version, String name, String claim, String historyEntry, String type,
+public record ArbitrationFormInput(String shownJudgment, String name, String claim, String historyEntry, String type,
                                    String subject, String first, String second, List<String> party,
                                    List<String> partyRole, String newParty, String newPartyRole) {
     /**

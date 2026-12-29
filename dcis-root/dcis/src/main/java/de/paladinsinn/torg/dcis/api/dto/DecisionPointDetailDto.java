@@ -16,7 +16,6 @@ import java.util.UUID;
  * A decision point with all its data and its rating (ADR-006, ADR-062). All timestamps are UTC.
  *
  * @param id               the id.
- * @param version          the stored version for optimistic locking.
  * @param name             the name.
  * @param shortDescription the short description.
  * @param longText         the world history as Markdown.
@@ -37,7 +36,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DecisionPointDetailDto(
         UUID id,
-        Integer version,
         String name,
         String shortDescription,
         String longText,

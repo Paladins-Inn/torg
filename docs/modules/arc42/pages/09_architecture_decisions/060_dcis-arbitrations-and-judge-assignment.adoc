@@ -162,9 +162,16 @@ The specification leaves these questions open:
   a conflict of interest`. The automatic assignment writes its error message. The arbitration-blocklist writes `Added
   user pair <id> and <id> to the arbitration-blocklist` or `Removed user pair <id> and <id> from the
   arbitration-blocklist`. The entries of the automatic assignment have no creator: they belong to the organisation.
-. **Concurrent changes.** An arbitration has a version for optimistic locking from the start. A change of an outdated
-  version answers `409` (`ConcurrentChangeException`). The changes of the arbitration-blocklist take no version: adding
-  a listed pair or removing a missing pair changes nothing.
+. **Concurrent changes.** The version for optimistic locking is internal ({adr-006}, {adr-020}).
+  * The last save of name and claim wins. Two saves at the same moment answer `409` (`ConcurrentChangeException`).
+  * The edit form sends the parties that it showed, and only the difference counts: a party that somebody else removed
+    does not come back. The form also sends the judgment that it showed. An arbitration that was concluded meanwhile
+    refuses the change.
+  * A judgment decides only what the caller saw: the page and the REST API send the claim, the parties, and the present
+    judgment. Another stored state answers `409`. So a second submit records nothing.
+  * The assignment by hand names the present judge that the caller saw. Another judge answers `409`.
+  * The changes of the arbitration-blocklist need no expected state: adding a listed pair or removing a missing pair
+    changes nothing.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: `Arbitration`, `ArbitrationParty`, `ArbitrationPartyRole`, `ArbitrationSubject`,
     `ArbitrationSubjectType`, `ArbitrationBlock`, `ArbitrationPolicy`, `JudgeAssignmentPolicy`, and the domain events.
@@ -219,6 +226,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| No JPA version reaches a user. The last save wins, and a judgment, an assignment by hand, and an edit after a judgment name the state that the caller saw.
 | 2026-12-28
 | The history entries of an arbitration follow the commit of the change and never prevent it ({adr-053}).
 | 2026-12-27

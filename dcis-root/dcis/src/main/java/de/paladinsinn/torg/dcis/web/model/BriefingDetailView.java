@@ -82,10 +82,11 @@ public record BriefingDetailView(
      * @param success         the localised success level of the personal rating; {@code null} if there is none or the
      *                        reader may not see it.
      * @param successText     the text of the personal rating; {@code null} like {@code success}.
+     * @param declined        whether the registration is declined; the confirmation sends it back.
      */
     public record TeamMember(ParticipantView tile, String operativeId, boolean canConfirm,
                              boolean needsAcknowledgement, boolean canDecline, boolean canUnregister,
-                             String success, String successText) {
+                             String success, String successText, boolean declined) {
     }
 
     /**

@@ -123,11 +123,11 @@ public class FactionPagesController {
 
     /**
      * Sets the XP balance of the faction (ADR-062): JUDGE, ORGA, and ADMIN; the use case checks the role, the range,
-     * and the version, and writes the history entry of the faction.
+     * and the expected balance, and writes the history entry of the faction.
      *
      * @param slug           the slug of the faction.
      * @param balance        the new balance.
-     * @param version        the version of the XP account the user opened; blank while nothing was booked.
+     * @param expectedBalance the balance that the page showed; a second submit is refused.
      * @param historyEntry   the text of the history entry.
      * @param authentication the signed in user.
      * @param request        the request.
@@ -139,7 +139,7 @@ public class FactionPagesController {
     public String changeXp(
             @PathVariable final String slug,
             @RequestParam(required = false) final String balance,
-            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final Integer expectedBalance,
             @RequestParam(required = false) final String historyEntry,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -152,7 +152,7 @@ public class FactionPagesController {
                 Map.of("balance", "f-xp-balance", "historyEntry", "f-xp-history"));
         try {
             int value = Integer.parseInt(balance == null ? "" : balance.strip());
-            xpCommand.change(slug, value, version, historyEntry, caller);
+            xpCommand.change(slug, value, expectedBalance, historyEntry, caller);
             return redirect(request, LIST_PATH + "/" + slug);
         } catch (NumberFormatException notANumber) {
             fieldErrors.addAll(List.of(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE)), t);

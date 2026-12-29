@@ -43,14 +43,13 @@ public interface DebriefCommand {
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the debrief.
-     * @param changes          the changed debrief; its version is the version the user opened ({@code null} skips
-     *                         the check).
+     * @param changes          the changed debrief; the last save wins.
      * @param historyEntry     the text of the history entry; {@code null} or blank for {@code Modified debrief}.
      * @param caller           the caller; the commander or a manager.
      * @return the changed debrief.
      * @throws DebriefNotFoundException       if the debrief does not exist, is deleted, or belongs to another faction.
      * @throws OperativeAccessDeniedException if the caller may not change the debrief.
-     * @throws ConcurrentChangeException      if the debrief has changed since the user opened it.
+     * @throws ConcurrentChangeException      if somebody else saves the debrief at the same moment.
      * @throws InvalidDebriefException        if the debrief violates the rules or names an operative that did not
      *                                        take part.
      */

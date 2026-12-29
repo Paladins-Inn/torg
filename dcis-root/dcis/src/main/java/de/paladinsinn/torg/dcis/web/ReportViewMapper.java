@@ -254,7 +254,8 @@ public class ReportViewMapper {
                 editActive && confirmed, debriefVisible,
                 debriefVisible ? debrief.getDescription() : null,
                 debriefVisible && stored != null ? successLabel(stored) : null,
-                successOptions(stored), base + "/team/" + tile.operative());
+                successOptions(stored), base + "/team/" + tile.operative(),
+                status == ParticipationStatus.DECLINED);
     }
 
     /**
@@ -323,7 +324,6 @@ public class ReportViewMapper {
         return new ReportFormView(frame, create, create ? list + "/new" : list + "/" + stored.getId() + "/edit",
                 create ? list : list + "/" + stored.getId(),
                 create ? null : stored.getId().toString(),
-                create || stored.getVersion() == null ? null : stored.getVersion().toString(),
                 commander, commanderUrl(frame, commanderId), values.name(), faction, noteOptions,
                 values.date(), successOptions(successOf(values.success())), historyEntry,
                 create ? null : list + "/" + stored.getId() + "/history", errors,
@@ -341,13 +341,13 @@ public class ReportViewMapper {
      */
     public ReportFormInput defaults(final String faction) {
         return new ReportFormInput(null, faction, null, time.today().toString(), OutcomeLevel.SUCCESS.name(), null,
-                null, Ceds.field(campaignCed.get()));
+                Ceds.field(campaignCed.get()));
     }
 
     private ReportFormInput inputOf(final Report report) {
         return new ReportFormInput(report.getName(), report.getFaction(),
                 report.getNote() == null ? null : report.getNote().toString(),
-                time.dateField(report.getDate()), report.getSuccess().name(), null, null, Ceds.field(report.getCed()));
+                time.dateField(report.getDate()), report.getSuccess().name(), null, Ceds.field(report.getCed()));
     }
 
     /**

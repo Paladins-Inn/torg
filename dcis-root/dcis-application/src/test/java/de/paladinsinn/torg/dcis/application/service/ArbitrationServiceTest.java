@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
@@ -360,12 +361,12 @@ class ArbitrationServiceTest {
         Arbitration changes = arbitration.toBuilder().name("SYN Renamed")
                 .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
 
-        Arbitration result = service.update(arbitration.getId(), changes, null, JUDGE);
+        Arbitration result = service.update(arbitration.getId(), changes, null, null, JUDGE);
 
         assertThat(result.getName()).isEqualTo("SYN Renamed");
         assertThat(result.partyIds()).containsExactly(CLAIMANT_ID, RESPONDENT_ID, WITNESS_ID);
         assertThat(savedEntry().getData()).isEqualTo("Modified arbitration");
-        assertThat(service.update(arbitration.getId(), changes.toBuilder().version(null).build(), null, ADMIN)
+        assertThat(service.update(arbitration.getId(), changes.toBuilder().version(null).build(), null, null, ADMIN)
                 .getName()).isEqualTo("SYN Renamed");
     }
 
@@ -376,7 +377,7 @@ class ArbitrationServiceTest {
                 .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
         when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
 
-        Arbitration result = service.update(arbitration.getId(), changes, null, ADMIN);
+        Arbitration result = service.update(arbitration.getId(), changes, null, null, ADMIN);
 
         assertThat(result.getJudge()).isNull();
         assertThat(savedEntry().getData()).isEqualTo(
@@ -390,9 +391,9 @@ class ArbitrationServiceTest {
         Arbitration withoutJudge = stored(arbitration().toBuilder().judge(null).build());
         when(assignment.isBarred(any(), any())).thenReturn(true);
 
-        service.update(arbitration.getId(), arbitration.toBuilder().name("SYN Renamed").build(), null, JUDGE);
+        service.update(arbitration.getId(), arbitration.toBuilder().name("SYN Renamed").build(), null, null, JUDGE);
         service.update(withoutJudge.getId(), withoutJudge.toBuilder()
-                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, ADMIN);
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, null, ADMIN);
 
         verify(assignment, never()).isBarred(any(), any());
         assertThat(events.published).isEmpty();
@@ -405,7 +406,7 @@ class ArbitrationServiceTest {
         when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
 
         Arbitration result = service.update(arbitration.getId(), arbitration.toBuilder()
-                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, ADMIN);
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, null, ADMIN);
 
         assertThat(result.getJudge()).isNull();
         assertThat(result.partyIds()).contains(WITNESS_ID);
@@ -417,9 +418,9 @@ class ArbitrationServiceTest {
         profileStore.put(JUDGE_ID, profileStore.get(JUDGE_ID).toBuilder().deleted(NOW).build());
         OperativeCaller judgeWithoutProfile = new OperativeCaller("syn-judge-x", Set.of("JUDGE"));
 
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, JUDGE))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, null, JUDGE))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", shown(arbitration), null, JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.addBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
@@ -436,12 +437,12 @@ class ArbitrationServiceTest {
                 .party(ArbitrationParty.of(unknown, ArbitrationPartyRole.EXPERT))
                 .party(ArbitrationParty.of(null, ArbitrationPartyRole.OTHER)).build();
 
-        assertThatThrownBy(() -> service.update(arbitration.getId(), changes, null, JUDGE))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), changes, null, null, JUDGE))
                 .satisfies(failure -> assertThat(violations(failure)).containsExactly(
                         Violation.of("claim", Violation.REQUIRED),
                         Violation.of("parties", Violation.REQUIRED),
                         Violation.of("parties", UserProfilePolicy.UNKNOWN_USER, unknown)));
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, ServiceFixtures.tooLongEntry(),
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, ServiceFixtures.tooLongEntry(),
                 JUDGE)).isInstanceOf(InvalidArbitrationException.class);
         verify(persistence, never()).save(any());
     }
@@ -450,36 +451,85 @@ class ArbitrationServiceTest {
     void otherJudgesPartiesAndStrangersDoNotEdit() {
         Arbitration arbitration = stored(arbitration());
 
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, OTHER_JUDGE))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, OTHER_JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, CLAIMANT))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, CLAIMANT))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, STRANGER))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, STRANGER))
                 .isInstanceOf(ArbitrationNotFoundException.class);
         // A former judge without the role JUDGE reads the arbitration no more, so it answers like a missing one.
         OperativeCaller formerJudge = new OperativeCaller("syn-former-judge", Set.of("HANDLER"), JUDGE_ID);
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, formerJudge))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, formerJudge))
                 .isInstanceOf(ArbitrationNotFoundException.class);
     }
 
+    /** The version of the change has no effect: the last save wins (ADR-060). */
     @Test
-    void aChangedArbitrationIsNotOverwritten() {
+    void theLastSaveWins() {
         Arbitration arbitration = stored(arbitration());
 
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration.toBuilder().version(1).build(), null,
-                JUDGE)).isInstanceOfSatisfying(ConcurrentChangeException.class, conflict -> {
+        assertThat(service.update(arbitration.getId(), arbitration.toBuilder().version(1).name("SYN Later").build(),
+                null, null, JUDGE).getName()).isEqualTo("SYN Later");
+    }
+
+    @Test
+    void aFormDoesNotBringBackAPartyThatSomebodyElseRemoved() {
+        Arbitration arbitration = stored(arbitration());
+        // The form showed the claimant, the respondent, and a witness who is no party any more; it adds nobody,
+        // removes the respondent, and does not know the party that somebody else added.
+        UUID added = ORGA_ID;
+        Arbitration present = stored(arbitration.toBuilder()
+                .party(ArbitrationParty.of(added, ArbitrationPartyRole.OTHER)).build());
+        Arbitration changes = arbitration.toBuilder().clearParties()
+                .party(ArbitrationParty.of(CLAIMANT_ID, ArbitrationPartyRole.OTHER))
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build();
+
+        Arbitration result = service.update(present.getId(), changes, new ArbitrationShown(null,
+                Set.of(CLAIMANT_ID, RESPONDENT_ID, WITNESS_ID), null), null, ADMIN);
+
+        assertThat(result.partyIds()).containsExactlyInAnyOrder(CLAIMANT_ID, added);
+        assertThat(result.getParties()).filteredOn(party -> party.getProfile().equals(CLAIMANT_ID)).singleElement()
+                .extracting(ArbitrationParty::getRole).isEqualTo(ArbitrationPartyRole.OTHER);
+    }
+
+    @Test
+    void nobodyChangesAnArbitrationThatWasConcludedUnseen() {
+        Arbitration open = arbitration();
+        Arbitration concluded = stored(open.conclude("SYN judgment", CLOCK));
+
+        assertThatThrownBy(() -> service.update(concluded.getId(), concluded, shown(open), null, JUDGE))
+                .isInstanceOfSatisfying(ConcurrentChangeException.class, conflict -> {
                     assertThat(conflict.getType()).isEqualTo(HistoryOwnerType.ARBITRATION);
-                    assertThat(conflict.getId()).isEqualTo(arbitration.getId());
+                    assertThat(conflict.getId()).isEqualTo(concluded.getId());
                 });
+        assertThat(service.update(concluded.getId(), concluded, shown(concluded), null, JUDGE)).isNotNull();
+    }
+
+    /** A judgment decides exactly what the page showed, so a double submit records it once (ADR-060). */
+    @Test
+    void aJudgmentAboutAnUnseenStateIsRefused() {
+        Arbitration arbitration = stored(arbitration().toBuilder().claim("SYN line\nSYN next").build());
+        Set<UUID> parties = arbitration.partyIds();
+
+        for (ArbitrationShown unseen : List.of(new ArbitrationShown("SYN other", parties, null),
+                new ArbitrationShown(arbitration.getClaim(), Set.of(CLAIMANT_ID), null),
+                new ArbitrationShown(arbitration.getClaim(), parties, "SYN judgment"), ArbitrationShown.NOTHING)) {
+            assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", unseen, null, JUDGE))
+                    .isInstanceOf(ConcurrentChangeException.class);
+        }
+        ArbitrationShown form = new ArbitrationShown("SYN line\r\nSYN next", parties, "");
+        stored(service.conclude(arbitration.getId(), "SYN", form, null, JUDGE));
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", form, null, JUDGE))
+                .isInstanceOf(ConcurrentChangeException.class);
     }
 
     @Test
     void missingAndDeletedArbitrationsAreNotEdited() {
         Arbitration deleted = stored(arbitration().toBuilder().deleted(NOW).build());
 
-        assertThatThrownBy(() -> service.update(deleted.getId(), deleted, null, ADMIN))
+        assertThatThrownBy(() -> service.update(deleted.getId(), deleted, null, null, ADMIN))
                 .isInstanceOf(ArbitrationNotFoundException.class);
-        assertThatThrownBy(() -> service.update(UUID.randomUUID(), deleted, null, ADMIN))
+        assertThatThrownBy(() -> service.update(UUID.randomUUID(), deleted, null, null, ADMIN))
                 .isInstanceOf(ArbitrationNotFoundException.class);
     }
 
@@ -489,14 +539,14 @@ class ArbitrationServiceTest {
     void theJudgmentConcludesTheArbitrationOnce() {
         Arbitration arbitration = stored(arbitration());
 
-        Arbitration result = service.conclude(arbitration.getId(), "  SYN judgment ", 2, null, JUDGE);
+        Arbitration result = service.conclude(arbitration.getId(), "  SYN judgment ", shown(arbitration), null, JUDGE);
 
         assertThat(result.isConcluded()).isTrue();
         assertThat(result.getJudgment()).isEqualTo("SYN judgment");
         assertThat(savedEntry().getData()).isEqualTo("Concluded arbitration");
         assertThat(events.published).isEmpty();
 
-        Arbitration replaced = service.conclude(arbitration.getId(), "SYN corrected", null, null, ADMIN);
+        Arbitration replaced = service.conclude(arbitration.getId(), "SYN corrected", shown(result), null, ADMIN);
 
         assertThat(replaced.getJudgment()).isEqualTo("SYN corrected");
         assertThat(savedEntry().getData()).isEqualTo("Modified arbitration");
@@ -507,17 +557,17 @@ class ArbitrationServiceTest {
     void aJudgmentIsMandatoryAndLimited() {
         Arbitration arbitration = stored(arbitration());
 
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), null, null, null, JUDGE))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), null, shown(arbitration), null, JUDGE))
                 .satisfies(failure -> assertThat(violations(failure))
                         .containsExactly(Violation.of("judgment", Violation.REQUIRED)));
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), " ", null, null, JUDGE))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), " ", shown(arbitration), null, JUDGE))
                 .satisfies(failure -> assertThat(violations(failure))
                         .containsExactly(Violation.of("judgment", Violation.REQUIRED)));
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, ServiceFixtures.tooLongEntry(),
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", shown(arbitration), ServiceFixtures.tooLongEntry(),
                 JUDGE)).isInstanceOf(InvalidArbitrationException.class);
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", 7, null, JUDGE))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", ArbitrationShown.NOTHING, null, JUDGE))
                 .isInstanceOf(ConcurrentChangeException.class);
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", null, null, CLAIMANT))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN", shown(arbitration), null, CLAIMANT))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThat(events.published).isEmpty();
     }
@@ -619,7 +669,7 @@ class ArbitrationServiceTest {
     void anAdminAssignsAJudgeByHand() {
         Arbitration arbitration = stored(arbitration().toBuilder().judge(null).build());
 
-        Arbitration result = service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, 2, ADMIN);
+        Arbitration result = service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, arbitration.getJudge(), ADMIN);
 
         assertThat(result.getJudge()).isEqualTo(OTHER_JUDGE_ID);
         assertThat(result.getJudgeAssignedAt()).isEqualTo(NOW);
@@ -634,7 +684,7 @@ class ArbitrationServiceTest {
     void assigningThePrecedingJudgeAgainChangesNothing() {
         Arbitration arbitration = stored(arbitration());
 
-        assertThat(service.assignJudge(arbitration.getId(), JUDGE_ID, null, ADMIN)).isSameAs(arbitration);
+        assertThat(service.assignJudge(arbitration.getId(), JUDGE_ID, JUDGE_ID, ADMIN)).isSameAs(arbitration);
         verify(persistence, never()).save(any());
     }
 
@@ -643,7 +693,8 @@ class ArbitrationServiceTest {
         Arbitration arbitration = stored(arbitration());
         when(assignment.isBarred(arbitration, OTHER_JUDGE_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, null, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID,
+                arbitration.getJudge(), ADMIN))
                 .isInstanceOf(ArbitrationJudgeConflictException.class)
                 .hasMessageNotContaining(OTHER_JUDGE_ID.toString());
         verify(assignment).isBarred(eq(arbitration), eq(OTHER_JUDGE_ID));
@@ -656,17 +707,21 @@ class ArbitrationServiceTest {
 
         assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, null, JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, 9, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, UUID.randomUUID(), ADMIN))
                 .isInstanceOf(ConcurrentChangeException.class);
-        assertThatThrownBy(() -> service.assignJudge(concluded.getId(), OTHER_JUDGE_ID, null, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(concluded.getId(), OTHER_JUDGE_ID,
+                concluded.getJudge(), ADMIN))
                 .satisfies(failure -> assertThat(violations(failure))
                         .containsExactly(Violation.of("judge", ArbitrationPolicy.CONCLUDED)));
-        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), WITNESS_ID, null, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), WITNESS_ID,
+                arbitration.getJudge(), ADMIN))
                 .satisfies(failure -> assertThat(violations(failure))
                         .containsExactly(Violation.of("judge", ArbitrationPolicy.NOT_A_JUDGE)));
-        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), null, null, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), null,
+                arbitration.getJudge(), ADMIN))
                 .isInstanceOf(InvalidArbitrationException.class);
-        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), UUID.randomUUID(), null, ADMIN))
+        assertThatThrownBy(() -> service.assignJudge(arbitration.getId(), UUID.randomUUID(),
+                arbitration.getJudge(), ADMIN))
                 .isInstanceOf(InvalidArbitrationException.class);
         assertThatThrownBy(() -> service.assignJudge(UUID.randomUUID(), OTHER_JUDGE_ID, null, ADMIN))
                 .isInstanceOf(ArbitrationNotFoundException.class);
@@ -766,7 +821,7 @@ class ArbitrationServiceTest {
         Arbitration arbitration = stored(arbitration());
 
         Arbitration result = service.update(arbitration.getId(),
-                arbitration.toBuilder().name("SYN Renamed").build(), null, JUDGE);
+                arbitration.toBuilder().name("SYN Renamed").build(), null, null, JUDGE);
 
         ArbitrationEvent event = EventAsserts.assertEvent(events.single(ArbitrationEvent.class), DcisChange.UPDATED,
                 JUDGE_ID, null, HistoryEntries.change(HistoryOwner.of(result), HistoryAction.MODIFIED));
@@ -780,7 +835,7 @@ class ArbitrationServiceTest {
         when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
 
         service.update(arbitration.getId(), arbitration.toBuilder()
-                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, ADMIN);
+                .party(ArbitrationParty.of(WITNESS_ID, ArbitrationPartyRole.WITNESS)).build(), null, null, ADMIN);
 
         assertThat(events.history(ArbitrationEvent.class)).hasSize(2);
         EventAsserts.assertEvent(events.history(ArbitrationEvent.class).get(0), DcisChange.UPDATED,
@@ -796,8 +851,8 @@ class ArbitrationServiceTest {
     void theFirstJudgmentPublishesAConcludedEventAndALaterOneAnUpdatedEvent() {
         Arbitration arbitration = stored(arbitration());
 
-        Arbitration first = service.conclude(arbitration.getId(), "SYN judgment", null, " SYN text ", JUDGE);
-        Arbitration second = service.conclude(arbitration.getId(), "SYN corrected", null, null, ADMIN);
+        Arbitration first = service.conclude(arbitration.getId(), "SYN judgment", shown(arbitration), " SYN text ", JUDGE);
+        Arbitration second = service.conclude(arbitration.getId(), "SYN corrected", shown(first), null, ADMIN);
 
         assertThat(events.history(ArbitrationEvent.class)).hasSize(2);
         ArbitrationEvent concluded = EventAsserts.assertEvent(events.history(ArbitrationEvent.class).get(0),
@@ -850,7 +905,7 @@ class ArbitrationServiceTest {
     void assigningAJudgeByHandPublishesAJudgeAssignedEvent() {
         Arbitration arbitration = stored(arbitration().toBuilder().judge(null).build());
 
-        Arbitration result = service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, 2, ADMIN);
+        Arbitration result = service.assignJudge(arbitration.getId(), OTHER_JUDGE_ID, arbitration.getJudge(), ADMIN);
 
         ArbitrationEvent event = EventAsserts.assertEvent(events.single(ArbitrationEvent.class),
                 DcisChange.JUDGE_ASSIGNED, ArbitrationFixtures.ADMIN_ID, null,
@@ -883,11 +938,16 @@ class ArbitrationServiceTest {
     void useCasesThatChangeNothingPublishNoEvent() {
         Arbitration arbitration = stored(arbitration());
 
-        service.assignJudge(arbitration.getId(), JUDGE_ID, null, ADMIN);
+        service.assignJudge(arbitration.getId(), JUDGE_ID, JUDGE_ID, ADMIN);
         service.removeBlock(arbitration.getId(), CLAIMANT_ID, RESPONDENT_ID, ADMIN);
         service.delete(UUID.randomUUID(), ADMIN);
         service.restore(arbitration.getId(), JUDGE);
 
         assertThat(events.all).isEmpty();
+    }
+
+    /** What a page shows of the stored arbitration. */
+    private static ArbitrationShown shown(final Arbitration arbitration) {
+        return new ArbitrationShown(arbitration.getClaim(), arbitration.partyIds(), arbitration.getJudgment());
     }
 }

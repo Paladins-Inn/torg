@@ -23,7 +23,8 @@
 
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-        @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        <%-- The rating that the form showed, so a second submit or an unseen rating is refused. --%>
+        @for(var entry : view.expectedXp().entrySet())<input type="hidden" name="expectedXp.${entry.getKey()}" value="${entry.getValue()}">@endfor
         <div class="table-responsive mb-3">
             <table class="table table-sm align-middle w-auto">
                 <caption class="visually-hidden">${t.text("decision-point.awards")}</caption>

@@ -40,19 +40,21 @@ public interface ArbitrationCommand {
      * Changes name, claim, and parties of an arbitration; subject, judge, judgment, and blocklist stay.
      *
      * @param id           the id of the arbitration.
-     * @param changes      the changed arbitration; its version is the version the user opened ({@code null} skips the
-     *                     check).
+     * @param changes      the changed arbitration; the last save wins.
+     * @param shown        the parties and the judgment that the form showed; {@code null} if the caller sends the
+     *                     complete new state.
      * @param historyEntry the text of the history entry; {@code null} or blank for {@code Modified arbitration}.
      * @param caller       the caller: the preceding judge or an admin.
      * @return the changed arbitration.
      * @throws ArbitrationNotFoundException  if the arbitration does not exist, is deleted, or the caller may not see
      *                                       it.
      * @throws OperativeAccessDeniedException if the caller may not change the arbitration.
-     * @throws ConcurrentChangeException      if the arbitration has changed since the user opened it.
+     * @throws ConcurrentChangeException      if the arbitration was concluded, or got another judgment, since the
+     *                                        user opened the form.
      * @throws InvalidArbitrationException    if the arbitration violates the rules or a party is no known user
      *                                        profile.
      */
-    Arbitration update(UUID id, Arbitration changes, String historyEntry, OperativeCaller caller);
+    Arbitration update(UUID id, Arbitration changes, ArbitrationShown shown, String historyEntry, OperativeCaller caller);
 
     /**
      * Records the judgment; the arbitration is concluded afterwards. A judgment is text only: it changes no other data
@@ -60,7 +62,8 @@ public interface ArbitrationCommand {
      *
      * @param id           the id of the arbitration.
      * @param judgment     the judgment; mandatory.
-     * @param version      the version the user opened; {@code null} skips the check.
+     * @param shown        the claim, the parties, and the judgment that the caller decides about. A second submit of the
+     *                     same form is refused.
      * @param historyEntry the text of the history entry; {@code null} or blank for {@code Concluded arbitration}, or
      *                     {@code Modified arbitration} for a replaced judgment.
      * @param caller       the caller: the preceding judge or an admin.
@@ -68,10 +71,11 @@ public interface ArbitrationCommand {
      * @throws ArbitrationNotFoundException  if the arbitration does not exist, is deleted, or the caller may not see
      *                                       it.
      * @throws OperativeAccessDeniedException if the caller may not change the arbitration.
-     * @throws ConcurrentChangeException      if the arbitration has changed since the user opened it.
+     * @throws ConcurrentChangeException      if the arbitration has not the claim, the parties, or the judgment that
+     *                                        the caller saw.
      * @throws InvalidArbitrationException    if the judgment is missing or too long.
      */
-    Arbitration conclude(UUID id, String judgment, Integer version, String historyEntry, OperativeCaller caller);
+    Arbitration conclude(UUID id, String judgment, ArbitrationShown shown, String historyEntry, OperativeCaller caller);
 
     /**
      * Deletes an arbitration (soft delete). Does nothing if the arbitration does not exist, is deleted already, or the
@@ -100,17 +104,17 @@ public interface ArbitrationCommand {
      *
      * @param id      the id of the arbitration.
      * @param judge   the id of the user profile of the judge.
-     * @param version the version the user opened; {@code null} skips the check.
+     * @param expected the preceding judge that the caller saw; {@code null} for an arbitration without a judge.
      * @param caller  the caller: an admin.
      * @return the changed arbitration.
      * @throws ArbitrationNotFoundException       if the arbitration does not exist, is deleted, or the caller may not
      *                                            see it.
      * @throws OperativeAccessDeniedException      if the caller is no admin.
-     * @throws ConcurrentChangeException           if the arbitration has changed since the user opened it.
+     * @throws ConcurrentChangeException           if another judge than the expected one presides.
      * @throws InvalidArbitrationException         if the arbitration is concluded, or the profile is no active judge.
      * @throws ArbitrationJudgeConflictException  if the judge is barred from the arbitration.
      */
-    Arbitration assignJudge(UUID id, UUID judge, Integer version, OperativeCaller caller);
+    Arbitration assignJudge(UUID id, UUID judge, UUID expected, OperativeCaller caller);
 
     /**
      * Adds a pair of parties to the arbitration-blocklist of the arbitration; a pair that is listed already stays.

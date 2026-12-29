@@ -114,7 +114,7 @@ class DateFieldsPagesControllerTest {
     private static MissionFormInput mission(final String start, final String months, final String weeks,
                                             final String days) {
         return new MissionFormInput("SYN Mission", null, start, null, true, null, null, null, null, List.of(HOME),
-                null, null, null, null, null, months, weeks, days, null);
+                null, null, null, null, null, null, months, weeks, days, null);
     }
 
     private Mission createdMission() {
@@ -165,7 +165,7 @@ class DateFieldsPagesControllerTest {
     @Test
     void anOlderCallerWithoutThePickerSendsTheIsoPeriod() {
         missions().create(new MissionFormInput("SYN Mission", null, "2027-01-01", "P3M", true, null, null, null,
-                null, List.of(HOME), null, null), authentication, request, response, model);
+                null, List.of(HOME), null), authentication, request, response, model);
 
         assertThat(createdMission().getPeriod()).isEqualTo(Period.ofMonths(3));
     }
@@ -196,7 +196,7 @@ class DateFieldsPagesControllerTest {
     @Test
     void thePublishDateAndTheStartOfANoteAreMidnightOfTheirDays() {
         notes().create(new NoteFormInput("Rumour", List.of(HOME), "Heard", null, "2027-01-01", "2027-01-02", "P1W",
-                null, null, null), authentication, request, response, model);
+                null, null), authentication, request, response, model);
 
         ArgumentCaptor<NoteToOperatives> created = ArgumentCaptor.forClass(NoteToOperatives.class);
         verify(noteCommand).create(created.capture(), any(), eq(ORGA));
@@ -207,7 +207,7 @@ class DateFieldsPagesControllerTest {
     @Test
     void aMalformedDateOfANoteIsRefused() {
         notes().create(new NoteFormInput("Rumour", List.of(HOME), "Heard", null, "2027-01-01T10:30", "", "P1W",
-                null, null, null), authentication, request, response, model);
+                null, null), authentication, request, response, model);
 
         verify(noteCommand, never()).create(any(), any(), any());
         assertThat(response.getStatus()).isEqualTo(422);
@@ -248,7 +248,7 @@ class DateFieldsPagesControllerTest {
 
     @Test
     void theDateOfAReportIsMidnightOfTheDay() {
-        reports().create(HOME, new ReportFormInput("Raid", HOME, null, "2027-01-01", "GOOD", null, null, null),
+        reports().create(HOME, new ReportFormInput("Raid", HOME, null, "2027-01-01", "GOOD", null, null),
                 authentication, request, response, model);
 
         ArgumentCaptor<Report> created = ArgumentCaptor.forClass(Report.class);
@@ -258,7 +258,7 @@ class DateFieldsPagesControllerTest {
 
     @Test
     void aMissingDateOfAReportIsRefused() {
-        reports().create(HOME, new ReportFormInput("Raid", HOME, null, " ", "GOOD", null, null, null), authentication,
+        reports().create(HOME, new ReportFormInput("Raid", HOME, null, " ", "GOOD", null, null), authentication,
                 request, response, model);
 
         verify(reportCommand, never()).create(any(), any(), any());

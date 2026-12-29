@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The factions for which a commander runs missions and notes to operatives: the form of the owner and the admins, or
@@ -13,8 +14,8 @@ import java.util.List;
  *
  * @param editable whether the viewer may change the choice.
  * @param url      the target of the form.
- * @param version  the version of the profile, sent back by the form.
+ * @param shown    the factions that were stored when the form was opened, sent back hidden.
  * @param choices  all factions with the stored ones checked if the viewer edits; only the chosen ones otherwise.
  */
-public record CommanderFactionsView(boolean editable, String url, Integer version, List<FactionChoice> choices) {
+public record CommanderFactionsView(boolean editable, String url, Set<String> shown, List<FactionChoice> choices) {
 }

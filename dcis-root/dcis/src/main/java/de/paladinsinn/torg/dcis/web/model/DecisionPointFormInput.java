@@ -12,7 +12,9 @@ import java.util.List;
 /**
  * The submitted fields of the form of a decision point (ADR-062).
  *
- * @param version          the version of the opened decision point; {@code null} for a new one.
+ * @param shownRated       whether the form showed the decision point as rated; {@code null} for a new one.
+ * @param shownFactions    the slugs of the factions that the form showed as assigned; a faction that somebody else
+ *         removed meanwhile does not come back.
  * @param name             the name.
  * @param shortDescription the short description.
  * @param longText         the world history as Markdown.
@@ -25,7 +27,7 @@ import java.util.List;
  * @param historyEntry     the text of the history entry.
  * @param ced              the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
-public record DecisionPointFormInput(Integer version, String name, String shortDescription, String longText,
+public record DecisionPointFormInput(Boolean shownRated, List<String> shownFactions, String name, String shortDescription, String longText,
                                      String image, MultipartFile imageFile,
                                      Boolean removeImage, String earliestStart, String target, List<String> factions,
                                      String historyEntry, String ced) {

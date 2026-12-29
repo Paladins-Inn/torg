@@ -16,7 +16,6 @@ import java.util.UUID;
  * A single mission (ADR-006). All timestamps are UTC.
  *
  * @param id                         the id.
- * @param version                    the stored version; a change sends it back for optimistic locking.
  * @param name                       the name.
  * @param description                the description.
  * @param factions                   the slugs of the factions (tenants) the mission is assigned to, sorted.
@@ -38,7 +37,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record MissionDetailDto(
         UUID id,
-        Integer version,
         String name,
         String description,
         List<String> factions,

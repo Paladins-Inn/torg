@@ -10,9 +10,10 @@ import java.util.Map;
 /**
  * The rating of a decision point (ADR-006, ADR-062).
  *
- * @param version      the version of the decision point the caller read; {@code null} skips the check.
  * @param xp           the XP per faction slug.
+ * @param expectedXp   the XP per faction slug of the rating that the caller read; {@code null} or empty for a decision
+ *                     point without a rating. Another stored rating is refused.
  * @param historyEntry the text of the history entry of the decision point; {@code null} or blank for the default.
  */
-public record DecisionPointRatingDto(Integer version, Map<String, Integer> xp, String historyEntry) {
+public record DecisionPointRatingDto(Map<String, Integer> xp, Map<String, Integer> expectedXp, String historyEntry) {
 }

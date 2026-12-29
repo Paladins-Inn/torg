@@ -298,12 +298,6 @@ public class ReportService implements ReportQuery, ReportCommand {
         log.debug("Changing report. report={}, caller={}", id, caller.logId());
         Report stored = requireActive(requestedFaction, id);
         authorizeEdit(stored, caller);
-        if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
-            log.info("Report not changed: changed by another user. report={}, expected={}, actual={}",
-                    id, changes.getVersion(), stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.REPORT, id, changes.getVersion(),
-                    stored.getVersion());
-        }
 
         Report toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
         validate(toSave, historyEntry, caller, stored.getImageUrl());
@@ -388,7 +382,8 @@ public class ReportService implements ReportQuery, ReportCommand {
     @Override
     public Report confirm(
             final String requestedFaction, final UUID report, final UUID operative,
-            final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
+            final boolean factionMismatchAcknowledged, final boolean expectedDeclined,
+            final OperativeCaller caller) {
         log.debug("Confirming report registration. report={}, operative={}, caller={}",
                 report, operative, caller.logId());
         Report stored = requirePartyOrReader(requestedFaction, report, operative, caller);
@@ -412,6 +407,11 @@ public class ReportService implements ReportQuery, ReportCommand {
         if (confirmed) {
             // Nothing to confirm: a confirmed registration needs no acknowledgement again.
             return forCaller(stored, operative, caller);
+        }
+        if (declined != expectedDeclined) {
+            // Nobody lifts a decline without having seen it.
+            log.info("Registration not confirmed: the status changed. report={}, operative={}", report, operative);
+            throw new ConcurrentChangeException(HistoryOwnerType.REPORT, report);
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,

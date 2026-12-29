@@ -31,6 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -162,8 +163,13 @@ class ArbitrationWebIT {
         return LIST + "/" + id;
     }
 
-    private int version() {
-        return arbitrations.findById(id).orElseThrow().getVersion();
+    /** The hidden fields of the page: what it shows of the stored arbitration. */
+    private MockHttpServletRequestBuilder shown(final MockHttpServletRequestBuilder form) {
+        Arbitration present = arbitrations.findById(id).orElseThrow();
+        present.partyIds().forEach(party -> form.param("shownParties", party.toString()));
+        return form.param("shownClaim", present.getClaim())
+                .param("shownJudgment", present.getJudgment() == null ? "" : present.getJudgment())
+                .param("shownJudge", present.getJudge() == null ? "" : present.getJudge().toString());
     }
 
     @Test
@@ -263,11 +269,10 @@ class ArbitrationWebIT {
         mvc.perform(post(detail() + "/edit").with(as(otherJudge)).with(csrf()).param("name", "x"))
                 .andExpect(status().isForbidden());
 
-        int stale = version();
         mvc.perform(get(detail() + "/edit").with(as(judge)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"version\" value=\"" + stale + "\"")));
-        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf()).param("version", String.valueOf(stale))
+                .andExpect(content().string(not(containsString("name=\"version\""))));
+        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf())
                         .param("name", "SYN Renamed").param("claim", "Changed claim.")
                         .param("party", claimant.getId().toString(), respondent.getId().toString())
                         .param("partyRole", "CLAIMANT", "RESPONDENT")
@@ -276,25 +281,45 @@ class ArbitrationWebIT {
         Arbitration renamed = arbitrations.findById(id).orElseThrow();
         assertThat(renamed.getName()).isEqualTo("SYN Renamed");
         assertThat(renamed.isParty(stranger.getId())).isTrue();
-        // The form of the old version does not overwrite the change.
-        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf()).param("version", String.valueOf(stale))
-                        .param("name", "SYN Stale").param("claim", "Stale.")
-                        .param("party", claimant.getId().toString()).param("partyRole", "CLAIMANT"))
-                .andExpect(Toasts.redirect(detail(), "arbitration-conflict"));
-        assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo("SYN Renamed");
+        // The last save wins, but the older form does not remove the party that somebody else added meanwhile.
+        mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf())
+                        .param("name", "SYN Later").param("claim", "Later claim.")
+                        .param("party", claimant.getId().toString(), respondent.getId().toString())
+                        .param("partyRole", "CLAIMANT", "RESPONDENT"))
+                .andExpect(Toasts.redirect(detail(), "arbitration-saved"));
+        assertThat(arbitrations.findById(id).orElseThrow().getName()).isEqualTo("SYN Later");
+        assertThat(arbitrations.findById(id).orElseThrow().isParty(stranger.getId())).isTrue();
 
-        mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
-                        String.valueOf(version())).param("judgment", " "))
+        String page = mvc.perform(get(detail()).with(as(judge))).andReturn().getResponse().getContentAsString();
+        assertThat(page).doesNotContain("name=\"version\"")
+                .contains("name=\"shownClaim\" value=\"Later claim.\"", "name=\"shownParties\" value=\"" + stranger.getId());
+        // A judgment about an older claim is refused.
+        mvc.perform(shown(post(detail() + "/conclude")).with(as(judge)).with(csrf()).param("judgment", "SYN unseen.")
+                        .with(request -> {
+                            request.setParameter("shownClaim", "Changed claim.");
+                            return request;
+                        }))
+                .andExpect(Toasts.redirect(detail(), "arbitration-conflict"));
+        assertThat(arbitrations.findById(id).orElseThrow().isConcluded()).isFalse();
+
+        mvc.perform(shown(post(detail() + "/conclude")).with(as(judge)).with(csrf()).param("judgment", " "))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("aria-invalid=\"true\"")));
-        mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf()).param("version",
-                        String.valueOf(version())).param("judgment", "SYN judgment."))
+        mvc.perform(shown(post(detail() + "/conclude")).with(as(judge)).with(csrf()).param("judgment", "SYN judgment."))
                 .andExpect(Toasts.redirect(detail(), "arbitration-concluded"));
         assertThat(arbitrations.findById(id).orElseThrow().isConcluded()).isTrue();
+        // The second submit of the same form showed an open arbitration.
+        mvc.perform(shown(post(detail() + "/conclude")).with(as(judge)).with(csrf()).param("judgment", "SYN twice.")
+                        .with(request -> {
+                            request.setParameter("shownJudgment", "");
+                            return request;
+                        }))
+                .andExpect(Toasts.redirect(detail(), "arbitration-conflict"));
+        assertThat(arbitrations.findById(id).orElseThrow().getJudgment()).isEqualTo("SYN judgment.");
         mvc.perform(get(LIST).with(as(judge)))
-                .andExpect(content().string(not(containsString("SYN Renamed"))));
+                .andExpect(content().string(not(containsString("SYN Later"))));
         mvc.perform(get(LIST).queryParam("includeConcluded", "true").with(as(judge)))
-                .andExpect(content().string(containsString("SYN Renamed")));
+                .andExpect(content().string(containsString("SYN Later")));
     }
 
     @Test
@@ -304,12 +329,16 @@ class ArbitrationWebIT {
                 .andExpect(content().string(containsString(detail() + "/judge")))
                 .andExpect(content().string(containsString("id=\"dcis-delete-modal\"")));
         // A judge who is a party is barred; the toast names no reason.
-        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
-                        .param("judge", respondent.getId().toString()).param("version", String.valueOf(version())))
+        mvc.perform(shown(post(detail() + "/judge")).with(as(admin)).with(csrf())
+                        .param("judge", respondent.getId().toString()))
                 .andExpect(Toasts.redirect(detail(), "arbitration-judge-conflict"));
-        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf())
-                        .param("judge", otherJudge.getId().toString()).param("version", String.valueOf(version())))
+        mvc.perform(shown(post(detail() + "/judge")).with(as(admin)).with(csrf())
+                        .param("judge", otherJudge.getId().toString()))
                 .andExpect(Toasts.redirect(detail(), "arbitration-judge-assigned"));
+        // The page of this admin showed another judge.
+        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf()).param("shownJudge", judge.getId().toString())
+                        .param("judge", judge.getId().toString()))
+                .andExpect(Toasts.redirect(detail(), "arbitration-conflict"));
         assertThat(arbitrations.findById(id).orElseThrow().getJudge()).isEqualTo(otherJudge.getId());
         mvc.perform(post(detail() + "/judge").with(as(judge)).with(csrf())
                         .param("judge", judge.getId().toString()))
@@ -335,15 +364,14 @@ class ArbitrationWebIT {
     @Test
     void refusedFormsNameTheirErrorsAtTheFields() throws Exception {
         String edit = mvc.perform(post(detail() + "/edit").with(as(judge)).with(csrf())
-                        .param("version", String.valueOf(version())).param("name", "").param("claim", "")
+                        .param("name", "").param("claim", "")
                         .param("party", claimant.getId().toString(), respondent.getId().toString())
                         .param("partyRole", "NOBODY", "RESPONDENT"))
                 .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
         assertThat(RefusedForms.fields(edit)).contains("arb-name", "arb-claim-input",
                 "arb-party-" + claimant.getId());
 
-        String conclude = mvc.perform(post(detail() + "/conclude").with(as(judge)).with(csrf())
-                        .param("version", String.valueOf(version())).param("judgment", ""))
+        String conclude = mvc.perform(shown(post(detail() + "/conclude")).with(as(judge)).with(csrf()).param("judgment", ""))
                 .andExpect(status().isUnprocessableContent()).andReturn().getResponse().getContentAsString();
         assertThat(RefusedForms.fields(conclude)).containsExactly("arb-judgment-input");
     }
@@ -351,8 +379,7 @@ class ArbitrationWebIT {
     /** The comparison names the present participants like the page, although every profile is hidden (ADR-053, ADR-060). */
     @Test
     void theChangesOfAnArbitrationNameItsPresentParticipants() throws Exception {
-        mvc.perform(post(detail() + "/judge").with(as(admin)).with(csrf()).param("judge", otherJudge.getId().toString())
-                .param("version", String.valueOf(version()))).andExpect(status().isSeeOther());
+        mvc.perform(shown(post(detail() + "/judge")).with(as(admin)).with(csrf()).param("judge", otherJudge.getId().toString())).andExpect(status().isSeeOther());
         UUID entry = jdbc.queryForObject("SELECT id FROM history_entry WHERE owner_id = ? AND revision IS NOT NULL",
                 UUID.class, id);
         String changes = detail() + "/history/" + entry + "/changes";

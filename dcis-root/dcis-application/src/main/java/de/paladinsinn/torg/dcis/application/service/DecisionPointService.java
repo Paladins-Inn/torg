@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.in.DecisionPointCommand;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointFilter;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointQuery;
+import de.paladinsinn.torg.dcis.application.port.in.DecisionPointShown;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
@@ -52,6 +53,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Use cases for reading, changing, and rating the decision points of the campaign (ADR-062,
@@ -156,13 +158,19 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     }
 
     @Override
-    public DecisionPoint update(final UUID id, final DecisionPoint changes, final String historyEntry,
-                                final OperativeCaller caller) {
+    public DecisionPoint update(final UUID id, final DecisionPoint changes, final DecisionPointShown shown,
+                                final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing decision point. decisionPoint={}, caller={}", id, caller.logId());
         authorizeManager(id, caller);
         DecisionPoint stored = requireActive(id);
-        requireVersion(stored, changes.getVersion());
-        DecisionPoint toSave = stored.withDetailsOf(changes, clock);
+        if (shown != null && shown.rated() != stored.isRated()) {
+            // A rating makes the decision point public (ADR-062): nobody publishes a draft without knowing it.
+            log.info("Decision point not changed: rated by another user. decisionPoint={}", id);
+            throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, id);
+        }
+        DecisionPoint toSave = stored.withDetailsOf(changes.toBuilder().clearFactions()
+                .factions(ShownEntries.merge(stored.getFactions(), shown == null ? null : shown.factions(),
+                        changes.getFactions())).build(), clock);
         List<Violation> violations = new ArrayList<>(policy.violationsOfChange(stored, toSave));
         unknownFactions(violations, toSave, stored);
         validate(id, violations, historyEntry);
@@ -202,12 +210,16 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     }
 
     @Override
-    public DecisionPoint rate(final UUID id, final Map<String, Integer> xp, final Integer expectedVersion,
+    public DecisionPoint rate(final UUID id, final Map<String, Integer> xp, final Map<String, Integer> expectedXp,
                               final String historyEntry, final OperativeCaller caller) {
         log.debug("Rating decision point. decisionPoint={}, caller={}", id, caller.logId());
         authorizeManager(id, caller);
         DecisionPoint stored = requireActive(id);
-        requireVersion(stored, expectedVersion);
+        // The rating that the caller saw decides, so neither a second submit nor another organiser rates unseen.
+        if (!presentXp(stored).equals(expectedXp == null ? Map.of() : expectedXp)) {
+            log.info("Decision point not rated: rated by another user or twice. decisionPoint={}", id);
+            throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, id);
+        }
         Map<String, Integer> values = xp == null ? Map.of() : xp;
         List<Violation> violations = new ArrayList<>(policy.violationsOfRating(stored, values, clock));
         Map<String, Faction> rated = new TreeMap<>();
@@ -272,6 +284,10 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
                 HistoryEntries.change(owner, action))));
     }
 
+    private static Map<String, Integer> presentXp(final DecisionPoint point) {
+        return point.getAwards().stream().collect(Collectors.toMap(FactionAward::faction, FactionAward::xp));
+    }
+
     private DecisionPoint requireActive(final UUID id) {
         return persistence.findById(id).filter(point -> !point.isDeleted()).orElseThrow(() -> notFound(id));
     }
@@ -279,15 +295,6 @@ public class DecisionPointService implements DecisionPointQuery, DecisionPointCo
     private static DecisionPointNotFoundException notFound(final UUID id) {
         log.info("Decision point not found. decisionPoint={}", id);
         return new DecisionPointNotFoundException(id);
-    }
-
-    private static void requireVersion(final DecisionPoint stored, final Integer expected) {
-        if (expected != null && !expected.equals(stored.getVersion())) {
-            log.info("Decision point not changed: changed by another user. decisionPoint={}, expected={}, actual={}",
-                    stored.getId(), expected, stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.DECISION_POINT, stored.getId(), expected,
-                    stored.getVersion());
-        }
     }
 
     private void requireKnown(final String faction) {

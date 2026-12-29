@@ -159,14 +159,14 @@ class MissionApiControllerTest {
     }
 
     @Test
-    void theDetailShowsTheVersionTheTimestampsInUtcAndADeletion() throws Exception {
+    void theDetailShowsNoVersionTheTimestampsInUtcAndADeletion() throws Exception {
         Mission deleted = mission().toBuilder().deleted(OffsetDateTime.parse("2027-02-01T10:00:00+02:00")).build();
         when(query.findByIdForRequest(eq(ID), eq(OTHER), eq(true), any())).thenReturn(Optional.of(deleted));
 
         mvc.perform(get(BASE + "/" + ID).queryParam("faction", OTHER).queryParam("includeDeleted", "true")
                         .principal(orga))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value(4))
+                .andExpect(jsonPath("$.version").doesNotExist())
                 .andExpect(jsonPath("$.created").value("2027-01-15T18:00:00Z"))
                 .andExpect(jsonPath("$.deleted").value(true))
                 .andExpect(jsonPath("$.deletedAt").value("2027-02-01T08:00:00Z"))
@@ -183,7 +183,7 @@ class MissionApiControllerTest {
         mvc.perform(put(BASE + "/" + ID).principal(orga).contentType(MEDIA_TYPE).content("{\"name\":\"X\"}"))
                 .andExpect(status().isNotFound());
         mvc.perform(get(BASE + "/not-a-uuid")).andExpect(status().isBadRequest());
-        verify(command, never()).update(any(), any(), any(), any(), any());
+        verify(command, never()).update(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -209,13 +209,13 @@ class MissionApiControllerTest {
     }
 
     @Test
-    void anUpdateAppliesTheBodyWithTheVersionInUtc() throws Exception {
+    void anUpdateAppliesTheBodyInUtc() throws Exception {
         when(query.findByIdForRequest(eq(ID), eq(HOME), eq(false), any())).thenReturn(Optional.of(mission()));
-        when(command.update(eq(HOME), eq(ID), any(), any(), any())).thenReturn(mission());
+        when(command.update(eq(HOME), eq(ID), any(), any(), any(), any())).thenReturn(mission());
 
         mvc.perform(put("/dcis" + BASE + "/" + ID).contextPath("/dcis").queryParam("faction", HOME).principal(orga)
                         .contentType(MEDIA_TYPE)
-                        .content("{\"version\":4,\"name\":\"Renamed\",\"description\":\"New.\","
+                        .content("{\"version\":9,\"name\":\"Renamed\",\"description\":\"New.\","
                                 + "\"factions\":[\"" + OTHER + "\"],\"start\":\"2027-02-01T20:00:00+01:00\","
                                 + "\"period\":\"P1M\",\"published\":false,\"driveThruUrl\":\"https://example.invalid/m\","
                                 + "\"successCriteria\":\"A\",\"goodSuccessCriteria\":\"B\","
@@ -224,9 +224,9 @@ class MissionApiControllerTest {
                 .andExpect(jsonPath("$.imageUrl").value("/dcis/images/" + ID));
 
         ArgumentCaptor<Mission> changes = ArgumentCaptor.forClass(Mission.class);
-        verify(command).update(eq(HOME), eq(ID), changes.capture(), isNull(), any());
+        verify(command).update(eq(HOME), eq(ID), changes.capture(), any(), isNull(), any());
         Mission sent = changes.getValue();
-        assertThat(sent.getVersion()).isEqualTo(4);
+        assertThat(sent.getVersion()).as("a sent version has no effect").isEqualTo(4);
         assertThat(sent.getName()).isEqualTo("Renamed");
         assertThat(sent.getFactions()).containsExactly(OTHER);
         assertThat(sent.getStart()).isEqualTo(OffsetDateTime.parse("2027-02-01T19:00:00Z"));
@@ -240,13 +240,12 @@ class MissionApiControllerTest {
     @Test
     void anUpdateWithoutOptionalFieldsKeepsThemAndAnInvalidPeriodIsUnprocessable() throws Exception {
         when(query.findByIdForRequest(eq(ID), isNull(), eq(false), any())).thenReturn(Optional.of(mission()));
-        when(command.update(isNull(), eq(ID), any(), any(), any())).thenReturn(mission());
+        when(command.update(isNull(), eq(ID), any(), any(), any(), any())).thenReturn(mission());
 
         mvc.perform(put(BASE + "/" + ID).principal(orga).contentType(MEDIA_TYPE).content("{\"name\":\"Kept\"}"))
                 .andExpect(status().isOk());
         ArgumentCaptor<Mission> changes = ArgumentCaptor.forClass(Mission.class);
-        verify(command).update(isNull(), eq(ID), changes.capture(), isNull(), any());
-        assertThat(changes.getValue().getVersion()).as("no version skips the check").isNull();
+        verify(command).update(isNull(), eq(ID), changes.capture(), any(), isNull(), any());
         assertThat(changes.getValue().getFactions()).containsExactlyInAnyOrder(HOME, OTHER);
         assertThat(changes.getValue().getPeriod()).isEqualTo(Period.ofMonths(2));
         assertThat(changes.getValue().isPublished()).isTrue();
@@ -262,12 +261,12 @@ class MissionApiControllerTest {
     @Test
     void theProblemsOfTheUseCasesAreMapped() throws Exception {
         when(query.findByIdForRequest(eq(ID), isNull(), eq(false), any())).thenReturn(Optional.of(mission()));
-        when(command.update(any(), eq(ID), any(), any(), any()))
+        when(command.update(any(), eq(ID), any(), any(), any(), any()))
                 .thenThrow(new ConcurrentChangeException(HistoryOwnerType.MISSION, ID, 3, 4))
                 .thenThrow(new InvalidMissionException(List.of(Violation.of("name", Violation.REQUIRED))))
                 .thenThrow(new OperativeAccessDeniedException("judge", ID));
 
-        mvc.perform(put(BASE + "/" + ID).principal(orga).contentType(MEDIA_TYPE).content("{\"version\":3}"))
+        mvc.perform(put(BASE + "/" + ID).principal(orga).contentType(MEDIA_TYPE).content("{}"))
                 .andExpect(status().isConflict());
         mvc.perform(put(BASE + "/" + ID).principal(orga).contentType(MEDIA_TYPE).content("{}"))
                 .andExpect(status().isUnprocessableContent())

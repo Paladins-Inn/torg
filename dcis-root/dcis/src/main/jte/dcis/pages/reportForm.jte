@@ -34,8 +34,6 @@
         @if(view.create())
             <%-- The faction the form was shown for; the server rejects the form if the session switched since. --%>
             <input type="hidden" name="shownFor" value="${view.frame().faction()}">
-        @else
-            <input type="hidden" name="version" value="${view.version() == null ? "" : view.version()}">
         @endif
         <div class="row g-4 mb-3">
             <div class="col-12 col-lg-8">

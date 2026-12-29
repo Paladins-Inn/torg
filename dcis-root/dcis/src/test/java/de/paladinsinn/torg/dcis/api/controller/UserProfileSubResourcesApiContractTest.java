@@ -57,6 +57,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -154,13 +155,13 @@ class UserProfileSubResourcesApiContractTest {
         String read = validated(get(BASE + "/blacklist").accept(MEDIA_TYPE).principal(caller), 200)
                 .getResponse().getContentAsString();
         validated(put(BASE + "/blacklist").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller)
-                .content("{\"version\":7,\"blacklist\":[\"" + BOB + "\"],\"historyEntry\":\"Synthetic\"}"), 200);
+                .content("{\"blacklist\":[\"" + BOB + "\"],\"historyEntry\":\"Synthetic\"}"), 200);
         validated(put(BASE + "/blacklist").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller)
                 .content("{}"), 200);
 
-        assertThat(read).contains("\"version\":7", "\"name\":\"Bob\"", HIDDEN.toString());
-        verify(command).updateBlacklist(eq(ID), eq(Set.of(BOB)), eq(7), eq("Synthetic"), any());
-        verify(command).updateBlacklist(eq(ID), eq(Set.of()), eq(null), eq(null), any());
+        assertThat(read).doesNotContain("version").contains("\"name\":\"Bob\"", HIDDEN.toString());
+        verify(command).updateBlacklist(eq(ID), eq(Set.of(BOB)), isNull(), eq("Synthetic"), any());
+        verify(command).updateBlacklist(eq(ID), eq(Set.of()), isNull(), isNull(), any());
     }
 
     @Test
@@ -171,10 +172,10 @@ class UserProfileSubResourcesApiContractTest {
         String read = validated(get(BASE + "/commander-factions").accept(MEDIA_TYPE).principal(caller), 200)
                 .getResponse().getContentAsString();
         validated(put(BASE + "/commander-factions").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller)
-                .content("{\"version\":7,\"factions\":[\"alpha\"]}"), 200);
+                .content("{\"factions\":[\"alpha\"]}"), 200);
 
-        assertThat(read).contains("\"factions\":[\"alpha\",\"zeta\"]");
-        verify(command).updateCommanderFactions(eq(ID), eq(Set.of("alpha")), eq(7), any());
+        assertThat(read).doesNotContain("version").contains("\"factions\":[\"alpha\",\"zeta\"]");
+        verify(command).updateCommanderFactions(eq(ID), eq(Set.of("alpha")), isNull(), any());
     }
 
     @Test
@@ -206,8 +207,8 @@ class UserProfileSubResourcesApiContractTest {
         validated(get(BASE + "/blacklist").principal(caller), 403);
 
         when(command.updateBlacklist(any(), any(), any(), any(), any()))
-                .thenThrow(new ConcurrentChangeException(HistoryOwnerType.USER_PROFILE, ID, 6, 7));
-        validated(put(BASE + "/blacklist").contentType(MEDIA_TYPE).principal(caller).content("{\"version\":6}"), 409);
+                .thenThrow(new ConcurrentChangeException(HistoryOwnerType.USER_PROFILE, ID));
+        validated(put(BASE + "/blacklist").contentType(MEDIA_TYPE).principal(caller).content("{}"), 409);
 
         when(command.updateCommanderFactions(any(), any(), any(), any())).thenThrow(new InvalidUserProfileException(
                 List.of(Violation.of("commanderFactions", "violation.commander-role-required"))));

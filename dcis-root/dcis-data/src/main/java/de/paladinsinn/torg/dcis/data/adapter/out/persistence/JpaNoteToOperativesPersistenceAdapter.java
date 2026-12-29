@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -56,7 +57,8 @@ public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPe
     @Override
     @Transactional
     public NoteToOperatives save(final NoteToOperatives model) {
-        NoteToOperatives result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
+        NoteToOperatives result = mapper.toDomain(CampaignPersistenceSupport.store(HistoryOwnerType.NOTE_TO_OPERATIVE,
+                model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved notetooperatives. id={}", result.getId());
         return result;

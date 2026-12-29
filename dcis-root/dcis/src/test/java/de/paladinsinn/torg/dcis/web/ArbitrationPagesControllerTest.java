@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
@@ -43,6 +44,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +67,8 @@ import static org.mockito.Mockito.when;
 class ArbitrationPagesControllerTest {
     private static final UUID ID = UUID.fromString("a4d00000-0000-4000-8000-000000000011");
     private static final UUID PROFILE = UUID.fromString("a4d00000-0000-4000-8000-0000000000f1");
+    private static final String CLAIM = "SYN claim";
+    private static final Set<UUID> PARTIES = Set.of(PROFILE);
     private static final UUID JUDGE = UUID.fromString("a4d00000-0000-4000-8000-0000000000f2");
     private static final UUID SUBJECT = UUID.fromString("a4d00000-0000-4000-8000-0000000000f3");
 
@@ -99,7 +103,7 @@ class ArbitrationPagesControllerTest {
     }
 
     private static ArbitrationFormInput editInput() {
-        return new ArbitrationFormInput(4, "Name", "Claim", "Entry", null, null, null, null,
+        return new ArbitrationFormInput(null, "Name", "Claim", "Entry", null, null, null, null,
                 List.of(PROFILE.toString()), List.of("CLAIMANT"), null, null);
     }
 
@@ -222,15 +226,15 @@ class ArbitrationPagesControllerTest {
         assertThat(controller.edit(ID, editInput(), as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID);
-        doThrow(invalid()).when(command).update(any(), any(), any(), any());
+        doThrow(invalid()).when(command).update(any(), any(), any(), any(), any());
         assertThat(controller.edit(ID, editInput(), as("JUDGE"), new MockHttpServletRequest(), rejected,
                 new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationForm");
         assertThat(rejected.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        doThrow(changed()).when(command).update(any(), any(), any(), any());
+        doThrow(changed()).when(command).update(any(), any(), any(), any(), any());
         assertThat(controller.edit(ID, editInput(), as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-conflict");
-        verify(command, org.mockito.Mockito.times(3)).update(eq(ID), any(), eq("Entry"), any());
+        verify(command, org.mockito.Mockito.times(3)).update(eq(ID), any(), any(), eq("Entry"), any());
     }
 
     @Test
@@ -238,20 +242,20 @@ class ArbitrationPagesControllerTest {
         found();
         MockHttpServletResponse rejected = new MockHttpServletResponse();
 
-        assertThat(controller.conclude(ID, "Decided", 4, " ", as("JUDGE"), new MockHttpServletRequest(),
+        assertThat(controller.conclude(ID, "Decided", CLAIM, PARTIES, "", " ", as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID);
-        verify(command).conclude(eq(ID), eq("Decided"), eq(4), isNull(), any());
+        verify(command).conclude(eq(ID), eq("Decided"), eq(new ArbitrationShown(CLAIM, PARTIES, "")), isNull(), any());
         doThrow(invalid()).when(command).conclude(any(), any(), any(), any(), any());
-        assertThat(controller.conclude(ID, null, 4, "Entry", as("JUDGE"), new MockHttpServletRequest(), rejected,
+        assertThat(controller.conclude(ID, null, CLAIM, PARTIES, "", "Entry", as("JUDGE"), new MockHttpServletRequest(), rejected,
                 new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationDetail");
         assertThat(rejected.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
         verify(mapper).detail(any(), any(), any(), any(), any(), eq(""), any());
-        assertThat(controller.conclude(ID, "Short", 4, null, as("JUDGE"), new MockHttpServletRequest(),
+        assertThat(controller.conclude(ID, "Short", CLAIM, PARTIES, "", null, as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationDetail");
         verify(mapper).detail(any(), any(), any(), any(), any(), eq("Short"), any());
         doThrow(changed()).when(command).conclude(any(), any(), any(), any(), any());
-        assertThat(controller.conclude(ID, "Decided", 3, null, as("JUDGE"), new MockHttpServletRequest(),
+        assertThat(controller.conclude(ID, "Decided", CLAIM, PARTIES, "", null, as("JUDGE"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-conflict");
     }
@@ -272,21 +276,21 @@ class ArbitrationPagesControllerTest {
         when(profiles.list(any(), any(), any())).thenReturn(new Page<>(List.of(), 0, 500, 0));
         MockHttpServletResponse rejected = new MockHttpServletResponse();
 
-        assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
+        assertThat(controller.assignJudge(ID, JUDGE.toString(), PROFILE.toString(), as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID);
-        verify(command).assignJudge(ID, JUDGE, 4, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf).from(as("ADMIN")));
+        verify(command).assignJudge(ID, JUDGE, PROFILE, new OperativeCallerFactory(SharedProfileAuthorities::profileIdOf).from(as("ADMIN")));
         doThrow(new ArbitrationJudgeConflictException(ID)).when(command).assignJudge(any(), any(), any(), any());
-        assertThat(controller.assignJudge(ID, JUDGE.toString(), 4, as("ADMIN"), new MockHttpServletRequest(),
+        assertThat(controller.assignJudge(ID, JUDGE.toString(), PROFILE.toString(), as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-judge-conflict");
         doThrow(invalid()).when(command).assignJudge(any(), any(), any(), any());
-        assertThat(controller.assignJudge(ID, "no-uuid", 4, as("ADMIN"), new MockHttpServletRequest(), rejected,
+        assertThat(controller.assignJudge(ID, "no-uuid", PROFILE.toString(), as("ADMIN"), new MockHttpServletRequest(), rejected,
                 new ExtendedModelMap())).isEqualTo("dcis/pages/arbitrationDetail");
         assertThat(rejected.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        verify(command).assignJudge(eq(ID), isNull(), eq(4), any());
+        verify(command).assignJudge(eq(ID), isNull(), eq(PROFILE), any());
         doThrow(changed()).when(command).assignJudge(any(), any(), any(), any());
-        assertThat(controller.assignJudge(ID, JUDGE.toString(), 3, as("ADMIN"), new MockHttpServletRequest(),
+        assertThat(controller.assignJudge(ID, JUDGE.toString(), PROFILE.toString(), as("ADMIN"), new MockHttpServletRequest(),
                 new MockHttpServletResponse(), new ExtendedModelMap()))
                 .isEqualTo("redirect:/arbitrations/" + ID + "?notice=arbitration-conflict");
     }

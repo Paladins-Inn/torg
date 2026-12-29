@@ -59,12 +59,12 @@ public class FactionViewMapper {
      * @param chosen   the slugs of the factions the commander runs missions and notes to operatives for.
      * @param editable whether the viewer may change the choice.
      * @param url      the target of the form.
-     * @param version  the version of the profile.
+     * @param shown    the factions that were stored when the form was opened.
      * @return the choice of the commander factions; for a viewer who may not change it only the chosen factions.
      */
     public CommanderFactionsView commanderFactions(final List<Faction> all, final Set<String> chosen,
-                                                   final boolean editable, final String url, final Integer version) {
-        return new CommanderFactionsView(editable, url, version, all.stream()
+                                                   final boolean editable, final String url, final Set<String> shown) {
+        return new CommanderFactionsView(editable, url, shown, all.stream()
                 // A withdrawn faction can only stay chosen (ADR-043).
                 .filter(faction -> !faction.isWithdrawn() || chosen.contains(faction.getSlug()))
                 .map(faction -> new FactionChoice(faction.getSlug(), name(faction), cosm(faction),
@@ -129,7 +129,7 @@ public class FactionViewMapper {
                                     final FactionXp account, final String value, final List<String> errors) {
         String base = frame.factionPageUrl(faction.getSlug());
         FactionXpView xp = account == null ? null : new FactionXpView(number(account.getBalance()),
-                value != null ? value : String.valueOf(account.getBalance()), account.getVersion(),
+                value != null ? value : String.valueOf(account.getBalance()), account.getBalance(),
                 DecisionPointVisibility.canChangeXp(caller), base + "/xp", errors);
         return new FactionDetailView(frame, faction.getId().toString(), faction.getSlug(), name(faction),
                 faction.getDescription(), cosm(faction), faction.getCosmId().toString(), faction.getSystemName(), t.date(faction.getCreated()),

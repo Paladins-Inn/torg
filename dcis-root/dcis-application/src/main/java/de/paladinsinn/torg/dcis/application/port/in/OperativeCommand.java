@@ -28,8 +28,7 @@ public interface OperativeCommand {
      * @throws OperativeAccessDeniedException  if the caller may not change the operative.
      * @throws InvalidOperativeException       if the operative violates the naming rules.
      * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
-     * @throws ConcurrentChangeException       if the operative carries a version and the stored one differs, or if
-     *                                         another user changed it while it was saved.
+     * @throws ConcurrentChangeException       if another user saves the operative at the same moment.
      */
     Operative save(Operative operative, OperativeCaller caller);
 
@@ -88,10 +87,7 @@ public interface OperativeCommand {
      * @throws OperativeAccessDeniedException  if the caller may not change the operative.
      * @throws InvalidOperativeException       if the operative violates the rules or the text is too long.
      * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
-     * @throws ConcurrentChangeException       if the operative carries a version and the stored one differs (the user
-     *                                         opened an older state), or if another user changed it while it was saved.
-     *                                         An operative without version is compared with the state the use case
-     *                                         reads.
+     * @throws ConcurrentChangeException       if another user saves the operative at the same moment.
      */
     Operative save(String faction, Operative operative, String historyEntry, OperativeCaller caller);
 

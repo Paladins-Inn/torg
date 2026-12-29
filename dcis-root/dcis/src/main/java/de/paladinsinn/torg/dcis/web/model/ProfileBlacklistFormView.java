@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The form of the blacklist of a user profile (ADR-056, ADR-064).
@@ -15,12 +17,12 @@ import java.util.List;
  * @param name         the name of the profile.
  * @param action       the target of the form.
  * @param cancelUrl    the Blacklist tab of the profile.
- * @param version      the version of the profile, sent back by the form.
+ * @param shown        the profiles that were blocked when the form was opened, sent back hidden.
  * @param candidates   the profiles that may go on the blacklist, the blocked ones selected.
  * @param historyEntry the text of the history entry as entered; empty for the default text.
  * @param errors       the errors of the form.
  */
 public record ProfileBlacklistFormView(Frame frame, String id, String name, String action, String cancelUrl,
-                                       Integer version, List<Option> candidates, String historyEntry,
+                                       Set<UUID> shown, List<Option> candidates, String historyEntry,
                                        List<String> errors) {
 }

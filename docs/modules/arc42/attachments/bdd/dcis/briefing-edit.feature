@@ -22,8 +22,8 @@ Feature: Editing a briefing
     And the user is the commander of the briefing or is an orga, judge, or admin
     And the saved briefing has changed since the user opened it
     When the user saves their changes
-    Then the user receives the error page "Conflict", which asks the user to open the page again
-    And the changes of the user are not saved
+    Then the briefing has the values of the user, because the last save wins
+    And the history shows both changes
 
   Scenario: Editing a briefing when the system fails
     Given a user is logged in

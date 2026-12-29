@@ -31,11 +31,6 @@
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
-        @if(view.version() != null)
-            <%-- The version the form was opened with; the server refuses the form if the operative changed since
-                 (to-do 37). It is never shown. --%>
-            <input type="hidden" name="version" value="${view.version()}">
-        @endif
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-7">
                 @if(!view.create())

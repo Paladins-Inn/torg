@@ -17,6 +17,7 @@ import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionShown;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
@@ -135,7 +136,7 @@ class MissionPagesControllerTest {
     }
 
     private static MissionFormInput input(final String start, final String period, final List<String> factions) {
-        return new MissionFormInput("  Name ", " ", start, period, true, "", "success", "", null, factions, "entry", 3);
+        return new MissionFormInput("  Name ", " ", start, period, true, "", "success", "", null, factions, "entry");
     }
 
     private void expectRedirect(final String result, final String path) {
@@ -302,7 +303,6 @@ class MissionPagesControllerTest {
 
         expectRedirect(result, "/missions/" + ID);
         Mission built = captor.getValue();
-        assertThat(built.getVersion()).isEqualTo(3);
         assertThat(built.getName()).isEqualTo("  Name ");
         assertThat(built.getDescription()).isNull();
         assertThat(built.isPublished()).isTrue();
@@ -410,7 +410,7 @@ class MissionPagesControllerTest {
         Mission stored = mission("a", "b");
         when(missions.findByIdForRequest(ID, "a", true, caller)).thenReturn(Optional.of(stored));
         ArgumentCaptor<Mission> captor = ArgumentCaptor.forClass(Mission.class);
-        when(command.update(eq("a"), eq(ID), captor.capture(), eq("entry"), eq(caller))).thenReturn(stored);
+        when(command.update(eq("a"), eq(ID), captor.capture(), any(), eq("entry"), eq(caller))).thenReturn(stored);
 
         String result = controller.edit(ID, "a", input(null, null, List.of("x")), auth, request, response, model);
 
@@ -424,9 +424,14 @@ class MissionPagesControllerTest {
         Mission stored = mission("a");
         when(missions.findByIdForRequest(ID, null, true, caller)).thenReturn(Optional.of(stored));
         ArgumentCaptor<Mission> captor = ArgumentCaptor.forClass(Mission.class);
-        when(command.update(isNull(), eq(ID), captor.capture(), any(), eq(caller))).thenReturn(stored);
+        when(command.update(isNull(), eq(ID), captor.capture(), any(), any(), eq(caller))).thenReturn(stored);
 
         controller.edit(ID, null, input(null, null, List.of("b")), auth, request, response, model);
+        verify(command).update(isNull(), eq(ID), any(), eq(new MissionShown(false, Set.of())), any(), eq(caller));
+        controller.edit(ID, null, new MissionFormInput("Name", null, null, "P1M", true, null, null, null, null,
+                List.of("b"), null, true, List.of("a"), null, null, null, null, null, null, null), auth, request, response,
+                model);
+        verify(command).update(isNull(), eq(ID), any(), eq(new MissionShown(true, Set.of("a"))), any(), eq(caller));
 
         assertThat(captor.getValue().getFactions()).containsExactly("b");
     }
@@ -436,7 +441,7 @@ class MissionPagesControllerTest {
         OperativeCaller caller = as("JUDGE");
         Mission stored = mission("a");
         when(missions.findByIdForRequest(ID, null, true, caller)).thenReturn(Optional.of(stored));
-        when(command.update(any(), any(), any(), any(), any()))
+        when(command.update(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new InvalidMissionException(List.of(Violation.of("name", Violation.REQUIRED))));
 
         String result = controller.edit(ID, null, input(null, null, null), auth, request, response, model);

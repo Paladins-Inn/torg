@@ -38,14 +38,13 @@ public interface BriefingCommand {
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param id               the id of the briefing.
-     * @param changes          the changed briefing; its version is the version the user opened ({@code null} skips
-     *                         the check).
+     * @param changes          the changed briefing; the last save wins.
      * @param historyEntry     the text of the history entry; {@code null} or blank for {@code Modified briefing}.
      * @param caller           the caller; the commander or a manager.
      * @return the changed briefing.
      * @throws BriefingNotFoundException      if the briefing does not exist, is deleted, or belongs to another faction.
      * @throws OperativeAccessDeniedException if the caller may not change the briefing.
-     * @throws ConcurrentChangeException      if the briefing has changed since the user opened it.
+     * @throws ConcurrentChangeException      if somebody else saves the briefing at the same moment.
      * @throws InvalidBriefingException       if the briefing violates the rules or the faction is not one of the
      *                                        factions of its mission.
      */
@@ -104,6 +103,7 @@ public interface BriefingCommand {
      * @param operative                   the id of the operative.
      * @param factionMismatchAcknowledged {@code true} if the commander reviewed the note on the faction mismatch and
      *                                    approves the participation despite it.
+     * @param expectedDeclined whether the caller saw the registration as declined; nobody lifts a decline unseen.
      * @param caller                      the caller; the commander or, for an operative of the faction of the
      *                                    briefing, a manager.
      * @return the changed briefing.
@@ -112,9 +112,10 @@ public interface BriefingCommand {
      * @throws OperativeAccessDeniedException if the caller may not confirm the registration.
      * @throws InvalidBriefingException       if the operative is not registered, the faction mismatch is not approved,
      *                                        or the briefing is full.
+     * @throws ConcurrentChangeException if the registration was declined, or its decline was lifted, meanwhile.
      */
-    Briefing confirm(String requestedFaction, UUID briefing, UUID operative, boolean factionMismatchAcknowledged,
-                     OperativeCaller caller);
+    Briefing confirm(String requestedFaction, UUID briefing, UUID operative, boolean factionMismatchAcknowledged, boolean expectedDeclined,
+                    OperativeCaller caller);
 
     /**
      * Adds an operative personally, the way of the commander to fill a place. The addition of the commander is the

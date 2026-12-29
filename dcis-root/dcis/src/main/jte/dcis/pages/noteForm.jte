@@ -31,7 +31,9 @@
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
         @if(!view.create())
-            <input type="hidden" name="version" value="${view.version() == null ? "" : view.version()}">
+            <%-- What the form showed: another publish date refuses the change, and only changed factions count. --%>
+            <input type="hidden" name="shownPublishDate" value="${view.shownPublishDate()}">
+            @for(var slug : view.shownFactions())<input type="hidden" name="shownFactions" value="${slug}">@endfor
         @endif
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("nto.name")} @template.dcis.fragments.required(t = t)</label>

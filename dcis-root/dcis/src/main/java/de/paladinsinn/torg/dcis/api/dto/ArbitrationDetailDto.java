@@ -15,7 +15,6 @@ import java.util.UUID;
  * An arbitration with parties and arbitration-blocklist (ADR-060). All timestamps are UTC.
  *
  * @param id              the id.
- * @param version         the stored version; a change sends it back.
  * @param name            the name.
  * @param subject         what the arbitration is about.
  * @param claim           the statement of claim.
@@ -36,7 +35,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ArbitrationDetailDto(
         UUID id,
-        Integer version,
         String name,
         ArbitrationSubjectDto subject,
         String claim,

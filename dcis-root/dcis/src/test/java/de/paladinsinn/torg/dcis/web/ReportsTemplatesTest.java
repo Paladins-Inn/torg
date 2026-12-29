@@ -114,6 +114,20 @@ class ReportsTemplatesTest {
                 .contains("href=\"/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings\"");
     }
 
+    /** The confirmation of a declined registration sends back that the page showed it as declined (ADR-056). */
+    @Test
+    void theConfirmationOfADeclinedRegistrationSaysSo() {
+        String declined = render("dcis/pages/reportDetail.jte", reports.detail(frame(true),
+                report(member(OWN_ID, ParticipationStatus.DECLINED)),
+                List.of(tile(OWN_ID, ParticipationStatus.DECLINED, false)), Optional.empty(), List.of(), COMMANDER,
+                "team", List.of()));
+
+        assertThat(declined).contains("/confirm").contains("name=\"shownDeclined\" value=\"true\"");
+        assertThat(render("dcis/pages/reportDetail.jte", reports.detail(frame(true), team(), tiles(),
+                Optional.empty(), List.of(), COMMANDER, "team", List.of()))).contains("/confirm")
+                .doesNotContain("shownDeclined");
+    }
+
     @Test
     void theDetailPageOfAHandlerOffersNoCommanderActionsAndWorksWithoutCsrf() {
         Report confirmed = report(member(OWN_ID, ParticipationStatus.CONFIRMED).withDebrief("Done.",
@@ -148,7 +162,7 @@ class ReportsTemplatesTest {
 
         assertThat(create).contains("name=\"shownFor\" value=\"" + HOME + "\"").contains("type=\"date\"")
                 .doesNotContain("name=\"version\"").contains("Rumour &lt;b&gt;");
-        assertThat(edit).contains("name=\"version\" value=\"2\"").contains("Bad &lt;input&gt;")
+        assertThat(edit).doesNotContain("name=\"version\"").contains("Bad &lt;input&gt;")
                 .contains("dcis-history-modal").doesNotContain("<i>on</i>");
     }
 
@@ -244,7 +258,7 @@ class ReportsTemplatesTest {
 
         assertThat(create).contains("Bad &lt;input&gt;").doesNotContain("name=\"version\"")
                 .contains("name=\"factions\"");
-        assertThat(edit).contains("name=\"version\" value=\"3\"").contains("dcis-history-modal");
+        assertThat(edit).doesNotContain("name=\"version\"").contains("name=\"shownPublishDate\"", "name=\"shownFactions\"").contains("dcis-history-modal");
         assertThat(list).contains("dcis-note-tile").contains("Create a note").contains("name=\"includeDeleted\"");
         assertThat(plain).contains("No notes to operatives found.").doesNotContain("Create a note");
         assertThat(tab).contains("dcis-activity-report").contains("hx-get=\"/ctx/x/reports?page=1\"")

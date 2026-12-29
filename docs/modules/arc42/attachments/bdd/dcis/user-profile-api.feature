@@ -34,9 +34,9 @@ Feature: The REST API of the user profiles
 
   Scenario: Changing a user profile that changed in the meantime
     Given a client calls the REST API
-    And the client holds an outdated version of the user profile
-    When the client sends a change with the outdated version
-    Then the REST API answers 409 and the user profile remains unchanged
+    And another client has changed the user profile since the client read it
+    When the client sends its change
+    Then the REST API stores the change, because the last change wins
 
   Scenario: Changing a user profile with invalid data
     Given a client calls the REST API

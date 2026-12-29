@@ -36,17 +36,18 @@ public interface DecisionPointCommand {
      * The factions of a rated decision point stay.
      *
      * @param id           the id of the decision point.
-     * @param changes      the changed decision point; its version is the version the user opened ({@code null} skips
-     *                     the check).
+     * @param changes      the changed decision point; the last save wins.
+     * @param shown        what the form showed; {@code null} if the caller sends the complete new state.
      * @param historyEntry the text of the history entry; {@code null} or blank for {@code Modified world history}.
      * @param caller       the caller.
      * @return the changed decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
      * @throws DecisionPointNotFoundException if the decision point does not exist or is deleted.
-     * @throws ConcurrentChangeException      if the decision point has changed since the user opened it.
+     * @throws ConcurrentChangeException      if the decision point was rated since the user opened the form, or
+     *                                        if somebody else saves it at the same moment.
      * @throws InvalidDecisionPointException  if the decision point violates the rules or names an unknown faction.
      */
-    DecisionPoint update(UUID id, DecisionPoint changes, String historyEntry, OperativeCaller caller);
+    DecisionPoint update(UUID id, DecisionPoint changes, DecisionPointShown shown, String historyEntry, OperativeCaller caller);
 
     /**
      * Deletes a decision point (soft delete); its rating and the XP of the factions stay, and it can be restored. Does
@@ -77,16 +78,19 @@ public interface DecisionPointCommand {
      *
      * @param id              the id of the decision point.
      * @param xp              the XP per faction slug, for every faction of the decision point.
-     * @param expectedVersion the version of the decision point the user opened; {@code null} skips the check.
+     * @param expectedXp      the XP per faction of the present rating that the caller saw; empty or {@code null} for a
+     *                        decision point without a rating. A second submit of the same form is refused.
      * @param historyEntry    the text of the history entry of the decision point; {@code null} or blank for
      *                        {@code Rated world history} or {@code Changed the rating of world history}.
      * @param caller          the caller.
      * @return the rated decision point.
      * @throws OperativeAccessDeniedException if the caller is neither {@code ORGA} nor {@code ADMIN}.
      * @throws DecisionPointNotFoundException if the decision point does not exist or is deleted.
-     * @throws ConcurrentChangeException      if the decision point or an XP account has changed meanwhile.
+     * @throws ConcurrentChangeException      if the present rating is not the one that the caller saw, or if
+     *                                        somebody else changes the decision point or an XP account at the same
+     *                                        moment.
      * @throws InvalidDecisionPointException  if the rating violates the rules, for example before the target time.
      */
-    DecisionPoint rate(UUID id, Map<String, Integer> xp, Integer expectedVersion, String historyEntry,
+    DecisionPoint rate(UUID id, Map<String, Integer> xp, Map<String, Integer> expectedXp, String historyEntry,
                        OperativeCaller caller);
 }

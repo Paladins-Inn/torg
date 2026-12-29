@@ -129,9 +129,9 @@ class CoreEarthDateWebIT {
                 .andExpect(status().isSeeOther()).andReturn().getResponse().getHeader("Location");
         UUID id = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
         try {
-            mvc.perform(mission(location + "/edit").param("version", "0")).andExpect(status().isSeeOther());
+            mvc.perform(mission(location + "/edit").param("shownPublished", "false")).andExpect(status().isSeeOther());
             assertThat(ced(id)).as("a form without a CED keeps it").isEqualTo("2018-04-01");
-            mvc.perform(mission(location + "/edit").param("version", "1").param("ced", "2018-04-02")
+            mvc.perform(mission(location + "/edit").param("shownPublished", "false").param("ced", "2018-04-02")
                     .param("historyEntry", "SYN new day")).andExpect(status().isSeeOther());
             assertThat(ced(id)).isEqualTo("2018-04-02");
 

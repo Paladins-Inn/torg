@@ -10,8 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidArbitrationException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -29,7 +29,6 @@ import de.paladinsinn.torg.dcis.domain.model.ArbitrationPolicy;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubject;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationSubjectType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
@@ -99,9 +98,9 @@ class ArbitrationServiceBarredJudgmentTest {
         store.put(arbitration.getId(), arbitration);
         when(assignment.hasStandingConflict(any(), eq(JUDGE_ID))).thenReturn(true);
 
-        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN judgment", null, null, JUDGE))
+        assertThatThrownBy(() -> service.conclude(arbitration.getId(), "SYN judgment", shown(arbitration), null, JUDGE))
                 .isInstanceOf(ArbitrationJudgeConflictException.class);
-        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, JUDGE))
+        assertThatThrownBy(() -> service.update(arbitration.getId(), arbitration, null, null, JUDGE))
                 .isInstanceOf(ArbitrationJudgeConflictException.class);
         verify(persistence, never()).save(any());
     }
@@ -114,7 +113,7 @@ class ArbitrationServiceBarredJudgmentTest {
         when(assignment.isBarred(any(), eq(JUDGE_ID))).thenReturn(true);
         when(assignment.hasStandingConflict(any(), eq(JUDGE_ID))).thenReturn(false);
 
-        assertThat(service.conclude(arbitration.getId(), "SYN judgment", null, null, JUDGE).isConcluded()).isTrue();
+        assertThat(service.conclude(arbitration.getId(), "SYN judgment", shown(arbitration), null, JUDGE).isConcluded()).isTrue();
     }
 
     @Test
@@ -122,9 +121,14 @@ class ArbitrationServiceBarredJudgmentTest {
         Arbitration arbitration = arbitration();
         store.put(arbitration.getId(), arbitration);
 
-        assertThat(service.conclude(arbitration.getId(), "SYN judgment", null, null, JUDGE).isConcluded()).isTrue();
+        assertThat(service.conclude(arbitration.getId(), "SYN judgment", shown(arbitration), null, JUDGE).isConcluded()).isTrue();
         when(assignment.hasStandingConflict(any(), any())).thenReturn(true);
-        assertThat(service.conclude(arbitration.getId(), "SYN corrected", null, null, ADMIN).getJudgment())
+        assertThat(service.conclude(arbitration.getId(), "SYN corrected", shown(arbitration), null, ADMIN).getJudgment())
                 .isEqualTo("SYN corrected");
+    }
+
+    /** What a page shows of the stored arbitration. */
+    private static ArbitrationShown shown(final Arbitration arbitration) {
+        return new ArbitrationShown(arbitration.getClaim(), arbitration.partyIds(), arbitration.getJudgment());
     }
 }

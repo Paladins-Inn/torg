@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.util.Collection;
 import java.util.List;
@@ -62,7 +63,8 @@ public class JpaMissionPersistenceAdapter implements MissionPersistencePort {
     @Override
     @Transactional
     public Mission save(final Mission model) {
-        Mission result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
+        Mission result = mapper.toDomain(CampaignPersistenceSupport.store(HistoryOwnerType.MISSION,
+                model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved mission. id={}", result.getId());
         return result;

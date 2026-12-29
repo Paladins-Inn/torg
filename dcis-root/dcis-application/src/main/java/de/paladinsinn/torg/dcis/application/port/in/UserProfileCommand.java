@@ -26,16 +26,17 @@ public interface UserProfileCommand {
      *
      * @param id           the id of the profile.
      * @param blacklist    the ids of the blocked profiles; {@code null} for none.
-     * @param version      the version of the profile the user opened; {@code null} skips the check.
+     * @param shown        the blacklist that the form showed, so an entry that somebody else removed does not come back;
+     *                     {@code null} if the new blacklist replaces the stored one.
      * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
      * @param caller       the owner, a judge, or an admin.
      * @return the changed profile.
      * @throws UserProfileNotFoundException   if the profile does not exist or the caller may not see it.
      * @throws OperativeAccessDeniedException if the caller sees but does not manage the profile.
-     * @throws ConcurrentChangeException      if the profile changed since the user opened it.
+     * @throws ConcurrentChangeException      if somebody else changes the profile at the same moment.
      * @throws InvalidUserProfileException    if the blacklist or the text violates the rules.
      */
-    UserProfile updateBlacklist(UUID id, Set<UUID> blacklist, Integer version, String historyEntry,
+    UserProfile updateBlacklist(UUID id, Set<UUID> blacklist, Set<UUID> shown, String historyEntry,
                                 OperativeCaller caller);
 
     /**
@@ -44,14 +45,15 @@ public interface UserProfileCommand {
      *
      * @param id           the id of the profile.
      * @param factionSlugs the slugs of the factions; every slug names a known faction.
-     * @param version      the version the caller read; {@code null} skips the check.
+     * @param shown        the factions that the form showed, so a faction that somebody else removed does not come
+     *                     back; {@code null} if the new factions replace the stored ones.
      * @param caller       the owner of the profile or an admin.
      * @return the changed profile.
      * @throws UserProfileNotFoundException   if the profile does not exist.
      * @throws OperativeAccessDeniedException if the caller is neither the owner nor an admin.
-     * @throws ConcurrentChangeException      if the profile changed since the caller read it.
+     * @throws ConcurrentChangeException      if somebody else changes the profile at the same moment.
      * @throws InvalidUserProfileException    if the profile has not the role {@code COMMANDER}.
      * @throws UnknownFactionException        if a slug names no known faction.
      */
-    UserProfile updateCommanderFactions(UUID id, Set<String> factionSlugs, Integer version, OperativeCaller caller);
+    UserProfile updateCommanderFactions(UUID id, Set<String> factionSlugs, Set<String> shown, OperativeCaller caller);
 }

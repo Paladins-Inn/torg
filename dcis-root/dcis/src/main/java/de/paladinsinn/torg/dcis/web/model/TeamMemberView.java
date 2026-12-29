@@ -24,6 +24,7 @@ import java.util.List;
  * @param success        the translated debrief success; {@code null} for none.
  * @param successes      the success states for the debrief form, with the stored one selected.
  * @param actionUrl      the base of the action URLs.
+ * @param declined       whether the registration is declined; the confirmation sends it back.
  */
 public record TeamMemberView(
         String id,
@@ -38,6 +39,7 @@ public record TeamMemberView(
         String description,
         String success,
         List<Option> successes,
-        String actionUrl
+        String actionUrl,
+        boolean declined
 ) {
 }

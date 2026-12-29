@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web.model;
 
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
+
 import java.util.List;
 
 /**
@@ -13,7 +15,8 @@ import java.util.List;
  *
  * @param frame          the layout data.
  * @param id             the id of the arbitration.
- * @param version        the version that the forms of the page send back.
+ * @param shown         the claim, the parties, and the judgment of the page, sent back hidden with a judgment.
+ * @param shownJudge    the user profile of the preceding judge, sent back hidden with an assignment; {@code null} for none.
  * @param name           the name of the arbitration.
  * @param status         the translated status: active, concluded, or deleted.
  * @param statusCss      the CSS class of the badge of the status.
@@ -37,7 +40,7 @@ import java.util.List;
  * @param errors         the translated errors of a rejected change.
  */
 public record ArbitrationDetailView(
-        Frame frame, String id, Integer version, String name, String status, String statusCss, String subject,
+        Frame frame, String id, ArbitrationShown shown, String shownJudge, String name, String status, String statusCss, String subject,
         String subjectUrl, String startedBy, String created, String modified, String deleted, String claim,
         String judgment, String judge, List<ArbitrationPartyView> parties, List<ArbitrationBlockView> blocklist,
         ArbitrationActions actions, List<Option> judgeOptions, List<Option> partyOptions, String judgmentInput,
@@ -47,7 +50,6 @@ public record ArbitrationDetailView(
      *
      * @param frame         the layout data.
      * @param id            the id of the arbitration.
-     * @param version       the version.
      * @param name          the name.
      * @param status        the translated status.
      * @param statusCss     the CSS class of the status.

@@ -306,10 +306,11 @@ class DecisionPointViewMapperTest {
         DecisionPoint stored = point(true);
         DecisionPointFormView edit = mapper.form(frame, stored, false, null, List.of());
         assertThat(edit.action()).isEqualTo("/ctx/history/" + stored.getId() + "/edit");
-        assertThat(edit.version()).isEqualTo(3);
         assertThat(edit.image()).isEqualTo("00000000-0000-4000-8000-00000000e001");
         assertThat(edit.imageSrc()).isEqualTo("/ctx/images/00000000-0000-4000-8000-00000000e001");
         assertThat(edit.factionsLocked()).isTrue();
+        assertThat(edit.shownRated()).isTrue();
+        assertThat(edit.shownFactions()).containsExactlyInAnyOrder(ALPHA, BETA);
         assertThat(edit.factions()).extracting(Option::selected).containsExactly(true, true);
         assertThat(edit.historyEntry()).isEqualTo("Modified world history");
         assertThat(edit.target()).isEqualTo(NOW.minusDays(1).toLocalDate().toString());
@@ -321,17 +322,21 @@ class DecisionPointViewMapperTest {
         assertThat(create.factionsLocked()).isFalse();
         assertThat(create.historyEntry()).isEqualTo("Created world history");
 
-        DecisionPointFormInput input = new DecisionPointFormInput(4, "Typed", "Short", "Long", "typed-image", null,
+        DecisionPointFormInput input = new DecisionPointFormInput(null, null, "Typed", "Short", "Long", "typed-image", null,
                 null, "2027-01-01", "2027-02-01", null, "SYN entry", null);
         DecisionPointFormView again = mapper.form(frame, stored, true, input, List.of("error"));
         assertThat(again.name()).isEqualTo("Typed");
+        assertThat(again.shownRated()).isFalse();
+        assertThat(again.shownFactions()).isEmpty();
+        DecisionPointFormInput shown = new DecisionPointFormInput(true, List.of("old"), "Typed", "Short", "Long", null,
+                null, null, "2027-01-01", "2027-02-01", null, "SYN entry", null);
+        assertThat(mapper.form(frame, stored, false, shown, List.of("error")).shownFactions()).containsExactly("old");
         assertThat(again.image()).isEqualTo("typed-image");
         assertThat(again.imageSrc()).isNull();
         assertThat(again.factions()).extracting(Option::selected).containsExactly(false, false);
         assertThat(again.earliestStart()).isEqualTo("2027-01-01");
         assertThat(again.historyEntry()).isEqualTo("SYN entry");
-        assertThat(again.version()).isEqualTo(4);
-        assertThat(new DecisionPointFormInput(null, null, null, null, null, null, true, null, null,
+        assertThat(new DecisionPointFormInput(null, null, null, null, null, null, null, true, null, null,
                 List.of(ALPHA), null, null).removesImage()).isTrue();
     }
 
@@ -341,23 +346,24 @@ class DecisionPointViewMapperTest {
         Map<String, FactionXp> balances = Map.of(ALPHA, FactionXp.empty(UUID.randomUUID(), ALPHA)
                 .withBalance(4711, java.time.Clock.systemUTC()));
 
-        DecisionPointRatingView stored = mapper.rating(frame, rated, balances, null, null, List.of());
+        DecisionPointRatingView stored = mapper.rating(frame, rated, balances, null, Map.of(ALPHA, 2), null, List.of());
         assertThat(stored.rows()).extracting("slug", "xp", "balance").containsExactly(
                 org.assertj.core.groups.Tuple.tuple(ALPHA, "2", "4,711"),
                 org.assertj.core.groups.Tuple.tuple(BETA, "1200", "0"));
+        assertThat(stored.expectedXp()).containsExactly(Map.entry(ALPHA, 2));
         assertThat(stored.again()).isTrue();
         assertThat(stored.longTextMissing()).isFalse();
         assertThat(stored.action()).isEqualTo("/ctx/history/" + rated.getId() + "/rate");
 
         DecisionPoint unrated = point(false).toBuilder().longText(null).build();
-        DecisionPointRatingView typed = mapper.rating(frame, unrated, Map.of(), Map.of(ALPHA, "7"), "SYN",
+        DecisionPointRatingView typed = mapper.rating(frame, unrated, Map.of(), Map.of(ALPHA, "7"), Map.of(ALPHA, 2), "SYN",
                 List.of("error"));
         assertThat(typed.rows()).extracting("xp").containsExactly("7", null);
         assertThat(typed.again()).isFalse();
         assertThat(typed.longTextMissing()).isTrue();
-        assertThat(mapper.rating(frame, unrated, Map.of(), null, null, List.of()).rows()).extracting("xp")
+        assertThat(mapper.rating(frame, unrated, Map.of(), null, Map.of(ALPHA, 2), null, List.of()).rows()).extracting("xp")
                 .containsExactly("", "");
-        assertThat(mapper.rating(frame, unrated.toBuilder().longText(" ").build(), Map.of(), null, null, List.of())
+        assertThat(mapper.rating(frame, unrated.toBuilder().longText(" ").build(), Map.of(), null, Map.of(ALPHA, 2), null, List.of())
                 .longTextMissing()).isTrue();
     }
 

@@ -347,7 +347,7 @@ public class BriefingPagesController {
         Briefing.BriefingBuilder builder = details(input, fieldErrors).mission(stored.getMission());
         if (errors.isEmpty()) {
             try {
-                command.update(null, id, builder.version(input.version()).build(), input.historyEntry(), caller);
+                command.update(null, id, builder.build(), input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDataException invalid) {
                 fieldErrors.addAll(invalid.violationCodes(), t);
@@ -459,6 +459,7 @@ public class BriefingPagesController {
      * @param faction        the faction named by the request, if any.
      * @param operative      the id of the operative.
      * @param acknowledged   whether the commander acknowledged the faction mismatch.
+     * @param shownDeclined  whether the page showed the registration as declined.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
@@ -471,12 +472,13 @@ public class BriefingPagesController {
             @RequestParam(required = false) final String faction,
             @RequestParam(required = false) final String operative,
             @RequestParam(name = "acknowledged", defaultValue = "false") final boolean acknowledged,
+            @RequestParam(defaultValue = "false") final boolean shownDeclined,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
         return change(id, faction, operative, authentication, request, response, model,
-                (caller, target) -> command.confirm(faction, id, target, acknowledged, caller));
+                (caller, target) -> command.confirm(faction, id, target, acknowledged, shownDeclined, caller));
     }
 
     /**

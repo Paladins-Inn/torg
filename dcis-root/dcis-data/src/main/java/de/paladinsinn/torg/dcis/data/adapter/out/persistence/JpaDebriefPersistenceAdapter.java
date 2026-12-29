@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefFilter;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 
 import java.util.Collection;
 import java.util.List;
@@ -66,7 +67,8 @@ public class JpaDebriefPersistenceAdapter implements DebriefPersistencePort {
     @Override
     @Transactional
     public Debrief save(final Debrief model) {
-        Debrief result = mapper.toDomain(CampaignPersistenceSupport.store(model.getId(), repository,
+        Debrief result = mapper.toDomain(CampaignPersistenceSupport.store(HistoryOwnerType.DEBRIEF,
+                model.getId(), repository,
                 () -> mapper.toEntity(model), entity -> mapper.update(model, entity)));
         log.debug("Saved debrief. id={}", result.getId());
         return result;

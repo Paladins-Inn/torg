@@ -9,7 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationBlacklistNotice;
 import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
-import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
@@ -28,7 +27,6 @@ import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.EventHistory;
 import de.paladinsinn.torg.dcis.domain.event.UserProfileDataEvent;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
@@ -179,14 +177,13 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
     }
 
     @Override
-    public UserProfile updateBlacklist(final UUID id, final Set<UUID> blacklist, final Integer version,
+    public UserProfile updateBlacklist(final UUID id, final Set<UUID> blacklist, final Set<UUID> shown,
                                        final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing blacklist of user profile. profile={}, caller={}", id, caller.logId());
         UserProfile stored = requireManaged(id, caller);
-        checkVersion(stored, version);
 
-        UserProfile toSave = stored.toBuilder().blacklist(blacklist == null ? Set.of() : Set.copyOf(blacklist))
-                .build();
+        UserProfile toSave = stored.toBuilder().blacklist(Set.copyOf(ShownEntries.merge(stored.getBlacklist(), shown,
+                blacklist == null ? Set.of() : blacklist))).build();
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
         // Only profiles the caller may see, or that are blocked already, count as known: any other id is rejected like
         // an unknown one, so the answer never reveals a profile the caller may not see (ADR-056).
@@ -213,7 +210,7 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
 
     @Override
     public UserProfile updateCommanderFactions(
-            final UUID id, final Set<String> factionSlugs, final Integer version, final OperativeCaller caller) {
+            final UUID id, final Set<String> factionSlugs, final Set<String> shown, final OperativeCaller caller) {
         log.debug("Changing commander factions of user profile. profile={}, factions={}, caller={}",
                 id, factionSlugs, caller.logId());
         UserProfile stored = require(id);
@@ -222,16 +219,16 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
                     id, caller.logId());
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
-        checkVersion(stored, version);
         if (!stored.hasRole(UserRole.COMMANDER)) {
             throw invalid(id, Violation.of("commanderFactions", UserProfilePolicy.COMMANDER_ROLE_REQUIRED));
         }
-        Set<String> wanted = factionSlugs == null ? Set.of()
+        Set<String> submitted = factionSlugs == null ? Set.of()
                 : factionSlugs.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
-        wanted.stream().filter(slug -> !catalog.isKnownFaction(slug)).findFirst().ifPresent(slug -> {
+        submitted.stream().filter(slug -> !catalog.isKnownFaction(slug)).findFirst().ifPresent(slug -> {
             log.info("Commander factions not changed: unknown faction. profile={}, faction={}", id, slug);
             throw new UnknownFactionException(slug);
         });
+        Set<String> wanted = new TreeSet<>(ShownEntries.merge(stored.getCommanderFactions(), shown, submitted));
         Set<String> added = new TreeSet<>(wanted);
         added.removeAll(stored.getCommanderFactions());
         Set<String> removed = new TreeSet<>(stored.getCommanderFactions());
@@ -278,15 +275,6 @@ public class UserProfileService implements UserProfileQuery, UserProfileCommand 
             log.info("User profile change denied: the caller neither owns nor manages it. profile={}, caller={}",
                     profile.getId(), caller.logId());
             throw new OperativeAccessDeniedException(caller.logId(), profile.getId());
-        }
-    }
-
-    private static void checkVersion(final UserProfile stored, final Integer version) {
-        if (version != null && !version.equals(stored.getVersion())) {
-            log.info("User profile not changed: changed concurrently. profile={}, expected={}, actual={}",
-                    stored.getId(), version, stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.USER_PROFILE, stored.getId(), version,
-                    stored.getVersion());
         }
     }
 

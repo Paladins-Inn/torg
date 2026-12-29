@@ -295,7 +295,7 @@ class ReportPagesControllerTest {
     void handingInAReportRedirectsToTheNewReport() {
         when(command.create(any(), any(), eq(COMMANDER))).thenReturn(report());
         ReportFormInput input = new ReportFormInput("Raid", "tpi", NOTE_ID.toString(), "2026-12-01", "GOOD",
-                "entry", null, null);
+                "entry", null);
 
         String view = controller.create(HOME, input, authentication, request, response, model);
 
@@ -313,7 +313,7 @@ class ReportPagesControllerTest {
 
     @Test
     void aFormShownForAnotherFactionIsRejected() {
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null, null);
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null);
 
         assertThatThrownBy(() -> controller.create("tpi", input, authentication, request, response, model))
                 .isInstanceOf(RejectedFormException.class);
@@ -324,7 +324,7 @@ class ReportPagesControllerTest {
 
     @Test
     void invalidInputShowsTheFormAgainWithTheErrors() {
-        ReportFormInput input = new ReportFormInput(" ", HOME, "not-a-uuid", "someday", "GOOD", null, " 7 ", null);
+        ReportFormInput input = new ReportFormInput(" ", HOME, "not-a-uuid", "someday", "GOOD", null, null);
 
         String view = controller.create(HOME, input, authentication, request, response, model);
 
@@ -338,7 +338,7 @@ class ReportPagesControllerTest {
     void theViolationsOfTheUseCaseAreTranslated() {
         when(command.create(any(), any(), any())).thenThrow(new InvalidReportException(
                 List.of(Violation.of("name", Violation.REQUIRED))));
-        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01", "GOOD", null, "x", null);
+        ReportFormInput input = new ReportFormInput("", HOME, null, "2026-12-01", "GOOD", null, null);
 
         controller.create(HOME, input, authentication, request, response, model);
 
@@ -350,7 +350,7 @@ class ReportPagesControllerTest {
     void aConcurrentChangeAnswersWithConflict() {
         when(command.update(any(), any(), any(), any(), any())).thenThrow(new ConcurrentChangeException(
                 de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType.REPORT, REPORT_ID, 1, 2));
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, "1", null);
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, "2026-12-01", "GOOD", null, null);
 
         controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
@@ -359,16 +359,15 @@ class ReportPagesControllerTest {
     }
 
     @Test
-    void editingUsesTheFactionOfTheStoredReportAndTheVersionOfTheForm() {
+    void editingUsesTheFactionOfTheStoredReport() {
         when(command.update(any(), any(), any(), any(), any())).thenReturn(report());
-        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01", "FAILED", null, "2", null);
+        ReportFormInput input = new ReportFormInput("Raid", HOME, "", "2026-12-01", "FAILED", null, null);
 
         String view = controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 
         assertThat(view).isEqualTo("redirect:/reports/" + REPORT_ID);
         ArgumentCaptor<Report> changes = ArgumentCaptor.forClass(Report.class);
         verify(command).update(eq(HOME), eq(REPORT_ID), changes.capture(), isNull(), eq(COMMANDER));
-        assertThat(changes.getValue().getVersion()).isEqualTo(2);
         assertThat(changes.getValue().getNote()).isNull();
     }
 
@@ -403,7 +402,7 @@ class ReportPagesControllerTest {
 
         assertThat(controller.register(REPORT_ID, null, operative, authentication, request, response, model))
                 .isEqualTo(back);
-        assertThat(controller.confirm(REPORT_ID, operative, null, true, authentication, request, response, model))
+        assertThat(controller.confirm(REPORT_ID, operative, null, true, false, authentication, request, response, model))
                 .isEqualTo(back);
         assertThat(controller.decline(REPORT_ID, operative, null, authentication, request, response, model))
                 .isEqualTo(back);
@@ -413,7 +412,7 @@ class ReportPagesControllerTest {
                 response, model)).isEqualTo(back);
 
         verify(command).register(null, REPORT_ID, operative, COMMANDER);
-        verify(command).confirm(null, REPORT_ID, operative, true, COMMANDER);
+        verify(command).confirm(null, REPORT_ID, operative, true, false, COMMANDER);
         verify(command).decline(null, REPORT_ID, operative, COMMANDER);
         verify(command).unregister(null, REPORT_ID, operative, COMMANDER);
         verify(command).debrief(null, REPORT_ID, operative, "Well done", OutcomeLevel.GOOD, COMMANDER);
@@ -425,13 +424,13 @@ class ReportPagesControllerTest {
         when(callers.from(authentication)).thenReturn(HANDLER);
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
 
-        assertThat(controller.confirm(REPORT_ID, OWN_ID, null, true, authentication, request, response, model))
+        assertThat(controller.confirm(REPORT_ID, OWN_ID, null, true, false, authentication, request, response, model))
                 .isEqualTo("redirect:/reports/" + REPORT_ID + "?tab=team");
         assertThat(controller.decline(REPORT_ID, OWN_ID, null, authentication, request, response, model))
                 .isEqualTo("redirect:/reports/" + REPORT_ID + "?tab=team");
         assertThatThrownBy(() -> controller.debrief(REPORT_ID, OWN_ID, null, "d", "GOOD", authentication, request,
                 response, model)).isInstanceOf(ReportNotFoundException.class);
-        verify(command).confirm(null, REPORT_ID, OWN_ID, true, HANDLER);
+        verify(command).confirm(null, REPORT_ID, OWN_ID, true, false, HANDLER);
         verify(command).decline(null, REPORT_ID, OWN_ID, HANDLER);
         verify(command, never()).debrief(any(), any(), any(), any(), any(), any());
     }
@@ -471,14 +470,14 @@ class ReportPagesControllerTest {
 
     @Test
     void aRejectedTeamActionShowsTheTeamTabWithTheErrors() {
-        when(command.confirm(any(), any(), any(), anyBoolean(), any())).thenThrow(new InvalidReportException(
+        when(command.confirm(any(), any(), any(), anyBoolean(), anyBoolean(), any())).thenThrow(new InvalidReportException(
                 List.of(Violation.of("operative", Violation.REQUIRED))));
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.of(report(
                 member(OWN_ID, ParticipationStatus.TENTATIVE))));
         when(query.participants(any(), any(), anyBoolean(), any())).thenReturn(List.of(tile(OWN_ID, ParticipationStatus.TENTATIVE,
                 false)));
 
-        String view = controller.confirm(REPORT_ID, OWN_ID, null, false, authentication, request, response, model);
+        String view = controller.confirm(REPORT_ID, OWN_ID, null, false, false, authentication, request, response, model);
 
         assertThat(view).isEqualTo("dcis/pages/reportDetail");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -495,8 +494,8 @@ class ReportPagesControllerTest {
     }
 
     @Test
-    void aMissingDateAndABlankVersionAreHandledLikeInvalidInput() {
-        ReportFormInput input = new ReportFormInput("Raid", HOME, null, null, "GOOD", null, "", null);
+    void aMissingDateIsInvalidInput() {
+        ReportFormInput input = new ReportFormInput("Raid", HOME, null, null, "GOOD", null, null);
 
         controller.edit(REPORT_ID, null, input, authentication, request, response, model);
 

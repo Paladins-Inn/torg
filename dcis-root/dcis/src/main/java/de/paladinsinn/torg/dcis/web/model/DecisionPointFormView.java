@@ -15,7 +15,8 @@ import java.util.List;
  * @param create           whether a decision point is created.
  * @param action           the target of the form.
  * @param cancelUrl        the page the cancel link leads to.
- * @param version          the version of the opened decision point; {@code null} for a new one.
+ * @param shownRated       whether the decision point was rated when the form was opened, sent back hidden.
+ * @param shownFactions    the factions that were assigned when the form was opened, sent back hidden.
  * @param name             the name.
  * @param shortDescription the short description.
  * @param longText         the world history as Markdown.
@@ -29,7 +30,8 @@ import java.util.List;
  * @param errors           the localised errors.
  * @param ced              the Core Earth Date (CED) as {@code yyyy-MM-dd} (ADR-062).
  */
-public record DecisionPointFormView(Frame frame, boolean create, String action, String cancelUrl, Integer version,
+public record DecisionPointFormView(Frame frame, boolean create, String action, String cancelUrl, boolean shownRated,
+                                    List<String> shownFactions,
                                     String name, String shortDescription, String longText, String image,
                                     String imageSrc, String earliestStart, String target, List<Option> factions,
                                     boolean factionsLocked, String historyEntry, List<String> errors, String ced) {

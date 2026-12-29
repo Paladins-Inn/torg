@@ -29,13 +29,11 @@ class UserProfileExtensionApiMapperTest {
     private final UserProfileExtensionApiMapper mapper = new UserProfileExtensionApiMapperImpl();
 
     @Test
-    void theBlacklistKeepsTheOrderOfTheUseCaseAndTheVersionOfTheProfile() {
-        UserProfile profile = UserProfile.builder().id(ID).version(3).build();
-
-        UserProfileBlacklistDto dto = mapper.toBlacklist(profile, List.of(new BlacklistEntry(BOB, "Bob"),
+    void theBlacklistKeepsTheOrderOfTheUseCase() {
+        UserProfileBlacklistDto dto = mapper.toBlacklist(List.of(new BlacklistEntry(BOB, "Bob"),
                 new BlacklistEntry(ID, null)));
 
-        assertThat(dto).isEqualTo(new UserProfileBlacklistDto(3, List.of(new BlacklistedProfileDto(BOB, "Bob"),
+        assertThat(dto).isEqualTo(new UserProfileBlacklistDto(List.of(new BlacklistedProfileDto(BOB, "Bob"),
                 new BlacklistedProfileDto(ID, null))));
     }
 
@@ -45,15 +43,12 @@ class UserProfileExtensionApiMapperTest {
                 .build();
 
         assertThat(mapper.toCommanderFactions(profile))
-                .isEqualTo(new UserProfileCommanderFactionsDto(5, List.of("alpha", "zeta")));
+                .isEqualTo(new UserProfileCommanderFactionsDto(List.of("alpha", "zeta")));
         assertThat(mapper.sorted(Set.of("b", "a"))).containsExactly("a", "b");
     }
 
     @Test
     void nothingMapsToNothing() {
-        assertThat(mapper.toBlacklist(null, null)).isNull();
-        assertThat(mapper.toBlacklist(null, List.of()).version()).isNull();
-        assertThat(mapper.toBlacklist(UserProfile.builder().id(ID).build(), null).blacklist()).isNull();
         assertThat(mapper.toCommanderFactions(null)).isNull();
         assertThat(mapper.toBlacklisted(null)).isNull();
     }

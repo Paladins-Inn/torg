@@ -174,25 +174,23 @@ class MissionsApiContractIT extends BearerTokenApiTestSupport {
         call(get(BASE + "/" + id), 404);
         assertThat(listedNames(null, HOME, false)).doesNotContain(name);
         String detail = call(bearer(get(BASE + "/" + id), "judge"), 200).getContentAsString();
-        assertThat((Integer) JsonPath.read(detail, "$.version")).isNotNull();
+        assertThat(detail).doesNotContain("\"version\"");
         assertThat((String) JsonPath.read(detail, "$.start")).isEqualTo("2027-01-15T18:00:00Z");
         assertThat((String) JsonPath.read(detail, "$.end")).isEqualTo("2027-03-15T18:00:00Z");
         assertThat((String) JsonPath.read(detail, "$.period")).isEqualTo("P2M");
         assertThat((List<String>) JsonPath.read(detail, "$.factions")).containsExactly(HOME);
-        int version = JsonPath.read(detail, "$.version");
 
         // The judge changes it, assigns a second faction, and publishes it.
         String changed = call(bearer(put(BASE + "/" + id), "judge").contentType(MEDIA_TYPE)
-                .content(body(name, ",\"version\":" + version + ",\"published\":true,\"factions\":[\"" + HOME
+                .content(body(name, ",\"published\":true,\"factions\":[\"" + HOME
                         + "\",\"" + OTHER + "\"],\"period\":\"P3M\",\"historyEntry\":\"Published by the test\"")),
                 200).getContentAsString();
         assertThat((List<String>) JsonPath.read(changed, "$.factions")).containsExactly(HOME, OTHER);
         assertThat((String) JsonPath.read(changed, "$.period")).isEqualTo("P3M");
         assertThat(listedNames(null, OTHER, false)).contains(name);
 
-        // The version that was read is outdated now.
-        call(bearer(put(BASE + "/" + id), "orga").contentType(MEDIA_TYPE)
-                .content(body(name, ",\"version\":" + version)), 409);
+        // The last change wins; the publication keeps its value when the body does not name it.
+        call(bearer(put(BASE + "/" + id), "orga").contentType(MEDIA_TYPE).content(body(name, "")), 200);
 
         // The judge does not delete it; the orga does, with a timestamp in UTC.
         call(bearer(delete(BASE + "/" + id), "judge"), 403);

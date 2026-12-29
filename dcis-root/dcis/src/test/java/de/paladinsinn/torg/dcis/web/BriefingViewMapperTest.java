@@ -320,7 +320,6 @@ class BriefingViewMapperTest {
         assertThat(view.action()).isEqualTo("/ctx/missions/new");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/missions");
         assertThat(view.id()).isNull();
-        assertThat(view.version()).isNull();
         assertThat(view.name()).isNull();
         assertThat(view.start()).isEmpty();
         assertThat(view.period()).extracting(MissionFormView.PeriodPicker::months,
@@ -343,7 +342,6 @@ class BriefingViewMapperTest {
         assertThat(view.action()).isEqualTo("/ctx/missions/" + MISSION_ID + "/edit");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/missions/" + MISSION_ID);
         assertThat(view.id()).isEqualTo(MISSION_ID.toString());
-        assertThat(view.version()).isEqualTo(3);
         assertThat(view.name()).isEqualTo("Invented Mission");
         assertThat(view.description()).isEqualTo("Invented text.");
         assertThat(view.start()).isEqualTo("2026-03-14");
@@ -365,12 +363,19 @@ class BriefingViewMapperTest {
     @Test
     void theMissionFormShowsSubmittedValuesAgain() {
         MissionFormInput input = new MissionFormInput("Changed", "Text", "2026-04-01", null, false, null, "s",
-                "g", "o", List.of("invented-order"), "My entry", 7, null, null, null, "1", "0", "0", null);
+                "g", "o", List.of("invented-order"), "My entry", null, null, null, null, null, "1", "0", "0", null);
 
         MissionFormView view = mapper.missionForm(frame, mission().build(), false, input, ORGA, List.of());
 
-        assertThat(view.version()).isEqualTo(7);
         assertThat(view.name()).isEqualTo("Changed");
+        assertThat(view.shownPublished()).isFalse();
+        assertThat(view.shownFactions()).isEmpty();
+        MissionFormInput shown = new MissionFormInput("Changed", "Text", "2026-04-01", null, false, null, "s",
+                "g", "o", List.of("invented-order"), "My entry", true, List.of("old"), null, null, null, "1", "0", "0",
+                null);
+        assertThat(mapper.missionForm(frame, mission().build(), false, shown, ORGA, List.of()).shownPublished()).isTrue();
+        assertThat(mapper.missionForm(frame, mission().build(), false, shown, ORGA, List.of()).shownFactions())
+                .containsExactly("old");
         assertThat(view.start()).isEqualTo("2026-04-01");
         assertThat(view.period()).extracting(MissionFormView.PeriodPicker::months,
                 MissionFormView.PeriodPicker::weeks, MissionFormView.PeriodPicker::days).containsExactly("1", "0", "0");
@@ -380,7 +385,7 @@ class BriefingViewMapperTest {
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
         MissionFormInput withoutFactions = new MissionFormInput("Changed", null, null, null, false, null, null, null,
-                null, null, null, null);
+                null, null, null);
         assertThat(mapper.missionForm(frame, mission().build(), true, withoutFactions, ORGA, List.of()).factions())
                 .extracting(Option::selected).containsExactly(false, false);
     }
@@ -584,6 +589,18 @@ class BriefingViewMapperTest {
                 .containsExactly(true, true);
     }
 
+    /** The confirmation of a declined registration sends back that the page showed it as declined (ADR-056). */
+    @Test
+    void aDeclinedRegistrationIsMarkedForItsConfirmation() {
+        Briefing briefing = briefing().participant(OperativeParticipant.registered(ALPHA, true, true).declined())
+                .participant(OperativeParticipant.registered(BRAVO, true, false)).build();
+        List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.DECLINED, false),
+                tile(BRAVO, "Bravo", ParticipationStatus.TENTATIVE, false));
+
+        assertThat(detail(frame, briefing, "M", team, List.of(), List.of(), Optional.empty(), COMMANDER, List.of())
+                .team()).extracting(BriefingDetailView.TeamMember::declined).containsExactly(true, false);
+    }
+
     @Test
     void theOtherSideOfARegistrationSeesTheConfirmation() {
         Briefing briefing = briefing()
@@ -692,7 +709,6 @@ class BriefingViewMapperTest {
         assertThat(view.action()).isEqualTo("/ctx/briefings/new");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/briefings");
         assertThat(view.id()).isNull();
-        assertThat(view.version()).isNull();
         assertThat(view.missions()).isSameAs(missions);
         assertThat(view.missionName()).isEqualTo(t.text("briefing.mission.unknown"));
         assertThat(view.factions()).extracting(Option::value, Option::selected)
@@ -724,7 +740,6 @@ class BriefingViewMapperTest {
         assertThat(view.action()).isEqualTo("/ctx/briefings/" + BRIEFING_ID + "/edit");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/briefings/" + BRIEFING_ID);
         assertThat(view.id()).isEqualTo(BRIEFING_ID.toString());
-        assertThat(view.version()).isEqualTo(2);
         assertThat(view.missionName()).isEqualTo("Invented Mission");
         assertThat(view.factions()).extracting(Option::value, Option::selected)
                 .containsExactly(tuple("delphi-council", false), tuple("invented-order", true));
@@ -740,17 +755,16 @@ class BriefingViewMapperTest {
     @Test
     void theBriefingFormShowsSubmittedValuesAgain() {
         BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), null, "2026-05-01", "Elsewhere",
-                "5", "0", "My entry", 9, "20", "00", "UTC", null);
+                "5", "0", "My entry", "20", "00", "UTC", null);
 
         BriefingFormView view = mapper.briefingForm(frame, briefing().build(), input, List.of(), "M", List.of());
 
-        assertThat(view.version()).isEqualTo(9);
         assertThat(view.factions()).extracting(Option::selected).containsExactly(false, false);
         assertThat(view.date()).isEqualTo("2026-05-01");
         assertThat(view.location()).isEqualTo("Elsewhere");
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
-        BriefingFormInput withFaction = new BriefingFormInput(null, "invented-order", null, null, "5", "0", null, null);
+        BriefingFormInput withFaction = new BriefingFormInput(null, "invented-order", null, null, "5", "0", null);
         assertThat(mapper.briefingForm(frame, null, withFaction, List.of(), null, List.of()).factions())
                 .extracting(Option::selected).containsExactly(false, true);
     }
@@ -983,7 +997,6 @@ class BriefingViewMapperTest {
         assertThat(view.create()).isTrue();
         assertThat(view.action()).isEqualTo("/ctx/briefings/" + BRIEFING_ID + "/debrief/new");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/briefings/" + BRIEFING_ID);
-        assertThat(view.version()).isNull();
         assertThat(view.briefing()).isEqualTo("Invented Mission, " + t.date(START));
         assertThat(view.success()).isNull();
         assertThat(view.successes()).extracting(Option::value, Option::selected).containsExactly(
@@ -1018,7 +1031,6 @@ class BriefingViewMapperTest {
         assertThat(view.create()).isFalse();
         assertThat(view.action()).isEqualTo("/ctx/debriefs/" + DEBRIEF_ID + "/edit");
         assertThat(view.cancelUrl()).isEqualTo("/ctx/debriefs/" + DEBRIEF_ID);
-        assertThat(view.version()).isEqualTo(4);
         assertThat(view.briefing()).isEqualTo(t.text("briefing.mission.unknown") + ", " + t.date(START));
         assertThat(view.success()).isEqualTo("outstanding");
         assertThat(view.successes()).extracting(Option::selected).containsExactly(false, false, false, false, true);
@@ -1047,7 +1059,7 @@ class BriefingViewMapperTest {
         List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.CONFIRMED, false));
         Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(OutcomeLevel.SUCCESS)
                 .build();
-        DebriefFormInput input = new DebriefFormInput("good", "My text", "My entry", 5,
+        DebriefFormInput input = new DebriefFormInput("good", "My text", "My entry",
                 Map.of(ALPHA.toString(), "outstanding"), Map.of(ALPHA.toString(), "Alpha says"), null);
 
         DebriefFormView view = mapper.debriefForm(frame, briefing().build(), "M", debrief, input, team, List.of());
@@ -1060,7 +1072,7 @@ class BriefingViewMapperTest {
                 .containsExactly(false, false, false, false, true);
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
-        DebriefFormInput empty = new DebriefFormInput("", null, null, null, Map.of(), Map.of(), null);
+        DebriefFormInput empty = new DebriefFormInput("", null, null, Map.of(), Map.of(), null);
         DebriefFormView blank = mapper.debriefForm(frame, briefing().build(), "M", null, empty, team, List.of());
         assertThat(blank.successes()).extracting(Option::selected).containsExactly(true, false, false, false, false);
         assertThat(blank.members().get(0).successes()).extracting(Option::selected)

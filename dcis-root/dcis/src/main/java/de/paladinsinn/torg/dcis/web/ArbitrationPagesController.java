@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -45,6 +46,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -216,11 +218,11 @@ public class ArbitrationPagesController {
     }
 
     /**
-     * Changes name, claim, and parties. A version that is no longer the stored one leads back to the detail page,
-     * which shows the changes of the other user, with a toast; nothing is overwritten.
+     * Changes name, claim, and parties; the last save wins. An arbitration that was concluded meanwhile leads back to
+     * the detail page with a toast.
      *
      * @param id             the id of the arbitration.
-     * @param input          the submitted fields with the version the user opened.
+     * @param input          the submitted fields with the judgment that the form showed.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
@@ -238,7 +240,8 @@ public class ArbitrationPagesController {
         OperativeCaller caller = callers.from(authentication);
         Arbitration stored = find(id, caller);
         try {
-            command.update(id, ArbitrationViewMapper.changes(input, stored), input.historyEntry(), caller);
+            command.update(id, ArbitrationViewMapper.changes(input, stored), ArbitrationViewMapper.shown(input),
+                    input.historyEntry(), caller);
             return saved(request, id);
         } catch (InvalidArbitrationException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
@@ -256,7 +259,9 @@ public class ArbitrationPagesController {
      *
      * @param id             the id of the arbitration.
      * @param judgment       the judgment.
-     * @param version        the version the user opened.
+     * @param shownClaim     the claim that the page showed.
+     * @param shownParties   the parties that the page showed.
+     * @param shownJudgment  the judgment that the page showed; blank for an open arbitration.
      * @param historyEntry   the text of the history entry; blank for the default text.
      * @param authentication the signed in user.
      * @param request        the request.
@@ -268,7 +273,9 @@ public class ArbitrationPagesController {
     public String conclude(
             @PathVariable final UUID id,
             @RequestParam(required = false) final String judgment,
-            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final String shownClaim,
+            @RequestParam(required = false) final Set<UUID> shownParties,
+            @RequestParam(required = false) final String shownJudgment,
             @RequestParam(required = false) final String historyEntry,
             final Authentication authentication,
             final HttpServletRequest request,
@@ -276,7 +283,8 @@ public class ArbitrationPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         try {
-            command.conclude(id, judgment, version, PageSupport.blankToNull(historyEntry), caller);
+            command.conclude(id, judgment, new ArbitrationShown(shownClaim, shownParties, shownJudgment),
+                    PageSupport.blankToNull(historyEntry), caller);
             return saved(request, id);
         } catch (InvalidArbitrationException invalid) {
             return rejected(id, caller, request, response, model, judgment == null ? "" : judgment, invalid);
@@ -326,7 +334,7 @@ public class ArbitrationPagesController {
      *
      * @param id             the id of the arbitration.
      * @param judge          the id of the user profile of the judge.
-     * @param version        the version the user opened.
+     * @param shownJudge     the preceding judge that the page showed; blank for none.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
@@ -337,14 +345,15 @@ public class ArbitrationPagesController {
     public String assignJudge(
             @PathVariable final UUID id,
             @RequestParam(required = false) final String judge,
-            @RequestParam(required = false) final Integer version,
+            @RequestParam(required = false) final String shownJudge,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         try {
-            command.assignJudge(id, ArbitrationViewMapper.uuid(judge).orElse(null), version, caller);
+            command.assignJudge(id, ArbitrationViewMapper.uuid(judge).orElse(null),
+                    ArbitrationViewMapper.uuid(shownJudge).orElse(null), caller);
             return saved(request, id);
         } catch (ArbitrationJudgeConflictException barred) {
             return PageSupport.redirect(request, LIST_PATH + "/" + id, Notice.ARBITRATION_JUDGE_CONFLICT);

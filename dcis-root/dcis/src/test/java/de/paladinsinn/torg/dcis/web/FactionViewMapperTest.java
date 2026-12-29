@@ -160,10 +160,10 @@ class FactionViewMapperTest {
         var other = faction("syn-beta", "Syn Beta");
 
         var view = mapper.commanderFactions(java.util.List.of(chosen, other), java.util.Set.of("syn-alpha"), true,
-                "/ctx/user-profile/x/commander-factions", 4);
+                "/ctx/user-profile/x/commander-factions", Set.of("syn-gamma"));
 
         assertThat(view.editable()).isTrue();
-        assertThat(view.version()).isEqualTo(4);
+        assertThat(view.shown()).containsExactly("syn-gamma");
         assertThat(view.url()).isEqualTo("/ctx/user-profile/x/commander-factions");
         assertThat(view.choices()).extracting(c -> c.slug(), c -> c.checked())
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("syn-alpha", true),
@@ -173,7 +173,7 @@ class FactionViewMapperTest {
     @Test
     void theCommanderFactionsOfAnyoneElseListOnlyTheChosenOnes() {
         var view = mapper.commanderFactions(java.util.List.of(faction("syn-alpha", "Syn Alpha"),
-                faction("syn-beta", "Syn Beta")), java.util.Set.of("syn-beta"), false, "/x", 1);
+                faction("syn-beta", "Syn Beta")), java.util.Set.of("syn-beta"), false, "/x", Set.of());
 
         assertThat(view.editable()).isFalse();
         assertThat(view.choices()).singleElement().satisfies(choice -> {
@@ -187,7 +187,7 @@ class FactionViewMapperTest {
         var kept = faction("syn-alpha", "Syn Alpha").toBuilder().withdrawn(MODIFIED).build();
         var gone = faction("syn-beta", "Syn Beta").toBuilder().withdrawn(MODIFIED).build();
 
-        assertThat(mapper.commanderFactions(List.of(kept, gone), Set.of("syn-alpha"), true, "/x", 1).choices())
+        assertThat(mapper.commanderFactions(List.of(kept, gone), Set.of("syn-alpha"), true, "/x", Set.of()).choices())
                 .singleElement().satisfies(choice -> assertThat(choice.slug()).isEqualTo("syn-alpha"));
     }
 }

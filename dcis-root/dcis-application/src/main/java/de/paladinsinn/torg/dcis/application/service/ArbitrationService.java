@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ArbitrationFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationJudgeConflictException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationSubjectNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ArbitrationVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -191,13 +192,18 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
 
     @Override
     public Arbitration update(
-            final UUID id, final Arbitration changes, final String historyEntry, final OperativeCaller caller) {
+            final UUID id, final Arbitration changes, final ArbitrationShown shown, final String historyEntry,
+            final OperativeCaller caller) {
         log.debug("Changing arbitration. arbitration={}, caller={}", id, caller.logId());
         Arbitration stored = requireEditable(id, caller);
-        checkVersion(stored, changes.getVersion());
+        if (shown != null && !shown.sameJudgment(stored)) {
+            // Nobody changes the claim or the parties below a judgment without knowing it.
+            throw changedMeanwhile(stored);
+        }
         requireNoStandingConflict(stored, caller);
 
-        Arbitration toSave = stored.withDetailsOf(changes, clock);
+        Arbitration toSave = stored.withDetailsOf(shown == null ? changes
+                : changes.toBuilder().clearParties().parties(mergedParties(stored, changes, shown)).build(), clock);
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
         List<UUID> parties = toSave.partyIds().stream().filter(Objects::nonNull).sorted().toList();
         Set<UUID> known = profiles.findAllById(parties).stream().map(UserProfile::getId)
@@ -233,11 +239,13 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
 
     @Override
     public Arbitration conclude(
-            final UUID id, final String judgment, final Integer version, final String historyEntry,
+            final UUID id, final String judgment, final ArbitrationShown shown, final String historyEntry,
             final OperativeCaller caller) {
         log.debug("Concluding arbitration. arbitration={}, caller={}", id, caller.logId());
         Arbitration stored = requireEditable(id, caller);
-        checkVersion(stored, version);
+        if (!shown.matches(stored)) {
+            throw changedMeanwhile(stored);
+        }
         requireNoStandingConflict(stored, caller);
         List<Violation> violations = new ArrayList<>();
         if (judgment == null || judgment.isBlank()) {
@@ -306,14 +314,16 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
 
     @Override
     public Arbitration assignJudge(
-            final UUID id, final UUID judge, final Integer version, final OperativeCaller caller) {
+            final UUID id, final UUID judge, final UUID expected, final OperativeCaller caller) {
         log.debug("Assigning judge by hand. arbitration={}, judge={}, caller={}", id, judge, caller.logId());
         Arbitration stored = requireReadable(id, caller);
         if (!ArbitrationVisibility.canDeleteOrAssign(caller)) {
             log.info("Judge not assigned: the caller is no admin. arbitration={}, caller={}", id, caller.logId());
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
-        checkVersion(stored, version);
+        if (!Objects.equals(expected, stored.getJudge())) {
+            throw changedMeanwhile(stored);
+        }
         if (stored.isConcluded()) {
             throw invalid(id, List.of(Violation.of("judge", ArbitrationPolicy.CONCLUDED)));
         }
@@ -461,13 +471,28 @@ public class ArbitrationService implements ArbitrationQuery, ArbitrationCommand 
         }
     }
 
-    private static void checkVersion(final Arbitration stored, final Integer version) {
-        if (version != null && !version.equals(stored.getVersion())) {
-            log.info("Arbitration not changed: changed by another user. arbitration={}, expected={}, actual={}",
-                    stored.getId(), version, stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.ARBITRATION, stored.getId(), version,
-                    stored.getVersion());
-        }
+    /**
+     * The parties after the change of a form: a party that somebody else removed does not come back, and a party that
+     * somebody else added stays.
+     */
+    private static List<ArbitrationParty> mergedParties(
+            final Arbitration stored, final Arbitration changes, final ArbitrationShown shown) {
+        Map<UUID, ArbitrationParty> present = byProfile(stored);
+        Map<UUID, ArbitrationParty> submitted = byProfile(changes);
+        return ShownEntries.merge(present.keySet(), shown.parties(), submitted.keySet()).stream()
+                .map(profile -> submitted.getOrDefault(profile, present.get(profile))).toList();
+    }
+
+    private static Map<UUID, ArbitrationParty> byProfile(final Arbitration arbitration) {
+        Map<UUID, ArbitrationParty> result = new LinkedHashMap<>();
+        arbitration.getParties().forEach(party -> result.putIfAbsent(party.getProfile(), party));
+        return result;
+    }
+
+    /** The rejection of a decision about a state that the caller did not see. */
+    private static ConcurrentChangeException changedMeanwhile(final Arbitration stored) {
+        log.info("Arbitration not changed: not in the state that the caller saw. arbitration={}", stored.getId());
+        return new ConcurrentChangeException(HistoryOwnerType.ARBITRATION, stored.getId());
     }
 
     private static ArbitrationNotFoundException notFound(final UUID id) {

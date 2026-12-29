@@ -81,7 +81,7 @@ public class FactionXpService implements FactionXpQuery, FactionXpCommand {
     }
 
     @Override
-    public FactionXp change(final String faction, final int balance, final Integer expectedVersion,
+    public FactionXp change(final String faction, final int balance, final Integer expectedBalance,
                             final String historyEntry, final OperativeCaller caller) {
         log.debug("Changing the XP of a faction. faction={}, caller={}", faction, caller.logId());
         Faction found = requireActive(faction);
@@ -91,12 +91,6 @@ public class FactionXpService implements FactionXpQuery, FactionXpCommand {
             throw new OperativeAccessDeniedException(caller.logId(), found.getId());
         }
         FactionXp account = account(found);
-        if (expectedVersion != null && !expectedVersion.equals(account.getVersion())) {
-            log.info("XP not changed: changed by another user. faction={}, expected={}, actual={}",
-                    faction, expectedVersion, account.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.FACTION, found.getId(), expectedVersion,
-                    account.getVersion());
-        }
         List<Violation> violations = new ArrayList<>();
         if (balance < 0 || balance > FactionXp.MAX_BALANCE) {
             violations.add(Violation.of("balance", Violation.RANGE, 0, FactionXp.MAX_BALANCE));
@@ -105,6 +99,17 @@ public class FactionXpService implements FactionXpQuery, FactionXpCommand {
         if (!violations.isEmpty()) {
             log.info("XP not changed: data is invalid. faction={}, errors={}", faction, violations);
             throw new InvalidDecisionPointException(violations);
+        }
+        // The caller names the balance that the page showed: a second submit, or a booking of somebody else in between,
+        // is refused.
+        if (expectedBalance == null || expectedBalance != account.getBalance()) {
+            log.info("XP not changed: booked by another user or twice. faction={}, expected={}, actual={}",
+                    faction, expectedBalance, account.getBalance());
+            throw new ConcurrentChangeException(HistoryOwnerType.FACTION, found.getId());
+        }
+        if (balance == account.getBalance()) {
+            log.debug("XP of a faction unchanged. faction={}, balance={}", faction, balance);
+            return account;
         }
         FactionXp result = accounts.save(account.withBalance(balance, clock));
         events.publish(new FactionXpEvent(DcisChange.UPDATED, result, EventHistory.of(caller.profileId(),

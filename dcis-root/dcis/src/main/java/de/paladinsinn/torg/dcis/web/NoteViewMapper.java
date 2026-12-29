@@ -171,7 +171,8 @@ public class NoteViewMapper {
                 create ? list + "/new" : list + "/" + stored.getId() + "/edit",
                 create ? list : list + "/" + stored.getId(),
                 create ? null : stored.getId().toString(),
-                create || stored.getVersion() == null ? null : stored.getVersion().toString(),
+                create ? null : input != null ? input.shownPublishDate() : stored.getPublishDate().toInstant().toString(),
+                create ? List.of() : shownFactions(input, stored),
                 values.name(), options, values.description(), values.internalNote(), values.publishDate(),
                 values.start(), values.period(), historyEntry,
                 create ? null : list + "/" + stored.getId() + "/history", errors,
@@ -179,10 +180,18 @@ public class NoteViewMapper {
                 create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()), values.ced());
     }
 
+    /** A refused form keeps the factions that it showed at first. */
+    private static List<String> shownFactions(final NoteFormInput input, final NoteToOperatives stored) {
+        if (input == null) {
+            return List.copyOf(stored.getFactions());
+        }
+        return input.shownFactions() == null ? List.of() : input.shownFactions();
+    }
+
     private NoteFormInput inputOf(final NoteToOperatives note) {
         return new NoteFormInput(note.getName(), List.copyOf(note.getFactions()), note.getDescription(),
                 note.getInternalNote(), time.dateField(note.getPublishDate()), time.dateField(note.getStart()),
-                String.valueOf(note.getPeriod()), null, null, Ceds.field(note.getCed()));
+                String.valueOf(note.getPeriod()), null, Ceds.field(note.getCed()));
     }
 
     private List<String> factionNames(final NoteToOperatives note) {

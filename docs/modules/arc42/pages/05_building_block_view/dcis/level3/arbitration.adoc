@@ -80,12 +80,14 @@ arbitrations open for `ORGA`, `JUDGE`, and `ADMIN` only.
 
 | GET and POST /arbitrations/+{id}+/edit
 | Preceding judge, `ADMIN`
-| Name, claim, and parties, with the version that the user opened as a hidden field. A stale version leads back to
-the detail page with the toast `arbitration-conflict`; nothing is overwritten.
+| Name, claim, and parties; the last save wins. Only the parties that the user changed count, so a party that somebody
+else removed does not come back. An arbitration that was concluded after the form was opened leads back to the detail
+page with the toast `arbitration-conflict`.
 
 | POST /arbitrations/+{id}+/conclude
 | Preceding judge, `ADMIN`
-| Records or replaces the judgment.
+| Records or replaces the judgment. The page sends back the claim, the parties, and the judgment that it showed. Another
+stored state, also after a second submit, leads back with the toast `arbitration-conflict`.
 
 | POST /arbitrations/+{id}+/delete, /restore
 | `ADMIN`; restore also the preceding judge
@@ -144,7 +146,7 @@ show or hide the buttons that start an arbitration. `first` and `second` are nee
 
 | GET /api/arbitration/+{id}+
 | Any login
-| The detail with `version`, `claim`, `judgment`, parties, and blocklist. A deleted arbitration, an unknown one, and one
+| The detail with `claim`, `judgment`, parties, and blocklist. A deleted arbitration, an unknown one, and one
 that the caller may not read answer `404`.
 
 | POST /api/arbitration
@@ -155,11 +157,12 @@ an unknown subject, answer `404`.
 
 | PUT /api/arbitration/+{id}+
 | Preceding judge, `ADMIN`
-| Changes `name`, `claim`, and `parties`. A `version` that is not the stored version answers `409`.
+| Changes `name`, `claim`, and `parties`; the last change wins.
 
 | POST /api/arbitration/+{id}+/conclude
 | Preceding judge, `ADMIN`
-| Records the `judgment`; the arbitration is concluded afterwards.
+| Records the `judgment`; the arbitration is concluded afterwards. The object `expected` names the `claim`, the
+`parties`, and the `judgment` that the caller read; another stored state answers `409`.
 
 | DELETE /api/arbitration/+{id}+
 | `ADMIN`
@@ -171,7 +174,8 @@ an unknown subject, answer `404`.
 
 | PUT /api/arbitration/+{id}+/judge
 | `ADMIN`
-| Makes the profile `judge` the preceding judge. A judge who is barred from the arbitration answers `409` without
+| Makes the profile `judge` the preceding judge. `expectedJudge` names the present judge that the caller read; another
+one answers `409`. A judge who is barred from the arbitration answers `409` without
 details.
 
 | POST /api/arbitration/+{id}+/blocklist
@@ -187,7 +191,7 @@ details.
 * The parties and the blocklist of a detail are sorted, so that the representation is stable. A pair of the blocklist
   is ordered: `first` is the smaller profile id.
 * Errors are `application/problem+json`: `403` for a denied caller, `404` for an unknown arbitration or subject, `409`
-  for a changed version or a barred judge, and `422` with violation codes for a rule violation.
+  for a state that the caller did not see or a barred judge, and `422` with violation codes for a rule violation.
 
 == Features
 

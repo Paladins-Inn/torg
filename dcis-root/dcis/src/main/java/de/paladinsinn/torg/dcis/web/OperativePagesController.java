@@ -334,9 +334,6 @@ public class OperativePagesController {
         List<String> nameErrors = new ArrayList<>();
         FormErrors fieldErrors = new FormErrors(errors, FIELD_IDS);
         Operative.OperativeBuilder builder = base.toBuilder()
-                // The version the form was opened with, not the one just read: the use case refuses an older one
-                // (to-do 37). Without one, the use case compares the state it reads itself.
-                .version(create ? null : version(input.version()))
                 .name(blankToNull(input.name()))
                 .occupation(blankToNull(input.occupation()))
                 .description(blankToNull(input.description()));
@@ -402,14 +399,6 @@ public class OperativePagesController {
         try {
             return blankToNull(clearance) == null ? null : ClearanceLevel.fromDb(clearance);
         } catch (IllegalArgumentException unknown) {
-            return null;
-        }
-    }
-
-    private static Integer version(final String version) {
-        try {
-            return blankToNull(version) == null ? null : Integer.valueOf(version.strip());
-        } catch (NumberFormatException malformed) {
             return null;
         }
     }

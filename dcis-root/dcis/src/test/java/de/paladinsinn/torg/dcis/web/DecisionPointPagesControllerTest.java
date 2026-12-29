@@ -19,6 +19,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OutcomeFilter;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPoint;
 import de.paladinsinn.torg.dcis.application.port.in.DecisionPointEvaluation;
+import de.paladinsinn.torg.dcis.application.port.in.DecisionPointShown;
 import de.paladinsinn.torg.dcis.domain.model.DecisionPointState;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
@@ -189,12 +190,16 @@ class DecisionPointPagesControllerTest {
         Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("xp.alpha", "  ");
         parameters.put("xp.beta", "many");
+        parameters.put("expectedXp.alpha", "3");
+        parameters.put("expectedXp.beta", "x");
 
-        String view = controller.rate(ID, 1, null, parameters, auth, request, response, model);
+        String view = controller.rate(ID, null, parameters, auth, request, response, model);
 
         assertThat(view).isEqualTo("dcis/pages/decisionPointRating");
         assertThat(response.getStatus()).isEqualTo(422);
         verify(command, never()).rate(any(), anyMap(), any(), any(), any());
+        // The refused form keeps the rating that it showed at first; a malformed value matches no rating.
+        verify(mapper).rating(any(), any(), any(), any(), eq(Map.of("alpha", 3, "beta", -1)), any(), any());
     }
 
     @Test
@@ -205,7 +210,7 @@ class DecisionPointPagesControllerTest {
                 Violation.of("historyEntry", Violation.LENGTH, 1, 5))))
                 .when(command).rate(any(), anyMap(), any(), any(), any());
 
-        String view = controller.rate(ID, 1, "entry", Map.of("xp.alpha", "5", "xp.beta", "7"), auth, request,
+        String view = controller.rate(ID, "entry", Map.of("xp.alpha", "5", "xp.beta", "7"), auth, request,
                 response, model);
 
         assertThat(view).isEqualTo("dcis/pages/decisionPointRating");
@@ -216,7 +221,7 @@ class DecisionPointPagesControllerTest {
 
     private DecisionPointFormInput input(final Boolean removeImage, final String image, final String start,
                                          final String target, final List<String> factionSlugs) {
-        return new DecisionPointFormInput(1, "SYN new", null, null, image, null, removeImage, start, target,
+        return new DecisionPointFormInput(null, null, "SYN new", null, null, image, null, removeImage, start, target,
                 factionSlugs, "entry", null);
     }
 
@@ -239,7 +244,7 @@ class DecisionPointPagesControllerTest {
     @Test
     void anUploadedOrChosenImageIsAttached() {
         when(query.findById(ID, false, ORGA)).thenReturn(Optional.of(point));
-        when(command.update(any(), any(), any(), any())).thenReturn(point);
+        when(command.update(any(), any(), any(), any(), any())).thenReturn(point);
         when(imageFields.resolve(any(), any(), anyBoolean(), any(), any()))
                 .thenReturn(new ImageFields.Image(null, IMAGE));
         controller.edit(ID, input(null, null, null, null, List.of("alpha")), auth, request, response, model);
@@ -250,8 +255,11 @@ class DecisionPointPagesControllerTest {
                 model);
 
         ArgumentCaptor<DecisionPoint> changes = ArgumentCaptor.forClass(DecisionPoint.class);
-        verify(command, org.mockito.Mockito.times(2)).update(eq(ID), changes.capture(), any(), eq(ORGA));
+        verify(command, org.mockito.Mockito.times(2)).update(eq(ID), changes.capture(), any(), any(), eq(ORGA));
         assertThat(changes.getAllValues()).extracting(DecisionPoint::getImage).containsExactly(IMAGE, IMAGE);
+        controller.edit(ID, new DecisionPointFormInput(true, List.of("beta"), "SYN new", null, null, null, null, true,
+                null, null, List.of("alpha"), "entry", null), auth, request, response, model);
+        verify(command).update(eq(ID), any(), eq(new DecisionPointShown(true, Set.of("beta"))), any(), eq(ORGA));
     }
 
     @Test
@@ -261,7 +269,7 @@ class DecisionPointPagesControllerTest {
         List<String> factionSlugs = List.of("alpha");
         when(images.choose(eq("/images/" + IMAGE), any())).thenReturn(Optional.of(IMAGE));
         when(images.choose(eq("/images/" + other), any())).thenReturn(Optional.of(other));
-        when(command.update(any(), any(), any(), any())).thenAnswer(call -> call.getArgument(1));
+        when(command.update(any(), any(), any(), any(), any())).thenAnswer(call -> call.getArgument(1));
         when(command.create(any(), any(), any())).thenAnswer(call -> call.getArgument(0));
 
         // A stored image chosen for a decision point without image, and one that replaces another image.
@@ -290,7 +298,7 @@ class DecisionPointPagesControllerTest {
                 response, model);
         when(query.findById(ID, false, ORGA)).thenReturn(Optional.of(point));
         doThrow(new InvalidDecisionPointException(List.of(Violation.of("name", Violation.REQUIRED))))
-                .when(command).update(any(), any(), any(), any());
+                .when(command).update(any(), any(), any(), any(), any());
         String changed = controller.edit(ID, input(false, null, "2027-01-01", null, List.of("alpha")), auth, request,
                 new MockHttpServletResponse(), new ConcurrentModel());
 

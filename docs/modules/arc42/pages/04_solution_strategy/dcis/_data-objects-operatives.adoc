@@ -15,10 +15,9 @@ include::partial$wireframes/dcis/operative-edit.adoc[]
 | Version | {mand}
 | Integer
 | Version for optimistic locking.
-The UI and the REST API never show it; the edit form carries it back in a hidden field.
-A change of an outdated version fails with a conflict (`ConcurrentChangeException`): the UI shows the page
-**Changed by another user**, and the REST API answers `409` (`concurrent-change`). Without a version, for example from
-the REST API, the use case compares the state it reads, and the persistence compares that version again when it saves.
+It is internal and never leaves the DCIS except in the events between the systems: no page and
+no REST API shows or takes it.
+The last save wins; two saves at the same moment fail with a conflict (`ConcurrentChangeException`).
 
 | Name | {mand}
 | String

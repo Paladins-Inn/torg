@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.api.mapper;
 
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationBlockDto;
+import de.paladinsinn.torg.dcis.api.dto.ArbitrationConcludeDto;
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationDetailDto;
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationPageDto;
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationPartyDto;
@@ -13,6 +14,7 @@ import de.paladinsinn.torg.dcis.api.dto.ArbitrationSubjectDto;
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationSummaryDto;
 import de.paladinsinn.torg.dcis.api.dto.ArbitrationWriteDto;
 import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.ArbitrationShown;
 import de.paladinsinn.torg.dcis.domain.model.Arbitration;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationBlock;
 import de.paladinsinn.torg.dcis.domain.model.ArbitrationParty;
@@ -25,7 +27,9 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Maps between the domain arbitration and the DTOs of the REST API (ADR-014, ADR-060). Timestamps leave the API in UTC
@@ -91,15 +95,26 @@ public interface ArbitrationApiMapper {
     }
 
     /**
+     * @param expected what the caller read; {@code null} if the body does not say it.
+     * @return the state that the use case compares; it matches no arbitration if the body does not say it.
+     */
+    default ArbitrationShown toShown(final ArbitrationConcludeDto.Expected expected) {
+        return expected == null ? ArbitrationShown.NOTHING : new ArbitrationShown(expected.claim(),
+                expected.parties() == null ? Set.of()
+                        : expected.parties().stream().filter(Objects::nonNull).collect(Collectors.toSet()),
+                expected.judgment());
+    }
+
+    /**
      * Applies the submitted fields to a stored arbitration: name and claim are replaced, the parties only if the body
-     * names them. The version of the body is the version the caller read; {@code null} skips the check.
+     * names them.
      *
      * @param dto  the submitted fields.
      * @param base the stored arbitration.
      * @return the changed copy.
      */
     default Arbitration apply(final ArbitrationWriteDto dto, final Arbitration base) {
-        Arbitration.ArbitrationBuilder builder = base.toBuilder().version(dto.version()).name(dto.name())
+        Arbitration.ArbitrationBuilder builder = base.toBuilder().name(dto.name())
                 .claim(dto.claim());
         if (dto.parties() != null) {
             builder.clearParties().parties(dto.parties().stream()

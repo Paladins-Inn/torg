@@ -461,7 +461,9 @@ public class DecisionPointViewMapper {
                 : history.defaultText(HistoryOwnerType.DECISION_POINT,
                 create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
         return new DecisionPointFormView(frame, create, create ? base + "/new" : base + "/edit", base,
-                input == null ? point.getVersion() : input.version(),
+                input == null ? point.isRated() : Boolean.TRUE.equals(input.shownRated()),
+                input == null ? List.copyOf(point.getFactions())
+                        : input.shownFactions() == null ? List.of() : input.shownFactions(),
                 input == null ? point.getName() : input.name(),
                 input == null ? point.getShortDescription() : input.shortDescription(),
                 input == null ? point.getLongText() : input.longText(), image, preview,
@@ -475,12 +477,14 @@ public class DecisionPointViewMapper {
      * @param point    the decision point.
      * @param balances the XP accounts of the factions by slug.
      * @param values   the submitted XP per faction slug; {@code null} to show the XP of the stored rating.
+     * @param expectedXp the XP per faction of the rating that the form was opened with.
      * @param text     the submitted text of the history entry; {@code null} for none.
      * @param errors   the localised errors.
      * @return the rating form.
      */
     public DecisionPointRatingView rating(final Frame frame, final DecisionPoint point,
                                           final Map<String, FactionXp> balances, final Map<String, String> values,
+                                          final Map<String, Integer> expectedXp,
                                           final String text, final List<String> errors) {
         UnaryOperator<String> label = factions.labels(t);
         List<RatingRow> rows = point.getFactions().stream().sorted()
@@ -490,7 +494,7 @@ public class DecisionPointViewMapper {
                 .toList();
         String base = frame.decisionPointUrl(point.getId());
         return new DecisionPointRatingView(frame, base + "/rate", base, base + "/edit", point.getName(),
-                point.getVersion(), point.isRated(),
+                expectedXp, point.isRated(),
                 point.getLongText() == null || point.getLongText().isBlank(), rows, text, errors);
     }
 

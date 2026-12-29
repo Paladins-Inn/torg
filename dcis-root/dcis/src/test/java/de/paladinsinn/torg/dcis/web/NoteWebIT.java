@@ -108,6 +108,7 @@ class NoteWebIT {
 
     @Test
     void theOrgaCreatesEditsAssignsDeletesAndRestoresANote() throws Exception {
+        String shown = "2026-01-01T00:00:00Z";
         String name = "Rumour-" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(get(LIST + "/new").with(login("notes-orga", "ORGA")))
                 .andExpect(status().isOk())
@@ -126,18 +127,21 @@ class NoteWebIT {
 
         mvc.perform(get(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("value=\"" + name + "\"")));
+                .andExpect(content().string(containsString("value=\"" + name + "\"")))
+                .andExpect(content().string(containsString("name=\"shownPublishDate\" value=\"" + shown + "\"")))
+                .andExpect(content().string(not(containsString("name=\"version\""))));
+        // A note whose publish date somebody else changed is not published or withdrawn unseen.
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name + " II").param("factions", HOME).param("factions", OTHER)
                         .param("description", "Changed").param("internalNote", "").param("publishDate", "2026-01-01")
-                        .param("start", "2026-01-01").param("period", "P1M").param("version", "0")
+                        .param("start", "2026-01-01").param("period", "P1M").param("shownPublishDate", shown)
                         .param("historyEntry", "Changed"))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST + "/" + id));
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name).param("factions", HOME).param("description", "x")
                         .param("publishDate", "2026-01-01").param("start", "2026-01-01")
-                        .param("period", "P1M").param("version", "0"))
+                        .param("period", "P1M").param("shownPublishDate", "2026-01-02T00:00:00Z"))
                 .andExpect(status().isConflict());
         mvc.perform(post(LIST + "/" + id + "/edit").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("name", name).param("factions", HOME).param("description", "x")

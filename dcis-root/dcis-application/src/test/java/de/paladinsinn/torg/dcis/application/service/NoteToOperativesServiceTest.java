@@ -50,6 +50,7 @@ import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.NoteToOperativesEvent;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesShown;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN_ID;
@@ -332,7 +333,7 @@ class NoteToOperativesServiceTest {
         NoteToOperatives changes = note(NOW, BETA).toBuilder().version(stored.getVersion()).name("SYN Renamed")
                 .internalNote(null).build();
 
-        NoteToOperatives updated = service.update(ALPHA, stored.getId(), changes, null, ADMIN);
+        NoteToOperatives updated = service.update(ALPHA, stored.getId(), changes, shown(stored), null, ADMIN);
 
         assertThat(updated.getId()).isEqualTo(stored.getId());
         assertThat(updated.getName()).isEqualTo("SYN Renamed");
@@ -342,36 +343,54 @@ class NoteToOperativesServiceTest {
         assertThat(savedEntry().getData()).isEqualTo("Modified note to operatives");
     }
 
+    /** The version of the change has no effect, and a faction that somebody else removed does not come back. */
+    @Test
+    void theLastSaveWinsAndOnlyChangedFactionsCount() {
+        NoteToOperatives stored = stored(note(EARLIER, ALPHA));
+        NoteToOperatives changes = note(EARLIER, ALPHA).toBuilder().version(stored.getVersion() + 1).name("SYN Later")
+                .faction(BETA).build();
+
+        NoteToOperatives updated = service.update(ALPHA, stored.getId(), changes,
+                new NoteToOperativesShown(EARLIER, Set.of(ALPHA, BETA)), null, ORGA);
+
+        assertThat(updated.getName()).isEqualTo("SYN Later");
+        assertThat(updated.getFactions()).containsExactly(ALPHA);
+    }
+
     @Test
     void updateWithoutVersionUsesTheTextOfTheEditor() {
         NoteToOperatives stored = stored(note(EARLIER, ALPHA));
 
-        service.update(null, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(),
+        service.update(null, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), shown(stored),
                 "  Clarified.  ", ORGA);
 
         assertThat(savedEntry().getData()).isEqualTo("Clarified.");
     }
 
     @Test
-    void updateDetectsConcurrentChangesInvalidDataForeignEditorsAndMissingNotes() {
+    void updateDetectsAnotherPublishDateInvalidDataForeignEditorsAndMissingNotes() {
         NoteToOperatives stored = stored(note(EARLIER, ALPHA));
         NoteToOperatives deleted = stored(note(EARLIER, ALPHA).delete(CLOCK));
         NoteToOperatives outdated = note(EARLIER, ALPHA).toBuilder().version(stored.getVersion() + 1).build();
 
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated,
+                new NoteToOperativesShown(LATER, Set.of(ALPHA)), null, ORGA))
                 .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
                     assertThat(exception.getType()).isEqualTo(HistoryOwnerType.NOTE_TO_OPERATIVE);
                     assertThat(exception.getId()).isEqualTo(stored.getId());
                 });
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), note(null, ALPHA), null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated,
+                new NoteToOperativesShown(null, Set.of(ALPHA)), null, ORGA))
+                .isInstanceOf(ConcurrentChangeException.class);
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), note(null, ALPHA), shown(stored), null, ORGA))
                 .isInstanceOfSatisfying(InvalidNoteToOperativesException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field)
                                 .containsExactly("publishDate", "start"));
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, null, JUDGE))
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), outdated, shown(stored), null, JUDGE))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), outdated, null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), outdated, shown(deleted), null, ORGA))
                 .isInstanceOf(NoteToOperativesNotFoundException.class);
-        assertThatThrownBy(() -> service.update(BETA, stored.getId(), outdated, null, ORGA))
+        assertThatThrownBy(() -> service.update(BETA, stored.getId(), outdated, shown(stored), null, ORGA))
                 .isInstanceOf(NoteToOperativesNotFoundException.class);
         verify(persistence, never()).save(any());
     }
@@ -453,7 +472,7 @@ class NoteToOperativesServiceTest {
         NoteToOperatives stored = stored(note(EARLIER, ALPHA));
 
         NoteToOperatives updated = service.update(ALPHA, stored.getId(),
-                note(EARLIER, ALPHA).toBuilder().name("SYN Renamed").build(), null, ADMIN);
+                note(EARLIER, ALPHA).toBuilder().name("SYN Renamed").build(), shown(stored), null, ADMIN);
 
         NoteToOperativesEvent event = EventAsserts.assertEvent(events.single(NoteToOperativesEvent.class),
                 DcisChange.UPDATED, ADMIN_ID, null,
@@ -552,7 +571,7 @@ class NoteToOperativesServiceTest {
         NoteToOperatives changes = note(EARLIER, ALPHA).toBuilder().version(null)
                 .imageUrl("https://images.example.invalid/new.png").build();
 
-        NoteToOperatives updated = service.update(ALPHA, stored.getId(), changes, null, ORGA);
+        NoteToOperatives updated = service.update(ALPHA, stored.getId(), changes, shown(stored), null, ORGA);
 
         assertThat(updated.getImageUrl()).isEqualTo("https://images.example.invalid/new.png");
         verify(images).delete(upload, ORGA_ID);
@@ -563,7 +582,7 @@ class NoteToOperativesServiceTest {
         String upload = "/images/00000000-0000-4000-8000-0000000000c3";
         NoteToOperatives stored = stored(note(EARLIER, ALPHA).toBuilder().imageUrl(upload).build());
 
-        service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null).imageUrl(upload).build(),
+        service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null).imageUrl(upload).build(), shown(stored),
                 null, ORGA);
 
         verify(images, never()).delete(any(), any());
@@ -578,12 +597,12 @@ class NoteToOperativesServiceTest {
         NoteToOperatives stored = stored(note(EARLIER, ALPHA));
 
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null)
-                .imageUrl(foreign).build(), null, ORGA)).isInstanceOf(InvalidNoteToOperativesException.class);
+                .imageUrl(foreign).build(), shown(stored), null, ORGA)).isInstanceOf(InvalidNoteToOperativesException.class);
         assertThatThrownBy(() -> service.create(note(EARLIER, ALPHA).toBuilder().imageUrl(foreign).build(), null,
                 ORGA)).isInstanceOf(InvalidNoteToOperativesException.class);
         NoteToOperatives attached = stored(service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder()
-                .version(null).imageUrl(own).build(), null, ORGA));
-        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), null, ORGA);
+                .version(null).imageUrl(own).build(), shown(stored), null, ORGA));
+        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), shown(attached), null, ORGA);
 
         assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
@@ -597,8 +616,8 @@ class NoteToOperativesServiceTest {
         NoteToOperatives stored = stored(note(EARLIER, ALPHA));
 
         NoteToOperatives attached = stored(service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder()
-                .version(null).imageUrl("/images/0000000a-000B-400c-800D-0000000000CC").build(), null, ORGA));
-        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), null, ORGA);
+                .version(null).imageUrl("/images/0000000a-000B-400c-800D-0000000000CC").build(), shown(stored), null, ORGA));
+        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), shown(attached), null, ORGA);
 
         assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
@@ -622,5 +641,10 @@ class NoteToOperativesServiceTest {
                 .start(publishDate)
                 .factions(List.of(factions))
                 .build();
+    }
+
+    /** What the form shows of the stored note. */
+    private static NoteToOperativesShown shown(final NoteToOperatives note) {
+        return new NoteToOperativesShown(note.getPublishDate(), note.getFactions());
     }
 }

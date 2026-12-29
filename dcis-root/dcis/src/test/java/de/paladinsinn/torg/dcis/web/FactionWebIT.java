@@ -330,11 +330,19 @@ class FactionWebIT {
     @Test
     void aBalanceThatAnotherUserChangedIsRefused() throws Exception {
         String xp = LIST + "/" + persist("Invented Order").getSlug() + "/xp";
-        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "5"))
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "5").param("expectedBalance", "0"))
                 .andExpect(status().isSeeOther());
 
-        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "7").param("version", "99"))
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "7").param("expectedBalance", "0"))
                 .andExpect(status().isConflict())
                 .andExpect(content().string(containsString("Changed by another user")));
+        // A second submit of the first form, and a request that names no balance.
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "5").param("expectedBalance", "0"))
+                .andExpect(status().isConflict());
+        mvc.perform(post(xp).with(login("orga", "ORGA")).with(csrf()).param("balance", "7"))
+                .andExpect(status().isConflict());
+        mvc.perform(get(xp.substring(0, xp.length() - 3)).with(login("orga", "ORGA")))
+                .andExpect(content().string(containsString("name=\"expectedBalance\" value=\"5\"")))
+                .andExpect(content().string(not(containsString("name=\"version\""))));
     }
 }

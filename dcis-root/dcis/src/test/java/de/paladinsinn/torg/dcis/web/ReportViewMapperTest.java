@@ -233,7 +233,6 @@ class ReportViewMapperTest {
         assertThat(view.action()).isEqualTo("/ctx/reports/new");
         assertThat(view.commander()).isEqualTo("Cora Commander");
         assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
-        assertThat(view.version()).isNull();
         // A new report belongs to the faction of the session; the form shows it as text (ADR-043).
         assertThat(view.faction()).isEqualTo(ReportsWebFixtures.factions().labels(t).apply(HOME));
         assertThat(view.notes()).extracting(Option::value).containsExactly("", NOTE_ID.toString());
@@ -250,7 +249,6 @@ class ReportViewMapperTest {
 
         var fresh = mapper.form(frame, stored, null, List.of(note), ORGA, null, List.of());
         assertThat(fresh.create()).isFalse();
-        assertThat(fresh.version()).isEqualTo("2");
         assertThat(fresh.notes().get(1).selected()).isTrue();
         assertThat(fresh.successes()).filteredOn(Option::selected).extracting(Option::value).containsExactly("GOOD");
         assertThat(fresh.historyEntry()).isEqualTo("Modified entry");
@@ -266,9 +264,8 @@ class ReportViewMapperTest {
                 null, List.of()).commander()).isEqualTo(t.text("operative.none"));
 
         var again = mapper.form(frame, stored.toBuilder().version(null).note(null).build(),
-                new ReportFormInput("Typed", OTHER, " ", "2026-12-02T10:00", "FAILED", "My entry", null, null),
+                new ReportFormInput("Typed", OTHER, " ", "2026-12-02T10:00", "FAILED", "My entry", null),
                 List.of(note), ORGA, null, List.of("Oops"));
-        assertThat(again.version()).isNull();
         assertThat(again.name()).isEqualTo("Typed");
         assertThat(again.historyEntry()).isEqualTo("My entry");
         // The faction of a stored report never changes, so a submitted faction is not shown again.
@@ -278,7 +275,7 @@ class ReportViewMapperTest {
 
         var noNote = mapper.form(frame, stored.toBuilder().note(null).build(), null, List.of(), ORGA, null, List.of());
         assertThat(noNote.notes()).hasSize(1);
-        assertThat(mapper.form(frame, null, new ReportFormInput("x", HOME, null, "", "SUCCESS", null, null, null),
+        assertThat(mapper.form(frame, null, new ReportFormInput("x", HOME, null, "", "SUCCESS", null, null),
                 List.of(), ORGA, "Orga", List.of()).notes().get(0).selected()).isTrue();
     }
 

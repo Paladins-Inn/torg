@@ -451,9 +451,8 @@ class DebriefPagesControllerTest {
     }
 
     @Test
-    void editUpdatesTheDebriefWithTheSubmittedVersionAndRedirects() {
+    void editUpdatesTheDebriefAndRedirects() {
         Map<String, String> params = params();
-        params.put("version", " 4 ");
 
         String name = controller.edit(debriefId, "other", params, authentication, request, response, model);
 
@@ -461,26 +460,8 @@ class DebriefPagesControllerTest {
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
         ArgumentCaptor<Debrief> changes = ArgumentCaptor.forClass(Debrief.class);
         verify(command).update(eq("other"), eq(debriefId), changes.capture(), eq("history"), eq(commander));
-        assertThat(changes.getValue().getVersion()).isEqualTo(4);
         assertThat(changes.getValue().getSuccess()).isEqualTo(OutcomeLevel.GOOD);
         assertThat(changes.getValue().getTeam()).hasSize(2);
-    }
-
-    @Test
-    void editTreatsMissingBlankAndInvalidVersionsAsNull() {
-        Map<String, String> missing = params();
-        Map<String, String> blank = params();
-        blank.put("version", "  ");
-        Map<String, String> invalid = params();
-        invalid.put("version", "abc");
-
-        controller.edit(debriefId, null, missing, authentication, request, response, model);
-        controller.edit(debriefId, null, blank, authentication, request, response, model);
-        controller.edit(debriefId, null, invalid, authentication, request, response, model);
-
-        ArgumentCaptor<Debrief> changes = ArgumentCaptor.forClass(Debrief.class);
-        verify(command, org.mockito.Mockito.times(3)).update(any(), eq(debriefId), changes.capture(), any(), any());
-        assertThat(changes.getAllValues()).allSatisfy(changed -> assertThat(changed.getVersion()).isNull());
     }
 
     @Test

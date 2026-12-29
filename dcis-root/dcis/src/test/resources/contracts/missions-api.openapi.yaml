@@ -5,7 +5,7 @@
 openapi: 3.0.3
 info:
   title: DCIS Missions API
-  version: 1.1.0
+  version: 2.0.0
   description: >-
     The missions of the Delphi Council Information System. A mission is an official operation of the Torganized Play
     that commanders offer to the factions in briefings. A mission is assigned to one or more factions (tenants,
@@ -102,8 +102,7 @@ paths:
       tags: [missions]
       summary: >-
         Changes a mission and writes the history entry (ADR-053). A deleted mission answers 404; restore it first. The
-        version of the body is the version the caller read; a different stored version answers 409. Needs a bearer
-        token of ORGA, JUDGE, or ADMIN.
+        last change wins; two changes at the same moment answer 409. Needs a bearer token of ORGA, JUDGE, or ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -230,8 +229,7 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     ConcurrentChange:
       description: >-
-        The mission changed since the caller read it: the version of the request is not the stored version. Read the
-        mission again and repeat the change.
+        Somebody else changed the mission at the same moment. Read the mission again and repeat the change.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -267,13 +265,10 @@ components:
     MissionDetail:
       type: object
       additionalProperties: false
-      required: [id, version, name, factions, published, created, modified, deleted]
+      required: [id, name, factions, published, created, modified, deleted]
       properties:
         ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world without a time zone. Absent if none is stored."}
         id: {type: string, format: uuid}
-        version:
-          type: integer
-          description: The stored version. A change sends it back, so that a concurrent change answers 409.
         name: {type: string}
         description: {type: string}
         factions:
@@ -311,11 +306,6 @@ components:
       required: [name]
       properties:
         ced: {type: string, format: date, description: "The Core Earth Date, a day of the game world. Absent in a new object for the current date of the campaign, and in a change to keep the stored one."}
-        version:
-          type: integer
-          description: >-
-            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
-            the check. Ignored at creation.
         name: {type: string, minLength: 1, maxLength: 100}
         description: {type: string, maxLength: 5000}
         factions:

@@ -130,7 +130,7 @@ class ArbitrationsApiContractTest {
         when(query.findById(any(), anyBoolean(), any())).thenReturn(Optional.of(arbitration()));
         when(query.mayStart(any(), any())).thenReturn(true);
         when(command.create(any(), any(), any())).thenReturn(arbitration());
-        when(command.update(any(), any(), any(), any())).thenReturn(arbitration());
+        when(command.update(any(), any(), any(), any(), any())).thenReturn(arbitration());
         when(command.conclude(any(), any(), any(), any(), any())).thenReturn(arbitration());
         when(command.restore(any(), any())).thenReturn(arbitration());
         when(command.assignJudge(any(), any(), any(), any())).thenReturn(arbitration());
@@ -146,7 +146,7 @@ class ArbitrationsApiContractTest {
         validated(put(BASE + "/" + ID).contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller).content(write),
                 200);
         validated(post(BASE + "/" + ID + "/conclude").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller)
-                .content("{\"judgment\":\"Done.\"}"), 200);
+                .content("{\"judgment\":\"Done.\",\"expected\":{\"claim\":\"C\",\"parties\":[\"" + ONE + "\"]}}"), 200);
         validated(post(BASE + "/" + ID + "/restore").accept(MEDIA_TYPE).principal(caller), 200);
         validated(put(BASE + "/" + ID + "/judge").contentType(MEDIA_TYPE).accept(MEDIA_TYPE).principal(caller)
                 .content("{\"judge\":\"" + TWO + "\"}"), 200);
@@ -163,7 +163,7 @@ class ArbitrationsApiContractTest {
         validated(get(BASE + "/" + ID).accept(MEDIA_TYPE).principal(caller), 404);
         validated(get(BASE + "/not-a-uuid").principal(caller), 400);
 
-        when(command.update(any(), any(), any(), any()))
+        when(command.update(any(), any(), any(), any(), any()))
                 .thenThrow(new ConcurrentChangeException(HistoryOwnerType.ARBITRATION, ID, 1, 2));
         when(query.findById(any(), anyBoolean(), any())).thenReturn(Optional.of(arbitration()));
         validated(put(BASE + "/" + ID).contentType(MEDIA_TYPE).principal(caller).content("{\"name\":\"N\"}"), 409);

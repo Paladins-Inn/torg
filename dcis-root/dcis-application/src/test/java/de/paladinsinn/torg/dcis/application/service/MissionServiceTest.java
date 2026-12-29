@@ -43,6 +43,7 @@ import de.paladinsinn.torg.dcis.domain.event.DcisChange;
 import de.paladinsinn.torg.dcis.domain.event.MissionEvent;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.MissionShown;
 
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
 import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ALPHA;
@@ -277,7 +278,7 @@ class MissionServiceTest {
         known(stored);
         Mission changes = valid().toBuilder().name("SYN Renamed").version(stored.getVersion()).faction(ALPHA).build();
 
-        Mission updated = service.update(ALPHA, stored.getId(), changes, null, JUDGE);
+        Mission updated = service.update(ALPHA, stored.getId(), changes, null, null, JUDGE);
 
         assertThat(updated.getId()).isEqualTo(stored.getId());
         assertThat(updated.getName()).isEqualTo("SYN Renamed");
@@ -293,7 +294,7 @@ class MissionServiceTest {
         known(stored);
         Mission changes = valid().toBuilder().name("SYN Unversioned").faction(ALPHA).build();
 
-        assertThat(service.update(null, stored.getId(), changes, "Text of the editor.", ORGA).getName())
+        assertThat(service.update(null, stored.getId(), changes, null, "Text of the editor.", ORGA).getName())
                 .isEqualTo("SYN Unversioned");
         assertThat(savedEntry().getData()).isEqualTo("Text of the editor.");
     }
@@ -304,7 +305,7 @@ class MissionServiceTest {
         known(stored);
         Mission changes = valid().toBuilder().name("SYN Judged").published(false).faction(BETA).build();
 
-        Mission updated = service.update(ALPHA, stored.getId(), changes, null, JUDGE);
+        Mission updated = service.update(ALPHA, stored.getId(), changes, null, null, JUDGE);
 
         assertThat(updated.getName()).isEqualTo("SYN Judged");
         assertThat(updated.isPublished()).isFalse();
@@ -319,7 +320,7 @@ class MissionServiceTest {
         Mission emptied = valid().toBuilder().version(stored.getVersion()).build();
 
         for (OperativeCaller caller : List.of(ORGA, JUDGE, ADMIN)) {
-            assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), emptied, null, caller))
+            assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), emptied, null, null, caller))
                     .as(caller.name())
                     .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
                             assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
@@ -334,22 +335,46 @@ class MissionServiceTest {
         known(stored);
         Mission changes = valid().toBuilder().faction(ALPHA).faction(BETA).build();
 
-        assertThat(service.update(ALPHA, stored.getId(), changes, null, ADMIN).getFactions())
+        assertThat(service.update(ALPHA, stored.getId(), changes, null, null, ADMIN).getFactions())
                 .containsExactlyInAnyOrder(ALPHA, BETA);
     }
 
+    /** The version of the change has no effect: the last save wins. */
     @Test
-    void updateDetectsConcurrentChanges() {
+    void theLastSaveWins() {
         Mission stored = stored(true, ALPHA);
         known(stored);
-        Mission changes = valid().toBuilder().version(stored.getVersion() + 1).faction(ALPHA).build();
+        Mission changes = valid().toBuilder().version(stored.getVersion() + 1).name("SYN Later").faction(ALPHA).build();
 
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), changes, null, ORGA))
-                .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
-                    assertThat(exception.getType()).isEqualTo(HistoryOwnerType.MISSION);
-                    assertThat(exception.getId()).isEqualTo(stored.getId());
-                });
+        assertThat(service.update(ALPHA, stored.getId(), changes, new MissionShown(true, Set.of(ALPHA)), null, ORGA)
+                .getName()).isEqualTo("SYN Later");
+    }
+
+    /** Nobody publishes a text for a mission that the form showed as unpublished, and nobody publishes one again. */
+    @Test
+    void aFormThatShowedAnotherPublicationStateIsRefused() {
+        for (boolean published : new boolean[] {true, false}) {
+            Mission stored = stored(published, ALPHA);
+            known(stored);
+            Mission changes = valid().toBuilder().published(!published).faction(ALPHA).build();
+
+            assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), changes,
+                    new MissionShown(!published, Set.of(ALPHA)), null, ORGA))
+                    .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
+                        assertThat(exception.getType()).isEqualTo(HistoryOwnerType.MISSION);
+                        assertThat(exception.getId()).isEqualTo(stored.getId());
+                    });
+        }
         verify(persistence, never()).save(any());
+    }
+
+    @Test
+    void aFormDoesNotBringBackAFactionThatSomebodyElseRemoved() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        assertThat(service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).faction(BETA).build(),
+                new MissionShown(true, Set.of(ALPHA, BETA)), null, ORGA).getFactions()).containsExactly(ALPHA);
     }
 
     @Test
@@ -361,11 +386,11 @@ class MissionServiceTest {
         when(persistence.findById(unknown)).thenReturn(Optional.empty());
         Mission changes = valid().toBuilder().faction(ALPHA).build();
 
-        assertThatThrownBy(() -> service.update(BETA, alpha.getId(), changes, null, ORGA))
+        assertThatThrownBy(() -> service.update(BETA, alpha.getId(), changes, null, null, ORGA))
                 .isInstanceOf(MissionNotFoundException.class);
-        assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), changes, null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), changes, null, null, ORGA))
                 .isInstanceOf(MissionNotFoundException.class);
-        assertThatThrownBy(() -> service.update(ALPHA, unknown, changes, null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, unknown, changes, null, null, ORGA))
                 .isInstanceOf(MissionNotFoundException.class).hasMessageContaining(unknown.toString());
         verify(persistence, never()).save(any());
     }
@@ -376,9 +401,9 @@ class MissionServiceTest {
         known(stored);
         Mission invalid = valid().toBuilder().start(null).faction(ALPHA).build();
 
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, COMMANDER))
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, null, COMMANDER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, ORGA))
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, null, ORGA))
                 .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field).containsExactly("start"));
         verify(persistence, never()).save(any());
@@ -507,7 +532,7 @@ class MissionServiceTest {
         Mission stored = stored(true, ALPHA).toBuilder().imageUrl(upload).build();
         known(stored);
 
-        Mission updated = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).build(), null,
+        Mission updated = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).build(), null, null,
                 ORGA);
 
         assertThat(updated.getImageUrl()).isNull();
@@ -520,9 +545,9 @@ class MissionServiceTest {
         Mission stored = stored(true, ALPHA).toBuilder().imageUrl(upload).build();
         known(stored);
 
-        service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).imageUrl(upload).build(), null, ORGA);
+        service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).imageUrl(upload).build(), null, null, ORGA);
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
-                .imageUrl("ftp://images.example.invalid/a.png").build(), null, ORGA))
+                .imageUrl("ftp://images.example.invalid/a.png").build(), null, null, ORGA))
                 .isInstanceOf(InvalidMissionException.class);
 
         verify(images, never()).delete(any(), any());
@@ -538,15 +563,15 @@ class MissionServiceTest {
         known(stored);
 
         assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
-                .imageUrl(foreign).build(), null, ORGA)).isInstanceOfSatisfying(InvalidMissionException.class,
+                .imageUrl(foreign).build(), null, null, ORGA)).isInstanceOfSatisfying(InvalidMissionException.class,
                 invalid -> assertThat(invalid.violationCodes()).extracting(Violation::code)
                         .containsExactly(Violation.IMAGE_FOREIGN));
         assertThatThrownBy(() -> service.create(valid().toBuilder().faction(ALPHA).imageUrl(foreign).build(), null,
                 ORGA)).isInstanceOf(InvalidMissionException.class);
         Mission attached = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).imageUrl(own)
-                .build(), null, ORGA);
+                .build(), null, null, ORGA);
         known(attached);
-        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, ORGA);
+        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, null, ORGA);
 
         assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
@@ -561,9 +586,9 @@ class MissionServiceTest {
         known(stored);
 
         Mission attached = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
-                .imageUrl("/images/0000000A-000B-400C-800D-0000000000CA").build(), null, ORGA);
+                .imageUrl("/images/0000000A-000B-400C-800D-0000000000CA").build(), null, null, ORGA);
         known(attached);
-        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, ORGA);
+        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, null, ORGA);
 
         assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
@@ -588,7 +613,7 @@ class MissionServiceTest {
         known(stored);
 
         Mission updated = service.update(ALPHA, stored.getId(),
-                valid().toBuilder().name("SYN Renamed").faction(ALPHA).build(), null, JUDGE);
+                valid().toBuilder().name("SYN Renamed").faction(ALPHA).build(), null, null, JUDGE);
 
         MissionEvent event = EventAsserts.assertEvent(events.single(MissionEvent.class), DcisChange.UPDATED,
                 ServiceFixtures.JUDGE_ID, null, HistoryEntries.change(HistoryOwner.of(updated),
@@ -603,10 +628,10 @@ class MissionServiceTest {
         known(unpublished);
 
         Mission published = service.update(ALPHA, unpublished.getId(),
-                valid().toBuilder().published(true).faction(ALPHA).build(), null, ORGA);
+                valid().toBuilder().published(true).faction(ALPHA).build(), null, null, ORGA);
         known(published);
         service.update(ALPHA, unpublished.getId(),
-                valid().toBuilder().published(true).name("SYN again").faction(ALPHA).build(), null, ORGA);
+                valid().toBuilder().published(true).name("SYN again").faction(ALPHA).build(), null, null, ORGA);
 
         assertThat(events.history(MissionEvent.class)).extracting(MissionEvent::change)
                 .containsExactly(DcisChange.PUBLISHED, DcisChange.UPDATED);
@@ -711,7 +736,7 @@ class MissionServiceTest {
 
         Mission known = stored(true, ALPHA).withCedOr(day);
         known(known);
-        assertThat(service.update(ALPHA, known.getId(), known.toBuilder().ced(null).build(), null, ORGA).getCed())
+        assertThat(service.update(ALPHA, known.getId(), known.toBuilder().ced(null).build(), null, null, ORGA).getCed())
                 .isEqualTo(day);
     }
 }

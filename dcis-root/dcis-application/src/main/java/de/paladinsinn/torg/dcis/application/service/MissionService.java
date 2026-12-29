@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
 import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionShown;
 import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -138,22 +139,24 @@ public class MissionService implements MissionQuery, MissionCommand {
 
     @Override
     public Mission update(
-            final String requestedFaction, final UUID id, final Mission changes, final String historyEntry,
+            final String requestedFaction, final UUID id, final Mission changes, final MissionShown shown,
+            final String historyEntry,
             final OperativeCaller caller) {
         log.debug("Changing mission. mission={}, caller={}", id, caller.logId());
         authorizeManager(id, caller);
         Mission stored = requireActive(requestedFaction, id);
-        if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
-            log.info("Mission not changed: changed by another user. mission={}, expected={}, actual={}",
-                    id, changes.getVersion(), stored.getVersion());
-            throw new ConcurrentChangeException(HistoryOwnerType.MISSION, id, changes.getVersion(),
-                    stored.getVersion());
+        if (shown != null && shown.published() != stored.isPublished()) {
+            log.info("Mission not changed: published or withdrawn by another user. mission={}, published={}", id,
+                    stored.isPublished());
+            throw new ConcurrentChangeException(HistoryOwnerType.MISSION, id);
         }
 
         Mission toSave = stored.withDetailsOf(changes, clock);
-        if (!changes.getFactions().equals(stored.getFactions())) {
+        Set<String> assigned = ShownEntries.merge(stored.getFactions(), shown == null ? null : shown.factions(),
+                changes.getFactions());
+        if (!assigned.equals(stored.getFactions())) {
             // Every manager assigns factions (MissionVisibility); the policy keeps at least one.
-            toSave = toSave.withFactions(changes.getFactions(), clock);
+            toSave = toSave.withFactions(assigned, clock);
         }
         validate(toSave, historyEntry, titleImages.violationsOfAttached(stored.getImageUrl(),
                 toSave.getImageUrl(), caller.profileId()));

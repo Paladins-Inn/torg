@@ -76,7 +76,7 @@ class UserProfileServiceBlacklistNoticeTest {
     }
 
     private void block(final Set<UUID> blacklist) {
-        service.updateBlacklist(owner.getId(), blacklist, 1, null, caller);
+        service.updateBlacklist(owner.getId(), blacklist, null, null, caller);
     }
 
     @Test

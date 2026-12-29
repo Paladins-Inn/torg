@@ -18,17 +18,18 @@ public interface FactionXpCommand {
     /**
      * @param faction         the faction slug.
      * @param balance         the new balance, from {@code 0} to {@link FactionXp#MAX_BALANCE}.
-     * @param expectedVersion the version of the account the user opened; {@code null} skips the check, and a user who
-     *                        opened an account without bookings sends {@code null} as well.
+     * @param expectedBalance the balance that the caller saw. Another stored balance, or none, refuses the change, so a
+     *                        second submit of the same form books nothing.
      * @param historyEntry    the text of the history entry; {@code null} or blank for {@code Changed XP from <old> to
      *                        <new>}.
      * @param caller          the caller.
      * @return the changed account.
      * @throws OperativeAccessDeniedException if the caller is neither {@code JUDGE}, {@code ORGA}, nor {@code ADMIN}.
      * @throws FactionNotFoundException       if the faction does not exist or is deleted.
-     * @throws ConcurrentChangeException      if the account has changed since the user opened it.
+     * @throws ConcurrentChangeException      if the balance is not the expected one, or if somebody else books at
+     *                                        the same moment.
      * @throws InvalidDecisionPointException  if the balance is out of range or the history entry is too long.
      */
-    FactionXp change(String faction, int balance, Integer expectedVersion, String historyEntry,
+    FactionXp change(String faction, int balance, Integer expectedBalance, String historyEntry,
                      OperativeCaller caller);
 }

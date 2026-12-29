@@ -11,9 +11,8 @@ import java.util.UUID;
 /**
  * The new blacklist of a user profile (ADR-056).
  *
- * @param version      the version of the profile the caller read; {@code null} skips the check.
  * @param blacklist    the ids of the blocked profiles; the list replaces the stored one, {@code null} or empty clears it.
  * @param historyEntry the text of the history entry of the change; {@code null} or blank for the default text.
  */
-public record UserProfileBlacklistWriteDto(Integer version, List<UUID> blacklist, String historyEntry) {
+public record UserProfileBlacklistWriteDto(List<UUID> blacklist, String historyEntry) {
 }

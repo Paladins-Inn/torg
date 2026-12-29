@@ -54,7 +54,7 @@
                 @template.dcis.fragments.errors(errors = view.xp().errors(), t = t, fields = fieldErrors.links())
                 <form method="post" action="${view.xp().action()}" class="row g-2 align-items-end" novalidate>
                     @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif
-                    @if(view.xp().version() != null)<input type="hidden" name="version" value="${view.xp().version()}">@endif
+                    <input type="hidden" name="expectedBalance" value="${view.xp().expectedBalance()}">
                     <div class="col-12 col-md-3">
                         <label class="form-label" for="f-xp-balance">${t.text("factions.xp.balance")} @template.dcis.fragments.required(t = t)</label>
                         <input class="form-control${fieldErrors.css("f-xp-balance")}" id="f-xp-balance" name="balance" type="number" min="0" max="10000000" step="1"

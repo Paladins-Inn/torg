@@ -20,7 +20,7 @@
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
-        <input type="hidden" name="version" value="${view.version()}">
+        @for(var shown : view.shown())<input type="hidden" name="shownBlacklist" value="${shown.toString()}">@endfor
         <div class="mb-3">
             <label class="form-label" for="dcis-blacklist">${t.text("userProfiles.blacklist")}</label>
             <select class="form-select${fieldErrors.css("dcis-blacklist")}" id="dcis-blacklist" name="blacklist" multiple size="8"
