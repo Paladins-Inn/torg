@@ -47,7 +47,11 @@ class OpenDataScopeIT {
     @Autowired
     private JdbcTemplate jdbc;
 
-    /** Every table of the schema, with the rows that the open master loads. */
+    /** The revisions of the change log and the suffix of its audit tables (ADR-066). */
+    private static final String REVISIONS = "torg_revision";
+    private static final String AUDIT_SUFFIX = "_aud";
+
+    /** Every table of the schema except those of the change log, with the rows that the open master loads. */
     private static final Map<String, Integer> ROWS = Map.ofEntries(
             Map.entry("torg_publication", 76), Map.entry("torg_publication_product_ids", 118), Map.entry("torg_tag", 25),
             Map.entry("torg_entry_tag", 0), Map.entry("torg_deck", 0), Map.entry("torg_deck_card", 0),
@@ -84,7 +88,8 @@ class OpenDataScopeIT {
         Set<String> tables = new TreeSet<>(jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'codex'", String.class));
 
-        assertThat(tables).doesNotContain("torg_article")
+        assertThat(tables).contains(REVISIONS).doesNotContain("torg_article")
+                .filteredOn(table -> !isChangeLog(table))
                 .containsExactlyInAnyOrderElementsOf(Stream.concat(ROWS.keySet().stream(),
                         Stream.of("databasechangelog", "databasechangeloglock")).toList());
         assertThat(jdbc.queryForObject(
@@ -94,10 +99,30 @@ class OpenDataScopeIT {
     }
 
     @Test
+    @DisplayName("the change log belongs to the tables of the schema and holds only the first revision of the schema")
+    void theChangeLogHoldsOnlyTheFirstRevision() {
+        List<String> auditTables = jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'codex'", String.class)
+                .stream().filter(table -> table.endsWith(AUDIT_SUFFIX)).toList();
+
+        // The schema starts the change log before the data loads, so its first revision finds no entry (ADR-066).
+        assertThat(count("SELECT count(*) FROM " + REVISIONS)).isEqualTo(1);
+        assertThat(auditTables).isNotEmpty().allSatisfy(table -> {
+            assertThat(ROWS).containsKey(table.substring(0, table.length() - AUDIT_SUFFIX.length()));
+            assertThat(count("SELECT count(*) FROM " + table)).as(table).isZero();
+        });
+    }
+
+    private static boolean isChangeLog(final String table) {
+        return table.equals(REVISIONS) || table.endsWith(AUDIT_SUFFIX);
+    }
+
+    @Test
     @DisplayName("the changelog history holds the baseline, the open load, and the version tags, and none failed")
     void theOpenMasterRanTheSchemaAndTheOpenLoad() {
         assertThat(jdbc.queryForList("SELECT id FROM databasechangelog ORDER BY orderexecuted", String.class))
-                .containsExactly("2026-12-17-001-baseline", "2026-12-29-001-expand", "codex-data-version",
+                .containsExactly("2026-12-28-001-expand", "2026-12-17-001-baseline", "2026-12-29-001-expand",
+                        "2026-12-29-301-expand", "2026-12-29-303-expand", "2026-12-29-302-migrate", "codex-data-version",
                         "2026-12-17-003-migrate", "2026-12-29-002-migrate", "codex-data-open-version");
         assertThat(jdbc.queryForList("SELECT DISTINCT exectype FROM databasechangelog", String.class))
                 .containsExactly("EXECUTED");
