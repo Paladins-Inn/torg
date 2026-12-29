@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.i18n;
 
+import de.paladinsinn.torg.core.i18n.consent.CookieConsent;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,12 +21,15 @@ import java.util.Optional;
 /**
  * Resolves the language of a request: cookie, then {@code Accept-Language}, then the default (ADR-044). It never
  * creates a session, so anonymous browsing stays session-free. {@link #setLocale} remembers the choice in a cookie
- * and makes it visible to the rest of the current request.
+ * and makes it visible to the rest of the current request. The cookie ends with the browser session unless the visitor
+ * allows it to last (ADR-067).
  */
 @RequiredArgsConstructor
 public class TorgLocaleResolver implements LocaleResolver {
     static final String REQUEST_ATTRIBUTE = TorgLocaleResolver.class.getName() + ".LOCALE";
     private static final Duration COOKIE_MAX_AGE = Duration.ofDays(365);
+    /** A negative age writes no {@code Max-Age}: the cookie ends with the browser session. */
+    private static final Duration SESSION = Duration.ofSeconds(-1);
 
     private final TorgI18nProperties properties;
 
@@ -48,14 +52,26 @@ public class TorgLocaleResolver implements LocaleResolver {
     public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
         var chosen = locale == null ? null : match(locale.toLanguageTag()).orElse(null);
         var contextPath = request.getContextPath();
+        var lasting = CookieConsent.of(request, properties).language() ? COOKIE_MAX_AGE : SESSION;
         var cookie = ResponseCookie.from(properties.getCookieName(), chosen == null ? "" : chosen.toLanguageTag())
                 .path(contextPath.isEmpty() ? "/" : contextPath)
-                .maxAge(chosen == null ? Duration.ZERO : COOKIE_MAX_AGE)
+                .maxAge(chosen == null ? Duration.ZERO : lasting)
                 .sameSite("Lax")
                 .httpOnly(true)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         request.setAttribute(REQUEST_ATTRIBUTE, chosen != null ? chosen : properties.getDefaultLocale());
+    }
+
+    /**
+     * Writes the language cookie of the request again, so that its lifetime follows a new decision of the visitor.
+     *
+     * @param request  the request with the decision.
+     * @param response the response; it stays unchanged without a language cookie.
+     */
+    public void renew(HttpServletRequest request, HttpServletResponse response) {
+        cookie(request).flatMap(cookie -> match(cookie.getValue()))
+                .ifPresent(locale -> setLocale(request, response, locale));
     }
 
     /**

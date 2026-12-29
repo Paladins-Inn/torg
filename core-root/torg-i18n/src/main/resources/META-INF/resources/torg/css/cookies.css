@@ -1,0 +1,214 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
+ * The consent dialog and the cookie settings (ADR-067). An application sets its colours with the custom properties
+ * below on its theme class or on :root; every pair of a background and a text colour MUST reach 4.5:1 (WCAG 1.4.3).
+ *
+ *   --torg-cookies-bg, -fg, -muted, -heading   parchment, ink, secondary text, and headings
+ *   --torg-cookies-link                        links and focus ring
+ *   --torg-cookies-edge, -rule                 edge of the dialog and separator lines
+ *   --torg-cookies-scrim                       translucent filter over the page
+ *   --torg-cookies-button-bg, -fg              the two main buttons, which look alike on purpose
+ *   --torg-cookies-heading-font                font of the headings
+ *
+ * The defaults are the colours of the Torg Codex (ADR-029).
+ */
+.torg-cookies {
+    --bs-link-color: var(--torg-cookies-link, #6e2d0c);
+    box-sizing: border-box;
+    width: min(44rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--torg-cookies-edge, #c99a3e);
+    border-top-width: 4px;
+    border-radius: 0.5rem;
+    background: var(--torg-cookies-bg, #efe7d4);
+    color: var(--torg-cookies-fg, #231c10);
+    box-shadow: 0 1rem 3rem rgba(10, 8, 4, 0.6);
+}
+
+.torg-cookies[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.torg-cookies::backdrop {
+    background: var(--torg-cookies-scrim, rgba(12, 18, 26, 0.62));
+}
+
+/* Without JavaScript the dialog is not modal: it stays fixed over the page, and its shadow is the filter. */
+.torg-cookies[open]:not(:modal) {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    height: fit-content;
+    box-shadow: 0 0 0 200vmax var(--torg-cookies-scrim, rgba(12, 18, 26, 0.62));
+}
+
+html:has(.torg-cookies[open]) {
+    overflow: hidden;
+}
+
+.torg-cookies-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--torg-cookies-rule, rgba(60, 45, 25, 0.32));
+}
+
+.torg-cookies h2,
+.torg-cookies h3 {
+    margin: 0;
+    color: var(--torg-cookies-heading, #1b1409);
+    font-family: var(--torg-cookies-heading-font, Georgia, "Iowan Old Style", "Palatino Linotype", serif);
+}
+
+.torg-cookies h2 {
+    font-size: 1.5rem;
+}
+
+.torg-cookies h2:focus {
+    outline: none;
+}
+
+.torg-cookies-form h3 {
+    margin: 1rem 0 0.25rem;
+    font-size: 1.15rem;
+}
+
+.torg-cookies a {
+    color: var(--torg-cookies-link, #6e2d0c);
+}
+
+.torg-cookies .torg-cookies-form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.torg-cookies .torg-cookies-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem 1.25rem;
+}
+
+.torg-cookies-body p {
+    margin: 0 0 0.5rem;
+}
+
+.torg-cookies-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.torg-cookies-list > li {
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--torg-cookies-rule, rgba(60, 45, 25, 0.32));
+}
+
+.torg-cookies-list p {
+    margin: 0;
+}
+
+.torg-cookies-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.torg-cookies-name .form-check {
+    min-height: 0;
+    margin: 0;
+}
+
+.torg-cookies-name .form-check-input {
+    width: 3rem;
+    height: 1.5rem;
+    margin-top: 0;
+    border-color: currentColor;
+    cursor: pointer;
+}
+
+.torg-cookies-name .form-check-input:checked {
+    border-color: var(--torg-cookies-button-bg, #6e2d0c);
+    background-color: var(--torg-cookies-button-bg, #6e2d0c);
+}
+
+.torg-cookies-always,
+.torg-cookies-meta {
+    color: var(--torg-cookies-muted, #463c2d);
+    font-size: 0.875rem;
+}
+
+.torg-cookies-always {
+    font-style: italic;
+    white-space: nowrap;
+}
+
+.torg-cookies-meta code {
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.torg-cookies-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--torg-cookies-rule, rgba(60, 45, 25, 0.32));
+}
+
+.torg-cookies-button {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--torg-cookies-button-bg, #6e2d0c);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--torg-cookies-button-bg, #6e2d0c);
+    font: inherit;
+    font-weight: 600;
+}
+
+.torg-cookies-button-main {
+    background: var(--torg-cookies-button-bg, #6e2d0c);
+    color: var(--torg-cookies-button-fg, #f2ead8);
+}
+
+.torg-cookies-button:hover {
+    text-decoration: underline;
+}
+
+.torg-cookies :focus-visible,
+.torg-cookies-form :focus-visible {
+    outline: 3px solid var(--torg-cookies-link, #6e2d0c);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.torg-cookies-legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0 1.25rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 575.98px) {
+    .torg-cookies-actions {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+}

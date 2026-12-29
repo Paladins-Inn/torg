@@ -204,6 +204,13 @@ class UiBrowser {
 }
 
 
+class UiConsent {
+	{field} {static} -ALL : String
+	{field} {static} +COOKIE : String
+	{method}  {static} +allowAll ( context : BrowserContext , baseUrl : String ) : void
+}
+
+
 enum UiDevice {
 	{field} +DESKTOP
 	{field} +PHONE

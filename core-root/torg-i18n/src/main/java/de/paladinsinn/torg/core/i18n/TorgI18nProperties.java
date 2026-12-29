@@ -37,6 +37,12 @@ public class TorgI18nProperties {
     /** Name of the cookie in which the script {@code /torg/js/time-zone.js} stores the time zone of the browser. */
     private String timeZoneCookieName = "TORG_TZ";
 
+    /** Name of the cookie with the decision of the visitor about the optional cookies (ADR-067). */
+    private String consentCookieName = "TORG_CONSENT";
+
+    /** Pages below the context path that stay readable before the visitor has decided: the legal texts (ADR-067). */
+    private List<String> consentExemptPaths = List.of("/articles/imprint", "/articles/data-protection");
+
     /** Name of the request parameter that switches the language. */
     private String paramName = "lang";
 

@@ -78,6 +78,7 @@ class TorgLocaleResolverTest {
 
     @Test
     void setLocaleWritesAHardenedCookieAndNeverCreatesASession() {
+        request.setCookies(new Cookie("TORG_CONSENT", "1.lang"));
         var response = new MockHttpServletResponse();
 
         resolver.setLocale(request, response, Locale.GERMAN);
@@ -86,6 +87,15 @@ class TorgLocaleResolverTest {
         assertThat(header).contains("TORG_LANG=de", "Path=/", "Max-Age=31536000", "SameSite=Lax", "HttpOnly");
         assertThat(request.getSession(false)).isNull();
         assertThat(resolve()).isEqualTo(Locale.GERMAN);
+    }
+
+    @Test
+    void withoutConsentTheCookieEndsWithTheBrowserSession() {
+        var response = new MockHttpServletResponse();
+
+        resolver.setLocale(request, response, Locale.GERMAN);
+
+        assertThat(response.getHeader("Set-Cookie")).contains("TORG_LANG=de").doesNotContain("Max-Age", "Expires");
     }
 
     @Test

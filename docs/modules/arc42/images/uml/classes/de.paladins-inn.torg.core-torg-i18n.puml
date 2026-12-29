@@ -6,6 +6,81 @@ class BrowserTimeZone {
 }
 
 
+class CookieConsent {
+	{field} {static} -FORMAT : Pattern
+	{field} {static} -LANGUAGE : String
+	{field} {static} -REQUEST_ATTRIBUTE : String
+	{field} {static} -TIME_ZONE : String
+	{field} {static} ~VERSION : String
+	{field} -decided : boolean
+	{field} -language : boolean
+	{field} -timeZone : boolean
+	{method} ~applyTo ( request : HttpServletRequest ) : void
+	{method} +decided () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +language () : boolean
+	{method}  {static} +of ( request : HttpServletRequest , properties : TorgI18nProperties ) : CookieConsent
+	{method}  {static} +of ( language : boolean , timeZone : boolean ) : CookieConsent
+	{method}  {static} ~parse ( value : String ) : CookieConsent
+	{method} +timeZone () : boolean
+	{method} +toString () : String
+	{method} ~value () : String
+}
+
+
+class CookieConsentController {
+	{field} {static} -MAX_AGE : Duration
+	{field} {static} +PATH : String
+	{field} {static} +RETURN_TO : String
+	{field} {static} +SETTINGS : String
+	{method}  {static} -addCookie ( request : HttpServletRequest , response : HttpServletResponse , name : String , value : String , maxAge : Duration ) : void
+	{method} +fragment ( returnTo : String , request : HttpServletRequest ) : ModelAndView
+	{method}  {static} -redirect ( page : String ) : ResponseEntity
+	{method} +settings ( returnTo : String , request : HttpServletRequest ) : ResponseEntity
+	{method} +store ( choice : String , language : boolean , timeZone : boolean , returnTo : String , fetchSite : String , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+}
+
+
+class CookieConsentInterceptor {
+	{method} +preHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object ) : boolean
+}
+
+
+class CookieConsentView {
+	{field} {static} -REQUEST_ATTRIBUTE : String
+	{field} -closable : boolean
+	{field} -context : String
+	{field} -open : boolean
+	{field} -returnTo : String
+	{method} +action () : String
+	{method} ~applyTo ( request : HttpServletRequest ) : void
+	{method} +closable () : boolean
+	{method} +consent () : CookieConsent
+	{method} +context () : String
+	{method}  {static} +current () : CookieConsentView
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} ~of ( request : HttpServletRequest , consent : CookieConsent , exempt : boolean ) : CookieConsentView
+	{method} +open () : boolean
+	{method} +returnTo () : String
+	{method}  {static} +settingsUrl () : String
+	{method} +toString () : String
+}
+
+
+interface CookieSettingsPage {
+	{method}  {abstract} +url ( request : HttpServletRequest ) : Optional
+}
+
+
+class CookieTexts {
+	{field} {static} +BUNDLE : String
+	{field} {static} -NO_FALLBACK : Control
+	{method}  {static} +forLocale ( locale : Locale ) : UnaryOperator
+}
+
+
 class DateTimeFields {
 	{field} -date : String
 	{field} -hour : String
@@ -187,6 +262,7 @@ class TimeZones {
 
 class TorgI18nAutoConfiguration {
 	{method} +addInterceptors ( registry : InterceptorRegistry ) : void
+	{method} ~cookieConsentController ( pages : ObjectProvider ) : CookieConsentController
 	{method} ~messageLocalizer ( messageSource : MessageSource ) : MessageLocalizer
 	{method} ~timeZoneResolver ( providers : ObjectProvider ) : TimeZoneResolver
 	{method} ~torgLocaleResolver () : LocaleResolver
@@ -196,6 +272,8 @@ class TorgI18nAutoConfiguration {
 
 class TorgI18nProperties {
 	{field} +aliasParamNames : List
+	{field} +consentCookieName : String
+	{field} +consentExemptPaths : List
 	{field} +cookieName : String
 	{field} +defaultLocale : Locale
 	{field} +excludedPaths : List
@@ -209,8 +287,10 @@ class TorgI18nProperties {
 class TorgLocaleResolver {
 	{field} {static} -COOKIE_MAX_AGE : Duration
 	{field} {static} ~REQUEST_ATTRIBUTE : String
+	{field} {static} -SESSION : Duration
 	{method} -cookie ( request : HttpServletRequest ) : Optional
 	{method} ~match ( languageRanges : String ) : Optional
+	{method} +renew ( request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method} +resolveLocale ( request : HttpServletRequest ) : Locale
 	{method} +setLocale ( request : HttpServletRequest , response : HttpServletResponse , locale : Locale ) : void
 }
@@ -269,6 +349,11 @@ class Valid {
 
 
 
+CookieConsent *--  CookieConsent : UNDECIDED
+CookieConsentController "1" o-- "0..*"  CookieSettingsPage : pages
+CookieConsentController *--  TorgI18nProperties : properties
+CookieConsentInterceptor *--  TorgI18nProperties : properties
+CookieConsentView *--  CookieConsent : consent
 Invalid "1" o-- "0..*"  TimeInputError : failures
 Invalid ..|>  FormResult
 LanguageParamInterceptor *--  TorgI18nProperties : properties
