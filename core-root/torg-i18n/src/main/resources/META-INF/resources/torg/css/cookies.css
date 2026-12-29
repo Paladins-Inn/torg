@@ -211,8 +211,8 @@ html:has(.torg-cookies[open]) {
 
 /* The heading takes the focus only so that a screen reader starts there; it is no control. */
 .torg-cookies .torg-cookies-head h2:focus {
-    outline: none;
-    box-shadow: none;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .torg-cookies-legal {
