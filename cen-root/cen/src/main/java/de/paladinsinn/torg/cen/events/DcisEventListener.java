@@ -5,12 +5,13 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeException;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.ConcurrencyFailureException;
 
 import java.util.Objects;
 
@@ -21,7 +22,8 @@ import java.util.Objects;
  *
  * <p>An editor who saves an article while the event changes it wins the version check. The listener then hands the
  * event over again in a new transaction, which reads the text of the editor. So neither the text nor the event is lost,
- * and a pseudonymisation does not wait in the dead letter queue.</p>
+ * and a pseudonymisation does not wait in the dead letter queue. The same applies if the database ends a deadlock between two
+ * events, because their articles name the operatives of each other.</p>
  */
 @Slf4j
 public class DcisEventListener {
@@ -29,14 +31,18 @@ public class DcisEventListener {
     static final int MAX_ATTEMPTS = 3;
 
     private final SourceEventCommand ingestion;
+    private final CampaignEventCommand campaigns;
     private final DcisEventMapper mapper;
 
     /**
      * @param ingestion the ingestion use case.
+     * @param campaigns the use case of the campaign.
      * @param mapper    the mapper of the event data.
      */
-    public DcisEventListener(final SourceEventCommand ingestion, final DcisEventMapper mapper) {
+    public DcisEventListener(final SourceEventCommand ingestion, final CampaignEventCommand campaigns,
+                             final DcisEventMapper mapper) {
         this.ingestion = Objects.requireNonNull(ingestion, "ingestion");
+        this.campaigns = Objects.requireNonNull(campaigns, "campaigns");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
     }
 
@@ -88,13 +94,21 @@ public class DcisEventListener {
         ingest(mapper.toSource(event));
     }
 
+    /**
+     * @param event an event of the campaign.
+     */
+    @EventListener
+    public void on(final CampaignEvent event) {
+        campaigns.update(mapper.toCampaign(event));
+    }
+
     private void ingest(final SourceObject source) {
         int attempt = 1;
         while (true) {
             try {
                 ingestion.ingest(source);
                 return;
-            } catch (OptimisticLockingFailureException | ConcurrentArticleChangeException conflict) {
+            } catch (ConcurrencyFailureException | ConcurrentArticleChangeException conflict) {
                 if (attempt == MAX_ATTEMPTS) {
                     throw conflict;
                 }

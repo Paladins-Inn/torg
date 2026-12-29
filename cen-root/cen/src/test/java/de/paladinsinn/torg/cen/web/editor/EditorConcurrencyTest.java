@@ -24,6 +24,7 @@ import de.paladinsinn.torg.cen.web.NewsViews;
 import de.paladinsinn.torg.cen.web.WebTestTexts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -103,7 +104,7 @@ class EditorConcurrencyTest {
     @Test
     void aChangeInTheSameMomentIsAConflict() {
         for (RuntimeException failure : List.of(new ConcurrentArticleChangeException(ID),
-                new OptimisticLockingFailureException("SYN"))) {
+                new OptimisticLockingFailureException("SYN"), new CannotAcquireLockException("SYN"))) {
             theSavingFailsWith(failure);
 
             assertThat(save().getStatus()).isEqualTo(HttpStatus.CONFLICT);

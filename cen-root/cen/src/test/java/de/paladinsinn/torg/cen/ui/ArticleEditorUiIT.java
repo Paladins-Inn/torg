@@ -79,16 +79,12 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
     }
 
-    @AfterEach
-    void removeDraft() {
-        EditorNewsData.remove(jdbc);
-    }
-
     /** The errors of the scripts; every test ends without one. */
     private final List<String> scriptErrors = new java.util.ArrayList<>();
 
     @AfterEach
-    void noScriptFailed() {
+    void removeDraftAndCheckTheScripts() {
+        EditorNewsData.remove(jdbc);
         assertThat(scriptErrors).isEmpty();
     }
 
@@ -506,5 +502,29 @@ class ArticleEditorUiIT extends CenUiTestSupport {
         assertThat(page.locator("input[name='language']")).hasValue("de");
         assertThat(page.locator(TEXT_EDITOR)).hasAttribute("lang", "de");
         assertThat(page.locator("html")).hasAttribute("lang", "en-GB");
+    }
+
+    /** The history opens on the page with the keyboard and leaves the unsaved text alone (ADR-066). */
+    @ParameterizedTest
+    @EnumSource(UiDevice.class)
+    void theHistoryShowsTheChangedValuesBesideUnsavedText(final UiDevice device) {
+        articles.save(draft.withVariant(new ArticleVariant("en", "SYN-ED Mission", "SYN-ED teaser.", "SYN-ED reworded."),
+                java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)));
+        Page page = edit(device);
+        page.waitForFunction("() => document.readyState === 'complete' && window.htmx");
+        write(page, TEXT_EDITOR, "SYN-ED unsaved.");
+
+        page.locator("#cen-history > summary").focus();
+        page.keyboard().press("Enter");
+        Locator entries = page.locator("#cen-history details.torg-history-changes");
+        assertThat(entries).hasCount(2);
+        entries.first().locator("summary").focus();
+        page.keyboard().press("Enter");
+
+        Locator values = entries.first().locator("table.torg-history-values");
+        assertThat(values).containsText("SYN-ED reworded.");
+        LayoutRules.assertVisible(values);
+        LayoutRules.assertNoHorizontalOverflow(page);
+        assertThat(value(page, TEXT_EDITOR)).isEqualTo("SYN-ED unsaved.");
     }
 }

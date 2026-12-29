@@ -9,20 +9,24 @@ import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.cen.data.model.ArticleEntity;
 import de.paladinsinn.torg.cen.data.repository.CenArticleRepository;
+import de.paladinsinn.torg.cen.data.repository.CenSourceRepository;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceRef;
+import de.paladinsinn.torg.core.persistence.history.Revisions;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -35,14 +39,21 @@ import java.util.stream.Stream;
 public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     private final CenArticleRepository repository;
     private final ArticleEntityMapper mapper;
+    private final CenSourceRepository sources;
+    private final Revisions revisions;
 
     /**
      * @param repository the repository.
      * @param mapper     the mapper.
+     * @param sources    the repository of the source copies, which tell the pseudonymised operatives.
+     * @param revisions  the revisions of the change log.
      */
-    public JpaArticlePersistenceAdapter(final CenArticleRepository repository, final ArticleEntityMapper mapper) {
+    public JpaArticlePersistenceAdapter(final CenArticleRepository repository, final ArticleEntityMapper mapper,
+                                        final CenSourceRepository sources, final Revisions revisions) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.sources = Objects.requireNonNull(sources, "sources");
+        this.revisions = Objects.requireNonNull(revisions, "revisions");
     }
 
     @Override
@@ -106,16 +117,44 @@ public class JpaArticlePersistenceAdapter implements ArticlePersistencePort {
     @Override
     @Transactional
     public Article save(final Article article) {
-        ArticleEntity entity = repository.findById(article.id()).map(stored -> unchanged(stored, article))
-                .orElseGet(() -> created(article));
+        Optional<ArticleEntity> stored = repository.findById(article.id()).map(found -> unchanged(found, article));
+        Set<SourceRef> named = new LinkedHashSet<>(article.namedOperatives());
+        stored.map(mapper::toDomain).map(Article::namedOperatives).ifPresent(named::addAll);
+        // Before the first write: a pseudonymisation waits for this transaction and then finds its audit rows, or this save
+        // waits for the pseudonymisation and then sees it.
+        boolean namesRemovedPerson = !named.isEmpty() && sources.lockRemovedPersons(
+                named.stream().map(SourceRef::id).toList()).contains(true);
+        ArticleEntity entity = stored.orElseGet(() -> created(article));
         mapper.transfer(article, entity);
-        return mapper.toDomain(repository.saveAndFlush(entity));
+        Article saved = mapper.toDomain(repository.saveAndFlush(entity));
+        if (namesRemovedPerson) {
+            forget(article.id());
+        }
+        return saved;
+    }
+
+    private void forget(final UUID id) {
+        revisions.afterAuditRows(() -> {
+            repository.deleteFormerImages(id);
+            repository.deleteFormerVariants(id);
+            repository.deleteFormerStates(id);
+        });
     }
 
     @Override
     @Transactional
     public boolean delete(final UUID id, final int version) {
         return repository.deleteVersion(id, version) > 0;
+    }
+
+    @Override
+    @Transactional
+    public void forgetNaming(final SourceRef operative) {
+        revisions.afterAuditRows(() -> {
+            repository.deleteFormerImagesNaming(operative.id());
+            repository.deleteFormerVariantsNaming(operative.id());
+            repository.deleteFormerStatesNaming(operative.id());
+        });
     }
 
     /**

@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/torg/css/messages.css">
+    <link rel="stylesheet" href="${frame.ctx()}/torg/css/history.css">
     <link rel="stylesheet" href="${frame.ctx()}/css/cen.css">
     @if(head != null)${head}@endif
 </head>

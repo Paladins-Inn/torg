@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The schema of the persistence tests of cen-data: torg-security, whose changelog includes the revisions of the change log
+# (ADR-066), is not on their classpath, so they include the changelog of torg-persistence before the schema master.
+databaseChangeLog:
+  - include:
+      file: classpath:db/changelog/torg-persistence/torg-persistence.changelog.yaml
+  - include:
+      file: classpath:db/changelog/cen-schema.changelog-master.yaml

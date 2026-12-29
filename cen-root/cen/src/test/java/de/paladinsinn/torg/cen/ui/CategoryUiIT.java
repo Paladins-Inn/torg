@@ -64,10 +64,10 @@ class CategoryUiIT extends CenUiTestSupport {
     @ParameterizedTest
     @EnumSource(UiDevice.class)
     void theCalendarIsAGridOrAListOfTheDaysAndLeadsToTheNextMonth(final UiDevice device) {
-        Page page = open(device, MISSIONS + "&view=calendar&month=2026-12");
+        Page page = open(device, MISSIONS + "&view=calendar&month=2018-12");
         boolean phone = device == UiDevice.PHONE;
 
-        assertThat(page.locator("h2")).hasText("December 2026");
+        assertThat(page.locator("h2")).hasText("December 2018");
         Locator grid = page.locator(".cen-calendar");
         Locator days = page.locator(".cen-calendar-days");
         assertThat(phone ? days : grid).isVisible();
@@ -77,16 +77,16 @@ class CategoryUiIT extends CenUiTestSupport {
         capture(page, "calendar", device);
 
         page.locator("a[rel=next]").click();
-        page.waitForURL(Pattern.compile("month=2027-01$"));
-        assertThat(page.locator("h2")).hasText("January 2027");
+        page.waitForURL(Pattern.compile("month=2019-01$"));
+        assertThat(page.locator("h2")).hasText("January 2019");
         assertThat(page.locator(".cen-empty")).hasText("No articles in this month.");
         page.locator(".cen-language-link[lang=de]").click();
-        page.waitForURL(Pattern.compile("view=calendar&month=2027-01&lang=de$"));
-        assertThat(page.locator("h2")).hasText("Januar 2027");
+        page.waitForURL(Pattern.compile("view=calendar&month=2019-01&lang=de$"));
+        assertThat(page.locator("h2")).hasText("Januar 2019");
     }
 
     @ParameterizedTest
-    @CsvSource({"tiles", "list", "calendar&month=2026-12"})
+    @CsvSource({"tiles", "list", "calendar&month=2018-12"})
     void noViewScrollsSideways(final String view) {
         Page page = open(UiDevice.DESKTOP, MISSIONS + "&view=" + view);
         for (int width : new int[] {REFLOW_WIDTH, 576, 768, 992}) {

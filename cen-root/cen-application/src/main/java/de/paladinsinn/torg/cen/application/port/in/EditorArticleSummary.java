@@ -10,6 +10,7 @@ import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,13 +27,14 @@ import java.util.UUID;
  * @param edited   whether an editor changed the article.
  * @param notice   the notice about the source object, or {@code null}.
  * @param modified the time of the last change.
- * @param happened the time of the happening, or {@code null}.
+ * @param ced      the Core Earth Date (CED) of the happening, or {@code null}.
+ * @param happened the real time of the happening, or {@code null}.
  * @param expires  the time when the unedited draft expires; {@code null} for every article that never expires.
  * @param languages the languages of the variants, sorted.
  */
 public record EditorArticleSummary(UUID id, int version, String faction, SourceKind kind, UUID sourceId, String title,
                                    ArticleState state, boolean edited, SourceNotice notice, Instant modified,
-                                   Instant happened, Instant expires, List<String> languages) {
+                                   LocalDate ced, Instant happened, Instant expires, List<String> languages) {
     /**
      * Copies the languages.
      */

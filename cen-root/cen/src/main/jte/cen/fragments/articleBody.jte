@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- A news article in the shared article fragment of torg-content (ADR-054, ADR-065): the breadcrumb back to the main
      page of the faction, the headline as the one h1, the notice of another language, and the content with the title
-     image, the kind and the release date, the teaser, and the text with its images and its links to the DCIS and the
+     image, the kind, the Core Earth Date, the release date, the teaser, and the text with its images and its links to the DCIS and the
      Torg Codex. The detail page and the preview of the editors share this fragment, so both show the same.
 
      The headline and the content carry the language of the shown variant (WCAG 3.1.2). The title image shows the region
@@ -23,9 +23,7 @@
     @endif
     <p class="cen-teaser-meta" lang="${t.languageTag()}">
         <span class="cen-kind">${article.kind()}</span>
-        @if(article.date() != null)
-            <time datetime="${article.dateIso()}">${article.date()}</time>
-        @endif
+        @template.cen.fragments.dates(t = t, ced = article.ced(), cedIso = article.cedIso(), date = article.date(), dateIso = article.dateIso())
     </p>
     <div class="cen-article-teaser">$unsafe{article.teaserHtml()}</div>
     <div class="cen-article-text">$unsafe{article.textHtml()}</div>

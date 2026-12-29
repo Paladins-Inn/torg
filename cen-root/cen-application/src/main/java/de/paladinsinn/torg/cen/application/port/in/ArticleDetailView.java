@@ -8,8 +8,10 @@ package de.paladinsinn.torg.cen.application.port.in;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceObject;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,13 +33,14 @@ import java.util.UUID;
  * @param titleImage       the title image, or {@code null}.
  * @param titleImageAlt    the alternative text of the title image in the language of the variant; empty if decorative.
  * @param images           the attached images.
- * @param happened         the time of the happening, or {@code null}.
+ * @param ced              the Core Earth Date (CED) of the happening, or {@code null}.
+ * @param happened         the real time of the happening, or {@code null}.
  * @param released         the time of the release.
  */
 public record ArticleDetailView(UUID articleId, String faction, String articleFaction, SourceKind kind,
                                 String language, boolean fallbackLanguage, List<String> languages, String title,
                                 String teaser, String text, UUID titleImage, String titleImageAlt,
-                                List<UUID> images, Instant happened, Instant released) {
+                                List<UUID> images, LocalDate ced, Instant happened, Instant released) {
     /**
      * Copies the lists.
      */
@@ -52,16 +55,16 @@ public record ArticleDetailView(UUID articleId, String faction, String articleFa
      * @param article  the article.
      * @param faction  the faction of the page.
      * @param resolved the variant for the reader.
-     * @param happened the time of the happening, or {@code null}.
+     * @param source   the source object of the article, or {@code null}.
      * @return the detail view.
      */
     public static ArticleDetailView of(final Article article, final String faction,
-                                       final Article.ResolvedVariant resolved, final Instant happened) {
+                                       final Article.ResolvedVariant resolved, final SourceObject source) {
         ArticleVariant variant = resolved.variant();
         return new ArticleDetailView(article.id(), faction, article.faction(), article.source().kind(),
                 variant.language(), resolved.fallback(),
                 article.completeVariants().stream().map(ArticleVariant::language).toList(), variant.title(),
                 variant.teaser(), variant.text(), article.titleImage(), variant.titleImageAlt(), article.images(),
-                happened, article.released());
+                source == null ? null : source.ced(), source == null ? null : source.happened(), article.released());
     }
 }

@@ -26,7 +26,7 @@
         <h2 class="visually-hidden">${t.text("category.articles")}</h2>
         <ul class="${list ? "cen-entries" : "cen-tiles"}">
             @for(var teaser : page.teasers())
-                <li>@template.cen.fragments.teaser(teaser = teaser, variant = list ? "cen-teaser-entry" : "cen-teaser-compact", media = !list)</li>
+                <li>@template.cen.fragments.teaser(t = t, teaser = teaser, variant = list ? "cen-teaser-entry" : "cen-teaser-compact", media = !list)</li>
             @endfor
         </ul>
         @template.cen.fragments.pager(t = t, paging = page.paging())

@@ -62,6 +62,9 @@
                         @endif
                         <dl class="cen-facts">
                             <div><dt>${t.text("editor.source.kind")}</dt><dd>${entry.kind()}</dd></div>
+                            @if(entry.ced() != null)
+                                <div class="cen-ced"><dt>${t.text("editor.source.ced")}</dt><dd>${entry.ced()}</dd></div>
+                            @endif
                             @if(entry.happened() != null)
                                 <div><dt>${t.text("editor.source.happened")}</dt><dd>${entry.happened()}</dd></div>
                             @endif

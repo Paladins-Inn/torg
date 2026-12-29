@@ -19,6 +19,7 @@ import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceNotice;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.web.CenFrames;
+import de.paladinsinn.torg.cen.web.CoreEarthDates;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.core.content.image.web.ImageFieldView;
 import de.paladinsinn.torg.core.content.markdown.MarkdownEditorView;
@@ -144,7 +145,8 @@ public class EditorViews {
         }
         return new WorkListPage.Entry(frame.page().ctx() + EditorArticleController.path(article.id()),
                 article.title().isBlank() ? t.text("editor.untitled") : article.title(),
-                t.text("kind." + article.kind().area()), date(article.happened()),
+                t.text("kind." + article.kind().area()), CoreEarthDates.label(time, article.ced()),
+                date(article.happened()),
                 time.dateTime(article.modified()),
                 article.languages().stream().map(language -> t.languageName(Locale.forLanguageTag(language)))
                         .collect(Collectors.joining(", ")),
@@ -326,6 +328,7 @@ public class EditorViews {
         fact(facts, t, "name", source.name());
         fact(facts, t, "consent", source.newsConsent() == null ? null
                 : t.text(source.isUsable() ? "editor.source.consent.yes" : "editor.source.consent.no"));
+        fact(facts, t, "ced", CoreEarthDates.label(time, source.ced()));
         fact(facts, t, "happened", date(source.happened()));
         fact(facts, t, "outcome", source.outcome());
         fact(facts, t, "xp", source.xp() == null ? null : source.xp().toString());

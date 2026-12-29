@@ -186,6 +186,7 @@ public class NewsViews {
                 image(ctx, titleImage(article.titleImage(), images::findDetails), article.titleImageAlt()),
                 html(article.teaser(), CenArticleImageResolver.IMAGES, article.images(), ctx),
                 html(article.text(), CenArticleImageResolver.IMAGES, article.images(), ctx),
+                CoreEarthDates.label(time, article.ced()), CoreEarthDates.iso(article.ced()),
                 date(article.released()), iso(article.released()),
                 frame.homeUrl()));
     }
@@ -213,7 +214,8 @@ public class NewsViews {
         return new TeaserView(href(frame, teaser), kind(t, teaser.kind()), teaser.language(), other,
                 teaser.title(),
                 html(teaser.teaser(), CenArticleImageResolver.STORED_IMAGES, known, ctx),
-                image(ctx, image, teaser.titleImageAlt()), date(teaser.released()), iso(teaser.released()));
+                image(ctx, image, teaser.titleImageAlt()), CoreEarthDates.label(time, teaser.ced()),
+                CoreEarthDates.iso(teaser.ced()), date(teaser.released()), iso(teaser.released()));
     }
 
     /**

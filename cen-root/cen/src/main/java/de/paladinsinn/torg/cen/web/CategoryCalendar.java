@@ -6,11 +6,9 @@
 package de.paladinsinn.torg.cen.web;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleTeaser;
-import de.paladinsinn.torg.core.i18n.time.UserTime;
 import org.springframework.stereotype.Component;
 
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
@@ -20,14 +18,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The months of the calendar of a category page (ADR-065) in the time zone of the reader (ADR-044). The calendar knows
- * the years 1 to 9999, the years of the format {@code yyyy-MM}.
+ * The months of the calendar of a category page (ADR-065). The calendar shows the game world: the articles stand on their
+ * Core Earth Date (CED), and the current day is the CED of the campaign, the same for every reader. The calendar knows the
+ * years 1 to 9999, the years of the format {@code yyyy-MM}.
  */
 @Component
 public class CategoryCalendar {
@@ -36,21 +34,12 @@ public class CategoryCalendar {
     /** The last month of the calendar. */
     static final YearMonth LAST = YearMonth.of(9999, 12);
 
-    private final UserTime time;
-
     /**
-     * @param time the time zone of the reader and today.
-     */
-    public CategoryCalendar(final UserTime time) {
-        this.time = Objects.requireNonNull(time, "time");
-    }
-
-    /**
-     * @param month the month of the request as {@code yyyy-MM}; may be {@code null}.
+     * @param month   the month of the request as {@code yyyy-MM}; may be {@code null}.
+     * @param current the current month of the campaign.
      * @return the month; the current month if the value is missing, malformed, or out of range.
      */
-    public YearMonth shown(final String month) {
-        YearMonth current = YearMonth.from(time.today());
+    public YearMonth shown(final String month, final YearMonth current) {
         if (month == null) {
             return current;
         }
@@ -63,27 +52,18 @@ public class CategoryCalendar {
     }
 
     /**
-     * @param month a month.
-     * @return the start of its first day.
-     */
-    public Instant start(final YearMonth month) {
-        return month.atDay(1).atStartOfDay(time.zone()).toInstant();
-    }
-
-    /**
      * @param month    the shown month.
+     * @param today    the current Core Earth Date of the campaign.
      * @param articles the articles of the month in their order.
      * @param entryOf  the entry of an article.
      * @param urlOf    the address of the calendar of a month.
      * @param locale   the language of the page.
      * @return the calendar: the whole weeks of the month, with every article on its day.
      */
-    public CalendarView view(final YearMonth month, final List<ArticleTeaser> articles,
+    public CalendarView view(final YearMonth month, final LocalDate today, final List<ArticleTeaser> articles,
                              final Function<ArticleTeaser, CalendarView.Entry> entryOf,
                              final Function<YearMonth, String> urlOf, final Locale locale) {
-        LocalDate today = time.today();
-        Map<LocalDate, List<CalendarView.Entry>> byDay = articles.stream().collect(Collectors.groupingBy(
-                article -> LocalDate.ofInstant(article.date(), time.zone()),
+        Map<LocalDate, List<CalendarView.Entry>> byDay = articles.stream().collect(Collectors.groupingBy(ArticleTeaser::ced,
                 Collectors.mapping(entryOf, Collectors.toList())));
         List<CalendarView.Week> weeks = new ArrayList<>();
         for (LocalDate monday = month.atDay(1).with(DayOfWeek.MONDAY); !monday.isAfter(month.atEndOfMonth());

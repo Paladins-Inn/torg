@@ -21,7 +21,6 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -70,7 +69,7 @@ public interface ArticleEntityMapper {
     default void transfer(final Article article, final ArticleEntity entity) {
         update(article, entity);
         entity.getVariants().clear();
-        article.variants().values().forEach(variant -> entity.getVariants().add(toEmbeddable(variant)));
+        article.variants().values().forEach(variant -> entity.getVariants().put(variant.language(), toEmbeddable(variant)));
     }
 
     /**
@@ -78,10 +77,10 @@ public interface ArticleEntityMapper {
      * @return the variants by language code.
      */
     default Map<String, ArticleVariant> variants(final ArticleEntity entity) {
-        return entity.getVariants().stream()
-                .map(variant -> new ArticleVariant(variant.getLanguage(), variant.getTitle(), variant.getTeaser(),
-                        variant.getText(), variant.getTitleImageAlt()))
-                .collect(Collectors.toMap(ArticleVariant::language, Function.identity()));
+        return entity.getVariants().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                variant -> new ArticleVariant(variant.getKey(), variant.getValue().getTitle(),
+                        variant.getValue().getTeaser(), variant.getValue().getText(),
+                        variant.getValue().getTitleImageAlt())));
     }
 
     /**

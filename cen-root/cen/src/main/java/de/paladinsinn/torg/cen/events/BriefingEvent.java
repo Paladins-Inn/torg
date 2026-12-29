@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.events;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 /**
@@ -21,4 +22,6 @@ public abstract class BriefingEvent extends DcisObjectEvent {
     private String faction;
     /** The date of the game. */
     private OffsetDateTime date;
+    /** The Core Earth Date (CED), a day without a time zone, or {@code null}. */
+    private LocalDate ced;
 }

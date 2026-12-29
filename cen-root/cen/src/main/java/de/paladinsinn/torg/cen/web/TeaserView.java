@@ -15,9 +15,11 @@ package de.paladinsinn.torg.cen.web;
  * @param title         the headline.
  * @param html          the teaser rendered from Markdown and sanitised.
  * @param image         the title image with its alternative text and its framing, or {@code null} without one.
+ * @param ced           the Core Earth Date (CED) in the language of the reader, or {@code null}.
+ * @param cedIso        the CED as {@code yyyy-MM-dd} for the attribute {@code datetime}, or {@code null}.
  * @param date          the release date in the zone and language of the reader, or {@code null}.
  * @param dateIso       the release time as ISO 8601 in UTC for the attribute {@code datetime}, or {@code null}.
  */
 public record TeaserView(String href, String kind, String language, String otherLanguage, String title, String html,
-                         TitleImageView image, String date, String dateIso) {
+                         TitleImageView image, String ced, String cedIso, String date, String dateIso) {
 }

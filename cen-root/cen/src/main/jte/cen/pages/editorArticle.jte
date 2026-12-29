@@ -218,7 +218,15 @@
             @endif
         </div>
     </form>
+    <%-- The changes of the article (ADR-066) with the shared fragments of torg-persistence, loaded when the reader opens
+         them; outside the form, so they never touch unsaved text. --%>
+    <details class="cen-editor-section cen-history" id="cen-history" hx-get="${page.path()}/history" hx-trigger="toggle once"
+             hx-target="#cen-history-slot" hx-swap="innerHTML">
+        <summary>${t.text("editor.history")}</summary>
+        <div id="cen-history-slot"></div>
+    </details>
 `, scripts = @`
+    <script src="${ctx}/webjars/htmx.org/dist/htmx.min.js" defer></script>
     <script src="${ctx}/webjars/easymde/dist/easymde.min.js" defer></script>
     <script src="${ctx}/torg/js/markdown-editor.js" defer></script>
     <script src="${ctx}/torg/js/image-field.js" defer></script>

@@ -475,6 +475,22 @@ html:has(.cen-system-information) {
     letter-spacing: 0.04em;
 }
 
+.cen-history > summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+/* The Core Earth Date is the leading date; the real dates beside it stay small. */
+.cen-ced {
+    color: var(--cen-text);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cen-ced abbr {
+    text-decoration: none;
+}
+
 .cen-other-language {
     font-style: italic;
 }

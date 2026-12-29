@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Spring Data repository of the source copies (ADR-065).
@@ -85,4 +86,16 @@ public interface CenSourceRepository extends JpaRepository<SourceEntity, SourceK
             + " AND NOT (s.kind = 'OPERATIVE' AND (s.news_consent IS TRUE OR EXISTS"
             + " (SELECT 1 FROM cen_article a WHERE s.source_id = ANY(a.linked_operatives))))")
     int deleteWithoutArticlesReceivedBefore(@Param("before") Instant before);
+
+    /**
+     * Locks the source copies of operatives for reading until the end of the transaction and tells which of them the DCIS
+     * pseudonymised and retired, like {@code SourceObject.isPersonRemoved()}. The statement waits for an event that changes
+     * a copy. It reads the flags of the row that it has locked, so an older entity in the persistence context does not count.
+     *
+     * @param operatives the ids of the operatives; not empty.
+     * @return one flag for each found copy, in the order of the ids.
+     */
+    @Query(nativeQuery = true, value = "SELECT s.pseudonymized IS TRUE AND s.source_deleted IS NOT NULL FROM cen_source s"
+            + " WHERE s.kind = 'OPERATIVE' AND s.source_id IN (:operatives) ORDER BY s.source_id FOR SHARE")
+    List<Boolean> lockRemovedPersons(@Param("operatives") Collection<UUID> operatives);
 }

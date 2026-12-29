@@ -198,6 +198,22 @@ class CenProfilePagesIT {
     // The own data
 
     @Test
+    void theHistoryOfTheProfileShowsTheChangedValues() throws Exception {
+        UUID own = profile("SYN Before");
+        RequestPostProcessor editor = login(own, EDITOR);
+        page(post(BASE + "/" + own + "/edit").with(editor).with(csrf()).param("name", "SYN After"), 303);
+        UUID entry = jdbc.queryForObject("SELECT id FROM torg_user_profile_history WHERE user_profile_id = ?"
+                + " AND type = 'MODIFIED'", UUID.class, own);
+        String changes = BASE + "/" + own + "/history/" + entry + "/changes";
+
+        assertThat(page(get(BASE + "/" + own).with(editor), 200)).contains("/torg/css/history.css");
+        assertThat(page(get(BASE + "/" + own + "/history").with(editor), 200)).contains("hx-get=\"" + changes + "\"");
+        assertThat(page(get(changes).with(editor), 200)).contains("SYN After", "Name").doesNotContain("<header");
+        page(get(changes).with(login(profile("SYN Foreign"), EDITOR)), 404);
+        page(get("/api" + changes).with(editor), 403);
+    }
+
+    @Test
     void theNewNameOfTheProfileShowsInTheBannerOfEveryPage() throws Exception {
         UUID own = profile("SYN Old Name");
         RequestPostProcessor editor = login(own, EDITOR);

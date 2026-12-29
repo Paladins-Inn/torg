@@ -12,6 +12,7 @@ import de.paladinsinn.torg.cen.application.port.in.TickerItem;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.domain.FactionCatalogue;
 import de.paladinsinn.torg.cen.domain.SourceKind;
 import de.paladinsinn.torg.cen.domain.SourceObject;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
@@ -45,6 +47,7 @@ class NewsQueryServiceTest {
 
     private InMemoryStores.Articles articles;
     private InMemoryStores.Sources sources;
+    private InMemoryStores.Campaigns campaigns;
     private NewsQueryService service;
     private int counter;
 
@@ -52,11 +55,13 @@ class NewsQueryServiceTest {
     void setUp() {
         articles = new InMemoryStores.Articles();
         sources = new InMemoryStores.Sources();
+        campaigns = new InMemoryStores.Campaigns();
         service = service(1);
     }
 
     private NewsQueryService service(final long seed) {
-        return new NewsQueryService(articles, sources, FACTIONS, Clock.fixed(NOW, ZoneOffset.UTC), 2, new Random(seed));
+        return new NewsQueryService(articles, sources, campaigns, FACTIONS, Clock.fixed(NOW, ZoneOffset.UTC), 2,
+                new Random(seed));
     }
 
     private MainPageView mainPage(final String faction) {
@@ -257,21 +262,58 @@ class NewsQueryServiceTest {
         assertThat(service.category(DELPHI, SourceKind.DECISION_POINT, "en", 1).orElseThrow().articles()).hasSize(2);
     }
 
+    private SourceRef dated(final SourceKind kind, final LocalDate ced, final Instant happened) {
+        SourceRef ref = source(kind, happened, true);
+        SourceRecord record = sources.records.get(ref);
+        sources.save(new SourceRecord(record.source().toBuilder().ced(ced).build(), NOW));
+        return ref;
+    }
+
     @Test
-    void theCalendarHasTheArticlesOfThePeriodByTheirHappeningOrElseTheirRelease() {
-        Instant from = days(10);
-        Instant to = days(5);
-        released(SYNTHETIC, source(SourceKind.REPORT, days(11), true), days(7));
-        Article last = released(SYNTHETIC, source(SourceKind.REPORT, to.minusMillis(1), true), days(1));
-        Article first = released(SYNTHETIC, source(SourceKind.REPORT, from, true), days(1));
-        released(SYNTHETIC, source(SourceKind.REPORT, to, true), days(7));
-        Article undated = released(SYNTHETIC, source(SourceKind.REPORT, null, true), days(8));
-        articles.put(released(SYNTHETIC, source(SourceKind.REPORT, null, true), days(8)).toBuilder().released(null)
-                .build());
+    void theCalendarHasTheArticlesOfThePeriodByTheirCoreEarthDate() {
+        LocalDate from = LocalDate.of(2018, 3, 1);
+        LocalDate to = LocalDate.of(2018, 4, 1);
+        released(SYNTHETIC, dated(SourceKind.REPORT, from.minusDays(1), days(7)), days(7));
+        Article last = released(SYNTHETIC, dated(SourceKind.REPORT, to.minusDays(1), days(9)), days(1));
+        Article second = released(SYNTHETIC, dated(SourceKind.REPORT, from, null), days(1));
+        Article first = released(SYNTHETIC, dated(SourceKind.REPORT, from, days(3)), days(2));
+        released(SYNTHETIC, dated(SourceKind.REPORT, to, days(7)), days(7));
+        released(SYNTHETIC, source(SourceKind.REPORT, days(8), true), days(8));
 
         assertThat(ids(service.calendar(SYNTHETIC, SourceKind.REPORT, "en", from, to).orElseThrow()))
-                .containsExactly(first.id(), undated.id(), last.id());
+                .containsExactly(first.id(), second.id(), last.id());
         assertThat(service.calendar("unknown-faction", SourceKind.REPORT, "en", from, to)).isEmpty();
+    }
+
+    @Test
+    void theCurrentDayIsTheOneOfTheCampaign() {
+        assertThat(service.currentCed()).isEqualTo(Campaign.START);
+        campaigns.advance(new Campaign(Campaign.SLUG, 0, LocalDate.of(2018, 3, 31)));
+        assertThat(service.currentCed()).isEqualTo("2018-03-31");
+    }
+
+    @Test
+    void theDecisionPointsAndTheTickerFollowTheCoreEarthDateBeforeTheRealTime() {
+        LocalDate march = LocalDate.of(2018, 3, 1);
+        SourceRef early = dated(SourceKind.DECISION_POINT, march, days(0));
+        SourceRef late = dated(SourceKind.DECISION_POINT, march.plusDays(1), days(9));
+        Article earlyArticle = released(SYNTHETIC, early, days(2));
+        Article lateArticle = released(SYNTHETIC, late, days(3));
+        released(SourceKind.MISSION, 1, 1);
+        SourceRef lateMission = dated(SourceKind.MISSION, march.plusDays(1), days(9));
+        SourceRef earlyMission = dated(SourceKind.MISSION, march, days(0));
+        draft(SYNTHETIC, earlyMission);
+        draft(SYNTHETIC, lateMission);
+
+        MainPageView page = mainPage(SYNTHETIC);
+
+        assertThat(ids(page.decisionPoints())).containsExactly(lateArticle.id(), earlyArticle.id());
+        assertThat(page.decisionPoints().getFirst().ced()).isEqualTo(march.plusDays(1));
+        assertThat(page.ticker()).extracting(TickerItem::sourceId, TickerItem::ced).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(lateMission.id(), march.plusDays(1)),
+                org.assertj.core.groups.Tuple.tuple(earlyMission.id(), march));
+        assertThat(service.article(lateArticle.id(), null, "en")).get()
+                .satisfies(view -> assertThat(view.ced()).isEqualTo(march.plusDays(1)));
     }
 
     @Test

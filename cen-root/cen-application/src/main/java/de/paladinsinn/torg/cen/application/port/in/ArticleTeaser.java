@@ -8,8 +8,10 @@ package de.paladinsinn.torg.cen.application.port.in;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
 import de.paladinsinn.torg.cen.domain.SourceKind;
+import de.paladinsinn.torg.cen.domain.SourceObject;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -27,32 +29,26 @@ import java.util.UUID;
  * @param teaser           the teaser (Markdown).
  * @param titleImage       the title image of the shared image function, or {@code null}.
  * @param titleImageAlt    the alternative text of the title image in the language of the variant; empty if decorative.
- * @param happened         the time of the happening, or {@code null}.
+ * @param ced              the Core Earth Date (CED) of the happening, or {@code null}; it dates the article in the calendar.
+ * @param happened         the real time of the happening, or {@code null}.
  * @param released         the time of the release.
  */
 public record ArticleTeaser(UUID articleId, String faction, SourceKind kind, String language,
                             boolean fallbackLanguage, String title, String teaser, UUID titleImage,
-                            String titleImageAlt, Instant happened, Instant released) {
+                            String titleImageAlt, LocalDate ced, Instant happened, Instant released) {
     /**
      * Builds the teaser of an article; the main page and the preview of the editor share it.
      *
      * @param article  the article.
      * @param resolved the variant for the reader.
-     * @param happened the time of the happening, or {@code null}.
+     * @param source   the source object of the article, or {@code null}.
      * @return the teaser.
      */
     public static ArticleTeaser of(final Article article, final Article.ResolvedVariant resolved,
-                                   final Instant happened) {
+                                   final SourceObject source) {
         ArticleVariant variant = resolved.variant();
         return new ArticleTeaser(article.id(), article.faction(), article.source().kind(), variant.language(),
                 resolved.fallback(), variant.title(), variant.teaser(), article.titleImage(), variant.titleImageAlt(),
-                happened, article.released());
-    }
-
-    /**
-     * @return the date of the article in the calendar: the time of the happening, or else the time of the release.
-     */
-    public Instant date() {
-        return happened == null ? released : happened;
+                source == null ? null : source.ced(), source == null ? null : source.happened(), article.released());
     }
 }

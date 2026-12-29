@@ -26,9 +26,10 @@ import java.util.Objects;
  *     <li>the name,</li>
  *     <li>the summary,</li>
  *     <li>the long text of a decision point,</li>
- *     <li>the date of the happening ({@code yyyy-MM-dd}, UTC),</li>
+ *     <li>the real date of the happening ({@code yyyy-MM-dd}, UTC),</li>
  *     <li>the outcome of a report,</li>
- *     <li>the XP of an operative.</li>
+ *     <li>the XP of an operative,</li>
+ *     <li>the Core Earth Date (CED, {@code yyyy-MM-dd}).</li>
  * </ol>
  *
  * <p>A missing value is an empty text. The texts are cut to the longest allowed lengths.</p>
@@ -51,7 +52,8 @@ public class MessageSourceDraftTemplates implements DraftTemplates {
         Object[] args = {
             text(source.name()), text(source.summary()), text(source.longText()),
             source.happened() == null ? "" : DATE.format(source.happened()), text(source.outcome()),
-            source.xp() == null ? "" : source.xp().toString()
+            source.xp() == null ? "" : source.xp().toString(),
+            Objects.toString(source.ced(), "")
         };
         return ArticleVariant.fitted(ArticleLanguage.DEFAULT, message(prefix + "title", args),
                 message(prefix + "teaser", args), message(prefix + "text", args));

@@ -190,9 +190,8 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
                     .titleImage(stored.images().contains(titleImage) ? titleImage : null)
                     .released(stored.state() == ArticleState.RELEASED ? stored.released() : clock.instant()).build();
             Article.ResolvedVariant resolved = new Article.ResolvedVariant(variant, false);
-            Instant happened = view.source() == null ? null : view.source().happened();
-            return new ArticlePreview(ArticleTeaser.of(draft, resolved, happened),
-                    ArticleDetailView.of(draft, draft.faction(), resolved, happened));
+            return new ArticlePreview(ArticleTeaser.of(draft, resolved, view.source()),
+                    ArticleDetailView.of(draft, draft.faction(), resolved, view.source()));
         });
     }
 
@@ -272,7 +271,8 @@ public class ArticleEditorService implements ArticleEditorCommand, ArticleEditor
                 .orElse("");
         return new EditorArticleSummary(article.id(), article.version(), article.faction(), article.source().kind(),
                 article.source().id(), title, article.state(), article.edited(), article.notice(),
-                article.modified(), source == null ? null : source.happened(), article.expires(expiry).orElse(null),
+                article.modified(), source == null ? null : source.ced(),
+                source == null ? null : source.happened(), article.expires(expiry).orElse(null),
                 article.sortedVariants().stream().map(ArticleVariant::language).toList());
     }
 }

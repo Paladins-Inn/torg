@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Random;
@@ -42,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArticleEditingPageTest {
     private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final Instant HAPPENED = NOW.minusSeconds(3600);
+    private static final LocalDate CED = LocalDate.of(2018, 3, 5);
     private static final String FACTION = "synthetic-faction";
     private static final FactionCatalogue FACTIONS = new FactionCatalogue(List.of("delphi-council", FACTION));
     private static final EditorCaller EDITOR = new EditorCaller(UUID.randomUUID(), false, Set.of(FACTION));
@@ -65,7 +67,7 @@ class ArticleEditingPageTest {
                 event -> { });
         SourceRef ref = new SourceRef(SourceKind.MISSION, new UUID(0, 1));
         sources.save(new SourceRecord(SourceObject.builder().ref(ref).version(1).name("SYN Mission")
-                .happened(HAPPENED).build(), NOW));
+                .happened(HAPPENED).ced(CED).build(), NOW));
         draft = articles.put(Article.draft(UUID.randomUUID(), FACTION, ref, EN, NOW));
     }
 
@@ -95,7 +97,7 @@ class ArticleEditingPageTest {
         assertThat(articles.findById(draft.id())).contains(withImage);
         service.saveContent(EDITOR, draft.id(), 1, DE, IMAGE);
         service.release(EDITOR, draft.id(), 2);
-        NewsQueryService news = new NewsQueryService(articles, sources, FACTIONS,
+        NewsQueryService news = new NewsQueryService(articles, sources, new InMemoryStores.Campaigns(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
         assertThat(preview.detail()).isEqualTo(news.article(draft.id(), null, "de").orElseThrow());
         assertThat(preview.teaser()).isEqualTo(news.mainPage(FACTION, "de").orElseThrow().lead());
@@ -124,6 +126,7 @@ class ArticleEditingPageTest {
                 first -> {
                     assertThat(first.id()).isEqualTo(draft.id());
                     assertThat(first.happened()).isEqualTo(HAPPENED);
+                    assertThat(first.ced()).isEqualTo(CED);
                     assertThat(first.expires()).isEqualTo(NOW.plus(Duration.ofDays(30)));
                     assertThat(first.languages()).containsExactly("en");
                     assertThat(first.state()).isEqualTo(ArticleState.DRAFT);
@@ -136,7 +139,7 @@ class ArticleEditingPageTest {
     void anIncompleteTranslationStaysHiddenFromReaders() {
         service.release(EDITOR, draft.id(), 0);
         service.saveContent(EDITOR, draft.id(), 1, new ArticleVariant("fr", "SYN Titre", "", ""), null);
-        NewsQueryService news = new NewsQueryService(articles, sources, FACTIONS,
+        NewsQueryService news = new NewsQueryService(articles, sources, new InMemoryStores.Campaigns(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), 5, new Random(1));
 
         assertThat(news.article(draft.id(), null, "fr").orElseThrow()).satisfies(view -> {

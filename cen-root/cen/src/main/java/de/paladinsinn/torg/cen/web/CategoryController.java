@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -85,7 +86,7 @@ public class CategoryController {
         String slug = faction == null ? FactionCatalogue.DEFAULT : faction;
         CategoryLayout layout = CategoryLayout.of(view);
         model.addAttribute("page", layout == CategoryLayout.CALENDAR
-                ? calendar(kind, slug, calendar.shown(month), locale, request)
+                ? calendar(kind, slug, month, locale, request)
                 : articles(kind, slug, layout, number(page), locale, request));
         return TEMPLATE;
     }
@@ -99,14 +100,16 @@ public class CategoryController {
         return views.category(frame, kind, layout, found, urlOf);
     }
 
-    private CategoryPage calendar(final SourceKind kind, final String faction, final YearMonth month,
+    private CategoryPage calendar(final SourceKind kind, final String faction, final String wanted,
                                   final Locale locale, final HttpServletRequest request) {
-        var found = news.calendar(faction, kind, locale.getLanguage(), calendar.start(month),
-                calendar.start(month.plusMonths(1))).orElseThrow(CategoryController::notFound);
+        LocalDate today = news.currentCed();
+        YearMonth month = calendar.shown(wanted, YearMonth.from(today));
+        var found = news.calendar(faction, kind, locale.getLanguage(), month.atDay(1),
+                month.plusMonths(1).atDay(1)).orElseThrow(CategoryController::notFound);
         CenFrame frame = frame(kind, faction, CategoryLayout.CALENDAR, MONTH, month.toString(), locale, request);
         Function<YearMonth, String> urlOf = other ->
                 NewsViews.layoutUrl(frame, kind, CategoryLayout.CALENDAR) + "&" + MONTH + "=" + other;
-        return views.category(frame, kind, calendar.view(month, found, teaser -> NewsViews.entry(frame, teaser), urlOf,
+        return views.category(frame, kind, calendar.view(month, today, found, teaser -> NewsViews.entry(frame, teaser), urlOf,
                 frame.t().locale()));
     }
 

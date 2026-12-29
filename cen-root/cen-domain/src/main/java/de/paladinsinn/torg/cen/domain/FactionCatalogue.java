@@ -18,7 +18,8 @@ public final class FactionCatalogue {
     /** The Delphi Council: the default faction and the default article of a decision point. */
     public static final String DEFAULT = "delphi-council";
 
-    private static final Pattern SLUG = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    /** Possessive, so a long input needs neither a deep stack nor backtracking. */
+    private static final Pattern SLUG = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
 
     private final List<String> slugs;
 

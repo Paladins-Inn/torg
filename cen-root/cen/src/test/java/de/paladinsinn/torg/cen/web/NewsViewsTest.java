@@ -21,6 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -54,17 +57,25 @@ class NewsViewsTest {
         ImageQuery images = mock(ImageQuery.class);
         when(images.findById(any())).thenAnswer(call -> Optional.of(Image.builder().id(call.getArgument(0)).build()));
         when(images.findDetails(any())).thenAnswer(call -> images.findById(call.getArgument(0)));
-        UserTime time = mock(UserTime.class);
-        when(time.date(any(Instant.class))).thenReturn("20 Dec 2026");
-        views = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))), time, images);
+        views = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))), time(), images);
         frame = new CenFrame(WebTestTexts.texts().forLocale(Locale.UK), "/cen", "Title", "delphi-council", List.of(),
                 List.of(), null, null, null);
+    }
+
+    private static UserTime time() {
+        UserTime time = mock(UserTime.class);
+        when(time.date(any(Instant.class))).thenReturn("20 Dec 2026");
+        when(time.zone()).thenReturn(ZoneId.of("Pacific/Kiritimati"));
+        when(time.date(any(OffsetDateTime.class))).thenAnswer(
+                call -> call.getArgument(0, OffsetDateTime.class).toLocalDate().toString());
+        return time;
     }
 
     private static ArticleTeaser teaser(final String language, final boolean fallback, final UUID image,
                                         final Instant released) {
         return new ArticleTeaser(OWN, "delphi-council", SourceKind.MISSION, language, fallback, "Head",
-                "Teaser with *emphasis*<script>alert(1)</script> ![own](image:" + OWN + ")", image, "SYN alt", null, released);
+                "Teaser with *emphasis*<script>alert(1)</script> ![own](image:" + OWN + ")", image, "SYN alt",
+                LocalDate.of(2018, 3, 5), null, released);
     }
 
     @Test
@@ -78,6 +89,8 @@ class NewsViewsTest {
         assertThat(view.image().src()).isEqualTo("/cen/images/" + OWN);
         assertThat(view.image().alt()).isEqualTo("SYN alt");
         assertThat(view.date()).isEqualTo("20 Dec 2026");
+        assertThat(view.ced()).isEqualTo("2018-03-05");
+        assertThat(view.cedIso()).isEqualTo("2018-03-05");
         assertThat(view.dateIso()).isEqualTo("2026-12-20T10:00:00Z");
         assertThat(view.otherLanguage()).isNull();
     }
@@ -100,7 +113,7 @@ class NewsViewsTest {
         ArticleDetailView article = new ArticleDetailView(OWN, "synthetic-faction", "delphi-council",
                 SourceKind.DECISION_POINT, "en", true, List.of("en"), "Head", "**Teaser**",
                 "![own](image:" + OWN + ") ![foreign](image:" + FOREIGN + ") <iframe src=x></iframe>", OWN,
-                "SYN alt", List.of(OWN), null, RELEASED);
+                "SYN alt", List.of(OWN), LocalDate.of(2018, 3, 5), null, RELEASED);
         CenFrame german = new CenFrame(WebTestTexts.texts().forLocale(Locale.GERMAN), "", "Head",
                 "synthetic-faction", List.of(), List.of(), null, null, null);
 
@@ -115,11 +128,14 @@ class NewsViewsTest {
         assertThat(view.image().src()).isEqualTo("/images/" + OWN);
         assertThat(view.homeHref()).isEqualTo("/?faction=synthetic-faction");
         assertThat(views.article(frame, new ArticleDetailView(OWN, "delphi-council", "delphi-council",
-                SourceKind.MISSION, "en", false, List.of("en"), "Head", "", "", null, "", List.of(), null, null))
+                SourceKind.MISSION, "en", false, List.of("en"), "Head", "", "", null, "", List.of(), null, null,
+                null))
                 .article()).satisfies(plain -> {
                     assertThat(plain.notice()).isNull();
                     assertThat(plain.image()).isNull();
                     assertThat(plain.date()).isNull();
+                    assertThat(plain.ced()).isNull();
+                    assertThat(plain.cedIso()).isNull();
                 });
     }
 
@@ -138,7 +154,7 @@ class NewsViewsTest {
     void theMainPageHasTheHeadingTheTickerTheAreasAndTheLinksToFurtherArticles() {
         List<TickerItem> ticker = IntStream.range(0, 5)
                 .mapToObj(index -> new TickerItem(SourceKind.NOTE_TO_OPERATIVES, UUID.randomUUID(), "Name " + index,
-                        null))
+                        null, null))
                 .toList();
         ArticleTeaser teaser = teaser("en", false, OWN, RELEASED);
         MainPageView news = new MainPageView("delphi-council", ticker, List.of(teaser), teaser,
@@ -177,7 +193,7 @@ class NewsViewsTest {
         ImageQuery images = mock(ImageQuery.class);
         when(images.findAllDetails(any())).thenReturn(List.of(Image.builder().id(OWN).build()));
         NewsViews tiles = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))),
-                mock(UserTime.class), images);
+                time(), images);
         ArticleTeaser own = teaser("en", false, OWN, RELEASED);
 
         HomePage page = tiles.home(frame, new MainPageView("delphi-council", List.of(), List.of(own), own,
@@ -211,7 +227,7 @@ class NewsViewsTest {
         ImageQuery images = mock(ImageQuery.class);
         when(images.findAllDetails(any())).thenReturn(List.of(Image.builder().id(OWN).build()));
         NewsViews tiles = new NewsViews(new ArticleRenderer(List.of(new CenArticleImageResolver(images))),
-                mock(UserTime.class), images);
+                time(), images);
 
         CategoryPage page = tiles.category(frame, SourceKind.MISSION, CategoryLayout.LIST,
                 new CategoryView(List.of(teaser("en", false, OWN, RELEASED), teaser("en", false, FOREIGN, RELEASED)),

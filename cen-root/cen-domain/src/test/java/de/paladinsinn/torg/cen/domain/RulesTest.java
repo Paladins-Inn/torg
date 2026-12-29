@@ -59,6 +59,15 @@ class RulesTest {
     }
 
     @Test
+    void aVeryLongSlugIsCheckedWithoutADeepStack() {
+        String longSlug = "a" + "-a".repeat(100_000);
+
+        assertThat(new FactionCatalogue(List.of(longSlug, "delphi-council")).contains(longSlug)).isTrue();
+        assertThatThrownBy(() -> new FactionCatalogue(List.of(longSlug + "-", "delphi-council")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theCatalogueNeedsTheDelphiCouncilAndValidSlugs() {
         FactionCatalogue catalogue = new FactionCatalogue(List.of("synthetic-faction", "delphi-council",
                 "delphi-council"));

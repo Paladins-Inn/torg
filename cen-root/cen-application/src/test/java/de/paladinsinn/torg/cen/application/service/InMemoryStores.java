@@ -7,12 +7,14 @@ package de.paladinsinn.torg.cen.application.service;
 
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleFilter;
 import de.paladinsinn.torg.cen.domain.ArticleState;
 import de.paladinsinn.torg.cen.domain.ArticleVariant;
+import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import de.paladinsinn.torg.cen.domain.SourceRecord;
 import de.paladinsinn.torg.cen.domain.SourceRef;
@@ -164,9 +166,35 @@ final class InMemoryStores {
         }
 
         /** Stores an article as it is. */
+        final List<SourceRef> forgottenOperatives = new ArrayList<>();
+
+        @Override
+        public void forgetNaming(final SourceRef operative) {
+            forgottenOperatives.add(operative);
+        }
+
         Article put(final Article article) {
             articles.put(article.id(), article);
             return article;
+        }
+    }
+
+    /** The copy of the campaign; empty at first. */
+    static final class Campaigns implements CampaignPersistencePort {
+        private Campaign campaign;
+
+        @Override
+        public Optional<Campaign> find() {
+            return Optional.ofNullable(campaign);
+        }
+
+        @Override
+        public boolean advance(final Campaign next) {
+            if (campaign != null && campaign.version() >= next.version()) {
+                return false;
+            }
+            campaign = next;
+            return true;
         }
     }
 

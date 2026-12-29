@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.cen.application.service;
 
+import java.time.LocalDate;
+import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand.IngestionResult;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleState;
@@ -37,20 +39,22 @@ class SourceIngestionServiceTest {
 
     private InMemoryStores.Sources sources;
     private InMemoryStores.Articles articles;
+    private InMemoryStores.Campaigns campaigns;
     private SourceIngestionService service;
 
     @BeforeEach
     void setUp() {
         sources = new InMemoryStores.Sources();
         articles = new InMemoryStores.Articles();
-        service = new SourceIngestionService(sources, articles, new InMemoryStores.Templates(), FACTIONS,
+        campaigns = new InMemoryStores.Campaigns();
+        service = new SourceIngestionService(sources, articles, campaigns, new InMemoryStores.Templates(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
     }
 
     private static SourceObject mission(final int version) {
         return SourceObject.builder().ref(new SourceRef(SourceKind.MISSION, new UUID(0, 1))).version(version)
                 .name("SYN Mission").summary("SYN description v" + version)
-                .factions(Set.of("synthetic-faction", "unknown-faction")).build();
+                .ced(LocalDate.of(2018, 3, 5)).factions(Set.of("synthetic-faction", "unknown-faction")).build();
     }
 
     @Test
@@ -137,7 +141,7 @@ class SourceIngestionServiceTest {
     private static SourceObject operative(final int version) {
         return SourceObject.builder().ref(new SourceRef(SourceKind.OPERATIVE, new UUID(0, 4))).version(version)
                 .name("SYN Hero").summary("SYN brave").imageUrl("https://dcis.example.org/images/portrait")
-                .newsConsent(true).factions(Set.of("synthetic-faction")).build();
+                .newsConsent(true).ced(Campaign.START).cedAssigned(true).factions(Set.of("synthetic-faction")).build();
     }
 
     private static SourceObject pseudonymised(final int version) {
@@ -367,7 +371,7 @@ class SourceIngestionServiceTest {
                 return false;
             }
         };
-        service = new SourceIngestionService(sources, racing, new InMemoryStores.Templates(), FACTIONS,
+        service = new SourceIngestionService(sources, racing, campaigns, new InMemoryStores.Templates(), FACTIONS,
                 Clock.fixed(NOW, ZoneOffset.UTC), UUID::randomUUID, InMemoryStores.LINKS);
         service.ingest(operative(1));
         SourceObject ended = operative(2).toBuilder().newsConsent(false).build();
@@ -434,5 +438,87 @@ class SourceIngestionServiceTest {
         assertThat(only().linkedOperatives()).extracting(SourceRef::id).containsExactly(new UUID(0, 9));
         service.ingest(mission(2));
         assertThat(only().linkedOperatives()).as("rendered again").isEmpty();
+    }
+
+    private SourceObject stored() {
+        return sources.records.values().iterator().next().source();
+    }
+
+    @Test
+    void anObjectWithoutACedGetsTheOneOfTheCampaignAtItsReceiptAndKeepsIt() {
+        SourceObject undated = mission(1).toBuilder().ced(null).build();
+        campaigns.advance(new Campaign(Campaign.SLUG, 1, LocalDate.of(2018, 3, 1)));
+
+        assertThat(service.ingest(undated)).isEqualTo(IngestionResult.CREATED);
+        campaigns.advance(new Campaign(Campaign.SLUG, 2, LocalDate.of(2018, 4, 1)));
+        assertThat(service.ingest(undated)).isEqualTo(IngestionResult.DUPLICATE);
+        assertThat(service.ingest(undated.toBuilder().version(2).build())).isEqualTo(IngestionResult.UPDATED);
+
+        assertThat(stored().ced()).isEqualTo(LocalDate.of(2018, 3, 1));
+        assertThat(stored().cedAssigned()).isTrue();
+    }
+
+    @Test
+    void withoutAnEventOfTheCampaignTheCedIsTheStartOfThePossibilityWars() {
+        service.ingest(mission(1).toBuilder().ced(null).build());
+
+        assertThat(stored().ced()).isEqualTo("2017-04-02");
+    }
+
+    @Test
+    void aCedThatArrivesLaterChangesDraftsButGivesNoNotice() {
+        SourceObject undated = SourceObject.builder().ref(new SourceRef(SourceKind.DECISION_POINT, new UUID(0, 3)))
+                .version(1).name("SYN Point").summary("SYN summary").build();
+        service.ingest(undated);
+        List<Article> drafts = List.copyOf(articles.articles.values());
+        Article released = articles.save(drafts.get(1).release(NOW));
+
+        assertThat(service.ingest(undated.toBuilder().version(2).modified(NOW).ced(LocalDate.of(2018, 3, 7)).build()))
+                .isEqualTo(IngestionResult.UPDATED);
+
+        assertThat(stored()).satisfies(source -> {
+            assertThat(source.ced()).isEqualTo("2018-03-07");
+            assertThat(source.cedAssigned()).isFalse();
+            assertThat(source.version()).isEqualTo(2);
+        });
+        assertThat(articles.articles.get(released.id())).isEqualTo(released);
+        assertThat(articles.articles.get(drafts.getFirst().id()).version()).as("rendered again").isEqualTo(1);
+
+        // a change of a CED that the DCIS sent is a change like every other
+        service.ingest(undated.toBuilder().version(3).ced(LocalDate.of(2018, 3, 8)).build());
+        assertThat(articles.articles.get(released.id()).notice()).isEqualTo(SourceNotice.SOURCE_CHANGED);
+    }
+
+    @Test
+    void aCedOfADeletedObjectLeavesItsArticlesAlone() {
+        SourceObject deleted = mission(1).toBuilder().ced(null).deleted(NOW).build();
+        service.ingest(mission(1).toBuilder().ced(null).build());
+        service.ingest(deleted.toBuilder().version(2).build());
+        Article article = articles.articles.values().iterator().next();
+
+        service.ingest(deleted.toBuilder().version(2).ced(LocalDate.of(2018, 3, 7)).build());
+
+        assertThat(stored().ced()).isEqualTo("2018-03-07");
+        assertThat(articles.articles.values()).containsExactly(article);
+    }
+
+    @Test
+    void onlyThePseudonymisationErasesTheFormerTextsAndOnlyOnce() {
+        service.ingest(operative(1));
+        service.ingest(operative(2).toBuilder().newsConsent(false).build());
+        assertThat(articles.forgottenOperatives).as("the end of a consent erases nothing").isEmpty();
+
+        service.ingest(pseudonymised(3));
+        service.ingest(pseudonymised(3));
+        service.ingest(pseudonymised(4));
+
+        assertThat(articles.forgottenOperatives).containsExactly(operative(1).ref());
+    }
+
+    @Test
+    void thePseudonymisationErasesTheFormerTextsAlsoWithoutASourceCopy() {
+        service.ingest(pseudonymised(3));
+
+        assertThat(articles.forgottenOperatives).containsExactly(operative(1).ref());
     }
 }

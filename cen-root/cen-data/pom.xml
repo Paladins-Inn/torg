@@ -37,6 +37,12 @@
       <artifactId>cen-application</artifactId>
     </dependency>
 
+    <!-- The change log of the articles with Hibernate Envers (ADR-066). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-persistence</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>

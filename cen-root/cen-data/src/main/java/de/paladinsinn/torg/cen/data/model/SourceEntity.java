@@ -23,6 +23,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -66,6 +67,12 @@ public class SourceEntity {
                 @JoinColumn(name = "source_id", referencedColumnName = "source_id")})
     @Column(name = "faction_slug", length = 128, nullable = false)
     private Set<String> factions = new LinkedHashSet<>();
+
+    @Column(name = "ced")
+    private LocalDate ced;
+
+    @Column(name = "ced_assigned", nullable = false)
+    private boolean cedAssigned;
 
     @Column(name = "happened")
     private Instant happened;

@@ -7,7 +7,7 @@ package de.paladinsinn.torg.cen.application.port.in;
 
 import de.paladinsinn.torg.cen.domain.SourceKind;
 
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,17 +42,22 @@ public interface NewsQuery {
     Optional<CategoryView> category(String faction, SourceKind kind, String language, int page);
 
     /**
-     * Reads the released articles of a kind whose date ({@link ArticleTeaser#date()}) lies in a period, the earliest
-     * first.
+     * Reads the released articles of a kind whose Core Earth Date (CED) lies in a period, the earliest first.
      *
      * @param faction  the slug of the faction of the page.
      * @param kind     the kind.
      * @param language the language of the reader.
-     * @param from     the start of the period.
-     * @param to       the end of the period, not included.
+     * @param from     the first day of the period in the game world.
+     * @param to       the day after the period.
      * @return the articles; empty for an unknown faction.
      */
-    Optional<List<ArticleTeaser>> calendar(String faction, SourceKind kind, String language, Instant from, Instant to);
+    Optional<List<ArticleTeaser>> calendar(String faction, SourceKind kind, String language, LocalDate from,
+                                           LocalDate to);
+
+    /**
+     * @return the current Core Earth Date of the campaign; the calendars show its month and mark its day.
+     */
+    LocalDate currentCed();
 
     /**
      * Reads a released article. A released article of {@code delphi-council} about a decision point MAY be read with

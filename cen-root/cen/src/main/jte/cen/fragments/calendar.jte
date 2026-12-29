@@ -4,6 +4,8 @@
      screens, and the grid of the weeks on wider ones; the style sheet shows one of them. Only the grid shows days without
      articles. A headline carries its language (WCAG 3.1.2).
 
+     All days are Core Earth Dates (CED); the marked day is the current one of the campaign.
+
      t         the texts.
      calendar  the month. --%>
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
@@ -21,6 +23,7 @@
         @endif
     </ul>
 </nav>
+<p class="cen-calendar-hint">${t.text("calendar.hint")}</p>
 @if(calendar.empty())
     <p class="cen-empty">${t.text("calendar.empty")}</p>
 @endif

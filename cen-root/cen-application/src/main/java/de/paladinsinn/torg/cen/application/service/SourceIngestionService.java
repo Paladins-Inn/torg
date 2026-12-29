@@ -9,6 +9,7 @@ import de.paladinsinn.torg.cen.application.port.in.ConcurrentArticleChangeExcept
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -44,12 +45,15 @@ import java.util.stream.Stream;
  *     </li>
  *     <li>When an operative becomes pseudonymised and retired (ADR-041), the DCIS removed the data of a person and ended
  *     the consent: an unedited draft is deleted, and every other article gets the notice {@code SOURCE_PSEUDONYMIZED},
- *     whatever the former copy held, because an article can quote an older state. A second pseudonymisation after a
+ *     whatever the former copy held, because an article can quote an older state. The change log loses every former state
+ *     of the articles that named the operative (ADR-066). A second pseudonymisation after a
  *     reactivation does the same again.</li>
  *     <li>An operative without the consent of its handler (ADR-041) makes no news: no draft, and its unedited drafts
  *     are deleted. When a consent ends, every other article about the operative or with a link to it gets the notice
  *     {@code SOURCE_CONSENT_ENDED}. When a consent begins, this notice becomes {@code SOURCE_DELETED} or {@code
  *     SOURCE_CHANGED}, because it hid every other change, and a faction without an article gets a draft.</li>
+ *     <li>An object without a Core Earth Date (CED) keeps its stored one, or gets the current one of the campaign. An event
+ *     that only adds the missing CED gives no notice, because the texts of an editor stay right.</li>
  *     <li>A repetition of an event without a consent gives the notice to the articles that missed the end of the consent.
  *     </li>
  * </ol>
@@ -60,6 +64,7 @@ import java.util.stream.Stream;
 public class SourceIngestionService implements SourceEventCommand {
     private final SourcePersistencePort sources;
     private final ArticlePersistencePort articles;
+    private final CampaignPersistencePort campaigns;
     private final DraftTemplates templates;
     private final FactionCatalogue factions;
     private final Clock clock;
@@ -69,6 +74,7 @@ public class SourceIngestionService implements SourceEventCommand {
     /**
      * @param sources   the source copies.
      * @param articles  the articles.
+     * @param campaigns the copy of the campaign.
      * @param templates the draft texts.
      * @param factions  the faction catalogue.
      * @param clock     the clock.
@@ -76,10 +82,12 @@ public class SourceIngestionService implements SourceEventCommand {
      * @param links     the links of the rendered variants.
      */
     public SourceIngestionService(final SourcePersistencePort sources, final ArticlePersistencePort articles,
+                                  final CampaignPersistencePort campaigns,
                                   final DraftTemplates templates, final FactionCatalogue factions, final Clock clock,
                                   final Supplier<UUID> ids, final ArticleLinks links) {
         this.sources = Objects.requireNonNull(sources, "sources");
         this.articles = Objects.requireNonNull(articles, "articles");
+        this.campaigns = Objects.requireNonNull(campaigns, "campaigns");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.factions = Objects.requireNonNull(factions, "factions");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -88,9 +96,10 @@ public class SourceIngestionService implements SourceEventCommand {
     }
 
     @Override
-    public IngestionResult ingest(final SourceObject source) {
+    public IngestionResult ingest(final SourceObject received) {
         // Holds the copy: an editor who checks a consent waits, or this event waits and then finds the new link.
-        Optional<SourceRecord> stored = sources.lock(source.ref());
+        Optional<SourceRecord> stored = sources.lock(received.ref());
+        SourceObject source = received.dated(stored.map(SourceRecord::source).orElse(null), campaigns.currentCed());
         Instant now = clock.instant();
         if (stored.isEmpty()) {
             sources.save(new SourceRecord(source, now));
@@ -99,6 +108,7 @@ public class SourceIngestionService implements SourceEventCommand {
             } else {
                 createDrafts(source, List.of(), now);
             }
+            forgetPerson(source, false);
             log.info("Source received. kind={} id={} version={}", source.ref().kind(), source.ref().id(),
                     source.version());
             return IngestionResult.CREATED;
@@ -118,16 +128,27 @@ public class SourceIngestionService implements SourceEventCommand {
         sources.save(former.next(source, now));
         List<Article> about = articles.findBySource(source.ref());
         if (source.isUsable() && previous.isUsable()) {
-            about.forEach(article -> articles.save(updated(article, source, now)));
+            boolean noticed = !source.onlyFillsCed(previous);
+            about.stream().filter(article -> noticed || article.isUneditedDraft() && !source.isDeleted())
+                    .forEach(article -> articles.save(updated(article, source, now)));
         } else if (source.isUsable()) {
             consentBegan(source, about, now);
         } else {
             withoutConsent(previous, source, about, now);
             repairNotices(former, now);
         }
+        forgetPerson(source, previous.isPersonRemoved());
         log.info("Source changed. kind={} id={} version={} deleted={}", source.ref().kind(), source.ref().id(),
                 source.version(), source.isDeleted());
         return IngestionResult.UPDATED;
+    }
+
+    /** The change log holds former texts with the name of the person: they go in the transaction of the event. */
+    private void forgetPerson(final SourceObject source, final boolean before) {
+        if (source.isPersonRemoved() && !before) {
+            articles.forgetNaming(source.ref());
+            log.info("Former texts about a pseudonymised operative erased. id={}", source.ref().id());
+        }
     }
 
     /** Creates a draft for each faction of the object that has no article about it yet. */

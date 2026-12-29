@@ -19,13 +19,13 @@
         <p class="cen-empty">${t.text("home.empty")}</p>
     @else
         <div class="cen-sections">
-            @template.cen.fragments.section(section = page.notes())
+            @template.cen.fragments.section(t = t, section = page.notes())
             <section class="cen-lead" aria-labelledby="cen-lead-heading">
                 <h2 id="cen-lead-heading" class="visually-hidden">${t.text("home.lead")}</h2>
-                @template.cen.fragments.teaser(teaser = page.lead(), variant = "cen-teaser-lead")
+                @template.cen.fragments.teaser(t = t, teaser = page.lead(), variant = "cen-teaser-lead")
             </section>
-            @template.cen.fragments.section(section = page.decisionPoints(), list = "cen-row", variant = "cen-teaser-row")
-            @template.cen.fragments.section(section = page.activities())
+            @template.cen.fragments.section(t = t, section = page.decisionPoints(), list = "cen-row", variant = "cen-teaser-row")
+            @template.cen.fragments.section(t = t, section = page.activities())
             @if(page.briefings() != null)
                 <p class="cen-briefings"><a href="${page.briefings()}">${t.text("home.briefings")}</a></p>
             @endif

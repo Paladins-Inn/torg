@@ -242,4 +242,15 @@ class NewsPagesIT {
                     "This page does not exist or has not been released.", "href=\"#cen-main\"");
         }
     }
+
+    @Test
+    void theCoreEarthDateLeadsAndTheReleaseDateHasALabel() throws Exception {
+        String ced = "<span class=\"cen-ced\"><abbr title=\"Core Earth Date\">CED</abbr> <time datetime=\"2018-12-14\">"
+                + "14 Dec 2018</time></span>";
+        for (String path : new String[] {"/", "/news/" + CenNewsData.LEAD}) {
+            assertThat(mvc.perform(get(path).header("Accept-Language", "en-GB")).andExpect(status().isOk()).andReturn()
+                    .getResponse().getContentAsString())
+                    .contains(ced, "<span>Published on <time datetime=\"2026-12-20T");
+        }
+    }
 }

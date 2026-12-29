@@ -125,4 +125,62 @@ public interface CenArticleRepository extends JpaRepository<ArticleEntity, UUID>
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = "DELETE FROM cen_article WHERE id = :id AND version = :version")
     int deleteVersion(@Param("id") UUID id, @Param("version") int version);
+
+    /** The articles whose former states were about an operative or linked to it, deleted articles included. */
+    String FORMERLY_NAMING = " IN (SELECT id FROM cen_article_aud WHERE source_kind = 'OPERATIVE' AND source_id = :operative"
+            + " OR :operative = ANY(linked_operatives))";
+
+    /**
+     * Deletes the former images of an article.
+     *
+     * @param id the id of the article.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_image_aud WHERE article_id = :id")
+    void deleteFormerImages(@Param("id") UUID id);
+
+    /**
+     * Deletes the former language variants of an article.
+     *
+     * @param id the id of the article.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_variant_aud WHERE article_id = :id")
+    void deleteFormerVariants(@Param("id") UUID id);
+
+    /**
+     * Deletes the former states of an article.
+     *
+     * @param id the id of the article.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_aud WHERE id = :id")
+    void deleteFormerStates(@Param("id") UUID id);
+
+    /**
+     * Deletes the former images of the articles that named an operative.
+     *
+     * @param operative the id of the operative.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_image_aud WHERE article_id" + FORMERLY_NAMING)
+    void deleteFormerImagesNaming(@Param("operative") UUID operative);
+
+    /**
+     * Deletes the former language variants of the articles that named an operative.
+     *
+     * @param operative the id of the operative.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_variant_aud WHERE article_id" + FORMERLY_NAMING)
+    void deleteFormerVariantsNaming(@Param("operative") UUID operative);
+
+    /**
+     * Deletes the former states of the articles that named an operative.
+     *
+     * @param operative the id of the operative.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "DELETE FROM cen_article_aud WHERE id" + FORMERLY_NAMING)
+    void deleteFormerStatesNaming(@Param("operative") UUID operative);
 }

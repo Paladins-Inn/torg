@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import de.paladinsinn.torg.cen.domain.Campaign;
 import de.paladinsinn.torg.cen.domain.SourceObject;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -38,6 +39,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(NoteToOperativesEvent event);
 
     /**
@@ -55,6 +57,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(MissionEvent event);
 
     /**
@@ -71,6 +74,7 @@ public interface DcisEventMapper {
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(DecisionPointEvent event);
 
     /**
@@ -91,6 +95,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(BriefingEvent event);
 
     /**
@@ -109,6 +114,7 @@ public interface DcisEventMapper {
     @Mapping(target = "rated", ignore = true)
     @Mapping(target = "pseudonymized", ignore = true)
     @Mapping(target = "newsConsent", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
     SourceObject toSource(ReportEvent event);
 
     /**
@@ -125,7 +131,15 @@ public interface DcisEventMapper {
     @Mapping(target = "outcome", ignore = true)
     @Mapping(target = "dcisPublished", ignore = true)
     @Mapping(target = "rated", ignore = true)
+    @Mapping(target = "cedAssigned", ignore = true)
+    @Mapping(target = "ced", ignore = true)
     SourceObject toSource(OperativeEvent event);
+
+    /**
+     * @param event an event of the campaign.
+     * @return the copy of the campaign.
+     */
+    Campaign toCampaign(CampaignEvent event);
 
     /**
      * Cuts a time to the precision of the database, so a repeated event equals the stored copy.

@@ -27,10 +27,10 @@
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.cen\.(?!(domain|application|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root.
          CEN uses no module of the Torg Codex or of DCIS (ADR-065). -->
-    <core.version>3.2.0</core.version>
+    <core.version>3.2.1-SNAPSHOT</core.version>
     <!-- Version of cen-data-schema that the tests use; release-please updates it with each release of cen-data-schema
          (ADR-047, ADR-048). -->
-    <cen-data-schema.version>0.1.0</cen-data-schema.version>
+    <cen-data-schema.version>0.1.1-SNAPSHOT</cen-data-schema.version>
   </properties>
 
   <!-- The versions of the modules come from the BOMs of cen-root (same version as this application) and core-root. The
@@ -174,6 +174,10 @@
                 <resource>
                   <!-- Shared templates of the profile pages (ADR-064), copied from the module as well. -->
                   <directory>${project.basedir}/../../core-root/torg-security/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
+                  <!-- Shared history fragments of torg-persistence (ADR-053, ADR-066), copied like those of torg-content. -->
+                  <directory>${project.basedir}/../../core-root/torg-persistence/src/main/resources/torg-jte</directory>
                 </resource>
                 <resource>
                   <directory>${project.basedir}/src/main/jte</directory>

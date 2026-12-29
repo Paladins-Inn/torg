@@ -76,13 +76,14 @@ public record WorkListPage(EditorFrame frame, List<Choice> factions, List<Choice
      * @param href      the editing page.
      * @param title     the title, or a text for an article without title.
      * @param kind      the kind of the source object.
+     * @param ced       the Core Earth Date (CED) of the happening, or {@code null}.
      * @param happened  the date of the happening, or {@code null}.
      * @param modified  the time of the last change.
      * @param languages the languages of the variants.
      * @param expiry    when an unedited draft expires, or that it never does; {@code null} for other articles.
      * @param notice    the notice about the source object, or {@code null}.
      */
-    public record Entry(String href, String title, String kind, String happened, String modified, String languages,
+    public record Entry(String href, String title, String kind, String ced, String happened, String modified, String languages,
                         String expiry, String notice) {
     }
 }

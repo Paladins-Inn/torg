@@ -247,6 +247,7 @@ torg:
           - dcis.report.#
           - dcis.briefing.#
           - dcis.operative.#
+          - dcis.campaign.#
 
 # Core Earth News (ADR-065).
 cen:

@@ -16,10 +16,13 @@ package de.paladinsinn.torg.cen.web;
  * @param image       the title image with its alternative text and its framing, or {@code null} without one.
  * @param teaserHtml  the teaser rendered from Markdown and sanitised.
  * @param textHtml    the text rendered from Markdown and sanitised, with the images of the article.
+ * @param ced         the Core Earth Date (CED) in the language of the reader, or {@code null}.
+ * @param cedIso      the CED as {@code yyyy-MM-dd} for the attribute {@code datetime}, or {@code null}.
  * @param date        the release date in the zone and language of the reader, or {@code null}.
  * @param dateIso     the release time as ISO 8601 in UTC for the attribute {@code datetime}, or {@code null}.
  * @param homeHref    the main page of the faction of the page.
  */
 public record NewsArticleView(String title, String kind, String language, String notice, TitleImageView image,
-                              String teaserHtml, String textHtml, String date, String dateIso, String homeHref) {
+                              String teaserHtml, String textHtml, String ced, String cedIso, String date,
+                              String dateIso, String homeHref) {
 }

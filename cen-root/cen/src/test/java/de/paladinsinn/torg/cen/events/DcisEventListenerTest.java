@@ -5,9 +5,14 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import java.time.LocalDate;
+import de.paladinsinn.torg.cen.domain.Campaign;
+import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 import java.util.UUID;
@@ -26,7 +31,9 @@ import static org.mockito.Mockito.when;
  */
 class DcisEventListenerTest {
     private final SourceEventCommand ingestion = mock(SourceEventCommand.class);
-    private final DcisEventListener listener = new DcisEventListener(ingestion, new DcisEventMapperImpl());
+    private final CampaignEventCommand campaigns = mock(CampaignEventCommand.class);
+    private final DcisEventListener listener = new DcisEventListener(ingestion, campaigns,
+            new DcisEventMapperImpl());
     private final OperativeUpdatedV1 event = new OperativeUpdatedV1();
 
     @BeforeEach
@@ -38,6 +45,16 @@ class DcisEventListenerTest {
     @Test
     void aParallelChangeRepeatsTheEvent() {
         when(ingestion.ingest(any())).thenThrow(new OptimisticLockingFailureException("SYN"))
+                .thenReturn(SourceEventCommand.IngestionResult.UPDATED);
+
+        listener.on(event);
+
+        verify(ingestion, times(2)).ingest(any());
+    }
+
+    @Test
+    void aDeadlockRepeatsTheEvent() {
+        when(ingestion.ingest(any())).thenThrow(new CannotAcquireLockException("SYN"))
                 .thenReturn(SourceEventCommand.IngestionResult.UPDATED);
 
         listener.on(event);
@@ -70,5 +87,18 @@ class DcisEventListenerTest {
         listener.on(event);
 
         verify(ingestion).ingest(argThat(source -> source.pseudonymized()));
+    }
+
+    @Test
+    void anEventOfTheCampaignReachesOnlyItsUseCase() {
+        CampaignUpdatedV1 campaign = new CampaignUpdatedV1();
+        campaign.setSlug(Campaign.SLUG);
+        campaign.setVersion(4);
+        campaign.setCed(LocalDate.of(2018, 3, 31));
+
+        listener.on(campaign);
+
+        verify(campaigns).update(new Campaign(Campaign.SLUG, 4, LocalDate.of(2018, 3, 31)));
+        verifyNoInteractions(ingestion);
     }
 }

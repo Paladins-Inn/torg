@@ -8,6 +8,7 @@ package de.paladinsinn.torg.cen.events;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -33,4 +34,6 @@ public abstract class DecisionPointEvent extends DcisObjectEvent {
     private List<String> factions;
     /** The time of the rating, or {@code null}. */
     private OffsetDateTime rated;
+    /** The Core Earth Date (CED), a day without a time zone, or {@code null}. */
+    private LocalDate ced;
 }

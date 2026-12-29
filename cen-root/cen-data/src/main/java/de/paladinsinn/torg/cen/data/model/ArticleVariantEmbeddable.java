@@ -23,9 +23,6 @@ import lombok.Setter;
 @AllArgsConstructor
 @EqualsAndHashCode
 public class ArticleVariantEmbeddable {
-    @Column(name = "language", length = 8, nullable = false)
-    private String language;
-
     @Column(name = "title", length = 200, nullable = false)
     private String title;
 

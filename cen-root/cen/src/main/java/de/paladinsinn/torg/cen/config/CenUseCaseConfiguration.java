@@ -6,15 +6,20 @@
 package de.paladinsinn.torg.cen.config;
 
 import de.paladinsinn.torg.cen.application.port.in.ArticleLinkCommand;
+import de.paladinsinn.torg.cen.application.port.in.CampaignEventCommand;
 import de.paladinsinn.torg.cen.application.port.in.ExpiryCommand;
 import de.paladinsinn.torg.cen.application.port.in.SourceEventCommand;
 import de.paladinsinn.torg.cen.application.port.out.ArticleEventPort;
+import de.paladinsinn.torg.cen.application.port.out.ArticleHistoryPort;
 import de.paladinsinn.torg.cen.application.port.out.ArticleLinks;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.DraftTemplates;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.application.service.ArticleEditorService;
+import de.paladinsinn.torg.cen.application.service.ArticleHistoryService;
 import de.paladinsinn.torg.cen.application.service.ArticleLinkService;
+import de.paladinsinn.torg.cen.application.service.CampaignEventService;
 import de.paladinsinn.torg.cen.application.service.ExpiryService;
 import de.paladinsinn.torg.cen.application.service.NewsQueryService;
 import de.paladinsinn.torg.cen.application.service.SourceIngestionService;
@@ -90,6 +95,7 @@ public class CenUseCaseConfiguration {
     /**
      * @param sources   the source copies.
      * @param articles  the articles.
+     * @param campaigns the copy of the campaign.
      * @param templates the draft templates.
      * @param factions  the faction catalogue.
      * @param clock     the clock.
@@ -99,9 +105,20 @@ public class CenUseCaseConfiguration {
     @Bean
     public SourceIngestionService cenSourceIngestion(final SourcePersistencePort sources,
                                                      final ArticlePersistencePort articles,
+                                                     final CampaignPersistencePort campaigns,
                                                      final DraftTemplates templates, final FactionCatalogue factions,
                                                      final Clock clock, final ArticleLinks links) {
-        return new SourceIngestionService(sources, articles, templates, factions, clock, UUID::randomUUID, links);
+        return new SourceIngestionService(sources, articles, campaigns, templates, factions, clock, UUID::randomUUID,
+                links);
+    }
+
+    /**
+     * @param campaigns the copy of the campaign.
+     * @return the use case of the campaign events.
+     */
+    @Bean
+    public CampaignEventService cenCampaignEvents(final CampaignPersistencePort campaigns) {
+        return new CampaignEventService(campaigns);
     }
 
     /**
@@ -184,8 +201,20 @@ public class CenUseCaseConfiguration {
     }
 
     /**
+     * @param articles the articles.
+     * @param history  the change log of the articles.
+     * @return the use case of the changes of an article.
+     */
+    @Bean
+    public ArticleHistoryService cenArticleHistory(final ArticlePersistencePort articles,
+                                                   final ArticleHistoryPort history) {
+        return new ArticleHistoryService(articles, history);
+    }
+
+    /**
      * @param articles   the articles.
      * @param sources    the source copies.
+     * @param campaigns  the copy of the campaign.
      * @param factions   the faction catalogue.
      * @param clock      the clock.
      * @param properties the configuration.
@@ -193,21 +222,24 @@ public class CenUseCaseConfiguration {
      */
     @Bean
     public NewsQueryService cenNewsQuery(final ArticlePersistencePort articles, final SourcePersistencePort sources,
+                                         final CampaignPersistencePort campaigns,
                                          final FactionCatalogue factions, final Clock clock,
                                          final CenProperties properties) {
-        return new NewsQueryService(articles, sources, factions, clock, properties.getTicker().getSize(),
+        return new NewsQueryService(articles, sources, campaigns, factions, clock, properties.getTicker().getSize(),
                 new SecureRandom());
     }
 
     /**
      * @param ingestion the ingestion of the DCIS events.
+     * @param campaigns  the use case of the campaign.
      * @param mapper    the mapper of the event data.
      * @return the listener of the DCIS events of the subscription {@code dcis-events}.
      */
     @Bean
     public DcisEventListener cenDcisEventListener(final SourceEventCommand ingestion,
+                                                  final CampaignEventCommand campaigns,
                                                   final DcisEventMapper mapper) {
-        return new DcisEventListener(ingestion, mapper);
+        return new DcisEventListener(ingestion, campaigns, mapper);
     }
 
     /**

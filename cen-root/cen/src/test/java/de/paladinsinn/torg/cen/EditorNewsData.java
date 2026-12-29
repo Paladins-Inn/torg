@@ -24,6 +24,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
@@ -72,7 +73,7 @@ public final class EditorNewsData {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         SourceObject source = SourceObject.builder().ref(new SourceRef(kind, id())).version(1).name(name)
                 .summary("SYN-ED summary of " + name).factions(Set.of(FACTION))
-                .happened(Instant.parse("2026-12-24T12:00:00Z")).created(now).build();
+                .happened(Instant.parse("2026-12-24T12:00:00Z")).ced(LocalDate.of(2018, 3, 24)).created(now).build();
         sources.save(new SourceRecord(source, now));
         return source;
     }

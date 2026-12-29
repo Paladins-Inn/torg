@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -71,6 +72,8 @@ public final class CenNewsData {
     /** The number before the articles of {@link #fill}. */
     private static final int FILLED = 100;
     private static final int DAYS_BETWEEN_TILES = 4;
+    /** The Core Earth Dates lie eight years before the real dates, so a page cannot mix them up. */
+    private static final int CED_YEARS = 8;
     private static final int SECONDS_PER_ARTICLE = 60;
     private static final int IMAGE_WIDTH = 960;
     private static final int IMAGE_HEIGHT = 640;
@@ -234,10 +237,10 @@ public final class CenNewsData {
 
     private static void source(final JdbcTemplate jdbc, final String kind, final UUID id, final String name,
                                final String happened, final Boolean published, final boolean rated) {
-        jdbc.update("INSERT INTO cen_source (kind, source_id, row_version, version, name, summary, happened,"
+        jdbc.update("INSERT INTO cen_source (kind, source_id, row_version, version, name, summary, happened, ced,"
                         + " dcis_published, rated, source_created, fingerprint, received)"
-                        + " VALUES (?, ?, 0, 1, ?, ?, ?, ?, ?, ?, ?, now())", kind, id, name, "SYN-NEWS summary.",
-                Timestamp.from(Instant.parse(happened)), published,
+                        + " VALUES (?, ?, 0, 1, ?, ?, ?, ?, ?, ?, ?, ?, now())", kind, id, name, "SYN-NEWS summary.",
+                Timestamp.from(Instant.parse(happened)), LocalDate.parse(happened.substring(0, 10)).minusYears(CED_YEARS), published,
                 rated ? Timestamp.from(Instant.parse(happened)) : null, Timestamp.from(RELEASED), "syn-news-" + id);
         jdbc.update("INSERT INTO cen_source_faction (kind, source_id, faction_slug) VALUES (?, ?, ?)", kind, id,
                 FACTION);

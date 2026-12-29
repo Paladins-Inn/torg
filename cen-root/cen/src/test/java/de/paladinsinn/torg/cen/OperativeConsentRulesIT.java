@@ -285,4 +285,39 @@ class OperativeConsentRulesIT {
         assertThat(stored(released).notice()).isEqualTo(SourceNotice.SOURCE_CONSENT_ENDED);
         assertThat(stored(released).version()).as("once").isEqualTo(released.version() + 1);
     }
+
+    private SourceObject pseudonymised(final SourceObject hero) {
+        return with(hero, 3, false).toBuilder().pseudonymized(true).deleted(Instant.now()).build();
+    }
+
+    private int formerNames(final SourceObject hero) {
+        return jdbc.queryForObject("SELECT count(*) FROM cen_article_variant_aud WHERE text LIKE ?", Integer.class,
+                "%" + hero.ref().id() + "%");
+    }
+
+    /** The first new link to an operative beside its pseudonymisation: no order leaves the name in the change log. */
+    @Test
+    void aSaveBeforeAPseudonymisationIsErasedByIt() throws Exception {
+        SourceObject hero = operative(true);
+        Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
+        try (ExecutorService broker = Executors.newSingleThreadExecutor()) {
+            Future<IngestionResult> event = beside(broker,
+                    () -> editor.saveVariant(EDITOR, draft.id(), draft.version(), link(hero.ref().id())),
+                    () -> ingestion.ingest(pseudonymised(hero)));
+            assertThat(event.get(60, TimeUnit.SECONDS)).isEqualTo(IngestionResult.UPDATED);
+        }
+        assertThat(formerNames(hero)).isZero();
+    }
+
+    @Test
+    void aSaveDuringAPseudonymisationWaitsForItAndErasesItself() throws Exception {
+        SourceObject hero = operative(true);
+        Article draft = data.draft(SourceKind.MISSION, "SYN-ED Mission");
+        try (ExecutorService editors = Executors.newSingleThreadExecutor()) {
+            Future<Article> save = beside(editors, () -> ingestion.ingest(pseudonymised(hero)),
+                    () -> editor.saveVariant(EDITOR, draft.id(), draft.version(), link(hero.ref().id())));
+            assertThat(save.get(60, TimeUnit.SECONDS).linkedOperatives()).contains(hero.ref());
+        }
+        assertThat(formerNames(hero)).isZero();
+    }
 }

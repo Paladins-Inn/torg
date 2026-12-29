@@ -12,6 +12,7 @@ import de.paladinsinn.torg.cen.application.port.in.MainPageView;
 import de.paladinsinn.torg.cen.application.port.in.NewsQuery;
 import de.paladinsinn.torg.cen.application.port.in.TickerItem;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
+import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
 import de.paladinsinn.torg.cen.domain.ArticleState;
@@ -22,6 +23,7 @@ import de.paladinsinn.torg.cen.domain.SourceRef;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -58,6 +60,7 @@ public class NewsQueryService implements NewsQuery {
 
     private final ArticlePersistencePort articles;
     private final SourcePersistencePort sources;
+    private final CampaignPersistencePort campaigns;
     private final FactionCatalogue factions;
     private final Clock clock;
     private final int tickerSize;
@@ -66,16 +69,18 @@ public class NewsQueryService implements NewsQuery {
     /**
      * @param articles   the articles.
      * @param sources    the source copies.
+     * @param campaigns  the copy of the campaign.
      * @param factions   the faction catalogue.
      * @param clock      the clock.
      * @param tickerSize the largest number of ticker items.
      * @param random     the source of the random choice of the notes to operatives; requests use it in parallel.
      */
     public NewsQueryService(final ArticlePersistencePort articles, final SourcePersistencePort sources,
-                            final FactionCatalogue factions, final Clock clock, final int tickerSize,
-                            final RandomGenerator random) {
+                            final CampaignPersistencePort campaigns, final FactionCatalogue factions, final Clock clock,
+                            final int tickerSize, final RandomGenerator random) {
         this.articles = Objects.requireNonNull(articles, "articles");
         this.sources = Objects.requireNonNull(sources, "sources");
+        this.campaigns = Objects.requireNonNull(campaigns, "campaigns");
         this.factions = Objects.requireNonNull(factions, "factions");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.tickerSize = tickerSize;
@@ -104,9 +109,9 @@ public class NewsQueryService implements NewsQuery {
         List<ArticleTeaser> notes = new ArrayList<>(ofKinds(rest, SourceKind.NOTE_TO_OPERATIVES).toList());
         Collections.shuffle(notes, random);
         notes = notes.stream().limit(NOTES).toList();
-        // The sort is stable, so decision points of the same time keep the order of their release.
+        // The sort is stable, so decision points of the same day and time keep the order of their release.
         List<ArticleTeaser> points = ofKinds(rest, SourceKind.DECISION_POINT)
-                .sorted(Comparator.comparing(ArticleTeaser::happened, Comparator.nullsLast(Comparator.reverseOrder())))
+                .sorted(latest(ArticleTeaser::ced, ArticleTeaser::happened))
                 .limit(DECISION_POINTS).toList();
         List<ArticleTeaser> activities = ofKinds(rest, SourceKind.MISSION, SourceKind.REPORT)
                 .limit(ACTIVITIES).toList();
@@ -128,17 +133,28 @@ public class NewsQueryService implements NewsQuery {
 
     @Override
     public Optional<List<ArticleTeaser>> calendar(final String faction, final SourceKind kind, final String language,
-                                                  final Instant from, final Instant to) {
+                                                  final LocalDate from, final LocalDate to) {
         if (!factions.contains(faction)) {
             return Optional.empty();
         }
         return Optional.of(released(faction, kind, language).stream()
-                .filter(teaser -> teaser.date() != null && !teaser.date().isBefore(from) && teaser.date().isBefore(to))
-                .sorted(Comparator.comparing(ArticleTeaser::date))
+                .filter(teaser -> teaser.ced() != null && !teaser.ced().isBefore(from) && teaser.ced().isBefore(to))
+                .sorted(Comparator.comparing(ArticleTeaser::ced)
+                        .thenComparing(ArticleTeaser::happened, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList());
     }
 
     /** The released articles of a kind on the pages of a faction, the latest release first. */
+    @Override
+    public LocalDate currentCed() {
+        return campaigns.currentCed();
+    }
+
+    private static <T> Comparator<T> latest(final Function<T, LocalDate> ced, final Function<T, Instant> happened) {
+        return Comparator.comparing(ced, Comparator.nullsLast(Comparator.<LocalDate>reverseOrder()))
+                .thenComparing(happened, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
     private List<ArticleTeaser> released(final String faction, final SourceKind kind, final String language) {
         List<Article> found = readable(faction).stream().filter(article -> article.source().kind() == kind).toList();
         return teasers(found, load(found), language);
@@ -156,7 +172,7 @@ public class NewsQueryService implements NewsQuery {
             return Optional.empty();
         }
         return article.readerVariant(language).map(resolved -> ArticleDetailView.of(article, page, resolved,
-                load(List.of(article)).values().stream().findFirst().map(SourceObject::happened).orElse(null)));
+                load(List.of(article)).values().stream().findFirst().orElse(null)));
     }
 
     /**
@@ -192,8 +208,9 @@ public class NewsQueryService implements NewsQuery {
         Instant now = clock.instant();
         return drafts.stream().map(article -> known.get(article.source())).filter(Objects::nonNull)
                 .filter(source -> source.isPublicInDcis(now))
-                .map(source -> new TickerItem(source.ref().kind(), source.ref().id(), source.name(), source.happened()))
-                .sorted(Comparator.comparing(TickerItem::happened, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(source -> new TickerItem(source.ref().kind(), source.ref().id(), source.name(), source.ced(),
+                        source.happened()))
+                .sorted(latest(TickerItem::ced, TickerItem::happened))
                 .limit(tickerSize)
                 .toList();
     }
@@ -209,9 +226,7 @@ public class NewsQueryService implements NewsQuery {
                                                final String language) {
         return list.stream().flatMap(article -> {
             SourceObject source = known.get(article.source());
-            Instant happened = source == null ? null : source.happened();
-            return article.readerVariant(language).map(resolved -> ArticleTeaser.of(article, resolved, happened))
-                    .stream();
+            return article.readerVariant(language).map(resolved -> ArticleTeaser.of(article, resolved, source)).stream();
         }).sorted(BY_RELEASE).toList();
     }
 

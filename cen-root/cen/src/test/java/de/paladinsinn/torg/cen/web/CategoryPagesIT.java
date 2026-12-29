@@ -128,13 +128,14 @@ class CategoryPagesIT {
 
     @Test
     void theCalendarShowsTheArticlesOfItsMonth() throws Exception {
-        String december = page("mission", "view", "calendar", "month", "2026-12");
+        String december = page("mission", "view", "calendar", "month", "2018-12");
 
-        assertThat(december).contains("December 2026", "SYN-NEWS Mission Tile 5", CenNewsData.SECTION_MISSION,
-                "href=\"/category/mission?faction=delphi-council&amp;view=calendar&amp;month=2026-11\" rel=\"prev\"",
-                "href=\"/category/mission?faction=delphi-council&amp;view=calendar&amp;month=2027-01\" rel=\"next\"",
-                "view=calendar&amp;month=2026-12&amp;lang=de\"", "<table class=\"cen-calendar\">",
-                "<ul class=\"cen-calendar-days\">", "<th scope=\"col\">Mon</th>")
+        assertThat(december).contains("December 2018", "SYN-NEWS Mission Tile 5", CenNewsData.SECTION_MISSION,
+                "href=\"/category/mission?faction=delphi-council&amp;view=calendar&amp;month=2018-11\" rel=\"prev\"",
+                "href=\"/category/mission?faction=delphi-council&amp;view=calendar&amp;month=2019-01\" rel=\"next\"",
+                "view=calendar&amp;month=2018-12&amp;lang=de\"", "<table class=\"cen-calendar\">",
+                "<ul class=\"cen-calendar-days\">", "<th scope=\"col\">Mon</th>",
+                "The calendar shows the Core Earth Date (CED)")
                 .doesNotContain("No articles in this month.");
         assertThat(page("mission", "view", "calendar", "month", "2019-05"))
                 .contains("May 2019", "No articles in this month.").doesNotContain("SYN-NEWS Mission");

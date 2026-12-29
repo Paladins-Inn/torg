@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HexFormat;
 import java.util.Objects;
@@ -30,6 +31,9 @@ import java.util.UUID;
  * @param summary       the description or short description.
  * @param longText      the long text of a decision point, or {@code null}.
  * @param factions      the slugs of the factions of the object.
+ * @param ced           the Core Earth Date (CED), a day of the game world without a time zone; {@code null} only for an
+ *                      object that arrived before CEN knew the CED.
+ * @param cedAssigned   whether CEN assigned the CED, because the DCIS sent none.
  * @param happened      the time of the happening: the publish date of a note, the start of a mission, the target of a
  *                      decision point, the date of a briefing or report, or the creation of an operative.
  * @param imageUrl      the title image URL of the DCIS, or {@code null}; for the editor only.
@@ -47,9 +51,9 @@ import java.util.UUID;
  */
 @Builder(toBuilder = true)
 public record SourceObject(SourceRef ref, int version, String name, String summary, String longText,
-                           Set<String> factions, Instant happened, String imageUrl, UUID imageId, String outcome,
-                           Integer xp, Boolean pseudonymized, Boolean newsConsent, Boolean dcisPublished, Instant rated,
-                           Instant created, Instant modified, Instant deleted) {
+                           Set<String> factions, LocalDate ced, boolean cedAssigned, Instant happened, String imageUrl,
+                           UUID imageId, String outcome, Integer xp, Boolean pseudonymized, Boolean newsConsent,
+                           Boolean dcisPublished, Instant rated, Instant created, Instant modified, Instant deleted) {
     private static final String FINGERPRINT_ALGORITHM = "SHA-256";
     private static final char SEPARATOR = '\u001f';
 
@@ -68,6 +72,36 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
             imageUrl = null;
             xp = null;
         }
+    }
+
+    /**
+     * Gives an object without a CED the stored one, or else the current one of the campaign.
+     *
+     * @param previous the stored copy, or {@code null} at the first receipt.
+     * @param campaign the current CED of the campaign.
+     * @return the object with a CED.
+     */
+    public SourceObject dated(final SourceObject previous, final LocalDate campaign) {
+        if (ced != null) {
+            return this;
+        }
+        return previous == null || previous.ced == null
+                ? toBuilder().ced(campaign).cedAssigned(true).build()
+                : toBuilder().ced(previous.ced).cedAssigned(previous.cedAssigned).build();
+    }
+
+    /**
+     * Tells whether this state only adds the CED that the DCIS had not sent before. The version and the time of the change
+     * do not count, because filling the CED in the DCIS changes them.
+     *
+     * @param previous the stored copy.
+     * @return {@code true} if nothing else changed, so an editor has nothing to check.
+     */
+    public boolean onlyFillsCed(final SourceObject previous) {
+        boolean open = previous.ced == null || previous.cedAssigned;
+        boolean filled = !Objects.equals(ced, previous.ced) || cedAssigned != previous.cedAssigned;
+        return open && filled && equals(previous.toBuilder().ced(ced).cedAssigned(cedAssigned).version(version)
+                .modified(modified).build());
     }
 
     /**
@@ -137,7 +171,7 @@ public record SourceObject(SourceRef ref, int version, String name, String summa
     public String fingerprint() {
         StringBuilder canonical = new StringBuilder();
         for (Object value : new Object[]{ref.kind(), ref.id(), version, name, summary, longText,
-                String.join(",", new TreeSet<>(factions)), happened, imageUrl, imageId, outcome, xp, pseudonymized,
+                String.join(",", new TreeSet<>(factions)), ced, cedAssigned, happened, imageUrl, imageId, outcome, xp, pseudonymized,
                 newsConsent, dcisPublished, rated, created, modified, deleted}) {
             canonical.append(value).append(SEPARATOR);
         }

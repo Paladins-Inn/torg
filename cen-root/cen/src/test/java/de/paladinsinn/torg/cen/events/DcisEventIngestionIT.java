@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.cen.events;
 
+import jakarta.servlet.http.Cookie;
 import de.paladinsinn.torg.cen.TestcontainersConfiguration;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorCommand;
 import de.paladinsinn.torg.cen.application.port.in.ArticleEditorQuery;
@@ -83,7 +84,7 @@ class DcisEventIngestionIT {
     private static final ArticleVariant EDITED =
             new ArticleVariant("en", HERO + " wins", "SYN teaser", "SYN text of an editor");
 
-    private final List<UUID> heroes = new ArrayList<>();
+    private final List<UUID> leftovers = new ArrayList<>();
 
     @Autowired
     private CloudEventTypeRegistry registry;
@@ -122,14 +123,14 @@ class DcisEventIngestionIT {
         CloudEventMapper mapper = new CloudEventMapper(json, registry, "/dcis", Clock.systemUTC(), UUID::randomUUID);
         consumer = new CloudEventConsumer("dcis-events", DeliveryMode.GROUP,
                 List.of("dcis.note-to-operatives.#", "dcis.mission.#", "dcis.decision-point.#", "dcis.report.#",
-                        "dcis.briefing.#", "dcis.operative.#").stream().map(RoutingKeyPattern::new).toList(),
+                        "dcis.briefing.#", "dcis.operative.#", "dcis.campaign.#").stream().map(RoutingKeyPattern::new).toList(),
                 mapper, registry, List.of(), List.of(), publisher, new SimpleMeterRegistry());
     }
 
     /** The work list of other tests counts the articles of the faction. */
     @AfterEach
-    void removeHeroes() {
-        heroes.forEach(id -> {
+    void removeLeftovers() {
+        leftovers.forEach(id -> {
             jdbc.update("DELETE FROM cen_article WHERE source_id = ?", id);
             jdbc.update("DELETE FROM cen_source WHERE source_id = ?", id);
         });
@@ -249,7 +250,7 @@ class DcisEventIngestionIT {
         send("dcis.briefing.rescheduled", briefing, """
                 {"id":"%s","version":0,"created":"2026-12-01T10:00:00Z","mission":"%s","faction":"other-faction",
                  "commander":"%s","commanderName":"%s","date":"2026-12-24T18:00:00Z","timeZone":"Europe/Berlin",
-                 "location":"%s","maxOperatives":5,"reservedPlaces":0,"team":[]}
+                 "location":"%s","maxOperatives":5,"reservedPlaces":0,"team":[],"ced":"2018-03-14"}
                 """.formatted(briefing, UUID.randomUUID(), UUID.randomUUID(), INTERNAL, INTERNAL));
         send("dcis.report.registration-changed", report, """
                 {"id":"%s","version":0,"created":"2026-12-01T10:00:00Z","name":"SYN Report","faction":"other-faction",
@@ -266,7 +267,10 @@ class DcisEventIngestionIT {
         assertThat(articlesOf(SourceKind.BRIEFING, briefing)).singleElement()
                 .satisfies(article -> assertThat(article.faction()).isEqualTo("other-faction"))
                 .satisfies(article -> assertThat(article.variantFor("en")).get()
-                        .extracting(resolved -> resolved.variant().title()).isEqualTo("Briefing on 2026-12-24"));
+                        .extracting(resolved -> resolved.variant().title()).isEqualTo("Briefing on 2018-03-14"))
+                .satisfies(article -> assertThat(article.variantFor("en")).get()
+                        .extracting(resolved -> resolved.variant().text()).asString()
+                        .contains("on 2018-03-14", "(real date: 2026-12-24)"));
         assertThat(articlesOf(SourceKind.REPORT, report)).singleElement()
                 .satisfies(article -> assertThat(article.variantFor("en")).get()
                         .extracting(resolved -> resolved.variant().text()).asString().contains("GOOD"));
@@ -292,7 +296,7 @@ class DcisEventIngestionIT {
         assertThat(expiry.expire().drafts()).isGreaterThanOrEqualTo(1);
         assertThat(articlesOf(SourceKind.REPORT, id)).isEmpty();
 
-        assertThat(registry.all()).hasSize(23).allSatisfy(descriptor -> {
+        assertThat(registry.all()).hasSize(26).allSatisfy(descriptor -> {
             assertThat(descriptor.type()).isEqualTo("de.paladinsinn.torg." + descriptor.routingKey() + ".v1");
             assertThat(descriptor.routingKey()).startsWith("dcis.");
         });
@@ -318,7 +322,7 @@ class DcisEventIngestionIT {
 
     /** Creates an operative with its draft. */
     private Article heroDraft(final UUID id) {
-        heroes.add(id);
+        leftovers.add(id);
         send("dcis.operative.created", id, operative(id, 1, false));
         return hero(id);
     }
@@ -472,7 +476,7 @@ class DcisEventIngestionIT {
     @Test
     void anOperativeWithAnOwnerKeepsItsTextUnderANameLikeAPseudonym() {
         UUID id = UUID.randomUUID();
-        heroes.add(id);
+        leftovers.add(id);
         send("dcis.operative.created", id, takenOver(id, 1, "null"));
         send("dcis.operative.deleted", id, takenOver(id, 2, "\"2026-12-20T10:00:00Z\""));
 
@@ -548,5 +552,52 @@ class DcisEventIngestionIT {
         assertThat(articlesOf(SourceKind.OPERATIVE, id)).as("the field is missing").isEmpty();
         send("dcis.operative.updated", id, operative(id, 4, false));
         assertThat(hero(id).isUneditedDraft()).isTrue();
+    }
+
+    @Test
+    void theCampaignLeadsTheCalendarsAndDatesTheObjectsWithoutACed() throws Exception {
+        jdbc.update("DELETE FROM cen_campaign");
+        UUID id = UUID.randomUUID();
+        leftovers.add(id);
+        try {
+            campaign(5, "2018-03-31");
+            campaign(5, "2018-05-05");
+            campaign(4, "2018-02-02");
+            send("dcis.mission.created", id, mission(id, 1, "SYN Dated Mission", false, null));
+
+            assertThat(cedOf(id)).isEqualTo("2018-03-31 true");
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            for (String zone : List.of("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
+                mvc.perform(get("/category/briefing").param("view", "calendar").cookie(new Cookie("TORG_TZ", zone))
+                                .header("Accept-Language", "en-GB"))
+                        .andExpect(content().string(containsString("<caption class=\"visually-hidden\">March 2018</caption>")))
+                        .andExpect(content().string(containsString("<span class=\"cen-calendar-number\">31 <span"
+                                + " class=\"visually-hidden\">current day of the campaign</span>")));
+            }
+
+            Article released = articlesOf(SourceKind.MISSION, id).getFirst();
+            editor.release(EDITOR, released.id(), released.version());
+            send("dcis.mission.updated", id, mission(id, 1, "SYN Dated Mission", false, null)
+                    .replace("\"imageUrl\"", "\"ced\":\"2018-03-05\",\"imageUrl\""));
+
+            assertThat(cedOf(id)).isEqualTo("2018-03-05 false");
+            assertThat(articlesOf(SourceKind.MISSION, id)).hasSize(2)
+                    .allSatisfy(article -> assertThat(article.notice()).isNull());
+        } finally {
+            jdbc.update("DELETE FROM cen_campaign");
+        }
+    }
+
+    private void campaign(final int version, final String ced) {
+        UUID id = UUID.randomUUID();
+        send("dcis.campaign.updated", id, """
+                {"id":"%s","version":%d,"created":"2026-12-01T10:00:00Z","modified":null,"deleted":null,
+                 "slug":"delphi-council","name":"SYN Campaign","shortDescription":null,"ced":"%s",
+                 "heroFactions":["delphi-council"],"villainFactions":[]}
+                """.formatted(id, version, ced));
+    }
+
+    private String cedOf(final UUID id) {
+        return jdbc.queryForObject("SELECT ced || ' ' || ced_assigned FROM cen_source WHERE source_id = ?", String.class, id);
     }
 }

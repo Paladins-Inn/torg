@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.cen.data;
 
+import java.time.LocalDate;
+import de.paladinsinn.torg.cen.domain.Campaign;
+import de.paladinsinn.torg.cen.application.port.out.CampaignPersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.ArticlePersistencePort;
 import de.paladinsinn.torg.cen.application.port.out.SourcePersistencePort;
 import de.paladinsinn.torg.cen.domain.Article;
@@ -69,7 +72,7 @@ class CenPersistenceIT {
     private static SourceObject source(final SourceKind kind, final String name) {
         return SourceObject.builder().ref(new SourceRef(kind, UUID.randomUUID())).version(3).name(name)
                 .summary("SYN summary").longText("SYN long text").factions(Set.of("delphi-council", "synthetic"))
-                .happened(NOW).imageUrl("https://dcis.example.org/images/x").imageId(UUID.randomUUID())
+                .ced(LocalDate.of(2018, 3, 5)).cedAssigned(true).happened(NOW).imageUrl("https://dcis.example.org/images/x").imageId(UUID.randomUUID())
                 .outcome("GOOD").xp(5).dcisPublished(true).rated(NOW).created(NOW.minus(1, ChronoUnit.DAYS))
                 .modified(NOW).build();
     }
@@ -364,5 +367,24 @@ class CenPersistenceIT {
                 .containsExactly(hero);
         assertThat(sources.lockAll(List.of())).isEmpty();
         assertThat(sources.lock(new SourceRef(SourceKind.MISSION, hero.ref().id()))).isEmpty();
+    }
+
+    @Autowired
+    private CampaignPersistencePort campaigns;
+
+    @Test
+    void theCampaignOnlyMovesToANewerVersion() {
+        jdbc.update("DELETE FROM cen_campaign");
+        LocalDate march = LocalDate.of(2018, 3, 31);
+        assertThat(campaigns.currentCed()).isEqualTo(Campaign.START);
+
+        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 2, march))).isTrue();
+        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 2, march.plusDays(1)))).isFalse();
+        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 1, march.plusDays(1)))).isFalse();
+        assertThat(campaigns.find()).contains(new Campaign(Campaign.SLUG, 2, march));
+
+        assertThat(campaigns.advance(new Campaign(Campaign.SLUG, 3, march.plusDays(1)))).isTrue();
+        assertThat(campaigns.currentCed()).isEqualTo("2018-04-01");
+        jdbc.update("DELETE FROM cen_campaign");
     }
 }

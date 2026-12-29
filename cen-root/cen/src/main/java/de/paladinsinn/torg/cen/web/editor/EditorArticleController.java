@@ -27,7 +27,7 @@ import de.paladinsinn.torg.core.content.message.UserToasts;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -150,7 +150,7 @@ public class EditorArticleController {
             return action.apply(sent);
         } catch (ArticleNotFoundException e) {
             return gone(sent);
-        } catch (ConcurrentArticleChangeException | OptimisticLockingFailureException e) {
+        } catch (ConcurrentArticleChangeException | ConcurrencyFailureException e) {
             return conflict(sent);
         }
     }
@@ -490,7 +490,7 @@ public class EditorArticleController {
                     changed.images().getLast(), changed.images().size(), changed.version(), null));
         } catch (ImageInputException refused) {
             return error(HttpStatus.UNPROCESSABLE_CONTENT, sent, refused.getKey());
-        } catch (ConcurrentArticleChangeException | OptimisticLockingFailureException e) {
+        } catch (ConcurrentArticleChangeException | ConcurrencyFailureException e) {
             return error(HttpStatus.CONFLICT, sent, "editor.error.inline-conflict");
         }
     }

@@ -85,6 +85,10 @@ public interface ArticlePersistencePort {
      * Creates or changes an article. A change is refused with an exception for a failed optimistic lock if the stored
      * article has another version than the given one, whatever transaction the caller read it in.
      *
+     * <p>If the article names a pseudonymised operative before or after the change, the save also erases all former states of
+     * the article from the change log, with the rows that this change adds (ADR-066). So no caller can bring a removed name
+     * back into the change log.</p>
+     *
      * @param article the article with the version that the caller read.
      * @return the stored article with its new version.
      */
@@ -98,4 +102,12 @@ public interface ArticlePersistencePort {
      * @return whether the article was deleted; {@code false} if it has another version or is gone.
      */
     boolean delete(UUID id, int version);
+
+    /**
+     * Erases all former states of every article, deleted ones included, that was ever about an operative or linked to it.
+     * Called after the changes of the transaction.
+     *
+     * @param operative the pseudonymised operative.
+     */
+    void forgetNaming(SourceRef operative);
 }

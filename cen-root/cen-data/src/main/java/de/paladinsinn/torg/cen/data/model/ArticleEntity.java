@@ -14,6 +14,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -25,17 +26,20 @@ import lombok.ToString;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import org.hibernate.type.SqlTypes;
 
 /**
  * JPA entity of an article with its language variants and images (ADR-065). Equality uses the id only.
  */
 @Entity
+@Audited(withModifiedFlag = true)
 @Table(name = "cen_article")
 @Access(AccessType.FIELD)
 @Getter
@@ -68,15 +72,18 @@ public class ArticleEntity {
     @ToString.Include
     private String state;
 
+    @NotAudited
     @Column(name = "edited", nullable = false)
     private boolean edited;
 
     @Column(name = "notice", length = 32)
     private String notice;
 
+    @NotAudited
     @Column(name = "created", nullable = false, updatable = false)
     private Instant created;
 
+    @NotAudited
     @Column(name = "modified", nullable = false)
     private Instant modified;
 
@@ -97,7 +104,8 @@ public class ArticleEntity {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "cen_article_variant", joinColumns = @JoinColumn(name = "article_id"))
-    private Set<ArticleVariantEmbeddable> variants = new LinkedHashSet<>();
+    @MapKeyColumn(name = "language", length = 8, nullable = false)
+    private Map<String, ArticleVariantEmbeddable> variants = new HashMap<>();
 
     /** The ids of the operatives that the variants link to; {@code null} until the application has read them. */
     @JdbcTypeCode(SqlTypes.ARRAY)

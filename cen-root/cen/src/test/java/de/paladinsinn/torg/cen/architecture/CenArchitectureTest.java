@@ -12,7 +12,7 @@ import de.paladinsinn.torg.core.application.message.ActionToasts;
 import de.paladinsinn.torg.core.application.message.UserToastRequested;
 import de.paladinsinn.torg.core.security.application.port.out.ProfileHistoryPersistencePort;
 import de.paladinsinn.torg.core.security.application.service.ProfileHistoryRecorder;
-import de.paladinsinn.torg.core.security.history.HistoryWriter;
+import de.paladinsinn.torg.core.persistence.history.HistoryWriter;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
