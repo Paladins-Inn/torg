@@ -65,3 +65,4 @@
 :adr-065: xref:arc42:page$09_architecture_decisions/065_core-earth-news.adoc[&uparrow;ADR-065]
 :adr-066: xref:arc42:page$09_architecture_decisions/066_change-log-with-hibernate-envers.adoc[&uparrow;ADR-066]
 :adr-067: xref:arc42:page$09_architecture_decisions/067_cookie-consent.adoc[&uparrow;ADR-067]
+:adr-068: xref:arc42:page$09_architecture_decisions/068_torgen-scaffold.adoc[&uparrow;ADR-068]

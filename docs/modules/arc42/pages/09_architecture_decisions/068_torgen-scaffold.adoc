@@ -1,0 +1,66 @@
+:adr-title: Standalone Torgen Scaffold
+:adr-state: Proposed
+:adr-date: 2026-12-19
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 068
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+Torgen starts as a standalone scaffold for the bounded context described in {adr-033}.
+This ADR records its initial module structure without deciding its domain model.
+
+== Context
+
+The project owner requests the module and package structure of DCIS, without its business logic.
+Torgen MUST NOT enter the root reactor yet.
+
+== Decision
+
+. `torgen-root` aggregates `torgen-bom`, `torgen-domain`, `torgen-application`, `torgen-data`, and `torgen`.
+. The library modules inherit from `torgen-root`, which inherits from `torg-parent` ({adr-036}).
+  The application inherits from the shared `spring-boot-starter-parent` ({adr-039}).
+. Java packages start with `de.paladinsinn.torg.torgen`.
+  The Spring Boot entry point is `TorgenApplication`.
+. Dependencies point inward ({adr-005}).
+  Torgen MUST NOT depend on DCIS or the Torg Codex.
+. The scaffold contains no domain implementation, database migrations, production data, or public API.
+  Optional database, Redis, and messaging infrastructure stays disabled until it is needed.
+. `torg-root` MUST NOT list `torgen-root`.
+  Torgen is built separately with the repository Maven wrapper.
+. Publishing and release automation remain disabled until the component is added to release-please ({adr-048}).
+
+== Consequences
+
+The scaffold supplies the directories, build configuration, application entry point, and bootstrap tests.
+Data components, security integration, UI, and release registration are later work.
+The initial snapshot version is `1.0.0-SNAPSHOT`; existing component versions remain unchanged.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-068
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-29
+| Numbered the proposal ADR-068, because the number of the draft was already in use.
+| 2026-12-19
+| Proposed the standalone Torgen scaffold requested by the project owner.
+|===
+
+<<<

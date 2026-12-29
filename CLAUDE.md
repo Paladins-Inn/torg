@@ -183,6 +183,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 065 | `065_core-earth-news.adoc` |
 | 066 | `066_change-log-with-hibernate-envers.adoc` |
 | 067 | `067_cookie-consent.adoc` |
+| 068 | `068_torgen-scaffold.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -253,4 +254,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.63.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-29
+**Version**: 3.63.1 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-29
