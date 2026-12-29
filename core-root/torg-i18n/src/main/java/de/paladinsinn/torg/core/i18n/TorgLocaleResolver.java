@@ -64,6 +64,16 @@ public class TorgLocaleResolver implements LocaleResolver {
     }
 
     /**
+     * Uses a language for the current request only.
+     *
+     * @param request the request.
+     * @param locale  a supported locale.
+     */
+    void useOnce(HttpServletRequest request, Locale locale) {
+        request.setAttribute(REQUEST_ATTRIBUTE, locale);
+    }
+
+    /**
      * Writes the language cookie of the request again, so that its lifetime follows a new decision of the visitor.
      *
      * @param request  the request with the decision.

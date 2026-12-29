@@ -22,11 +22,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.support.RequestContextUtils;
+import org.springframework.web.util.WebUtils;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The one address of the cookie settings (ADR-067): {@code GET} leads to the page of the settings, {@code POST} stores
@@ -49,7 +51,7 @@ public class CookieConsentController {
     private final List<CookieSettingsPage> pages;
 
     /**
-     * @param returnTo the page of the link.
+     * @param returnTo the page of the link; without it, the referrer.
      * @param request  the request.
      * @return a redirect to the settings page of the user, else to the page of the link with the open dialog.
      */
@@ -57,7 +59,7 @@ public class CookieConsentController {
     public ResponseEntity<Void> settings(@RequestParam(name = RETURN_TO, required = false) final String returnTo,
                                          final HttpServletRequest request) {
         return redirect(pages.stream().map(page -> page.url(request)).flatMap(Optional::stream).findFirst()
-                .orElseGet(() -> LocalPage.opened(LocalPage.of(returnTo, request.getContextPath() + "/"))));
+                .orElseGet(() -> LocalPage.opened(origin(returnTo, request))));
     }
 
     /**
@@ -72,14 +74,14 @@ public class CookieConsentController {
                 "view", CookieConsentView.of(request, CookieConsent.of(request, properties), false),
                 "text", CookieTexts.forLocale(LocaleContextHolder.getLocale()),
                 "prefix", "torg-cookies-page",
-                "returnTo", LocalPage.of(returnTo, request.getContextPath() + "/")));
+                "returnTo", origin(returnTo, request)));
     }
 
     /**
      * @param choice    {@code necessary}, {@code all}, or {@code selection}.
      * @param language  the switch of the lasting language cookie, for {@code selection}.
      * @param timeZone  the switch of the time zone cookie, for {@code selection}.
-     * @param returnTo  the page to return to.
+     * @param returnTo  the page to return to; without it, the referrer.
      * @param fetchSite the origin of the request as the browser reports it.
      * @param request   the request.
      * @param response  the response, which gets the cookies.
@@ -112,7 +114,22 @@ public class CookieConsentController {
         if (RequestContextUtils.getLocaleResolver(request) instanceof TorgLocaleResolver resolver) {
             resolver.renew(request, response);
         }
-        return redirect(LocalPage.of(returnTo, request.getContextPath() + "/"));
+        String page = origin(returnTo, request);
+        if (!consent.language() && WebUtils.getCookie(request, properties.getCookieName()) == null) {
+            // The redirect would count as a switch of the visitor, but the language came with a foreign link.
+            page = LocalPage.switchedOnce(page, Stream.concat(Stream.of(properties.getParamName()),
+                    properties.getAliasParamNames().stream()).toList(), properties.getPageParamName());
+        }
+        return redirect(page);
+    }
+
+    /**
+     * The page of the choice. A page does not name itself in its links and forms, so its content does not depend on its
+     * address; the browser reports the page as referrer.
+     */
+    private static String origin(final String returnTo, final HttpServletRequest request) {
+        return LocalPage.of(returnTo != null ? returnTo : LocalPage.ofReferer(request.getHeader(HttpHeaders.REFERER)),
+                request.getContextPath() + "/");
     }
 
     /** The scripts read both cookies, so they are not {@code HttpOnly}. */

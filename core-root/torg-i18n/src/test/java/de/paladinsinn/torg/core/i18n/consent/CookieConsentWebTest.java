@@ -95,9 +95,9 @@ class CookieConsentWebTest {
     @Test
     void aPageWithoutDecisionIsLocked() {
         run(mvc -> assertThat(send(mvc, get("/page?a=1")).getContentAsString())
-                .contains("closedby=\"none\"", "data-closable=\"false\"", "value=\"/page?a=1\"", "Only necessary",
-                        "|/torg/cookies?returnTo=%2Fpage%3Fa%3D1")
-                .doesNotContain("data-torg-cookies-close", " checked"));
+                .contains("closedby=\"none\"", "data-closable=\"false\"", "Only necessary",
+                        "|/torg/cookies")
+                .doesNotContain("data-torg-cookies-close", " checked", "/page"));
     }
 
     @Test
@@ -123,11 +123,13 @@ class CookieConsentWebTest {
     @Test
     void aPageWithoutAddressReturnsToTheHomePage() {
         run(mvc -> {
-            assertThat(send(mvc, post("/page")).getContentAsString()).contains("name=\"returnTo\" value=\"/\"");
-            assertThat(send(mvc, get("/page").with(request -> {
+            var decided = new Cookie("TORG_CONSENT", "1");
+            assertThat(send(mvc, post("/page?cookie-settings=open").cookie(decided)).getContentAsString())
+                    .contains("href=\"/\" data-torg-cookies-close");
+            assertThat(send(mvc, get("/page?cookie-settings=open").cookie(decided).with(request -> {
                 request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
                 return request;
-            })).getContentAsString()).contains("name=\"returnTo\" value=\"/\"");
+            })).getContentAsString()).contains("href=\"/\" data-torg-cookies-close");
         });
     }
 
@@ -198,6 +200,30 @@ class CookieConsentWebTest {
         web.withBean(CookieSettingsPage.class, () -> request -> Optional.of("/profile"))
                 .run(context -> assertThat(send(MockMvcBuilders.webAppContextSetup((WebApplicationContext) context)
                         .build(), get("/torg/cookies")).getHeader(HttpHeaders.LOCATION)).isEqualTo("/profile"));
+    }
+
+    @Test
+    void theChoiceReturnsToTheReferrer() {
+        run(mvc -> {
+            assertThat(send(mvc, post("/torg/cookies").param("choice", "all")
+                    .header(HttpHeaders.REFERER, "https://torg.test/page?lang=de&a=1"))
+                    .getHeader(HttpHeaders.LOCATION)).isEqualTo("/page?lang=de&a=1");
+            assertThat(send(mvc, post("/torg/cookies").param("choice", "all"))
+                    .getHeader(HttpHeaders.LOCATION)).isEqualTo("/");
+            assertThat(send(mvc, get("/torg/cookies").header(HttpHeaders.REFERER, "https://torg.test/page"))
+                    .getHeader(HttpHeaders.LOCATION)).isEqualTo("/page?cookie-settings=open");
+        });
+    }
+
+    @Test
+    void theLanguageOfAForeignLinkIsNotRememberedByTheRedirectOfTheChoice() {
+        run(mvc -> {
+            var foreign = post("/torg/cookies").param("choice", "necessary").param("returnTo", "/page?a=lang&lang=de&hl=fr");
+            assertThat(send(mvc, foreign).getHeader(HttpHeaders.LOCATION))
+                    .isEqualTo("/page?a=lang&page-lang=de&page-lang=fr");
+            assertThat(send(mvc, foreign.cookie(new Cookie("TORG_LANG", "de"))).getHeader(HttpHeaders.LOCATION))
+                    .isEqualTo("/page?a=lang&lang=de&hl=fr");
+        });
     }
 
     @Test

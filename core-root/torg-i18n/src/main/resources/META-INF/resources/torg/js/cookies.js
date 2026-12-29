@@ -32,7 +32,7 @@
             show();
             return;
         }
-        window.history.replaceState(window.history.state, '', dialog.querySelector('input[name="returnTo"]').value);
+        window.history.replaceState(window.history.state, '', dialog.querySelector('[data-torg-cookies-close]').href);
     });
     if (closable) {
         dialog.querySelector('[data-torg-cookies-close]').addEventListener('click', function (event) {

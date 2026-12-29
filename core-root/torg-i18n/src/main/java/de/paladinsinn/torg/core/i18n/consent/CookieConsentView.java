@@ -10,9 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-
 /**
  * The consent dialog and the cookie settings of a page (ADR-067).
  *
@@ -20,7 +17,7 @@ import java.nio.charset.StandardCharsets;
  * @param open       whether the page shows the dialog.
  * @param closable   whether the visitor may close the dialog without a choice.
  * @param context    the context path.
- * @param returnTo   the page to which the choice returns, with the context path.
+ * @param returnTo   the page to which the dialog closes, with the context path.
  */
 public record CookieConsentView(CookieConsent consent, boolean open, boolean closable, String context,
                                 String returnTo) {
@@ -36,8 +33,7 @@ public record CookieConsentView(CookieConsent consent, boolean open, boolean clo
     /** @return the link to the cookie settings for the footer of the current page. */
     public static String settingsUrl() {
         var view = current();
-        return view == null ? CookieConsentController.PATH : view.action() + "?" + CookieConsentController.RETURN_TO
-                + "=" + URLEncoder.encode(view.returnTo(), StandardCharsets.UTF_8);
+        return view == null ? CookieConsentController.PATH : view.action();
     }
 
     /**

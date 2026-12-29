@@ -49,6 +49,9 @@ public class TorgI18nProperties {
     /** Further names of the request parameter, as other sites use them: {@code hl} is the one of Google. */
     private List<String> aliasParamNames = List.of("hl");
 
+    /** Name of the request parameter that shows one page in a language and never sets the cookie (ADR-067). */
+    private String pageParamName = "page-lang";
+
     /** Paths where neither the language switch nor the language headers apply (immutable assets). */
     private List<String> excludedPaths = List.of("/images/**", "/webjars/**", "/actuator/**");
 }

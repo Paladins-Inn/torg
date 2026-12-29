@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.core.i18n.consent;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -35,6 +37,28 @@ final class LocalPage {
      */
     static String opened(final String page) {
         return page + (page.indexOf('?') < 0 ? '?' : '&') + OPEN + "=open";
+    }
+
+    /**
+     * @param page  a local page.
+     * @param names the names of the parameters that switch the language.
+     * @param once  the name of the parameter that changes the language of one page.
+     * @return the page, which switches the language only for itself.
+     */
+    static String switchedOnce(final String page, final Collection<String> names, final String once) {
+        String result = page;
+        for (String name : names) {
+            result = result.replaceAll("([?&])" + Pattern.quote(name) + "=", "$1" + Matcher.quoteReplacement(once) + "=");
+        }
+        return result;
+    }
+
+    /**
+     * @param referer the address of the page that sent the request, as the browser reports it; may be {@code null}.
+     * @return the page without its host; {@code null} without an address.
+     */
+    static String ofReferer(final String referer) {
+        return referer == null ? null : referer.replaceFirst("^https?://[^/]*", "");
     }
 
     private static String closed(final String page) {

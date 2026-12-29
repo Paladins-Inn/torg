@@ -9,7 +9,9 @@
 @param String returnTo = null
 
 <form class="torg-cookies-form" method="post" action="${view.action()}">
-    <input type="hidden" name="returnTo" value="${returnTo != null ? returnTo : view.returnTo()}">
+    @if(returnTo != null)
+        <input type="hidden" name="returnTo" value="${returnTo}">
+    @endif
     <div class="torg-cookies-body">
         <p>${text.apply("intro")} ${text.apply("browser-only")}</p>
         <h3>${text.apply("optional.title")}</h3>
