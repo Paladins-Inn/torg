@@ -1,0 +1,70 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Checks the GitHub workflows and the Python tools for security problems with CodeQL (ADR-057). It replaces the default
+# setup of GitHub, which starts for every push and every pull request and cannot be limited to paths.
+#
+# * The path filter lists what the two languages cover: the workflows with the shared actions, and every Python file.
+#   So the pull requests of release-please, which change only versions and changelogs, start no run.
+# * The weekly run on main finds problems that a new version of CodeQL knows.
+# * Java is not analysed here: SonarQube Cloud analyses it (sonarqube-cloud.yml).
+#
+# The default setup of CodeQL MUST stay off in the settings of the repository: GitHub refuses the results of this
+# workflow while it is on.
+
+name: CodeQL
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - '**/*.py'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - '**/*.py'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+# A newer run of the same pull request replaces the older one. Runs on main are never cancelled.
+concurrency:
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  analyse:
+    name: Analyse (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Uploads the findings to the code scanning of the repository.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ actions, python ]
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Start CodeQL
+      uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: none
+        queries: security-extended
+
+    - name: Analyse
+      uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        category: "/language:${{ matrix.language }}"

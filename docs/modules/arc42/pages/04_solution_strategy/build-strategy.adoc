@@ -34,7 +34,8 @@ The following table lists the builds and when to run them:
 `check-against-snapshots.yml` (<<closed_data_check>>)
 
 | CI build
-| On every push to `main` and on every pull request, for the workflows whose path filters match.
+| On every push to `main` and on every pull request, for the workflows whose path filters match; the full reactor on
+every pull request and every night.
 | The workflows of `.github/workflows/` (<<ci_builds>>)
 
 | Release build
@@ -73,15 +74,22 @@ pull requests of `versions.yml` ({adr-048}).
 * `maven-packages.yml` builds only the components with changed snapshots or with a release that GitHub Packages lacks,
   each from its own aggregator with all tests, and publishes their modules to GitHub Packages ({adr-048}).
 * `sonarqube-cloud.yml` builds the full reactor with all tests and sends the JaCoCo reports to SonarQube Cloud
-  ({adr-057}). It also tests the pull requests of Dependabot and of forks, without the analysis.
-* `release-please.yml` keeps the release pull requests up to date and builds nothing itself.
+  ({adr-057}). It runs for pull requests, by hand, and every night if `main` changed, but not for a push. It also tests
+  the pull requests of Dependabot and of forks, without the analysis.
+* `codeql.yml` checks the workflows and the Python tools for security problems, only if a push or a pull request changes
+  them, and once a week ({adr-057}).
+* `release-please.yml` keeps the release pull requests of the changed systems up to date and builds nothing itself
+  ({adr-048}).
+
+A push to `main` is therefore tested in full only in the following night. Run the full reactor build before you push a
+change that affects several systems, or start `sonarqube-cloud.yml` by hand.
 
 CI switches the build cache off (`MAVEN_ARGS: -Dmaven.build.cache.enabled=false`): a runner starts with an empty cache,
 and a release or an image MUST come from a full build.
 
 The downloaded dependencies are cached instead. The shared action `.github/actions/maven-repository-cache` restores
 the local Maven repository and the Maven wrapper in every job, from one entry for each ISO week. Only the full reactor
-build of `sonarqube-cloud.yml` saves it, on a push to `main`. Pull requests only restore it. The cache leaves out the
+build of `sonarqube-cloud.yml` saves it, in a run on `main`. Pull requests only restore it. The cache leaves out the
 artefacts of this repository and changes only where the dependencies come from, not what a job builds and tests.
 
 [[release_builds,Release Builds]]
@@ -90,8 +98,8 @@ artefacts of this repository and changes only where the dependencies come from, 
 A release builds and tests each component once. The checks of the release pull request build and test the source of
 the release. After its merge, the release run of `release-please.yml` builds the release images. It skips the Maven
 tests if the release pull request passed the same workflow on the same Git tree; the smoke tests of the data images
-always run. The push of the merge builds no image that it could not push, and SonarQube Cloud skips release-please
-pull requests and their merges. The concept xref:08_concepts/release-workflow.adoc#release_tests[Tests of a Release]
+always run. The push of the merge builds no image that it could not push, and SonarQube Cloud skips the pull requests of
+release-please. The concept xref:08_concepts/release-workflow.adoc#release_tests[Tests of a Release]
 explains the check ({adr-048}).
 
 [[closed_data_check,Check of the Closed Data]]

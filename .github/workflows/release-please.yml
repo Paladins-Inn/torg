@@ -1,6 +1,8 @@
 # Release automation (ADR-048): release-please reads the Conventional Commits on main and keeps one release pull
 # request for each release component. It runs once for each system, in parallel (release-please-system.yml), so the
-# applications can be released at the same time. The systems and their components:
+# applications can be released at the same time. A push runs it only for the systems whose release pull requests it can
+# change (tools/versions/systems.py): all runs share the API quota of the GitHub App. A run by hand looks at every
+# system. The systems and their components:
 #
 # shared (.github/release-please/shared-config.json and shared-manifest.json)
 #
@@ -55,8 +57,45 @@ on:
 permissions: {}
 
 jobs:
+  # The changes count from the last successful run for a push, so the next run covers the changes of a run that failed or
+  # was replaced. If the API gives no answer, the tool names every system.
+  scope:
+    name: Find the changed systems
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The job reads the last successful run of this workflow.
+      actions: read
+    outputs:
+      shared: ${{ steps.systems.outputs.shared }}
+      codex: ${{ steps.systems.outputs.codex }}
+      dcis: ${{ steps.systems.outputs.dcis }}
+      cen: ${{ steps.systems.outputs.cen }}
+    steps:
+    - name: Check out
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Compare with the last successful run
+      id: systems
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        SINCE=""
+        if [[ "${GITHUB_EVENT_NAME}" == push ]]; then
+          SINCE=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/release-please.yml/runs" \
+            -f branch=main -f event=push -f status=success -f per_page=1 --jq '.workflow_runs[0].head_sha // ""') \
+            || SINCE=""
+        fi
+        echo "Last successful run for a push: ${SINCE:-none}"
+        python3 tools/versions/systems.py --since "${SINCE}" | tee -a "${GITHUB_OUTPUT}"
+
   shared:
     name: The shared components
+    needs: scope
+    if: needs.scope.outputs.shared == 'true'
     permissions:
       contents: write
       issues: write
@@ -68,6 +107,8 @@ jobs:
 
   codex:
     name: The Torg Codex
+    needs: scope
+    if: needs.scope.outputs.codex == 'true'
     permissions:
       contents: write
       issues: write
@@ -79,6 +120,8 @@ jobs:
 
   dcis:
     name: The DCIS
+    needs: scope
+    if: needs.scope.outputs.dcis == 'true'
     permissions:
       contents: write
       issues: write
@@ -90,6 +133,8 @@ jobs:
 
   cen:
     name: Core Earth News
+    needs: scope
+    if: needs.scope.outputs.cen == 'true'
     permissions:
       contents: write
       issues: write

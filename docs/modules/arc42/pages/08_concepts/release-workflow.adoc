@@ -187,8 +187,8 @@ changes POMs below many components. A version file of each image component there
 the release pull request and the version pull requests of that component: `torg-codex-version.properties`,
 `dcis-version.properties`,
 and the version files of the data components ({adr-048}). A change of tests, POMs, data modules of other systems, or
-documentation starts no image build. `sonarqube-cloud.yml` builds the full reactor with all tests for every other
-change, including the dependency updates of Dependabot ({adr-057}). A dependency update reaches the snapshot images
+documentation starts no image build. `sonarqube-cloud.yml` builds the full reactor with all tests for every pull
+request, including the dependency updates of Dependabot, and every night if `main` changed ({adr-057}). A dependency update reaches the snapshot images
 with the next change of the sources or with the next release.
 
 [[image_dependencies,Image Dependencies]]
@@ -451,7 +451,8 @@ Git adds the commit to `main`. GitHub.com then runs the workflows whose path fil
 * `maven-packages.yml` publishes the snapshots of the components that changed to GitHub Packages.
 * The image workflows build the images and run their checks and smoke tests. They push an image to quay.io only if
   its version ends with `-SNAPSHOT`.
-* `release-please.yml` updates the release pull request of every component that the commit changes. The release
+* `release-please.yml` runs only for the systems that the push changes ({adr-048}). It updates the release pull request
+  of every component that the commit changes. The release
   pull request names the next release version, for example `1.6.24`, `1.7.0`, or `2.0.0` (see
   <<version_notation>>).
 
@@ -477,8 +478,9 @@ include::image$bpmn/release-workflow/release.bpmn[]
 
 The release manager works in the following steps:
 
-. Before the first merge of a series of releases, check that the last workflows of `main` are green. A broken `main`
-  blocks every release pull request.
+. Before the first merge of a series of releases, check that the last workflows of `main` are green. Start
+  `sonarqube-cloud.yml` by hand if `main` changed since the last nightly run: a push does not build the full reactor. A
+  broken `main` blocks every release pull request.
 . Before the first merge of a series of releases, check the closed data against the snapshots of `main`: start the
   workflow `check-against-snapshots.yml` of `torg-data-closed`, or run `tools/check-against-snapshots.sh` there
   locally. A green run shows that the closed data fits the planned releases. Fix a failure before the first release
@@ -505,7 +507,7 @@ The release manager works in the following steps:
 The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
 version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.com then runs the following workflows:
 
-* `release-please.yml` runs release-please for every system in parallel. The run releases the component as follows:
+* `release-please.yml` runs release-please for every changed system in parallel. The run releases the component as follows:
 .. It creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or `codex-data-schema/v1.5.1`, and
    the GitHub release.
 .. It calls the image workflows of the released component with the input `release: true`. They build the images
@@ -518,8 +520,7 @@ version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.c
 * `maven-packages.yml` builds the released component with all tests and publishes its artefacts to GitHub Packages. A
   consumer that still names the replaced snapshot of the component is left out. The push of `follow` publishes it.
 * The image workflows of the push itself build nothing: the merge of a release pull request carries release versions,
-  so they could push no image. The release run builds the release images instead. `sonarqube-cloud.yml` skips the
-  merge too, because it changes only versions and changelogs ({adr-057}).
+  so they could push no image. The release run builds the release images instead.
 
 The developers then pull `main` and continue with the development push. Pushes to `main` can continue during a
 release: a push of a component that keeps its release version pushes no image, because its version carries no

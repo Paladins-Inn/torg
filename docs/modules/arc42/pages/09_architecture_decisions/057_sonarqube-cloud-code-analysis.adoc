@@ -44,13 +44,18 @@ kinds of text files. Protected data MUST NOT leave the private repository throug
   (OIDC) identity token for a short-lived token of its project with the action `SonarSource/sonarqube-auth-action`.
   The organisation enables the secretless analysis for GitHub Actions. The job requests the token after the build and
   passes it only to the analysis step, so the tests run without it.
-. **Public repositories.** `torg` is analysed on every push to `main` and on every pull request to `main`. A run that
+. **Public repositories.** `torg` is analysed every night if `main` changed, on every pull request to `main`, and by hand
+  when needed. A push to `main` starts no analysis: the image workflows and `maven-packages.yml` build and test the
+  components that it changes, and the full reactor build with all tests follows in the night. A run that
   gets no OIDC token, such as one of a fork or of Dependabot, runs the full build with all tests in a job of its own
   and skips the analysis. That job has only read access and no OIDC token, because the build runs code of the
   updated dependencies or of the fork. It tests the dependency updates of Dependabot, because the image workflows
   ignore the POMs ({adr-048}). The pull requests of release-please
-  and their merges skip the analysis too: they change only versions and changelogs. The workflow recognises them
+  start no job of the analysis: they change only versions and changelogs. The workflow recognises them
   from the pull request, not from a commit message ({adr-048}).
+. **CodeQL for workflows and tools.** SonarQube Cloud analyses the Java code. The workflow `codeql.yml` checks the
+  GitHub workflows and the Python tools with CodeQL, only for a change of these files and once a week. The default
+  setup of GitHub stays off, because it starts for every push and every pull request.
 . **Coverage.** The scanner reads the JaCoCo reports of the build. The JaCoCo check of the build ({adr-039}) stays the
   gate for the coverage. The quality gate of SonarQube Cloud adds findings in new code and does not replace it.
 . **Private repositories use an allowlist.** A private repository names the files that the scanner indexes with
@@ -103,6 +108,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Project owner decision: the pull requests of Dependabot and of forks run the full build with all tests in a job
 with only read access and no OIDC token, and skip the analysis, because the image workflows ignore the POMs
 ({adr-048}).
+| 2026-12-29
+| Project owner decision: the analysis of `main` runs every night instead of on every push, the pull requests of
+release-please start no job, and `codeql.yml` with path filters replaces the default setup of CodeQL.
 |===
 
 

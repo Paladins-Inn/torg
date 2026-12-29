@@ -221,9 +221,14 @@ The GitHub workflows build only what a change affects:
   snapshots and missing modules of a release, with all tests. To see its plan, run
   `python3 tools/versions/packages.py --dry-run` with a token (see `GITHUB_ACTOR` and `GITHUB_TOKEN` above). If a run
   fails, start it again.
+- `sonarqube-cloud.yml` builds the full reactor with all tests for every pull request, by hand, and every night if
+  `main` changed. A push to `main` does not start it (ADR-057).
+- `codeql.yml` checks the workflows and the Python tools for security problems when they change, and once a week
+  (ADR-057).
 - `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to
-  date (ADR-048). It runs once for each system (`codex`, `dcis`, `cen`, and `shared`), each with its own configuration
-  and manifest in `.github/release-please/`. After a release, it builds the release images and calls `versions.yml`
+  date (ADR-048). It runs once for each changed system (`codex`, `dcis`, `cen`, and `shared`), each with its own
+  configuration and manifest in `.github/release-please/`. A run by hand looks at every system. If a run fails, for
+  example because the API quota of the GitHub App is used up, start it again. After a release, it builds the release images and calls `versions.yml`
   (command `follow`).
 - `versions.yml` starts for every push to `main` and moves a component with a release-relevant change to its next
   `-SNAPSHOT` version (command `snapshot`); it opens and merges a pull request for that. It runs the tests of

@@ -70,7 +70,8 @@ jobs:
       run: |
         git config --global user.email "versions@example.org"
         git config --global user.name "versions"
-        python3 -m unittest tools/versions/test_versions.py tools/versions/test_packages.py
+        python3 -m unittest tools/versions/test_versions.py tools/versions/test_packages.py \
+          tools/versions/test_systems.py
 
   # A release pull request fails while its component references a snapshot of another component: release the
   # dependency first; follow then moves the reference to the release, and release-please updates the pull request.

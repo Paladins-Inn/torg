@@ -171,6 +171,10 @@ deploy-skip property.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
   the new changelog entry. A project owner merges it to release. release-please then tags the merge commit, creates
   the GitHub release. The component keeps its release version until its next release-relevant change.
+. **Only the changed systems.** All runs of release-please share the API quota of the GitHub App. A push to `main`
+  therefore runs release-please only for the systems with a change of their components, their configuration, or their
+  manifest since the last successful run. The changes of a run that failed or was replaced are covered by the next run.
+  A run by hand looks at every system. The tool `tools/versions/systems.py` names the systems.
 . **Token.** The workflow `release-please.yml` uses an installation token of the GitHub App of `Paladins-Inn`. The
   organisation variable `RELEASE_APP_CLIENT_ID` holds the client ID of the app, and the organisation secret
   `RELEASE_APP_PRIVATE_KEY` its private key. The app needs the repository permissions Contents, Pull requests, and
@@ -349,6 +353,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-29
+| Project owner decision: a push runs release-please only for the changed systems, because a series of releases used up
+the API quota of the GitHub App.
 | 2026-12-28
 | Project owner decision: the systems release in parallel. Each system has a configuration, a manifest, and a label of
 its own; the release images are built from the commit of the release; every run of `versions.yml` runs `follow` and
