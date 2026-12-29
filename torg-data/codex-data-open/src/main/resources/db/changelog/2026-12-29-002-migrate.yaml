@@ -1,0 +1,56 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of the Torg Codex (ADR-043, ADR-047): the initial stock of eleven factions. Ten of them are the factions of
+# dcis-data-open with the same ids and slugs and with their texts after its changeset 2026-12-27-002-migrate; the faction
+# aysle of the High Lord Uthorion is new in both. The texts are written for the project and quote no publication, so
+# they are open data, also those of the three factions that belong to sourcebook-aysle: the free tier shows these
+# three only as teasers. No faction has an image, because the open data of the DCIS has none.
+# Applied changesets are immutable: never edit this file or its load files, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-29-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of codex-data-open that ships the changeset.
+      labels: codex-data-open-3.0.2
+      comment: Loads the factions with their products (ADR-043).
+      changes:
+        - loadData:
+            tableName: torg_faction
+            file: ../load/open/torg_faction.csv
+            relativeToChangelogFile: true
+            separator: ','
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: slug
+                  type: STRING
+              - column:
+                  name: text
+                  type: STRING
+              - column:
+                  name: cosm
+                  type: STRING
+              - column:
+                  name: system_name
+                  type: STRING
+        - loadData:
+            tableName: torg_faction_products
+            file: ../load/open/torg_faction_products.csv
+            relativeToChangelogFile: true
+            separator: ','
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  name: faction_id
+                  type: UUID
+              - column:
+                  name: product
+                  type: STRING

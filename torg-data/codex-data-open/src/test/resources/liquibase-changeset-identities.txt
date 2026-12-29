@@ -2,3 +2,4 @@
 # section IV): never edit or remove a line.
 changelog/2026-12-17-003-migrate.yaml|2026-12-17-003-migrate|paladins-inn
 changelog/codex-data-open-version.yaml|codex-data-open-version|paladins-inn
+changelog/2026-12-29-002-migrate.yaml|2026-12-29-002-migrate|paladins-inn

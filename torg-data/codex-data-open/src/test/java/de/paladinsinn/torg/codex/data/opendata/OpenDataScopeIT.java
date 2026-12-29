@@ -53,6 +53,7 @@ class OpenDataScopeIT {
             Map.entry("torg_entry_tag", 0), Map.entry("torg_deck", 0), Map.entry("torg_deck_card", 0),
             Map.entry("torg_editorial_audit", 0), Map.entry("torg_editorial_audit_review", 0),
             Map.entry("torg_editorial_identity", 0), Map.entry("torg_editorial_publication_resource", 0),
+            Map.entry("torg_faction", 11), Map.entry("torg_faction_products", 11),
             Map.entry("torg_cosm", 10), Map.entry("torg_cosm_axioms", 32), Map.entry("torg_cosm_products", 10),
             Map.entry("torg_item", 279), Map.entry("torg_item_cosms", 279), Map.entry("torg_item_products", 333),
             Map.entry("torg_miracle", 17), Map.entry("torg_miracle_products", 17),
@@ -96,8 +97,8 @@ class OpenDataScopeIT {
     @DisplayName("the changelog history holds the baseline, the open load, and the version tags, and none failed")
     void theOpenMasterRanTheSchemaAndTheOpenLoad() {
         assertThat(jdbc.queryForList("SELECT id FROM databasechangelog ORDER BY orderexecuted", String.class))
-                .containsExactly("2026-12-17-001-baseline", "codex-data-version", "2026-12-17-003-migrate",
-                        "codex-data-open-version");
+                .containsExactly("2026-12-17-001-baseline", "2026-12-29-001-expand", "codex-data-version",
+                        "2026-12-17-003-migrate", "2026-12-29-002-migrate", "codex-data-open-version");
         assertThat(jdbc.queryForList("SELECT DISTINCT exectype FROM databasechangelog", String.class))
                 .containsExactly("EXECUTED");
         assertThat(jdbc.queryForObject("SELECT NOT locked FROM databasechangeloglock", Boolean.class)).isTrue();
