@@ -27,7 +27,7 @@
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.cen\.(?!(domain|application|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root.
          CEN uses no module of the Torg Codex or of DCIS (ADR-065). -->
-    <core.version>3.2.1-SNAPSHOT</core.version>
+    <core.version>4.0.0</core.version>
     <!-- Version of cen-data-schema that the tests use; release-please updates it with each release of cen-data-schema
          (ADR-047, ADR-048). -->
     <cen-data-schema.version>0.1.1-SNAPSHOT</cen-data-schema.version>
